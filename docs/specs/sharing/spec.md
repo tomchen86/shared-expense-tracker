@@ -2,1391 +2,1391 @@
 
 ## Purpose
 
-共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十八塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.2、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.3 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.2 到 289.6）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；配對碼、驗證碼、打包、換機的 API 和它的房間（SHARING-311.2 到 319.2、329.2、334.1 到 337.2、363.1 到 371.1）；手機 app 怎麼顯示和掃 QR code、把資料和共同帳本裡的位置即時搬到新手機（SHARING-340.2 到 362.3、373.1 到 387.1）；API 怎麼讓有申請的手機連上群組的房間、申請變了時通知誰（SHARING-390.2、391.1）；和手機 app 收到申請的通知時做什麼（SHARING-392.1、393.2）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.2）之外畫面上顯示什麼，不在這裡。
+Shared ledgers recognize phones by their keys, and content leaves a phone only once it is encrypted (ADR-0015, ADR-0022). This spec has eighteen parts: the encryption tools of `packages/domain` (SHARING-1.1 to 16.1); the mobile app's device identity, and how it signs every request it sends to the API (SHARING-19.2 to 30.1, 43.1, 45.1, 46.1); how the API registers phones, checks signatures and limits requests (SHARING-31.2 to 42.2, 44.1, 47.1 to 51.1); the groundwork of invite links (SHARING-60.3 to 76.1); how the API stores a shared ledger's invite and its card (SHARING-77.1 to 89.1); how the mobile app makes a group a shared ledger, and creates and revokes invites (SHARING-90.1 to 111.1); how the API stores join requests under an invite (SHARING-112.1 to 122.1); how the mobile app lets someone who has an invite link see the group, choose who they are, send a request and wait for approval (SHARING-123.1 to 145.1); how the API lets member phones list, approve and reject requests, and tells the requesting phone the result (SHARING-170.1 to 188.1); how the mobile app lets members approve or reject requests, and lets the requesting phone learn the result and join (SHARING-190.2 to 229.1); how the API lets member phones remove other member phones, leave and rotate the key (SHARING-250.1 to 265.1); how the mobile app removes members who have a phone, leaves, rotates a group's key and gets the new keys (SHARING-270.2 to 289.6); how the API lets a member phone approve a takeover, remove the old phone and rotate the key in one request (SHARING-300.1 to 308.1); and how the mobile app lets someone take over a member who already has a phone and lets members approve the takeover, and how a phone whose authorization has lapsed gets a new device identity (SHARING-320.1 to 330.1); the pairing code, the verification code, the bundle, and the move API and its rooms (SHARING-311.2 to 319.2, 329.2, 334.1 to 337.2, 363.1 to 371.1); how the mobile app shows and scans the QR code, and moves the data, and its places in shared ledgers, to the new phone live (SHARING-340.2 to 362.3, 373.1 to 387.1); how the API lets a phone with a request connect to the group's room, and whom it notifies when requests change (SHARING-390.2, 391.1); and what the mobile app does when it receives a request notification (SHARING-392.1, 393.2). The mobile app and the API assemble the bytes to sign with the same function of `packages/domain` (SHARING-17.1, 18.1). The device identity and signatures have no screen: what a phone whose authorization has lapsed shows on screen, besides not being able to invite (SHARING-106.2), is not in this spec.
 
-加密工具：用鑰匙加密和解密內容、用私鑰簽名、把內容裝成只有另一支手機打得開的 box，以及從密鑰材料導出金鑰。工具放在 `packages/domain` 自己的入口，給手機 app 用；它不存任何東西、不連網路，也不自己產生鑰匙、私鑰、nonce 或 salt（SHARING-14.1）。演算法是 XChaCha20-Poly1305（draft-irtf-cfrg-xchacha-03）、Ed25519（RFC 8032）、X25519（RFC 7748）和 HKDF-SHA-256（RFC 5869）。bytes 是一個 `Uint8Array`，以十六進位寫出：`0x01` 是一個 byte，沒有 `0x` 的一串是依序的 bytes，`…` 是省略的部分。鑰匙是 32 bytes 的對稱金鑰。nonce 是呼叫者給的 24 bytes，每次加密或裝 box 都要是新的隨機值。附加資料是一段不加密、但解密時要給出一模一樣的 bytes，可以是空的。密文是 SHARING-1.1 的格式，它的第一個 byte 是格式版本。簽名私鑰是 32 bytes 的 Ed25519 私鑰，box 私鑰是 32 bytes 的 X25519 私鑰，各有一把 32 bytes 的公開金鑰（SHARING-5.1、7.1）。共享密鑰是 X25519 用一把 box 私鑰和另一把 box 公開金鑰算出的 32 bytes。box 是交出方裝給收受方的密文（SHARING-8.1）：情境是裝 box 時給的一段 bytes，可以是空的；salt 是裝 box 時可以再給的 32 bytes；打開時兩者都要和裝的時候一樣。密鑰材料是導出金鑰的來源，用途是用來區分金鑰的一段 bytes，兩者都可以是字串（SHARING-12.1）。解密密文或打開 box 有兩種失敗：解不開（SHARING-3.1、10.1、11.1）和不認得格式版本（SHARING-4.2），兩種都不回傳任何內容。`packages/domain` 拒絕，是丟出錯誤，不產出任何結果。不是 bytes 的輸入一律先被拒絕（SHARING-16.1），只有導出金鑰的密鑰材料和用途也可以是字串；其他的規則說的都是這樣的輸入。沒給一個輸入，是指沒有它，或它是 `undefined`；只有 salt 可以不給。SHARING-15.1 列出的輸入（鑰匙、私鑰、nonce、box 的 salt 和裝 box 時收受方的公開金鑰）長度不對時也一律先被拒絕；要解密的 bytes、要打開的 box 和交出方的公開金鑰不管多長，都照其他的規則回報。
+The encryption tools: encrypting and decrypting content with a key, signing with a private key, sealing content into a box only another phone can open, and deriving keys from key material. The tools sit in an entry point of their own in `packages/domain`, for the mobile app; they store nothing, do not connect to the network, and do not generate keys, private keys, nonces or salts themselves (SHARING-14.1). The algorithms are XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03), Ed25519 (RFC 8032), X25519 (RFC 7748) and HKDF-SHA-256 (RFC 5869). Bytes are a `Uint8Array`, written in hexadecimal: `0x01` is one byte, a run without `0x` is bytes in order, and `…` is a part left out. A key is a 32-byte symmetric key. A nonce is 24 bytes the caller gives, and must be a new random value for each encryption or each box sealed. Associated data is bytes that are not encrypted but must be given exactly the same when decrypting; it may be empty. A ciphertext has the format of SHARING-1.1, and its first byte is the format version. A signing private key is a 32-byte Ed25519 private key, and a box private key a 32-byte X25519 private key; each has a 32-byte public key (SHARING-5.1, 7.1). A shared secret is the 32 bytes X25519 computes from one box private key and another box public key. A box is a ciphertext a sender seals for a recipient (SHARING-8.1): the context is bytes given when sealing the box, and may be empty; the salt is 32 bytes that may also be given when sealing the box; opening it needs the two to be the same as when it was sealed. Key material is what a key is derived from, and a purpose is bytes that tell keys apart; the two may each be a string (SHARING-12.1). Decrypting a ciphertext or opening a box can fail in two ways: it cannot be decrypted (SHARING-3.1, 10.1, 11.1), or the format version is unrecognized (SHARING-4.2); neither of the two returns any content. When `packages/domain` refuses, it throws an error and outputs no result. An input that is not bytes is always refused first (SHARING-16.1), except that the key material and the purpose of a key derivation may also be strings; the other rules all speak of inputs that are. Not giving an input means it is absent or is `undefined`; only the salt may be left out. The inputs SHARING-15.1 lists (keys, private keys, nonces, a box's salt, and the recipient's public key when sealing a box) are also always refused first when their length is wrong; the bytes to decrypt, the box to open and the sender's public key are reported on as the other rules say, whatever their length.
 
-裝置身分是一支手機給 API 認的身分：一個裝置 ID 和一個 seed。裝置 ID 是小寫的第 4 版 UUID，存在本機資料（shell）；seed 是 32 bytes 的隨機值，只存在 `expo-secure-store`（下面叫 secure store），本機資料和 API 都沒有它。簽名私鑰從 seed 導出（SHARING-21.1），它的公開金鑰就是這支手機的公開金鑰；box 私鑰也從 seed 導出，用途不同（SHARING-136.1）。一支手機是這三種之一：沒有裝置身分，是本機資料沒有裝置 ID；有裝置身分，是本機資料有裝置 ID，secure store 裡也有它的 seed；授權失效，是本機資料有裝置 ID，secure store 裡卻沒有它的 seed（SHARING-29.1）；授權失效的手機在使用者送出加入的申請時換一個新的裝置身分（SHARING-321.1），別的時候都不換。送請求是手機 app 的其他功能要連 API 時做的事：交出 API 的網址、方法、路徑和可以沒有的內容，得到 API 的回應，或得知沒有得到回應、沒有送出（SHARING-22.1 到 30.1）；內容是 bytes，交來的是文字時用它的 UTF-8 編碼。送請求失敗，是呼叫的一方得到錯誤，不是上面任何一種結果（SHARING-24.1、25.1、30.1、45.1）。手機 app 用執行環境全域的 `fetch` 連 API。註冊是手機把裝置 ID 和公開金鑰交給 API（SHARING-22.1、38.1）。手機的時鐘是手機自己的時間；時間差是 API 的時間減掉手機的時鐘，由 API 告訴手機（SHARING-27.2），還沒得知時是 0；校正後的時間是手機的時鐘加上時間差。重新啟動 app 是結束 app 再打開，本機資料和 secure store 裡的東西都還在。
+A device identity is the identity by which a phone is known to the API: a device ID and a seed. The device ID is a lowercase version 4 UUID, stored in the local data (shell); the seed is a 32-byte random value, stored only in `expo-secure-store` (called the secure store below), and neither the local data nor the API has it. The signing private key is derived from the seed (SHARING-21.1), and its public key is this phone's public key; the box private key is derived from the seed too, with a different purpose (SHARING-136.1). A phone is in one of three states: it has no device identity when the local data has no device ID; it has a device identity when the local data has a device ID and the secure store has its seed; its authorization has lapsed when the local data has a device ID but the secure store does not have its seed (SHARING-29.1); a phone whose authorization has lapsed gets a new device identity when the user sends a join request (SHARING-321.1), and at no other time. Sending a request is what the mobile app's other features do to reach the API: they hand over the API's URL, a method, a path and an optional body, and get the API's response, or learn that no response came or that nothing was sent (SHARING-22.1 to 30.1); the body is bytes, and when text is handed over, its UTF-8 encoding is used. Sending a request fails when the caller gets an error, none of the results above (SHARING-24.1, 25.1, 30.1, 45.1). The mobile app reaches the API with the runtime's global `fetch`. Registering is the phone giving its device ID and public key to the API (SHARING-22.1, 38.1). The phone's clock is the phone's own time; the clock offset is the API's time minus the phone's clock, which the API tells the phone (SHARING-27.2), and is 0 until it is known; the corrected time is the phone's clock plus the clock offset. Relaunching the app is quitting the app and opening it again, with what is in the local data and the secure store still there.
 
-簽名的請求是帶著四個欄位的 HTTP 請求：裝置 ID、請求時間、請求的 nonce 和簽名。請求時間是簽名當下的時間，從 1970-01-01T00:00:00Z 起的毫秒數；請求的 nonce 是 16 bytes 的隨機值，寫成 32 個小寫十六進位字元，和加密用的 nonce 無關；簽名是簽名私鑰對要簽的 bytes（SHARING-17.1）的簽名（SHARING-6.1），寫成 128 個小寫十六進位字元。方法是 HTTP 的方法，例如 `GET` 和 `POST`。路徑是請求的網址裡，從主機後面的 `/` 起到結尾的部分，有查詢時連 `?` 和查詢在內；它只能用送出和收到時都不會被改寫的寫法（SHARING-18.1），所以手機簽的和 API 收到的是同一段文字。請求的內容是 HTTP 的 body，沒有時是 0 bytes；`GET` 和 `HEAD` 的請求，API 一律當它的內容是 0 bytes，不讀它帶的 body（SHARING-51.1）：手機不送帶內容的 `GET` 和 `HEAD`（SHARING-45.1），而 API 拿不拿得到這種 body，要看它跑在 Node 還是 Cloudflare Workers 上。內容雜湊是內容那些 bytes 的 SHA-256。標明的內容長度是請求的 `Content-Length` 寫的 bytes 數；沒有 `Content-Length` 就是沒有標明，這時不論內容怎麼送來，收到結尾才知道它有多長，HTTP/1.1 的分段送（`Transfer-Encoding: chunked`）是其中一種。內容的上限是 1,048,576 bytes（1 MiB），不是打公開的路由的請求都用這一個（SHARING-48.2）；API 不等過大的內容送完就拒絕（SHARING-49.1），所以不必把超過上限的內容留在記憶體裡，沒簽名的人送再大的內容也一樣。四個欄位怎麼放進請求、註冊的內容，和 API 每種回應的格式，都定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+A signed request is an HTTP request carrying four fields: the device ID, the request time, the request nonce and the signature. The request time is the time at signing, in milliseconds since 1970-01-01T00:00:00Z; the request nonce is a 16-byte random value, written as 32 lowercase hexadecimal characters, and has nothing to do with the nonces of encryption; the signature is the signing private key's signature (SHARING-6.1) of the bytes to sign (SHARING-17.1), written as 128 lowercase hexadecimal characters. The method is the HTTP method, such as `GET` and `POST`. The path is the part of the request's URL from the `/` after the host to the end, including the `?` and the query when there is a query; it may only be written in a form that is not rewritten when sent or received (SHARING-18.1), so what the phone signs and what the API receives are the same text. The request's body is the HTTP body, 0 bytes when there is none; for a `GET` or `HEAD` request, the API always takes the body as 0 bytes and does not read any HTTP body it carries (SHARING-51.1): the phone does not send a `GET` or `HEAD` with a body (SHARING-45.1), and whether the API can get such a body depends on whether it runs on Node or on Cloudflare Workers. The body hash is the SHA-256 of the body's bytes. The declared body length is the number of bytes the request's `Content-Length` gives; with no `Content-Length` the length is not declared, and then, however the body is sent, its length is known only when its end has arrived; HTTP/1.1's chunked transfer (`Transfer-Encoding: chunked`) is one such way. The body limit is 1,048,576 bytes (1 MiB), the one limit for every request that is not to a public route (SHARING-48.2); the API refuses a body that is too large without waiting for the rest of it (SHARING-49.1), so it need not keep a body over the limit in memory, however large a body someone who has not signed sends. How the four fields go into a request, the body of a registration, and the format of each of the API's responses are all defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-API 的時間是 API 處理請求時自己的時鐘，從 1970-01-01T00:00:00Z 起的毫秒數。請求通過檢查，是它是簽名的請求，而且沒有被 SHARING-32.1 到 37.1 和 48.2 任何一條拒絕，註冊的請求還要沒有被 SHARING-39.1 到 41.1 和 47.1 拒絕，也不是 SHARING-44.1 說的、API 不註冊的那一種；通過檢查的請求才交給路由。這裡的 requirement 說 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事，資料庫和收到它之前一模一樣；原因是簽名、時鐘、重送、請求太多、內容不對、內容太大或註冊太多。通過檢查之後才被路由自己拒絕的請求不在這裡：它已經通過檢查，所以算進這支裝置的請求數，nonce 也用掉了，路由的 requirement 自己說它拒絕時什麼不變（SYNC-60.3、SHARING-87.2、SHARING-119.1、SHARING-182.2、SHARING-262.1）。公開的路由是不必簽名的路由：`GET /health`，以及在自己的 requirement 裡寫明不必簽名的路由（SHARING-60.3 到 62.1、76.1、83.2、338.1）；公開的路由不讀請求的內容（SHARING-50.1）。IP 是請求來自的 IPv4 或 IPv6 位址：API 在 Cloudflare Workers 上時是 Cloudflare 放在 `CF-Connecting-IP` 的位址，在 Node 上時是連線的來源位址，都不是請求自己帶的其他標頭。IP 雜湊的金鑰是 API 所在的環境給它的一段保密的文字，用來算 IP 加了金鑰的雜湊（SHARING-42.2、44.1）。
+The API's time is the API's own clock when it handles a request, in milliseconds since 1970-01-01T00:00:00Z. A request passes the checks when it is a signed request and none of SHARING-32.1 to 37.1 and 48.2 refuses it; a registration request must also not be refused by SHARING-39.1 to 41.1 and 47.1, nor be of the kind SHARING-44.1 describes, which the API does not register; only a request that passes the checks is handed to its route. When a requirement here says the API refuses a request, the API answers with a refusal that carries a reason and does not do what the request asks, and the database is exactly as it was before the request arrived; the reason is signature, clock, replayed, too many requests, invalid body, too large or too many registrations. A request that passes the checks and is then refused by its route itself is not covered here: having passed the checks, it counts toward the device's request count and has used up its nonce, and the route's requirement says itself what does not change when it refuses (SYNC-60.3, SHARING-87.2, SHARING-119.1, SHARING-182.2, SHARING-262.1). A public route is a route that needs no signature: `GET /health`, and the routes whose own requirements state that they need no signature (SHARING-60.3 to 62.1, 76.1, 83.2, 338.1); a public route does not read the request's body (SHARING-50.1). The IP is the IPv4 or IPv6 address a request comes from: on Cloudflare Workers, the address Cloudflare puts in `CF-Connecting-IP`; on Node, the connection's source address; never another header the request carries itself. The IP hash key is a confidential text the API's environment gives it, used to compute a keyed hash of the IP (SHARING-42.2, 44.1).
 
-SHARING-17.1 到 51.1 的情境裡，T 是 `2026-11-18T06:32:00Z`，也就是 1794983520000；除非另外說明，手機的時鐘和 API 的時間都是 T，API 的網址是 `https://api.example.test`。Taylor 的手機的裝置 ID 是 `0f8fad5b-d9cb-469f-a165-70867728950e`，Casey 的手機是 `7c9e6679-7425-40de-944b-e07fc1f90ae7`，各有自己的簽名私鑰；API 的情境裡，除非另外說明，請求都來自 `203.0.113.7`，Taylor 的手機已經註冊。`/no-such-route` 是一個沒有路由的路徑。
+In the scenarios of SHARING-17.1 to 51.1, T is `2026-11-18T06:32:00Z`, that is, 1794983520000; unless stated otherwise, the phone's clock and the API's time are T, and the API's URL is `https://api.example.test`. Taylor's phone's device ID is `0f8fad5b-d9cb-469f-a165-70867728950e` and Casey's phone's is `7c9e6679-7425-40de-944b-e07fc1f90ae7`, and each has its own signing private key; in the API's scenarios, unless stated otherwise, requests come from `203.0.113.7`, and Taylor's phone is registered. `/no-such-route` is a path with no route.
 
-邀請連結的基礎（ADR-0023）：點邀請連結時，裝了 app 的手機直接打開 app，沒裝的人看到下載頁（SHARING-60.3 到 76.1）。邀請連結是 `https://<主機>/i/<代號>#<字串>`（ADR-0015）：主機是 API 在這個環境的網域，代號是路徑裡 `/i/` 後面的那一段，`#` 後面的部分只留在開連結的那支手機上，瀏覽器不會把它送給任何伺服器。API 給三樣東西：iOS 和 Android 用來確認這個網域的連結歸 app 開的兩個驗證檔（SHARING-60.3、61.1），和下載頁（SHARING-62.1 到 68.1）；誰都可以拿，請求不必簽名，也不必帶裝置身分，用 `HEAD` 問也一樣（SHARING-76.1）。它們的內容出自這個環境的 App 設定：開邀請連結的 iOS App，各寫成 `<Team ID>.<bundle ID>`；開邀請連結的 Android App，各有 package 名稱和簽它的憑證的 SHA-256 指紋；以及 iPhone 和 Android 各一個下載連結。每一項都可以沒有。下載頁是 API 對邀請連結的路徑回的網頁；頁面上的文字是它顯示給人看的字，不算 `<head>`、`<script>` 和 `<style>` 裡的。對手機 app 來說，邀請連結是系統交給它的這兩種連結：scheme 是 `https`、路徑以 `/i/` 開頭的連結，不管主機是什麼，因為系統只把驗證過的網域的連結交給 app；和以 `shared-expense-tracker://i/` 開頭的連結，也就是下載頁的「Open in App」帶的那一種（SHARING-66.1）。系統交連結給 app 有兩個時機：app 沒在執行時用它啟動 app，和 app 執行中時交給它。SHARING-60.3 到 69.1 和 76.1 不看代號和 `#` 後面的部分是什麼，也不看有沒有這個邀請：下載頁對每個代號都一樣。手機 app 收到邀請連結時打開 Join Group（SHARING-71.2 到 73.2）；Join Group 的內容照連結而定，見 SHARING-123.1 到 145.1。SHARING-60.3 到 76.1 的情境裡，API 的網址是 `https://links.example.test`，「完整的連結」是 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，它的代號和 `#` 後面的部分只是長度和字元像真的例子；「半條連結」是它沒有 `#` 和後面的部分的那一段，`https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`。SHARING-71.2 到 74.1 的情境裡，app 建置時沒有給 API 的網址，手機上也沒有共同帳本和申請：所以完整的連結在 Join Group 顯示「Connect to the internet to join this group.」（SHARING-133.1），半條連結顯示「This invite link can't be used. Ask the person who sent it to send it again.」（SHARING-123.1），兩者都不發出網路請求。
+The groundwork of invite links (ADR-0023): when an invite link is tapped, a phone with the app installed opens the app directly, and someone without it sees the download page (SHARING-60.3 to 76.1). An invite link is `https://<host>/i/<code>#<secret>` (ADR-0015): the host is the API's domain in this environment, the code is the segment after `/i/` in the path, and the part after `#` stays on the phone that opens the link: the browser sends it to no server. The API serves three things: the two verification files iOS and Android use to confirm that this domain's links are opened by the app (SHARING-60.3, 61.1), and the download page (SHARING-62.1 to 68.1); anyone can get them, with no signature on the request and no device identity, and the same holds when asked with `HEAD` (SHARING-76.1). Their content comes from this environment's app configuration: the iOS apps that open invite links, each written as `<Team ID>.<bundle ID>`; the Android apps that open invite links, each with a package name and the SHA-256 fingerprint of the certificate that signs it; and one download link each for iPhone and for Android. Each of these may be absent. The download page is the web page the API answers to an invite link's path; the page's text is the words it shows people, not counting those in `<head>`, `<script>` and `<style>`. To the mobile app, an invite link is one of these two kinds of link the system hands it: a link whose scheme is `https` and whose path starts with `/i/`, whatever the host, because the system hands the app only links of verified domains; and a link starting with `shared-expense-tracker://i/`, the kind the download page's "Open in App" carries (SHARING-66.1). The system hands a link to the app at two moments: launching the app with it when the app is not running, and handing it over while the app is running. SHARING-60.3 to 69.1 and 76.1 do not look at what the code and the part after `#` are, or at whether the invite exists: the download page is the same for every code. When the mobile app receives an invite link it opens Join Group (SHARING-71.2 to 73.2); Join Group's content depends on the link, see SHARING-123.1 to 145.1. In the scenarios of SHARING-60.3 to 76.1, the API's URL is `https://links.example.test`, and "the full link" is `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, whose code and part after `#` are only examples with a real length and real characters; "the half link" is its part without the `#` and what follows, `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`. In the scenarios of SHARING-71.2 to 74.1, the app was built without the API's URL, and the phone has no shared ledgers and no requests: so the full link shows "Connect to the internet to join this group." in Join Group (SHARING-133.1) and the half link shows "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-123.1), and neither of the two makes a network request.
 
-邀請（ADR-0015、ADR-0026）：共同帳本的成員建立邀請，把它的連結或 QR code 交給別人；邀請可以給好幾個人用。代號是 16 bytes 的隨機值，`#` 後面的字串是 32 bytes 的隨機值，都由建立邀請的手機產生，寫成沒有 `=` 的 base64url（RFC 4648 第 5 節），分別是 22 個和 43 個字元；16 bytes 的寫法最後一個字元只會是 `A`、`Q`、`g` 或 `w`，32 bytes 的寫法最後一個字元只會是 `AEIMQUYcgkosw048` 裡的一個。名片是手機加密過的群組名稱和成員名單（SHARING-95.2），讓拿到連結的人在申請之前看得到要加入哪個群組；API 不解讀它，它是 41 到 65,536 bytes，在請求和回應裡寫成小寫的十六進位。名片的 cursor 是上傳名片的手機那時在這個群組的 cursor（sync）。
+Invites (ADR-0015, ADR-0026): a member of a shared ledger creates an invite and gives its link or QR code to others; an invite can be used by several people. The code is a 16-byte random value and the secret after `#` a 32-byte random value, each generated by the phone that creates the invite and written in base64url without `=` (the fifth section of RFC 4648), 22 and 43 characters respectively; the last character of the 16 bytes written this way can only be `A`, `Q`, `g` or `w`, and that of the 32 bytes only one of `AEIMQUYcgkosw048`. The card is the group name and member list the phone has encrypted (SHARING-95.2), so that someone with the link can see which group they would join before requesting; the API does not interpret it; it is 41 to 65,536 bytes, written in lowercase hexadecimal in requests and responses. The card's cursor is the cursor in this group of the phone that uploaded the card, at that time (sync).
 
-邀請 API 是三個請求。建立邀請和撤回是簽名的請求，先通過對簽名的請求的檢查，才輪到 SHARING-77.1 到 89.1：建立邀請是 `PUT /groups/<群組 ID>/invites/<代號>`，內容是 JSON，更新名片也是它；撤回是 `DELETE /groups/<群組 ID>/invites/<代號>`，沒有內容。讀邀請是 `GET /invites/<代號>`，是公開的路由（SHARING-83.2）：拿到連結的人還沒有裝置身分就讀得到名片，而沒有連結的字串的人解不開它。群組、成員手機和群組最新的序號是 sync 的事件 API 的那一些。API 上的邀請是 API 替一個群組記的東西：代號、到期時間、有沒有被撤回，以及名片和名片的 cursor。到期時間是建立時 API 的時間加 604,800,000 毫秒，也就是 7 天。有效的邀請是沒有被撤回、API 的時間也比到期時間早的邀請；一個群組同時最多有一個。API 見過的代號，是 API 記著的任何一個邀請的代號，不管那個邀請有沒有效。API 回答邀請建立好了、撤回好了，指的都是狀態碼 200。邀請 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403，sync 的同一個原因）、已經有邀請（409，`invite-exists`）或沒有這個邀請（404，`no-invite`）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+The invite API is three requests. Creating an invite and revoking are signed requests, which pass the checks on signed requests before SHARING-77.1 to 89.1 come in: creating an invite is `PUT /groups/<group ID>/invites/<code>`, with a JSON body, and it also updates the card; revoking is `DELETE /groups/<group ID>/invites/<code>`, with no body. Reading an invite is `GET /invites/<code>`, a public route (SHARING-83.2): someone with the link can read the card before having a device identity, and someone without the link's secret cannot decrypt it. Groups, member phones and a group's latest sequence number are those of sync's event API. An invite on the API is what the API records for a group: the code, the expiry time, whether it has been revoked, and the card and the card's cursor. The expiry time is the API's time at creation plus 604,800,000 milliseconds, that is, 7 days. A valid invite is an invite that has not been revoked and whose expiry time the API's time is still before; a group has at most one at a time. A code the API has seen is the code of any invite the API records, whether that invite is valid or not. The API answering that an invite is created, or that it is revoked, means status code 200. The invite API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403, the same reason as sync's), invite exists (409, `invite-exists`) or no such invite (404, `no-invite`). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-API 的情境（SHARING-77.1 到 89.1）沿用 sync 的 API 情境：T、Taylor 和 Casey 的手機、Brisbane 和 Tokyo 都和那裡一樣，Brisbane 已經由 Taylor 的手機建立，Tokyo 還沒有建立，除非另外說明。代號 A 是 `3q2-7wEjRWeJq83vEjRWeA`，代號 B 是 `AAECAwQFBgcICQoLDA0ODw`，代號 C 是 `__7dzLuqmYh3ZlVEMyIRAA`。名片 X、Y、Z、W 各是 200 bytes、內容不同的隨機 bytes；除非另外說明，名片的 cursor 是 0。情境說一支手機是成員手機，而那個群組不是它建立的，是測試直接把它記成成員手機。
+The API's scenarios (SHARING-77.1 to 89.1) follow sync's API scenarios: T, Taylor's and Casey's phones, Brisbane and Tokyo are as there, and, unless stated otherwise, Brisbane has been created by Taylor's phone and Tokyo has not been created yet. Code A is `3q2-7wEjRWeJq83vEjRWeA`, code B is `AAECAwQFBgcICQoLDA0ODw` and code C is `__7dzLuqmYh3ZlVEMyIRAA`. Cards X, Y, Z and W are each 200 random bytes, different from each other; unless stated otherwise, a card's cursor is 0. When a scenario says a phone is a member phone of a group it did not create, the test has recorded it as a member phone directly.
 
-手機 app 這一邊（SHARING-90.1 到 111.1）：API 的網址是 app 建置時環境變數 `EXPO_PUBLIC_API_URL` 給的網址，沒有結尾的 `/`，例如 `https://api.example.test`；邀請連結的主機就是它的主機。群組鑰匙是共同帳本的手機加密事件用的 32 bytes 的鑰匙，一個鑰匙世代一把（ADR-0015）；這裡只產生世代 1 的，事件怎麼用它加密不在這裡（sync）。手機上的邀請是本機資料替一個共同帳本存著的邀請：代號、`#` 後面的字串和到期時間；校正後的時間比到期時間早，它就是有效的。邀請是共同帳本的一種紀錄：建立和撤回都寫成事件（SYNC-80.2），別的成員手機套用事件之後也存著它（SYNC-81.1），所以每位成員看到的是同一條連結，也都能撤回。待上傳的事件、共同帳本、校正後的時間和套用見 sync。Invite 是從 Members 打開的畫面。準備邀請是按「Invite with Link」或「Try Again」之後手機做的事：有有效的邀請就顯示它（SHARING-100.1），沒有就建立一個，群組還不是共同帳本時先讓它變成共同帳本（SHARING-92.1）；它的結果是 Invite 顯示邀請，或顯示一句說明。
+The mobile app's side (SHARING-90.1 to 111.1): the API's URL is the URL the environment variable `EXPO_PUBLIC_API_URL` gives when the app is built, without a trailing `/`, such as `https://api.example.test`; the invite link's host is its host. A group key is the 32-byte key a shared ledger's phones encrypt events with, one for each key epoch (ADR-0015); here only epoch 1's is generated, and how events are encrypted with it is not in this spec (sync). An invite on the phone is the invite the local data stores for a shared ledger: the code, the secret after `#` and the expiry time; it is valid while the corrected time is before the expiry time. An invite is one kind of a shared ledger's records: creating and revoking it are written as events (SYNC-80.2), and other member phones store it too once they apply the events (SYNC-81.1), so every member sees the same link, and every member can revoke it. For events waiting to upload, shared ledgers, the corrected time and applying, see sync. Invite is the screen opened from Members. Preparing the invite is what the phone does after "Invite with Link" or "Try Again" is tapped: with a valid invite it shows it (SHARING-100.1); without one it creates one, first making the group a shared ledger when it is not one yet (SHARING-92.1); its result is Invite showing the invite, or showing a sentence that explains why not.
 
-手機 app 的情境（SHARING-90.1 到 111.1）裡，T、手機的時鐘和 API 的時間同 SHARING-17.1 的情境，API 的網址是 `https://api.example.test`，名字是 Taylor，手機的地區是美國、時區是 `Asia/Taipei`。Brisbane 和 Tokyo 是 Taylor 建立的群組；除非另外說明，它們還不是共同帳本，手機沒有裝置身分，API 照 SHARING-31.2 到 89.1 和 SYNC-45.2 回答。「邀請建立好了」指 Invite 顯示邀請連結。
+In the mobile app's scenarios (SHARING-90.1 to 111.1), T, the phone's clock and the API's time are as in SHARING-17.1's scenarios, the API's URL is `https://api.example.test`, the name is Taylor, and the phone's region is the United States and its time zone `Asia/Taipei`. Brisbane and Tokyo are groups Taylor created; unless stated otherwise, they are not shared ledgers yet, the phone has no device identity, and the API answers as SHARING-31.2 to 89.1 and SYNC-45.2 say. "The invite is created" means Invite shows the invite link.
 
-申請加入（ADR-0015、ADR-0032）：拿到邀請連結的人在自己的手機上看到要加入哪個群組，選自己是誰，送出申請，等一位成員同意。成員怎麼看到申請、同意或拒絕，和申請的手機怎麼得知結果，見 SHARING-170.1 到 SHARING-229.1；接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1。
+Requesting to join (ADR-0015, ADR-0032): someone who has an invite link sees on their own phone which group they would join, chooses who they are, sends a request and waits for a member to approve it. For how members see requests and approve or reject them, and how the requesting phone learns the result, see SHARING-170.1 to SHARING-229.1; for taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1.
 
-申請 API（SHARING-112.1 到 122.1）：API 上的申請是 API 替一個邀請和一支手機記的東西：邀請的代號、申請的手機的裝置 ID、收到的時間和申請的內容；一支手機在一個邀請最多有一個。申請的內容是手機加密過的名字、選擇和公開金鑰（SHARING-135.2），API 不解讀它，它是 41 到 65,536 bytes，在請求裡寫成小寫的十六進位。只有有效的邀請有申請：邀請被撤回時，API 不再存著它的申請；邀請過期之後，它的申請不再算數。申請 API 是兩個簽名的請求，先通過對簽名的請求的檢查，才輪到 SHARING-112.1 到 122.1：送出申請是 `PUT /invites/<代號>/request`，內容是 JSON `{"request":"<十六進位>"}`；取消申請是 `DELETE /invites/<代號>/request`，沒有內容。兩個說的都是「這支手機在這個邀請的申請」，是哪支手機，看請求的裝置 ID。API 回答申請送出了、取消好了，指的都是狀態碼 200，回應是 `{"code":"<代號>"}`。申請 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、沒有這個邀請（404，`no-invite`）、已經是成員（409，`already-a-member`）或申請太多（409，`requests-full`）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+The request API (SHARING-112.1 to 122.1): a request on the API is what the API records for an invite and a phone: the invite's code, the requesting phone's device ID, the time it was received and the request's content; a phone has at most one under an invite. The request's content is the name, the choice and the public key the phone has encrypted (SHARING-135.2); the API does not interpret it; it is 41 to 65,536 bytes, written in lowercase hexadecimal in the request. Only a valid invite has requests: when an invite is revoked, the API no longer keeps its requests; once an invite has expired, its requests no longer count. The request API is two signed requests, which pass the checks on signed requests before SHARING-112.1 to 122.1 come in: sending a request is `PUT /invites/<code>/request`, with the JSON body `{"request":"<hexadecimal>"}`; cancelling a request is `DELETE /invites/<code>/request`, with no body. Each of the two speaks of "this phone's request under this invite", and which phone it is depends on the request's device ID. The API answering that the request is sent, or that it is cancelled, means status code 200, with the response `{"code":"<code>"}`. The request API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), no such invite (404, `no-invite`), already a member (409, `already-a-member`) or requests full (409, `requests-full`). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-申請 API 的情境沿用邀請 API 的情境。除非另外說明：Brisbane 有代號 A 的有效邀請，是 Taylor 的手機在 T 建立的；Casey 的手機註冊過，不是 Brisbane 的成員手機。申請 P、Q、R 各是 200 bytes、內容不同的隨機 bytes。「別的手機」是另外註冊、不是任何群組的成員手機的手機。
+The request API's scenarios follow the invite API's scenarios. Unless stated otherwise: Brisbane has a valid invite with code A, which Taylor's phone created at T; Casey's phone is registered and is not a member phone of Brisbane. Requests P, Q and R are each 200 random bytes, different from each other. "Another phone" is a phone registered separately that is not a member phone of any group.
 
-手機 app 申請加入（SHARING-123.1 到 145.1）：Join Group 是手機 app 收到邀請連結時打開的畫面（SHARING-71.2），它的內容是標題列下面顯示的東西。連結的代號是邀請連結的路徑裡 `/i/` 後面，到 `?`、`#` 或結尾為止的那一段；連結的字串是第一個 `#` 後面的部分。寫法對的連結，是代號是 16 bytes、字串是 32 bytes 的 base64url 寫法的邀請連結，都沒有 `=`，也就是 SHARING-94.1 產生的那種；主機是什麼、有沒有查詢都不看。讀邀請是手機 app 對 API 的網址送沒有簽名的 `GET /invites/<代號>`（SHARING-83.2、SHARING-124.1）：它不是送請求，不帶簽名的四個欄位，不產生裝置身分，也不註冊。名片金鑰、名片的附加資料和名片內容見 SHARING-95.2；名片上的成員是解開的名片依序列出的成員，`hasDevice` 是 `true` 的是有手機的成員，`false` 的是沒有手機的成員。同名照 groups 的定義：去掉頭尾空白並轉成小寫後相同。你的名字和你的使用者 ID 見 shell。手機上的申請是本機資料存著的申請：邀請的代號和連結的字串、群組名稱、申請的名字、選的成員的成員 ID（選新成員時沒有）、是不是要接手（SHARING-320.1），和 API 有沒有回答過它送出了：回答過的是送出了的申請，還沒有的是還沒送出的申請。它是本機資料的一部分，所以重新啟動 app 之後還在，匯出檔也帶著它（backup）。申請金鑰是從連結的字串導出的金鑰（SHARING-135.2）。box 私鑰是這支手機從 seed 導出的 X25519 私鑰（SHARING-136.1）。手機 app 只在使用者打開連結、按「Send Request」、「Try Again」或取消申請時替申請送出或取消：它不自己重送申請；申請的結果，它在 app 打開和打開那個申請時問（SHARING-210.2），也在那個申請的門鈴連線接上和收到通知時問（SHARING-393.2）。
+The mobile app requesting to join (SHARING-123.1 to 145.1): Join Group is the screen the mobile app opens when it receives an invite link (SHARING-71.2), and its content is what shows below the header. The link's code is the segment of the invite link's path after `/i/`, up to a `?`, a `#` or the end; the link's secret is the part after the first `#`. A well-formed link is an invite link whose code is 16 bytes and whose secret is 32 bytes, written in base64url, with no `=` in either, the kind SHARING-94.1 generates; what the host is, and whether there is a query, are not looked at. Reading the invite is the mobile app sending an unsigned `GET /invites/<code>` to the API's URL (SHARING-83.2, SHARING-124.1): it is not sending a request: it carries none of the four fields of a signed request, creates no device identity and does not register. For the card key, the card's associated data and the card content, see SHARING-95.2; the members on the card are the members the decrypted card lists, in order: those whose `hasDevice` is `true` are members with a phone, and those with `false` members without a phone. The same name is as groups defines it: the same once trimmed and lowercased. For your name and your user ID, see shell. A request on the phone is a request the local data stores: the invite's code and the link's secret, the group name, the request's name, the chosen member's member ID (none when a new member is chosen), whether it is a takeover (SHARING-320.1), and whether the API has answered that it was sent: one it has answered is a sent request, and one it has not answered yet an unsent request. It is part of the local data, so it is still there after the app is relaunched, and export files carry it (backup). The request key is the key derived from the link's secret (SHARING-135.2). The box private key is the X25519 private key this phone derives from its seed (SHARING-136.1). The mobile app sends or cancels a request only when the user opens the link, taps "Send Request" or "Try Again", or cancels the request: it does not send a request again on its own; it asks for a request's result when the app opens and when that request is opened (SHARING-210.2), and also when that request's doorbell connection is established and when it receives a notification (SHARING-393.2).
 
-手機 app 申請加入的情境裡，T、手機的時鐘、API 的時間和 API 的網址同 SHARING-90.1 的情境，手機的地區是美國。這支手機是 Dana 的手機：除非另外說明，名字是「Dana」，沒有裝置身分，沒有群組，也沒有申請。Brisbane 是 Taylor 在別支手機上建立的共同帳本，成員依序是 Taylor（有手機，成員 ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）、Casey（沒有手機，`6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`）和 Blake（沒有手機，`3f2504e0-4f89-41d3-9a0c-0305e82c3301`）。它有效的邀請是代號 A，`3q2-7wEjRWeJq83vEjRWeA`，在 T 建立；字串 S 是 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，也就是 `000102…1e1f` 那 32 bytes；API 存著用 S 的名片金鑰加密的 Brisbane 的名片。「Brisbane 的連結」是 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`；「打開 Brisbane 的連結」是 app 停在 Expenses 的根畫面時，系統交來這條連結。Tokyo 是另一個共同帳本，只有 Taylor 一位成員，有手機；它有效的邀請是代號 B，`AAECAwQFBgcICQoLDA0ODw`，字串 S2 是 `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`，「Tokyo 的連結」照同樣的寫法。「表單」是 Join Group 顯示群組名稱、名字欄位和成員的樣子（SHARING-125.2）。「送出申請」沒有另外說明時，是打開 Brisbane 的連結，不改名字和選擇，按「Send Request」，API 回答申請送出了。API 照 SHARING-31.2 到 122.1 回答，除非另外說明。
+In the scenarios of the mobile app requesting to join, T, the phone's clock, the API's time and the API's URL are as in SHARING-90.1's scenarios, and the phone's region is the United States. This phone is Dana's phone: unless stated otherwise, the name is "Dana", and it has no device identity, no groups and no requests. Brisbane is a shared ledger Taylor created on another phone, whose members are, in order, Taylor (with a phone, member ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`), Casey (without a phone, `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`) and Blake (without a phone, `3f2504e0-4f89-41d3-9a0c-0305e82c3301`). Its valid invite has code A, `3q2-7wEjRWeJq83vEjRWeA`, created at T; the secret S is `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, that is, the 32 bytes `000102…1e1f`; the API stores Brisbane's card, encrypted with S's card key. "Brisbane's link" is `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; "opening Brisbane's link" is the system handing over this link while the app is on the Expenses root screen. Tokyo is another shared ledger, with Taylor as its one member, with a phone; its valid invite has code B, `AAECAwQFBgcICQoLDA0ODw`, the secret S2 is `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`, and "Tokyo's link" is written the same way. "The form" is Join Group showing the group name, the name field and the members (SHARING-125.2). Unless stated otherwise, "sending the request" is opening Brisbane's link and tapping "Send Request" without changing the name or the choice, and the API answering that the request is sent. Unless stated otherwise, the API answers as SHARING-31.2 to 122.1 say.
 
-同意或拒絕（ADR-0015、ADR-0039）：共同帳本的任何一位成員都能在自己的手機上看到加入的申請，同意或拒絕；同意之後，新手機拿到群組鑰匙和全部資料，它在群組裡就是申請時選的那位成員，每位成員都看得到。兩位成員同時處理同一個申請時，API 以先到的為準。申請的通知不在這裡；接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1，移除手機見 SHARING-250.1 到 SHARING-289.6。
+Approving or rejecting (ADR-0015, ADR-0039): any member of a shared ledger can see join requests on their own phone and approve or reject them; once one is approved, the new phone gets the group key and all the data, and in the group it is the member chosen in the request, which every member can see. When two members handle the same request at the same time, the API goes by the one that arrives first. Request notifications are not in this spec; for taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1, and for removing phones, see SHARING-250.1 to SHARING-289.6.
 
-同意的 API（SHARING-170.1 到 188.1）是四個簽名的請求，先通過對簽名的請求的檢查。前三個只有群組的成員手機能用：列出申請是 `GET /groups/<群組 ID>/requests`，接著列時是 `GET /groups/<群組 ID>/requests?after=<裝置 ID>`；拒絕是 `DELETE /groups/<群組 ID>/requests/<裝置 ID>?request=<那個申請的內容的 SHA-256>`，沒有內容；同意是 `POST /groups/<群組 ID>/requests/<裝置 ID>/approval`，內容是 JSON。路徑裡的裝置 ID 是申請的那支手機的。第四個是申請的手機問結果：`GET /invites/<代號>/request`。群組的申請，是這個群組有效的邀請底下的申請；群組沒有有效的邀請時一個都沒有。同意的內容有七個欄位：`request` 是那個申請的內容的 SHA-256，寫成 64 個小寫十六進位字元，讓 API 認出同意的是不是它現在存著的那一份，拒絕的網址帶的 `request` 也是它；`cursor` 是同意的手機在這個群組的 cursor；`snapshotId` 是它替申請的手機上傳的快照的快照 ID（sync）；`senderKey` 是它的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`epoch` 是鑰匙世代；`box` 是裝著群組鑰匙、只有申請的手機打得開的 box（SHARING-198.1），41 到 65,536 bytes 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），API 也不解讀。交接是 API 替一支被同意的手機記的東西：邀請的代號、申請的裝置 ID、同意的裝置 ID、交出方的 box 公開金鑰、鑰匙世代和 box。API 存著它，直到那支手機下載到那個群組的事件（SHARING-185.1），或不再是那個群組的成員手機：被移除、退出（SHARING-250.1、SHARING-254.1），或被同意之後超過 30 天沒有下載過事件，清除把它當成退出（sync 的 SYNC-152.1）。API 回答列出的一頁、拒絕好了、同意好了和問到的結果，指的都是狀態碼 200。同意的 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、沒有這個申請（404，`no-request`）、沒有跟上（409，`behind`）、需要換鑰匙（409，`rotation-needed`，SHARING-256.1）、鑰匙世代（409，sync 的同一個原因）、沒有快照（404，sync 的同一個原因）、成員手機滿了（409，`members-full`）或群組滿了（413，sync 的同一個原因）；問結果另外有沒有這個邀請（404）和已經是成員（409）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+The approval API (SHARING-170.1 to 188.1) is four signed requests, which pass the checks on signed requests first. Only the group's member phones can use the first three: listing requests is `GET /groups/<group ID>/requests`, and listing on is `GET /groups/<group ID>/requests?after=<device ID>`; rejecting is `DELETE /groups/<group ID>/requests/<device ID>?request=<SHA-256 of that request's content>`, with no body; approving is `POST /groups/<group ID>/requests/<device ID>/approval`, with a JSON body. The device ID in the path is the requesting phone's. The fourth is the requesting phone asking for the result: `GET /invites/<code>/request`. A group's requests are the requests under the group's valid invite; a group with no valid invite has none. An approval's body has seven fields: `request` is the SHA-256 of that request's content, written as 64 lowercase hexadecimal characters, so that the API can tell whether what is approved is the content it now stores, and the `request` a rejection's URL carries is this too; `cursor` is the approving phone's cursor in this group; `snapshotId` is the snapshot ID of the snapshot it uploaded for the requesting phone (sync); `senderKey` is its box public key, 32 bytes in lowercase hexadecimal; `epoch` is the key epoch; `box` is the box holding the group key that only the requesting phone can open (SHARING-198.1), 41 to 65,536 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.1), which the API does not interpret either. A handover is what the API records for an approved phone: the invite's code, the requesting device ID, the approving device ID, the sender's box public key, the key epoch and the box. The API keeps it until that phone downloads that group's events (SHARING-185.1), or is no longer a member phone of that group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The API answering with a listed page, that a request is rejected, that it is approved, or with the result asked for, means status code 200. The approval API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), no such request (404, `no-request`), behind (409, `behind`), rotation needed (409, `rotation-needed`, SHARING-256.1), key epoch (409, the same reason as sync's), no snapshot (404, the same reason as sync's), member phones full (409, `members-full`) or group full (413, the same reason as sync's); asking for the result also has no such invite (404) and already a member (409). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-同意的 API 的情境沿用申請 API 的情境和 sync 的 API 的快照情境。除非另外說明：Brisbane 有代號 A 的有效邀請，沒有事件；Casey 的手機在代號 A 送出了申請 P，它不是成員手機；S 是 Taylor 的手機給 Casey 的手機的完整快照，涵蓋的序號是 0。K 是 32 bytes、B 是 200 bytes 的隨機 bytes，E 是一個 200 bytes 的事件。「同意 Casey」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`，內容是 `{"request":"<P 的 SHA-256>","cursor":0,"snapshotId":"<S 的快照 ID>","senderKey":"<K 的十六進位>","epoch":1,"box":"<B 的十六進位>","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；「拒絕 Casey」是它送 `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P 的 SHA-256>`，沒有內容。
+The approval API's scenarios follow the request API's scenarios and the snapshot scenarios of sync's API. Unless stated otherwise: Brisbane has a valid invite with code A and no events; Casey's phone has sent request P under code A, and it is not a member phone; S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0. K is 32 random bytes and B 200 random bytes, and E is a 200-byte event. "Approving Casey" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`, with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; "rejecting Casey" is it sending `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P's SHA-256>`, with no body.
 
-手機 app 同意或拒絕（SHARING-190.2 到 204.1）：收到的申請是成員的手機從 API 列出、用邀請的字串解開的申請（SHARING-191.3），只留在記憶體裡，不存進本機資料。申請的名字是申請的明文的 `name`，選的成員是 `memberId` 指的成員，`memberId` 是 `null` 的是要當新成員的申請，`takeover` 是 `true` 的是要接手的申請（SHARING-135.2、SHARING-191.3）。名冊、名冊紀錄和有手機的成員見 sync（SYNC-250.2、SYNC-251.2）。處理一個申請，是替它送同意或拒絕到有結果為止。它的畫面在 groups：群組的畫面上的按鈕（GROUPS-130.2）、Members 的申請那一區（GROUPS-131.2）和申請的選單（GROUPS-132.2）。這裡的情境沿用 SHARING-90.1 的手機 app 情境：這支手機是 Taylor 的手機，Brisbane 的成員依序是 Taylor、Casey 和 Blake，已經邀請過，所以是共同帳本，有有效的邀請，它的代號是 A、字串是 S；除非另外說明，Brisbane 沒有待上傳的事件，API 上它只有 Taylor 的手機一支成員手機。Dana 的手機是另一支註冊過的手機，裝置 ID 是 D，使用者 ID 是 `c9bf9e57-1685-4c89-bafb-ff5af830be8a`，有自己的 seed；「Dana 申請當新成員」是 API 上代號 A 底下有 D 的申請，內容是用 S 的申請金鑰加密的 `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana 的手機的 box 公開金鑰>"}`，照 SHARING-135.2 補了空格；「Dana 申請當 Casey」的 `memberId` 是 Casey 的成員 ID。「列出申請」是這支手機同步 Brisbane 之後照 SHARING-190.2 做的事。
+The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. Its screens are in groups: the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.2) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
 
-手機 app 得知結果並加入（SHARING-210.2 到 229.1）：問結果是申請的手機替本機資料的一個申請送 `GET /invites/<代號>/request`。手機上的申請多了四種狀態，加上原本的兩種一共六種：還沒送出、等待同意、要重選（SHARING-212.2）、同意了還沒加入好（SHARING-221.1）、被拒絕（SHARING-213.1）和邀請不再有效（SHARING-214.1）；後兩種只留著群組名稱，使用者看過之後就刪掉。交接的 salt 是從連結的字串導出的 32 bytes（SHARING-198.1）。加入，是申請的手機得知同意之後打開 box、存下群組鑰匙、匯入快照，讓那個群組成為這支手機上的共同帳本。這裡的情境沿用手機 app 申請加入的情境（SHARING-123.1）：這支手機是 Dana 的手機，「送出申請」之後本機資料存著 Brisbane 的申請，是等待同意的。
+The mobile app learning the result and joining (SHARING-210.2 to 229.1): asking for the result is the requesting phone sending `GET /invites/<code>/request` for a request in the local data. A request on the phone has four more states, six in all with the original two: not sent, waiting for approval, must choose again (SHARING-212.2), approved but not yet fully joined (SHARING-221.1), rejected (SHARING-213.1) and invite no longer valid (SHARING-214.1); the last two keep only the group name, and are deleted once the user has seen them. The handover salt is 32 bytes derived from the link's secret (SHARING-198.1). Joining is the requesting phone, once it learns of the approval, opening the box, storing the group key and importing the snapshot, making that group a shared ledger on this phone. The scenarios here follow those of the mobile app requesting to join (SHARING-123.1): this phone is Dana's phone, and after "sending the request" the local data stores Brisbane's request, waiting for approval.
 
-移除、退出和換鑰匙（ADR-0015、ADR-0041）：共同帳本的任何一位成員都能把別的成員的手機移出群組，也能自己退出；離開的手機從那一刻起，對這個群組的每個請求都被 API 拒絕（SHARING-257.1），留在它上面的群組成為唯讀副本（sync）。手機離開之後，群組換一把離開的手機不知道的群組鑰匙：移除時由移除的那支手機在同一個請求裡換（SHARING-250.1），退出之後由留下來第一支同步的成員手機換（SHARING-256.1、SHARING-275.1）。離開的成員和他記過的支出都留在群組裡，他成為前成員（groups）。離開的手機可以把唯讀副本刪掉（groups 的 GROUPS-157.2 到 GROUPS-159.1），也可以用新的邀請連結再申請加入（ADR-0042）：送出之前先確認這支手機上的那一份會被取代（SHARING-226.4），被同意之後匯入的快照取代它（SHARING-289.6）；回來的人在名片上找不到自己，由同意的成員認出來，把原本那位前成員加回來（SHARING-288.1）。接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1；換手機不在這裡。
+Removing, leaving and rotating the key (ADR-0015, ADR-0041): any member of a shared ledger can remove another member's phone from the group, and can leave themselves; from that moment on, the API refuses every request for this group from the phone that left (SHARING-257.1), and the group left on it becomes a read-only copy (sync). After a phone leaves, the group's key is rotated to a group key the phone that left does not know: on a removal, by the removing phone in the same request (SHARING-250.1); after leaving, by the first remaining member phone to sync (SHARING-256.1, SHARING-275.1). The member who left, and the expenses they recorded, stay in the group, and they become a former member (groups). The phone that left can delete the read-only copy (groups' GROUPS-157.2 to GROUPS-159.1), or request to join again with a new invite link (ADR-0042): before sending, it confirms that the copy on this phone will be replaced (SHARING-226.4), and once approved, the imported snapshot replaces it (SHARING-289.6); the person coming back does not find themselves on the card, and the approving member recognizes them and adds the original former member back (SHARING-288.1). For taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1; switching phones is not in this spec.
 
-移除的 API（SHARING-250.1 到 265.1）是三個簽名的請求，先通過對簽名的請求的檢查，只有群組的成員手機能用：換鑰匙是 `POST /groups/<群組 ID>/rotation`，內容是 JSON，移除別的成員手機也是它；退出是 `POST /groups/<群組 ID>/leave`，沒有內容；拿鑰匙是 `GET /groups/<群組 ID>/keys?after=<鑰匙世代>`。換鑰匙的內容有五個欄位：`epoch` 是新的鑰匙世代；`remove` 是要移除的成員手機的裝置 ID，可以一個都沒有；`senderKey` 是送請求的手機的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`boxes` 是給每一支留下來的成員手機的 box，送請求的手機自己也有一個，每一項是收件的裝置 ID（`deviceId`）和 41 到 1,024 bytes 的 box 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），可以一個都沒有。鑰匙的 box 是 API 替一支成員手機和一個鑰匙世代記的東西：收件的裝置 ID、鑰匙世代、交出方的 box 公開金鑰和 box。群組需要換鑰匙，是有成員手機退出或被換機取代（SHARING-314.2）之後，到留下來的成員手機替它換鑰匙為止（sync）。API 回答換好了、退出好了和拿到的一頁，指的都是狀態碼 200。這三個請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、成員手機不一樣（409，`devices`，回應帶著群組現在的成員手機）、鑰匙世代（409，sync 的同一個原因）、不必換鑰匙（409，`rotation-not-needed`）或群組滿了（413，sync 的同一個原因）；需要換鑰匙（409，`rotation-needed`，回應也帶著群組現在的成員手機）是上傳、同意和下載在群組需要換鑰匙時得到的拒絕（SHARING-256.1）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+The removal API (SHARING-250.1 to 265.1) is three signed requests, which pass the checks on signed requests first, and which only the group's member phones can use: rotating the key is `POST /groups/<group ID>/rotation`, with a JSON body, and it also removes other member phones; leaving is `POST /groups/<group ID>/leave`, with no body; getting keys is `GET /groups/<group ID>/keys?after=<key epoch>`. The body of a key rotation request has five fields: `epoch` is the new key epoch; `remove` is the device IDs of the member phones to remove, and may have none; `senderKey` is the box public key of the phone sending the request, 32 bytes in lowercase hexadecimal; `boxes` is a box for each remaining member phone, the phone sending the request having one too, each item being the recipient device ID (`deviceId`) and the box of 41 to 1,024 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.1), and may have none. A key box is what the API records for a member phone and a key epoch: the recipient device ID, the key epoch, the sender's box public key and the box. A group needs a key rotation from when a member phone leaves or is replaced by moving to a new phone (SHARING-314.2) until a remaining member phone rotates its key (sync). The API answering that the key is rotated, that the phone has left, or with a page of keys, means status code 200. These three requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), different member phones (409, `devices`, the response carrying the group's current member phones), key epoch (409, the same reason as sync's), rotation not needed (409, `rotation-not-needed`) or group full (413, the same reason as sync's); rotation needed (409, `rotation-needed`, the response also carrying the group's current member phones) is the refusal uploads, approvals and downloads get while the group needs a key rotation (SHARING-256.1). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-移除的 API 的情境沿用同意的 API 的情境。除非另外說明：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙；Casey 的手機和 Dana 的手機也是它的成員手機，是測試直接記的；Dana 的手機的裝置 ID 是 `2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a`，已經註冊。K 是 32 bytes 的隨機 bytes；BT、BC 和 BD 各是 120 bytes、內容不同的隨機 bytes，是給 Taylor 的手機、Casey 的手機和 Dana 的手機的 box；E 是一個 200 bytes 的事件。「移除 Dana」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation`，內容是 `{"epoch":2,"remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"senderKey":"<K 的十六進位>","boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT 的十六進位>"},{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","box":"<BC 的十六進位>"}],"events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；別的換鑰匙的請求沒有另外說明的欄位和它一樣。一支手機「退出」是它送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`，沒有內容。D 是一天，86,400,000 毫秒。
+The removal API's scenarios follow the approval API's scenarios. Unless stated otherwise: Brisbane has no invite and no events, its key epoch is 1, and it needs no key rotation; Casey's phone and Dana's phone are its member phones too, recorded directly by the test; Dana's phone's device ID is `2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a`, and it is registered. K is 32 random bytes; BT, BC and BD are each 120 random bytes, different from each other, the boxes for Taylor's phone, Casey's phone and Dana's phone; E is a 200-byte event. "Removing Dana" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation`, with the body `{"epoch":2,"remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"senderKey":"<K in hexadecimal>","boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT in hexadecimal>"},{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","box":"<BC in hexadecimal>"}],"events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; other key rotation requests have the same fields as it except where stated otherwise. A phone "leaving" is it sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`, with no body. D is a day, 86,400,000 milliseconds.
 
-手機 app 移除、退出、換鑰匙和回來（SHARING-270.2 到 289.6）：要離開的手機和留下來的手機見 SHARING-270.2 和 SHARING-271.1。離開過的手機再申請加入，和把回來的人加回原本那位前成員，見 SHARING-226.4、SHARING-288.1 和 SHARING-289.6。替群組換鑰匙，是成員手機送 `remove` 是空的換鑰匙的請求（SHARING-275.1）。名冊、名冊紀錄、不代表任何人和別支手機代表的成員見 sync（SYNC-250.2、SYNC-251.2）；這支手機在一個共同帳本的鑰匙世代見 SYNC-94.1；唯讀副本見 SYNC-300.1 到 SYNC-302.1。移除和退出的確認框，以及移除中和退出中的 Members 在 groups（GROUPS-150.1 到 GROUPS-152.2）。這裡的情境沿用手機 app 同意或拒絕的情境（SHARING-190.2）：這支手機是 Taylor 的手機。除非另外說明：Dana 的手機照 SHARING-195.3 到 SHARING-219.2 加入了 Brisbane，是排在 Blake 後面的新成員 Dana，所以名冊有 Taylor 的手機和 D 的兩筆紀錄，API 上 Brisbane 的成員手機是這兩支，鑰匙世代是 1，不需要換鑰匙；Taylor 的手機同步過，沒有待上傳的事件；Brisbane 的邀請（代號 A）還有效。說別支手機做了什麼，是它照這份 spec 做了並同步過，或測試替它送了同樣的請求。
+The mobile app removing, leaving, rotating the key and coming back (SHARING-270.2 to 289.6): for the phones leaving and the phones staying, see SHARING-270.2 and SHARING-271.1. For a phone that has left requesting to join again, and for adding back the person coming back as the original former member, see SHARING-226.4, SHARING-288.1 and SHARING-289.6. Rotating a group's key is a member phone sending a key rotation request whose `remove` is empty (SHARING-275.1). For the roster, roster records, representing no one and the members another phone represents, see sync (SYNC-250.2, SYNC-251.2); for this phone's key epoch in a shared ledger, see SYNC-94.1; for read-only copies, see SYNC-300.1 to SYNC-302.1. The confirmations of removing and leaving, and Members while removing or leaving is in progress, are in groups (GROUPS-150.1 to GROUPS-152.2). The scenarios here follow those of the mobile app approving or rejecting (SHARING-190.2): this phone is Taylor's phone. Unless stated otherwise: Dana's phone has joined Brisbane as SHARING-195.3 to SHARING-219.2 say, as the new member Dana after Blake, so the roster has two records, Taylor's phone's and D's; on the API, Brisbane's member phones are these two, its key epoch is 1, and it needs no key rotation; Taylor's phone has synced and has no events waiting to upload; Brisbane's invite (code A) is still valid. Saying another phone did something means it did so as this spec says and has synced, or the test sent the same requests for it.
 
-接手（ADR-0015、ADR-0047）：成員的手機不見了，他用新手機打開邀請連結，選自己原本那位已經有手機的成員，送出要接手的申請；別的成員同意之後，新手機就是那位成員，他的成員 ID、名稱、付款和分攤都不變，原本代表他的手機從那一刻起失去存取權，群組換一把那支手機不知道的群組鑰匙。這三件事是 API 的同一個請求（SHARING-300.1）。舊手機下一次同步時得知自己被接手，留在它上面的群組成為唯讀副本（sync 的 SYNC-300.1、SYNC-330.2），橫幅說明原因（groups 的 GROUPS-155.5）；它要回來，就和被移除的手機一樣用新的邀請連結再申請。只有別的成員的手機能同意：名片上沒有別的有手機的成員時不能接手（SHARING-320.1），被接手的成員自己的手機也不能同意（SHARING-194.2）。
+Taking over (ADR-0015, ADR-0047): a member's phone is gone, and they open an invite link on a new phone, choose their own original member, who already has a phone, and send a takeover request; once another member approves, the new phone is that member, whose member ID, name, payments and shares do not change; from that moment the phone that represented them loses access, and the group's key is rotated to a group key that phone does not know. These three things are one request to the API (SHARING-300.1). The old phone learns at its next sync that it was taken over, and the group left on it becomes a read-only copy (sync's SYNC-300.1, SYNC-330.2), with a banner saying why (groups' GROUPS-155.5); to come back, it requests again with a new invite link, as a removed phone does. Only other members' phones can approve: there is no takeover when the card has no other member with a phone (SHARING-320.1), and the own phone of the member being taken over cannot approve either (SHARING-194.2).
 
-接手的 API（SHARING-300.1 到 308.1）是一個簽名的請求，先通過對簽名的請求的檢查，只有群組的成員手機能用：接手是 `POST /groups/<群組 ID>/requests/<裝置 ID>/takeover`，內容是 JSON，路徑裡的裝置 ID 是申請的那支手機的。它的內容有九個欄位：`request`、`cursor`、`snapshotId`、`senderKey`、`box` 和 `events` 和同意的請求的一樣；`epoch` 是新的鑰匙世代，也就是群組現在的下一個；`remove` 是要移除的成員手機的裝置 ID，至少一個；`boxes` 是給每一支留下來的成員手機的 box，送請求的手機自己也有一個，寫法和換鑰匙的請求的一樣，申請的手機不在裡面：它的群組鑰匙在 `box` 裡。被接手的手機，是 API 記著被接手的請求移除過、之後還沒有再成為這個群組的成員手機的手機（SHARING-305.1）；標頭 `x-replaced` 和它的值 `takeover` 定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。API 回答接手好了，指的是狀態碼 200。接手的請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、沒有這個申請（404，`no-request`）、沒有跟上（409，`behind`）、需要換鑰匙（409，`rotation-needed`）、成員手機不一樣（409，`devices`）、鑰匙世代（409）、沒有快照（404）或群組滿了（413），都是同意的 API 和移除的 API 的同一個原因。請求的內容和回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+The takeover API (SHARING-300.1 to 308.1) is one signed request, which passes the checks on signed requests first, and which only the group's member phones can use: a takeover is `POST /groups/<group ID>/requests/<device ID>/takeover`, with a JSON body, and the device ID in the path is the requesting phone's. Its body has nine fields: `request`, `cursor`, `snapshotId`, `senderKey`, `box` and `events` are as in the approval request; `epoch` is the new key epoch, that is, the one after the group's current one; `remove` is the device IDs of the member phones to remove, at least one; `boxes` is a box for each remaining member phone, the phone sending the request having one too, written as in the key rotation request; the requesting phone is not among them: its group key is in `box`. A phone taken over is a phone the API records as removed by a takeover request that has not become a member phone of this group again since (SHARING-305.1); the header `x-replaced` and its value `takeover` are defined in the code of `packages/domain`, and the mobile app and the API use the same copy. The API answering that the takeover is done means status code 200. A takeover request being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), no such request (404, `no-request`), behind (409, `behind`), rotation needed (409, `rotation-needed`), different member phones (409, `devices`), key epoch (409), no snapshot (404) or group full (413), each the same reason as the approval API's and the removal API's. Which fields the request's body and the response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
-接手的 API 的情境沿用同意的 API 的情境和移除的 API 的情境。除非另外說明：Brisbane 有代號 A 的有效邀請，沒有事件，鑰匙世代是 1，不需要換鑰匙；Taylor 的手機和 Dana 的手機是它的成員手機，Dana 的手機是測試直接記的；Casey 的手機在代號 A 送出了申請 P，它不是成員手機；S 是 Taylor 的手機給 Casey 的手機的完整快照，涵蓋的序號是 0。K 是 32 bytes、B 是 200 bytes、BT 是 120 bytes 的隨機 bytes，E 是一個 200 bytes 的事件。「Casey 接手 Dana」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/takeover`，內容是 `{"request":"<P 的 SHA-256>","cursor":0,"snapshotId":"<S 的快照 ID>","senderKey":"<K 的十六進位>","epoch":2,"box":"<B 的十六進位>","remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT 的十六進位>"}],"events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；別的接手的請求沒有另外說明的欄位和它一樣。
+The takeover API's scenarios follow the approval API's scenarios and the removal API's scenarios. Unless stated otherwise: Brisbane has a valid invite with code A and no events, its key epoch is 1, and it needs no key rotation; Taylor's phone and Dana's phone are its member phones, Dana's phone recorded directly by the test; Casey's phone has sent request P under code A, and it is not a member phone; S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0. K is 32 random bytes, B 200 random bytes and BT 120 random bytes, and E is a 200-byte event. "Casey takes over Dana" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/takeover`, with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<K in hexadecimal>","epoch":2,"box":"<B in hexadecimal>","remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT in hexadecimal>"}],"events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; other takeover requests have the same fields as it except where stated otherwise.
 
-手機 app 接手（SHARING-320.1 到 330.1）：要接手的申請，是在表單選了一位有手機的成員的申請（SHARING-320.1），它的明文多一個欄位 `takeover`（SHARING-135.2）；收到的申請裡 `takeover` 是 `true` 的也是（SHARING-191.3）。要離開的手機和留下來的手機見 SHARING-322.1。換一個新的裝置身分，是授權失效的手機照 SHARING-321.1 做的事。申請那一邊的情境沿用手機 app 申請加入的情境（SHARING-123.1）：這支手機是 Dana 的手機，Brisbane 的名片上只有 Taylor 有手機，除非另外說明。成員那一邊的情境沿用手機 app 移除的情境（SHARING-270.2）：這支手機是 Taylor 的手機，Dana 的手機照 SHARING-195.3 到 SHARING-219.2 加入了 Brisbane，是排在 Blake 後面的成員 Dana，名冊有 Taylor 的手機和 D 的兩筆紀錄，鑰匙世代是 1，Brisbane 的邀請（代號 A）還有效；新手機是另一支註冊過的手機，裝置 ID 是 N，使用者 ID 是 `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`，有自己的 seed；「新手機申請接手 Dana」是 API 上代號 A 底下有 N 的申請，內容是用 S 的申請金鑰加密的 `{"name":"Dana K.","memberId":"<Dana 的成員 ID>","userId":"5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e","boxKey":"<新手機的 box 公開金鑰>","takeover":true}`，照 SHARING-135.2 補了空格；「同意接手」是 Taylor 的手機列出申請之後，在那個申請的選單按「Approve」。
+The mobile app taking over (SHARING-320.1 to 330.1): a takeover request is a request that chose a member with a phone on the form (SHARING-320.1), and its plaintext has one more field, `takeover` (SHARING-135.2); so is a received request whose `takeover` is `true` (SHARING-191.3). For the phones leaving and the phones staying, see SHARING-322.1. Getting a new device identity is what a phone whose authorization has lapsed does as SHARING-321.1 says. The requesting side's scenarios follow those of the mobile app requesting to join (SHARING-123.1): this phone is Dana's phone, and, unless stated otherwise, only Taylor has a phone on Brisbane's card. The members' side's scenarios follow those of the mobile app removing (SHARING-270.2): this phone is Taylor's phone; Dana's phone has joined Brisbane as SHARING-195.3 to SHARING-219.2 say, as the member Dana after Blake; the roster has two records, Taylor's phone's and D's; the key epoch is 1; and Brisbane's invite (code A) is still valid; the new phone is another registered phone, with device ID N and user ID `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`, and its own seed; "the new phone requests to take over Dana" is the API having N's request under code A, whose content is `{"name":"Dana K.","memberId":"<Dana's member ID>","userId":"5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e","boxKey":"<the new phone's box public key>","takeover":true}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "approving the takeover" is Taylor's phone, after listing requests, tapping "Approve" in that request's menu.
 
-換機（ADR-0015、ADR-0048、ADR-0050、ADR-0051）：舊手機還在時，使用者把這支手機的全部資料，和它在每個共同帳本裡的位置，搬到新手機。新手機顯示一個 QR code，舊手機在 app 裡掃它；新手機接著顯示六位數字的驗證碼，使用者在舊手機輸入之後，舊手機把資料打包、加密，經 API 的房間一塊一塊即時送給新手機，API 不存它。新手機收完、確認之後取代自己的全部資料，再請 API 完成換機：從那一刻起新手機是那些群組的成員手機，舊手機不是，群組需要換鑰匙。舊手機當場從新手機得知、同步一次，留在它上面的共同帳本成為唯讀副本（sync 的 SYNC-300.1、SYNC-330.2），個人的帳照常。這支手機在一個共同帳本裡，和 backup 的定義一樣：那個共同帳本在這支手機上不是唯讀副本。不在任何共同帳本裡的手機不能把資料這樣搬出去，它用匯出入（backup），所以不連伺服器。換機不從連結開始：app 收到的連結都不會開始換機。
+Moving to a new phone (ADR-0015, ADR-0048, ADR-0050, ADR-0051): while the old phone is still there, the user moves all of this phone's data, and its place in every shared ledger, to a new phone. The new phone shows a QR code, which the old phone scans in the app; the new phone then shows a six-digit verification code, and once the user types it on the old phone, the old phone bundles and encrypts the data and sends it live to the new phone, chunk by chunk, through a room on the API, which does not store it. Once the new phone has received and confirmed everything, it replaces all its own data, then asks the API to finish the move: from that moment on, the new phone is a member phone of those groups and the old phone is not, and the groups need a key rotation. The old phone learns of it from the new phone right away and syncs once, and the shared ledgers left on it become read-only copies (sync's SYNC-300.1, SYNC-330.2), while the personal ledger carries on as usual. This phone being in a shared ledger is as backup defines it: that shared ledger is not a read-only copy on this phone. A phone in no shared ledger cannot move its data out this way; it uses export and import (backup), so it does not connect to a server. Moving to a new phone does not start from a link: no link the app receives starts a move.
 
-換機 ID 是新手機選的 32 bytes 的隨機 bytes，寫成 64 個小寫十六進位字元；它是 API 上這個換機的名字，也是房間的名字，在換機的每個請求的路徑裡。配對碼是 QR code 的內容，一段文字：`semove1-<換機 ID>-<新手機的 box 公開金鑰>`（SHARING-363.1），裡面沒有秘密。驗證碼是新手機在舊手機連上之後才產生的六位數字（SHARING-364.1），只出現在新手機的畫面上；舊手機用它當 salt，把打包金鑰裝在給新手機的 box 裡（SHARING-365.1），所以不知道驗證碼的手機送來的東西，新手機打不開。打包金鑰是舊手機產生的 32 bytes。打包是舊手機交給新手機的東西：匯出檔（backup）和這支手機在裡面的每個共同帳本的群組鑰匙，沒有 seed；它寫成一串 bytes，切成一段一段，每一段用打包金鑰加密成一塊（SHARING-334.1）。一個換機最多 256 塊，每一塊的內容是 41 到 262,144 bytes，所以最多 64 MiB。房間是 API 上轉送訊息的地方（ADR-0050）：一個換機一個，兩條 WebSocket 連線，收的一邊是新手機，送的一邊是舊手機；訊息是文字訊息（SHARING-366.1 的那八種）或二進位訊息（一塊的內容）。對方，是房間另一邊的那支手機。
+The move ID is 32 random bytes the new phone chooses, written as 64 lowercase hexadecimal characters; it is this move's name on the API and the room's name, and is in the path of each of the move's requests. The pairing code is the QR code's content, a text: `semove1-<move ID>-<the new phone's box public key>` (SHARING-363.1); it holds nothing secret. The verification code is six digits the new phone generates only after the old phone has connected (SHARING-364.1), and it shows only on the new phone's screen; the old phone uses it as the salt with which it seals the bundle key into a box for the new phone (SHARING-365.1), so the new phone cannot open what a phone that does not know the verification code sends. The bundle key is 32 bytes the old phone generates. The bundle is what the old phone hands to the new phone: an export file (backup) and the group key of every shared ledger this phone is in, without the seed; it is written as a run of bytes, cut into pieces, and each piece is encrypted with the bundle key into one chunk (SHARING-334.1). A move has at most 256 chunks, and each chunk's content is 41 to 262,144 bytes, so at most 64 MiB in all. A room is where the API relays messages (ADR-0050): one for each move, with two WebSocket connections, the receiving side being the new phone and the sending side the old phone; a message is a text message (the eight kinds of SHARING-366.1) or a binary message (one chunk's content). The peer is the phone on the other side of the room.
 
-換機的 API（SHARING-311.2 到 319.2、SHARING-329.2、SHARING-336.2、SHARING-337.2、SHARING-367.1 到 371.1）是四個簽名的請求，先通過對簽名的請求的檢查。開始換機是 `PUT /transfers/<換機 ID>`，沒有內容，新手機送。同意是 `POST /transfers/<換機 ID>/approval`，舊手機送，內容是 JSON，有一個欄位：`groups` 是這支手機在裡面的每個群組，1 到 100 項，每一項是群組 ID（`groupId`）、打包時這支手機在那個群組的鑰匙世代（`epoch`）和 cursor（`cursor`），群組 ID 不重複。連上是 `GET /transfers/<換機 ID>/socket` 的 WebSocket 升級請求，簽名的寫法和別的請求一樣，沒有內容。完成換機是 `POST /transfers/<換機 ID>/finish`，新手機送，內容是 JSON，有一個欄位：`groups` 是那個換機的每個群組，每一項是群組 ID（`groupId`）和照上傳的寫法寫的事件（`events`，SYNC-53.1），1 到 100 個。開始換機的手機，是送了它的開始換機的請求的那支手機，也就是新手機；同意換機的手機，是 API 記著同意了它的那支手機，也就是舊手機；完成過的換機也叫用過的換機。API 回答開始了、同意了和換機好了，指的都是狀態碼 200。這些請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、沒有這個換機（404，`no-transfer`）、換機過期了（410，`transfer-expired`）、換機用過了（409，`transfer-used`）、換機作廢了（409，`transfer-stale`）、換機被佔用了（409，`transfer-taken`）、已經是成員（409，SHARING-115.1 的同一個拒絕）或群組滿了（413，SYNC-56.1 的同一個拒絕）；它們的寫法和狀態碼定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份（SHARING-335.2）。被換機取代的手機，是 API 記著被完成換機的請求換掉、之後還沒有再成為那個群組的成員手機的手機（SHARING-317.1）；`x-replaced` 的值 `transfer` 也定義在 `packages/domain` 的程式裡。
+The move API (SHARING-311.2 to 319.2, SHARING-329.2, SHARING-336.2, SHARING-337.2, SHARING-367.1 to 371.1) is four signed requests, which pass the checks on signed requests first. Starting a move is `PUT /transfers/<move ID>`, with no body, which the new phone sends. Approving is `POST /transfers/<move ID>/approval`, which the old phone sends, with a JSON body of one field: `groups` is every group this phone is in, 1 to 100 items, each a group ID (`groupId`) and this phone's key epoch (`epoch`) and cursor (`cursor`) in that group at bundling, with no group ID repeated. Connecting is the WebSocket upgrade request `GET /transfers/<move ID>/socket`, signed in the same way as other requests, with no body. Finishing the move is `POST /transfers/<move ID>/finish`, which the new phone sends, with a JSON body of one field: `groups` is every group of that move, each item a group ID (`groupId`) and events written as an upload writes them (`events`, SYNC-53.1), 1 to 100 of them. The phone that started a move is the phone that sent its start request, that is, the new phone; the phone that approved a move is the phone the API records as having approved it, that is, the old phone; a finished move is also called a used move. The API answering that the move has started, that it is approved, or that the move is done, means status code 200. These requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), no such move (404, `no-transfer`), move expired (410, `transfer-expired`), move used (409, `transfer-used`), move stale (409, `transfer-stale`), move taken (409, `transfer-taken`), already a member (409, the same refusal as SHARING-115.1's) or group full (413, the same refusal as SYNC-56.1's); their forms and status codes are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SHARING-335.2). A phone replaced by moving to a new phone is a phone the API records as replaced by a finish request that has not become a member phone of that group again since (SHARING-317.1); the value `transfer` of `x-replaced` is defined in the code of `packages/domain` too.
 
-換機的 API 的情境沿用移除的 API 的情境：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙，Taylor 的手機、Casey 的手機和 Dana 的手機是它的成員手機。除非另外說明：Dana 的手機不是別的群組的成員手機；新手機是另一支註冊過的手機，裝置 ID 是 `6ba7b810-9dad-41d1-80b4-00c04fd430c8`，不是任何群組的成員手機；X 是 32 bytes 的隨機 bytes 的十六進位寫法，當成換機 ID；E 是一個 200 bytes 的事件。「新手機開始 X」是新手機在 T 送 `PUT /transfers/<X>`，沒有內容。「Dana 同意 X」是新手機開始 X 之後，Dana 的手機在 T+500 送 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`。「新手機完成 X」是 Dana 同意 X 之後，新手機在 T+1,000 送 `POST /transfers/<X>/finish`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}]}`。「連上 X」是送 `GET /transfers/<X>/socket` 的升級請求；「連著 X」是它得到了 101，連線還開著；除非另外說明，新手機先連上，Dana 的手機再連上。別的換機的請求沒有另外說明的欄位和它們一樣。H 是一小時，3,600,000 毫秒。
+The move API's scenarios follow the removal API's scenarios: Brisbane has no invite and no events, its key epoch is 1, it needs no key rotation, and Taylor's phone, Casey's phone and Dana's phone are its member phones. Unless stated otherwise: Dana's phone is not a member phone of any other group; the new phone is another registered phone, with device ID `6ba7b810-9dad-41d1-80b4-00c04fd430c8`, and is not a member phone of any group; X is 32 random bytes in hexadecimal, used as the move ID; E is a 200-byte event. "The new phone starts X" is the new phone sending `PUT /transfers/<X>` at T, with no body. "Dana approves X" is Dana's phone, after the new phone starts X, sending `POST /transfers/<X>/approval` at T+500, with the body `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`. "The new phone finishes X" is the new phone, after Dana approves X, sending `POST /transfers/<X>/finish` at T+1,000, with the body `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}]}`. "Connecting to X" is sending the upgrade request `GET /transfers/<X>/socket`; "connected to X" is it having got 101 with the connection still open; unless stated otherwise, the new phone connects first, then Dana's phone. Other move requests have the same fields as these except where stated otherwise. H is an hour, 3,600,000 milliseconds.
 
-手機 app 換機（SHARING-340.2 到 362.3、SHARING-373.1 到 387.1、SHARING-394.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.3），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它掃新手機的 QR code（舊手機那一邊）；不在任何共同帳本裡時，讓它顯示 QR code（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.2、SHARING-355.2）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在新手機是從按「Show QR Code」起，在舊手機是從讀到配對碼起（掃到它，或按「Continue」），到這一次結束：使用者按「Cancel」、跳出結束這一次的提示框，或新手機取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件，系統已經允許 app 用相機；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。那裡的對方是測試扮演的新手機：它開始了換機 X，連著 X，P 是 X 和它的 box 公開金鑰寫成的配對碼，它畫面上的驗證碼是 `482915`；除非另外說明，API 照 SHARING-368.1 回答同意了，對方收到用 `482915` 裝的 box 回 `ready`、用別的驗證碼裝的回 `wrong-code`，每收到一塊回它的 `ack`。「Dana 的手機讀到 P」是在掃描器讀到內容是 P 的 QR code；「準備好了」是它照 SHARING-341.2、SHARING-342.2 和 SHARING-377.1 做到顯示驗證碼的欄位；「搬完了」是接著輸入 `482915`、按「Move to New Phone」，每一塊都被確認，對方再送 `done`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「顯示了 QR code」是它在 T 按「Show QR Code」，API 回答開始了，連上了房間。那裡的對方是測試扮演的 Dana 的手機：「Dana 的手機送來資料」是對方連上 X、送 `hello`，用新手機畫面上的驗證碼裝好打包金鑰的 box 送 `key`，收到 `ready` 之後送 `start`，再一塊一塊送，每一塊收到 `ack` 才送下一塊；它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙，API 上 Dana 的手機同意了 X。
+The mobile app moving to a new phone (SHARING-340.2 to 362.3, SHARING-373.1 to 387.1, SHARING-394.1): the entry is "Move to a New Phone" in the DATA section of the Settings root screen (shell's SHELL-71.3), which pushes a screen titled "Move to a New Phone". When this phone is in a shared ledger, that screen lets it scan the new phone's QR code (the old phone's side); when it is in no shared ledger, the screen lets it show a QR code (the new phone's side). A shared ledger waiting for the move to finish is a shared ledger for which the new phone has replaced all its data and the API has not yet answered that the move is done (SHARING-352.2, SHARING-355.2); it is not a read-only copy, and this phone is in it. A move is in progress, on the new phone from when "Show QR Code" is tapped, and on the old phone from when it reads the pairing code (by scanning it, or by tapping "Continue"), until this move ends: the user taps "Cancel", an alert that ends this move shows, or, after the new phone has replaced all its data, the finish request has a result or gets no response. In the old phone's side's scenarios, this phone is Dana's phone: the name is Dana, Brisbane is its shared ledger, in which it is the member Dana, the roster has its own record (device ID D), the key epoch is 1, it has synced and has no events waiting to upload, and the system has already allowed the app to use the camera; the phone's first preferred language and region are English (United States), the device is in Taipei, and the phone's clock and the API's time are T, that is, `2026-11-18T06:32:00Z`. The peer there is a new phone the test plays: it has started the move X and is connected to X, P is the pairing code written from X and its box public key, and the verification code on its screen is `482915`; unless stated otherwise, the API answers that the move is approved as SHARING-368.1 says, and the peer answers a box sealed with `482915` with `ready`, one sealed with another verification code with `wrong-code`, and each chunk it receives with its `ack`. "Dana's phone reads P" is the scanner reading a QR code whose content is P; "all set" is it having done what SHARING-341.2, SHARING-342.2 and SHARING-377.1 say, up to showing the verification code's field; "all moved" is then typing `482915` and tapping "Move to New Phone", every chunk being confirmed, and the peer then sending `done`. In the new phone's side's scenarios, this phone is the new phone: unless stated otherwise, a phone that has just installed the app and has no device identity yet; "the QR code shown" is it tapping "Show QR Code" at T, the API answering that the move has started, and it connecting to the room. The peer there is Dana's phone, which the test plays: "Dana's phone sends the data" is the peer connecting to X, sending `hello`, sending `key` with the box holding the bundle key sealed with the verification code on the new phone's screen, sending `start` after it receives `ready`, then sending the chunks one by one, each only after it receives the `ack` of the one before; its bundle holds Brisbane, Dana's personal expense Coffee 4.50 USD and the group key of key epoch 1, and on the API Dana's phone has approved X.
 
-申請的門鈴（SHARING-390.2 到 393.2，ADR-0050、ADR-0052）：群組的房間、門鈴連線、成員手機的連線、通知、`ping` 和 `pong` 見 sync（SYNC-360.2 到 SYNC-374.1）。申請的手機的連線，是在一個群組有效的邀請底下有申請的手機到那個群組的房間的門鈴連線（SHARING-390.2）：它讓等待同意的手機在 app 開著時當下得知結果。申請的通知是 `{"type":"requests"}`，房間在這個群組的申請變了時送給成員手機的連線，在一個申請有了結果、它的邀請被撤回或名片換了的時候送給那支申請的手機的連線（SHARING-391.1）；它不說是哪一個申請、變成什麼，手機照舊用列出申請和問結果的請求去問（SHARING-392.1、SHARING-393.2）。API 的情境（SHARING-390.2、391.1）沿用接手的 API 的情境：Brisbane 有代號 A 的有效邀請，Casey 的手機在代號 A 送出了申請 P，它不是成員手機，Taylor 的手機和 Dana 的手機是成員手機，S 是 Taylor 的手機給 Casey 的手機的完整快照。「連上代號 A 的房間」是送 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` 的升級請求；「連著」是它得到了 101，連線還開著；成員手機「連著」是連著 Brisbane 的房間（sync 的 SYNC-360.2）。手機 app 的情境：成員那一邊（SHARING-392.1）沿用手機 app 同意或拒絕的情境，這支手機是 Taylor 的手機，Brisbane 的門鈴連線接著，app 停在 Expenses 的根畫面，除非另外說明；申請那一邊（SHARING-393.2）沿用手機 app 得知結果並加入的情境，這支手機是 Dana 的手機，「送出申請」之後 Join Group 顯示「Waiting for Approval」，那個申請的門鈴連線接著。「房間通知申請變了」是那條連線收到 `{"type":"requests"}`。
+The request doorbell (SHARING-390.2 to 393.2, ADR-0050, ADR-0052): for a group's room, doorbell connections, member phones' connections, notifications, `ping` and `pong`, see sync (SYNC-360.2 to SYNC-374.1). A requesting phone's connection is the doorbell connection to a group's room of a phone that has a request under that group's valid invite (SHARING-390.2): it lets a phone waiting for approval learn the result at once while the app is open. The request notification is `{"type":"requests"}`, which the room sends to member phones' connections when this group's requests change, and to the requesting phone's connection when its request has a result, its invite is revoked or the card changes (SHARING-391.1); it does not say which request it is or what it became: the phones ask with the requests that list requests and ask for the result, as before (SHARING-392.1, SHARING-393.2). The API's scenarios (SHARING-390.2, 391.1) follow the takeover API's scenarios: Brisbane has a valid invite with code A, Casey's phone has sent request P under code A and is not a member phone, Taylor's phone and Dana's phone are member phones, and S is a complete snapshot from Taylor's phone for Casey's phone. "Connecting to code A's room" is sending the upgrade request `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket`; "connected" is it having got 101 with the connection still open; a member phone being "connected" is it being connected to Brisbane's room (sync's SYNC-360.2). The mobile app's scenarios: the members' side (SHARING-392.1) follows the scenarios of the mobile app approving or rejecting: unless stated otherwise, this phone is Taylor's phone, Brisbane's doorbell connection is established, and the app is on the Expenses root screen; the requesting side (SHARING-393.2) follows the scenarios of the mobile app learning the result and joining: this phone is Dana's phone, after "sending the request" Join Group shows "Waiting for Approval", and that request's doorbell connection is established. "The room notifies that requests changed" is that connection receiving `{"type":"requests"}`.
 
 ## Requirements
 
-### Requirement: SHARING-1.1 密文依序是格式版本、nonce 和 XChaCha20-Poly1305 的結果
+### Requirement: SHARING-1.1 A ciphertext is the format version, the nonce and XChaCha20-Poly1305's result, in that order
 
-WHEN 用一把鑰匙、一個 nonce 和一段附加資料加密一段內容，the domain package SHALL 產出密文：依序是格式版本 `0x01`、這個 nonce，以及 XChaCha20-Poly1305 用這把鑰匙、這個 nonce 和這段附加資料加密這段內容的結果，也就是和內容一樣長的 bytes 加上 16 bytes 的驗證碼。
+WHEN content is encrypted with a key, a nonce and associated data, the domain package SHALL output a ciphertext: in order, the format version `0x01`, the nonce, and the result of XChaCha20-Poly1305 encrypting the content with the key, the nonce and the associated data, that is, bytes as long as the content followed by a 16-byte authentication tag.
 
-#### Scenario: draft 的測試向量
+#### Scenario: the draft's test vector
 
-- **WHEN** 用鑰匙 `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`、nonce `404142434445464748494a4b4c4d4e4f5051525354555657` 和附加資料 `50515253c0c1c2c3c4c5c6c7`，加密 114 bytes 的 `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`
-- **THEN** 密文是 155 bytes：`01`、這個 nonce、draft-irtf-cfrg-xchacha-03 的 A.3.1 列出的 114 bytes（`bd6d179d…8b13b52e`），最後是驗證碼 `c0875924c1c7987947deafd8780acf49`
+- **WHEN** the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.` are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`
+- **THEN** the ciphertext is 155 bytes: `01`, the nonce, the 114 bytes listed in A.3.1 of draft-irtf-cfrg-xchacha-03 (`bd6d179d…8b13b52e`), and last the authentication tag `c0875924c1c7987947deafd8780acf49`
 
-#### Scenario: 空的內容
+#### Scenario: empty content
 
-- **WHEN** 用同一把鑰匙、nonce 和附加資料加密 0 bytes 的內容
-- **THEN** 密文是 41 bytes：`01`、這個 nonce 和驗證碼 `e4c5191f68fd06d9592f83754480d19d`
+- **WHEN** 0 bytes of content are encrypted with the same key, nonce and associated data
+- **THEN** the ciphertext is 41 bytes: `01`, the nonce and the authentication tag `e4c5191f68fd06d9592f83754480d19d`
 
-#### Scenario: 密文比內容長 41 bytes
+#### Scenario: the ciphertext is 41 bytes longer than the content
 
-- **WHEN** 加密 1、1,000、65,536 和 262,144 bytes 的內容
-- **THEN** 密文分別是 42、1,041、65,577 和 262,185 bytes，開頭都是 `01` 和這次的 nonce
+- **WHEN** content of 1, 1,000, 65,536 and 262,144 bytes is encrypted
+- **THEN** the ciphertexts are 42, 1,041, 65,577 and 262,185 bytes respectively, each starting with `01` and that encryption's nonce
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** 第一個 scenario 的鑰匙、nonce、附加資料和內容，各是一塊較大的 bytes 中間的一段
-- **THEN** 密文和第一個 scenario 的一樣
+- **WHEN** the first scenario's key, nonce, associated data and content are each a part from the middle of a larger block of bytes
+- **THEN** the ciphertext is the same as the first scenario's
 
-### Requirement: SHARING-2.1 用加密時的鑰匙和附加資料解得開
+### Requirement: SHARING-2.1 A ciphertext can be decrypted with the key and associated data it was encrypted with
 
-WHEN 用加密時的鑰匙和附加資料解密一段密文，the domain package SHALL 回傳加密前的內容。
+WHEN a ciphertext is decrypted with the key and associated data it was encrypted with, the domain package SHALL return the content before encryption.
 
-#### Scenario: draft 的測試向量
+#### Scenario: the draft's test vector
 
-- **WHEN** 用 SHARING-1.1 第一個 scenario 的鑰匙和附加資料，解密那段 155 bytes 的密文
-- **THEN** 得到 `Ladies and Gentlemen of the class of '99: …` 那 114 bytes
+- **WHEN** that 155-byte ciphertext is decrypted with the key and associated data of SHARING-1.1's first scenario
+- **THEN** the result is those 114 bytes, `Ladies and Gentlemen of the class of '99: …`
 
-#### Scenario: 各種長度的內容
+#### Scenario: content of various lengths
 
-- **WHEN** 加密 0、1、1,000、65,536 和 262,144 bytes 的內容，附加資料是空的或 `50515253c0c1c2c3c4c5c6c7`，再用同一把鑰匙和同一段附加資料解密
-- **THEN** 每次都得到加密前的內容
+- **WHEN** content of 0, 1, 1,000, 65,536 and 262,144 bytes is encrypted, the associated data being empty or `50515253c0c1c2c3c4c5c6c7`, then decrypted with the same key and the same associated data
+- **THEN** the result is the content before encryption each time
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** 鑰匙、密文和附加資料各是一塊較大的 bytes 中間的一段
-- **THEN** 一樣解得開
+- **WHEN** the key, the ciphertext and the associated data are each a part from the middle of a larger block of bytes
+- **THEN** it can be decrypted all the same
 
-### Requirement: SHARING-3.1 解不開的密文
+### Requirement: SHARING-3.1 A ciphertext that cannot be decrypted
 
-IF 要解密的 bytes 是空的，或格式版本是 `0x01` 但不是用這把鑰匙和這段附加資料加密出來、之後沒被改過的密文，THEN the domain package SHALL 回報解不開，不回傳任何內容。
+IF the bytes to decrypt are empty, or the format version is `0x01` but they are not a ciphertext encrypted with this key and this associated data and not altered since, THEN the domain package SHALL report that it cannot be decrypted and return no content.
 
-#### Scenario: 改掉一個 bit
+#### Scenario: one bit changed
 
-- **WHEN** 把 SHARING-1.1 第一個 scenario 的密文裡，格式版本之後的任何一個 bit 改掉（nonce、加密後的內容或驗證碼），再用原本的鑰匙和附加資料解密
-- **THEN** 回報解不開
+- **WHEN** any one bit after the format version in the ciphertext of SHARING-1.1's first scenario is changed (in the nonce, the encrypted content or the authentication tag), and it is then decrypted with the original key and associated data
+- **THEN** it reports that it cannot be decrypted
 
-#### Scenario: 截短或加長
+#### Scenario: truncated or extended
 
-- **WHEN** 解密那段密文去掉最後一個 byte、在最後多加一個 byte、只留前 41 bytes、只留前 40 bytes 或只留 `01` 的結果，或解密 0 bytes
-- **THEN** 都回報解不開
+- **WHEN** the results of removing the last byte of that ciphertext, adding one byte at its end, keeping only its first 41 bytes, keeping only its first 40 bytes or keeping only `01` are decrypted, or 0 bytes are decrypted
+- **THEN** it reports each time that it cannot be decrypted
 
-#### Scenario: 別把鑰匙
+#### Scenario: another key
 
-- **WHEN** 用和加密時差任何一個 bit 的鑰匙解密
-- **THEN** 回報解不開
+- **WHEN** it is decrypted with a key that differs from the encryption's key in any one bit
+- **THEN** it reports that it cannot be decrypted
 
-#### Scenario: 附加資料不同
+#### Scenario: different associated data
 
-- **WHEN** 解密時給的附加資料和加密時差任何一個 bit、少最後一個 byte、多一個 byte，或是空的；或加密時附加資料是空的，解密時給了 `00`
-- **THEN** 都回報解不開
+- **WHEN** the associated data given when decrypting differs from the encryption's in any one bit, lacks the last byte, has one byte more, or is empty; or the associated data was empty when encrypting and `00` is given when decrypting
+- **THEN** it reports each time that it cannot be decrypted
 
-### Requirement: SHARING-4.2 不認得的格式版本
+### Requirement: SHARING-4.2 An unrecognized format version
 
-IF 要解密的密文或要打開的 box 的第一個 byte 不是 `0x01`，THEN the domain package SHALL 回報不認得這個格式版本，不回傳任何內容，不管其餘的 bytes 對不對，也不管 SHARING-15.1 和 16.1 以外的輸入對不對。
+IF the first byte of a ciphertext to decrypt or of a box to open is not `0x01`, THEN the domain package SHALL report an unrecognized format version and return no content, whether or not the rest of the bytes are right, and whether or not the inputs other than those of SHARING-15.1 and 16.1 are right.
 
-#### Scenario: 其他的格式版本
+#### Scenario: other format versions
 
-- **WHEN** 把一段解得開的密文的第一個 byte 換成 `00`，或 `02` 到 `ff` 的任何一個值，再用原本的鑰匙和附加資料解密
-- **THEN** 回報不認得格式版本
+- **WHEN** the first byte of a ciphertext that can be decrypted is replaced with `00`, or with any value from `02` to `ff`, and it is then decrypted with the original key and associated data
+- **THEN** it reports an unrecognized format version
 
-#### Scenario: 其他的輸入也不對
+#### Scenario: other inputs are wrong too
 
-- **WHEN** 密文只有 `00`、`02` 或 `ff` 一個 byte；或第一個 byte 是 `02`，鑰匙和附加資料也不是加密時的
-- **THEN** 回報不認得格式版本
+- **WHEN** the ciphertext is only one byte, `00`, `02` or `ff`; or its first byte is `02` and the key and associated data are not the encryption's either
+- **THEN** it reports an unrecognized format version
 
-#### Scenario: box
+#### Scenario: a box
 
-- **WHEN** 把一個打得開的 box 的第一個 byte 換成 `02`，再照原樣打開，或改用別的交出方公開金鑰和情境、0 bytes 的交出方公開金鑰打開
-- **THEN** 回報不認得格式版本
+- **WHEN** the first byte of a box that can be opened is replaced with `02` and the box is then opened as before, or opened instead with another sender's public key and context, or with a sender's public key of 0 bytes
+- **THEN** it reports an unrecognized format version
 
-### Requirement: SHARING-5.1 簽名私鑰的公開金鑰
+### Requirement: SHARING-5.1 The signing private key's public key
 
-WHEN 從簽名私鑰算公開金鑰，the domain package SHALL 回傳 RFC 8032 為這把私鑰定義的 32 bytes Ed25519 公開金鑰。
+WHEN the public key of a signing private key is computed, the domain package SHALL return the 32-byte Ed25519 public key that RFC 8032 defines for that private key.
 
-#### Scenario: RFC 8032 的 TEST 1
+#### Scenario: RFC 8032's TEST 1
 
-- **WHEN** 簽名私鑰是 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`
-- **THEN** 公開金鑰是 `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`
+- **WHEN** the signing private key is `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`
+- **THEN** the public key is `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`
 
-### Requirement: SHARING-6.1 簽名是 Web Crypto 驗得過的 Ed25519 簽名
+### Requirement: SHARING-6.1 A signature is an Ed25519 signature that Web Crypto verifies
 
-WHEN 用簽名私鑰簽一段內容，the domain package SHALL 產出 RFC 8032 的 64 bytes Ed25519 簽名，API 用 Web Crypto 的 `Ed25519`、這把私鑰的公開金鑰和這段內容驗得過。
+WHEN content is signed with a signing private key, the domain package SHALL output RFC 8032's 64-byte Ed25519 signature, which the API verifies with Web Crypto's `Ed25519`, that private key's public key and that content.
 
-#### Scenario: RFC 8032 的 TEST 2
+#### Scenario: RFC 8032's TEST 2
 
-- **WHEN** 用簽名私鑰 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb` 簽 `72` 這一個 byte
-- **THEN** 簽名是 `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`
+- **WHEN** the single byte `72` is signed with the signing private key `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`
+- **THEN** the signature is `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`
 
-#### Scenario: Web Crypto 驗得過
+#### Scenario: Web Crypto verifies it
 
-- **WHEN** 簽 0、1、200 和 65,536 bytes 的內容，再把公開金鑰以 raw 格式匯入 Web Crypto 的 `Ed25519` 去驗簽名
-- **THEN** 都驗得過；換成別的內容、改過一個 bit 的簽名，或別把私鑰的公開金鑰，都驗不過
+- **WHEN** content of 0, 1, 200 and 65,536 bytes is signed, and the public key is imported in raw format into Web Crypto's `Ed25519` to verify the signature
+- **THEN** each verifies; with other content, a signature with one bit changed, or another private key's public key, none verifies
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** RFC 8032 的 TEST 3 的私鑰和 `af82` 這兩個 bytes 的訊息，各是一塊較大的 bytes 中間的一段
-- **THEN** 公開金鑰和簽名都和 RFC 列出的一樣
+- **WHEN** the private key of RFC 8032's TEST 3 and the two-byte message `af82` are each a part from the middle of a larger block of bytes
+- **THEN** the public key and the signature are the same as the RFC lists
 
-### Requirement: SHARING-7.1 box 私鑰的公開金鑰
+### Requirement: SHARING-7.1 The box private key's public key
 
-WHEN 從 box 私鑰算公開金鑰，the domain package SHALL 回傳 RFC 7748 的 X25519 用這把私鑰和基點 9 算出的 32 bytes。
+WHEN the public key of a box private key is computed, the domain package SHALL return the 32 bytes that RFC 7748's X25519 computes from that private key and the base point 9.
 
-#### Scenario: RFC 7748 6.1 的 Alice 和 Bob
+#### Scenario: RFC 7748 6.1's Alice and Bob
 
-- **WHEN** box 私鑰是 Alice 的 `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` 和 Bob 的 `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`
-- **THEN** 公開金鑰分別是 `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` 和 `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`
+- **WHEN** the box private keys are Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` and Bob's `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`
+- **THEN** the public keys are `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f` respectively
 
-### Requirement: SHARING-8.1 box 是用雙方的共享密鑰導出的鑰匙加密的密文
+### Requirement: SHARING-8.1 A box is a ciphertext encrypted with a key derived from the shared secret of the sender and the recipient
 
-WHEN 交出方用自己的 box 私鑰、收受方的 box 公開金鑰、一段情境、一個 nonce 和可以沒有的 salt 把一段內容裝成 box，the domain package SHALL 產出這段內容的密文（SHARING-1.1），附加資料是空的，鑰匙是 HKDF-SHA-256 輸出的前 32 bytes：IKM 是這把私鑰和這把公開金鑰的共享密鑰，salt 是給的 salt、沒給時是 32 個 `0x00`，info 依序是 ASCII 的 `shared-expense/box/v1`、交出方私鑰的公開金鑰（SHARING-7.1）、呼叫者給的收受方公開金鑰那 32 bytes 和情境。
+WHEN a sender seals content into a box with its own box private key, the recipient's box public key, a context, a nonce and an optional salt, the domain package SHALL output the ciphertext of that content (SHARING-1.1), with empty associated data and, as the key, the first 32 bytes of HKDF-SHA-256's output: IKM is the shared secret of that private key and that public key, salt is the salt given, or 32 `0x00` bytes when none is given, and info is, in order, the ASCII `shared-expense/box/v1`, the public key of the sender's private key (SHARING-7.1), the 32 bytes of the recipient's public key that the caller gave, and the context.
 
-#### Scenario: Alice 裝給 Bob
+#### Scenario: Alice seals for Bob
 
-- **WHEN** 交出方的私鑰是 SHARING-7.1 的 Alice 的，收受方的公開金鑰是 Bob 的，情境是 `a0a1a2a3a4a5a6a7`，nonce 是 `000102030405060708090a0b0c0d0e0f1011121314151617`，沒有 salt，內容是 `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
-- **THEN** 共享密鑰是 RFC 7748 6.1 列出的 `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`，鑰匙是 `49e763afbe9c2920c85d73d8f4902a34e2bcb9ccf33df3be706e3907581295b6`，box 是 73 bytes：`01`、這個 nonce，接著 `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
+- **WHEN** the sender's private key is SHARING-7.1's Alice's, the recipient's public key is Bob's, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, there is no salt, and the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **THEN** the shared secret is `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, which RFC 7748 6.1 lists, the key is `49e763afbe9c2920c85d73d8f4902a34e2bcb9ccf33df3be706e3907581295b6`, and the box is 73 bytes: `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
 
-#### Scenario: 加上 salt
+#### Scenario: adding a salt
 
-- **WHEN** 同樣的輸入再加上 salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
-- **THEN** 鑰匙是 `02f7d8ed3df11ac7508be233d508b1850cbcd59e7ef5d33583c3ff16c4b8ab1f`，box 在 `01` 和 nonce 之後是 `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
+- **WHEN** the same inputs are given, plus the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
+- **THEN** the key is `02f7d8ed3df11ac7508be233d508b1850cbcd59e7ef5d33583c3ff16c4b8ab1f`, and the box, after `01` and the nonce, is `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 
-#### Scenario: 沒給 salt 等於 32 個 0x00
+#### Scenario: giving no salt equals 32 0x00 bytes
 
-- **WHEN** 同樣的輸入，salt 給 32 個 `0x00`
-- **THEN** box 和沒給 salt 時一模一樣
+- **WHEN** the same inputs are given, with 32 `0x00` bytes as the salt
+- **THEN** the box is exactly the same as with no salt given
 
-#### Scenario: 各種內容、情境和 salt
+#### Scenario: various contents, contexts and salts
 
-- **WHEN** 裝 0、32 和 1,000 bytes 的內容，情境是空的、8 bytes 或 100 bytes，有 salt 或沒有
-- **THEN** box 都等於用上面的 info 和 salt 從共享密鑰導出金鑰（SHARING-12.1），再用它和空的附加資料加密內容（SHARING-1.1）的結果
+- **WHEN** content of 0, 32 and 1,000 bytes is sealed, the context being empty, 8 bytes or 100 bytes, with a salt or without
+- **THEN** each box equals the result of deriving a key from the shared secret with the info and salt above (SHARING-12.1), then encrypting the content with that key and empty associated data (SHARING-1.1)
 
-#### Scenario: 收受方的公開金鑰最高的 bit 是 1
+#### Scenario: the highest bit of the recipient's public key is 1
 
-- **WHEN** 交出方的私鑰是 RFC 7748 5.2 第二個向量的 `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d`，收受方的公開金鑰是它的 `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493`（最後一個 byte 最高的 bit 是 1），情境、nonce 和內容同第一個 scenario，沒有 salt
-- **THEN** 共享密鑰是 RFC 列出的 `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`（X25519 不看那個 bit），info 裡放的是給的那 32 bytes，鑰匙是 `6cb4fc97fadfb1b5789476ffe91b13f642458597b69b87056dea97b61e56d5b4`，box 在 `01` 和 nonce 之後是 `bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`
+- **WHEN** the sender's private key is `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d` of RFC 7748 5.2's second vector, the recipient's public key is that vector's `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493` (the highest bit of its last byte is 1), the context, the nonce and the content are the first scenario's, and there is no salt
+- **THEN** the shared secret is `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`, which the RFC lists (X25519 ignores that bit), the info holds the 32 bytes as given, the key is `6cb4fc97fadfb1b5789476ffe91b13f642458597b69b87056dea97b61e56d5b4`, and the box, after `01` and the nonce, is `bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** 第一個 scenario 的私鑰、公開金鑰、情境、nonce 和內容，和第二個 scenario 的 salt，各是一塊較大的 bytes 中間的一段
-- **THEN** box 和那兩個 scenario 的一樣
+- **WHEN** the first scenario's private key, public key, context, nonce and content, and the second scenario's salt, are each a part from the middle of a larger block of bytes
+- **THEN** the box is the same as in those two scenarios
 
-### Requirement: SHARING-9.1 收受方打得開 box
+### Requirement: SHARING-9.1 The recipient can open a box
 
-WHEN 收受方用自己的 box 私鑰、交出方的 box 公開金鑰，和裝 box 時的情境和 salt 打開 box，the domain package SHALL 回傳裝進去的內容；鑰匙照 SHARING-8.1 導出，info 裡交出方的公開金鑰是呼叫者給的那 32 bytes，收受方的是這把私鑰的公開金鑰。
+WHEN a recipient opens a box with its own box private key, the sender's box public key, and the context and salt used when the box was sealed, the domain package SHALL return the content sealed in it; the key is derived as SHARING-8.1 says, the sender's public key in the info being the 32 bytes the caller gave, and the recipient's being the public key of that private key.
 
-#### Scenario: Bob 打開 Alice 的 box
+#### Scenario: Bob opens Alice's box
 
-- **WHEN** Bob 用自己的私鑰、Alice 的公開金鑰和情境 `a0a1a2a3a4a5a6a7`，打開 SHARING-8.1 第一個 scenario 的 box；再加上那段 salt，打開第二個 scenario 的 box
-- **THEN** 兩次都得到 `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **WHEN** Bob opens the box of SHARING-8.1's first scenario with Bob's own private key, Alice's public key and the context `a0a1a2a3a4a5a6a7`; and, adding that salt, opens the box of its second scenario
+- **THEN** the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` the two times
 
-#### Scenario: 沒給 salt 和 32 個 0x00 是同一段 salt
+#### Scenario: giving no salt and 32 0x00 bytes are the same salt
 
-- **WHEN** Bob 打開第一個 scenario 的 box 時，salt 給 32 個 `0x00`
-- **THEN** 一樣打得開
+- **WHEN** Bob opens the first scenario's box with 32 `0x00` bytes given as the salt
+- **THEN** it can be opened all the same
 
-#### Scenario: 各種內容、情境和 salt
+#### Scenario: various contents, contexts and salts
 
-- **WHEN** 另外兩支手機之間裝 0、32 和 1,000 bytes 的內容，情境是空的、8 bytes 或 100 bytes，有 salt 或沒有，再由收受方照樣打開
-- **THEN** 每次都得到裝進去的內容
+- **WHEN** content of 0, 32 and 1,000 bytes is sealed between two other phones, the context being empty, 8 bytes or 100 bytes, with a salt or without, and the recipient then opens it accordingly
+- **THEN** the result is the content sealed in it each time
 
-#### Scenario: RFC 7748 5.2 的兩個向量
+#### Scenario: RFC 7748 5.2's two vectors
 
-- **WHEN** 收受方的私鑰是 5.2 一個向量的 scalar，交出方的公開金鑰是它的 u，box 是拿它列出的結果當共享密鑰、照 SHARING-8.1 做出來的
-- **THEN** 兩個向量的 box 都打得開；第二個向量的 u 最高的 bit 是 1，照樣打得開
+- **WHEN** the recipient's private key is the scalar of a vector of 5.2, the sender's public key is that vector's u, and the box is made as SHARING-8.1 says, with the result the vector lists as the shared secret
+- **THEN** the box of each of the two vectors can be opened; the highest bit of the second vector's u is 1, and its box can be opened all the same
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** Bob 打開 SHARING-8.1 第二個 scenario 的 box 時，私鑰、公開金鑰、情境、salt 和 box 各是一塊較大的 bytes 中間的一段
-- **THEN** 一樣打得開
+- **WHEN** Bob opens the box of SHARING-8.1's second scenario, with the private key, the public key, the context, the salt and the box each a part from the middle of a larger block of bytes
+- **THEN** it can be opened all the same
 
-### Requirement: SHARING-10.1 打不開的 box
+### Requirement: SHARING-10.1 A box that cannot be opened
 
-IF 要打開的 box 是空的，或格式版本是 `0x01` 但打開時的私鑰不是收受方的、給的交出方公開金鑰不是交出方的、情境或 salt 和裝的時候不同，或 box 被改過，THEN the domain package SHALL 回報解不開，不回傳任何內容。
+IF the box to open is empty, or the format version is `0x01` but the private key used to open it is not the recipient's, the sender's public key given is not the sender's, the context or the salt differs from the one used when sealing, or the box has been altered, THEN the domain package SHALL report that it cannot be decrypted and return no content.
 
-#### Scenario: 別支手機
+#### Scenario: another phone
 
-- **WHEN** 第三支手機用自己的私鑰和 Alice 的公開金鑰，打開 Alice 裝給 Bob 的 box
-- **THEN** 回報解不開
+- **WHEN** the third phone opens the box Alice sealed for Bob with its own private key and Alice's public key
+- **THEN** it reports that it cannot be decrypted
 
-#### Scenario: 交出方對不上
+#### Scenario: the sender does not match
 
-- **WHEN** Bob 打開 Alice 裝給他的 box，給的交出方公開金鑰卻是第三支手機的、Bob 自己的、和 Alice 的差任何一個 bit 的，或是 0、31 或 33 bytes
-- **THEN** 都回報解不開
+- **WHEN** Bob opens the box Alice sealed for Bob, but the sender's public key given is the third phone's, Bob's own, one that differs from Alice's in any one bit, or one of 0, 31 or 33 bytes
+- **THEN** it reports each time that it cannot be decrypted
 
-#### Scenario: 方向對調
+#### Scenario: the direction reversed
 
-- **WHEN** Alice 用自己的私鑰和 Bob 的公開金鑰，把她裝給 Bob 的 box 當成 Bob 裝給她的來打開
-- **THEN** 回報解不開
+- **WHEN** Alice, with Alice's own private key and Bob's public key, opens the box Alice sealed for Bob as if Bob had sealed it for Alice
+- **THEN** it reports that it cannot be decrypted
 
-#### Scenario: 情境不同
+#### Scenario: a different context
 
-- **WHEN** Bob 打開時給的情境和裝的時候差任何一個 bit、少最後一個 byte、多一個 byte，或是空的
-- **THEN** 都回報解不開
+- **WHEN** the context Bob gives when opening differs from the sealing's in any one bit, lacks the last byte, has one byte more, or is empty
+- **THEN** it reports each time that it cannot be decrypted
 
-#### Scenario: salt 不同
+#### Scenario: a different salt
 
-- **WHEN** 裝的時候有 salt，打開時沒給，或給的 salt 差任何一個 bit；或裝的時候沒有 salt，打開時給了一段不是 32 個 `0x00` 的 salt
-- **THEN** 都回報解不開
+- **WHEN** there was a salt when sealing and none is given when opening, or the salt given differs in any one bit; or there was no salt when sealing and a salt that is not 32 `0x00` bytes is given when opening
+- **THEN** it reports each time that it cannot be decrypted
 
-#### Scenario: box 被改過
+#### Scenario: the box has been altered
 
-- **WHEN** 把 box 裡格式版本之後的任何一個 bit 改掉、去掉最後一個 byte、在最後多加一個 byte、只留前 41 bytes、只留前 40 bytes 或只留 `01`，Bob 再照原樣打開；或打開 0 bytes
-- **THEN** 都回報解不開
+- **WHEN** any one bit after the format version in the box is changed, its last byte is removed, one byte is added at its end, only its first 41 bytes are kept, only its first 40 bytes are kept or only `01` is kept, and Bob then opens it as before; or 0 bytes are opened
+- **THEN** it reports each time that it cannot be decrypted
 
-### Requirement: SHARING-11.1 低階的 box 公開金鑰
+### Requirement: SHARING-11.1 A low-order box public key
 
-IF 對方的 box 公開金鑰是 X25519 的低階點，也就是它和任何 box 私鑰的共享密鑰都是 32 個 `0x00`，THEN the domain package SHALL 拒絕對它裝 box，並在打開聲稱由它交出、格式版本是 `0x01` 的 box 時回報解不開。
+IF the peer's box public key is a low-order point of X25519, that is, its shared secret with any box private key is 32 `0x00` bytes, THEN the domain package SHALL refuse to seal a box for it, and, when opening a box that claims it as the sender and whose format version is `0x01`, report that the box cannot be decrypted.
 
-#### Scenario: 七個低階點
+#### Scenario: seven low-order points
 
-- **WHEN** 對方的公開金鑰是 `0000000000000000000000000000000000000000000000000000000000000000`、`0100000000000000000000000000000000000000000000000000000000000000`、`e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800`、`5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157`、`ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`、`edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f` 或 `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`
-- **THEN** 對它裝 box 被拒絕；拿 32 個 `0x00` 當共享密鑰、照 SHARING-8.1 做出一個聲稱由它交出的 box，Bob 指定它是交出方來打開時，回報解不開
+- **WHEN** the peer's public key is `0000000000000000000000000000000000000000000000000000000000000000`, `0100000000000000000000000000000000000000000000000000000000000000`, `e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800`, `5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157`, `ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`, `edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f` or `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`
+- **THEN** sealing a box for it is refused; for a box made as SHARING-8.1 says with 32 `0x00` bytes as the shared secret and claiming it as the sender, opening that box with Bob naming it as the sender reports that the box cannot be decrypted
 
-#### Scenario: 最高的 bit 不算
+#### Scenario: the highest bit does not count
 
-- **WHEN** 對方的公開金鑰是上面七個把最後一個 byte 最高的 bit 設成 1 的寫法：`0000000000000000000000000000000000000000000000000000000000000080`、`0100000000000000000000000000000000000000000000000000000000000080`、`e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b880`、`5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11d7`、`ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`、`edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff` 或 `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`
-- **THEN** 結果和上一個 scenario 一樣；這十四個就是共享密鑰一定是 32 個 `0x00` 的所有 32 bytes
+- **WHEN** the peer's public key is one of the forms of the seven above with the highest bit of the last byte set to 1: `0000000000000000000000000000000000000000000000000000000000000080`, `0100000000000000000000000000000000000000000000000000000000000080`, `e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b880`, `5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11d7`, `ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`, `edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff` or `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`
+- **THEN** the result is the same as in the previous scenario; these fourteen are all the 32-byte values whose shared secret is always 32 `0x00` bytes
 
-### Requirement: SHARING-12.1 從密鑰材料和用途導出金鑰
+### Requirement: SHARING-12.1 Derives a key from key material and a purpose
 
-WHEN 從一段密鑰材料和一個用途導出金鑰，the domain package SHALL 回傳 HKDF-SHA-256 輸出的前 32 bytes：IKM 是密鑰材料，info 是用途，salt 是給的 salt、沒給時是 32 個 `0x00`，密鑰材料或用途是字串時用它的 UTF-8 編碼，所以同樣的輸入得到同樣的金鑰，不同的用途得到不同的金鑰。
+WHEN a key is derived from some key material and a purpose, the domain package SHALL return the first 32 bytes of HKDF-SHA-256's output: the IKM is the key material, the info is the purpose, and the salt is the salt given, or 32 `0x00` bytes when none is given; key material or a purpose that is a string is used as its UTF-8 encoding, so the same inputs give the same key, and different purposes give different keys.
 
-#### Scenario: 同樣的輸入
+#### Scenario: the same inputs
 
-- **WHEN** 從字串 `example-link-secret` 和用途 `example/card` 導出金鑰兩次
-- **THEN** 兩次都是 `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`
+- **WHEN** a key is derived two times from the string `example-link-secret` and the purpose `example/card`
+- **THEN** the two keys are each `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`
 
-#### Scenario: 不同的用途
+#### Scenario: a different purpose
 
-- **WHEN** 從同一個字串和用途 `example/request` 導出金鑰
-- **THEN** 是 `31c14db8bd56df80d7e79ff66529f475099cce47e513d4fdad8c6d47ae9ba6f0`
+- **WHEN** a key is derived from the same string and the purpose `example/request`
+- **THEN** it is `31c14db8bd56df80d7e79ff66529f475099cce47e513d4fdad8c6d47ae9ba6f0`
 
-#### Scenario: 字串照原樣使用
+#### Scenario: strings are used as they are
 
-- **WHEN** 密鑰材料是 `example-link-secreT`、`Example-link-secret`，或後面多一個空白的 `example-link-secret `，用途都是 `example/card`
-- **THEN** 金鑰分別是 `82600dd65ee80e1cf5f9a1ee1440de88ef48b0ab8091c3c452adc63d98987539`、`99e4b8631a0fa8580147025637d471ea514a08a8849d909014576aef669ff836` 和 `a4bfa89d64ca61b6a41c17e466c47b501020f63a7c29214001ce41b08b0033bb`
+- **WHEN** the key material is `example-link-secreT`, `Example-link-secret`, or `example-link-secret ` with one extra space at the end, the purpose being `example/card` for each
+- **THEN** the keys are `82600dd65ee80e1cf5f9a1ee1440de88ef48b0ab8091c3c452adc63d98987539`, `99e4b8631a0fa8580147025637d471ea514a08a8849d909014576aef669ff836` and `a4bfa89d64ca61b6a41c17e466c47b501020f63a7c29214001ce41b08b0033bb` respectively
 
-#### Scenario: 字串用 UTF-8
+#### Scenario: strings use UTF-8
 
-- **WHEN** 密鑰材料是字串 `換機碼é`，或是它的 UTF-8 編碼 `e68f9be6a99fe7a2bcc3a9` 這 11 bytes，用途是 `example/bundle`
-- **THEN** 金鑰都是 `08e209d7918f22b4aba83920f3f4925c612c1f9a9ecc5efd08862d88615c26a0`
+- **WHEN** the key material is the string `換機碼é`, or its UTF-8 encoding, the 11 bytes `e68f9be6a99fe7a2bcc3a9`, the purpose being `example/bundle`
+- **THEN** the key is `08e209d7918f22b4aba83920f3f4925c612c1f9a9ecc5efd08862d88615c26a0` in each case
 
-#### Scenario: 密鑰材料是 bytes
+#### Scenario: the key material is bytes
 
-- **WHEN** 密鑰材料是 `000102…1e1f` 這 32 bytes，用途是 `example/signing`
-- **THEN** 金鑰是 `0034950fd14d8a2753e83477d00dd8ecd0aa4041ac51f2a4a5c84fbc49603273`
+- **WHEN** the key material is the 32 bytes `000102…1e1f`, the purpose being `example/signing`
+- **THEN** the key is `0034950fd14d8a2753e83477d00dd8ecd0aa4041ac51f2a4a5c84fbc49603273`
 
-#### Scenario: 空的密鑰材料
+#### Scenario: empty key material
 
-- **WHEN** 密鑰材料是空字串，用途是 `example/card`
-- **THEN** 金鑰是 `8d928ff6ef426b24d041696a57bd669f55b20c81953e9950c168afc422067761`
+- **WHEN** the key material is an empty string, the purpose being `example/card`
+- **THEN** the key is `8d928ff6ef426b24d041696a57bd669f55b20c81953e9950c168afc422067761`
 
-#### Scenario: 加上 salt
+#### Scenario: with a salt
 
-- **WHEN** 從 `example-link-secret` 和用途 `example/card` 導出金鑰，salt 是 `505152…6e6f` 這 32 bytes
-- **THEN** 金鑰是 `2a51033a3d1bd337fe455a90b9a9574f22e11a9bc52347e5bda07f94eb64799f`
+- **WHEN** a key is derived from `example-link-secret` and the purpose `example/card`, the salt being the 32 bytes `505152…6e6f`
+- **THEN** the key is `2a51033a3d1bd337fe455a90b9a9574f22e11a9bc52347e5bda07f94eb64799f`
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** RFC 5869 A.1 的 IKM、salt 和 info 各是一塊較大的 bytes 中間的一段
-- **THEN** 金鑰一樣是 `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`
+- **WHEN** the IKM, salt and info of RFC 5869 A.1 are each a part from the middle of a larger block of bytes
+- **THEN** the key is likewise `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`
 
-### Requirement: SHARING-13.1 每個演算法都通過標準測試向量
+### Requirement: SHARING-13.1 Every algorithm passes its standard test vectors
 
-The domain package SHALL 對每個演算法的標準測試向量給出標準列出的結果：XChaCha20-Poly1305 是 draft-irtf-cfrg-xchacha-03 的 A.3.1，Ed25519 是 RFC 8032 7.1 的五個測試，X25519 是 RFC 7748 5.2 的兩個單次向量、迭代一次的結果和 6.1，HKDF-SHA-256 是 RFC 5869 的 A.1 到 A.3。
+The domain package SHALL give, for each algorithm's standard test vectors, the results the standard lists: for XChaCha20-Poly1305, A.3.1 of draft-irtf-cfrg-xchacha-03; for Ed25519, the five tests of RFC 8032 7.1; for X25519, the two single-iteration vectors of RFC 7748 5.2, the result after one iteration, and 6.1; for HKDF-SHA-256, A.1 to A.3 of RFC 5869.
 
 #### Scenario: XChaCha20-Poly1305
 
-- **WHEN** 用 A.3.1 的鑰匙、nonce 和附加資料加密它的明文，再解密結果
-- **THEN** 密文在 `01` 和 nonce 之後是 A.3.1 列出的密文和驗證碼 `c0875924c1c7987947deafd8780acf49`，解密得到原本的明文
+- **WHEN** the plaintext of A.3.1 is encrypted with its key, nonce and associated data, and the result is then decrypted
+- **THEN** after `01` and the nonce, the ciphertext is the ciphertext and authentication tag A.3.1 lists, the tag being `c0875924c1c7987947deafd8780acf49`, and decrypting gives back the original plaintext
 
 #### Scenario: Ed25519
 
-- **WHEN** 用 TEST 1、TEST 2、TEST 3、TEST 1024 和 TEST SHA(abc) 的私鑰算公開金鑰，並簽各自的訊息
-- **THEN** 公開金鑰和簽名都和 RFC 列出的一樣，例如 TEST 1 簽 0 bytes 的訊息得到 `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`
+- **WHEN** public keys are computed from the private keys of TEST 1, TEST 2, TEST 3, TEST 1024 and TEST SHA(abc), and each signs its own message
+- **THEN** the public keys and the signatures are the same as the RFC lists, for example TEST 1 signing the 0-byte message gives `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`
 
-#### Scenario: X25519 的 5.2
+#### Scenario: X25519's 5.2
 
-- **WHEN** 拿 5.2 兩個單次向量的 scalar 當 box 私鑰、u 當對方的公開金鑰，裝一個 box，也打開一個對方裝的 box
-- **THEN** box 的鑰匙都出自 RFC 列出的結果 `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` 和 `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`（SHARING-8.1、9.1 的 scenario）
+- **WHEN** with the scalar of each of the two single-iteration vectors of 5.2 as the box private key and its u as the peer's public key, a box is sealed, and a box the peer sealed is opened
+- **THEN** the boxes' keys all come from the results the RFC lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` and `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957` (the scenarios of SHARING-8.1 and 9.1)
 
-#### Scenario: X25519 迭代一次
+#### Scenario: X25519 after one iteration
 
-- **WHEN** 從 box 私鑰 `0900000000000000000000000000000000000000000000000000000000000000` 算公開金鑰
-- **THEN** 是 5.2 列出的迭代一次的結果 `422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079`；迭代 1,000 次和 1,000,000 次要直接算 X25519，工具沒有這個函式，不在這條裡
+- **WHEN** the public key is computed from the box private key `0900000000000000000000000000000000000000000000000000000000000000`
+- **THEN** it is the result after one iteration that 5.2 lists, `422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079`; the results after 1,000 and 1,000,000 iterations need X25519 to be computed directly, which the tools have no function for, so they are not in this requirement
 
-#### Scenario: X25519 的 6.1
+#### Scenario: X25519's 6.1
 
-- **WHEN** 從 6.1 的兩把私鑰算公開金鑰，由 Alice 裝一個 box 給 Bob，再由 Bob 打開
-- **THEN** 公開金鑰和 RFC 列出的一樣，box 的鑰匙出自 RFC 列出的共享密鑰 `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`（SHARING-8.1 的第一個 scenario），Bob 打得開
+- **WHEN** public keys are computed from the two private keys of 6.1, Alice seals a box for Bob, and Bob then opens it
+- **THEN** the public keys are the same as the RFC lists, the box's key comes from the shared secret the RFC lists, `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742` (the first scenario of SHARING-8.1), and Bob can open the box
 
 #### Scenario: HKDF-SHA-256
 
-- **WHEN** 把 A.1、A.2 和 A.3 的 IKM 當密鑰材料、info 當用途，連同各自的 salt 導出金鑰
-- **THEN** 金鑰是各自列出的 OKM 的前 32 bytes：`3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`、`b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c` 和 `8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d`
+- **WHEN** keys are derived with the IKM of A.1, A.2 and A.3 as the key material and the info as the purpose, together with each one's salt
+- **THEN** the keys are the first 32 bytes of each one's listed OKM: `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`, `b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c` and `8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d`
 
-### Requirement: SHARING-14.1 鑰匙、私鑰、nonce 和 salt 只來自呼叫者
+### Requirement: SHARING-14.1 Keys, private keys, nonces and salts come only from the caller
 
-The domain package SHALL 只把呼叫者交給它的 bytes 當鑰匙、私鑰、nonce 和 salt，自己不產生任何一個：同樣的輸入每次都得到同樣的結果，在沒有 Web Crypto、Node 的 `crypto` 模組和 `Buffer` 的執行環境（例如 Hermes）也算得出同樣的結果，而且任何時候都不使用 `Math.random`。
+The domain package SHALL take as keys, private keys, nonces and salts only the bytes the caller gives it, and generate none of them itself: the same inputs give the same result every time, the same results are computed in a runtime without Web Crypto, Node's `crypto` module or `Buffer` (for example Hermes), and `Math.random` is never used at any time.
 
-#### Scenario: 同樣的輸入
+#### Scenario: the same inputs
 
-- **WHEN** 用同樣的輸入各做三次加密、裝 box、簽名、算兩種公開金鑰和導出金鑰
-- **THEN** 每次的結果一模一樣，而且沒有呼叫 `Math.random`
+- **WHEN** encrypting, sealing a box, signing, computing the two kinds of public key and deriving a key are each done three times with the same inputs
+- **THEN** the results are exactly the same each time, and `Math.random` is not called
 
-#### Scenario: 像 Hermes 的執行環境
+#### Scenario: a runtime like Hermes
 
-- **WHEN** 執行環境從載入工具之前就沒有 Web Crypto 和 `Buffer`，匯入 Node 的 `crypto` 模組會失敗，再做上面每一件事，以及解密和打開 box
-- **THEN** 結果都和上面各個 scenario 列出的一樣，而且沒有呼叫 `Math.random`
+- **WHEN** the runtime has had no Web Crypto or `Buffer` since before the tools were loaded, importing Node's `crypto` module fails, and each thing above is done again, as well as decrypting and opening a box
+- **THEN** the results are all the same as the scenarios above list, and `Math.random` is not called
 
-#### Scenario: 像 Hermes 的執行環境裡的 Ed25519
+#### Scenario: Ed25519 in a runtime like Hermes
 
-- **WHEN** 在同樣的執行環境，用 RFC 8032 7.1 五個測試的私鑰算公開金鑰，並簽各自的訊息
-- **THEN** 公開金鑰和簽名都和 RFC 列出的一樣，Web Crypto 的 `Ed25519` 也驗得過這些簽名
+- **WHEN** in the same runtime, public keys are computed from the private keys of the five tests of RFC 8032 7.1, and each signs its own message
+- **THEN** the public keys and the signatures are the same as the RFC lists, and Web Crypto's `Ed25519` also verifies these signatures
 
-### Requirement: SHARING-15.1 長度不對的鑰匙、私鑰、nonce 和 salt
+### Requirement: SHARING-15.1 Keys, private keys, nonces and salts of the wrong length
 
-IF 交給工具的鑰匙或私鑰不是 32 bytes、nonce 不是 24 bytes、裝或打開 box 時給的 salt 不是 32 bytes，或裝 box 時收受方的公開金鑰不是 32 bytes，THEN the domain package SHALL 拒絕，不管其他的輸入是什麼。
+IF a key or a private key given to the tools is not 32 bytes, a nonce is not 24 bytes, a salt given when sealing or opening a box is not 32 bytes, or the recipient's public key when sealing a box is not 32 bytes, THEN the domain package SHALL refuse, whatever the other inputs are.
 
-#### Scenario: 鑰匙
+#### Scenario: key
 
-- **WHEN** 加密或解密時給 0、16、31 或 33 bytes 的鑰匙
-- **THEN** 被拒絕；要解密的是空的 bytes 或格式版本不認得的密文時也一樣
+- **WHEN** a key of 0, 16, 31 or 33 bytes is given when encrypting or decrypting
+- **THEN** it is refused; the same holds when what is to be decrypted is empty bytes or a ciphertext of an unrecognized format version
 
 #### Scenario: nonce
 
-- **WHEN** 加密或裝 box 時給 0、12、23 或 25 bytes 的 nonce
-- **THEN** 被拒絕
+- **WHEN** a nonce of 0, 12, 23 or 25 bytes is given when encrypting or sealing a box
+- **THEN** it is refused
 
-#### Scenario: 私鑰
+#### Scenario: private key
 
-- **WHEN** 簽名、算兩種公開金鑰、裝 box 或打開 box 時給 0、31、33 或 64 bytes 的私鑰
-- **THEN** 被拒絕；要打開的是空的 bytes 或格式版本不認得的 box 時也一樣
+- **WHEN** a private key of 0, 31, 33 or 64 bytes is given when signing, computing the two kinds of public key, sealing a box or opening a box
+- **THEN** it is refused; the same holds when what is to be opened is empty bytes or a box of an unrecognized format version
 
 #### Scenario: salt
 
-- **WHEN** 裝或打開 box 時給 0、16、31 或 33 bytes 的 salt
-- **THEN** 被拒絕；要打開的是空的 bytes 或格式版本不認得的 box 時也一樣
+- **WHEN** a salt of 0, 16, 31 or 33 bytes is given when sealing or opening a box
+- **THEN** it is refused; the same holds when what is to be opened is empty bytes or a box of an unrecognized format version
 
-#### Scenario: 收受方的公開金鑰
+#### Scenario: the recipient's public key
 
-- **WHEN** 裝 box 時給 0、31 或 33 bytes 的收受方公開金鑰
-- **THEN** 被拒絕
+- **WHEN** a recipient's public key of 0, 31 or 33 bytes is given when sealing a box
+- **THEN** it is refused
 
-### Requirement: SHARING-16.1 不是 bytes 的輸入
+### Requirement: SHARING-16.1 Inputs that are not bytes
 
-IF 交給工具的鑰匙、私鑰、公開金鑰、nonce、內容、附加資料、情境、要解密的密文或要打開的 box 不是 bytes（沒給或是 `null` 也算），給了的 salt 不是 bytes，或導出金鑰的密鑰材料或用途既不是 bytes 也不是字串，THEN the domain package SHALL 拒絕，不管其他的輸入是什麼。
+IF a key, private key, public key, nonce, content, associated data, context, ciphertext to decrypt or box to open given to the tools is not bytes (not given or `null` counts too), a salt that is given is not bytes, or the key material or the purpose for deriving a key is neither bytes nor a string, THEN the domain package SHALL refuse, whatever the other inputs are.
 
-#### Scenario: 一樣長、但不是 bytes
+#### Scenario: the same length, but not bytes
 
-- **WHEN** 加密、解密、簽名、算兩種公開金鑰、裝 box 或打開 box 時，把任何一個輸入換成一樣長的數字陣列、`Uint16Array`、字串，或只有 `length` 的物件
-- **THEN** 都被拒絕
+- **WHEN** encrypting, decrypting, signing, computing the two kinds of public key, sealing a box or opening a box, any one input is replaced with something of the same length that is an array of numbers, a `Uint16Array`, a string, or an object with only `length`
+- **THEN** each is refused
 
-#### Scenario: 沒給或是 null
+#### Scenario: not given or null
 
-- **WHEN** 加密、解密、簽名、算兩種公開金鑰、裝 box 或打開 box 時，salt 以外的任何一個輸入沒給或是 `null`，或 salt 是 `null`
-- **THEN** 都被拒絕；所以加密不會產出沒綁附加資料的密文，解密也不會把沒給的附加資料當成空的
+- **WHEN** encrypting, decrypting, signing, computing the two kinds of public key, sealing a box or opening a box, any one input other than the salt is not given or is `null`, or the salt is `null`
+- **THEN** each is refused; so encrypting never produces a ciphertext not bound to associated data, and decrypting never takes associated data that was not given as empty
 
-#### Scenario: salt 是 undefined
+#### Scenario: the salt is undefined
 
-- **WHEN** 裝 box、打開 box 或導出金鑰時，salt 是 `undefined`
-- **THEN** 和沒給 salt 一樣（SHARING-8.1、9.1、12.1）
+- **WHEN** the salt is `undefined` when sealing a box, opening a box or deriving a key
+- **THEN** it is the same as giving no salt (SHARING-8.1, 9.1, 12.1)
 
-#### Scenario: 解密和打開 box 不把它當成解不開
+#### Scenario: decrypting and opening a box do not treat it as cannot be decrypted
 
-- **WHEN** 解密時鑰匙、密文或附加資料是數字陣列，或打開 box 時私鑰、交出方的公開金鑰、情境、salt 或 box 是數字陣列，內容和 SHARING-2.1、9.1 解得開的那些 bytes 一樣
-- **THEN** 被拒絕，不是回報解不開，也不回傳內容
+- **WHEN** the key, the ciphertext or the associated data is an array of numbers when decrypting, or the private key, the sender's public key, the context, the salt or the box is an array of numbers when opening a box, holding the same values as the bytes that can be decrypted in SHARING-2.1 and 9.1
+- **THEN** it is refused, rather than reported as one that cannot be decrypted, and no content is returned
 
-#### Scenario: 先於格式版本和空的輸入
+#### Scenario: before the format version and empty inputs
 
-- **WHEN** 密文的第一個 byte 是 `02` 而附加資料是數字陣列，box 的第一個 byte 是 `02` 而情境是數字陣列，或 box 是 0 bytes 而交出方的公開金鑰是數字陣列
-- **THEN** 都被拒絕
+- **WHEN** the ciphertext's first byte is `02` while the associated data is an array of numbers, the box's first byte is `02` while the context is an array of numbers, or the box is 0 bytes while the sender's public key is an array of numbers
+- **THEN** each is refused
 
-#### Scenario: 導出金鑰
+#### Scenario: deriving a key
 
-- **WHEN** 密鑰材料或用途是數字陣列、`Uint16Array`、數字、只有 `length` 的物件、`null`，或沒給；或 salt 是字串、數字陣列或 `null`
-- **THEN** 都被拒絕，沒給的用途不會被當成空的用途；密鑰材料和用途是字串或 bytes 時照 SHARING-12.1
+- **WHEN** the key material or the purpose is an array of numbers, a `Uint16Array`, a number, an object with only `length`, `null`, or not given; or the salt is a string, an array of numbers or `null`
+- **THEN** each is refused, and a purpose not given is not taken as an empty purpose; when the key material and the purpose are strings or bytes, SHARING-12.1 applies
 
-### Requirement: SHARING-17.1 要簽的 bytes 是七行 ASCII 文字
+### Requirement: SHARING-17.1 The bytes to sign are seven lines of ASCII text
 
-WHEN 替一個請求組出要簽的 bytes，the domain package SHALL 回傳七行文字的 ASCII bytes，行和行之間是一個 `0x0a`，最後一行之後沒有：依序是 `shared-expense/request/v1`、方法、路徑、內容雜湊的 64 個小寫十六進位字元、裝置 ID、請求時間的十進位寫法（沒有正負號、小數點和多餘的 0），和請求的 nonce；交給它的內容雜湊不會被改動。
+WHEN the bytes to sign are assembled for a request, the domain package SHALL return the ASCII bytes of seven lines of text, with one `0x0a` between lines and none after the last line: in order, `shared-expense/request/v1`, the method, the path, the 64 lowercase hexadecimal characters of the body hash, the device ID, the request time written in decimal (with no sign, no decimal point and no extra 0s), and the request nonce; the body hash given to it is not changed.
 
-#### Scenario: 註冊的請求
+#### Scenario: the registration request
 
-- **WHEN** 方法是 `POST`，路徑是 `/devices`，內容雜湊是 `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`，裝置 ID 是 `0f8fad5b-d9cb-469f-a165-70867728950e`，請求時間是 1794983520000，請求的 nonce 是 `000102030405060708090a0b0c0d0e0f`
-- **THEN** 得到 188 bytes，是這七行的 ASCII，中間各隔一個 `0x0a`：`shared-expense/request/v1`、`POST`、`/devices`、`6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`、`0f8fad5b-d9cb-469f-a165-70867728950e`、`1794983520000`、`000102030405060708090a0b0c0d0e0f`
+- **WHEN** the method is `POST`, the path is `/devices`, the body hash is `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, the device ID is `0f8fad5b-d9cb-469f-a165-70867728950e`, the request time is 1794983520000, and the request nonce is `000102030405060708090a0b0c0d0e0f`
+- **THEN** the result is 188 bytes, the ASCII of these seven lines with one `0x0a` between each: `shared-expense/request/v1`, `POST`, `/devices`, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, `0f8fad5b-d9cb-469f-a165-70867728950e`, `1794983520000`, `000102030405060708090a0b0c0d0e0f`
 
-#### Scenario: 沒有內容、有查詢的請求
+#### Scenario: a request with no body and with a query
 
-- **WHEN** 方法是 `GET`，路徑是 `/example/items?after=41&limit=100`，內容雜湊是 0 bytes 的 SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`，裝置 ID 和請求時間同上，請求的 nonce 是 `a0a1a2a3a4a5a6a7a8a9aaabacadaeaf`
-- **THEN** 第二行是 `GET`，第三行是 `/example/items?after=41&limit=100` 整段，第四行是 `e3b0c442…7852b855` 那 64 個字元，最後一行是這個 nonce
+- **WHEN** the method is `GET`, the path is `/example/items?after=41&limit=100`, the body hash is the SHA-256 of 0 bytes, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, the device ID and the request time are as above, and the request nonce is `a0a1a2a3a4a5a6a7a8a9aaabacadaeaf`
+- **THEN** the second line is `GET`, the third line is the whole of `/example/items?after=41&limit=100`, the fourth line is those 64 characters `e3b0c442…7852b855`, and the last line is this nonce
 
-#### Scenario: 請求時間最小和最大
+#### Scenario: the smallest and the largest request time
 
-- **WHEN** 請求時間是 0，或 9007199254740991
-- **THEN** 第六行是 `0`，或 `9007199254740991`
+- **WHEN** the request time is 0, or 9007199254740991
+- **THEN** the sixth line is `0`, or `9007199254740991`
 
-#### Scenario: 每個欄位都算在裡面
+#### Scenario: every field is included
 
-- **WHEN** 把第一個 scenario 的方法換成 `PUT`、路徑換成 `/devices?x=1`、內容雜湊改掉一個 bit、裝置 ID 換成 `7c9e6679-7425-40de-944b-e07fc1f90ae7`、請求時間換成 1794983520001，或 nonce 換成 `000102030405060708090a0b0c0d0e10`，一次換一個
-- **THEN** 每次得到的 bytes 都和第一個 scenario 的不同
+- **WHEN** in the first scenario, the method is changed to `PUT`, the path to `/devices?x=1`, one bit of the body hash is changed, the device ID is changed to `7c9e6679-7425-40de-944b-e07fc1f90ae7`, the request time to 1794983520001, or the nonce to `000102030405060708090a0b0c0d0e10`, one at a time
+- **THEN** the bytes are different from the first scenario's each time
 
-#### Scenario: 輸入是一大塊 bytes 裡的一段
+#### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** 第一個 scenario 的內容雜湊是一塊較大的 bytes 中間的一段
-- **THEN** 得到的 bytes 和第一個 scenario 的一樣
+- **WHEN** the body hash of the first scenario is a part from the middle of a larger block of bytes
+- **THEN** the bytes are the same as the first scenario's
 
-### Requirement: SHARING-18.1 寫法不對的欄位組不出要簽的 bytes
+### Requirement: SHARING-18.1 Malformed fields cannot be assembled into the bytes to sign
 
-IF 方法不是一個以上的大寫英文字母，路徑的寫法不對，內容雜湊不是 32 bytes，裝置 ID 不是小寫的第 4 版 UUID，請求時間不是 0 到 9,007,199,254,740,991 之間的整數，或請求的 nonce 不是 32 個小寫十六進位字元，THEN the domain package SHALL 拒絕，所以每一行裡都沒有換行，兩個不同的請求組不出同樣的 bytes。路徑的寫法是：`/` 開頭的文字；第一個 `?` 之前只有英文字母、數字和 `-`、`.`、`_`、`~`、`/`，沒有連續的兩個 `/`，用 `/` 隔開的每一段都不是 `.` 或 `..`；有 `?` 時，它後面至少有一個字元，而且只有英文字母、數字和 `-`、`.`、`_`、`~`、`/`、`%`、`?`、`=`、`&`。別的寫法在送出或收到時可能被改寫，例如空白、引號和 `..`。
+IF the method is not one or more uppercase English letters, the path is malformed, the body hash is not 32 bytes, the device ID is not a lowercase version 4 UUID, the request time is not an integer between 0 and 9,007,199,254,740,991, or the request nonce is not 32 lowercase hexadecimal characters, THEN the domain package SHALL refuse, so no line has a newline in it, and two different requests cannot be assembled into the same bytes. The form of a path is: text starting with `/`; before the first `?`, only English letters, digits and `-`, `.`, `_`, `~`, `/`, with no two `/` in a row, and no segment separated by `/` being `.` or `..`; when there is a `?`, at least one character after it, and only English letters, digits and `-`, `.`, `_`, `~`, `/`, `%`, `?`, `=`, `&`. Other forms may be rewritten when sent or received, for example spaces, quotes and `..`.
 
-#### Scenario: 方法
+#### Scenario: method
 
-- **WHEN** 方法是 `get`、`Get`、空的文字、後面多一個空白的 `GET `、`G-T`、中間有換行的 `GET` 和 `POST`，或不是文字
-- **THEN** 都被拒絕
+- **WHEN** the method is `get`, `Get`, empty text, `GET ` with one extra space at the end, `G-T`, `GET` and `POST` with a newline between them, or not text
+- **THEN** each is refused
 
-#### Scenario: 路徑
+#### Scenario: path
 
-- **WHEN** 路徑是空的文字、`devices`、`/a b`、中間有換行或 tab 的 `/a` 和 `b`、`/帳本`，或不是文字
-- **THEN** 都被拒絕
+- **WHEN** the path is empty text, `devices`, `/a b`, `/a` and `b` with a newline or a tab between them, `/帳本`, or not text
+- **THEN** each is refused
 
-#### Scenario: 會被改寫的路徑
+#### Scenario: paths that would be rewritten
 
-- **WHEN** 路徑是 `/a//b`、`//a`、`/a/./b`、`/a/../b`、`/a/..`、`/.`、`/a%20b`、`/a%2e%2e/b`、`/a'b`、`/a"b`、`/a<b`、`/a{b}`、`/a|b`、`/a\b`、`/a#b`、`/a+b`、`/a?`，或查詢是 `?x='1'`、`?x=a b`、`?x=a#b`、`?x=a+b`
-- **THEN** 都被拒絕
+- **WHEN** the path is `/a//b`, `//a`, `/a/./b`, `/a/../b`, `/a/..`, `/.`, `/a%20b`, `/a%2e%2e/b`, `/a'b`, `/a"b`, `/a<b`, `/a{b}`, `/a|b`, `/a\b`, `/a#b`, `/a+b`, `/a?`, or the query is `?x='1'`, `?x=a b`, `?x=a#b`, `?x=a+b`
+- **THEN** each is refused
 
-#### Scenario: 可以用的路徑
+#### Scenario: paths that can be used
 
-- **WHEN** 路徑是 `/`、`/devices`、`/a/`、`/a.b/c-d_e~f`、`/.well-known/x`、`/a/.../b`、`/a?x=1&y=%E5%B8%B3`、`/a?x=/b/../c?d`
-- **THEN** 都組得出要簽的 bytes，第三行就是這段路徑
+- **WHEN** the path is `/`, `/devices`, `/a/`, `/a.b/c-d_e~f`, `/.well-known/x`, `/a/.../b`, `/a?x=1&y=%E5%B8%B3`, `/a?x=/b/../c?d`
+- **THEN** the bytes to sign can be assembled for each, and the third line is exactly that path
 
-#### Scenario: 內容雜湊
+#### Scenario: body hash
 
-- **WHEN** 內容雜湊是 0、31 或 33 bytes，是 64 個十六進位字元的文字，是 32 個數字的陣列，或沒給
-- **THEN** 都被拒絕
+- **WHEN** the body hash is 0, 31 or 33 bytes, text of 64 hexadecimal characters, an array of 32 numbers, or not given
+- **THEN** each is refused
 
-#### Scenario: 裝置 ID
+#### Scenario: device ID
 
-- **WHEN** 裝置 ID 是大寫的 `0F8FAD5B-D9CB-469F-A165-70867728950E`、第 1 版的 `0f8fad5b-d9cb-169f-a165-70867728950e`、變體不對的 `0f8fad5b-d9cb-469f-c165-70867728950e`、沒有連字號的 `0f8fad5bd9cb469fa16570867728950e`、後面多一個換行的 UUID、`phone-a`、空的文字，或不是文字
-- **THEN** 都被拒絕
+- **WHEN** the device ID is the uppercase `0F8FAD5B-D9CB-469F-A165-70867728950E`, the version 1 `0f8fad5b-d9cb-169f-a165-70867728950e`, `0f8fad5b-d9cb-469f-c165-70867728950e` with the wrong variant, `0f8fad5bd9cb469fa16570867728950e` without hyphens, a UUID with one extra newline at the end, `phone-a`, empty text, or not text
+- **THEN** each is refused
 
-#### Scenario: 請求時間
+#### Scenario: request time
 
-- **WHEN** 請求時間是 -1、1.5、9007199254740992、不是數字的值（NaN）、無限大，或文字 `1794983520000`
-- **THEN** 都被拒絕
+- **WHEN** the request time is -1, 1.5, 9007199254740992, a value that is not a number (NaN), infinity, or the text `1794983520000`
+- **THEN** each is refused
 
-#### Scenario: 請求的 nonce
+#### Scenario: request nonce
 
-- **WHEN** 請求的 nonce 是 31 或 33 個十六進位字元、大寫的 `000102030405060708090A0B0C0D0E0F`、最後一個字元是 `g`、後面多一個換行，或是 16 bytes 而不是文字
-- **THEN** 都被拒絕
+- **WHEN** the request nonce is 31 or 33 hexadecimal characters, the uppercase `000102030405060708090A0B0C0D0E0F`, has `g` as its last character, has one extra newline at the end, or is 16 bytes instead of text
+- **THEN** each is refused
 
-### Requirement: SHARING-19.2 送請求之前沒有裝置身分，也不連網路
+### Requirement: SHARING-19.2 Has no device identity and does not connect to the network before sending a request
 
-The mobile app SHALL 在第一次送請求之前沒有裝置身分，也不發出任何網路請求，只有讀邀請例外（SHARING-124.1）：本機資料沒有裝置 ID，secure store 裡沒有 app 寫的項目。讀裝置身分和時間差不會產生裝置身分，讀邀請也不會。
+The mobile app SHALL have no device identity, and send no network request, before the first time it sends a request, the only exception being reading an invite (SHARING-124.1): the local data has no device ID, and the secure store has no entry the app wrote. Reading the device identity and the clock offset does not create a device identity, and neither does reading an invite.
 
-#### Scenario: 在新手機上記帳
+#### Scenario: bookkeeping on a new phone
 
-- **WHEN** 在一支新手機上打開 app，新增一筆個人支出，再重新啟動 app
-- **THEN** app 沒有發出任何網路請求，secure store 是空的，這支手機沒有裝置身分
+- **WHEN** the app is opened on a new phone, a personal expense is added, and then the app is relaunched
+- **THEN** the app has sent no network request, the secure store is empty, and this phone has no device identity
 
-#### Scenario: 讀裝置身分
+#### Scenario: reading the device identity
 
-- **WHEN** 在沒有裝置身分的手機上讀裝置身分和時間差
-- **THEN** 得知沒有裝置身分，時間差是 0；沒有發出網路請求，secure store 仍是空的
+- **WHEN** the device identity and the clock offset are read on a phone that has no device identity
+- **THEN** the read finds that there is no device identity and that the clock offset is 0; no network request is sent, and the secure store is still empty
 
-#### Scenario: 打開邀請連結
+#### Scenario: opening an invite link
 
-- **WHEN** 在一支新手機上打開一條寫法對的邀請連結，看到群組名稱和成員之後關閉 Join Group
-- **THEN** app 只發出讀邀請的那一個請求，它沒有帶簽名的四個欄位；secure store 是空的，這支手機沒有裝置身分
+- **WHEN** on a new phone, a well-formed invite link is opened, and after the group's name and members are seen, Join Group is closed
+- **THEN** the app sends only the one request that reads the invite, and it carries none of the four fields of a signed request; the secure store is empty, and this phone has no device identity
 
-### Requirement: SHARING-20.1 第一次送請求時產生裝置身分
+### Requirement: SHARING-20.1 Creates the device identity the first time a request is sent
 
-WHEN 沒有裝置身分的手機要送請求，the mobile app SHALL 先產生裝置身分：裝置 ID 是 `expo-crypto` 的 `randomUUID` 給的，seed 是 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes，不用 `expo-crypto` 的 `getRandomBytes` 和 `Math.random`，在沒有 Web Crypto 和 `Buffer` 的執行環境（例如 Hermes）也照樣產生；seed 存進 secure store 的一個項目，項目的名稱裡有裝置 ID，設定成第一次解鎖之後讀得到、只留在這支手機（`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`），讀它不必經過使用者驗證；裝置 ID 存進本機資料。seed 和簽名私鑰都不寫進本機資料。已經有裝置身分的手機不再產生，幾個請求同時要送時也只產生一個。
+WHEN a phone that has no device identity is about to send a request, the mobile app SHALL first create the device identity: the device ID is the one `expo-crypto`'s `randomUUID` gives, and the seed is 32 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, never `expo-crypto`'s `getRandomBytes` or `Math.random`, and the device identity is created in the same way in a runtime without Web Crypto and `Buffer` (for example, Hermes); the seed is stored in an entry in the secure store whose name contains the device ID, set to be readable after the first unlock and to stay on this phone only (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`), and reading it needs no user authentication; the device ID is stored in the local data. Neither the seed nor the signing private key is written to the local data. A phone that already has a device identity does not create one again, and when several requests are to be sent at the same time, only one is created.
 
-#### Scenario: 新手機第一次送請求
+#### Scenario: a new phone sends a request for the first time
 
-- **WHEN** 沒有裝置身分的手機送一個請求
-- **THEN** 這支手機有裝置身分，裝置 ID 是 `randomUUID` 給的那一個；secure store 裡剛好有一個項目，名稱裡有這個裝置 ID，是用 `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` 存的，沒有要求使用者驗證；過程中沒有用到 `getRandomBytes` 和 `Math.random`，執行環境沒有 Web Crypto 和 `Buffer`
+- **WHEN** a phone that has no device identity sends a request
+- **THEN** this phone has a device identity, whose device ID is the one `randomUUID` gave; the secure store has exactly one entry, whose name contains this device ID, stored with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` and requiring no user authentication; neither `getRandomBytes` nor `Math.random` was used along the way, and the runtime has no Web Crypto and no `Buffer`
 
-#### Scenario: seed 不在本機資料裡
+#### Scenario: the seed is not in the local data
 
-- **WHEN** 手機產生了裝置身分，也送過請求
-- **THEN** 在本機資料的檔案裡找不到 seed 和簽名私鑰，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** the phone has created its device identity and has sent requests
+- **THEN** neither the seed nor the signing private key can be found in the local data's files, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 已經有裝置身分
+#### Scenario: already has a device identity
 
-- **WHEN** 有裝置身分的手機再送兩個請求，重新啟動 app 之後又送一個
-- **THEN** 每個請求的裝置 ID 都是原本的那一個，secure store 裡仍只有那一個項目
+- **WHEN** a phone that has a device identity sends two more requests, and after the app is relaunched, sends one more
+- **THEN** every request's device ID is the original one, and the secure store still has only that one entry
 
-#### Scenario: 同時送兩個請求
+#### Scenario: sending two requests at the same time
 
-- **WHEN** 沒有裝置身分的手機同時送兩個請求
-- **THEN** 兩個請求的裝置 ID 相同，secure store 裡只有一個項目
+- **WHEN** a phone that has no device identity sends two requests at the same time
+- **THEN** the two requests have the same device ID, and the secure store has only one entry
 
-### Requirement: SHARING-21.1 簽名私鑰從 seed 導出
+### Requirement: SHARING-21.1 The signing private key is derived from the seed
 
-The mobile app SHALL 用從 seed 導出的金鑰當簽名私鑰：密鑰材料是 seed，用途是 `shared-expense/device/signing/v1`，不給 salt（SHARING-12.1）；註冊時交給 API 的，是這把私鑰的公開金鑰（SHARING-5.1）。
+The mobile app SHALL use a key derived from the seed as the signing private key: the key material is the seed, the purpose is `shared-expense/device/signing/v1`, and no salt is given (SHARING-12.1); what is handed to the API when registering is this private key's public key (SHARING-5.1).
 
-#### Scenario: 已知的 seed
+#### Scenario: a known seed
 
-- **WHEN** `expo-crypto` 給的 seed 是 `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`，手機第一次送請求
-- **THEN** 註冊的請求帶的公開金鑰是 `6fd0e31e547724487390b224a27934039e75568c032ed392a162b0537e9217f8`，也就是簽名私鑰 `bdbb0a00ab23997ad90a4549a3b99cef1eb93f42150a20916a56f85bd31dcf81` 的公開金鑰
+- **WHEN** the seed `expo-crypto` gives is `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`, and the phone sends a request for the first time
+- **THEN** the public key the registration request carries is `6fd0e31e547724487390b224a27934039e75568c032ed392a162b0537e9217f8`, that is, the public key of the signing private key `bdbb0a00ab23997ad90a4549a3b99cef1eb93f42150a20916a56f85bd31dcf81`
 
-#### Scenario: 別的 seed
+#### Scenario: another seed
 
-- **WHEN** `expo-crypto` 給的 seed 是別的 32 bytes
-- **THEN** 註冊的請求帶的公開金鑰，是照同樣的方法從那個 seed 算出來的，和上面的不同
+- **WHEN** the seed `expo-crypto` gives is some other 32 bytes
+- **THEN** the public key the registration request carries is computed from that seed in the same way, and differs from the one above
 
-### Requirement: SHARING-22.1 送請求之前先註冊
+### Requirement: SHARING-22.1 Registers before sending a request
 
-WHEN 手機要送請求，而 API 還沒回答過這個裝置身分註冊好了，the mobile app SHALL 先送註冊的請求：對 `/devices` 的 `POST`，內容帶著這支手機的公開金鑰，和其他請求一樣簽名（SHARING-25.1）；API 回答註冊好了，才送原本的請求，並把註冊好了記在本機資料，之後不再註冊，重新啟動 app 之後也一樣。
+WHEN the phone is about to send a request, and the API has not yet answered that this device identity is registered, the mobile app SHALL first send the registration request: a `POST` to `/devices`, whose body carries this phone's public key, signed like any other request (SHARING-25.1); only once the API answers that it is registered does the app send the original request, and it records in the local data that it is registered, after which it does not register again, after relaunching the app too.
 
-#### Scenario: 第一次送請求
+#### Scenario: sending a request for the first time
 
-- **WHEN** 沒有裝置身分的手機送對 `/example/items` 的 `GET`
-- **THEN** API 依序收到兩個請求：對 `/devices` 的 `POST`，內容帶著這支手機的公開金鑰；然後是對 `/example/items` 的 `GET`。兩個的裝置 ID 相同
+- **WHEN** a phone that has no device identity sends a `GET` to `/example/items`
+- **THEN** the API receives two requests, in this order: a `POST` to `/devices`, whose body carries this phone's public key; then the `GET` to `/example/items`. The two have the same device ID
 
-#### Scenario: 之後的請求
+#### Scenario: later requests
 
-- **WHEN** 註冊好了的手機再送一個請求
-- **THEN** API 只收到這個請求，沒有再收到註冊的請求
+- **WHEN** a registered phone sends one more request
+- **THEN** the API receives only this request, and does not receive the registration request again
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** 註冊好了的手機重新啟動 app，再送一個請求
-- **THEN** API 只收到這個請求
+- **WHEN** the app is relaunched on a registered phone, and the phone sends one more request
+- **THEN** the API receives only this request
 
-### Requirement: SHARING-23.1 註冊沒成功時留著同一個裝置身分
+### Requirement: SHARING-23.1 Keeps the same device identity when registering does not succeed
 
-IF 註冊的請求沒有得到回應，或 API 的回應不是註冊好了，THEN the mobile app SHALL 不送原本的請求，告訴呼叫的一方沒有得到回應，或沒註冊成和 API 的回應，並留著同一個裝置身分：下一次要送請求時，用同一個裝置 ID 和公開金鑰再註冊，不產生第二個裝置身分。註冊的請求和其他請求一樣，自己不再送（SHARING-26.1）。
+IF the registration request gets no response, or the API's response is not that it is registered, THEN the mobile app SHALL not send the original request, tell the caller either that it got no response, or that it is not registered together with the API's response, and keep the same device identity: the next time a request is to be sent, the app registers again with the same device ID and public key, and creates no second device identity. Like any other request, the registration request is not sent again by the app on its own (SHARING-26.1).
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 沒有裝置身分的手機在沒有網路時送一個請求，網路恢復之後再送一次
-- **THEN** 第一次得知沒有得到回應，這支手機已經有裝置身分；第二次 API 收到註冊的請求和原本的請求，裝置 ID 和公開金鑰是第一次產生的那一組，secure store 裡只有一個項目
+- **WHEN** with no network, a phone that has no device identity sends a request, and after the network is back, sends it again
+- **THEN** the first time, the caller learns that it got no response, and this phone already has a device identity; the second time, the API receives the registration request and the original request, with the device ID and public key created the first time, and the secure store has only one entry
 
-#### Scenario: API 存下了，回應卻沒送到
+#### Scenario: the API stored it, but the response did not arrive
 
-- **WHEN** 註冊的請求到了 API，回應在路上丟了，之後手機再送一次請求
-- **THEN** 第一次得知沒有得到回應，原本的請求沒有送出；第二次手機用同一個裝置 ID 和公開金鑰再註冊，API 回答註冊好了，原本的請求才送出
+- **WHEN** the registration request reaches the API, the response is lost on the way, and later the phone sends the request again
+- **THEN** the first time, the caller learns that it got no response, and the original request is not sent; the second time, the phone registers again with the same device ID and public key, the API answers that it is registered, and only then is the original request sent
 
-#### Scenario: API 拒絕註冊
+#### Scenario: the API refuses registration
 
-- **WHEN** API 因為註冊太多拒絕註冊的請求
-- **THEN** 原本的請求沒有送出，呼叫的一方得知沒註冊成，也拿到 API 的回應；這支手機的裝置身分不變，下一次送請求時用它再註冊
+- **WHEN** the API refuses the registration request with the reason too many registrations
+- **THEN** the original request is not sent, and the caller learns that it is not registered and also gets the API's response; this phone's device identity does not change, and the next time a request is sent, the phone registers again with it
 
-#### Scenario: 回應不是註冊好了
+#### Scenario: the response is not that it is registered
 
-- **WHEN** API 對註冊的請求回應 500、404，或回應 200 而內容不是註冊好了
-- **THEN** 原本的請求沒有送出，呼叫的一方得知沒註冊成，也拿到這個回應；下一次送請求時手機再註冊
+- **WHEN** the API responds to the registration request with 500 or 404, or with 200 and a body that is not that it is registered
+- **THEN** the original request is not sent, and the caller learns that it is not registered and also gets this response; the next time a request is sent, the phone registers again
 
-#### Scenario: 重新啟動之後再試
+#### Scenario: trying again after relaunching
 
-- **WHEN** 註冊沒有得到回應，重新啟動 app，再送一個請求
-- **THEN** 註冊的請求用的是同一個裝置 ID 和公開金鑰
+- **WHEN** registering gets no response, the app is relaunched, and one more request is sent
+- **THEN** the registration request uses the same device ID and public key
 
-### Requirement: SHARING-24.1 裝置身分沒存好，就當成沒有
+### Requirement: SHARING-24.1 A device identity not stored properly counts as none
 
-IF 產生裝置身分時 seed 存不進 secure store，或裝置 ID 存不進本機資料，THEN the mobile app SHALL 讓這次送請求失敗，不發出任何網路請求，本機資料沒有裝置 ID：這支手機仍是沒有裝置身分，不是授權失效，下一次要送請求時重新產生。secure store 裡名稱沒有本機資料的裝置 ID 的項目，app 一律不用。
+IF, while the device identity is being created, the seed cannot be stored in the secure store, or the device ID cannot be stored in the local data, THEN the mobile app SHALL make this sending of a request fail, send no network request, and leave the local data with no device ID: this phone still has no device identity, its authorization has not lapsed, and it creates a device identity anew the next time a request is to be sent. The app never uses an entry in the secure store whose name does not contain the local data's device ID.
 
-#### Scenario: seed 存不進去
+#### Scenario: the seed cannot be stored
 
-- **WHEN** secure store 寫不進去時，沒有裝置身分的手機送一個請求
-- **THEN** 送請求失敗，沒有發出網路請求，這支手機沒有裝置身分；secure store 恢復之後再送，就產生裝置身分、註冊並送出
+- **WHEN** a phone that has no device identity sends a request while the secure store cannot be written to
+- **THEN** sending the request fails, no network request is sent, and this phone has no device identity; once the secure store recovers, sending again creates the device identity, registers, and sends the request
 
-#### Scenario: 裝置 ID 存不進去
+#### Scenario: the device ID cannot be stored
 
-- **WHEN** 本機資料寫不進去時，沒有裝置身分的手機送一個請求
-- **THEN** 送請求失敗，沒有發出網路請求，這支手機沒有裝置身分，不是授權失效；本機資料恢復之後再送，就產生裝置身分、註冊並送出，secure store 裡名稱有這個裝置 ID 的項目只有一個
+- **WHEN** a phone that has no device identity sends a request while the local data cannot be written to
+- **THEN** sending the request fails, no network request is sent, and this phone has no device identity, and its authorization has not lapsed; once the local data recovers, sending again creates the device identity, registers, and sends the request, and the secure store has only one entry whose name contains this device ID
 
-#### Scenario: 之前安裝留下的項目
+#### Scenario: an entry left by an earlier installation
 
-- **WHEN** secure store 裡有之前安裝留下的項目，是別的裝置 ID 和它的 seed，本機資料沒有裝置 ID
-- **THEN** 這支手機沒有裝置身分；第一次送請求時產生新的裝置 ID 和 seed，註冊的公開金鑰不是從留下的那個 seed 算出來的，留下的項目沒有被改
+- **WHEN** the secure store has an entry left by an earlier installation, holding another device ID and its seed, and the local data has no device ID
+- **THEN** this phone has no device identity; the first time a request is sent, a new device ID and seed are created, the public key registered is not computed from the seed left behind, and the entry left behind is not changed
 
-### Requirement: SHARING-25.1 每個請求都簽名
+### Requirement: SHARING-25.1 Every request is signed
 
-WHEN 手機 app 把一個請求送給 API，註冊的請求和再送一次的請求也算，the mobile app SHALL 讓它是簽名的請求，送到呼叫的一方給的 API 網址加上路徑：要簽的 bytes 照 SHARING-17.1，用這個請求的方法、路徑、送出的內容的雜湊、這支手機的裝置 ID、簽名當下校正後的時間，和一個新的請求 nonce；nonce 是 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 16 bytes，每送一次換一個；簽名是簽名私鑰對這些 bytes 的簽名（SHARING-6.1）。在沒有 Web Crypto 和 `Buffer` 的執行環境（例如 Hermes）也一樣。呼叫的一方給的方法或路徑寫法不對（SHARING-18.1）時，送請求失敗，不產生裝置身分，也不發出任何網路請求。
+WHEN the mobile app sends a request to the API, the registration request and a request sent again included, the mobile app SHALL make it a signed request, sent to the API's URL that the caller gives, plus the path: the bytes to sign follow SHARING-17.1, from this request's method, its path, the hash of the body sent, this phone's device ID, the corrected time at the moment of signing, and a new request nonce; the nonce is 16 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, a new one for each send; the signature is the signing private key's signature over these bytes (SHARING-6.1). The same holds in a runtime without Web Crypto and `Buffer` (for example, Hermes). When the method or the path the caller gives is malformed (SHARING-18.1), sending the request fails, no device identity is created, and no network request is sent.
 
-#### Scenario: 沒有內容的 GET
+#### Scenario: a GET with no body
 
-- **WHEN** 執行環境沒有 Web Crypto 和 `Buffer`，有裝置身分的手機在 T 送對 `/example/items?after=41&limit=100` 的 `GET`，沒有內容
-- **THEN** API 在 `https://api.example.test/example/items?after=41&limit=100` 收到 `GET`，沒有內容；它帶著這支手機的裝置 ID、請求時間 1794983520000、一個 `expo-crypto` 給的 nonce，和用 Web Crypto 的 `Ed25519`、這支手機的公開金鑰驗得過的簽名，簽的是這個方法、路徑、0 bytes 的內容雜湊和這三個欄位
+- **WHEN** the runtime has no Web Crypto and no `Buffer`, and at T a phone that has a device identity sends a `GET` to `/example/items?after=41&limit=100`, with no body
+- **THEN** the API receives a `GET` at `https://api.example.test/example/items?after=41&limit=100`, with no body; it carries this phone's device ID, the request time 1794983520000, a nonce `expo-crypto` gave, and a signature that verifies with Web Crypto's `Ed25519` and this phone's public key, over this method, this path, the body hash of 0 bytes and these three fields
 
-#### Scenario: 有內容的 POST
+#### Scenario: a POST with a body
 
-- **WHEN** 手機送對 `/example/items` 的 `POST`，內容是 `00ff10`、1,000 bytes 或 262,144 bytes
-- **THEN** API 收到的內容和交來的一樣，簽的內容雜湊是這些 bytes 的 SHA-256
+- **WHEN** the phone sends a `POST` to `/example/items` whose body is `00ff10`, 1,000 bytes or 262,144 bytes
+- **THEN** the body the API receives is the same as the one handed in, and the body hash signed is the SHA-256 of these bytes
 
-#### Scenario: 內容是文字
+#### Scenario: the body is text
 
-- **WHEN** 手機送的內容是文字 `{"note":"晚餐 🍜 é"}`
-- **THEN** API 收到的內容是它的 UTF-8 編碼，簽的內容雜湊是這些 bytes 的 SHA-256
+- **WHEN** the body the phone sends is the text `{"note":"晚餐 🍜 é"}`
+- **THEN** the body the API receives is its UTF-8 encoding, and the body hash signed is the SHA-256 of these bytes
 
-#### Scenario: 每次的 nonce 都不同
+#### Scenario: a different nonce each time
 
-- **WHEN** 手機連續送五個一模一樣的請求
-- **THEN** 五個請求的 nonce 都不同，註冊的請求用的也不同，每一個都是 `expo-crypto` 給的
+- **WHEN** the phone sends five identical requests in a row
+- **THEN** the nonces of the five requests all differ, the registration request's differs from them too, and every one of them was given by `expo-crypto`
 
-#### Scenario: 簽名當下的時間
+#### Scenario: the time at the moment of signing
 
-- **WHEN** 手機在 T 送一個請求，在 T+90,000 再送一個
-- **THEN** 兩個請求的請求時間分別是 1794983520000 和 1794983610000
+- **WHEN** the phone sends a request at T, and sends one more at T+90,000
+- **THEN** the request times of the two requests are 1794983520000 and 1794983610000 respectively
 
-#### Scenario: 方法或路徑的寫法不對
+#### Scenario: a malformed method or path
 
-- **WHEN** 沒有裝置身分的手機，或註冊好了的手機，送方法是 `get` 的請求，或路徑是 `example/items`、`/a b`、`/a'b`、`/a//b`、`/a/../b` 或 `/a?` 的請求
-- **THEN** 送請求失敗，沒有發出網路請求；沒有裝置身分的手機仍然沒有裝置身分
+- **WHEN** a phone that has no device identity, or a registered phone, sends a request whose method is `get`, or one whose path is `example/items`, `/a b`, `/a'b`, `/a//b`, `/a/../b` or `/a?`
+- **THEN** sending the request fails, and no network request is sent; a phone that had no device identity still has none
 
-### Requirement: SHARING-26.1 請求的結果原樣交給呼叫的一方
+### Requirement: SHARING-26.1 A request's result is handed to the caller as it is
 
-WHEN 手機 app 送出的請求有了結果，the mobile app SHALL 把結果原樣交給呼叫的一方，自己不再送：API 回應了，就交出回應的狀態碼和內容，不論狀態碼是什麼、是不是拒絕；沒有得到回應，就告訴呼叫的一方沒有得到回應。只有 SHARING-27.2 和 28.1 的情況會再送一次。呼叫的一方拿到結果之後自己再交來的請求——同步對快照的一塊得到狀態碼是 500 到 599 的回應時這樣做（sync 的 SYNC-377.1）——是另一個請求，各自照這一條和 SHARING-27.2、28.1。
+WHEN a request the mobile app sent has a result, the mobile app SHALL hand the result to the caller as it is, and not send the request again on its own: when the API responded, it hands over the response's status code and body, whatever the status code is and whether or not it is a refusal; when the request got no response, it tells the caller that it got no response. A request is sent again only in the cases of SHARING-27.2 and 28.1. A request the caller hands in again itself after getting the result (as syncing does when a chunk of a snapshot gets a response whose status code is from 500 to 599, sync's SYNC-377.1) is another request, and each such request follows this requirement and SHARING-27.2 and 28.1.
 
-#### Scenario: API 回應了
+#### Scenario: the API responds
 
-- **WHEN** API 對一個請求回應狀態碼 200 和內容 `{"items":[]}`，對另一個回應 404 和 `not found`，對第三個回應 500 和空的內容
-- **THEN** 呼叫的一方分別拿到這三個狀態碼和內容，每個請求 API 都只收到一次
+- **WHEN** the API responds to one request with the status code 200 and the body `{"items":[]}`, to another with 404 and `not found`, and to the third with 500 and an empty body
+- **THEN** the caller gets these three status codes and bodies, each for its own request, and the API receives each request only once
 
-#### Scenario: 內容不是文字
+#### Scenario: the body is not text
 
-- **WHEN** API 回應的內容是 `00ff80fe0a0d` 這 6 bytes
-- **THEN** 呼叫的一方拿到一模一樣的 6 bytes
+- **WHEN** the body of the API's response is the 6 bytes `00ff80fe0a0d`
+- **THEN** the caller gets exactly the same 6 bytes
 
-#### Scenario: API 因為簽名或重送拒絕
+#### Scenario: the API refuses with the reason signature or replayed
 
-- **WHEN** API 因為簽名，或因為重送，拒絕一個請求
-- **THEN** 呼叫的一方拿到這個拒絕的狀態碼和內容，API 只收到這個請求一次
+- **WHEN** the API refuses a request with the reason signature, or with the reason replayed
+- **THEN** the caller gets this refusal's status code and body, and the API receives this request only once
 
-#### Scenario: API 因為內容太大拒絕
+#### Scenario: the API refuses with the reason too large
 
-- **WHEN** API 因為內容太大拒絕一個請求（SHARING-48.2）
-- **THEN** 呼叫的一方拿到這個拒絕的狀態碼 413 和內容，API 只收到這個請求一次，手機沒有把它拆小或再送
+- **WHEN** the API refuses a request with the reason too large (SHARING-48.2)
+- **THEN** the caller gets this refusal's status code 413 and its body, the API receives this request only once, and the phone neither splits it into smaller ones nor sends it again
 
-#### Scenario: 沒有得到回應
+#### Scenario: no response
 
-- **WHEN** 註冊好了的手機在沒有網路時送一個請求
-- **THEN** 呼叫的一方得知沒有得到回應，手機只試了一次
+- **WHEN** with no network, a registered phone sends a request
+- **THEN** the caller learns that it got no response, and the phone tried only once
 
-### Requirement: SHARING-27.2 時鐘不準時照 API 的時間校正，再送一次
+### Requirement: SHARING-27.2 Corrects to the API's time when the clock is off, then sends again
 
-IF API 因為時鐘拒絕手機送的請求，而回應帶著 API 的時間，THEN the mobile app SHALL 把時間差改成 API 的時間減掉手機這時的時鐘，存在本機資料，再用校正後的時間和新的請求 nonce 重新簽名，把這個請求再送一次：呼叫的一方另外交了校正之後要送的內容時，手機 app 存好時間差之後才向它要，只要一次，再送的請求帶的是它這時給的內容，簽的也是這份內容的雜湊；沒有交時，再送的內容和第一次一樣。之後的請求都用校正後的時間簽名，重新啟動 app 之後也一樣。同一個請求只因為時鐘再送一次：再送的那一次又因為時鐘被拒絕時，照樣改時間差，然後把這個回應交給呼叫的一方。註冊的請求也照這一條，它被拒絕時不向呼叫的一方要內容。回應帶的 API 的時間不是 0 到 9,007,199,254,740,991 之間的整數時，不改時間差，不再送，也不向呼叫的一方要內容。向呼叫的一方要內容時它失敗的話，送請求失敗，不再送。
+IF the API refuses a request the phone sends, with the reason clock, and the response carries the API's time, THEN the mobile app SHALL change the clock offset to the API's time minus the phone's clock at that moment, store it in the local data, then sign the request again with the corrected time and a new request nonce and send it again: when the caller has also handed over a body to send after the correction, the mobile app asks the caller for it only after storing the clock offset, and only once, and the retry carries the body the caller gives at that moment, and what is signed is that body's hash too; when the caller has not, the retry's body is the same as the first time's. All later requests are signed with the corrected time, after relaunching the app too. One request is sent again for the clock only once: when the retry is again refused with the reason clock, the mobile app changes the clock offset all the same, then hands that response to the caller. The registration request follows this rule too, and when it is refused, no body is asked of the caller. When the API's time in the response is not an integer between 0 and 9,007,199,254,740,991, the mobile app does not change the clock offset, does not send again, and asks the caller for no body. When the caller fails as it is asked for the body, sending a request fails, and the request is not sent again.
 
-#### Scenario: 手機慢一小時
+#### Scenario: the phone is an hour behind
 
-- **WHEN** 手機的時鐘是 T，API 的時間是 T+3,600,000，註冊好了的手機送一個請求
-- **THEN** API 先收到請求時間是 T 的請求並因為時鐘拒絕，再收到請求時間是 T+3,600,000、nonce 不同的同一個請求；呼叫的一方拿到第二次的回應，時間差是 3,600,000
+- **WHEN** the phone's clock is T, the API's time is T+3,600,000, and a registered phone sends a request
+- **THEN** the API first receives the request with request time T and refuses it with the reason clock, then receives the same request with request time T+3,600,000 and a different nonce; the caller gets the second response, and the clock offset is 3,600,000
 
-#### Scenario: 手機快一小時
+#### Scenario: the phone is an hour ahead
 
-- **WHEN** 手機的時鐘是 T，API 的時間是 T-3,600,000，註冊好了的手機送一個請求
-- **THEN** 第二次的請求時間是 T-3,600,000，時間差是 -3,600,000
+- **WHEN** the phone's clock is T, the API's time is T-3,600,000, and a registered phone sends a request
+- **THEN** the second time, the request time is T-3,600,000, and the clock offset is -3,600,000
 
-#### Scenario: 之後的請求
+#### Scenario: later requests
 
-- **WHEN** 時間差是 3,600,000，手機的時鐘走到 T+60,000 時再送一個請求
-- **THEN** API 只收到一次，請求時間是 T+3,660,000
+- **WHEN** the clock offset is 3,600,000, and the phone sends another request when its clock reaches T+60,000
+- **THEN** the API receives it only once, with request time T+3,660,000
 
-#### Scenario: 第一個請求就不準
+#### Scenario: the very first request is off
 
-- **WHEN** 沒有裝置身分的手機比 API 慢一小時，送一個請求
-- **THEN** API 依序收到：被拒絕的註冊、請求時間校正過的註冊、請求時間校正過的原本的請求；呼叫的一方拿到原本的請求的回應
+- **WHEN** a phone that has no device identity is an hour behind the API and sends a request
+- **THEN** the API receives, in this order: the refused registration, the registration with a corrected request time, and the original request with a corrected request time; the caller gets the original request's response
 
-#### Scenario: 再送還是被拒絕
+#### Scenario: the retry is refused too
 
-- **WHEN** API 第一次回應的時間是 T+3,600,000，再送的那一次又因為時鐘被拒絕，這次回應的時間是 T+7,200,000
-- **THEN** API 只收到這個請求兩次，呼叫的一方拿到第二個拒絕，時間差是 7,200,000
+- **WHEN** the time in the API's first response is T+3,600,000, the retry is again refused with the reason clock, and the time in this response is T+7,200,000
+- **THEN** the API receives this request only two times, the caller gets the second refusal, and the clock offset is 7,200,000
 
-#### Scenario: 時鐘後來調準了
+#### Scenario: the clock is later set right
 
-- **WHEN** 時間差是 3,600,000 的手機把時鐘調成和 API 一樣，再送一個請求
-- **THEN** 第一次的請求時間比 API 的時間晚一小時，被拒絕；再送的那一次通過，時間差變成 0
+- **WHEN** a phone whose clock offset is 3,600,000 sets its clock to the same as the API's time, then sends another request
+- **THEN** the first time, the request time is an hour later than the API's time, and the request is refused; the retry passes, and the clock offset becomes 0
 
-#### Scenario: 回應沒有帶對的時間
+#### Scenario: the response does not carry a valid time
 
-- **WHEN** API 因為時鐘拒絕，回應裡 API 的時間不見了、是文字 `soon`、是 -1 或是 1.5
-- **THEN** 手機沒有再送，時間差不變，呼叫的一方拿到這個回應
+- **WHEN** the API refuses with the reason clock, and the API's time in the response is missing, is the text `soon`, is -1 or is 1.5
+- **THEN** the phone does not send again, the clock offset is unchanged, and the caller gets this response
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 時間差是 3,600,000 的手機重新啟動 app，在手機的時鐘是 T 時送一個請求
-- **THEN** 讀到的時間差仍是 3,600,000，請求時間是 T+3,600,000
+- **WHEN** a phone whose clock offset is 3,600,000 relaunches the app, and sends a request when the phone's clock is T
+- **THEN** the clock offset read is still 3,600,000, and the request time is T+3,600,000
 
-#### Scenario: 校正之後換一份內容
+#### Scenario: a different body after the correction
 
-- **WHEN** 手機的時鐘是 T，API 的時間是 T+3,600,000；註冊好了的手機送對 `/example/items` 的 `POST`，內容是 `first`，另外交了校正之後要送的內容，它給的是 `second`
-- **THEN** API 先收到內容是 `first` 的請求並因為時鐘拒絕，再收到內容是 `second`、請求時間是 T+3,600,000 的請求，簽的內容雜湊是 `second` 的 SHA-256；手機向呼叫的一方要內容時，讀到的時間差已經是 3,600,000，而且只要了一次；呼叫的一方拿到第二次的回應
+- **WHEN** the phone's clock is T and the API's time is T+3,600,000; a registered phone sends a `POST` to `/example/items` with the body `first`, and also hands over a body to send after the correction, which gives `second`
+- **THEN** the API first receives the request with the body `first` and refuses it with the reason clock, then receives the request with the body `second` and request time T+3,600,000, the signed body hash being the SHA-256 of `second`; when the phone asks the caller for the body, the clock offset read is already 3,600,000, and the phone asks only once; the caller gets the second response
 
-#### Scenario: 沒有被拒絕時不要內容
+#### Scenario: no body is asked for when there is no refusal
 
-- **WHEN** 手機的時鐘和 API 的時間一樣，手機送內容是 `first` 的 `POST`，另外交了校正之後要送的內容
-- **THEN** API 只收到內容是 `first` 的請求，手機沒有向呼叫的一方要內容
+- **WHEN** the phone's clock is the same as the API's time, and the phone sends a `POST` with the body `first` and also hands over a body to send after the correction
+- **THEN** the API receives only the request with the body `first`, and the phone does not ask the caller for a body
 
-#### Scenario: 再送還是被拒絕時不再要
+#### Scenario: no body is asked for again when the retry is refused too
 
-- **WHEN** 再送的那一次又因為時鐘被拒絕
-- **THEN** 手機只向呼叫的一方要過一次內容，API 只收到這個請求兩次
+- **WHEN** the retry is again refused with the reason clock
+- **THEN** the phone has asked the caller for a body only once, and the API receives this request only two times
 
-#### Scenario: 請求太多的再送不換內容
+#### Scenario: a retry after too many requests keeps the body
 
-- **WHEN** API 因為請求太多拒絕內容是 `first` 的 `POST`，說要等 0 毫秒，呼叫的一方另外交了校正之後要送的內容
-- **THEN** 再送的請求內容仍是 `first`，手機沒有向呼叫的一方要內容
+- **WHEN** the API refuses a `POST` whose body is `first` with the reason too many requests, saying to wait 0 milliseconds, and the caller has also handed over a body to send after the correction
+- **THEN** the retry's body is still `first`, and the phone does not ask the caller for a body
 
-#### Scenario: 註冊被拒絕時不要內容
+#### Scenario: no body is asked for when the registration is refused
 
-- **WHEN** 沒有裝置身分的手機比 API 慢一小時，送內容是 `first` 的 `POST`，另外交了校正之後要送的內容
-- **THEN** 註冊的請求被拒絕、校正之後再送，都沒有向呼叫的一方要內容；原本的請求只送一次，內容是 `first`
+- **WHEN** a phone that has no device identity is an hour behind the API, sends a `POST` with the body `first`, and also hands over a body to send after the correction
+- **THEN** when the registration request is refused and when it is sent again after the correction, the phone does not ask the caller for a body; the original request is sent only once, with the body `first`
 
-#### Scenario: 要內容時失敗
+#### Scenario: asking for the body fails
 
-- **WHEN** API 因為時鐘拒絕，手機向呼叫的一方要校正之後的內容時，它失敗了
-- **THEN** 送請求失敗，API 只收到這個請求一次；時間差已經改了
+- **WHEN** the API refuses with the reason clock, and the caller fails when the phone asks it for the body after the correction
+- **THEN** sending a request fails, and the API receives this request only once; the clock offset has already been changed
 
-### Requirement: SHARING-28.1 請求太多時等 API 說的時間，再送一次
+### Requirement: SHARING-28.1 Waits the time the API says when there are too many requests, then sends again
 
-IF API 因為請求太多拒絕手機送的請求，而回應說要等的毫秒數是 0 到 60,000 之間的整數，THEN the mobile app SHALL 等這麼久，再用當下校正後的時間和新的請求 nonce 重新簽名，把這個請求再送一次；等的時候不送這個請求。同一個請求只這樣等一次：再送的那一次又因為請求太多被拒絕時，把這個回應交給呼叫的一方。註冊的請求也照這一條。回應說的不是這樣的整數時，不等也不再送。
+IF the API refuses a request the phone sends, with the reason too many requests, and the number of milliseconds to wait that the response gives is an integer between 0 and 60,000, THEN the mobile app SHALL wait that long, then sign the request again with the corrected time at that moment and a new request nonce and send it again; while it waits, it does not send this request. One request waits like this only once: when the retry is again refused with the reason too many requests, the mobile app hands that response to the caller. The registration request follows this rule too. When what the response gives is not such an integer, the mobile app neither waits nor sends again.
 
-#### Scenario: 等 30 秒
+#### Scenario: waiting 30 seconds
 
-- **WHEN** API 在 T 因為請求太多拒絕一個請求，說要等 30,000 毫秒
-- **THEN** 到 T+29,999 為止 API 沒有再收到這個請求；在 T+30,000 收到，請求時間是 T+30,000，nonce 不同；呼叫的一方拿到這一次的回應
+- **WHEN** at T the API refuses a request with the reason too many requests, saying to wait 30,000 milliseconds
+- **THEN** by T+29,999 the API has not received this request again; it receives it at T+30,000, with request time T+30,000 and a different nonce; the caller gets this time's response
 
-#### Scenario: 等 0 毫秒
+#### Scenario: waiting 0 milliseconds
 
-- **WHEN** API 說要等 0 毫秒
-- **THEN** 手機馬上再送一次
+- **WHEN** the API says to wait 0 milliseconds
+- **THEN** the phone sends again right away
 
-#### Scenario: 再送還是被拒絕
+#### Scenario: the retry is refused too
 
-- **WHEN** 再送的那一次又因為請求太多被拒絕，說要等 10,000 毫秒
-- **THEN** 手機不再等，API 只收到這個請求兩次，呼叫的一方拿到第二個拒絕
+- **WHEN** the retry is again refused with the reason too many requests, saying to wait 10,000 milliseconds
+- **THEN** the phone does not wait again, the API receives this request only two times, and the caller gets the second refusal
 
-#### Scenario: 註冊的請求
+#### Scenario: the registration request
 
-- **WHEN** 沒有裝置身分的手機送請求，註冊的請求因為請求太多被拒絕，說要等 5,000 毫秒
-- **THEN** 手機等 5,000 毫秒再註冊，API 回答註冊好了，原本的請求才送出
+- **WHEN** a phone that has no device identity sends a request, and the registration request is refused with the reason too many requests, saying to wait 5,000 milliseconds
+- **THEN** the phone waits 5,000 milliseconds, then registers; the API answers that it is registered, and only then is the original request sent
 
-#### Scenario: 要等的時間不對
+#### Scenario: an invalid time to wait
 
-- **WHEN** API 因為請求太多拒絕，回應裡要等的毫秒數不見了、是 60,001、-1、1.5 或文字 `30000`
-- **THEN** 手機不等也不再送，呼叫的一方拿到這個回應
+- **WHEN** the API refuses with the reason too many requests, and the number of milliseconds to wait in the response is missing, is 60,001, -1, 1.5 or the text `30000`
+- **THEN** the phone neither waits nor sends again, and the caller gets this response
 
-### Requirement: SHARING-29.1 讀不到 seed 時是授權失效
+### Requirement: SHARING-29.1 Authorization has lapsed when no seed can be read
 
-IF 本機資料有裝置 ID，而 secure store 裡沒有它的 seed（例如把備份還原到另一支手機），或那個項目的內容不是 seed，THEN the mobile app SHALL 把這支手機當成授權失效：讀裝置身分得知授權失效和這個裝置 ID；要送請求時不送，告訴呼叫的一方授權失效，不發出任何網路請求，不產生新的裝置身分，本機資料和 secure store 都不變；app 照常打開，個人的帳照常記。
+IF the local data has a device ID, and the secure store has no seed for it (for example, when a backup is restored to another phone) or that entry's content is not a seed, THEN the mobile app SHALL treat this phone as one whose authorization has lapsed: reading the device identity gives lapsed authorization and this device ID; when a request is to be sent, the mobile app does not send it, tells the caller that authorization has lapsed, makes no network request, creates no new device identity, and leaves the local data and the secure store unchanged; the app opens as usual, and personal expenses are recorded as usual.
 
-#### Scenario: 備份還原到另一支手機
+#### Scenario: a backup restored to another phone
 
-- **WHEN** 註冊好了的手機的本機資料被複製到另一支手機，那支手機的 secure store 是空的
-- **THEN** 在那支手機上讀裝置身分，得知授權失效，裝置 ID 是原本的那一個
+- **WHEN** a registered phone's local data is copied to another phone, whose secure store is empty
+- **THEN** reading the device identity on that phone gives lapsed authorization, and the device ID is the original one
 
-#### Scenario: 要送請求
+#### Scenario: sending a request
 
-- **WHEN** 授權失效的手機送一個請求
-- **THEN** 呼叫的一方得知授權失效；沒有發出網路請求，沒有向 `expo-crypto` 要裝置 ID 或 seed，secure store 仍是空的，本機資料不變
+- **WHEN** a phone whose authorization has lapsed sends a request
+- **THEN** the caller learns that authorization has lapsed; no network request is made, no device ID or seed is asked of `expo-crypto`, the secure store is still empty, and the local data is unchanged
 
-#### Scenario: 打開 app 記個人的帳
+#### Scenario: opening the app and recording personal expenses
 
-- **WHEN** 在授權失效的手機上打開 app，新增個人支出 Coffee run 8.75
-- **THEN** app 開在 Expenses 分頁，支出清單有 Coffee run，它存進了本機資料；app 沒有發出任何網路請求，這支手機仍是授權失效
+- **WHEN** on a phone whose authorization has lapsed, the app is opened and a personal expense Coffee run 8.75 is added
+- **THEN** the app opens on the Expenses tab, the expense list has Coffee run, and it is stored in the local data; the app makes no network request, and this phone's authorization has still lapsed
 
-#### Scenario: secure store 裡只有別的裝置 ID 的項目
+#### Scenario: the secure store has only another device ID's entry
 
-- **WHEN** 本機資料的裝置 ID 在 secure store 裡沒有項目，secure store 裡只有別的裝置 ID 的項目
-- **THEN** 這支手機是授權失效，那個項目沒有被用，也沒有被改
+- **WHEN** the device ID in the local data has no entry in the secure store, and the secure store has only another device ID's entry
+- **THEN** this phone's authorization has lapsed, and that entry is neither used nor changed
 
-#### Scenario: 項目的內容不是 seed
+#### Scenario: the entry's content is not a seed
 
-- **WHEN** secure store 裡這個裝置 ID 的項目，內容被換成空的文字，或文字 `not a seed`
-- **THEN** 這支手機是授權失效，送請求時不發出網路請求
+- **WHEN** the content of this device ID's entry in the secure store is replaced with empty text, or with the text `not a seed`
+- **THEN** this phone's authorization has lapsed, and sending a request makes no network request
 
-### Requirement: SHARING-30.1 secure store 一時讀不了，不算授權失效
+### Requirement: SHARING-30.1 A secure store that cannot be read for the moment is not lapsed authorization
 
-IF 讀 secure store 時它回報錯誤，不是回報沒有這個項目（例如手機重開機之後還沒解鎖過），THEN the mobile app SHALL 不把這支手機當成授權失效：這次讀裝置身分或送請求失敗，不發出任何網路請求，不產生新的裝置身分，本機資料和 secure store 都不變；之後讀得到了，就用同一個裝置身分照常送請求。
+IF the secure store reports an error when it is read, not that there is no such entry (for example, when the phone has not been unlocked since it restarted), THEN the mobile app SHALL not treat this phone as one whose authorization has lapsed: this reading of the device identity or this sending of a request fails, makes no network request, creates no new device identity, and leaves the local data and the secure store unchanged; once the secure store can be read later, requests are sent as usual with the same device identity.
 
-#### Scenario: 還沒解鎖過
+#### Scenario: not unlocked yet
 
-- **WHEN** 註冊好了的手機讀 secure store 時得到錯誤，這時讀裝置身分，也送一個請求
-- **THEN** 兩件事都失敗，不是得知授權失效；沒有發出網路請求，沒有向 `expo-crypto` 要裝置 ID 或 seed，本機資料和 secure store 都不變
+- **WHEN** a registered phone gets an error when reading the secure store, and at that time it reads the device identity and also sends a request
+- **THEN** the two both fail, and neither learns that authorization has lapsed; no network request is made, no device ID or seed is asked of `expo-crypto`, and the local data and the secure store are unchanged
 
-#### Scenario: 之後讀得到了
+#### Scenario: it can be read later
 
-- **WHEN** secure store 恢復之後，手機再送一個請求
-- **THEN** API 只收到這個請求，裝置 ID 是原本的那一個，簽名用原本的公開金鑰驗得過
+- **WHEN** after the secure store recovers, the phone sends another request
+- **THEN** the API receives only this request, the device ID is the original one, and the signature verifies with the original public key
 
-### Requirement: SHARING-31.2 除了公開的路由，請求通過檢查才交給路由
+### Requirement: SHARING-31.2 Except for public routes, a request is handed to its route only after it passes the checks
 
-The API SHALL 只把通過檢查的簽名的請求交給路由，公開的路由除外：檢查依序是欄位（SHARING-32.1）、內容太大（SHARING-48.2）、裝置和簽名（SHARING-33.1、34.2）、時鐘（SHARING-35.1）、重送（SHARING-36.1）和請求太多（SHARING-37.1），第一個沒通過的決定拒絕的原因。註冊的請求多三項：內容太大之後先檢查內容（SHARING-39.1、47.1）；裝置和簽名那一項，是用內容裡的公開金鑰驗簽名，而且裝置 ID 沒有用別把公開金鑰註冊過（SHARING-38.1、40.1）；請求太多之後，最後才檢查註冊太多（SHARING-41.1）。路徑沒有路由的請求也要通過檢查，通過了才回答找不到。
+The API SHALL hand to the routes only signed requests that pass the checks, except for public routes: the checks are, in order, the fields (SHARING-32.1), too large (SHARING-48.2), the device and the signature (SHARING-33.1, 34.2), the clock (SHARING-35.1), replayed (SHARING-36.1) and too many requests (SHARING-37.1), and the first one not passed decides the reason for the refusal. The registration request has three more points: right after too large, its body is checked (SHARING-39.1, 47.1); in the device and signature check, the signature is verified with the public key in the body, and the device ID must not have been registered with another public key (SHARING-38.1, 40.1); after too many requests, too many registrations is checked last (SHARING-41.1). A request whose path has no route must pass the checks too, and only once it passes does the API answer not found.
 
-#### Scenario: 沒簽名的請求
+#### Scenario: unsigned requests
 
-- **WHEN** 沒帶四個欄位的請求打 `POST /devices`、`GET /no-such-route` 或 `GET /`
-- **THEN** 都被拒絕，原因是簽名；`GET /no-such-route` 得到的不是找不到
+- **WHEN** requests without the four fields go to `POST /devices`, `GET /no-such-route` or `GET /`
+- **THEN** each is refused, with the reason signature; `GET /no-such-route` does not get not found
 
-#### Scenario: 通過檢查、沒有路由
+#### Scenario: passes the checks, with no route
 
-- **WHEN** Taylor 的手機送簽名的 `GET /no-such-route`
-- **THEN** API 回答找不到（404），不是拒絕
+- **WHEN** Taylor's phone sends a signed `GET /no-such-route`
+- **THEN** the API answers not found (404), not a refusal
 
-#### Scenario: 公開的路由
+#### Scenario: public routes
 
-- **WHEN** 沒簽名的請求打 `GET /health`、`HEAD /health`、`POST /health` 和 `GET /health/more`
-- **THEN** API 照常回答 `GET /health`（200）；另外三個不是公開的路由，被拒絕，原因是簽名
+- **WHEN** unsigned requests go to `GET /health`, `HEAD /health`, `POST /health` and `GET /health/more`
+- **THEN** the API answers `GET /health` as usual (200); the other three are not public routes and are refused, with the reason signature
 
-#### Scenario: 驗證檔和下載頁
+#### Scenario: verification files and the download page
 
-- **WHEN** 沒簽名的請求打 `GET /.well-known/apple-app-site-association`、`GET /.well-known/assetlinks.json`、`GET /i/a` 和 `HEAD /i/a`，以及 `POST /i/a`、`GET /i/a/b`、`GET /.well-known/other` 和 `POST /.well-known/assetlinks.json`
-- **THEN** 前四個是公開的路由（SHARING-60.3 到 62.1、76.1），API 照常回答（200）；後四個不是，被拒絕，原因是簽名
+- **WHEN** unsigned requests go to `GET /.well-known/apple-app-site-association`, `GET /.well-known/assetlinks.json`, `GET /i/a` and `HEAD /i/a`, and to `POST /i/a`, `GET /i/a/b`, `GET /.well-known/other` and `POST /.well-known/assetlinks.json`
+- **THEN** the first four are public routes (SHARING-60.3 to 62.1, 76.1), and the API answers them as usual (200); the last four are not, and are refused, with the reason signature
 
-#### Scenario: 第一個沒通過的檢查決定原因
+#### Scenario: the first check not passed decides the reason
 
-- **WHEN** Taylor 的手機送三個請求：一個簽名被改掉一個 bit，請求時間也早了一小時；一個簽名對，請求時間早了一小時；一個簽名和請求時間都對，nonce 是它之前通過檢查的請求用過的，而且它在這一分鐘已經有 60 個請求通過檢查
-- **THEN** 拒絕的原因分別是簽名、時鐘和重送
+- **WHEN** Taylor's phone sends three requests: one with one bit of its signature changed and its request time also an hour early; one with a correct signature and its request time an hour early; one with a correct signature and request time, whose nonce was used by an earlier request of the phone's that passed the checks, and the phone already has 60 requests that passed the checks in this minute
+- **THEN** the reasons for the refusals are signature, clock and replayed, respectively
 
-#### Scenario: 內容太大排在欄位之後、其他檢查之前
+#### Scenario: too large comes after the fields and before the other checks
 
-- **WHEN** 八個請求標明的內容長度都是 1,048,577 bytes。三個是 Taylor 的手機簽好的，送出時一個少了簽名這個欄位，一個把裝置 ID 寫成大寫，一個把 nonce 寫成大寫。另外五個的四個欄位寫法都對：三個是 Taylor 的手機簽的，一個簽名被改掉一個 bit、請求時間也早了一小時，一個簽名對、請求時間早了一小時，一個打 `/no-such-route//x`；兩個是還沒註冊的 Casey 的手機簽的，一個打 `/no-such-route`，一個是註冊的請求，內容不是 JSON。八個都只送出標頭，一個 byte 的內容都沒送
-- **THEN** 前三個被拒絕的原因是簽名，後五個都是內容太大
+- **WHEN** eight requests all have a declared body length of 1,048,577 bytes. Three were signed by Taylor's phone; when sent, one lacks the signature field, one has the device ID written in uppercase, and one has the nonce written in uppercase. The other five have all four fields well-formed: three were signed by Taylor's phone, one with one bit of its signature changed and its request time also an hour early, one with a correct signature and its request time an hour early, and one going to `/no-such-route//x`; two were signed by Casey's phone, which is not registered yet, one going to `/no-such-route`, and one a registration request whose body is not JSON. All eight send only their headers, and not one byte of body
+- **THEN** the first three are refused with the reason signature, and the last five all with the reason too large
 
-#### Scenario: 沒有標明內容長度時，順序一樣
+#### Scenario: without a declared body length, the order is the same
 
-- **WHEN** 上面後五個請求改成不標明內容長度，各分段送了 1,048,577 bytes 之後不再送，也不結束
-- **THEN** 五個被拒絕的原因都是內容太大
+- **WHEN** the last five requests above instead declare no body length, and each sends 1,048,577 bytes in chunks, then sends nothing more and does not end
+- **THEN** all five are refused with the reason too large
 
-#### Scenario: 註冊的請求的順序
+#### Scenario: the order for the registration request
 
-- **WHEN** Casey 的手機還沒註冊，送四個註冊的請求：一個內容是 `{}`，又少了簽名這個欄位；一個內容是 `{}`，簽名是 128 個 `0`，請求時間也早了一小時；一個帶 Taylor 的裝置 ID，內容是 Casey 的公開金鑰，用 Casey 的簽名私鑰簽，請求時間早了一小時；一個內容和簽名都對，請求時間早了一小時，而且它來自的 IP 已經註冊了 30 支新的裝置
-- **THEN** 拒絕的原因分別是簽名、內容不對、簽名和時鐘；最後那一個把請求時間改對再送，原因才是註冊太多
+- **WHEN** Casey's phone, not registered yet, sends four registration requests: one whose body is `{}` and which also lacks the signature field; one whose body is `{}`, whose signature is 128 `0` characters, and whose request time is also an hour early; one that carries Taylor's device ID, whose body is Casey's public key, signed with Casey's signing private key, with its request time an hour early; one whose body and signature are correct, with its request time an hour early, and whose IP has already registered 30 new devices
+- **THEN** the reasons for the refusals are signature, invalid body, signature and clock, respectively; only when the last one is sent again with its request time fixed is the reason too many registrations
 
-### Requirement: SHARING-32.1 簽名的欄位不齊或寫法不對
+### Requirement: SHARING-32.1 The signature fields are incomplete or malformed
 
-IF 請求少了裝置 ID、請求時間、請求的 nonce 或簽名其中一個欄位，或其中一個的寫法不對，THEN the API SHALL 拒絕，原因是簽名。裝置 ID 和請求的 nonce 的寫法照 SHARING-18.1；請求時間是 0 到 9,007,199,254,740,991 之間的整數的十進位寫法，沒有正負號、小數點、空白和多餘的 0；簽名是 128 個小寫十六進位字元。
+IF a request lacks one of the fields device ID, request time, request nonce or signature, or one of them is malformed, THEN the API SHALL refuse it, with the reason signature. The device ID and the request nonce are written as SHARING-18.1 says; the request time is the decimal form of an integer between 0 and 9,007,199,254,740,991, with no sign, decimal point, spaces or extra 0s; the signature is 128 lowercase hexadecimal characters.
 
-#### Scenario: 少一個欄位
+#### Scenario: one field missing
 
-- **WHEN** Taylor 的手機簽好的 `GET /no-such-route`，送出時少了裝置 ID、請求時間、nonce 或簽名，一次少一個
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** a `GET /no-such-route` signed by Taylor's phone is sent without the device ID, the request time, the nonce or the signature, one missing at a time
+- **THEN** each is refused, with the reason signature
 
-#### Scenario: 寫法不對
+#### Scenario: malformed
 
-- **WHEN** 同一個簽好的請求，送出時把裝置 ID 寫成大寫；把請求時間寫成 `01794983520000`、`1794983520000.0`、`+1794983520000`、`1.79498352e12` 或中間有空白的 `17949835 20000`；把 nonce 寫成大寫；或把簽名寫成大寫、少一個字元，或 Base64
-- **THEN** 都被拒絕，原因是簽名；照原樣送出的那一個通過檢查
+- **WHEN** the same signed request is sent with the device ID written in uppercase; with the request time written as `01794983520000`, `1794983520000.0`, `+1794983520000`, `1.79498352e12` or `17949835 20000`, with a space in the middle; with the nonce written in uppercase; or with the signature written in uppercase, one character short, or in Base64
+- **THEN** each is refused, with the reason signature; the one sent as it is passes the checks
 
-### Requirement: SHARING-33.1 沒註冊過的裝置
+### Requirement: SHARING-33.1 A device that has not registered
 
-IF 簽名的請求不是註冊的請求，而它的裝置 ID 沒有註冊過，THEN the API SHALL 拒絕，原因是簽名。
+IF a signed request is not the registration request, and its device ID has not been registered, THEN the API SHALL refuse it, with the reason signature.
 
-#### Scenario: 還沒註冊
+#### Scenario: not registered yet
 
-- **WHEN** Casey 的手機還沒註冊，用自己的簽名私鑰簽了 `GET /no-such-route` 送出
-- **THEN** 被拒絕，原因是簽名；Casey 的手機註冊之後再送一個這樣的請求，就通過檢查
+- **WHEN** Casey's phone, not registered yet, signs `GET /no-such-route` with its own signing private key and sends it
+- **THEN** it is refused, with the reason signature; after Casey's phone registers, another such request it sends passes the checks
 
-### Requirement: SHARING-34.2 簽名對不上收到的請求
+### Requirement: SHARING-34.2 The signature does not match the request received
 
-IF 請求的簽名，不是這支裝置註冊的公開金鑰對收到的請求的簽名，THEN the API SHALL 拒絕，原因是簽名：要簽的 bytes 照 SHARING-17.1，用收到的方法、路徑、收到的內容的雜湊，和請求帶的裝置 ID、請求時間和 nonce；簽名用 Web Crypto 的 `Ed25519` 驗。`GET` 和 `HEAD` 的請求收到的內容是 0 bytes（SHARING-51.1），不論它帶了什麼 body，所以用的是 0 bytes 的雜湊。收到的方法或路徑寫法不對、組不出要簽的 bytes（SHARING-18.1）的請求，也因為簽名被拒絕。註冊的請求用它內容裡的公開金鑰驗（SHARING-38.1、40.1）。
+IF a request's signature is not the signature of the request received under the public key this device registered, THEN the API SHALL refuse it, with the reason signature: the bytes to sign follow SHARING-17.1, with the method and path received, the hash of the body received, and the device ID, request time and nonce the request carries; the signature is verified with Web Crypto's `Ed25519`. The body received for a `GET` or `HEAD` request is 0 bytes (SHARING-51.1), whatever HTTP body it carries, so the hash used is that of 0 bytes. A request whose method or path received is malformed, from which the bytes to sign cannot be assembled (SHARING-18.1), is also refused with the reason signature. The registration request is verified with the public key in its body (SHARING-38.1, 40.1).
 
-#### Scenario: 沒被改過
+#### Scenario: not altered
 
-- **WHEN** Taylor 的手機送簽名的 `POST /no-such-route?after=41`，內容是 `{"note":"晚餐"}` 的 UTF-8 編碼
-- **THEN** 通過檢查
+- **WHEN** Taylor's phone sends a signed `POST /no-such-route?after=41` whose body is the UTF-8 encoding of `{"note":"晚餐"}`
+- **THEN** it passes the checks
 
-#### Scenario: 方法、路徑或查詢被改過
+#### Scenario: the method, path or query altered
 
-- **WHEN** 同樣簽好的請求，送出時方法換成 `PUT`，路徑換成 `/no-such-route2`，查詢換成 `?after=42`、拿掉，或多加 `&limit=1`
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** the same signed request is sent with the method changed to `PUT`; with the path changed to `/no-such-route2`; or with the query changed to `?after=42`, removed, or with `&limit=1` added
+- **THEN** each is refused, with the reason signature
 
-#### Scenario: 內容被改過
+#### Scenario: the body altered
 
-- **WHEN** 同樣簽好的請求，送出時內容改掉一個 byte、後面多一個 byte、少最後一個 byte，或沒有內容
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** the same signed request is sent with one byte of its body changed, one byte added at the end, the last byte missing, or no body
+- **THEN** each is refused, with the reason signature
 
-#### Scenario: 欄位被改過
+#### Scenario: the fields altered
 
-- **WHEN** 同樣簽好的請求，送出時請求時間加 1，nonce 換成另一個，或簽名改掉一個 bit
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** the same signed request is sent with its request time plus 1, its nonce replaced by another, or one bit of its signature changed
+- **THEN** each is refused, with the reason signature
 
-#### Scenario: 路徑的寫法不對
+#### Scenario: a malformed path
 
-- **WHEN** Taylor 的手機的請求打 `/no-such-route/it's`、`/no-such-route//x`、`/no-such-route/a%20b` 或 `/no-such-route?x=a+b`，簽的就是這段路徑，API 收到的也是這一段
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** a request from Taylor's phone goes to `/no-such-route/it's`, `/no-such-route//x`, `/no-such-route/a%20b` or `/no-such-route?x=a+b`; the path signed is exactly this one, and the API receives this one too
+- **THEN** each is refused, with the reason signature
 
-#### Scenario: 別支裝置的簽名
+#### Scenario: another device's signature
 
-- **WHEN** Casey 的手機也註冊了。一個請求帶 Taylor 的裝置 ID，卻是 Casey 的簽名私鑰簽的；另一個是 Taylor 簽好的請求，送出時裝置 ID 換成 Casey 的
-- **THEN** 都被拒絕，原因是簽名
+- **WHEN** Casey's phone is registered too. One request carries Taylor's device ID but was signed with Casey's signing private key; the other is a request Taylor signed, sent with the device ID changed to Casey's
+- **THEN** each is refused, with the reason signature
 
-### Requirement: SHARING-35.1 請求時間離 API 的時間超過 5 分鐘
+### Requirement: SHARING-35.1 The request time is more than 5 minutes from the API's time
 
-IF 簽名對得上的請求，請求時間比 API 的時間早或晚超過 300,000 毫秒，THEN the API SHALL 拒絕，原因是時鐘，並在回應裡帶著 API 的時間。
+IF the request time of a request whose signature matches is more than 300,000 milliseconds before or after the API's time, THEN the API SHALL refuse it with the reason clock, and carry the API's time in the response.
 
-#### Scenario: 剛好 5 分鐘
+#### Scenario: exactly 5 minutes
 
-- **WHEN** API 的時間是 T，Taylor 的手機送請求時間是 T-300,000 的請求，和請求時間是 T+300,000 的請求
-- **THEN** 都通過檢查
+- **WHEN** the API's time is T, and Taylor's phone sends a request whose request time is T-300,000 and a request whose request time is T+300,000
+- **THEN** each of them passes the checks
 
-#### Scenario: 超過 5 分鐘
+#### Scenario: more than 5 minutes
 
-- **WHEN** API 的時間是 T，Taylor 的手機送請求時間是 T-300,001、T+300,001、T-3,600,000 和 0 的請求
-- **THEN** 都被拒絕，原因是時鐘，回應帶的 API 的時間是 1794983520000
+- **WHEN** the API's time is T, and Taylor's phone sends requests whose request times are T-300,001, T+300,001, T-3,600,000 and 0
+- **THEN** each is refused with the reason clock, and the API's time the response carries is 1794983520000
 
-### Requirement: SHARING-36.1 重送的請求
+### Requirement: SHARING-36.1 A replayed request
 
-IF 這支裝置之前有一個通過檢查的請求用過同一個請求 nonce，而那個請求的請求時間離 API 的時間還在 300,000 毫秒以內，THEN the API SHALL 拒絕，原因是重送。所以原樣再送一次的請求一定被拒絕：不是因為重送，就是因為時鐘。同時送到的幾份一樣的請求，只有一份通過檢查。
+IF a request from this device that passed the checks before used the same request nonce, and that request's request time is still within 300,000 milliseconds of the API's time, THEN the API SHALL refuse it with the reason replayed. So when a request is sent again as it is, it is always refused: either with the reason replayed or with the reason clock. Of several identical copies of a request that arrive together, only one passes the checks.
 
-#### Scenario: 原樣再送
+#### Scenario: sent again as it is
 
-- **WHEN** Taylor 的手機的一個請求通過檢查之後，同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** after a request from Taylor's phone passes the checks, the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-#### Scenario: 同一個 nonce 的別的請求
+#### Scenario: another request with the same nonce
 
-- **WHEN** Taylor 的手機用通過檢查的請求用過的 nonce，重新簽一個路徑和請求時間都不同的請求
-- **THEN** 被拒絕，原因是重送
+- **WHEN** Taylor's phone signs a new request whose path and request time are different, with the nonce that a request that passed the checks used
+- **THEN** it is refused with the reason replayed
 
-#### Scenario: 別支裝置用同一個 nonce
+#### Scenario: another device uses the same nonce
 
-- **WHEN** Casey 的手機註冊之後，用 Taylor 的手機用過的 nonce 簽一個請求
-- **THEN** 通過檢查
+- **WHEN** after Casey's phone registers, it signs a request with a nonce that Taylor's phone has used
+- **THEN** it passes the checks
 
-#### Scenario: 同時送到
+#### Scenario: arriving together
 
-- **WHEN** 同一個簽好的請求同時送到五份
-- **THEN** 只有一份通過檢查，其他四份被拒絕，原因是重送
+- **WHEN** five copies of the same signed request arrive together
+- **THEN** only one passes the checks, and the other four are refused with the reason replayed
 
-#### Scenario: 5 分鐘之後原樣再送
+#### Scenario: sent again as it is after 5 minutes
 
-- **WHEN** 請求時間是 T 的請求在 T 通過檢查，API 的時間到了 T+300,001 時原樣再送一次
-- **THEN** 被拒絕，原因是時鐘
+- **WHEN** a request whose request time is T passes the checks at T, and is sent again as it is when the API's time reaches T+300,001
+- **THEN** it is refused with the reason clock
 
-#### Scenario: 被拒絕的請求沒有用掉 nonce
+#### Scenario: a refused request does not use up the nonce
 
-- **WHEN** API 的時間是 T 時，請求時間是 T+600,000 的請求因為時鐘被拒絕；API 的時間到了 T+480,000 時，同一個請求原樣再送一次
-- **THEN** 第二次通過檢查
+- **WHEN** at the API's time T, a request whose request time is T+600,000 is refused with the reason clock; at the API's time T+480,000, the same request is sent again as it is
+- **THEN** it passes the checks the second time
 
-### Requirement: SHARING-37.1 一支裝置一分鐘最多 60 個請求
+### Requirement: SHARING-37.1 At most 60 requests in one minute from one device
 
-IF 一支裝置已經有 60 個請求，在 API 的時間過去不到 60,000 毫秒內通過檢查，THEN the API SHALL 拒絕它的下一個請求，原因是請求太多，並在回應裡帶著要等的毫秒數：那 60 個裡最早的一個，離滿 60,000 毫秒還有多久。沒通過檢查的請求都不算在 60 個裡；註冊的請求、路徑沒有路由的請求，和通過檢查之後才被路由自己拒絕的請求（SYNC-60.3），通過檢查的都算。同時送到的請求也一樣，通過檢查的不超過 60 個。
+IF 60 requests of a device have already passed the checks fewer than 60,000 milliseconds ago by the API's time, THEN the API SHALL refuse its next request with the reason too many requests, and carry in the response the number of milliseconds to wait: how long until the earliest of those 60 is 60,000 milliseconds old. No request that did not pass the checks counts among the 60; of registration requests, requests whose path has no route, and requests that the route itself refuses only after they pass the checks (SYNC-60.3), every one that passes the checks counts. The same holds for requests that arrive together: no more than 60 of them pass the checks.
 
-#### Scenario: 第 61 個
+#### Scenario: the 61st
 
-- **WHEN** Taylor 的手機從 T 起每 500 毫秒送一個請求，共 60 個，最後一個在 T+29,500，都通過檢查；在 T+30,000 再送一個
-- **THEN** 這一個被拒絕，原因是請求太多，要等 30,000 毫秒
+- **WHEN** starting at T, Taylor's phone sends a request every 500 milliseconds, 60 in all, the last one at T+29,500, and all of them pass the checks; at T+30,000 it sends one more
+- **THEN** this one is refused with the reason too many requests, with 30,000 milliseconds to wait
 
-#### Scenario: 等完之後
+#### Scenario: after the wait
 
-- **WHEN** 接著在 T+59,999 送一個，在 T+60,000 送兩個
-- **THEN** T+59,999 的被拒絕，要等 1 毫秒；T+60,000 的第一個通過檢查，第二個被拒絕，要等 500 毫秒
+- **WHEN** it then sends one at T+59,999 and two at T+60,000
+- **THEN** the one at T+59,999 is refused, with 1 millisecond to wait; the first one at T+60,000 passes the checks, and the second is refused, with 500 milliseconds to wait
 
-#### Scenario: 兩支裝置各算各的
+#### Scenario: two devices are counted separately
 
-- **WHEN** Taylor 的手機在 T 已經有 60 個請求通過檢查，Casey 的手機在 T 送一個請求
-- **THEN** Casey 的請求通過檢查
+- **WHEN** 60 requests from Taylor's phone have already passed the checks at T, and Casey's phone sends a request at T
+- **THEN** Casey's request passes the checks
 
-#### Scenario: 被拒絕的不算
+#### Scenario: refused requests do not count
 
-- **WHEN** 在 T 有 100 個帶 Taylor 的裝置 ID、簽名不對的請求被拒絕，之後 Taylor 的手機在 T 送 60 個請求
-- **THEN** 60 個都通過檢查
+- **WHEN** at T, 100 requests carrying Taylor's device ID with a wrong signature are refused, and after that Taylor's phone sends 60 requests at T
+- **THEN** all 60 pass the checks
 
-#### Scenario: 註冊的請求和沒有路由的請求也算
+#### Scenario: registration requests and requests with no route count too
 
-- **WHEN** Casey 的手機在 T 註冊，再註冊 29 次，又送 30 個 `GET /no-such-route`，都通過檢查；在 T 再送一個
-- **THEN** 這一個被拒絕，原因是請求太多
+- **WHEN** Casey's phone registers at T, registers again 29 times, and then sends 30 `GET /no-such-route`, all of which pass the checks; at T it sends one more
+- **THEN** this one is refused with the reason too many requests
 
-#### Scenario: 同時送到
+#### Scenario: arriving together
 
-- **WHEN** Taylor 的手機的 80 個請求同時送到
-- **THEN** 剛好 60 個通過檢查，20 個被拒絕，原因是請求太多
+- **WHEN** 80 requests from Taylor's phone arrive together
+- **THEN** exactly 60 pass the checks, and 20 are refused with the reason too many requests
 
-### Requirement: SHARING-38.1 註冊存下裝置 ID 和公開金鑰
+### Requirement: SHARING-38.1 Registering stores the device ID and the public key
 
-WHEN 對 `/devices` 的 `POST` 是簽名的請求，內容是一把 Ed25519 公開金鑰，簽名用這把公開金鑰驗得過（SHARING-34.2），也通過其餘的檢查，the API SHALL 存下這個裝置 ID 和這把公開金鑰，回答註冊好了；之後這支裝置的請求都用這把公開金鑰驗。這個裝置 ID 已經用同一把公開金鑰註冊過時，只回答註冊好了，不多存一支裝置；同一支裝置、同一把公開金鑰的幾個註冊同時送到時也一樣，每一個都回答註冊好了，只存一支，只算一支新的裝置（SHARING-41.1）。
+WHEN a `POST` to `/devices` is a signed request whose body is an Ed25519 public key, whose signature verifies with this public key (SHARING-34.2), and which also passes the rest of the checks, the API SHALL store this device ID and this public key, and answer that it is registered; from then on, this device's requests are all verified with this public key. When this device ID has already been registered with the same public key, it only answers that it is registered, and stores no additional device; the same holds when several registrations of the same device with the same public key arrive together: each one is answered that it is registered, only one device is stored, and only one new device is counted (SHARING-41.1).
 
-#### Scenario: 新的裝置
+#### Scenario: a new device
 
-- **WHEN** Casey 的手機還沒註冊，送註冊的請求，內容是它的公開金鑰，用它的簽名私鑰簽
-- **THEN** API 回答註冊好了（200）；之後 Casey 的手機簽的 `GET /no-such-route` 通過檢查
+- **WHEN** Casey's phone, not registered yet, sends the registration request with its public key as the body, signed with its signing private key
+- **THEN** the API answers that it is registered (200); after that, a `GET /no-such-route` that Casey's phone signs passes the checks
 
-#### Scenario: 沒有對應的私鑰
+#### Scenario: without the matching private key
 
-- **WHEN** 註冊的請求的內容是 Casey 的公開金鑰，簽名卻是 Taylor 的簽名私鑰簽的，或簽名是 128 個 `0`
-- **THEN** 被拒絕，原因是簽名，Casey 的裝置 ID 沒有註冊
+- **WHEN** the registration request's body is Casey's public key, but the signature is made with Taylor's signing private key, or the signature is 128 `0` characters
+- **THEN** it is refused with the reason signature, and Casey's device ID is not registered
 
-#### Scenario: 同一支裝置再註冊
+#### Scenario: the same device registers again
 
-- **WHEN** Casey 的手機註冊好之後，用同一個裝置 ID 和公開金鑰再送一次註冊的請求
-- **THEN** API 回答註冊好了，資料庫裡 Casey 的裝置仍只有一支
+- **WHEN** after Casey's phone is registered, it sends the registration request again with the same device ID and public key
+- **THEN** the API answers that it is registered, and the database still holds only one device of Casey's
 
-#### Scenario: 同一支裝置的註冊同時送到
+#### Scenario: registrations of the same device arrive together
 
-- **WHEN** Casey 的手機還沒註冊，它的五個註冊的請求同時送到，nonce 各不相同
-- **THEN** 五個都得到註冊好了的回答，資料庫裡 Casey 的公開金鑰只存了一次；這個 IP 接著還能註冊 29 支新的裝置，再多一支才被拒絕
+- **WHEN** Casey's phone is not registered yet, and five registration requests from it, each with a different nonce, arrive together
+- **THEN** all five get the answer that it is registered, and the database has stored Casey's public key only once; this IP can then still register 29 new devices, and only one more after those is refused
 
-### Requirement: SHARING-39.1 註冊的內容不對
+### Requirement: SHARING-39.1 The registration request's body is invalid
 
-IF 註冊的請求四個欄位的寫法都對，而它的內容不是剛好一把 Ed25519 公開金鑰，THEN the API SHALL 拒絕，原因是內容不對。
+IF the four fields of a registration request are all well-formed, but its body is not exactly one Ed25519 public key, THEN the API SHALL refuse it with the reason invalid body.
 
-#### Scenario: 內容不對
+#### Scenario: invalid body
 
-- **WHEN** Casey 的手機送的註冊的請求，內容是空的、不是 JSON 的文字 `hello`、一個陣列、少了公開金鑰的 `{}`，或公開金鑰是 31 或 33 bytes、大寫的十六進位，或 Base64，簽名都是 Casey 的簽名私鑰對送出的請求簽的
-- **THEN** 都被拒絕，原因是內容不對，Casey 的裝置 ID 沒有註冊
+- **WHEN** Casey's phone sends registration requests whose body is empty, the text `hello` that is not JSON, an array, or `{}` without the public key, or whose public key is 31 or 33 bytes, uppercase hexadecimal, or Base64, each signed with Casey's signing private key over the request as sent
+- **THEN** each is refused with the reason invalid body, and Casey's device ID is not registered
 
-#### Scenario: 多帶了別的東西
+#### Scenario: carrying something more
 
-- **WHEN** 註冊的請求的內容除了 Casey 的公開金鑰，還多帶一個名字「Casey」
-- **THEN** 被拒絕，原因是內容不對
+- **WHEN** the registration request's body carries, besides Casey's public key, also a name "Casey"
+- **THEN** it is refused with the reason invalid body
 
-### Requirement: SHARING-40.1 裝置 ID 已經屬於別把公開金鑰
+### Requirement: SHARING-40.1 The device ID already belongs to another public key
 
-IF 註冊的請求的裝置 ID 已經用另一把公開金鑰註冊過，THEN the API SHALL 拒絕，原因是簽名，原本註冊的公開金鑰不變。
+IF a registration request's device ID has already been registered with another public key, THEN the API SHALL refuse it with the reason signature, and the public key registered before does not change.
 
-#### Scenario: 別把私鑰來註冊同一個裝置 ID
+#### Scenario: another private key registers the same device ID
 
-- **WHEN** 註冊的請求帶 Taylor 的裝置 ID，內容是 Casey 的公開金鑰，用 Casey 的簽名私鑰簽
-- **THEN** 被拒絕，原因是簽名；Taylor 的手機原本的簽名私鑰簽的請求照常通過檢查，Casey 的簽名私鑰簽的、帶 Taylor 的裝置 ID 的請求仍被拒絕
+- **WHEN** a registration request carries Taylor's device ID, with Casey's public key as the body, signed with Casey's signing private key
+- **THEN** it is refused with the reason signature; requests signed with the original signing private key of Taylor's phone pass the checks as before, and requests signed with Casey's signing private key that carry Taylor's device ID are still refused
 
-#### Scenario: 原本的私鑰要換公開金鑰
+#### Scenario: the original private key tries to change the public key
 
-- **WHEN** 註冊的請求帶 Taylor 的裝置 ID，內容是 Casey 的公開金鑰，用 Taylor 的簽名私鑰簽
-- **THEN** 被拒絕，原因是簽名，Taylor 註冊的公開金鑰不變
+- **WHEN** a registration request carries Taylor's device ID, with Casey's public key as the body, signed with Taylor's signing private key
+- **THEN** it is refused with the reason signature, and the public key Taylor registered does not change
 
-#### Scenario: 兩把公開金鑰同時註冊同一個裝置 ID
+#### Scenario: two public keys register the same device ID at the same time
 
-- **WHEN** 兩支手機用同一個還沒註冊的裝置 ID，各用自己的公開金鑰和簽名私鑰，同時送註冊的請求
-- **THEN** 只有一支註冊好了；另一支被拒絕，原因是簽名，它的公開金鑰沒有存下，之後只有註冊好的那一支簽的請求通過檢查
+- **WHEN** two phones send the registration request at the same time with the same device ID that is not registered yet, each with its own public key and signing private key
+- **THEN** only one is registered; the other is refused with the reason signature, and its public key is not stored; after that, only requests signed by the one registered pass the checks
 
-### Requirement: SHARING-41.1 同一個 IP 一小時最多註冊 30 支新的裝置
+### Requirement: SHARING-41.1 The same IP registers at most 30 new devices in one hour
 
-IF 同一個 IP 已經有 30 支新的裝置，在 API 的時間過去不到 3,600,000 毫秒內註冊，THEN the API SHALL 拒絕這個 IP 再註冊新的裝置，原因是註冊太多。已經註冊過的裝置再註冊（SHARING-38.1）不算新的，也不會因此被拒絕；被拒絕的註冊不算。同時送到的註冊也一樣，3,600,000 毫秒內註冊好的新裝置不超過 30 支。IPv6 位址前 64 bits 相同的算同一個 IP；寫成 IPv6 的 IPv4 位址（`::ffff:203.0.113.7`）算那個 IPv4 位址。
+IF 30 new devices have already registered from the same IP fewer than 3,600,000 milliseconds ago by the API's time, THEN the API SHALL refuse further registrations of new devices from this IP with the reason too many registrations. A device already registered that registers again (SHARING-38.1) does not count as new, and is not refused because of this limit; refused registrations do not count. The same holds for registrations that arrive together: no more than 30 new devices are registered within 3,600,000 milliseconds. IPv6 addresses whose first 64 bits are the same count as the same IP; an IPv4 address written as IPv6 (`::ffff:203.0.113.7`) counts as that IPv4 address.
 
-#### Scenario: 第 31 支
+#### Scenario: the 31st
 
-- **WHEN** `198.51.100.20` 在 T 註冊了 30 支新的裝置，在 T+1,000 再註冊一支
-- **THEN** 前 30 支都註冊好了；第 31 支被拒絕，原因是註冊太多，它的裝置 ID 沒有註冊
+- **WHEN** `198.51.100.20` registers 30 new devices at T, and registers one more at T+1,000
+- **THEN** the first 30 are all registered; the 31st is refused with the reason too many registrations, and its device ID is not registered
 
-#### Scenario: 別的 IP
+#### Scenario: another IP
 
-- **WHEN** 同一個時候，`198.51.100.21` 註冊一支新的裝置
-- **THEN** 註冊好了
+- **WHEN** at that same time, `198.51.100.21` registers a new device
+- **THEN** it is registered
 
-#### Scenario: 一小時之後
+#### Scenario: after one hour
 
-- **WHEN** `198.51.100.20` 在 T+3,599,999 註冊一支新的裝置，在 T+3,600,000 再註冊一次
-- **THEN** T+3,599,999 的被拒絕；T+3,600,000 的註冊好了
+- **WHEN** `198.51.100.20` registers a new device at T+3,599,999, and registers again at T+3,600,000
+- **THEN** the one at T+3,599,999 is refused; the one at T+3,600,000 is registered
 
-#### Scenario: 已經註冊過的裝置
+#### Scenario: a device already registered
 
-- **WHEN** `198.51.100.20` 已經註冊了 30 支，其中一支在 T+1,000 用同一把公開金鑰再註冊一次
-- **THEN** API 回答註冊好了
+- **WHEN** `198.51.100.20` has already registered 30, and one of them registers again at T+1,000 with the same public key
+- **THEN** the API answers that it is registered
 
-#### Scenario: 被拒絕的註冊不算
+#### Scenario: refused registrations do not count
 
-- **WHEN** `198.51.100.20` 在 T 送了 40 個簽名不對的註冊的請求，之後在 T 註冊 30 支新的裝置
-- **THEN** 30 支都註冊好了
+- **WHEN** `198.51.100.20` sends 40 registration requests with a wrong signature at T, and after that registers 30 new devices at T
+- **THEN** all 30 are registered
 
-#### Scenario: 同時送到
+#### Scenario: arriving together
 
-- **WHEN** `198.51.100.20` 的 40 支新裝置的註冊同時送到
-- **THEN** 剛好 30 支註冊好了；另外 10 個被拒絕，原因是註冊太多，那 10 個裝置 ID 都沒有註冊
+- **WHEN** the registrations of 40 new devices from `198.51.100.20` arrive together
+- **THEN** exactly 30 are registered; the other 10 are refused with the reason too many registrations, and none of those 10 device IDs is registered
 
 #### Scenario: IPv6
 
-- **WHEN** `2001:db8:1:2::1` 註冊了 30 支新的裝置，接著 `2001:0db8:0001:0002:ffff:ffff:ffff:ffff` 和 `2001:db8:1:3::1` 各註冊一支
-- **THEN** 前一個和 `2001:db8:1:2::1` 的前 64 bits 相同，被拒絕；後一個註冊好了
+- **WHEN** `2001:db8:1:2::1` registers 30 new devices, then `2001:0db8:0001:0002:ffff:ffff:ffff:ffff` and `2001:db8:1:3::1` each register one
+- **THEN** the former has the same first 64 bits as `2001:db8:1:2::1` and is refused; the latter is registered
 
-#### Scenario: 寫成 IPv6 的 IPv4 位址
+#### Scenario: an IPv4 address written as IPv6
 
-- **WHEN** `198.51.100.20` 註冊了 30 支新的裝置，接著 `::ffff:198.51.100.20` 和 `::ffff:198.51.100.21` 各註冊一支
-- **THEN** 前一個被拒絕，後一個註冊好了
+- **WHEN** `198.51.100.20` registers 30 new devices, then `::ffff:198.51.100.20` and `::ffff:198.51.100.21` each register one
+- **THEN** the former is refused, and the latter is registered
 
-#### Scenario: 請求自己說的位址不算
+#### Scenario: the address a request states for itself does not count
 
-- **WHEN** API 在 Node 上，沒有另外指定 IP 的來源，30 支新的裝置從同一台機器註冊，第 31 支的請求帶著 `X-Forwarded-For: 198.51.100.99` 和 `CF-Connecting-IP: 198.51.100.99`
-- **THEN** 第 31 支被拒絕，原因是註冊太多
+- **WHEN** the API runs on Node with no other source of the IP set, 30 new devices register from the same machine, and the request of the 31st carries `X-Forwarded-For: 198.51.100.99` and `CF-Connecting-IP: 198.51.100.99`
+- **THEN** the 31st is refused with the reason too many registrations
 
-### Requirement: SHARING-42.2 關於一支手機，API 只存裝置 ID 和公開金鑰，不存 IP
+### Requirement: SHARING-42.2 About a phone, the API stores only the device ID and the public key, not the IP
 
-The API SHALL 為了註冊和檢查，關於一支手機只存它的裝置 ID 和公開金鑰，以及檢查要用的東西：它通過檢查的請求的 nonce 和時間、它註冊時 IP 加了金鑰的雜湊，和它建立群組的紀錄，也就是 API 記下它建立的群組時 API 的時間，不帶群組 ID（sync 的 SYNC-378.1）；IP 本身、IP 不加金鑰的雜湊，和請求的其他標頭都不存。它在群組裡的東西另外照 SYNC-61.6。
+The API SHALL, for registering and the checks, store about a phone only its device ID and public key, and what the checks need: the nonces and times of its requests that passed the checks, the keyed hash of its IP when it registered, and its group creation records, that is, the API's time when the API recorded a group it created, without the group ID (sync's SYNC-378.1); the IP itself, an unkeyed hash of the IP and the other headers of its requests are not stored. What it has in groups follows SYNC-61.6 separately.
 
-#### Scenario: 註冊之後的資料庫
+#### Scenario: the database after registering
 
-- **WHEN** Casey 的手機從 `203.0.113.7` 註冊，又送了一個 `GET /no-such-route`，兩個請求都帶著 `User-Agent: CaseysPhone/1.0`
-- **THEN** 資料庫裡有 Casey 的裝置 ID 和公開金鑰；找不到 `203.0.113.7`，找不到它的 SHA-256、SHA-1 和 MD5，不論是原始的 bytes、十六進位還是 Base64，也找不到 `CaseysPhone`
+- **WHEN** Casey's phone registers from `203.0.113.7` and then sends a `GET /no-such-route`, each of the two requests carrying `User-Agent: CaseysPhone/1.0`
+- **THEN** the database holds Casey's device ID and public key; `203.0.113.7` cannot be found in it, nor its SHA-256, SHA-1 or MD5, whether as raw bytes, hexadecimal or Base64, nor `CaseysPhone`
 
 #### Scenario: IPv6
 
-- **WHEN** Casey 的手機從 `2001:db8:1:2::1` 註冊
-- **THEN** 資料庫裡找不到 `2001:db8:1:2::1`、`2001:db8:1:2`，和它們的 SHA-256，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Casey's phone registers from `2001:db8:1:2::1`
+- **THEN** `2001:db8:1:2::1`, `2001:db8:1:2` and their SHA-256 cannot be found in the database, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 建立群組的紀錄不帶群組 ID
+#### Scenario: the group creation record carries no group ID
 
-- **WHEN** Casey 的手機註冊之後建立 sync 的 API 情境的 Tokyo，再退出 Tokyo；它是 Tokyo 唯一的成員手機，所以 Tokyo 刪除了（SHARING-255.1）；接著它建立四個新的群組，再建立一個
-- **THEN** 退出之後，資料庫裡找不到 Tokyo 的群組 ID，不論是文字還是它的 16 bytes；四個新的群組都建立好了，最後一個被拒絕，原因是建立太多群組（SYNC-378.1）：建立 Tokyo 的紀錄仍算
+- **WHEN** after registering, Casey's phone creates the Tokyo of sync's API scenarios, then leaves Tokyo; it is Tokyo's only member phone, so Tokyo is deleted (SHARING-255.1); next it creates four new groups, and then one more
+- **THEN** after leaving, Tokyo's group ID cannot be found in the database, whether as text or as its 16 bytes; the four new groups are all created, and the last one is refused with the reason too many groups (SYNC-378.1): the record of creating Tokyo still counts
 
-### Requirement: SHARING-43.1 (manual) Android 的備份和裝置轉移不帶走 seed
+### Requirement: SHARING-43.1 (manual) Android's backups and device-to-device transfers do not take the seed along
 
-WHEN Android 的自動備份或裝置轉移把 app 的資料搬到另一次安裝，the mobile app SHALL 讓本機資料照常被帶過去，secure store 的項目不被帶過去，所以還原之後的手機是授權失效（SHARING-29.1）。
+WHEN Android's Auto Backup or device-to-device transfer moves the app's data to another installation, the mobile app SHALL let the local data be carried over as usual and the entries in the secure store not be carried over, so after the restore the phone's authorization has lapsed (SHARING-29.1).
 
-#### Scenario: 還原到另一支手機
+#### Scenario: restored to another phone
 
-- **WHEN** 有裝置身分、也記了支出的 Android 手機做了備份，在另一支 Android 手機安裝 app 並還原這份備份
-- **THEN** 另一支手機上支出和群組都在，這支手機是授權失效
+- **WHEN** an Android phone that has a device identity and has recorded expenses makes a backup, the app is installed on another Android phone, and this backup is restored
+- **THEN** the expenses and groups are all on the other phone, and that phone's authorization has lapsed
 
-#### Scenario: 移除再安裝
+#### Scenario: uninstalled and installed again
 
-- **WHEN** 同一支 Android 手機移除 app，再安裝並從備份還原
-- **THEN** 支出和群組都在，這支手機是授權失效
+- **WHEN** the same Android phone uninstalls the app, then installs it again and restores from the backup
+- **THEN** the expenses and groups are all there, and this phone's authorization has lapsed
 
-### Requirement: SHARING-44.1 沒有 IP 雜湊的金鑰或得不到 IP 時，不註冊新的裝置
+### Requirement: SHARING-44.1 Registers no new device when there is no IP hash key or the IP cannot be obtained
 
-IF API 沒有 IP 雜湊的金鑰，或金鑰是空的，或得不到註冊的請求來自的 IP，THEN the API SHALL 不註冊新的裝置：對通過其餘檢查的、新的裝置的註冊，回答 API 自己出了錯（狀態碼 500），資料庫不變。已經註冊的裝置不受影響，它們的請求和再註冊都照常。
+IF the API has no IP hash key, or the key is empty, or the IP the registration request comes from cannot be obtained, THEN the API SHALL register no new device: to a new device's registration request that passes the other checks, it answers that the API itself failed (status code 500), and the database is unchanged. Devices already registered are not affected: their requests and their registering again go on as usual.
 
-#### Scenario: 沒有金鑰
+#### Scenario: no key
 
-- **WHEN** API 沒有拿到 IP 雜湊的金鑰，或拿到的是空的文字，Casey 的手機送註冊的請求
-- **THEN** API 回答 500，Casey 的裝置 ID 沒有註冊，資料庫不變
+- **WHEN** the API has not been given the IP hash key, or what it was given is empty text, and Casey's phone sends the registration request
+- **THEN** the API answers 500, Casey's device ID is not registered, and the database is unchanged
 
-#### Scenario: 得不到 IP
+#### Scenario: the IP cannot be obtained
 
-- **WHEN** API 得到的請求來源是空的文字，或不是 IP 位址的 `unknown`，Casey 的手機送註冊的請求
-- **THEN** API 回答 500，Casey 的裝置 ID 沒有註冊，資料庫不變
+- **WHEN** the request source the API gets is empty text, or `unknown`, which is not an IP address, and Casey's phone sends the registration request
+- **THEN** the API answers 500, Casey's device ID is not registered, and the database is unchanged
 
-#### Scenario: 已經註冊的裝置
+#### Scenario: a device already registered
 
-- **WHEN** Taylor 的手機註冊好之後，API 得到的請求來源變成 `unknown`，Taylor 的手機送一個請求，又用同一把公開金鑰再註冊一次
-- **THEN** 請求通過檢查，再註冊也得到註冊好了的回答
+- **WHEN** after Taylor's phone is registered, the request source the API gets becomes `unknown`, and Taylor's phone sends a request, then registers again with the same public key
+- **THEN** the request passes the checks, and registering again also gets the answer that it is registered
 
-### Requirement: SHARING-45.1 GET 和 HEAD 帶了內容就不送
+### Requirement: SHARING-45.1 GET and HEAD requests that carry a body are not sent
 
-IF 呼叫的一方要送的請求，方法是 `GET` 或 `HEAD`，卻帶了不是空的內容，THEN the mobile app SHALL 讓送請求失敗，不產生裝置身分，也不發出任何網路請求。`fetch` 不送帶內容的 `GET` 和 `HEAD`；照樣去送的話，呼叫的一方只會得知沒有得到回應，以為是網路的問題。內容是 0 bytes 或空的文字時，算是沒有內容，照常送出。
+IF the request the caller wants to send has the method `GET` or `HEAD` but carries a body that is not empty, THEN the mobile app SHALL make sending the request fail, creating no device identity and making no network request at all. `fetch` does not send a `GET` or `HEAD` with a body; were it sent anyway, the caller would only learn that it got no response, and would take it for a network problem. A body of 0 bytes or empty text counts as no body, and the request is sent as usual.
 
-#### Scenario: 帶了內容
+#### Scenario: with a body
 
-- **WHEN** 沒有裝置身分的手機，或註冊好了的手機，送帶著 `00ff10` 這 3 bytes 或文字 `{}` 的 `GET`，或帶著 1 byte 或文字 `x` 的 `HEAD`
-- **THEN** 送請求失敗，沒有發出網路請求；沒有裝置身分的手機仍然沒有裝置身分
+- **WHEN** a phone that has no device identity, or a registered phone, sends a `GET` with the 3 bytes `00ff10` or the text `{}`, or a `HEAD` with 1 byte or the text `x`
+- **THEN** sending the request fails, and no network request is made; the phone that has no device identity still has no device identity
 
-#### Scenario: 內容是空的
+#### Scenario: an empty body
 
-- **WHEN** 註冊好了的手機送 `GET` 或 `HEAD`，交來的內容是 0 bytes，或空的文字
-- **THEN** 請求照常送出，沒有內容，簽的內容雜湊是 0 bytes 的 SHA-256
+- **WHEN** a registered phone sends a `GET` or `HEAD`, and the body handed to it is 0 bytes, or empty text
+- **THEN** the request is sent as usual, with no body, and the signed body hash is the SHA-256 of 0 bytes
 
-### Requirement: SHARING-46.1 匯入匯出檔時，裝置身分的紀錄換成檔案裡的
+### Requirement: SHARING-46.1 Importing an export file replaces the device identity's record with the file's
 
-WHEN 使用者匯入匯出檔（BACKUP-13.3），the mobile app SHALL 把這支手機的裝置 ID、註冊好了的記號和時間差，和其他本機資料一樣換成匯出檔裡的，匯出檔裡沒有就都沒有；secure store 裡的項目不動，過程中不發出任何網路請求。匯出檔帶著匯出那支手機的這三項（BACKUP-3.1），不帶 seed 和簽名私鑰。所以匯入之後：匯出檔的裝置 ID 在這支手機的 secure store 裡有 seed，這支手機就有裝置身分；沒有，就是授權失效（SHARING-29.1）；匯出檔沒有裝置 ID，就是沒有裝置身分，下一次送請求時產生新的（SHARING-20.1）。這支手機原本的 seed 留在 secure store 裡，不再使用（SHARING-24.1）。
+WHEN the user imports an export file (BACKUP-13.3), the mobile app SHALL replace this phone's device ID, registered flag and clock offset with the export file's, like the rest of the local data, and when the export file has none of them, the phone has none of them; the entries in the secure store are left untouched, and no network request at all is made during the process. The export file carries these three of the phone that exported it (BACKUP-3.1), and carries neither the seed nor the signing private key. So after the import: if the export file's device ID has a seed in this phone's secure store, this phone has a device identity; if not, its authorization has lapsed (SHARING-29.1); if the export file has no device ID, the phone has no device identity, and a new one is created the next time a request is sent (SHARING-20.1). This phone's original seed stays in the secure store and is no longer used (SHARING-24.1).
 
-#### Scenario: 匯出檔的內容
+#### Scenario: the export file's contents
 
-- **WHEN** 註冊好了的手機點「Export Data」
-- **THEN** 匯出檔裡有它的裝置 ID；在匯出檔的 bytes 裡找不到它的 seed 和簽名私鑰，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** a registered phone taps "Export Data"
+- **THEN** the export file has its device ID; its seed and signing private key cannot be found in the export file's bytes, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 匯入別支手機的匯出檔
+#### Scenario: importing another phone's export file
 
-- **WHEN** Taylor 的手機和 Casey 的手機都註冊好了，各有自己的 secure store，在 Casey 的手機上匯入 Taylor 的手機的匯出檔
-- **THEN** Casey 的手機是授權失效，裝置 ID 是 Taylor 的手機的；Casey 的手機的 secure store 裡仍只有它原本的那個項目，沒有被改；匯入時沒有發出網路請求，之後送請求得知授權失效，也不發出網路請求
+- **WHEN** Taylor's phone and Casey's phone are each registered, each with its own secure store, and Taylor's phone's export file is imported on Casey's phone
+- **THEN** Casey's phone's authorization has lapsed, and its device ID is Taylor's phone's; Casey's phone's secure store still holds only its original entry, which has not been changed; no network request is made during the import, and sending a request afterwards learns that authorization has lapsed, also without making a network request
 
-#### Scenario: 匯入沒有裝置身分的匯出檔
+#### Scenario: importing an export file without a device identity
 
-- **WHEN** 註冊好了的手機，匯入一支沒有裝置身分的手機的匯出檔，之後送一個請求
-- **THEN** 匯入之後這支手機沒有裝置身分；送請求時產生新的裝置 ID 和 seed 並註冊，公開金鑰和原本的不同，secure store 裡原本的項目還在、沒有被改
+- **WHEN** a registered phone imports the export file of a phone that has no device identity, then sends a request
+- **THEN** after the import this phone has no device identity; when the request is sent, a new device ID and seed are created and registered, the public key differs from the original one, and the original entry in the secure store is still there, not changed
 
-#### Scenario: 匯入自己之前的匯出檔
+#### Scenario: importing its own earlier export file
 
-- **WHEN** 註冊好了、時間差是 3,600,000 的手機匯出之後，時間差被校正成 0，再匯入自己剛才的匯出檔
-- **THEN** 這支手機有裝置身分，裝置 ID 不變；時間差回到 3,600,000；API 的時間仍比手機快一小時的話，下一個請求直接送出並通過，沒有先註冊
+- **WHEN** a registered phone whose clock offset is 3,600,000 exports, then its clock offset is corrected to 0, and then it imports the export file it just made
+- **THEN** this phone has a device identity, and its device ID is unchanged; the clock offset goes back to 3,600,000; if the API's time is still an hour ahead of the phone's clock, the next request is sent right away and passes, without registering first
 
-### Requirement: SHARING-47.1 低階的 Ed25519 公開金鑰不能註冊
+### Requirement: SHARING-47.1 A low-order Ed25519 public key cannot be registered
 
-IF 註冊的請求內容裡的公開金鑰是 Ed25519 的低階點，THEN the API SHALL 拒絕，原因是內容不對，不論 API 所在的執行環境驗簽名時接不接受這種公開金鑰。低階點沒有對應的私鑰，卻有不必私鑰就驗得過的簽名，所以拿它註冊的裝置 ID，誰都能冒用。低階點有八個；連同它們不標準的寫法，就是下面列的七個寫法，和把這七個最後一個 byte 最高的 bit 設成 1 的另外七個。
+IF the public key in the registration request's body is a low-order point of Ed25519, THEN the API SHALL refuse it, with the reason invalid body, whether or not the runtime the API runs in accepts such public keys when verifying signatures. A low-order point has no corresponding private key, yet has signatures that verify without a private key, so anyone could impersonate a device ID registered with one. There are eight low-order points; together with their non-canonical forms, they are the seven forms listed below, and the seven others made by setting the highest bit of the last byte of these seven to 1.
 
-#### Scenario: 十四個寫法
+#### Scenario: fourteen forms
 
-- **WHEN** Casey 的手機送註冊的請求，內容裡的公開金鑰是 `0000000000000000000000000000000000000000000000000000000000000000`、`0100000000000000000000000000000000000000000000000000000000000000`、`26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05`、`c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a`、`ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`、`edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f` 或 `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`，或這七個把最後一個 byte 最高的 bit 設成 1 的寫法（最後一個 byte 分別是 `80`、`80`、`85`、`fa`、`ff`、`ff`、`ff`）；簽名是 `01` 接著 63 個 `00`，或是 Casey 的簽名私鑰簽的
-- **THEN** 都被拒絕，原因是內容不對，Casey 的裝置 ID 沒有註冊；之後帶著 `01` 接著 63 個 `00` 這個簽名、用這個裝置 ID 的請求，因為簽名被拒絕
+- **WHEN** Casey's phone sends the registration request, and the public key in its body is `0000000000000000000000000000000000000000000000000000000000000000`, `0100000000000000000000000000000000000000000000000000000000000000`, `26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05`, `c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a`, `ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`, `edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f` or `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`, or the form of one of these seven with the highest bit of the last byte set to 1 (the last byte being `80`, `80`, `85`, `fa`, `ff`, `ff` and `ff` respectively); the signature is `01` followed by 63 `00` bytes, or one made with Casey's signing private key
+- **THEN** each is refused, with the reason invalid body, and Casey's device ID is not registered; afterwards, a request that carries the signature `01` followed by 63 `00` bytes and uses this device ID is refused, with the reason signature
 
-#### Scenario: 不是低階點的公開金鑰
+#### Scenario: a public key that is not a low-order point
 
-- **WHEN** 註冊的請求內容裡的公開金鑰是 `0300000000000000000000000000000000000000000000000000000000000000`，簽名是 `01` 接著 63 個 `00`
-- **THEN** 它不是低階點，內容是對的；被拒絕的原因是簽名
+- **WHEN** the public key in the registration request's body is `0300000000000000000000000000000000000000000000000000000000000000`, and the signature is `01` followed by 63 `00` bytes
+- **THEN** it is not a low-order point, and the body is valid; the reason it is refused is signature
 
-### Requirement: SHARING-48.2 內容超過 1 MiB 的請求
+### Requirement: SHARING-48.2 A request whose body is more than 1 MiB
 
-IF 不是打公開的路由的請求四個欄位的寫法都對，而它的內容超過 1,048,576 bytes，THEN the API SHALL 拒絕，原因是內容太大，不論內容是什麼、簽名對不對、裝置有沒有註冊。有標明內容長度時，看的是標明的數字；沒有標明時，看的是收到的 bytes 數。剛好 1,048,576 bytes 的內容不算太大，照其餘的檢查處理。`GET` 和 `HEAD` 的請求的內容是 0 bytes（SHARING-51.1），不論它帶的 body 標明多長、送來多少，都不算太大。
+IF a request not to a public route has all four fields well-formed, and its body is more than 1,048,576 bytes, THEN the API SHALL refuse it, with the reason too large, whatever the body is, whether or not the signature is right, and whether or not the device is registered. When the body length is declared, what counts is the declared number; when it is not declared, what counts is the number of bytes received. A body of exactly 1,048,576 bytes is not too large, and the request is handled by the other checks. The body of a `GET` or `HEAD` request is 0 bytes (SHARING-51.1): however long the body it carries is declared to be, and however much of it arrives, it does not count as too large.
 
-#### Scenario: 多 1 byte
+#### Scenario: 1 byte over
 
-- **WHEN** Taylor 的手機送簽名的 `POST /no-such-route`，內容是 1,048,577 bytes，簽名是對這些內容簽的
-- **THEN** 被拒絕，原因是內容太大（413），資料庫和收到它之前一模一樣
+- **WHEN** Taylor's phone sends a signed `POST /no-such-route` whose body is 1,048,577 bytes, with the signature made over this body
+- **THEN** it is refused, with the reason too large (413), and the database is exactly as it was before the API received it
 
-#### Scenario: 剛好在上限
+#### Scenario: exactly at the limit
 
-- **WHEN** Taylor 的手機送兩個簽名的 `POST /no-such-route`，內容都是 1,048,576 bytes，一個標明內容長度，一個沒有標明、分段送完；再送一個一樣大的，簽名被改掉一個 bit
-- **THEN** 前兩個通過檢查；第三個被拒絕，原因是簽名，不是內容太大
+- **WHEN** Taylor's phone sends two signed `POST /no-such-route`, each with a body of 1,048,576 bytes, one declaring the body length, and one not declaring it and sent in chunks to the end; then it sends another of the same size, with one bit of the signature changed
+- **THEN** the first two pass the checks; the third is refused, with the reason signature, not too large
 
-#### Scenario: 沒有標明內容長度
+#### Scenario: the body length not declared
 
-- **WHEN** Taylor 的手機送簽名的 `POST /no-such-route`，沒有標明內容長度，內容分段送完，總共 1,048,577 bytes，簽名是對這些內容簽的
-- **THEN** 被拒絕，原因是內容太大，資料庫和收到它之前一模一樣
+- **WHEN** Taylor's phone sends a signed `POST /no-such-route` without declaring the body length, the body being sent in chunks to the end, 1,048,577 bytes in all, with the signature made over this body
+- **THEN** it is refused, with the reason too large, and the database is exactly as it was before the API received it
 
-#### Scenario: 註冊的請求
+#### Scenario: the registration request
 
-- **WHEN** Casey 的手機還沒註冊，送註冊的請求，內容是它的公開金鑰的 JSON、後面接著空白，總共 1,048,577 bytes，簽名是對這些內容簽的
-- **THEN** 被拒絕，原因是內容太大，Casey 的裝置 ID 沒有註冊
+- **WHEN** Casey's phone, not registered yet, sends the registration request, whose body is the JSON of its public key followed by spaces, 1,048,577 bytes in all, with the signature made over this body
+- **THEN** it is refused, with the reason too large, and Casey's device ID is not registered
 
-### Requirement: SHARING-49.1 會因為欄位或內容太大被拒絕的請求，不等內容送完就拒絕
+### Requirement: SHARING-49.1 A request that will be refused for its fields or for a body that is too large is refused without waiting for the whole body
 
-WHEN 請求已經送到的部分足以知道它會因為欄位（SHARING-32.1）或內容太大（SHARING-48.2）被拒絕，the API SHALL 這時就拒絕，不等內容其餘的部分送到：欄位沒通過的，和標明的內容長度超過上限的，一個 byte 的內容都不必送到；沒有標明內容長度的，收到的內容一超過上限就拒絕。
+WHEN the part of a request that has already arrived is enough to know that it will be refused for its fields (SHARING-32.1) or for a body that is too large (SHARING-48.2), the API SHALL refuse it at that point, without waiting for the rest of the body to arrive: for a request whose fields do not pass, and for one whose declared body length exceeds the limit, not one byte of the body needs to arrive; for one whose body length is not declared, it is refused as soon as the body received exceeds the limit.
 
-#### Scenario: 標明的內容長度超過上限，內容還沒送
+#### Scenario: the declared body length exceeds the limit, and no body has been sent yet
 
-- **WHEN** 帶著四個欄位的 `POST /no-such-route` 標明內容是 1,048,577 bytes，或 107,374,182,400 bytes（100 GiB），送出標頭之後一個 byte 的內容都沒送
-- **THEN** API 就回應拒絕，原因是內容太大
+- **WHEN** a `POST /no-such-route` that carries the four fields declares a body of 1,048,577 bytes, or 107,374,182,400 bytes (100 GiB), and after the headers are sent, not one byte of the body is sent
+- **THEN** the API responds with a refusal right away, with the reason too large
 
-#### Scenario: 沒有標明內容長度，送到超過上限
+#### Scenario: the body length not declared, sent until it exceeds the limit
 
-- **WHEN** 帶著四個欄位的 `POST /no-such-route` 沒有標明內容長度，分段送了 1,048,577 bytes 之後不再送，也不結束
-- **THEN** API 就回應拒絕，原因是內容太大
+- **WHEN** a `POST /no-such-route` that carries the four fields does not declare the body length, sends 1,048,577 bytes in chunks, then sends no more, and does not end
+- **THEN** the API responds with a refusal right away, with the reason too large
 
-#### Scenario: 欄位沒通過
+#### Scenario: the fields do not pass
 
-- **WHEN** 沒帶四個欄位的 `POST /no-such-route` 和 `POST /health`，各標明內容是 1,048,577 bytes 而一個 byte 都沒送，或沒有標明內容長度、一個 byte 都沒送也不結束
-- **THEN** API 都回應拒絕，原因是簽名
+- **WHEN** a `POST /no-such-route` and a `POST /health` without the four fields each declare a body of 1,048,577 bytes and send not one byte, or do not declare the body length, send not one byte and do not end
+- **THEN** the API responds to each with a refusal, with the reason signature
 
-### Requirement: SHARING-50.1 公開的路由不讀請求的內容
+### Requirement: SHARING-50.1 A public route does not read the request's body
 
-WHEN 公開的路由收到帶著內容的請求，the API SHALL 回答得和沒帶內容時一樣，不論內容多大，也不等內容送到。
+WHEN a public route receives a request that carries a body, the API SHALL answer the same as when it carries none, however large the body is, and without waiting for the body to arrive.
 
-#### Scenario: 帶著內容打公開的路由
+#### Scenario: a public route requested with a body
 
-- **WHEN** 沒簽名的 `GET /health`、`GET /.well-known/apple-app-site-association`、`GET /.well-known/assetlinks.json` 和 `GET /i/a`，各標明內容是 1,048,577 bytes 而一個 byte 都沒送，或沒有標明內容長度、送了 1,024 bytes 之後不再送也不結束
-- **THEN** 每一個得到的狀態和內容，都和沒帶內容的同一個請求一樣（200）
+- **WHEN** an unsigned `GET /health`, `GET /.well-known/apple-app-site-association`, `GET /.well-known/assetlinks.json` and `GET /i/a` each declare a body of 1,048,577 bytes and send not one byte, or do not declare the body length, send 1,024 bytes, then send no more and do not end
+- **THEN** the status and body each one gets are the same as those of the same request without a body (200)
 
-### Requirement: SHARING-51.1 `GET` 和 `HEAD` 的請求，內容是 0 bytes
+### Requirement: SHARING-51.1 The body of a `GET` or `HEAD` request is 0 bytes
 
-WHEN 不是打公開的路由的 `GET` 或 `HEAD` 請求帶著 body，the API SHALL 不讀這個 body，照內容是 0 bytes 的請求來檢查，不論 body 多大、有沒有標明長度、送到了沒有：它不會因為內容太大被拒絕（SHARING-48.2），簽名要是對 0 bytes 的內容簽的才對得上（SHARING-34.2），API 也不等 body 送到就回應。
+WHEN a `GET` or `HEAD` request not to a public route carries a body, the API SHALL not read this body, and check the request as one whose body is 0 bytes, however large the body is, whether or not its length is declared, and whether or not it has arrived: it is not refused as too large (SHARING-48.2), its signature matches only when it is made over a body of 0 bytes (SHARING-34.2), and the API responds without waiting for the body to arrive.
 
-#### Scenario: 標明很長的 body，一個 byte 都沒送
+#### Scenario: a long body declared, not one byte sent
 
-- **WHEN** Taylor 的手機送簽名的 `GET /no-such-route` 和 `HEAD /no-such-route`，簽名是對 0 bytes 的內容簽的，各標明內容是 1,048,577 bytes 或 107,374,182,400 bytes（100 GiB），送出標頭之後一個 byte 都沒送
-- **THEN** 都通過檢查，API 回答找不到（404），不是內容太大
+- **WHEN** Taylor's phone sends a signed `GET /no-such-route` and `HEAD /no-such-route`, with the signature made over a body of 0 bytes, each declaring a body of 1,048,577 bytes or 107,374,182,400 bytes (100 GiB), and after the headers are sent, not one byte is sent
+- **THEN** each passes the checks, and the API answers not found (404), not too large
 
-#### Scenario: 沒有標明長度，分段送、不結束
+#### Scenario: no length declared, sent in chunks without ending
 
-- **WHEN** 同樣簽的 `GET /no-such-route` 和 `HEAD /no-such-route` 沒有標明內容長度，分段送了 1,024 bytes 之後不再送，也不結束
-- **THEN** 都通過檢查，API 不等它結束就回答找不到
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, do not declare the body length, send 1,024 bytes in chunks, then send no more, and do not end
+- **THEN** each passes the checks, and the API answers not found without waiting for it to end
 
-#### Scenario: body 送完了
+#### Scenario: the body sent to the end
 
-- **WHEN** 同樣簽的 `GET /no-such-route` 和 `HEAD /no-such-route` 帶著 `00ff10` 這 3 bytes 的 body，標明長度送完，或沒有標明長度、分段送完
-- **THEN** 都通過檢查
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, carry the 3 bytes `00ff10` as the body, sent to the end with the length declared, or sent in chunks to the end without the length declared
+- **THEN** each passes the checks
 
-#### Scenario: 簽名是對 body 簽的
+#### Scenario: the signature made over the body
 
-- **WHEN** Taylor 的手機送 `GET /no-such-route`，body 是文字 `{}`，簽名是對這 2 bytes 的內容簽的；再送 `HEAD /no-such-route`，body 是 `00` 這 1 byte，簽名是對這 1 byte 的內容簽的；body 都標明長度送完
-- **THEN** 都被拒絕，原因是簽名（401）
+- **WHEN** Taylor's phone sends `GET /no-such-route` whose body is the text `{}`, with the signature made over these 2 bytes of body; then sends `HEAD /no-such-route` whose body is the 1 byte `00`, with the signature made over this 1 byte of body; each body is sent to the end with its length declared
+- **THEN** each is refused, with the reason signature (401)
 
-#### Scenario: 其餘的檢查照舊
+#### Scenario: the other checks still apply
 
-- **WHEN** 兩個 `GET /no-such-route` 各標明內容是 1,048,577 bytes 而一個 byte 都沒送，簽名都是對 0 bytes 的內容簽的：一個是還沒註冊的 Casey 的手機簽的，一個是 Taylor 的手機簽的、請求時間比 API 的時間早一小時
-- **THEN** 前一個被拒絕，原因是簽名；後一個被拒絕，原因是時鐘；都不是內容太大
+- **WHEN** two `GET /no-such-route` each declare a body of 1,048,577 bytes and send not one byte, each with the signature made over a body of 0 bytes: one signed by Casey's phone, not registered yet, and one signed by Taylor's phone, with a request time an hour earlier than the API's time
+- **THEN** the former is refused, with the reason signature; the latter is refused, with the reason clock; neither is refused as too large
 
-### Requirement: SHARING-60.3 `apple-app-site-association` 列出開邀請連結的 iOS App
+### Requirement: SHARING-60.3 `apple-app-site-association` lists the iOS apps that open invite links
 
-WHEN 有人請求 `GET /.well-known/apple-app-site-association`，the API SHALL 不必簽名就直接回 200，不轉址，`Content-Type` 是 `application/json`，內容是 JSON `{"applinks":{"details":[{"appIDs":[…],"components":[{"/":"/i/*"}]}]}}`，`appIDs` 依序是這個環境設定的 iOS App；一個 iOS App 都沒有設定時，`details` 是空的陣列。
+WHEN someone requests `GET /.well-known/apple-app-site-association`, the API SHALL answer 200 right away without requiring a signature, without a redirect, with the `Content-Type` `application/json` and the body the JSON `{"applinks":{"details":[{"appIDs":[…],"components":[{"/":"/i/*"}]}]}}`, the `appIDs` being, in order, the iOS apps configured for this environment; when not one iOS app is configured, `details` is an empty array.
 
-#### Scenario: 一個 iOS App
+#### Scenario: one iOS app
 
-- **WHEN** 這個環境設定的 iOS App 是 `ABCDE12345.com.tomchen.sharedexpensetracker`，請求 `GET /.well-known/apple-app-site-association`，沒有簽名
-- **THEN** 回 200，`Content-Type` 是 `application/json`，內容是 `{"applinks":{"details":[{"appIDs":["ABCDE12345.com.tomchen.sharedexpensetracker"],"components":[{"/":"/i/*"}]}]}}`，沒有其他欄位
+- **WHEN** the iOS app configured for this environment is `ABCDE12345.com.tomchen.sharedexpensetracker`, and `GET /.well-known/apple-app-site-association` is requested without a signature
+- **THEN** it answers 200, the `Content-Type` is `application/json`, and the body is `{"applinks":{"details":[{"appIDs":["ABCDE12345.com.tomchen.sharedexpensetracker"],"components":[{"/":"/i/*"}]}]}}`, with no other fields
 
-#### Scenario: 兩個 iOS App
+#### Scenario: two iOS apps
 
-- **WHEN** 設定的 iOS App 依序是 `ABCDE12345.com.tomchen.sharedexpensetracker` 和 `FGHIJ67890.com.example.other`
-- **THEN** `details` 只有一項，它的 `appIDs` 依序是這兩個
+- **WHEN** the configured iOS apps are, in order, `ABCDE12345.com.tomchen.sharedexpensetracker` and `FGHIJ67890.com.example.other`
+- **THEN** `details` has only one item, whose `appIDs` are these two, in order
 
-#### Scenario: 沒有設定 iOS App
+#### Scenario: no iOS app configured
 
-- **WHEN** 這個環境沒有設定 iOS App
-- **THEN** 回 200，內容是 `{"applinks":{"details":[]}}`
+- **WHEN** this environment has no iOS app configured
+- **THEN** it answers 200, and the body is `{"applinks":{"details":[]}}`
 
-### Requirement: SHARING-61.1 `assetlinks.json` 列出開邀請連結的 Android App
+### Requirement: SHARING-61.1 `assetlinks.json` lists the Android apps that open invite links
 
-WHEN 有人請求 `GET /.well-known/assetlinks.json`，the API SHALL 不必簽名就直接回 200，不轉址，`Content-Type` 是 `application/json`，內容是一個 JSON 陣列，依序為這個環境設定的每個 Android App 放一項：`relation` 是 `["delegate_permission/common.handle_all_urls"]`，`target` 的 `namespace` 是 `android_app`、`package_name` 是它的 package 名稱、`sha256_cert_fingerprints` 依序是它的憑證指紋，照設定的寫法；一個 Android App 都沒有設定時是空的陣列。
+WHEN someone requests `GET /.well-known/assetlinks.json`, the API SHALL answer 200 right away without requiring a signature, without a redirect, with the `Content-Type` `application/json` and the body a JSON array that has one item for each Android app configured for this environment, in order: `relation` is `["delegate_permission/common.handle_all_urls"]`, and in `target`, `namespace` is `android_app`, `package_name` is the app's package name, and `sha256_cert_fingerprints` are, in order, its certificate fingerprints, written as configured; when not one Android app is configured, it is an empty array.
 
-#### Scenario: 一個 Android App，兩個指紋
+#### Scenario: one Android app, two fingerprints
 
-- **WHEN** 這個環境設定的 Android App 是 `com.tomchen.sharedexpensetracker`，指紋依序是 `14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5` 和 `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`，請求 `GET /.well-known/assetlinks.json`，沒有簽名
-- **THEN** 回 200，`Content-Type` 是 `application/json`，內容是只有一項的陣列：`relation` 是 `["delegate_permission/common.handle_all_urls"]`，`target` 是 `namespace` 為 `android_app`、`package_name` 為 `com.tomchen.sharedexpensetracker`、`sha256_cert_fingerprints` 依序為這兩個指紋，沒有其他欄位
+- **WHEN** the Android app configured for this environment is `com.tomchen.sharedexpensetracker`, with the fingerprints, in order, `14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5` and `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`, and `GET /.well-known/assetlinks.json` is requested without a signature
+- **THEN** it answers 200, the `Content-Type` is `application/json`, and the body is an array with only one item: `relation` is `["delegate_permission/common.handle_all_urls"]`, and `target` has `namespace` as `android_app`, `package_name` as `com.tomchen.sharedexpensetracker` and `sha256_cert_fingerprints` as these two fingerprints, in order, with no other fields
 
-#### Scenario: 兩個 Android App
+#### Scenario: two Android apps
 
-- **WHEN** 設定的 Android App 依序是 `com.tomchen.sharedexpensetracker`（指紋是上面的第一個）和 `com.example.other`（指紋是上面的第二個）
-- **THEN** 陣列依序有這兩項，各有自己的 package 名稱和指紋
+- **WHEN** the configured Android apps are, in order, `com.tomchen.sharedexpensetracker` (its fingerprint being the first one above) and `com.example.other` (its fingerprint being the second one above)
+- **THEN** the array has these two items, in order, each with its own package name and fingerprint
 
-#### Scenario: 沒有設定 Android App
+#### Scenario: no Android app configured
 
-- **WHEN** 這個環境沒有設定 Android App
-- **THEN** 回 200，內容是 `[]`
+- **WHEN** this environment has no Android app configured
+- **THEN** it answers 200, and the body is `[]`
 
 ### Requirement: SHARING-62.1 邀請連結的路徑回下載頁，每個代號都一樣
 
