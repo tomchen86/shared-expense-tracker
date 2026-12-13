@@ -4,6 +4,7 @@ import {
   addCategory,
   editCategory,
   expectFormClosed,
+  anyButton,
   fillForm,
   nameOf,
   openNewExpense,
@@ -975,6 +976,9 @@ test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone 
 /** The ID of a category that another phone adds. */
 const HOTELS = 'd0000000-0000-4000-8000-000000000001';
 
+/** The ID of Extra 1, the first category that anotherPhoneAddsCategoriesWith adds. */
+const EXTRA_1 = 'd0000000-0000-4000-8000-000000000100';
+
 /** The open category form's color buttons marked as selected, in use or not, as [accessible name, whether it is disabled]. */
 const markedColors = () =>
   screen
@@ -1166,7 +1170,12 @@ test('[CATEGORIES-9.3] [CATEGORIES-13.4] [CATEGORIES-71.1] keeps the last free c
   const opened = [markedColors(), saysAllColorsUsed()];
 
   await anotherPhoneAddsHotels('#F2858D');
-  const afterEvent = [inUse('#F2858D'), freeColors(), markedColors()];
+  const afterEvent = [
+    inUse('#F2858D'),
+    freeColors(),
+    markedColors(),
+    saysAllColorsUsed(),
+  ];
   await typeName('Gym');
   const beforeAdd = [markedColors(), saysAllColorsUsed()];
   await closeForm('Add');
@@ -1176,7 +1185,7 @@ test('[CATEGORIES-9.3] [CATEGORIES-13.4] [CATEGORIES-71.1] keeps the last free c
   expect(opened).toEqual([[['Select color #F2858D', false]], false]);
   expect(listed).toContainEqual(['Hotels', '#F2858D']);
   expect(listed).toContainEqual(['Gym', '#F2858D']);
-  expect(afterEvent).toEqual([true, 0, inUseAndSelected('#F2858D')]);
+  expect(afterEvent).toEqual([true, 0, inUseAndSelected('#F2858D'), false]);
   expect(beforeAdd).toEqual([inUseAndSelected('#F2858D'), false]);
 });
 
@@ -1196,6 +1205,29 @@ test('[CATEGORIES-9.3] [CATEGORIES-13.4] does not say that all colors are used o
   expect(listed[2]).toEqual(['Shopping', '#FBC02D']);
   expect(listed[6]).toEqual(['Travel', '#FBC02D']);
   expect(opened).toEqual([0, inUseAndSelected('#FBC02D'), false]);
+});
+
+test('[CATEGORIES-13.4] stops saying that all colors are used, and keeps Add disabled until a color is selected, when a color becomes free while New Category is open', async () => {
+  await startShared();
+  await anotherPhoneAddsCategoriesWith(PALETTE.slice(9));
+  await openGroupCategories(await groupId('Brisbane'));
+  await openNewCategory();
+  const opened = [freeColors(), markedColors(), saysAllColorsUsed()];
+
+  await anotherPhoneRecolors(EXTRA_1, '#FBC02D');
+  await typeName('Gym');
+  const afterEvent = [
+    saysAllColorsUsed(),
+    inUse('#43A047'),
+    markedColors(),
+    anyButton('Add').disabled,
+  ];
+  await pickColor('#43A047');
+  const afterTap = [markedColors(), anyButton('Add').disabled];
+
+  expect(opened).toEqual([0, [], true]);
+  expect(afterEvent).toEqual([false, false, [], true]);
+  expect(afterTap).toEqual([[['Select color #43A047', false]], false]);
 });
 
 test('[CATEGORIES-71.1] leaves the color of a New Category opened from the expense form free and marked as selected when another phone adds a category with it', async () => {

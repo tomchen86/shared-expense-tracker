@@ -326,7 +326,7 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 
 ### Requirement: CATEGORIES-13.4 No adding once every palette color is used
 
-WHEN "New Category" opens while all 27 palette colors are used by the scope's other categories, the mobile app SHALL select no color on it, disable Add, and show "All category colors are already in use." The sentence shows only on a "New Category" that opened so: not on "Edit Category", and not on a "New Category" that opened with a color selected, whatever colors the scope's other categories have come to use since (CATEGORIES-71.1).
+WHEN "New Category" opens while all 27 palette colors are used by the scope's other categories, the mobile app SHALL select no color on it, disable Add until a color is selected, and show "All category colors are already in use." while no color is selected and all 27 stay used. The sentence shows on no other form: not on "Edit Category", and not on a "New Category" with a color selected, whatever colors the scope's other categories use (CATEGORIES-71.1).
 
 #### Scenario: all 27 colors used up
 
@@ -342,6 +342,11 @@ WHEN "New Category" opens while all 27 palette colors are used by the scope's ot
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that give Travel `#FBC02D` and add 19 categories with `#3949AB` and the last 18 colors, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and Save is tapped
 - **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.3), and this sentence does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
+
+#### Scenario: a color becomes free while New Category is open with no color selected
+
+- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that add 18 categories with the last 18 colors, the first of them Extra 1 with `#43A047`, "New Category" is open on Brisbane's Group Categories, this phone applies another phone's event that gives Extra 1 `#FBC02D`, and then "Gym" is typed
+- **THEN** this sentence no longer shows, "Select color #43A047" is not disabled, no color is marked as selected, and Add is disabled; after "Select color #43A047" is tapped, it is the only color marked as selected and Add can be tapped
 
 #### Scenario: another scope uses up all 27 colors
 
