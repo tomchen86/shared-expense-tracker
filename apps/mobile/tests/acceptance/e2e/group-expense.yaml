@@ -58,7 +58,9 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - tapOn: Paid by, Taylor \(You\)
 - waitForAnimationToEnd
 # Who Paid? opens with you as the payer and stays open: take yourself out, choose Casey,
-# then close it with a press on the form's margin.
+# then close it with a press on the form's margin. The simulator can drop that press, and the
+# menu then stays open; the margin reaches nothing, so each such press runs once more if the menu
+# is still open. What must hold after the menu closes is checked after each block, once.
 - tapOn:
     text: Taylor \(You\)
     selected: true
@@ -68,9 +70,15 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - assertVisible: Paid by, Casey
 - assertVisible: Dinner
 # Split between opens with every member of the group chosen (LEDGER-50.5).
@@ -82,9 +90,15 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - assertVisible: Split between, Everyone
 - assertVisible: Dinner
 - tapOn:

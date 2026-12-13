@@ -15,6 +15,7 @@ import {
   type StoredRecord,
 } from './records';
 import type { ReceivedSyncEvent } from './apply';
+import { storedJson } from './stored-json';
 
 type Unit = { stamp: SyncStamp; value: unknown };
 
@@ -120,16 +121,20 @@ export async function undoRefusedEvent(
   const receivedResult = await readReceived(tx, groupId, target);
   if (!receivedResult) return; // The current record itself is the received result.
   let replacement = receivedResult.state;
-  const remaining = await tx.all<{ content: string }>(
-    `SELECT content FROM sync_outbox WHERE groupId = ?
-    AND json_extract(content, '$.type') = ? AND json_extract(content, '$.id') = ? ORDER BY position`,
-    [groupId, type, id],
+  // The record's waiting events, each read as it is sent (storedJson), never by the statement.
+  const waiting = await tx.all<{ content: string }>(
+    'SELECT content FROM sync_outbox WHERE groupId = ? ORDER BY position',
+    [groupId],
   );
-  for (const row of remaining)
-    replacement = mergeRecordEvent(
-      replacement,
-      JSON.parse(row.content) as SyncEvent,
-    );
+  for (const { content } of waiting)
+    if (
+      storedJson(content, 'type') === type &&
+      storedJson(content, 'id') === id
+    )
+      replacement = mergeRecordEvent(
+        replacement,
+        JSON.parse(content) as SyncEvent,
+      );
   const next = withoutStamp(previous, target, replacement);
   if (next)
     await storeSyncRecord(tx, groupId, next.record, next.created, next.seeded);

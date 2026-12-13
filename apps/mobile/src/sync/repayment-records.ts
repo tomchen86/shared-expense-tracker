@@ -13,6 +13,7 @@ import { repaymentMoney } from '../ledger/repayments';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
 import {
+  CONFIRMED_EVENT_IDS,
   SyncEventTooLargeError,
   UNSENT_EVENTS,
   writeLocalChange,
@@ -164,19 +165,30 @@ export async function countUnsentLost(
     `SELECT content FROM ${UNSENT_EVENTS} WHERE groupId = ?`,
     [groupId],
   );
+  // The repayments an event names that the API has while its page is still to come, each
+  // event read as it was sent (storedJson), never by the statement.
+  const uploaded = new Set(
+    (
+      await database.all<{ content: string }>(
+        `SELECT content FROM sync_outbox
+         WHERE groupId = ? AND id IN (${CONFIRMED_EVENT_IDS})`,
+        [groupId],
+      )
+    )
+      .filter(({ content }) => storedJson(content, 'type') === 'repayment')
+      .map(({ content }) => storedJson(content, 'id')),
+  );
   // What nothing of was ever received: a record this phone wrote first, with no received
   // result beside it (readReceived), and no upload of it that the API has confirmed.
-  const unreceived = await database.all<{ id: string; record: string }>(
-    `SELECT s.id, s.record FROM sync_records s
-     JOIN sync_received r ON r.groupId = s.groupId AND r.type = s.type AND r.id = s.id
-     WHERE s.groupId = ?1 AND s.type = 'repayment' AND s.seeded = 0 AND r.state IS NULL
-       AND EXISTS (SELECT 1 FROM repayments WHERE id = s.id AND spaceId = s.groupId)
-       AND NOT EXISTS (
-         SELECT 1 FROM sync_outbox o JOIN sync_uploaded_events u ON u.eventId = o.id
-         WHERE o.groupId = ?1 AND json_extract(o.content, '$.type') = 'repayment'
-           AND json_extract(o.content, '$.id') = s.id AND u.resendPosition IS NULL)`,
-    [groupId],
-  );
+  const unreceived = (
+    await database.all<{ id: string; record: string }>(
+      `SELECT s.id, s.record FROM sync_records s
+       JOIN sync_received r ON r.groupId = s.groupId AND r.type = s.type AND r.id = s.id
+       WHERE s.groupId = ? AND s.type = 'repayment' AND s.seeded = 0 AND r.state IS NULL
+         AND EXISTS (SELECT 1 FROM repayments WHERE id = s.id AND spaceId = s.groupId)`,
+      [groupId],
+    )
+  ).filter(({ id }) => !uploaded.has(id));
   const events = unsent.map(({ content }) => JSON.parse(content) as SyncEvent);
   const neverSent = new Set(
     unreceived

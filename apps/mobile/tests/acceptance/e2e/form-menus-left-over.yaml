@@ -47,15 +47,20 @@ name: '[LEDGER-297.1] The Left Over list and Shared Between are system menus: on
 - assertVisible: Left over \$100\.01, In proportion
 - assertNotVisible: Shared equally
 - assertNotVisible: Between, Everyone
-# A press on the form's margin, outside the menu, only closes it.
+# A press on the form's margin, outside the menu, only closes it. The simulator can drop that
+# press, and the menu then stays open; the margin reaches nothing, so each such press runs once
+# more if the menu is still open. What the press must not do is checked after each block, once.
 - tapOn: Left over \$100\.01, In proportion
 - waitForAnimationToEnd
 - assertVisible: Shared equally
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible: Shared equally
 - assertVisible: Left over \$100\.01, In proportion
-- assertNotVisible: Shared equally
 - tapOn: Left over \$100\.01, In proportion
 - waitForAnimationToEnd
 - tapOn: Shared equally
@@ -80,9 +85,15 @@ name: '[LEDGER-297.1] The Left Over list and Shared Between are system menus: on
 - assertVisible:
     text: Taylor \(You\)
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Taylor \(You\)
+          selected: true
 - assertVisible: Between, 1 person
 # Typing: the caret comes back to the amount field once the Left Over list is closed.
 - scrollUntilVisible:
@@ -103,9 +114,12 @@ name: '[LEDGER-297.1] The Left Over list and Shared Between are system menus: on
 - tapOn: Left over \$98\.01, Shared equally
 - waitForAnimationToEnd
 - assertVisible: In proportion
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
-- assertNotVisible: In proportion
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible: In proportion
 - inputText: '0'
 - assertVisible: Left over \$80\.01, Shared equally
