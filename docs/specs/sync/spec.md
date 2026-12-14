@@ -1668,8 +1668,8 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 #### Scenario: an expense showing Uncategorized
 
-- **WHEN** Squat rack uses Brisbane's Gym, and another phone permanently deleted Gym, so it shows Uncategorized; its title is changed to "Bench", and then its category is changed to Shopping
-- **THEN** the first event carries only the title; the second event carries only the category, which is Brisbane's Shopping, and the version it is based on is the stamp of the event adding Squat rack
+- **WHEN** Gym is added to Brisbane and then Squat rack, which uses it, the event adding Squat rack being `T+60000/1/phone-a`; another phone permanently deleted Gym, so Squat rack shows Uncategorized; its title is changed to "Bench", and then its category is changed to Shopping
+- **THEN** the first event carries only the title; the second event carries only the category, which is Brisbane's Shopping, and the version it is based on is `T+60000/1/phone-a`, the stamp of the event adding Squat rack
 
 #### Scenario: another phone changed other units while the form is open
 
@@ -1688,7 +1688,7 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 #### Scenario: another phone changed the currency, and the form changes only the title
 
-- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the same event changing the money unit to 9000 JPY is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the money unit to 9000 JPY, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000 is applied; then the title on the form is changed to "Supper" and Save is tapped
 - **THEN** the event written carries only the title; the stored money unit is still the 9000 JPY one, with Casey paying 9000, not 9000 USD
 
 #### Scenario: an expense with a former member, another phone changed the money unit while the form is open
@@ -1708,7 +1708,7 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 #### Scenario: the group becomes a shared ledger only once the form is open, and another phone changed the same unit
 
-- **WHEN** in the same way, Dinner's Edit Expense is opened before Brisbane becomes a shared ledger; after it becomes a shared ledger, the event `T+120000/0/phone-b` changing the title to "Brunch" and the money unit to another phone's 90.00 is applied; then the amount on the form is changed to "120.00" and Save is tapped
+- **WHEN** Brisbane is not yet a shared ledger and has Dinner; Dinner's Edit Expense is opened, at that point Brisbane becomes a shared ledger, and after that the event `T+120000/0/phone-b` changing the title to "Brunch" and the money unit to another phone's 90.00 is applied; then the amount on the form is changed to "120.00" and Save is tapped
 - **THEN** the event written carries only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, with no version it is based on; the stored expense's amount is 12000, and its title is "Brunch". When `phone-b` compares this event with its own money change, its own money change has been overwritten (SYNC-14.2)
 
 #### Scenario: only the split changed, with every share unchanged
@@ -1723,13 +1723,13 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 #### Scenario: an expense with no split, only the title changed
 
-- **WHEN** Lunch's first event is applied, its money unit carrying no split, with the shares, in order, Taylor 1000, Casey 2000; or with the shares, in order, Taylor 1500, Casey 1500; on Lunch's Edit Expense only the title is changed to "Brunch", and Save is tapped
-- **THEN** in each of the two cases, the event written carries only the title; in this phone's snapshot, Lunch's money unit is the same as before the save, carrying no split, and its stamp does not change either
+- **WHEN** Lunch's first event, `T+10000/0/phone-b`, is applied, its money unit carrying no split, with the shares, in order, Taylor 1000, Casey 2000; or with the shares, in order, Taylor 1500, Casey 1500; on Lunch's Edit Expense only the title is changed to "Brunch", and Save is tapped
+- **THEN** in each of the two cases, the event written carries only the title; in this phone's snapshot, Lunch's money unit is the same as before the save, carrying no split, and its stamp is still `T+10000/0/phone-b`
 
 #### Scenario: an expense with no split, only the payer changed
 
-- **WHEN** for the same two kinds of Lunch, only the payer is changed to Taylor on Edit Expense, and Save is tapped
-- **THEN** the money unit of the event written is Taylor paying 3000, with the shares the same as before the save, in the former, in order, Taylor 1000, Casey 2000, and in each of the two it carries no split
+- **WHEN** Lunch's first event is applied, its money unit carrying no split, with the shares, in order, Taylor 1000, Casey 2000; or with the shares, in order, Taylor 1500, Casey 1500; on Lunch's Edit Expense only the payer is changed to Taylor, and Save is tapped
+- **THEN** the money unit of the event written is Taylor paying 3000, with the shares the same as before the save, in the former, in order, Taylor 1000, Casey 2000, and in the latter, in order, Taylor 1500, Casey 1500, and in each of the two it carries no split
 
 #### Scenario: another phone changed only the split while the form is open, and the user changes only the title
 
@@ -1743,7 +1743,7 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 #### Scenario: the record carries a split this app did not write
 
-- **WHEN** Dinner is added, and the event in which `phone-b` changes Dinner's money unit to one whose amount, currency, payments and shares are all the same, and which carries Dinner's even split besides, is applied; afterwards only Dinner's title is changed to "Supper", and then only the payer is changed to Taylor
+- **WHEN** Dinner is added, and the event `T+120000/0/phone-b`, in which `phone-b` changes Dinner's money unit to one whose amount, currency, payments and shares are all the same, and which carries Dinner's even split besides, based on the version `T+60000/0/phone-a`, is applied; afterwards only Dinner's title is changed to "Supper", and then only the payer is changed to Taylor
 - **THEN** the first event carries only the title, and in this phone's snapshot Dinner's money unit still carries Dinner's even split; the second event's money unit is Taylor paying 10001, with the shares unchanged, carrying no split
 
 ### Requirement: SYNC-24.1 Moving to the trash and restoring are written as changes to "whether it is in the trash"
@@ -1758,7 +1758,7 @@ WHEN the user moves a shared ledger's expense to the trash (LEDGER-71.3), or res
 #### Scenario: deleted from the group's screen, restored from Deleted Expenses
 
 - **WHEN** Dinner is deleted on Brisbane's screen, and then opened on Brisbane's Deleted Expenses, where "Restore" is tapped
-- **THEN** the same two events are written
+- **THEN** these are written in order: "yes" at `T+60000/1/phone-a`, with `T+60000/0/phone-a` as the version it is based on; and "no" at `T+60000/2/phone-a`, with `T+60000/1/phone-a` as the version it is based on
 
 ### Requirement: SYNC-25.1 When a category's expenses are moved away, an event is written for each expense
 
@@ -1766,8 +1766,8 @@ WHEN the user moves the expenses of a category of a shared ledger to another cat
 
 #### Scenario: moving to Shopping
 
-- **WHEN** Brisbane adds Gym and records Squat rack and Chalk with it, Chalk being in the trash, and then Gym's expenses are moved to Shopping
-- **THEN** Squat rack and Chalk each have an event, carrying only the category: Brisbane's Shopping's ID, "Shopping" and `#FBC02D`, the version each is based on being the stamp from when it was added; together with the event archiving Gym (SYNC-38.3), there are three in all, their stamps one after another
+- **WHEN** Brisbane adds Gym and records Squat rack and Chalk with it, Dinner is added, Chalk is moved to the trash, and then Gym's expenses are moved to Shopping
+- **THEN** Squat rack and Chalk each have an event, carrying only the category: Brisbane's Shopping's ID, "Shopping" and `#FBC02D`, the version each is based on being the stamp from when it was added, `T+60000/1/phone-a` for Squat rack and `T+60000/2/phone-a` for Chalk; together with the event archiving Gym (SYNC-38.3), there are three in all, with the stamps `T+60000/5/phone-a`, `T+60000/6/phone-a` and `T+60000/7/phone-a`
 
 ### Requirement: SYNC-26.1 Data that is not a shared ledger's writes no events
 
@@ -1805,22 +1805,22 @@ IF one of the events a change is to write is more than 65,536 bytes in size, THE
 #### Scenario: a very long note
 
 - **WHEN** Dinner is filled in on Brisbane's New Expense with a note of 70,000 "a", and Add is tapped
-- **THEN** "Unable to Save Expense" shows with that sentence, the form is still open, and the note is still there; no expense is stored, and there is no event. When the note is changed to "Window seat" and Add is tapped again, the form closes, and one event is written
+- **THEN** "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the title or note and try again.", the form is still open, and the note is still there; no expense is stored, and there is no event. When the note is changed to "Window seat" and Add is tapped again, the form closes, and one event is written
 
 #### Scenario: exactly 65,536 bytes
 
 - **WHEN** with Dinner's note long enough that the event's size is 65,537 bytes, Add is tapped; then one character is deleted and Add is tapped
-- **THEN** the first time, that alert shows, and nothing is stored; the second time, it is stored, and the event's size is exactly 65,536 bytes
+- **THEN** the first time, "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the title or note and try again.", and nothing is stored; the second time, it is stored, and the event's size is exactly 65,536 bytes
 
 #### Scenario: bytes are counted, not characters
 
-- **WHEN** with the note 22,000 "帳" (66,000 bytes), Add is tapped; then it is changed to 21,000 "帳" and Add is tapped
-- **THEN** the first time, that alert shows; the second time, it is stored
+- **WHEN** with Dinner filled in on Brisbane's New Expense and the note 22,000 "帳" (66,000 bytes), Add is tapped; then it is changed to 21,000 "帳" and Add is tapped
+- **THEN** the first time, "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the title or note and try again."; the second time, it is stored
 
 #### Scenario: a personal expense changed to a shared ledger's expense
 
 - **WHEN** the personal expense Coffee run, whose note is 70,000 "a", is changed to an expense of Brisbane on Edit Expense, and Save is tapped
-- **THEN** that alert shows, and Edit Expense is still open; Coffee run is still the personal expense it was, and there is no event
+- **THEN** "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the title or note and try again.", and Edit Expense is still open; Coffee run is still the personal expense it was, and there is no event
 
 #### Scenario: changing only the title of an expense with a long note
 
@@ -1835,7 +1835,7 @@ IF one of the events a change is to write is more than 65,536 bytes in size, THE
 #### Scenario: member name
 
 - **WHEN** 22,000 "帳" are typed in the name field of Brisbane's Members and Return is pressed; or 70,000 "a" are typed on Casey's Rename Member and Save is tapped
-- **THEN** "Unable to Add Member" and "Unable to Rename Member" show, respectively, each with that sentence as the message; the name field keeps the input, Rename Member is still open, the members do not change, and there is no event
+- **THEN** "Unable to Add Member" and "Unable to Rename Member" show, respectively, each with "This name is too long to sync. Shorten it and try again." as the message; the name field keeps the input, Rename Member is still open, the members do not change, and there is no event
 
 #### Scenario: changes that write no event
 
@@ -1855,7 +1855,7 @@ IF one of the events a change is to write is more than 65,536 bytes in size, THE
 #### Scenario: an expense with items, with a very long note
 
 - **WHEN** for Dinner, whose split is By item with one item "Wine" 30, and whose note is 70,000 "a", Add is tapped
-- **THEN** the sentence that shows is also the one that mentions items
+- **THEN** the sentence that shows is "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.", as for a very long item name
 
 #### Scenario: By item but with no item that can be stored
 
@@ -1865,7 +1865,7 @@ IF one of the events a change is to write is more than 65,536 bytes in size, THE
 #### Scenario: a very long item already there before it became a shared ledger
 
 - **WHEN** before Brisbane becomes a shared ledger, Dinner's split is By item, with one item whose amount is 30 and whose name is 70,000 "a"; Brisbane becomes a shared ledger, and after that Dinner's title is changed to "Supper", and then only the payer is changed to Taylor
-- **THEN** there is no alert when it becomes a shared ledger, and in this phone's snapshot Dinner's money unit carries that item; the save changing the title is stored, and the event carries only the title; when the payer is changed, the sentence that mentions items shows, nothing is stored, and there is no new event
+- **THEN** there is no alert when it becomes a shared ledger, and in this phone's snapshot Dinner's money unit carries that item; the save changing the title is stored, and the event carries only the title; when the payer is changed, "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again." shows, nothing is stored, and there is no new event
 
 ### Requirement: SYNC-28.3 Applies received events
 
@@ -1878,7 +1878,7 @@ WHEN the mobile app applies the events a shared ledger has received, the mobile 
 
 #### Scenario: received again
 
-- **WHEN** after Lunch's first event, the event changing its title to "Brunch", the first event of another expense, Taxi, and the event permanently deleting Taxi are applied, these four events are applied again as they are, and then again in a different order
+- **WHEN** after Lunch's first event, `T+60000/0/phone-b`, the event `T+60001/0/phone-b` changing its title to "Brunch", the first event of another expense, Taxi, and the event permanently deleting Taxi are applied, these four events are applied again as they are, and then again in a different order
 - **THEN** the local data is the same as after the first time they were applied, and the expense list has only Brunch
 
 #### Scenario: a category's events received again
@@ -1893,7 +1893,7 @@ WHEN the mobile app applies the events a shared ledger has received, the mobile 
 
 #### Scenario: events it wrote itself
 
-- **WHEN** after Dinner is added and its title is changed to "Supper", these two events waiting to upload are applied as received events, and then the title is changed to "Late supper"
+- **WHEN** after Dinner is added and its title is changed to "Supper", these two events waiting to upload are applied as received events, each with `phone-a` as the uploader's device ID and the milliseconds of its stamp as its received time, and then the title is changed to "Late supper"
 - **THEN** after applying, the stored expenses, the events waiting to upload and the expense list are all the same as before, and there are no records events not applied leave; the stamp of the event after that is `T+60000/2/phone-a`, and the version it is based on is `T+60000/1/phone-a`
 
 #### Scenario: an event impersonating another device
@@ -1922,12 +1922,12 @@ WHEN, with an applied event, the six units of a shared ledger expense have all a
 
 #### Scenario: the group's screen
 
-- **WHEN** there is Dinner, and while Brisbane's screen is open, the first events of Lunch and Taxi (2500 USD, Casey paying, only Blake sharing) are applied in order
+- **WHEN** there is Dinner, and while Brisbane's screen is open, the first events of Lunch and Taxi (title "Taxi", `2026-10-30`, 2500 USD, Casey paying, only Blake sharing) are applied in order
 - **THEN** the cards, from top to bottom, are Taxi, Lunch, Dinner; Lunch's card is "Lunch", "$30.00", "Food & Dining", "Paid by Casey", the period row is "Group Total", and the total is "$155.01"
 
 #### Scenario: an expense that does not involve you
 
-- **WHEN** Taxi's first event is applied
+- **WHEN** the first event of Taxi (2500 USD, Casey paying, only Blake sharing) is applied
 - **THEN** Brisbane's screen has Taxi's card, and the expense list does not (LEDGER-64.5)
 
 #### Scenario: Balances and Insights
@@ -1937,32 +1937,32 @@ WHEN, with an applied event, the six units of a shared ledger expense have all a
 
 #### Scenario: an open details screen
 
-- **WHEN** while Lunch's details screen is open, an event is applied that changes its title to "Late lunch", its note to "Window seat", and its money unit to 4000 USD (Taylor paying 4000, the shares, in order, Taylor 2000, Blake 2000)
+- **WHEN** while the details screen of Lunch, whose first event is `T+60000/0/phone-b`, is open, the event `T+61000/0/phone-b` is applied, which changes its title to "Late lunch", its note to "Window seat", and its money unit to 4000 USD (Taylor paying 4000, the shares, in order, Taylor 2000, Blake 2000)
 - **THEN** the details screen shows "Late lunch", "$40.00", "You paid" "$40.00", "Your share" "$20.00", "You are owed" "$20.00"; the payer is "Taylor (You)", the people sharing are "Taylor (You)" and "Blake", the note is "Window seat", and there is no Casey
 
 #### Scenario: a change does not change the place
 
-- **WHEN** after Lunch's first event is applied, Dinner is added, and then the event changing Lunch's title to "Late lunch" is applied
+- **WHEN** after Lunch's first event, `T+60000/0/phone-b`, is applied, Dinner is added, and then the event `T+61000/0/phone-b` changing Lunch's title to "Late lunch" is applied
 - **THEN** the cards, from top to bottom, are still Dinner, Late lunch
 
 #### Scenario: another sort order
 
-- **WHEN** there are Dinner and Taxi, added in that order, Brisbane's screen's sort order is Recently Edited, and an event is applied whose stamp is later than the adding of each of the two, which changes Dinner's title to "Supper"
+- **WHEN** there are Dinner and Brisbane's Taxi (2500 USD, Casey paying, shared by you and Casey), added in that order, Brisbane's screen's sort order is Recently Edited, and an event is applied whose stamp is later than the adding of each of the two, which changes Dinner's title to "Supper"
 - **THEN** the cards, from top to bottom, are Supper, Taxi
 
 #### Scenario: not every unit has arrived yet
 
-- **WHEN** the phone does not have Lunch yet, and an event changing only its title to "Brunch" is applied
-- **THEN** the stored expenses do not have it, and Brisbane's screen has no cards; when Lunch's first event is then applied, there is a card with the title "Brunch"
+- **WHEN** the phone does not have Lunch yet, and the event `T+61000/0/phone-b` changing only its title to "Brunch" is applied
+- **THEN** the stored expenses do not have it, and Brisbane's screen has no cards; when Lunch's first event, `T+60000/0/phone-b`, is then applied, there is a card with the title "Brunch"
 
 #### Scenario: another phone moves an expense to the trash
 
-- **WHEN** the personal expense Coffee run is already in the trash, and Brisbane's Lunch is in the trash too; there are Dinner and Taxi (2500 USD, paid by you and shared by you alone), and the event moving Dinner to the trash is applied
+- **WHEN** the personal expense Coffee run is already in the trash, and Brisbane's Lunch is in the trash too; there are Dinner and Taxi (2500 USD, paid by you and shared by you alone), Taxi added after Dinner with the same date as Dinner, and the event `T+61000/0/phone-b` moving Dinner to the trash is applied
 - **THEN** only Taxi is left on the expense list, the total above the list is "$25.00", and there is no Undo message; Brisbane's Deleted Expenses is, from top to bottom, Dinner, Lunch; Trash has only Coffee run
 
 #### Scenario: another phone restores it
 
-- **WHEN** the event restoring Dinner is then applied
+- **WHEN** the personal expense Coffee run is already in the trash, and Brisbane's Lunch is in the trash too; there are Dinner and Taxi (2500 USD, paid by you and shared by you alone), Taxi added after Dinner with the same date as Dinner, and the event `T+61000/0/phone-b` moving Dinner to the trash has been applied; the event `T+62000/0/phone-b` restoring Dinner is then applied
 - **THEN** only Lunch is left on Brisbane's Deleted Expenses; Trash has only Coffee run; the expense list is, from top to bottom, Taxi, Dinner
 
 #### Scenario: already in the trash
@@ -1972,12 +1972,12 @@ WHEN, with an applied event, the six units of a shared ledger expense have all a
 
 #### Scenario: an expense in the trash has its title changed
 
-- **WHEN** after Brisbane's Dinner and Lunch are moved to the trash in order, an event in which another phone changes Dinner's title to "Supper" is applied
+- **WHEN** after Brisbane's Dinner and Lunch are moved to the trash in order, the event `T+61000/0/phone-b`, in which another phone changes Dinner's title to "Supper", is applied
 - **THEN** Brisbane's Deleted Expenses is, from top to bottom, Lunch, Supper
 
 #### Scenario: relaunching
 
-- **WHEN** after Lunch's first event and the event changing the title to "Late lunch" are applied, the app is relaunched
+- **WHEN** after Lunch's first event, `T+60000/0/phone-b`, and the event `T+61000/0/phone-b` changing the title to "Late lunch" are applied, the app is relaunched
 - **THEN** the expense list has Late lunch's card
 
 ### Requirement: SYNC-30.1 Applies an event that permanently deletes an expense
@@ -2039,7 +2039,7 @@ IF the ID of the expense, category or member a received event refers to is, in t
 
 #### Scenario: a personal expense and another group's expense
 
-- **WHEN** there are the personal expense Coffee run and Tokyo's Sushi, and these are applied in Brisbane: an event carrying six units whose ID is Coffee run's ID; an event changing Sushi's title, an event permanently deleting Sushi, and an event carrying six units whose ID is Sushi's ID; and last, Taxi's first event
+- **WHEN** there are the personal expense Coffee run and Tokyo's Sushi, added in that order with the same date, and these are applied in Brisbane: an event carrying six units whose ID is Coffee run's ID; an event changing Sushi's title, an event permanently deleting Sushi, and an event carrying six units whose ID is Sushi's ID; and last, the first event of Taxi (2500 USD, Casey paying, only Blake sharing)
 - **THEN** Coffee run and Sushi are each the same as before, and the expense list is, from top to bottom, Sushi, Coffee run; Brisbane's screen has only Taxi's card
 
 #### Scenario: another group
@@ -2096,7 +2096,7 @@ The mobile app SHALL keep a shared ledger's archiving on this phone: archiving o
 
 #### Scenario: events received while archived
 
-- **WHEN** after Brisbane is archived, the event renaming it "Brissie" and the first event of Lunch (Casey paying, only Taylor sharing) are applied
+- **WHEN** after Brisbane is archived, the event `T+61000/0/phone-b` renaming it "Brissie" and the first event of Lunch (Casey paying, only Taylor sharing) are applied
 - **THEN** it is still archived, and the Groups root screen has no card for it; Archived Groups has "Open Brissie", and its screen has Lunch's card; the expense list has Lunch's card
 
 #### Scenario: restoring an archived group's expense
@@ -2110,52 +2110,52 @@ WHEN an event of a shared ledger's group or member is applied, the mobile app SH
 
 #### Scenario: the group is renamed
 
-- **WHEN** there is Dinner, and while Brisbane's screen is open, an event renaming Brisbane "Brissie" is applied
+- **WHEN** there is Dinner, and while Brisbane's screen is open, the event `T+61000/0/phone-b` renaming Brisbane "Brissie" is applied
 - **THEN** the screen's title is "Brissie", the Groups root screen has "Open Brissie", and Dinner's card on the expense list shows "Brissie"; the group ID has not changed
 
 #### Scenario: another phone adds a member
 
-- **WHEN** while Brisbane's Members is open, member Dana's first event is applied
+- **WHEN** while Brisbane's Members is open, member Dana's first event, `T+60000/0/phone-b` (name "Dana", not removed from the group), is applied
 - **THEN** Members, from top to bottom, is "Taylor (You)", "Casey", "Blake", "Dana" and "Add Member"; Dana has no user ID; after Brisbane is selected on New Expense, Who Paid? is, in order, Taylor (You), Casey, Blake, Dana
 
 #### Scenario: renaming
 
-- **WHEN** events renaming Casey "Casey Lee" and renaming your member "Sam" are applied
+- **WHEN** the events `T+61000/0/phone-b` renaming Casey "Casey Lee" and `T+62000/0/phone-b` renaming your member "Sam" are applied
 - **THEN** Members, from top to bottom, is "Sam (You)", "Casey Lee", "Blake" and "Add Member"; your member ID and user ID have not changed
 
 #### Scenario: removing and adding back
 
-- **WHEN** there is Dinner, and while Members is open, an event removing Blake from the group is applied, and afterwards an event adding Blake back is applied
+- **WHEN** there is Dinner, and while Members is open, the event `T+61000/0/phone-b` removing Blake from the group is applied, and afterwards the event `T+62000/0/phone-b` adding Blake back is applied
 - **THEN** first Members has only "Taylor (You)", "Casey" and "Add Member", Blake is a former member, and Dinner's payments and shares have not changed; afterwards Members is "Taylor (You)", "Casey", "Blake" and "Add Member"
 
 #### Scenario: another phone removes you from the group
 
-- **WHEN** while Members is open, an event removing your member from the group is applied
+- **WHEN** while Members is open, the event `T+61000/0/phone-b` removing your member from the group is applied
 - **THEN** Members, from top to bottom, is "Casey", "Blake", "Taylor (You)" and "Add Member"; your member ID and user ID have not changed
 
 #### Scenario: another phone removes a member with a phone from the group
 
-- **WHEN** an entry in the roster represents Casey (SYNC-251.2), and while Members is open, an event removing Casey from the group is applied
+- **WHEN** an entry in the roster represents Casey (SYNC-251.2), and while Members is open, the event `T+62000/0/phone-b` removing Casey from the group is applied
 - **THEN** the members on Members, from top to bottom, are you, Blake and Casey, and last comes "Add Member": Casey is still a member of the group, not a former member; conversely, applying first the event removing Casey from the group and then the roster record representing Casey gives the same result
 
 #### Scenario: not every unit has arrived yet
 
-- **WHEN** the phone does not have Dana yet, and an event changing only Dana's name to "Dana D." is applied
-- **THEN** Members does not have Dana; when Dana's first event is applied next, Members gains "Dana D."
+- **WHEN** the phone does not have Dana yet, and the event `T+61000/0/phone-b` changing only Dana's name to "Dana D." is applied
+- **THEN** Members does not have Dana; when Dana's first event, `T+60000/0/phone-b`, whose name is "Dana", is applied next, Members gains "Dana D."
 
 #### Scenario: relaunching
 
-- **WHEN** after Dana's first event and the event removing Casey from the group are applied, the app is relaunched
+- **WHEN** after Dana's first event, `T+60000/0/phone-b` (name "Dana", not removed from the group), and the event `T+61000/0/phone-b` removing Casey from the group are applied, the app is relaunched
 - **THEN** Members, from top to bottom, is "Taylor (You)", "Blake", "Dana" and "Add Member"
 
 #### Scenario: a member another phone represents with your user ID
 
-- **WHEN** the roster record `phone-b` represents Casey, and its user ID is your user ID, so Casey has no user ID (SYNC-251.2); an event removing Casey from the group is applied
+- **WHEN** the roster record `phone-b` represents Casey, and its user ID is your user ID, so Casey has no user ID (SYNC-251.2); the event `T+62000/0/phone-b` removing Casey from the group is applied
 - **THEN** Casey is still a member of the group, and the members on Members, from top to bottom, are you, Blake and Casey
 
 #### Scenario: becoming a former member after the phone leaves
 
-- **WHEN** the roster record `phone-b` represents Casey; an event removing Casey from the group, and an event with a later stamp changing `phone-b` to represent no one, are applied in each of the two orders
+- **WHEN** the roster record `phone-b`, whose first event is `T+61000/0/phone-b`, represents Casey; the event `T+62000/0/phone-b` removing Casey from the group, and the event `T+63000/0/phone-b` changing `phone-b` to represent no one, are applied in each of the two orders
 - **THEN** the two orders give the same result: Casey is a former member, and Members, from top to bottom, is "Taylor (You)", "Blake" and "Add Member"; Dinner's payments and shares have not changed
 
 #### Scenario: another phone still represents the member
@@ -2165,7 +2165,7 @@ WHEN an event of a shared ledger's group or member is applied, the mobile app SH
 
 #### Scenario: the phone has left, and the member is not removed
 
-- **WHEN** the roster record `phone-b` represents Casey; only the event changing `phone-b` to represent no one is applied
+- **WHEN** the roster record `phone-b`, whose first event is `T+61000/0/phone-b`, represents Casey; only the event `T+63000/0/phone-b` changing `phone-b` to represent no one is applied
 - **THEN** Casey is still a member of the group, has no user ID, and Casey's row has no "Joined"
 
 ### Requirement: SYNC-37.1 Members are ordered by the stamp of "whether it is removed from the group"
@@ -2184,7 +2184,7 @@ The mobile app SHALL order a shared ledger's members from earliest to latest by 
 
 #### Scenario: removing and adding back, and renaming
 
-- **WHEN** events removing Casey from the group, adding Casey back, and renaming your member "Sam" are applied in that order, each with a later stamp than the one before
+- **WHEN** the events `T+61000/0/phone-b` removing Casey from the group, `T+62000/0/phone-b` adding Casey back, and `T+63000/0/phone-b` renaming your member "Sam" are applied in that order
 - **THEN** Members, from top to bottom, is "Sam (You)", "Blake", "Casey" and "Add Member"
 
 #### Scenario: the most recently removed former member
@@ -2209,7 +2209,7 @@ WHEN the user adds a category in a shared ledger (CATEGORIES-11.3, LEDGER-62.2),
 #### Scenario: renaming and recoloring
 
 - **WHEN** in order, Shopping is renamed " Groceries ", only its color is changed to `#00ACC1`, and then it is renamed "Food shop" and changed to `#C62828`
-- **THEN** the three events carry, in order, only the name "Groceries", only the color `#00ACC1`, and the name "Food shop" with the color `#C62828`; in the third event, the version the name is based on is the first event's stamp, and the version the color is based on is the second event's
+- **THEN** the three events carry, in order, only the name "Groceries", only the color `#00ACC1`, and the name "Food shop" with the color `#C62828`; in the third event, the version the name is based on is the first event's stamp, `T+60000/0/phone-a`, and the version the color is based on is the second event's, `T+60000/1/phone-a`
 
 #### Scenario: saving with nothing changed
 
@@ -2218,8 +2218,8 @@ WHEN the user adds a category in a shared ledger (CATEGORIES-11.3, LEDGER-62.2),
 
 #### Scenario: archiving and restoring
 
-- **WHEN** Health is archived while an expense uses it, and then restored
-- **THEN** an event changing only "whether it is archived" to yes and an event changing only that unit to no are written, in that order, and the version the latter is based on is the former's stamp
+- **WHEN** Health is archived while an expense uses it, the event adding that expense being `T+60000/0/phone-a`, and then restored
+- **THEN** an event changing only "whether it is archived" to yes and an event changing only that unit to no are written, in that order, and the version the latter is based on is the former's stamp, `T+60000/1/phone-a`
 
 #### Scenario: deleting
 
@@ -2234,7 +2234,7 @@ WHEN the user adds a category in a shared ledger (CATEGORIES-11.3, LEDGER-62.2),
 #### Scenario: moving the expenses
 
 - **WHEN** Brisbane adds Gym, Squat rack is recorded with it, and then Gym's expenses are moved to Shopping
-- **THEN** two events are written: one changes only Gym's "whether it is archived" to yes, and the version it is based on is the stamp of the event adding Gym; for the other, see SYNC-25.1
+- **THEN** two events are written: one changes only Gym's "whether it is archived" to yes, and the version it is based on is `T+60000/0/phone-a`, the stamp of the event adding Gym; for the other, see SYNC-25.1
 
 #### Scenario: an icon chosen when adding
 
@@ -2331,7 +2331,7 @@ WHEN an event of a shared ledger's category is applied, the mobile app SHALL mak
 
 #### Scenario: renaming, recoloring, archiving and restoring
 
-- **WHEN** events renaming Shopping "Groceries" and changing it to `#00ACC1`, archiving it, and then restoring it are applied, in that order
+- **WHEN** the events `T+61000/0/phone-b` renaming Shopping "Groceries" and changing it to `#00ACC1`, `T+62000/0/phone-b` archiving it, and `T+63000/0/phone-b` restoring it are applied, in that order
 - **THEN** first the third row becomes "Groceries", with a `#00ACC1` dot; then the category is not under "CATEGORIES", and under "ARCHIVED" is "Groceries"; last, it comes back to the third row
 
 #### Scenario: the same name and color
@@ -2346,17 +2346,17 @@ WHEN an event of a shared ledger's category is applied, the mobile app SHALL mak
 
 #### Scenario: not every unit has arrived yet
 
-- **WHEN** the phone does not have Hotels yet, and an event changing only its name to "Stays" is applied
-- **THEN** the list does not have it; when its first event is applied next, the last row is "Stays"
+- **WHEN** the phone does not have Hotels yet, and the event `T+61000/0/phone-b` changing only its name to "Stays" is applied
+- **THEN** the list does not have it; when its first event, `T+60000/0/phone-b`, whose name is "Hotels", is applied next, the last row is "Stays"
 
 #### Scenario: relaunching
 
-- **WHEN** after Hotels' first event and the event renaming Other "Misc" are applied, the app is relaunched
+- **WHEN** after Hotels' first event and the event `T+61000/0/phone-b` renaming Other "Misc" are applied, the app is relaunched
 - **THEN** the eighth row is "Misc", and the last row is "Hotels"
 
 #### Scenario: received while the category form is open
 
-- **WHEN** while Shopping's Edit Category is open, an event renaming Shopping "Groceries" and changing it to `#00ACC1` is applied
+- **WHEN** while Shopping's Edit Category is open, the event `T+30000/0/phone-b` renaming Shopping "Groceries" and changing it to `#00ACC1` is applied
 - **THEN** the open form's name is still "Shopping", with `#FBC02D` selected; after Cancel is tapped and the form is opened again, the name is "Groceries", with `#00ACC1` selected
 
 #### Scenario: permanently deleted while the category form is open
@@ -2394,7 +2394,7 @@ WHILE the merged category of a shared ledger's expense is not one of this group'
 
 #### Scenario: a category the group never had
 
-- **WHEN** next, an event is applied that changes Lunch's category to an ID this group does not have, with the name "Hotels"
+- **WHEN** after this phone deletes Brisbane's Other and Lunch's first event, whose category is Other, is applied, an event is applied that changes Lunch's category to an ID this group does not have, with the name "Hotels"
 - **THEN** Lunch's category is still Brisbane's Uncategorized
 
 #### Scenario: the category arrives later than the expense
@@ -2418,7 +2418,7 @@ The mobile app SHALL order a shared ledger's categories by their creation stamps
 
 #### Scenario: renaming, recoloring, archiving and restoring
 
-- **WHEN** next, events are applied that rename Zoo to "Animals" and recolor it, archive Flights, and then restore Flights
+- **WHEN** after this phone adds Flights at T+60000 (`T+60000/0/phone-a`) and the events `T+60000/0/phone-b` adding Hotels and `T+60000/0/phone-0` adding Zoo are applied, the events `T+65000/0/phone-b` renaming Zoo to "Animals" and recoloring it, `T+66000/0/phone-b` archiving Flights, and `T+67000/0/phone-b` restoring Flights are applied
 - **THEN** after the nine default categories come, in order, Animals, Flights, Hotels
 
 ### Requirement: SYNC-472.3 The chosen icon is written as an event carrying only the icon unit
@@ -2438,7 +2438,7 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 #### Scenario: choosing an icon for an existing category, changing it, then changing it back to Automatic
 
 - **WHEN** on Shopping's Edit Category, in order, 🎁 is chosen and saved, 🛒 is chosen and saved, and Automatic is chosen and saved
-- **THEN** the three events carry, in order, only the icon 🎁, only the icon 🛒, and only a null icon; the first has no version it is based on, the version the second is based on is the first event's stamp, and the version the third is based on is the second event's
+- **THEN** the three events carry, in order, only the icon 🎁, only the icon 🛒, and only a null icon; the first has no version it is based on, the version the second is based on is the first event's stamp, `T+60000/0/phone-a`, and the version the third is based on is the second event's, `T+60000/1/phone-a`
 
 #### Scenario: renaming and choosing an icon
 
@@ -2457,8 +2457,8 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 
 #### Scenario: an icon this app does not offer
 
-- **WHEN** after another phone's event changing Shopping's icon to 🦖 is applied, Shopping is renamed to "Groceries" on this phone, with no button under "ICON" tapped; afterwards its Edit Category is opened again, and "Automatic icon" and then Save are tapped
-- **THEN** the renaming writes only an event carrying only the name; the second save writes an event carrying only a null icon, and the version it is based on is the stamp of that event of the other phone
+- **WHEN** after another phone's event `T+30000/0/phone-b` changing Shopping's icon to 🦖 is applied, Shopping is renamed to "Groceries" on this phone, with no button under "ICON" tapped; afterwards its Edit Category is opened again, and "Automatic icon" and then Save are tapped
+- **THEN** the renaming writes only an event carrying only the name; the second save writes an event carrying only a null icon, and the version it is based on is `T+30000/0/phone-b`, the stamp of that event of the other phone
 
 #### Scenario: adding from the expense form
 
@@ -2545,12 +2545,12 @@ WHEN an event of a shared ledger's category is applied, or a snapshot is importe
 
 #### Scenario: changed back to no chosen icon
 
-- **WHEN** while Shopping's icon is 🎁, an event with a later stamp that changes its icon to null is applied
+- **WHEN** Brisbane's Lunch uses Shopping; while Shopping's icon is 🎁, an event with a later stamp that changes its icon to null is applied
 - **THEN** the emoji on Lunch's card is 🛍️; Shopping's Edit Category has "Automatic icon" marked as selected
 
 #### Scenario: an event that changes only the name
 
-- **WHEN** after this phone chooses 🎁 for Shopping, these events of another phone are applied: one changing only Shopping's name to "Groceries", one changing only its color, and one only archiving it
+- **WHEN** Brisbane's Lunch uses Shopping; after this phone chooses 🎁 for Shopping, these events of another phone are applied: `T+120000/0/phone-b` changing only Shopping's name to "Groceries", `T+120000/1/phone-b` changing only its color, and `T+120000/2/phone-b` only archiving it
 - **THEN** the category on Lunch's card is "Groceries (Archived)", and the emoji is still 🎁; the icon's stamp in the record is still that of the event with which this phone chose it
 
 #### Scenario: an earlier icon arrives later
@@ -2560,7 +2560,7 @@ WHEN an event of a shared ledger's category is applied, or a snapshot is importe
 
 #### Scenario: the icon arrives before the first event
 
-- **WHEN** while the phone does not have the category Hotels yet, an event carrying only its icon 🏨 is applied, and only afterwards is its first event applied
+- **WHEN** while the phone does not have the category Hotels yet, an event carrying only its icon 🏨 is applied, and only afterwards is its first event ("Hotels", `#00ACC1`, not archived) applied
 - **THEN** at first, the list has no Hotels (SYNC-39.2); after the first event arrives, the last row is "Hotels", and its Edit Category has "Select icon 🏨" marked as selected
 
 #### Scenario: Uncategorized
@@ -2570,7 +2570,7 @@ WHEN an event of a shared ledger's category is applied, or a snapshot is importe
 
 #### Scenario: relaunching
 
-- **WHEN** after an event changing Shopping's icon to 🎁 is applied, the app is relaunched
+- **WHEN** Brisbane's Lunch uses Shopping; after an event changing Shopping's icon to 🎁 is applied, the app is relaunched
 - **THEN** the emoji on Lunch's card is 🎁
 
 #### Scenario: a phone that already has these categories imports a snapshot
@@ -2580,7 +2580,7 @@ WHEN an event of a shared ledger's category is applied, or a snapshot is importe
 
 #### Scenario: its own event is not applied
 
-- **WHEN** this phone chooses 🎁 for Shopping, that event is uploaded and then not applied because of the clock (SYNC-9.1), and this phone receives it
+- **WHEN** Brisbane's Lunch uses Shopping; this phone chooses 🎁 for Shopping, that event is uploaded and then not applied because of the clock (SYNC-9.1), and this phone receives it
 - **THEN** Shopping has no chosen icon: the emoji on Lunch's card is 🛍️, and Shopping's Edit Category has "Automatic icon" marked as selected; this event is recorded as a change not applied (SYNC-350.1)
 
 ### Requirement: SYNC-475.1 After the members' phones sync, the categories' icons are the same on each
@@ -2622,7 +2622,7 @@ WHEN an applied event restores an expense of a shared ledger from the trash, or 
 
 #### Scenario: another phone restores it
 
-- **WHEN** Dinner is moved to the trash, and while the Undo message is still showing, another phone's event restoring Dinner is applied
+- **WHEN** Dinner is moved to the trash, and while the Undo message is still showing, another phone's event `T+61000/0/phone-b` restoring Dinner is applied
 - **THEN** the message is hidden; the expense list has Dinner's card
 
 #### Scenario: another phone permanently deletes it
@@ -2632,7 +2632,7 @@ WHEN an applied event restores an expense of a shared ledger from the trash, or 
 
 #### Scenario: another expense is restored
 
-- **WHEN** there are Dinner and Taxi (paid by you and shared by you alone), Taxi and Dinner are moved to the trash in order, and while Dinner's Undo message is still showing, another phone's event restoring Taxi is applied
+- **WHEN** there are Dinner and Taxi (paid by you and shared by you alone), Taxi and Dinner are moved to the trash in order, and while Dinner's Undo message is still showing, another phone's event `T+61000/0/phone-b` restoring Taxi is applied
 - **THEN** the expense list has Taxi's card; Dinner's message is still showing
 
 ### Requirement: SYNC-129.1 This phone records its own money change
@@ -2666,7 +2666,7 @@ WHEN this phone writes an event that carries a shared ledger expense's money uni
 
 #### Scenario: events this phone wrote itself received again
 
-- **WHEN** after the amount is changed to 120.00, another phone's 90.00 is applied and Keep Current is chosen, the two events this phone wrote and the other phone's event are applied again as received events
+- **WHEN** after the amount is changed to 120.00, another phone's 90.00 is applied and Keep Current is chosen, the two events this phone wrote and the other phone's event are applied again as received events, the two this phone wrote each with `phone-a` as the uploader's device ID and the milliseconds of its stamp as its received time
 - **THEN** the local data does not change, and Dinner does not need review
 
 #### Scenario: the amount changed again while it needs review
@@ -2690,7 +2690,7 @@ WHEN the mobile app applies an event that can be applied (SYNC-28.3), this phone
 
 #### Scenario: the event is earlier
 
-- **WHEN** another phone's 90.00 has the stamp `T+60000/0/phone-b`, earlier than `T+60000/1/phone-a`
+- **WHEN** Dinner is added, the amount is changed to 120.00 (`T+60000/1/phone-a`), and then another phone's 90.00 is applied with the stamp `T+60000/0/phone-b`, earlier than `T+60000/1/phone-a`
 - **THEN** Dinner's money unit is still the 12000 one, and it does not need review
 
 #### Scenario: changing only other units
@@ -2705,7 +2705,7 @@ WHEN the mobile app applies an event that can be applied (SYNC-28.3), this phone
 
 #### Scenario: the same amount, a different payer
 
-- **WHEN** another phone's event changes the money unit to 12000 USD, Taylor paying 12000, the shares the same as yours, based on `T+60000/0/phone-a`
+- **WHEN** Dinner is added, the amount is changed to 120.00, and then another phone's event `T+120000/0/phone-b` is applied, which changes the money unit to 12000 USD, Taylor paying 12000, the shares the same as yours, based on `T+60000/0/phone-a`
 - **THEN** Dinner needs review
 
 #### Scenario: the order of arrival
@@ -2715,7 +2715,7 @@ WHEN the mobile app applies an event that can be applied (SYNC-28.3), this phone
 
 #### Scenario: an event not applied
 
-- **WHEN** the shares of another phone's 90.00 add up to 8000, so it is not applied; the reason is the sum
+- **WHEN** Dinner is added, the amount is changed to 120.00, and then another phone's 90.00 arrives with shares that add up to 8000, so it is not applied; the reason is the sum
 - **THEN** Dinner's money unit is still the 12000 one, and it does not need review; the event leaves a record
 
 #### Scenario: received again
@@ -2725,7 +2725,7 @@ WHEN the mobile app applies an event that can be applied (SYNC-28.3), this phone
 
 #### Scenario: applying fails partway
 
-- **WHEN** while another phone's 90.00 is applied, writing any one record fails, whichever it is
+- **WHEN** Dinner is added and the amount is changed to 120.00; while another phone's 90.00 is then applied, writing any one record fails, whichever it is
 - **THEN** the local data is the same as before: Dinner's money unit is the 12000 one, and it does not need review; applied again after recovery, Dinner's money unit is the 9000 one, and it needs review
 
 #### Scenario: relaunching
@@ -2744,12 +2744,12 @@ WHEN the user chooses Keep Current for an expense that needs review (LEDGER-153.
 
 #### Scenario: no event is written
 
-- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), Keep Current is chosen, and then Dinner's title is changed to "Supper"
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, with the stamp `T+120000/0/phone-b`, and yours the 12000 one), Keep Current is chosen, and then Dinner's title is changed to "Supper"
 - **THEN** after the choice, the events waiting to upload have not grown in number, the stored Dinner's money unit is still the 9000 one, and it does not need review; the event changing the title has the stamp `T+120000/1/phone-a`
 
 #### Scenario: the same event received again
 
-- **WHEN** next, another phone's 90.00 is applied again as it is
+- **WHEN** after Keep Current is chosen while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), another phone's 90.00 is applied again as it is
 - **THEN** the local data does not change, and Dinner does not need review
 
 #### Scenario: another event arriving later
@@ -2759,7 +2759,7 @@ WHEN the user chooses Keep Current for an expense that needs review (LEDGER-153.
 
 #### Scenario: the amount changed again later
 
-- **WHEN** after Keep Current is chosen, Dinner's amount is changed to "70.00", and then an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
+- **WHEN** after Keep Current is chosen while Dinner needs review (the current unit being the 9000 one, with the stamp `T+120000/0/phone-b`, and yours the 12000 one), Dinner's amount is changed to "70.00", and then an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
 - **THEN** Dinner needs review, and your unit is 7000 USD, Casey paying 7000, the shares, in order, Blake 2334, Taylor 2333, Casey 2333
 
 #### Scenario: relaunching
@@ -2773,12 +2773,12 @@ WHEN the user chooses Use Mine for an expense that needs review (LEDGER-154.1), 
 
 #### Scenario: the event written
 
-- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), Use Mine is chosen
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, with the stamp `T+120000/0/phone-b`, and yours the 12000 one), Use Mine is chosen
 - **THEN** the event `T+120000/1/phone-a` is written, carrying only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, based on the version `T+120000/0/phone-b`; the stored Dinner has this unit, and its title, date, note and category are all unchanged; Dinner does not need review
 
 #### Scenario: the phone that wrote the current unit
 
-- **WHEN** `phone-b` compares this event with its own money change (the 9000 at `T+120000/0/phone-b`)
+- **WHEN** `phone-b` compares the event `T+120000/1/phone-a` that Use Mine wrote, whose money unit is 12000 USD, based on the version `T+120000/0/phone-b`, with its own money change (the 9000 at `T+120000/0/phone-b`)
 - **THEN** its own money change is not overwritten
 
 #### Scenario: other units unchanged
@@ -2788,12 +2788,12 @@ WHEN the user chooses Use Mine for an expense that needs review (LEDGER-154.1), 
 
 #### Scenario: the same event received again
 
-- **WHEN** after Use Mine is chosen, another phone's 90.00 is applied again as it is
+- **WHEN** after Use Mine is chosen while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), another phone's 90.00 is applied again as it is
 - **THEN** Dinner's money unit is still the 12000 one, and it does not need review
 
 #### Scenario: later receiving an event that had not seen it
 
-- **WHEN** after Use Mine is chosen, an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
+- **WHEN** after Use Mine (`T+120000/1/phone-a`) is chosen while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
 - **THEN** Dinner needs review: the current unit is the 8000 one, and yours the 12000 one
 
 #### Scenario: later receiving an event that had seen it
@@ -2803,7 +2803,7 @@ WHEN the user chooses Use Mine for an expense that needs review (LEDGER-154.1), 
 
 #### Scenario: saving fails partway
 
-- **WHEN** while Use Mine is chosen, writing any one record fails, whichever it is
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one) and Use Mine is chosen, writing any one record fails, whichever it is
 - **THEN** the local data is the same as before: Dinner's money unit is the 9000 one, it still needs review, and the events waiting to upload have not grown in number; chosen again after recovery, one event is written
 
 #### Scenario: syncing next
@@ -2891,7 +2891,7 @@ The mobile app SHALL make a shared ledger's possible duplicates and the expenses
 
 #### Scenario: the same events received again
 
-- **WHEN** while Supper is a possible duplicate, Supper's first event and this phone's event adding Dinner are applied again as received events
+- **WHEN** while Supper is a possible duplicate, Supper's first event and this phone's event adding Dinner are applied again as received events, the latter with `phone-a` as the uploader's device ID and the milliseconds of its stamp as its received time
 - **THEN** the local data does not change, Supper is still a possible duplicate, and Brisbane still has only one expense with a mark
 
 #### Scenario: relaunching
@@ -3023,7 +3023,7 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 
 #### Scenario: uploaded by another device
 
-- **WHEN** Taxi's first event uploaded by `phone-b` with an empty string as its title, and Taxi's first event uploaded by `phone-b` but with the stamp `T+62000/0/phone-a`, are applied
+- **WHEN** two first events of the expense whose ID is Taxi's, each otherwise carrying Lunch's six units, are applied: one with the stamp `T+60000/0/phone-b`, uploaded by `phone-b`, with an empty string as its title; and one uploaded by `phone-b` but with the stamp `T+62000/0/phone-a`
 - **THEN** they leave two records, whose reasons are the structure and the device; there is no change not applied
 
 #### Scenario: one that can be applied
@@ -3062,7 +3062,7 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 
 #### Scenario: a later change follows the received result
 
-- **WHEN** next, the title is changed to "Noodles"
+- **WHEN** there is Lunch; this phone changes the title to "Brunch" (`T+60000/0/phone-a`), after which an event of `phone-b` changing the title to "Late lunch" at `T+30000/0/phone-b` is applied; its own event is not applied, and then the title is changed to "Noodles"
 - **THEN** this event's stamp is `T+60000/1/phone-a`, and the version it is based on is `T+30000/0/phone-b`: the latest stamp the phone has seen has not gone back
 
 #### Scenario: a later change of its own
@@ -3098,12 +3098,12 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 #### Scenario: adding an expense, then moving it to the trash
 
 - **WHEN** Dinner is added in Brisbane and then moved to the trash, and while the two events are still waiting to upload, the event adding Dinner is made an own event that is not applied
-- **THEN** neither the expense list nor Brisbane's Deleted Expenses has Dinner. The record has only the unit whether it is in the trash left, its creation stamp is the same as that unit's stamp, and only the event moving it to the trash is still waiting to upload
+- **THEN** neither the expense list nor Brisbane's Deleted Expenses has Dinner. The record has only the unit whether it is in the trash left, with the stamp `T+60000/1/phone-a`, its creation stamp is `T+60000/1/phone-a` too, and only the event moving it to the trash is still waiting to upload
 
 #### Scenario: adding a category, then permanently deleting it
 
 - **WHEN** Flights is added on Brisbane's Group Categories and then permanently deleted, and while the two events are still waiting to upload, the event adding Flights is made an own event that is not applied
-- **THEN** Group Categories has no Flights. The record keeps only the stamp of the permanent deletion, its creation stamp also being taken from the event that permanently deletes it, and only that event is still waiting to upload
+- **THEN** Group Categories has no Flights. The record keeps only the stamp of the permanent deletion, `T+60000/1/phone-a`, its creation stamp also being `T+60000/1/phone-a`, taken from the event that permanently deletes it, and only that event is still waiting to upload
 
 #### Scenario: moving to the trash
 
@@ -3157,7 +3157,7 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 
 #### Scenario: saving fails partway
 
-- **WHEN** there is Lunch; the title is changed to "Brunch"; while its own event, made an event that is not applied, is applied together with Taxi's first event, writing any one record fails, whichever it is
+- **WHEN** there is Lunch; the title is changed to "Brunch"; while its own event, made an event that is not applied, is applied together with Taxi's first event, `T+120000/0/phone-b`, an event that can be applied, writing any one record fails, whichever it is
 - **THEN** the local data is the same as before: the title is "Brunch", the event is still waiting to upload, there is no change not applied, and there is no Taxi either; after recovery, they are applied again, the title is "Lunch", and there is Taxi
 
 #### Scenario: relaunching
