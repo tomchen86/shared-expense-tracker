@@ -1,4 +1,4 @@
-import { hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { hexToBytes } from '@noble/hashes/utils.js';
 import { checkSyncEvent, type SyncStamp } from '@shared-expense/domain';
 import {
   CONTINUE_STATUS,
@@ -62,6 +62,7 @@ import {
   GIVE_UP_AFTER_MS,
   associatedData,
   encryptEvents,
+  eventPlaintext,
   jsonIn,
   readGroupKey,
 } from './transport';
@@ -527,7 +528,7 @@ function firstUploadOf(rows: readonly UnsentRow[], epoch: number): UnsentRow[] {
   for (const { id, content } of rows) {
     const more =
       JSON.stringify({ id, content: '' }).length +
-      2 * (utf8ToBytes(content).length + EVENT_CONTENT_MINIMUM) +
+      2 * (eventPlaintext(content).length + EVENT_CONTENT_MINIMUM) +
       // A comma before every event but the first.
       Math.min(count, 1);
     // Never none: an event that fits no request alone is the API's to refuse.

@@ -191,6 +191,16 @@ test('lists the categories of an imported file whose category record writes the 
 
 test.each([
   ['is no JSON', 'not JSON'],
+  ['is JSON5', `{type:"category","id":"${FLIGHTS}"}`],
+  ['is JSON before NUL and more', `${flightsRecord('null')}\u0000x`],
+])('refuses a file whose category record %s', async (_, record) => {
+  await exportWithCategoryRecord(record);
+  await expect(readExportFile(phone, path)).rejects.toThrow(
+    'The file cannot be used',
+  );
+});
+
+test.each([
   ['is the JSON null', 'null'],
   ['is a JSON text', '"units"'],
   ['has no units', `{"type":"category","id":"${FLIGHTS}"}`],
