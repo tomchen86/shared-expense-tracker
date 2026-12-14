@@ -51,9 +51,18 @@ export const associatedData = (
  * the content so, and this gives the same text again; an import can bring content with
  * other spacing or a key written twice, which goes up once, with the last value written
  * (BACKUP-60.1), as every read of it takes.
+ *
+ * Content that is no JSON, which only an import before BACKUP-58.1 can have brought, goes
+ * up as it is stored, so the events of its batch still go up: the phones that receive it
+ * refuse it.
  */
-export const eventPlaintext = (content: string) =>
-  utf8ToBytes(JSON.stringify(JSON.parse(content)));
+export function eventPlaintext(content: string): Uint8Array {
+  try {
+    return utf8ToBytes(JSON.stringify(JSON.parse(content)));
+  } catch {
+    return utf8ToBytes(content);
+  }
+}
 
 /** `events` as an upload carries them, each encrypted under `key` with a nonce of its own (SYNC-67.1). */
 export function encryptEvents(

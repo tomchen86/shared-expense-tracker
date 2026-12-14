@@ -520,9 +520,12 @@ function uploadBody(
 /**
  * The first of `rows` that one upload takes (SYNC-76.1): as many as fit a body of
  * 1,048,576 bytes. The body is ASCII, and a ciphertext is 41 bytes longer than its
- * plaintext, written in hexadecimal.
+ * plaintext, written in hexadecimal. Exported for its tests.
  */
-function firstUploadOf(rows: readonly UnsentRow[], epoch: number): UnsentRow[] {
+export function firstUploadOf(
+  rows: readonly UnsentRow[],
+  epoch: number,
+): UnsentRow[] {
   let bytes = JSON.stringify({ epoch, events: [] }).length;
   let count = 0;
   for (const { id, content } of rows) {
