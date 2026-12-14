@@ -13,7 +13,7 @@ The domain package SHALL use a fixed palette of 27 colors for categories, in thi
 #### Scenario: the palette
 
 - **WHEN** the palette is read
-- **THEN** it is these 27 color codes, in order
+- **THEN** it is, in order, `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41`, `#757575`, `#43A047`, `#00ACC1`, `#C62828`, `#9E9D24`, `#A66F5B`, `#D99E77`, `#A66A11`, `#6C733F`, `#8BD916`, `#0B733C`, `#36D9B8`, `#1D6273`, `#85BFF2`, `#8861F2`, `#DC85F2`, `#F218B8`, `#8C4D6F`, `#F2858D`
 
 #### Scenario: every two colors are told apart
 
@@ -94,12 +94,12 @@ The domain package SHALL treat the palette colors that no other category uses as
 #### Scenario: the default categories use the first nine colors
 
 - **WHEN** the other categories are the nine default categories
-- **THEN** the available colors are the palette's last 18, in order from `#43A047`, `#00ACC1`, `#C62828`, `#9E9D24` to `#F2858D`
+- **THEN** the available colors are, in order, `#43A047`, `#00ACC1`, `#C62828`, `#9E9D24`, `#A66F5B`, `#D99E77`, `#A66A11`, `#6C733F`, `#8BD916`, `#0B733C`, `#36D9B8`, `#1D6273`, `#85BFF2`, `#8861F2`, `#DC85F2`, `#F218B8`, `#8C4D6F`, `#F2858D`
 
 #### Scenario: a color in the middle is used
 
 - **WHEN** the other categories are the nine default categories plus one category that uses `#00ACC1`
-- **THEN** the available colors are the 17 of the last 18 colors other than `#00ACC1`, in palette order, starting with `#43A047`, `#C62828`
+- **THEN** the available colors are, in order, `#43A047`, `#C62828`, `#9E9D24`, `#A66F5B`, `#D99E77`, `#A66A11`, `#6C733F`, `#8BD916`, `#0B733C`, `#36D9B8`, `#1D6273`, `#85BFF2`, `#8861F2`, `#DC85F2`, `#F218B8`, `#8C4D6F`, `#F2858D`
 
 #### Scenario: a lowercase color code
 
@@ -118,12 +118,12 @@ WHEN the app opens its local data and the personal scope has no categories yet, 
 #### Scenario: first launch
 
 - **WHEN** the app launches for the first time, and Manage Categories is opened
-- **THEN** it lists the nine default categories in order, with the same names and colors as CATEGORIES-2.1; the space of each is your personal space ID
+- **THEN** it lists, in order, Food & Dining `#D81B60`, Transportation `#1E88E5`, Shopping `#FBC02D`, Entertainment `#00897B`, Bills & Utilities `#8E24AA`, Health `#F4511E`, Travel `#3949AB`, Other `#6D4C41`, Uncategorized `#757575`; the space of each is your personal space ID
 
 #### Scenario: relaunch
 
-- **WHEN** the app is relaunched after the first launch
-- **THEN** there are still these nine categories, not created again
+- **WHEN** the app is relaunched after the first launch, and Manage Categories is opened
+- **THEN** it lists only, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized: none is created again
 
 ### Requirement: CATEGORIES-7.5 The scope's categories are listed in stored order
 
@@ -152,7 +152,7 @@ The mobile app SHALL list the scope's unarchived categories under "CATEGORIES" o
 #### Scenario: an archived category
 
 - **WHEN** Health, which expenses use, is archived
-- **THEN** Health is not under "CATEGORIES", and the other categories keep their order
+- **THEN** under "CATEGORIES" are, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Travel, Other, Uncategorized, without Health
 
 ### Requirement: CATEGORIES-8.3 Opening the category form
 
@@ -190,12 +190,12 @@ The mobile app SHALL give the category form a "Cancel" button, a button that is 
 #### Scenario: New Category
 
 - **WHEN** "New Category" is opened after the first launch
-- **THEN** there are "Cancel" and "Add", and "NAME" comes before "COLOR"; the first nine colors are disabled, for example "Color #D81B60 already in use"; the last 18 colors are "Select color #43A047" to "Select color #F2858D", and only `#43A047` is marked as selected
+- **THEN** there are "Cancel" and "Add", and "NAME" comes before "COLOR"; `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575` are disabled, for example "Color #D81B60 already in use"; the other 18 colors are "Select color #43A047", "Select color #00ACC1", "Select color #C62828", "Select color #9E9D24", "Select color #A66F5B", "Select color #D99E77", "Select color #A66A11", "Select color #6C733F", "Select color #8BD916", "Select color #0B733C", "Select color #36D9B8", "Select color #1D6273", "Select color #85BFF2", "Select color #8861F2", "Select color #DC85F2", "Select color #F218B8", "Select color #8C4D6F" and "Select color #F2858D", and only `#43A047` is marked as selected
 
 #### Scenario: Edit Category
 
 - **WHEN** Shopping's "Edit Category" is opened
-- **THEN** there is "Save"; `#FBC02D` is not disabled and is selected, and the colors of the other eight default categories are disabled
+- **THEN** there is "Save"; `#FBC02D` is not disabled and is selected, and `#D81B60`, `#1E88E5`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575` are disabled
 
 #### Scenario: selecting another color
 
@@ -205,12 +205,12 @@ The mobile app SHALL give the category form a "Cancel" button, a button that is 
 #### Scenario: a color a category of another scope uses
 
 - **WHEN** "New Category" is opened on Manage Categories after "Flights" was added with `#C62828` on Brisbane's Group Categories
-- **THEN** only the first nine colors are disabled; `#C62828` is "Select color #C62828", and can be selected
+- **THEN** the only disabled colors are `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575`; `#C62828` is "Select color #C62828", and can be selected
 
 #### Scenario: a color a category of another scope uses, when editing
 
 - **WHEN** after "Gym" was added with `#43A047` on Manage Categories, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and "Select color #43A047" is tapped
-- **THEN** the selected color is `#43A047`; the only disabled colors are those of the other eight default categories
+- **THEN** the selected color is `#43A047`; the only disabled colors are `#D81B60`, `#1E88E5`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575`
 
 #### Scenario: a color an archived category uses is disabled
 
@@ -220,7 +220,7 @@ The mobile app SHALL give the category form a "Cancel" button, a button that is 
 #### Scenario: a color an archived category uses is disabled when editing
 
 - **WHEN** Shopping's "Edit Category" is opened after "Gym", which uses `#43A047`, was archived
-- **THEN** `#FBC02D` is not disabled and is selected; the colors of the other eight default categories and "Color #43A047 already in use" are disabled
+- **THEN** `#FBC02D` is not disabled and is selected; `#D81B60`, `#1E88E5`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41`, `#757575` and "Color #43A047 already in use" are disabled
 
 ### Requirement: CATEGORIES-10.1 The name field takes at most 50 characters and cannot be saved blank
 
@@ -287,32 +287,32 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 #### Scenario: adding a category of the same name
 
 - **WHEN** "food & dining" is typed on "New Category", and Add is tapped
-- **THEN** the form stays open, this sentence shows under the name field, the screen reader reads it out, and there is no alert; after Cancel there is only one Food & Dining
+- **THEN** the form stays open, "A category with this name already exists." shows under the name field, the screen reader reads it out, and there is no alert; after Cancel there is only one Food & Dining
 
 #### Scenario: changing to another category's name
 
 - **WHEN** Shopping is renamed " travel ", and Save is tapped
-- **THEN** the form stays open and shows this sentence; after Cancel Shopping has not changed
+- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel Shopping has not changed
 
 #### Scenario: changing the name
 
-- **WHEN** after this sentence appears, the name is changed to "food"
-- **THEN** this sentence disappears
+- **WHEN** after "food & dining" was typed on "New Category", Add was tapped and "A category with this name already exists." shows, the name is changed to "food"
+- **THEN** "A category with this name already exists." disappears
 
 #### Scenario: the name of an archived category
 
 - **WHEN** after "Gym" was archived, "gym" is typed on "New Category", and Add is tapped
-- **THEN** the form stays open and shows this sentence; after Cancel there is no gym under "CATEGORIES", and Gym is still under "ARCHIVED"
+- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel there is no gym under "CATEGORIES", and Gym is still under "ARCHIVED"
 
 #### Scenario: changing to an archived category's name
 
 - **WHEN** after "Gym" was archived, Shopping is renamed "gym", and Save is tapped
-- **THEN** the form stays open and shows this sentence; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
+- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
 
 #### Scenario: a change of case alone, to a name another phone gave another category
 
 - **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "shopping", and then Shopping is renamed "SHOPPING" and Save is tapped
-- **THEN** the form stays open and shows this sentence, and nothing is saved
+- **THEN** the form stays open and shows "A category with this name already exists.", and nothing is saved
 
 #### Scenario: another phone gives another category the name Edit Category opened with
 
@@ -322,7 +322,7 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 #### Scenario: the name Edit Category opened with has spaces around it
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's event that renames Shopping " Shopping ", Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
-- **THEN** the form closes without showing this sentence, the third row is " Shopping " with a `#43A047` dot, and Travel's row is "SHOPPING"
+- **THEN** the form closes without showing "A category with this name already exists.", the third row is " Shopping " with a `#43A047` dot, and Travel's row is "SHOPPING"
 
 ### Requirement: CATEGORIES-13.4 No adding once every palette color is used
 
@@ -331,32 +331,32 @@ WHEN "New Category" opens while all 27 palette colors are used by the scope's ot
 #### Scenario: all 27 colors used up
 
 - **WHEN** 18 categories are added that use up the last 18 colors, and "New Category" is opened again
-- **THEN** all 27 colors are disabled, no color is selected, and this sentence shows; after "Garden" is typed, Add is still disabled
+- **THEN** all 27 colors are disabled, no color is selected, and "All category colors are already in use." shows; after "Garden" is typed, Add is still disabled
 
 #### Scenario: editing when all are used up
 
 - **WHEN** all 27 colors are used, and Travel's "Edit Category" is opened
-- **THEN** `#3949AB` is not disabled and is selected, Save can be tapped, and this sentence does not show
+- **THEN** `#3949AB` is not disabled and is selected, Save can be tapped, and "All category colors are already in use." does not show
 
 #### Scenario: editing a color another category has too, when the others use all 27
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that give Travel `#FBC02D` and add 19 categories with `#3949AB` and the last 18 colors, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and Save is tapped
-- **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.3), and this sentence does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
+- **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.3), and "All category colors are already in use." does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
 
 #### Scenario: a color becomes free while New Category is open with no color selected
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that add 18 categories with the last 18 colors, the first of them Extra 1 with `#43A047`, "New Category" is open on Brisbane's Group Categories, this phone applies another phone's event that gives Extra 1 `#FBC02D`, and then "Gym" is typed
-- **THEN** this sentence no longer shows, "Select color #43A047" is not disabled, no color is marked as selected, and Add is disabled; after "Select color #43A047" is tapped, it is the only color marked as selected and Add can be tapped
+- **THEN** "All category colors are already in use." no longer shows, "Select color #43A047" is not disabled, no color is marked as selected, and Add is disabled; after "Select color #43A047" is tapped, it is the only color marked as selected and Add can be tapped
 
 #### Scenario: another scope uses up all 27 colors
 
 - **WHEN** after 18 categories that use up the last 18 colors were added on Manage Categories, "New Category" is opened on Brisbane's Group Categories
-- **THEN** `#43A047` is selected, and this sentence does not show; after "Garden" is typed, Add can be tapped
+- **THEN** `#43A047` is selected, and "All category colors are already in use." does not show; after "Garden" is typed, Add can be tapped
 
 #### Scenario: archived categories count
 
 - **WHEN** 18 categories are added that use up the last 18 colors, "Gym", one of them that expenses use, is archived, and "New Category" is opened again
-- **THEN** all 27 colors are disabled, no color is selected, and this sentence shows
+- **THEN** all 27 colors are disabled, no color is selected, and "All category colors are already in use." shows
 
 ### Requirement: CATEGORIES-14.2 Uncategorized cannot be edited
 
@@ -398,17 +398,17 @@ IF a category cannot be saved in the local data, THEN the mobile app SHALL show 
 #### Scenario: adding fails
 
 - **WHEN** while the database cannot be written, "Gym" is typed on "New Category", and Add is tapped
-- **THEN** this alert shows, the form stays open, the name field is "Gym", and Add can be tapped again; after Cancel there is no "Gym"
+- **THEN** "Unable to Save Category" shows with the message "Your category could not be saved. Please try again.", the form stays open, the name field is "Gym", and Add can be tapped again; after Cancel there is no "Gym"
 
 #### Scenario: trying again
 
-- **WHEN** after adding failed, the database recovers, and Add is tapped once more
+- **WHEN** after "Gym" was typed on "New Category" and Add failed while the database could not be written, the database recovers, and Add is tapped once more
 - **THEN** the form closes, and "Gym" has been added
 
 #### Scenario: editing fails
 
 - **WHEN** while the database cannot be written, Shopping is renamed "Groceries", and Save is tapped
-- **THEN** this alert shows; after Cancel it is still "Shopping"
+- **THEN** "Unable to Save Category" shows with the message "Your category could not be saved. Please try again."; after Cancel it is still "Shopping"
 
 ### Requirement: CATEGORIES-17.2 Changes to categories are kept after a relaunch
 
@@ -417,7 +417,7 @@ WHEN the app is relaunched, the mobile app SHALL keep added categories, categori
 #### Scenario: relaunch
 
 - **WHEN** "Gym" is added with `#C62828`, Shopping is renamed "Groceries" and changed to `#43A047`, and then the app is relaunched
-- **THEN** Manage Categories is, in order, Food & Dining, Transportation, Groceries, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized, Gym, with every color the same as before the relaunch
+- **THEN** Manage Categories is, in order, Food & Dining `#D81B60`, Transportation `#1E88E5`, Groceries `#43A047`, Entertainment `#00897B`, Bills & Utilities `#8E24AA`, Health `#F4511E`, Travel `#3949AB`, Other `#6D4C41`, Uncategorized `#757575`, Gym `#C62828`
 
 #### Scenario: relaunch after archiving, restoring and deleting
 
@@ -450,7 +450,7 @@ IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app S
 #### Scenario: categories cannot be written at first launch
 
 - **WHEN** at first launch, writing the last default category, Uncategorized, fails
-- **THEN** these two lines of message show, and the contents of the local data's file are exactly as they were before it was opened
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show, and the contents of the local data's file are exactly as they were before it was opened
 
 #### Scenario: launching again after recovery
 
@@ -491,12 +491,12 @@ WHEN Manage Categories opens with no `scopeKind=group` in its URL, for example o
 
 #### Scenario: covering the current screen
 
-- **WHEN** it is opened with `/manage-categories`, and then "Close" is tapped
-- **THEN** the title is "Manage Categories", and it lists the nine default categories and Gym; after Close it is back on the screen before
+- **WHEN** after "Gym" was added on Manage Categories, it is opened with `/manage-categories` on the Expenses tab, and then "Close" is tapped
+- **THEN** the title is "Manage Categories", and it lists the nine default categories and Gym; after Close it is back on the Expenses tab
 
 #### Scenario: a URL with only a group ID
 
-- **WHEN** it is opened with `/settings/manage-categories?spaceId=<Brisbane's group ID>`
+- **WHEN** after "Gym" was added on Manage Categories and "Flights" on Brisbane's Group Categories, it is opened with `/settings/manage-categories?spaceId=<Brisbane's group ID>`
 - **THEN** it is the personal scope all the same: the title is "Manage Categories", and it lists the nine default categories and Gym, without Flights
 
 #### Scenario: adding at a URL with only a group ID
@@ -520,8 +520,8 @@ WHEN it is opened with `/settings/manage-categories?scopeKind=group&spaceId=<gro
 
 #### Scenario: the URL Group actions opens
 
-- **WHEN** it is opened with `/manage-categories?scopeKind=group&spaceId=` followed by Brisbane's group ID
-- **THEN** the title is "Group Categories", and it lists only Brisbane's categories
+- **WHEN** after "Flights" was added on Brisbane's Group Categories and "Gym" on Manage Categories, it is opened with `/manage-categories?scopeKind=group&spaceId=` followed by Brisbane's group ID
+- **THEN** the title is "Group Categories", and it lists only Brisbane's nine default categories and Flights, without Gym
 
 ### Requirement: CATEGORIES-24.1 Without a group ID, it falls back to the personal scope
 
@@ -562,7 +562,7 @@ WHEN the user adds a category on Group Categories, the mobile app SHALL assign i
 
 #### Scenario: relaunch
 
-- **WHEN** after adding, the app is relaunched
+- **WHEN** after "Flights" was added on Brisbane's Group Categories, with Tokyo also created, the app is relaunched
 - **THEN** Brisbane's Group Categories still lists Flights; neither Manage Categories nor Tokyo's Group Categories has Flights
 
 ### Requirement: CATEGORIES-27.1 An added category records its creator and space
@@ -586,7 +586,7 @@ WHEN a group is created (GROUPS-8.1), the mobile app SHALL create the nine defau
 #### Scenario: creating a group
 
 - **WHEN** "Brisbane" is created
-- **THEN** Brisbane's Group Categories lists the nine default categories in order, with the same names and colors as CATEGORIES-2.1; the space of each is Brisbane's group ID, and their IDs all differ from those of the personal categories
+- **THEN** Brisbane's Group Categories lists, in order, Food & Dining `#D81B60`, Transportation `#1E88E5`, Shopping `#FBC02D`, Entertainment `#00897B`, Bills & Utilities `#8E24AA`, Health `#F4511E`, Travel `#3949AB`, Other `#6D4C41`, Uncategorized `#757575`; the space of each is Brisbane's group ID, and their IDs all differ from those of the personal categories
 
 #### Scenario: a category cannot be saved
 
@@ -710,7 +710,7 @@ WHEN the user removes a category that expenses use, the mobile app SHALL show an
 
 #### Scenario: cancel
 
-- **WHEN** Cancel is tapped
+- **WHEN** Gym is removed while there is one Gym expense, and Cancel is tapped
 - **THEN** Gym is still under "CATEGORIES", and no expense has changed
 
 ### Requirement: CATEGORIES-36.1 Archive archives the category
@@ -729,12 +729,12 @@ WHILE the scope has archived categories, the mobile app SHALL show "ARCHIVED" be
 #### Scenario: no archived categories
 
 - **WHEN** after the first launch, Manage Categories is opened
-- **THEN** there is no "ARCHIVED", and no such sentence
+- **THEN** there is no "ARCHIVED", and no "Archived categories remain on historical expenses and in Insights."
 
 #### Scenario: archiving two categories
 
 - **WHEN** Gym and Health, which expenses use, are archived in that order
-- **THEN** after the categories of "CATEGORIES" comes "ARCHIVED", with "Restore Health" and "Restore Gym" in that order, each row with a dot, a name and "Restore"; last comes this sentence
+- **THEN** after the categories of "CATEGORIES" comes "ARCHIVED", with "Restore Health" and "Restore Gym" in that order, each row with a dot, a name and "Restore"; last comes "Archived categories remain on historical expenses and in Insights."
 
 #### Scenario: another scope
 
@@ -744,7 +744,7 @@ WHILE the scope has archived categories, the mobile app SHALL show "ARCHIVED" be
 #### Scenario: an archived group
 
 - **WHEN** after Brisbane's Gym was archived, Brisbane is archived, and its Group Categories is opened
-- **THEN** under "ARCHIVED" is "Gym" with a dot, with no "Restore", and not a button; below the last row is still this sentence
+- **THEN** under "ARCHIVED" is "Gym" with a dot, with no "Restore", and not a button; below the last row is still "Archived categories remain on historical expenses and in Insights."
 
 ### Requirement: CATEGORIES-38.2 Tapping an archived category restores it
 
@@ -781,7 +781,7 @@ WHEN the user chooses Move Expenses… on "Archive “<name>”?", the mobile ap
 
 #### Scenario: cancel
 
-- **WHEN** after the list opens, Cancel is tapped
+- **WHEN** Gym is removed while there is one Gym expense, Move Expenses… is chosen, and after "Move Gym Expenses" opens, Cancel is tapped
 - **THEN** the list closes, Gym is still under "CATEGORIES", and no expense has changed
 
 ### Requirement: CATEGORIES-40.1 Choosing a category moves the expenses to it, then archives
@@ -800,8 +800,8 @@ WHEN the user taps a category on "Move <name> Expenses", the mobile app SHALL, i
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** Shopping is tapped two times in a row before saving finishes
-- **THEN** no alert shows; the expenses all change to Shopping, and Gym is archived
+- **WHEN** while there is one Gym expense, Shopping is tapped two times in a row on "Move Gym Expenses" before saving finishes
+- **THEN** no alert shows; the Gym expense changes to Shopping, and Gym is archived
 
 ### Requirement: CATEGORIES-41.1 An alert when archiving, restoring, deleting or moving cannot be saved
 
@@ -810,27 +810,27 @@ IF archiving, restoring, deleting or moving expenses cannot be saved in the loca
 #### Scenario: deleting fails
 
 - **WHEN** while the database cannot be written, Other is removed, and Delete is tapped
-- **THEN** this alert shows, and Other is still the eighth row
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", and Other is still the eighth row
 
 #### Scenario: archiving fails
 
 - **WHEN** while the database cannot be written, Gym, which expenses use, is removed, and Archive is chosen
-- **THEN** this alert shows, Gym is still under "CATEGORIES", and there is no "ARCHIVED"
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", Gym is still under "CATEGORIES", and there is no "ARCHIVED"
 
 #### Scenario: restoring fails
 
 - **WHEN** while the database cannot be written, "Restore Gym" is tapped
-- **THEN** this alert shows, and Gym is still under "ARCHIVED"
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", and Gym is still under "ARCHIVED"
 
 #### Scenario: moving fails
 
 - **WHEN** while two Gym expenses are moved to Shopping, writing either of them fails
-- **THEN** this alert shows, and "Move Gym Expenses" stays open; the local data is as it was before Shopping was tapped
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", and "Move Gym Expenses" stays open; the local data is as it was before Shopping was tapped
 
 #### Scenario: trying again
 
-- **WHEN** after moving failed, the database recovers, and Shopping is tapped once more
-- **THEN** the list closes, the expenses all change to Shopping, and Gym is archived
+- **WHEN** after moving one Gym expense to Shopping failed while the database could not be written, the database recovers, and Shopping is tapped once more on "Move Gym Expenses"
+- **THEN** the list closes, the Gym expense changes to Shopping, and Gym is archived
 
 ### Requirement: CATEGORIES-42.2 The About categories explanation
 
@@ -839,12 +839,12 @@ The mobile app SHALL put a button with the accessibility label "About categories
 #### Scenario: Manage Categories
 
 - **WHEN** "About categories" is tapped on Manage Categories
-- **THEN** this alert shows; the button comes after "CATEGORIES" and before the first category
+- **THEN** "About Categories" shows with the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."; the button comes after "CATEGORIES" and before the first category
 
 #### Scenario: Group Categories
 
 - **WHEN** "About categories" is tapped on Brisbane's Group Categories
-- **THEN** the same alert shows
+- **THEN** "About Categories" shows with the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."
 
 #### Scenario: the group cannot be found
 
@@ -862,33 +862,33 @@ WHILE a group is archived, the mobile app SHALL list the group's categories on i
 
 #### Scenario: tapping a category
 
-- **WHEN** Shopping, Flights or Uncategorized is tapped on this screen
+- **WHEN** after "Flights" was added on Brisbane's Group Categories and Brisbane was archived, Shopping, Flights or Uncategorized is tapped on its Group Categories
 - **THEN** no category form opens; none of these rows is a button, not even a disabled one
 
 #### Scenario: screen reader
 
-- **WHEN** the categories on this screen are read with the screen reader
+- **WHEN** after "Flights" was added on Brisbane's Group Categories and Brisbane was archived, the categories on its Group Categories are read with the screen reader
 - **THEN** no row has a "Remove" action
 
 #### Scenario: archived while the screen is open
 
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, and then the Settings tab is switched back to
-- **THEN** Group Categories shows this sentence, the navigation bar has no "Add category", the screen has no "About categories", no row has a "Remove" action, and tapping Shopping opens no category form
+- **THEN** Group Categories shows "Archived group. Categories are read-only.", the navigation bar has no "Add category", the screen has no "About categories", no row has a "Remove" action, and tapping Shopping opens no category form
 
 #### Scenario: after restoring
 
 - **WHEN** Brisbane is restored in Archived Groups, and its Group Categories is opened again by URL
-- **THEN** there is no such sentence; the navigation bar has "Add category", the screen has "About categories", the categories other than Uncategorized all have "Remove", and tapping Shopping opens "Edit Category"
+- **THEN** there is no "Archived group. Categories are read-only."; the navigation bar has "Add category", the screen has "About categories", the categories other than Uncategorized all have "Remove", and tapping Shopping opens "Edit Category"
 
 #### Scenario: restored while the screen is open
 
 - **WHEN** while the archived Brisbane's Group Categories is open on the Settings tab, Brisbane's screen is opened by URL on the Groups tab, "Restore Group" is tapped, and then the Settings tab is switched back to
-- **THEN** Group Categories no longer shows this sentence, the navigation bar has "Add category", the screen has "About categories", the categories other than Uncategorized all have "Remove", and tapping Shopping opens "Edit Category"
+- **THEN** Group Categories no longer shows "Archived group. Categories are read-only.", the navigation bar has "Add category", the screen has "About categories", the categories other than Uncategorized all have "Remove", and tapping Shopping opens "Edit Category"
 
 #### Scenario: other screens
 
 - **WHEN** while Brisbane is archived, Manage Categories, or the unarchived Tokyo's Group Categories, is opened
-- **THEN** there is no such sentence, and the navigation bar has "Add category"
+- **THEN** there is no "Archived group. Categories are read-only.", and the navigation bar has "Add category"
 
 ### Requirement: CATEGORIES-44.1 (manual) An archived group's categories reveal no button when swiped left
 
@@ -920,7 +920,7 @@ WHILE a group is archived, the mobile app SHALL make the category rows under "AR
 
 #### Scenario: after restoring
 
-- **WHEN** after Brisbane is restored, Gym is swiped left on its Group Categories
+- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane was archived, and Brisbane is restored, Gym under "ARCHIVED" is swiped left on its Group Categories
 - **THEN** "Delete" is revealed
 
 ### Requirement: CATEGORIES-46.1 (manual) The About categories icon lines up with the heading
@@ -934,7 +934,7 @@ The mobile app SHALL place the About categories info icon right next to the righ
 
 #### Scenario: larger text
 
-- **WHEN** the text size is set to the system's largest accessibility size, and the screens above are opened again
+- **WHEN** the text size is set to the system's largest accessibility size, and Manage Categories and Brisbane's Group Categories are opened again on an iPhone and on an Android phone
 - **THEN** the heading and the icon are still in the same heading area and centered vertically, without overlapping or clipping, and the icon's tap target is not smaller because the icon itself is small
 
 ### Requirement: CATEGORIES-47.1 (e2e) Scrolling categories up and down does not trigger a row's action
@@ -953,12 +953,12 @@ WHEN the user starts a vertical drag on a category row of Manage Categories or G
 
 #### Scenario: an archived category
 
-- **WHEN** Travel in this long list is archived with its expenses moved to Health, and, scrolled to the bottom, a drag starts downward from the Restore Travel row
+- **WHEN** after Scroll 1 to Scroll 12 were added on Manage Categories, Travel is archived with its expenses moved to Health, and, scrolled to the bottom, a drag starts downward from the Restore Travel row
 - **THEN** the list scrolls up, and the categories hidden by the top edge show again; scrolled back to the bottom, there are still ARCHIVED and Restore Travel, the unarchived list has no Travel, no form opens, and no Delete is revealed
 
 #### Scenario: group categories
 
-- **WHEN** the same long list and archived category are set up on Brisbane's Group Categories, and the upward and downward drags above are repeated
+- **WHEN** Scroll 1 to Scroll 12 are added and Travel is archived with its expenses moved to Health on Brisbane's Group Categories, and the upward drag from the Shopping row at the top of the list and the downward drag from the Restore Travel row at the bottom are repeated
 - **THEN** the list does scroll, no category is edited, removed or restored, and Travel stays archived in Brisbane
 
 ### Requirement: CATEGORIES-48.1 (manual) A left swipe on a category allows natural vertical drift
@@ -977,13 +977,13 @@ WHEN the user drags left from a category row, and at the start of the drag the h
 
 #### Scenario: other category states
 
-- **WHEN** the same diagonal left swipe is made on the archived Travel that no expense uses
+- **WHEN** one continuous gesture that goes about 80 pt left and about 60 pt up is made on the row of the archived Travel that no expense uses
 - **THEN** Delete is revealed; the same gesture on Uncategorized, on an archived category that expenses use, or on a category in an archived group reveals no button, opens no form, and restores no category
 
 #### Scenario: group categories and Android
 
-- **WHEN** the diagonal and vertical drags above are repeated on an unarchived group's Group Categories, or on Manage Categories on Android
-- **THEN** the choice of action and the absence of accidental triggers are the same, with pt counted as dp on Android
+- **WHEN** the drags from the middle of the Shopping row, about 80 pt left with about 60 pt up or down, about 80 pt up with about 60 pt left, and about 80 pt in each of the two directions, are made on an unarchived group's Group Categories, or on Manage Categories on Android
+- **THEN** about 80 pt left with about 60 pt up or down reveals Shopping's Remove, without the list switching to vertical scrolling or Edit Category opening; about 80 pt up with about 60 pt left, and about 80 pt in each of the two directions, only scroll the list, reveal no Remove and open no Edit Category; pt are counted as dp on Android
 
 ### Requirement: CATEGORIES-49.1 (e2e) With the keyboard open, the palette can be scrolled to and tapped
 
@@ -996,12 +996,12 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 #### Scenario: scrolling back to the top
 
-- **WHEN** the form is then scrolled down
+- **WHEN** after "Select color #F2858D" was tapped on New Category with the name Cafe Bar, while the keyboard is open, the form is scrolled down
 - **THEN** "Category name" and "Color #D81B60 already in use" can both be scrolled back to; one tap on "Select color #43A047" marks it as selected
 
 #### Scenario: dismissing the keyboard
 
-- **WHEN** the keyboard is dismissed on a 360×640 dp Android phone, and the form is scrolled back to its top
+- **WHEN** on a 360×640 dp Android phone, while New Category is open with the keyboard open, the keyboard is dismissed, and the form is scrolled back to its top
 - **THEN** "Category name" and "Select color #F2858D" are both visible, without scrolling further
 
 ### Requirement: CATEGORIES-50.1 (e2e) Scrolling the list or tapping a category row closes revealed actions
@@ -1015,12 +1015,12 @@ WHILE a category row reveals "Remove" or "Delete", WHEN the user scrolls the cat
 
 #### Scenario: scrolling the list from this row
 
-- **WHEN** the same list is scrolled back to the top, Shopping is swiped left to reveal "Remove", and a drag starts upward from the Shopping row
+- **WHEN** after Scroll 1 to Scroll 8 were added on Manage Categories, with the list scrolled to the top, Shopping is swiped left to reveal "Remove", and a drag starts upward from the Shopping row
 - **THEN** the list scrolls, "Remove" closes, and there is no Edit Category or Delete Category?
 
 #### Scenario: tapping another row
 
-- **WHEN** the same list is scrolled back to the top, Shopping is swiped left to reveal "Remove", and the Health row is tapped
+- **WHEN** after Scroll 1 to Scroll 8 were added on Manage Categories, with the list scrolled to the top, Shopping is swiped left to reveal "Remove", and the Health row is tapped
 - **THEN** Health's Edit Category opens; after Cancel there is no "Remove", and Shopping is still there
 
 #### Scenario: tapping this row
@@ -1049,7 +1049,7 @@ The domain package SHALL provide a list of common merchants, each with one or mo
 #### Scenario: every alias
 
 - **WHEN** every alias on the list is looked up as a title
-- **THEN** each gives its merchant's default category: "麥當勞" is Food & Dining, "滴滴" is Transportation, "好市多" is Shopping, "Disney Plus" is Entertainment, "Booking.com" is Travel
+- **THEN** "McDonald's", "McDonalds", "麥當勞", "Starbucks", "星巴克", "KFC", "肯德基", "Burger King", "漢堡王", "Domino's", "Dominos", "達美樂", "Pizza Hut", "必勝客", "Dunkin", "Uber Eats", "UberEats", "7-Eleven", "7 Eleven", "7-11" each give Food & Dining; "Uber", "Lyft", "DiDi", "滴滴" each give Transportation; "Amazon", "亞馬遜", "IKEA", "宜家", "Uniqlo", "優衣庫", "Zara", "H&M", "Nike", "Costco", "好市多", "Walmart", "沃爾瑪" each give Shopping; "Netflix", "Spotify", "YouTube", "Disney+", "Disney Plus", "Steam", "PlayStation", "Nintendo", "任天堂" each give Entertainment; "Airbnb", "Booking.com", "Expedia" each give Travel
 
 #### Scenario: 30 merchants
 
@@ -1167,7 +1167,7 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 #### Scenario: Android
 
 - **WHEN** one expense is added in each of the nine default categories on Android
-- **THEN** the emoji are the same as on iOS
+- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: categories you added
 
