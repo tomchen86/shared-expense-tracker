@@ -3176,7 +3176,7 @@ WHEN the user dismisses a change not applied (GROUPS-171.1), the mobile app SHAL
 
 #### Scenario: received again after dismissing
 
-- **WHEN** next, the same event is applied again as it is
+- **WHEN** after Dinner is added, its own event is not applied, "Dismiss" is tapped on Brisbane's Changes Not Applied and the app is relaunched, the same event is applied again as it is
 - **THEN** Brisbane still has no change not applied
 
 #### Scenario: dismissing only one
@@ -3213,7 +3213,7 @@ WHEN a phone that did not have this group before imports a snapshot (SYNC-125.4)
 
 #### Scenario: everyone is settled up
 
-- **WHEN** there is Dinner, and the first events of two repayments `phone-b` recorded are applied: Taylor repaying Casey 3334 USD, and Blake repaying Casey 3334 USD
+- **WHEN** there is Dinner, and the first events of two repayments `phone-b` recorded, neither in the trash, are applied: Taylor repaying Casey 3334 USD, and Blake repaying Casey 3334 USD
 - **THEN** your net on Brisbane's screen is "Settled up"; at the very top of Balances is "Everyone is settled up", and every row is "Settled up"
 
 #### Scenario: later changes
@@ -3253,7 +3253,7 @@ WHEN a phone that did not have this group before imports a snapshot (SYNC-125.4)
 
 #### Scenario: repayments not applied
 
-- **WHEN** a repayment whose payer is Taylor and whose receiver is also Taylor, a repayment whose currency is `XYZ`, and a repayment whose stamp is an hour later than its received time are applied together, each with its own ID; last is Lunch's first event
+- **WHEN** the first events of three repayments, each with its own ID and otherwise the same as another phone's repayment, are applied together: one with the stamp `T+120000/0/phone-b`, whose payer is Taylor and whose receiver is also Taylor; one with the stamp `T+120000/1/phone-b`, whose currency is `XYZ`; and one whose received time is T+120000 and whose stamp is an hour later than its received time; last is Lunch's first event
 - **THEN** they leave three records in order, whose reasons are the structure, the currency and the clock; this phone's snapshot does not have these three repayments, and Brisbane stores no repayment; Lunch is applied
 
 #### Scenario: received again
@@ -3263,7 +3263,7 @@ WHEN a phone that did not have this group before imports a snapshot (SYNC-125.4)
 
 #### Scenario: the stamp of the next change
 
-- **WHEN** the corrected time is T+60000, the first event of a repayment whose stamp is `T+360000/0/phone-b` is applied, and then Dinner is added
+- **WHEN** the corrected time is T+60000, the first event of another phone's repayment, with the stamp `T+360000/0/phone-b`, is applied, and then Dinner is added
 - **THEN** the stamp of Dinner's event is `T+360000/1/phone-a`
 
 #### Scenario: relaunching
@@ -3273,12 +3273,12 @@ WHEN a phone that did not have this group before imports a snapshot (SYNC-125.4)
 
 #### Scenario: the payer is not a member
 
-- **WHEN** there is Dinner, and the first event of a repayment is applied: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID
+- **WHEN** there is Dinner, and the first event of a repayment is applied: 5000 USD, not in the trash, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID
 - **THEN** there are no records events not applied leave; Brisbane stores this repayment, whose payer is that ID; Casey in Balances is "Is Owed $16.68"
 
 #### Scenario: two repayments with the same content
 
-- **WHEN** there is Dinner, and the first events of two repayments are applied, with different IDs, and with the date and the money unit each the same as another phone's repayment's
+- **WHEN** there is Dinner, and the first events of two repayments are applied, with different IDs, and with the date and the money unit each the same as another phone's repayment's, neither in the trash
 - **THEN** Brisbane's screen has two rows "You paid Casey", neither with a possible duplicate mark, and the screen has no count of expenses with a mark; your net is "You're owed: $66.66"
 
 #### Scenario: another shared ledger's repayment
@@ -3298,8 +3298,8 @@ WHEN a phone that did not have this group before imports a snapshot (SYNC-125.4)
 
 #### Scenario: through a snapshot
 
-- **WHEN** Casey's phone has uploaded the first event of a repayment, Taylor's phone syncs and then uploads a snapshot for the new phone, and the new phone imports it, then uploads its own snapshot for Taylor's phone
-- **THEN** Taylor's phone has no records events not applied leave; its snapshot has this repayment, the values, stamps and creation stamp of its three units all being that event's; the new phone's import succeeds, and in its snapshot this repayment is exactly the same; Brisbane on each of the two phones stores this repayment, with the same content, and on neither phone do the stored expenses have one more because of it
+- **WHEN** Casey's phone has uploaded the first event of a repayment, `T+60000/0/B`: `2026-10-30`, 5000 USD, the payer Taylor, the receiver Casey, not in the trash; Taylor's phone syncs and then uploads a snapshot for the new phone, and the new phone imports it, then uploads its own snapshot for Taylor's phone
+- **THEN** Taylor's phone has no records events not applied leave; its snapshot has this repayment, its three units having that event's values, `2026-10-30`, 5000 USD with the payer Taylor and the receiver Casey, and not in the trash, each with the stamp `T+60000/0/B`, which is also its creation stamp; the new phone's import succeeds, and in its snapshot this repayment is exactly the same; Brisbane on each of the two phones stores this repayment, with the same content, and on neither phone do the stored expenses have one more because of it
 
 #### Scenario: the new phone imports a repayment in the trash
 
@@ -3312,8 +3312,8 @@ WHEN the mobile app applies an event carrying an expense's store unit (SYNC-28.3
 
 #### Scenario: another phone adds an expense with a store
 
-- **WHEN** Lunch's first event, carrying the store Starbucks besides, is applied
-- **THEN** there are no records events not applied leave; Brisbane's screen has Lunch's card, "Lunch", "$30.00", "Food & Dining", "Paid by Casey"; Lunch's details screen has the store card, with "Store", "Starbucks Taipei 101 ›" and its address, and tapping the link opens `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`; in this phone's snapshot, Lunch has seven units, the store being Starbucks, with that event's stamp
+- **WHEN** Lunch's first event, `T+10000/0/phone-b`, carrying the store Starbucks besides, is applied
+- **THEN** there are no records events not applied leave; Brisbane's screen has Lunch's card, "Lunch", "$30.00", "Food & Dining", "Paid by Casey"; Lunch's details screen has the store card, with "Store", "Starbucks Taipei 101 ›" and its address, and tapping the link opens `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`; in this phone's snapshot, Lunch has seven units, the store being Starbucks, with the stamp `T+10000/0/phone-b`
 
 #### Scenario: an event changing only the store
 
@@ -3342,12 +3342,12 @@ WHEN the mobile app applies an event carrying an expense's store unit (SYNC-28.3
 
 #### Scenario: the received store is the same as the stored one
 
-- **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; Dinner's record does not have the store unit, the stored Dinner has no store either, and the event `T+120000/0/phone-b` changing only Dinner's store to no store is applied; or the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event changes the store to the same Starbucks
+- **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; Dinner's record does not have the store unit, the stored Dinner has no store either, and the event `T+120000/0/phone-b` changing only Dinner's store to no store is applied; or the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event, `T+120000/0/phone-b` too, changes the store to the same Starbucks
 - **THEN** in this phone's snapshot, Dinner's store is that value, with the stamp `T+120000/0/phone-b`; the stored Dinner and its last modified time are the same as before the apply, and the cards, from top to bottom, are still Taxi, Dinner
 
 #### Scenario: receiving a store with the same name and a different address or location
 
-- **WHEN** as above, the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event changes the store to a Starbucks with the same name and a different address; or to a Starbucks with the same name and the same address and a different location
+- **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; Dinner's record does not have the store unit, the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event `T+120000/0/phone-b` changes the store to a Starbucks with the same name and a different address; or to a Starbucks with the same name and the same address and a different location
 - **THEN** in this phone's snapshot, Dinner's store is the event's value, with the stamp `T+120000/0/phone-b`; the stored Dinner's store is replaced with it, along with the address and location, and the last modified time is T+120000; the cards, from top to bottom, are Dinner, Taxi
 
 #### Scenario: Edit Expense and the recent stores
@@ -3382,13 +3382,13 @@ WHEN the mobile app applies an event carrying an expense's store unit (SYNC-28.3
 
 #### Scenario: a snapshot that changed only the store
 
-- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; an event changing Dinner's store to Starbucks at T+180000 has been applied by Taylor's phone, and not yet by Casey's phone; Taylor's phone uploads a snapshot for Casey's phone, and Casey's phone imports it
-- **THEN** the Dinner Casey's phone stores has the store Starbucks, along with the address and location, and the last modified time T+180000; everything else is the same as before the import; in its snapshot, Dinner's store is Starbucks, with that event's stamp
+- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; the event `T+180000/0/B` changing Dinner's store to Starbucks has been applied by Taylor's phone, and not yet by Casey's phone; Taylor's phone uploads a snapshot for Casey's phone, and Casey's phone imports it
+- **THEN** the Dinner Casey's phone stores has the store Starbucks, along with the address and location, and the last modified time T+180000; everything else is the same as before the import; in its snapshot, Dinner's store is Starbucks, with the stamp `T+180000/0/B`
 
 #### Scenario: through a snapshot
 
-- **WHEN** Casey's phone has uploaded the event changing Dinner's store to Starbucks, Taylor's phone syncs and then uploads a snapshot for the new phone, and the new phone imports it, then uploads its own snapshot for Taylor's phone
-- **THEN** in each of the two snapshots, Dinner's store is Starbucks, with that event's stamp; the Dinner Taylor's phone stores and the Dinner the new phone stores each have the store Starbucks, along with the address and location
+- **WHEN** Casey's phone has uploaded the event `T+60000/0/B` changing Dinner's store to Starbucks, Taylor's phone syncs and then uploads a snapshot for the new phone, and the new phone imports it, then uploads its own snapshot for Taylor's phone
+- **THEN** in each of the two snapshots, Dinner's store is Starbucks, with the stamp `T+60000/0/B`; the Dinner Taylor's phone stores and the Dinner the new phone stores each have the store Starbucks, along with the address and location
 
 ### Requirement: SYNC-411.1 Stores not yet sent are written as events before uploading when syncing
 
@@ -3525,8 +3525,8 @@ These scenarios follow the mobile app's scenarios. "Starbucks recorded only on t
 
 #### Scenario: a read-only copy
 
-- **WHEN** Dinner has Starbucks recorded only on this phone, and Brisbane becomes a read-only copy; afterwards it is asked to sync
-- **THEN** no event is written; the stored Dinner's store is still Starbucks, and the kept stamp is unchanged
+- **WHEN** Dinner has Starbucks recorded only on this phone, keeping `T+30000/3/phone-a`, and Brisbane becomes a read-only copy; afterwards it is asked to sync
+- **THEN** no event is written; the stored Dinner's store is still Starbucks, and the kept stamp is still `T+30000/3/phone-a`
 
 #### Scenario: a phone that has been removed and does not know it yet
 
@@ -3558,12 +3558,12 @@ The split is also one of the items of this stored expense: when an applied event
 
 #### Scenario: By amount and Left over another phone wrote
 
-- **WHEN** Dinner is added, and the event is applied in which `phone-b` changes Dinner's money unit to 10001 USD, Casey paying 10001, the shares, in order, Blake 2000, Taylor 4001, Casey 4000, carrying a split: the way By amount, the people sharing, in order, Blake, Taylor and Casey, one row, 2000 for Blake, and the rest split evenly among Taylor and Casey
+- **WHEN** Dinner is added, and the event `T+120000/0/phone-b` is applied in which `phone-b` changes Dinner's money unit to 10001 USD, Casey paying 10001, the shares, in order, Blake 2000, Taylor 4001, Casey 4000, carrying a split: the way By amount, the people sharing, in order, Blake, Taylor and Casey, one row, 2000 for Blake, and the rest split evenly among Taylor and Casey
 - **THEN** Dinner's Edit Expense is "Split, By amount", the three share amount fields are, in order, "20.00", empty and empty, and it has "Left over $80.01, Shared equally" and "Between, 2 people"; on the details screen, "By amount" is followed, in order, by "Blake", "$20.00", "Left over $80.01", "Shared equally", "Between", "Taylor (You), Casey"
 
 #### Scenario: Left over percentages another phone wrote
 
-- **WHEN** Dinner is added, and the event is applied in which `phone-b` changes Dinner's money unit to 10001 USD, Casey paying 10001, the shares, in order, Blake 2800, Taylor 4801, Casey 2400, carrying a split: the way By amount, the people sharing, in order, Blake, Taylor and Casey, one row, 2000 for Blake, and the rest by percentage, in order, 10, 60 and 30
+- **WHEN** Dinner is added, and the event `T+120000/0/phone-b` is applied in which `phone-b` changes Dinner's money unit to 10001 USD, Casey paying 10001, the shares, in order, Blake 2800, Taylor 4801, Casey 2400, carrying a split: the way By amount, the people sharing, in order, Blake, Taylor and Casey, one row, 2000 for Blake, and the rest by percentage, in order, 10, 60 and 30
 - **THEN** Dinner's Edit Expense is "Split, By amount" and "Left over $80.01, By percentage", and the three Left over percentage fields are, in order, "10", "60" and "30"; on the details screen, "Left over $80.01" is followed, in order, by "By percentage", "Blake", "10%", "Taylor (You)", "60%", "Casey", "30%"
 
 #### Scenario: items an altered export file brought
@@ -3603,8 +3603,8 @@ The split is also one of the items of this stored expense: when an applied event
 
 #### Scenario: a snapshot replaces only a split this app did not write
 
-- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; there is an event at T+180000 that changes Dinner's money unit to one whose amount, currency, payments and shares are all the same and which also carries Dinner's even split, which Taylor's phone has applied and Casey's phone has not yet; Taylor's phone uploads a snapshot for Casey's phone, and Casey's phone imports it
-- **THEN** the Dinner Casey's phone stores and its last modified time are the same as before the import; in its snapshot, Dinner's money unit carries that split, with that event's stamp
+- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; there is an event `T+180000/0/B` that changes Dinner's money unit to one whose amount, currency, payments and shares are all the same and which also carries Dinner's even split, which Taylor's phone has applied and Casey's phone has not yet; Taylor's phone uploads a snapshot for Casey's phone, and Casey's phone imports it
+- **THEN** the Dinner Casey's phone stores and its last modified time are the same as before the import; in its snapshot, Dinner's money unit carries Dinner's even split, with the stamp `T+180000/0/B`
 
 #### Scenario: differing only in the split also counts as overwritten
 
@@ -3613,7 +3613,7 @@ The split is also one of the items of this stored expense: when an applied event
 
 #### Scenario: a split outside the rules
 
-- **WHEN** an event is applied that changes Dinner's money unit to one carrying items whose two rows, however, are 4002 and 6000
+- **WHEN** the event `T+120000/0/phone-b` is applied that changes Dinner's money unit to one whose amount is still 10001 USD, Casey paying 10001, carrying Dinner's items whose two rows, however, are 4002 and 6000
 - **THEN** the event leaves a record; the reason is the sum; the stored Dinner, its split and Dinner in this phone's snapshot are all the same as before
 
 #### Scenario: through a snapshot
@@ -3649,7 +3649,7 @@ The split a money unit carries is "a split this app wrote" when all of the follo
 
 #### Scenario: the other two Left over splits
 
-- **WHEN** for the same Dinner, the Left over is By percentage, Taylor 50, Casey 30, Blake 20; or In proportion; or Shared equally, shared by everyone
+- **WHEN** Dinner of 10001 USD is added, the people sharing, in order, Taylor, Casey and Blake, the split By amount, Taylor 20, Casey 10, Blake not filled in, and the Left over is By percentage, Taylor 50, Casey 30, Blake 20; or In proportion; or Shared equally, shared by everyone
 - **THEN** the rest is, respectively, by percentage 50, 30, 20; in proportion; split evenly, with no one listed
 
 #### Scenario: the assigned amounts use up exactly the whole amount
@@ -3674,7 +3674,7 @@ The split a money unit carries is "a split this app wrote" when all of the follo
 
 #### Scenario: a split this app wrote, on the boundary
 
-- **WHEN** Lunch's first event is applied, carrying a split with the way By item: 100 rows, each 1, for everyone, with no name; or one row, 0, for everyone, named "Bread"; or one row, 1000, for Taylor, named "Red wine", with a space in the middle
+- **WHEN** Lunch's first event is applied, 3000 USD, the shares, in order, Taylor 1000, Casey 2000, carrying a split with the way By item, the people sharing, in order, Taylor and Casey, and the rest split evenly with no one listed: 100 rows, each 1, for everyone, with no name; or one row, 0, for everyone, named "Bread"; or one row, 1000, for Taylor, named "Red wine", with a space in the middle
 - **THEN** in each case, Lunch's Edit Expense is "Split, By item", with 100, 1 and 1 items, respectively
 
 ### Requirement: SYNC-436.1 When a group becomes a shared ledger, the money unit carries the expense's split
@@ -3720,7 +3720,7 @@ These scenarios follow the mobile app's scenarios. "amounts for each person stor
 
 #### Scenario: another phone receives it
 
-- **WHEN** another phone applies that event
+- **WHEN** another phone applies the event `T+300000/0/phone-a`, whose money unit is 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, carrying a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed
 - **THEN** on that phone, Dinner's Edit Expense is "Split, By amount", with the three fields, in order, "33.34", "33.34" and "33.33"
 
 #### Scenario: written only once
@@ -3736,42 +3736,42 @@ These scenarios follow the mobile app's scenarios. "amounts for each person stor
 #### Scenario: the stored split differs from the one the money unit carries
 
 - **WHEN** there are amounts for each person stored only on this phone, while Dinner's money unit in the record carries Dinner's items, written by `phone-b`, with the stamp `T+120000/0/phone-b`; the mobile app syncs
-- **THEN** the money unit of the event written carries that By amount split, and the version it is based on is `T+120000/0/phone-b`
+- **THEN** the money unit of the event written carries a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed, and the version it is based on is `T+120000/0/phone-b`
 
 #### Scenario: the stored split and the one the money unit carries are the same kind, with different numbers
 
-- **WHEN** Lunch's money unit in the record is 3000 USD, written by `phone-b`, the shares, in order, Taylor 1500, Casey 1500, carrying a split of By percentage, Taylor 50, Casey 50, while this phone stores By percentage, Taylor 70, Casey 30 for Lunch (an altered export file can leave such a state); before a sync, Lunch's Edit Expense and details screen are opened, and then the phone syncs
-- **THEN** the two are written differently, so it is a split not yet sent: Edit Expense is "Split, By percentage", with the fields "70" and "30", and the details screen's HOW IT WAS SPLIT is "By percentage", "70%" and "30%"; the sync writes one event, whose money unit's shares are still 1500 and 1500, carrying a split with the percentages 70 and 30, and the version it is based on is this unit's original stamp in the record; later syncs do not write it again, and after another phone receives it, it is also "70" and "30" there. The same holds when the stored and the carried split are each By amount with different amounts for each person, each By amount differing only in the Left over split (the amounts for each person not using up the amount, the stored one In proportion, the carried one Shared equally), or each By item differing only in one item's name (the stored "Pasta", the carried "Pizza") or only in whom one item is for (the stored for Blake, the carried for everyone)
+- **WHEN** Lunch's money unit in the record is 3000 USD, written by `phone-b`, with the stamp `T+10000/0/phone-b`, the shares, in order, Taylor 1500, Casey 1500, carrying a split of By percentage, Taylor 50, Casey 50, while this phone stores By percentage, Taylor 70, Casey 30 for Lunch (an altered export file can leave such a state); before a sync, Lunch's Edit Expense and details screen are opened, and then the phone syncs
+- **THEN** the two are written differently, so it is a split not yet sent: Edit Expense is "Split, By percentage", with the fields "70" and "30", and the details screen's HOW IT WAS SPLIT is "By percentage", "70%" and "30%"; the sync writes one event, whose money unit's shares are still 1500 and 1500, carrying a split with the percentages 70 and 30, and the version it is based on is `T+10000/0/phone-b`, this unit's original stamp in the record; later syncs do not write it again, and after another phone receives it, it is also "70" and "30" there. The same holds when the stored and the carried split are each By amount with different amounts for each person, each By amount differing only in the Left over split (the amounts for each person not using up the amount, the stored one In proportion, the carried one Shared equally), or each By item differing only in one item's name (the stored "Pasta", the carried "Pizza") or only in whom one item is for (the stored for Blake, the carried for everyone)
 
 #### Scenario: Equally stored, but the money unit carries a split
 
-- **WHEN** this phone stores Equally for Dinner split evenly, while its money unit in the record carries Dinner's items; before a sync, Dinner's Edit Expense is opened, and then the phone syncs
+- **WHEN** this phone stores Equally for Dinner split evenly, while its money unit in the record carries Dinner's items, written by `phone-b`, with the stamp `T+120000/0/phone-b`; before a sync, Dinner's Edit Expense is opened, and then the phone syncs
 - **THEN** Edit Expense is "Split, Equally"; the money unit of the event the sync writes carries no split, and the version it is based on is `T+120000/0/phone-b`
 
 #### Scenario: this download brings another phone's amount
 
-- **WHEN** there are amounts for each person stored only on this phone; this sync's download brings the event in which `phone-b` changes Dinner's amount to 90.00
+- **WHEN** there are amounts for each person stored only on this phone; this sync's download brings the event `T+120000/0/phone-b` in which `phone-b` changes Dinner's amount to 90.00: 9000 USD, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000
 - **THEN** no event is written for Dinner, and there is no message; Dinner's Edit Expense is "Split, Equally", and when the split is set to By amount, the three fields are all empty
 
 #### Scenario: this download brings another phone's event changing only the title
 
 - **WHEN** there are amounts for each person stored only on this phone; this sync's download brings the event in which `phone-b` changes only Dinner's title to "Supper"
-- **THEN** an event is still written for Dinner, carrying that By amount split
+- **THEN** an event is still written for Dinner, whose money unit carries a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed
 
 #### Scenario: the amount a snapshot brings was changed and changed back to the original value
 
 - **WHEN** there are amounts for each person stored only on this phone; `phone-b` changes Dinner's amount to 90.00 and then back to 100.01, and this phone, instead of downloading these two events, imports the snapshot `phone-b` uploads afterwards (SYNC-127.3), and then syncs
-- **THEN** the money unit's stamp is that of `phone-b`'s second change, and its value is the same as the original, so the stored split is kept (LEDGER-288.3): Dinner's Edit Expense is still "Split, By amount", with the fields holding the original amounts for each person; the sync writes one event for Dinner, carrying that By amount split, and the version it is based on is the stamp of `phone-b`'s second change; after `phone-b` receives it, Dinner is By amount there too, and there is no expense to review
+- **THEN** the money unit's stamp is that of `phone-b`'s second change, and its value is the same as the original, so the stored split is kept (LEDGER-288.3): Dinner's Edit Expense is still "Split, By amount", with the fields holding the original amounts for each person, 33.34 for Blake, 33.34 for Taylor and 33.33 for Casey; the sync writes one event for Dinner, whose money unit carries a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed, and the version it is based on is the stamp of `phone-b`'s second change; after `phone-b` receives it, Dinner is By amount there too, and there is no expense to review
 
 #### Scenario: an event too large
 
 - **WHEN** there are amounts for each person stored only on this phone; this phone also stores for Taxi By item with one item whose amount is 10 and whose name is 70,000 "a", and Taxi's money unit carries no split; the mobile app syncs two times, and afterwards Taxi's title is changed to "Cab", and then only Taxi's payer is changed to Taylor
-- **THEN** neither of the two syncs writes an event for Taxi, there is no alert, and the first writes an event for Dinner; Taxi's Edit Expense is still "Split, By item"; the save changing the title is stored, and the event carries only the title; when the payer is changed, "Unable to Save Expense" shows with the sentence that mentions items (SYNC-27.2)
+- **THEN** neither of the two syncs writes an event for Taxi, there is no alert, and the first writes an event for Dinner; Taxi's Edit Expense is still "Split, By item"; the save changing the title is stored, and the event carries only the title; when the payer is changed, "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again." (SYNC-27.2)
 
 #### Scenario: an expense in the trash
 
 - **WHEN** there are amounts for each person stored only on this phone, and Dinner is on Brisbane's Deleted Expenses; the mobile app syncs
-- **THEN** an event carrying that split is written just the same
+- **THEN** an event is written just the same, whose money unit carries a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed
 
 #### Scenario: a sync whose download is not done
 
@@ -3801,7 +3801,7 @@ There is only one kind whose split differs: a split not yet sent, left by an app
 
 #### Scenario: another member changes the split
 
-- **WHEN** afterwards Casey's phone changes Dinner's split to By percentage, Taylor 70, Casey 30, Blake 0, and the two phones each sync
+- **WHEN** after Taylor's phone adds Dinner of 10001 USD in Brisbane, the people sharing, in order, Taylor, Casey and Blake, the split By item, "Wine" 30.01 for Taylor and Casey, and the Left over In proportion, and the two phones each sync, Casey's phone changes Dinner's split to By percentage, Taylor 70, Casey 30, Blake 0, and the two phones each sync
 - **THEN** on each of the two phones, Dinner's stored shares are, in order, Taylor 7001, Casey 3000, Blake 0; Taylor's phone's Edit Expense is "Split, By percentage", with the fields "70", "30" and "0", and when the split is set to By item, there are no items
 
 #### Scenario: two phones change the split at the same time
@@ -3821,7 +3821,7 @@ There is only one kind whose split differs: a split not yet sent, left by an app
 
 #### Scenario: after Use Mine
 
-- **WHEN** afterwards, on Taylor's phone, "Use Mine" is tapped on Lunch's details screen, and the two phones each sync
+- **WHEN** the two phones each have Lunch of 10000 USD split evenly; before either syncs, Taylor's phone changes its split to By percentage, Taylor 60, Casey 40, and afterwards Casey's phone changes it to By item, "Soup" 20 for Casey only; the two phones each sync until there are no new events, so that Lunch needs review on Taylor's phone; afterwards, on Taylor's phone, "Use Mine" is tapped on Lunch's details screen, and the two phones each sync
 - **THEN** on each of the two phones, Lunch's stored shares are, in order, Taylor 6000, Casey 4000, Edit Expense is "Split, By percentage", with the fields "60" and "40", and when the split is set to By item, there are no items
 
 #### Scenario: a phone that joins later
@@ -3927,7 +3927,7 @@ WHEN the user moves a shared ledger's repayment to the trash (LEDGER-377.1), or 
 
 #### Scenario: Undo
 
-- **WHEN** next, "Undo" is tapped on the Undo message
+- **WHEN** after Taylor's repayment is recorded and "Delete" is chosen on its details screen, which writes the event `T+60000/2/phone-a`, "Undo" is tapped on the Undo message
 - **THEN** there is one more event, with the stamp `T+60000/3/phone-a`, changing only "whether it is in the trash", its value "no", and `T+60000/2/phone-a` as the version it is based on
 
 #### Scenario: restoring a repayment another phone deleted
@@ -3993,8 +3993,8 @@ The own money change and the overwritten flag are kept only on this phone, are n
 
 #### Scenario: relaunching
 
-- **WHEN** after the repayment needs review, the app is relaunched
-- **THEN** it still needs review, and your unit is unchanged
+- **WHEN** after Taylor's repayment is recorded, the repayment is changed to 60.00 and another phone's 90.00 is applied, so that the repayment needs review, the app is relaunched
+- **THEN** it still needs review, and your unit is still 6000 USD, Taylor paying Casey
 
 #### Scenario: the same event received again
 
@@ -4027,7 +4027,7 @@ WHEN the user chooses Keep Current for a repayment that needs review (LEDGER-386
 
 #### Scenario: overwritten again after Use Mine
 
-- **WHEN** after Use Mine is chosen, an event `T+180000/0/phone-b` that changes the money unit to 7000 USD, based on `T+120000/0/phone-b`, is applied
+- **WHEN** after the repayment is changed to 60.00, another phone's 90.00 is applied and Use Mine is chosen, an event `T+180000/0/phone-b` that changes the money unit to 7000 USD, based on `T+120000/0/phone-b`, is applied
 - **THEN** it needs review again, and your unit is 6000 USD
 
 ### Requirement: SYNC-426.1 When this phone's repayment event is not applied, it is rolled back and recorded as a change not applied
@@ -4071,13 +4071,13 @@ WHEN the mobile app starts syncing a shared ledger, the mobile app SHALL, before
 
 #### Scenario: uploading, done only once
 
-- **WHEN** next, Brisbane is synced again two times
+- **WHEN** Brisbane has Dinner and stores two repayments of which the local data has no record, Taylor repaying Casey 20.00 USD, recorded earlier, and Blake repaying Casey 10.00 USD, recorded later and in the trash; after a sync whose download is done, which writes the two repayments' first events, and whose upload request gets no response, Brisbane is synced again two times
 - **THEN** the first sync uploads exactly those two events, their event IDs unchanged; the second writes no further events, and on the API each of the two repayments has only one event
 
 #### Scenario: no network
 
-- **WHEN** while that phone has no network, it syncs Brisbane; after that, once it has a network, it syncs again
-- **THEN** after the first sync, the events waiting to upload are the same as before, and the two repayments still have no record; only after the second sync's download are those two events written, and they are uploaded in the same sync
+- **WHEN** Brisbane has Dinner and stores two repayments of which the local data has no record, Taylor repaying Casey 20.00 USD, recorded earlier, and Blake repaying Casey 10.00 USD, recorded later and in the trash; while the phone has no network, it syncs Brisbane; after that, once it has a network, it syncs again
+- **THEN** after the first sync, the events waiting to upload are the same as before, and the two repayments still have no record; only after the second sync's download are the two repayments' first events written, and they are uploaded in the same sync
 
 #### Scenario: the download stops at an event it cannot read
 
@@ -4096,7 +4096,7 @@ WHEN the mobile app starts syncing a shared ledger, the mobile app SHALL, before
 
 #### Scenario: edited before the download
 
-- **WHEN** for that repayment with no record, while there is no network, the amount is changed to "60.00" on Edit Repayment, and Save is tapped; after that, the two phones sync until there are no new events
+- **WHEN** Taylor's phone stores a repayment with no record, Taylor repaying Casey 50.00 USD, and while it has no network, the amount is changed to "60.00" on Edit Repayment, and Save is tapped; after that, it has a network again, and the two phones sync until there are no new events
 - **THEN** on saving, there is one more event waiting to upload, carrying only the money unit, 6000 USD, with no version it is based on (SYNC-422.1), and this phone records 6000 USD as its own money change; after the download, there is one more, carrying the date `2026-10-30` and "whether it is in the trash" as "no", with the same stamp, and not carrying the money unit, the own money change still being the one from saving; after the sync, it is 6000 USD on each of the two phones, and the nets are the same
 
 #### Scenario: restored before the download
@@ -4150,17 +4150,17 @@ WHEN the members' phones of a shared ledger each record, edit, delete or restore
 
 #### Scenario: edited, deleted and restored
 
-- **WHEN** after each of the two phones has that 50.00 repayment, Taylor's phone changes the amount to 60.00, Casey's phone deletes it, and the two phones sync until there are no new events; after that, Taylor's phone restores it, and the two phones sync again
+- **WHEN** after each of the two phones has the repayment Taylor's phone recorded, Taylor repaying Casey 50.00 USD, Taylor's phone changes the amount to 60.00, Casey's phone deletes it, and the two phones sync until there are no new events; after that, Taylor's phone restores it, and the two phones sync again
 - **THEN** after the first sync, it is in the trash and 6000 USD on each of the two phones, and neither phone's net counts it; after the second, it is not in the trash on either of the two phones, and the net on each is Taylor +2666, Casey +668, Blake −3334
 
 #### Scenario: each changes the amount with no network
 
-- **WHEN** after each of the two phones has that 50.00 repayment, neither has a network; Taylor's phone changes the amount to 60.00, and after that Casey's phone changes the amount to 90.00; the two phones get a network back and sync until there are no new events
+- **WHEN** after each of the two phones has the repayment Taylor's phone recorded, Taylor repaying Casey 50.00 USD, neither has a network; Taylor's phone changes the amount to 60.00, and after that Casey's phone changes the amount to 90.00; the two phones get a network back and sync until there are no new events
 - **THEN** it is 9000 USD on each of the two phones; on Taylor's phone it needs review, and on Casey's phone it does not
 
 #### Scenario: repayments recorded earlier
 
-- **WHEN** Brisbane on Taylor's phone stores a repayment of which the local data has no record (SYNC-427.2), and the two phones sync, one after the other
+- **WHEN** Brisbane on Taylor's phone stores a repayment of which the local data has no record (SYNC-427.2), Taylor repaying Casey 50.00 USD, dated `2026-10-30`, not in the trash, and the two phones sync, one after the other
 - **THEN** Casey's phone stores it too, and the two phones' nets are the same
 
 #### Scenario: the API cannot see who repaid whom how much
@@ -4180,17 +4180,17 @@ IF the event to be written after a sync's download for a repayment whose record 
 
 #### Scenario: the repayment's own ID is very long
 
-- **WHEN** the one recorded first is changed so that the repayment's own ID is 70,000 "a", and its payer and receiver are Taylor and Casey; the mobile app syncs Brisbane
+- **WHEN** Brisbane is a shared ledger and stores two repayments the local data has no record of: the one recorded first, 20.00 USD, whose own ID is 70,000 "a", with Taylor as its payer and Casey as its receiver; the one recorded later, Taylor repaying Casey 50.00 USD; the mobile app syncs Brisbane
 - **THEN** there is no alert; the first event is written and uploaded only for the other one; the one with the very long ID is still stored, its content unchanged, still with no record
 
 #### Scenario: editing the repayment with a very long ID
 
-- **WHEN** on Edit Repayment of that repayment with the very long ID, the amount is changed to "30", and Save is tapped
+- **WHEN** Brisbane stores the repayment whose payer is an ID of 70,000 "a", with Casey as the receiver, 20.00 USD, of which the local data has no record; on its Edit Repayment, the amount is changed to "30", and Save is tapped
 - **THEN** "Unable to Save Repayment" and "Your repayment could not be saved. Please try again." show, Edit Repayment is still open, and the amount is still "30"; the stored repayment is still 20.00 USD, and there is no event
 
 #### Scenario: after changing to a member
 
-- **WHEN** on that repayment's Edit Repayment, From is changed to Blake, Save is tapped, and Brisbane is synced again
+- **WHEN** Brisbane stores the repayment whose payer is an ID of 70,000 "a", with Casey as the receiver, 20.00 USD, of which the local data has no record; on its Edit Repayment, From is changed to Blake, Save is tapped, and Brisbane is synced again
 - **THEN** it is saved, and the form closes; after the sync, the three units of this repayment's record have all arrived, and another phone also stores it after syncing
 
 ### Requirement: SYNC-440.1 When a sync starts, a stored repayment that differs from its record follows the record
@@ -4243,18 +4243,18 @@ IF the user taps "Use Mine" on an expense or repayment (ledger's LEDGER-154.1, L
 
 #### Scenario: the group has just become a read-only copy
 
-- **WHEN** while the details screen of the repayment that needs review is open, Brisbane becomes a read-only copy, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review
-- **THEN** in each case no event is written, and the events waiting to upload are the same as before the tap; the stored repayment is still 9000 USD, and the stored Dinner is still its current unit; there is no alert; the own money change and the overwritten flag this phone records are each still there
+- **WHEN** while the details screen of Taylor's repayment, which needs review after it was changed to 60.00 and another phone's 90.00 was applied, is open, Brisbane becomes a read-only copy, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review after its amount was changed to 120.00 and another phone's 90.00 was applied
+- **THEN** in each case no event is written, and the events waiting to upload are the same as before the tap; the stored repayment is still 9000 USD, and the stored Dinner is still its current unit, 9000 USD; there is no alert; the own money change and the overwritten flag this phone records are each still there
 
 #### Scenario: the group has just been archived
 
-- **WHEN** while the details screen of the repayment that needs review is open, Brisbane is archived, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review
-- **THEN** in each case no event is written, and the stored money unit is unchanged; after Brisbane is restored, they still need review, and tapping "Use Mine" saves as usual
+- **WHEN** while the details screen of Taylor's repayment, which needs review after it was changed to 60.00 and another phone's 90.00 was applied, is open, Brisbane is archived, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review after its amount was changed to 120.00 and another phone's 90.00 was applied
+- **THEN** in each case no event is written, and the stored money unit is still the 9000 USD one; after Brisbane is restored, they still need review, and tapping "Use Mine" saves as usual
 
 #### Scenario: just moved to the trash
 
-- **WHEN** while the details screen of the repayment that needs review is open, it is moved to the trash, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review, and Dinner is moved to the trash
-- **THEN** in each case no event is written, the stored money unit is unchanged, and they are still in the trash; after they are restored from the trash, they need review again, the two sides of the block are the same as before, and tapping "Use Mine" saves as usual
+- **WHEN** while the details screen of Taylor's repayment, which needs review after it was changed to 60.00 and another phone's 90.00 was applied, is open, it is moved to the trash, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review after its amount was changed to 120.00 and another phone's 90.00 was applied, and Dinner is moved to the trash
+- **THEN** in each case no event is written, the stored money unit is still the 9000 USD one, and they are still in the trash; after they are restored from the trash, they need review again, the two sides of the block are the same as before, the current unit the 9000 USD one and yours the 6000 USD one for the repayment and the 12000 USD one for Dinner, and tapping "Use Mine" saves as usual
 
 ### Requirement: SYNC-45.3 Creating a group
 
@@ -4453,7 +4453,7 @@ IF the group that an upload or download request goes to does not record this pho
 #### Scenario: a phone replaced by moving to a new phone
 
 - **WHEN** Casey's phone is a member phone of Brisbane and was replaced by a finish request (SHARING-314.2); it uploads a new event, then downloads from cursor 0
-- **THEN** the two requests are each refused with the reason not a member (403), with a body exactly the same as the one a phone that was never a member phone gets; the two responses each carry the header `x-replaced: transfer`
+- **THEN** the two requests are each refused with the reason not a member (403), with the body `{"error":"not-a-member"}`, exactly the same as the one a phone that was never a member phone gets; the two responses each carry the header `x-replaced: transfer`
 
 ### Requirement: SYNC-50.1 Uploaded events get sequence numbers in the order of the request and are stored
 
@@ -4466,7 +4466,7 @@ WHEN a member phone uploads events, and the request is not refused by SYNC-54.1 
 
 #### Scenario: a later upload
 
-- **WHEN** next, D and E are uploaded at T+9,000
+- **WHEN** after Taylor's phone uploads A, B and C to Brisbane at T+5,000, it uploads D and E to Brisbane at T+9,000
 - **THEN** the sequence numbers of D and E are 4 and 5, and their received time is T+9,000; the received time of A, B and C is still T+5,000
 
 #### Scenario: 100 events
@@ -4486,7 +4486,7 @@ WHEN a member phone uploads events, and the request is not refused by SYNC-54.1 
 
 #### Scenario: each group numbers its own
 
-- **WHEN** Taylor's phone uploads three events in Brisbane and two in Tokyo
+- **WHEN** Taylor's phone creates Tokyo, and uploads three events in Brisbane and two in Tokyo
 - **THEN** Brisbane's sequence numbers are 1, 2 and 3, and Tokyo's are 1 and 2; downloading each of the two groups gets its own events
 
 #### Scenario: the uploader's device
@@ -4520,7 +4520,7 @@ WHEN an upload request has an event ID this group already has, the API SHALL not
 
 #### Scenario: another group's event ID
 
-- **WHEN** Brisbane has events A and B, and Taylor's phone uploads to Tokyo with B's event ID and other content
+- **WHEN** Taylor's phone has created Tokyo; Brisbane has events A and B, and Taylor's phone uploads to Tokyo with B's event ID and other content
 - **THEN** it is a new event in Tokyo, with sequence number 1; Brisbane's B is unchanged
 
 #### Scenario: another member phone uploads the same event ID
@@ -4665,7 +4665,7 @@ IF the size of the events in an upload request that this group does not have yet
 
 #### Scenario: after it is full
 
-- **WHEN** next, Casey's phone (also a member phone) uploads an event of 41 bytes; Taylor's phone uploads the events with sequence numbers 160 and 161 again with other content, then uploads the event with sequence number 161 together with a new event of 41 bytes, then downloads from cursor 160, and uploads an event of 65,536 bytes in Tokyo
+- **WHEN** Taylor's phone has created Tokyo, and Brisbane stores exactly 10,485,760 bytes, its last two events, of 65,495 bytes and 41 bytes, having the sequence numbers 160 and 161; Casey's phone (also a member phone) uploads an event of 41 bytes; Taylor's phone uploads the events with sequence numbers 160 and 161 again with other content, then uploads the event with sequence number 161 together with a new event of 41 bytes, then downloads from cursor 160, and uploads an event of 65,536 bytes in Tokyo
 - **THEN** Casey's phone's request is refused with the reason group full; the request uploading again gets sequence numbers 160 and 161; the request carrying the new event is refused with the reason group full; the download gets the event with sequence number 161 as usual; Tokyo's event is stored, with sequence number 1
 
 ### Requirement: SYNC-57.3 Downloading a page by cursor
