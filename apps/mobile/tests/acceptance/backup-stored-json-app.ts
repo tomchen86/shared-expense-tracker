@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 // What the backup-stored-json tests share: an export file is a SQLite database
 // (BACKUP-3.1), and these read one and write a key of a stored JSON text twice in it, with
 // node:sqlite. JSON.parse reads the last value of a key written twice, as the backup import
-// judges a stored record (BACKUP-48.3); SQLite's JSON functions read the first.
+// judges a stored record (BACKUP-48.4, BACKUP-60.1); SQLite's JSON functions read the first.
+// They also read JSON5, which JSON.parse does not (BACKUP-58.1).
 
 /** What `sql` reads from the SQLite database `file`. */
 export function rowsIn<Row>(file: string, sql: string, ...values: string[]) {
@@ -102,4 +103,77 @@ export function writeKeysTwice(
   } finally {
     database.close();
   }
+}
+
+/**
+ * Replaces the stored text that `values` pick in the database `file` with what `write`
+ * makes of it, as a file edited by hand, and gives the text written, read back from the
+ * file.
+ */
+export function rewriteStored(
+  file: string,
+  { table, column, where }: Stored,
+  values: string[],
+  write: (text: string) => string,
+): string {
+  const database = new DatabaseSync(file);
+  try {
+    const stored = database
+      .prepare(`SELECT ${column} AS text FROM ${table} WHERE ${where}`)
+      .all(...values) as { text: string }[];
+    expect(stored).toHaveLength(1);
+    const written = write(stored[0].text);
+    database
+      .prepare(`UPDATE ${table} SET ${column} = ? WHERE ${where}`)
+      .run(written, ...values);
+    // By the text itself: the condition may read the text, and no longer pick the row.
+    const after = database
+      .prepare(
+        `SELECT ${column} AS text FROM ${table} WHERE ${column} = ? AND typeof(${column}) = 'text'`,
+      )
+      .all(written) as { text: string }[];
+    expect(after.length).toBeGreaterThan(0);
+    return after[0].text;
+  } finally {
+    database.close();
+  }
+}
+
+/** How JSON.parse and the SQLite of the tests, which reads JSON5 as the app's does, read `text`. */
+export function readings(text: string) {
+  let json = true;
+  try {
+    JSON.parse(text);
+  } catch {
+    json = false;
+  }
+  const database = new DatabaseSync(':memory:');
+  try {
+    const { json5 } = database
+      .prepare('SELECT json_valid(?, 2) AS json5')
+      .get(text) as { json5: number };
+    return { json, json5: json5 === 1 };
+  } finally {
+    database.close();
+  }
+}
+
+/**
+ * `text`, the JSON of an object, with `alter` applied to the JSON of the first of its
+ * values that is an object or a list.
+ */
+export function inFirstNested(text: string, alter: (inner: string) => string) {
+  const entries = Object.entries(JSON.parse(text) as Record<string, unknown>);
+  const at = entries.findIndex(
+    ([, value]) => typeof value === 'object' && value !== null,
+  );
+  if (at < 0) throw new Error('No value is an object or a list');
+  return `{${entries
+    .map(
+      ([name, value], index) =>
+        `${JSON.stringify(name)}:${
+          index === at ? alter(JSON.stringify(value)) : JSON.stringify(value)
+        }`,
+    )
+    .join(',')}}`;
 }

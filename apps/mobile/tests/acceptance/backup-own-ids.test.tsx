@@ -734,7 +734,7 @@ test('[BACKUP-51.1] asks to replace when the user ID is another lowercase versio
   await expectAccepted(await taylorsExport(), userId(`'${UUID}'`));
 });
 
-// The IDs a shared ledger's events take from the local data (BACKUP-52.2)
+// The IDs a shared ledger's events take from the local data (BACKUP-52.3)
 
 const DINNER = "(SELECT id FROM expenses WHERE title = 'Dinner')";
 const CASEY = "(SELECT id FROM group_members WHERE name = 'Casey')";
@@ -871,7 +871,7 @@ const IDS_OF_EVENTS: [string, string, string][] = [
 ];
 
 test.each(IDS_OF_EVENTS)(
-  '[BACKUP-52.2] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+  '[BACKUP-52.3] writes nothing and says the file cannot be used when, in a shared ledger, %s',
   async (_what, sql, check) => {
     const file = await sharedExport();
     // The edit did what it says.
@@ -891,17 +891,17 @@ test.each([
     "UPDATE sync_groups SET device = 'phone-a'",
   ],
   [
-    'the phone keeps an own money change of Dinner that is no JSON',
-    ownMoneyOfDinner({ money: "'not json'" }),
+    'the phone keeps an own money change of Dinner that is the JSON {}',
+    ownMoneyOfDinner({ money: "'{}'" }),
   ],
 ])(
-  '[BACKUP-52.2] asks to replace when, in a shared ledger, %s',
+  '[BACKUP-52.3] asks to replace when, in a shared ledger, %s',
   async (_what, sql) => {
     await expectAccepted(await sharedExport(), sql);
   },
 );
 
-// The people of a split stored in a group that is no shared ledger (BACKUP-52.2)
+// The people of a split stored in a group that is no shared ledger (BACKUP-52.3)
 
 /** Keeps Dinner's way Equally, with a percentage under the ID `value` left over from an earlier By percentage. */
 const dinnerEquallyWithAPercentageOf = (value: string) => `
@@ -936,7 +936,7 @@ const IN_BRISBANE_UNSHARED = `SELECT e.spaceId = (SELECT id FROM groups WHERE na
   FROM expenses e WHERE e.title = 'Dinner'`;
 
 test.each(IN_A_GROUP)(
-  '[BACKUP-52.2] writes nothing and says the file cannot be used when, in a group that is no shared ledger, %s, under da na',
+  '[BACKUP-52.3] writes nothing and says the file cannot be used when, in a group that is no shared ledger, %s, under da na',
   async (_what, sql, check) => {
     const file = await taylorsExport();
     const copy = edited(file, sql("'da na'"));
@@ -948,7 +948,7 @@ test.each(IN_A_GROUP)(
 );
 
 test.each(IN_A_GROUP)(
-  '[BACKUP-52.2] asks to replace when, in a group that is no shared ledger, %s, under !~',
+  '[BACKUP-52.3] asks to replace when, in a group that is no shared ledger, %s, under !~',
   async (_what, sql, check) => {
     const file = await taylorsExport();
     expect(rowsIn(edited(file, sql("'!~'")), check("'!~'"))).toEqual([

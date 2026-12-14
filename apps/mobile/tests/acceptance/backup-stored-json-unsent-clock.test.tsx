@@ -18,10 +18,28 @@ import {
   groupCards,
 } from './ledger-group-expense-app';
 import { recordRepayment, repaymentRowOn } from './ledger-repayment-app';
-import { goOffline, mistakes, removeWorld, resetWorld } from './sharing-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
+import {
+  goOffline,
+  goOnline,
+  mistakes,
+  removeWorld,
+  resetWorld,
+} from './sharing-app';
 import { settle } from './shell-appearance-app';
-import { YOU, appDatabase, eachTestGetsAPhone, unsent } from './sync-app';
-import { startEventApi, startSynced } from './sync-screens-app';
+import {
+  YOU,
+  appDatabase,
+  eachTestGetsAPhone,
+  groupId,
+  unsent,
+} from './sync-app';
+import {
+  apiEvent,
+  plaintextByThisPhone,
+  startEventApi,
+  startSynced,
+} from './sync-screens-app';
 import { hasClock } from './sync-status-app';
 
 // As backup-stored-json-events.test.tsx, for the clock on the card of an expense and on the
@@ -32,7 +50,8 @@ import { hasClock } from './sync-status-app';
 // file picker, so the export file is written, checked and imported through the backup
 // capability's own functions, on the app's own connection, as in
 // backup-stored-json-add-back.test.tsx: `readExportFile` resolves for a file that Import
-// Data answers with "Replace All Data?", and `importData` is its Replace.
+// Data answers with "Replace All Data?", and `importData` is its Replace. The last test
+// reads what the phone uploads of such an event once it has a network again (SYNC-67.1).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -243,3 +262,37 @@ test.each<[string, (file: string) => Twice]>([
     ).toEqual([true, false]);
   },
 );
+
+test('[SYNC-67.1] [BACKUP-60.1] uploads as its plaintext the JSON of what an unsent event holds, with its record ID written once, after an import in which that event writes the ID of its record twice', async () => {
+  await startSynced();
+  await add('Lunch');
+  await expectAllUploaded();
+  goOffline();
+  await add('Dinner');
+  expect(await unsent()).toHaveLength(1);
+  const file = await writeExportFile(appDatabase(), outside);
+  await add('Taxi');
+  writeEventKeyTwice(file, (event) => event.units?.title?.value === 'Dinner', [
+    ['id'],
+    idIn(file, 'expenses', "title = 'Lunch'"),
+  ]);
+  const [{ id, content }] = rowsIn<{ id: string; content: string }>(
+    file,
+    'SELECT id, content FROM sync_outbox',
+  );
+  const held = JSON.stringify(JSON.parse(content));
+  expect(held).not.toBe(content);
+  expect(JSON.parse(held)).toMatchObject({
+    id: idIn(file, 'expenses', "title = 'Dinner'"),
+  });
+
+  await importOnThisPhone(file);
+  goOnline();
+  await leaveAndComeBack();
+  await expectAllUploaded();
+
+  const brisbane = await groupId('Brisbane');
+  const sent = apiEvent(brisbane, id);
+  expect(sent).toBeDefined();
+  expect(await plaintextByThisPhone(brisbane, 1, sent!)).toBe(held);
+});
