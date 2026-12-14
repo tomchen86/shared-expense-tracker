@@ -4893,7 +4893,7 @@ The mobile app SHALL open a group's New Repayment with the URL `/repayments/new?
 
 #### Scenario: after closing
 
-- **WHEN** "Cancel" is tapped on New Repayment
+- **WHEN** on the New Repayment opened from Brisbane's Balances, "Cancel" is tapped
 - **THEN** the form closes, Balances is still open, and Groups is still the selected tab
 
 #### Scenario: a group not found
@@ -4912,7 +4912,7 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: the lists
 
-- **WHEN** the From list is opened, or the To list
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on Brisbane's New Repayment the From list is opened, or the To list
 - **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Taylor (You)" is marked as selected, and in the To list no option is marked as selected
 
 #### Scenario: choosing people
@@ -4922,12 +4922,12 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: a former member and a renamed member
 
-- **WHEN** Brisbane has Dinner, split between Taylor, Casey and Blake; after Blake is removed from Brisbane and Casey is renamed "Cass", New Repayment is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Brisbane has Dinner, split between Taylor, Casey and Blake; after Blake is removed from Brisbane and Casey is renamed "Cass", New Repayment is opened
 - **THEN** the From and To lists are each, in order, "Taylor (You)", "Cass" and "Blake"; after "Blake" is chosen in From, that row is "From, Blake"
 
 #### Scenario: in the order they were removed
 
-- **WHEN** Dinner is split between Taylor, Casey and Blake, Blake and Casey are removed from Brisbane in that order, and then Riley is added
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Dinner is split between Taylor, Casey and Blake, Blake and Casey are removed from Brisbane in that order, and then Riley is added
 - **THEN** the two lists are both, in order, "Taylor (You)", "Riley", "Blake" and "Casey"
 
 #### Scenario: a former member with no expenses and no repayments
@@ -4947,7 +4947,7 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: Android's lists
 
-- **WHEN** on Android, "To, not selected" is tapped, and then "Cancel" is tapped or the back button is pressed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on Android, on Brisbane's New Repayment, "To, not selected" is tapped, and then "Cancel" is tapped or the back button is pressed
 - **THEN** first a sheet titled "To" covers the form, listing "Taylor (You)", "Casey" and "Blake", with "Cancel" in its header; then the sheet closes, the row is still "To, not selected", and the form is still open
 
 ### Requirement: LEDGER-342.2 New Repayment's currency
@@ -4981,7 +4981,7 @@ WHEN New Repayment is opened, the mobile app SHALL take as the form's currency o
 
 #### Scenario: a currency used only in a repayment in the trash
 
-- **WHEN** next that JPY repayment is deleted (LEDGER-377.1), and New Repayment is opened again
+- **WHEN** Brisbane has Dinner in USD and Sushi in JPY, a repayment in JPY is recorded, and Sushi is moved to the trash; then the JPY repayment is deleted (LEDGER-377.1), and New Repayment is opened again
 - **THEN** there is no "Currency" row, and the amount field is "Amount in USD"; after that repayment is restored, the Currency list is "JPY" and "USD" again
 
 #### Scenario: no expenses and no repayments
@@ -5015,12 +5015,12 @@ WHILE New Repayment's From or To is not selected yet, From and To are the same m
 
 #### Scenario: decimal places and the limit
 
-- **WHEN** the form's currency is USD, and the amount is "12.345", or "10000000000.00"; or it is "9999999999.99"
+- **WHEN** the form's currency is USD, From is "Taylor (You)", "Casey" is chosen in To, and the amount is "12.345", or "10000000000.00"; or it is "9999999999.99"
 - **THEN** with the first two, Add is disabled; with "9999999999.99", Add can be tapped
 
 #### Scenario: full-width digits
 
-- **WHEN** From and To are selected, and the amount is "１２．５０"
+- **WHEN** the form's currency is USD, From and To are selected, the amount is "１２．５０", and Add is tapped
 - **THEN** Add can be tapped, and the amount saved is 1250 USD
 
 #### Scenario: more than is owed
@@ -5034,12 +5034,12 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: someone else repays you
 
-- **WHEN** today is `2026-10-30`, and on Brisbane's New Repayment From "Casey" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
+- **WHEN** today is `2026-10-30`, the form's currency is USD, and on Brisbane's New Repayment From "Casey" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
 - **THEN** the form closes; the local data has one more repayment of Brisbane's: the payer is Casey's member ID, the receiver is Taylor's member ID, the amount 2000, the currency USD, and the date `2026-10-30`
 
 #### Scenario: recording for others
 
-- **WHEN** Casey and Blake are members added from Members, with no phone; From "Blake" and To "Casey" are chosen, the amount is "12.50", the date `2026-10-28` is chosen, and Add is tapped
+- **WHEN** the form's currency is USD, and Casey and Blake are members added from Members, with no phone; From "Blake" and To "Casey" are chosen, the amount is "12.50", the date `2026-10-28` is chosen, and Add is tapped
 - **THEN** the repayment saved is Blake repaying Casey 1250 USD, dated `2026-10-28`
 
 #### Scenario: a former member repays you
@@ -5049,7 +5049,7 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: a currency without decimals
 
-- **WHEN** "JPY" is chosen in Currency, the amount is "1500", and Add is tapped
+- **WHEN** Brisbane has Dinner in USD and Sushi in JPY; on New Repayment From is "Taylor (You)", "Casey" is chosen in To, "JPY" is chosen in Currency, the amount is "1500", and Add is tapped
 - **THEN** the repayment saved has the amount 1500 and the currency JPY
 
 #### Scenario: tapping two times in a row
@@ -5059,13 +5059,13 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: Balances is new at once
 
-- **WHEN** Casey owes Taylor 20.00 USD, New Repayment is opened from Balances, and Casey repaying Taylor 20.00 is recorded
+- **WHEN** Brisbane's only expense is Dinner, 40.00 USD, paid by Taylor and split between Taylor and Casey, so Casey owes Taylor 20.00 USD; New Repayment is opened from Balances, and Casey repaying Taylor 20.00 is recorded
 - **THEN** after the form closes, on the Balances that is still open, Taylor and Casey are each "Settled up"
 
 #### Scenario: relaunching
 
-- **WHEN** after a repayment is recorded, the app relaunches
-- **THEN** this repayment is still there, Brisbane's screen has its row, and the nets are the same as before the relaunch
+- **WHEN** the name is "Taylor", and after Casey repaying Taylor 20.00 USD is recorded in Brisbane, whose only expense is Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, the app relaunches
+- **THEN** this repayment is still there, Brisbane's screen has its row, and the nets are the same as before the relaunch: on Brisbane's screen your net is still "You're owed: $20.00"
 
 ### Requirement: LEDGER-345.1 Closes New Repayment at once when there are no changes
 
@@ -5078,7 +5078,7 @@ WHEN New Repayment has no changes and the user taps Cancel, swipes the form down
 
 #### Scenario: changed and changed back
 
-- **WHEN** "20" is typed in the amount field and then cleared, and then Cancel is tapped
+- **WHEN** after New Repayment is opened and nothing else is changed, "20" is typed in the amount field and then cleared, and then Cancel is tapped
 - **THEN** the form closes at once
 
 ### Requirement: LEDGER-346.1 Confirms before discarding when New Repayment has changes
@@ -5125,7 +5125,7 @@ IF a repayment cannot be saved to the local data, THEN the mobile app SHALL show
 
 #### Scenario: saving again after recovery
 
-- **WHEN** after writing recovers, Add is tapped again
+- **WHEN** while the local data, which has no repayment, cannot be written, Add is tapped on a New Repayment with From, To and the amount chosen; after writing recovers, Add is tapped again
 - **THEN** the form closes, and the local data has only one repayment
 
 ### Requirement: LEDGER-349.1 An archived group or a read-only copy cannot record repayments
@@ -5168,7 +5168,7 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** Taylor repaying Casey 5.00 USD and Blake repaying Casey 12.50 USD are recorded
+- **WHEN** the name is "Taylor", and in Brisbane, Taylor repaying Casey 5.00 USD and Blake repaying Casey 12.50 USD are recorded
 - **THEN** the upper lines of the two rows are "You paid Casey" and "Blake paid Casey" respectively
 
 #### Scenario: the icon
@@ -5188,27 +5188,27 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: by date and by the order stored
 
-- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner is added, Casey repaying Taylor 20.00 today is recorded, and then today's Taxi is added, and Blake repaying Taylor 5.00 on `2026-10-28` is also recorded
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner is added, Casey repaying Taylor 20.00 today is recorded, and then today's Taxi is added, and Blake repaying Taylor 5.00 on `2026-10-28` is also recorded
 - **THEN** below "Oct 30, 2026" are, from top to bottom, Taxi, "Casey paid you" and Dinner; below them are "Oct 28, 2026" and "Blake paid you"
 
 #### Scenario: another sort order
 
-- **WHEN** the sort order of Brisbane's screen is changed to Oldest First; or to Highest Amount, with Dinner 60.00, Taxi 25.00, and the two repayments 20.00 and 5.00
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner, 60.00, is added, Casey repaying Taylor 20.00 today is recorded, today's Taxi, 25.00, is added, and Blake repaying Taylor 5.00 on `2026-10-28` is recorded; the sort order of Brisbane's screen is changed to Oldest First; or to Highest Amount; or to Lowest Amount
 - **THEN** under Oldest First, from top to bottom, are "Blake paid you", Dinner, "Casey paid you" and Taxi; under Highest Amount, Dinner, Taxi, "Casey paid you" and "Blake paid you"; under Lowest Amount, "Blake paid you", "Casey paid you", Taxi and Dinner
 
 #### Scenario: equal amounts
 
-- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner of 20.00 is added, Casey repaying Taylor 20.00 today is recorded, and then Blake repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Highest Amount, or to Lowest Amount
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner of 20.00 is added, Casey repaying Taylor 20.00 today is recorded, and then Blake repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Highest Amount, or to Lowest Amount
 - **THEN** under each of the two sort orders, from top to bottom, are "Casey paid you", Dinner and "Blake paid you": those with equal amounts are in Newest First's order, the one stored later first on the same day
 
 #### Scenario: Recently Edited
 
-- **WHEN** in Brisbane, today's Dinner and today's Taxi are added, in order, then Casey repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor", and in Brisbane, today's Dinner and today's Taxi are added, in order, then Casey repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the repayment is ordered by the moment it was recorded, not by its date, and is not placed after the cards either
 
 #### Scenario: Recently Edited, the same moment
 
-- **WHEN** the phone's clock stays at one moment, and in Brisbane, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor", the phone's clock stays at one moment, and in Brisbane, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are Taxi, "Casey paid you" and Dinner: of those with the same moment, the one stored later comes first
 
 #### Scenario: a repayment in the trash
@@ -5223,27 +5223,27 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: an expense stored before it permanently deleted
 
-- **WHEN** today, in order, Brisbane's Dinner is added, the personal expense Coffee run is added, Casey repaying Taylor 20.00 is recorded, and then Brisbane's Taxi is added; Coffee run is moved to the trash, and the trash is emptied on Settings' Trash
+- **WHEN** the name is "Taylor", and today, in order, Brisbane's Dinner is added, the personal expense Coffee run is added, Casey repaying Taylor 20.00 is recorded, and then Brisbane's Taxi is added; Coffee run is moved to the trash, and the trash is emptied on Settings' Trash
 - **THEN** before the emptying and after it, Brisbane's screen shows, from top to bottom, Taxi, "Casey paid you" and Dinner
 
 #### Scenario: a repayment row between cards of the same day
 
-- **WHEN** today, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added
+- **WHEN** today is `2026-10-30`; today, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added
 - **THEN** "Oct 30, 2026" shows only once, above Taxi
 
 #### Scenario: the period
 
-- **WHEN** today is `2026-10-30`, Brisbane has today's Dinner, Casey's repayment of 20.00 to Taylor today and Blake's repayment of 5.00 to Taylor on `2026-09-30`, and the period is changed to this month
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has today's Dinner, Casey's repayment of 20.00 to Taylor today and Blake's repayment of 5.00 to Taylor on `2026-09-30`, and the period is changed to this month
 - **THEN** the list has Dinner and "Casey paid you", and not "Blake paid you"; when it is changed to last month, below "No Expenses in September 2026" are "Sep 30, 2026" and the "Blake paid you" row, with no sort button
 
 #### Scenario: only a repayment left
 
-- **WHEN** Brisbane's only expense, Dinner, is moved to the trash, and Brisbane has Casey's repayment of 20.00 to Taylor
-- **THEN** below "No expenses in this group yet." are the date and the "Casey paid you" row
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane's only expense, Dinner, is moved to the trash, and Brisbane has Casey's repayment of 20.00 to Taylor today
+- **THEN** below "No expenses in this group yet." are "Oct 30, 2026" and the "Casey paid you" row
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **WHEN** the name is "Taylor", and after Brisbane, which has Casey's repayment of 20.00 to Taylor, is archived, its screen is opened from Archived Groups
 - **THEN** the list still has the "Casey paid you" row
 
 ### Requirement: LEDGER-351.1 Lists no repayments while there is a filter or a search
@@ -5252,7 +5252,7 @@ WHILE the group's screen has a filter (LEDGER-129.1) or is searching (LEDGER-125
 
 #### Scenario: with a filter
 
-- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, and "You" is selected under Paid by in Filters
+- **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, and "You" is selected under Paid by in Filters
 - **THEN** the list has only Dinner's card, the count on that line is "1 item", and there is no "Casey paid you"; your net still counts this repayment
 
 #### Scenario: while searching
@@ -5262,7 +5262,7 @@ WHILE the group's screen has a filter (LEDGER-129.1) or is searching (LEDGER-125
 
 #### Scenario: removing the filter
 
-- **WHEN** "Clear Filters" is tapped
+- **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, "You" is selected under Paid by in Filters, and then "Clear Filters" is tapped
 - **THEN** the "Casey paid you" row is in the list again
 
 ### Requirement: LEDGER-352.1 Changes the period and removes the filter when a recorded repayment would not show
@@ -5271,7 +5271,7 @@ WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is
 
 #### Scenario: the date not in the period
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, and Casey repaying Taylor 20.00 on `2026-09-30` is recorded
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the period of Brisbane's screen is this month, and Casey repaying Taylor 20.00 on `2026-09-30` is recorded
 - **THEN** when Brisbane's screen shows again, the period is "September 2026", and the list has the "Casey paid you" row
 
 #### Scenario: the date in the period
@@ -5281,8 +5281,8 @@ WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is
 
 #### Scenario: with a filter
 
-- **WHEN** the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
-- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and all the expenses
+- **WHEN** the name is "Taylor", Brisbane has Dinner, paid by Taylor, and Taxi, paid by Casey, the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
+- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and Taxi's and Dinner's cards
 
 ### Requirement: LEDGER-353.2 Repayments count only toward the net
 
@@ -5295,17 +5295,17 @@ The mobile app SHALL make repayments change only the net (groups): a repayment i
 
 #### Scenario: what you repay someone else is not your expense either
 
-- **WHEN** Taylor repaying Casey 5.00 USD today is also recorded
-- **THEN** none of these three totals changes; the expense list's total is still "$20.00", and there is no "You paid Casey"
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only today's Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD today is recorded, and then Taylor repaying Casey 5.00 USD today is also recorded
+- **THEN** the total on Brisbane's screen is still "$60.00", the total on its Insights is still "$60.00", and this month's total on the personal Insights is still "$20.00"; the expense list's total is still "$20.00", and there is no "You paid Casey"
 
 #### Scenario: the expense list
 
-- **WHEN** the Expenses tab is then selected
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and after today's Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, is added in Brisbane, and Casey repaying Taylor 20.00 USD and Taylor repaying Casey 5.00 USD today are recorded, the Expenses tab is selected
 - **THEN** the expense list has only Dinner's card, the total is "$20.00", and there is no "Casey paid you"; searching for "paid" gives no results either
 
 #### Scenario: Insights' categories and count
 
-- **WHEN** Dinner's category is Food & Dining, and after those two repayments are recorded, Brisbane's Insights is opened, and then the "Food & Dining" row is tapped
+- **WHEN** the name is "Taylor", Brisbane has only today's Dinner, 60.00 USD, in Food & Dining; after Casey repaying Taylor 20.00 USD and Taylor repaying Casey 5.00 USD are recorded, Brisbane's Insights is opened, and then the "Food & Dining" row is tapped
 - **THEN** Insights has only one category, "Food & Dining", at "$60.00", and no category for repayments; the category expenses screen has only Dinner's card, with the count 1, and has no "Casey paid you" or "You paid Casey"
 
 #### Scenario: Deleted Expenses
@@ -5320,16 +5320,16 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 #### Scenario: a group that is not a shared ledger
 
 - **WHEN** the name is "Taylor", Brisbane is a shared ledger and Tokyo is not; a repayment is recorded in Tokyo, its amount is changed, it is deleted, and then "Undo" is tapped
-- **THEN** after each step the events waiting to upload are the same as before, and the local data has kept no record for Tokyo
+- **THEN** after each step this phone has written no event, the events waiting to upload being the same as before the repayment was recorded, and the local data has kept no record for Tokyo
 
 #### Scenario: a repayment another phone recorded can be edited
 
-- **WHEN** Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, "Edit" is tapped, the amount is changed to "60.00", and Save is tapped
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, "Edit" is tapped, the amount is changed to "60.00", and Save is tapped
 - **THEN** once it is saved, the details screen shows "$60.00", and this phone has written one event for this edit (SYNC-422.1)
 
 #### Scenario: a repayment another phone recorded can be deleted
 
-- **WHEN** "Delete" is chosen on that repayment's details screen
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, and "Delete" is chosen on the repayment's details screen
 - **THEN** it moves to Brisbane's Deleted Expenses, there is an Undo message, and this phone has written one event for this deletion (SYNC-423.1)
 
 #### Scenario: joining again, the group does not have this repayment
@@ -5339,7 +5339,7 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 
 #### Scenario: joining again, a repayment the group does not have is in the trash
 
-- **WHEN** the name is "Dana", this phone's copy stores a deleted repayment of 20.00 USD from Dana to Taylor that the group does not have; this phone joins again, and the imported snapshot replaces the copy
+- **WHEN** the name is "Dana", this phone's read-only copy of Brisbane stores a deleted repayment of 20.00 USD from Dana to Taylor that the group does not have; this phone joins again, and the imported snapshot replaces the copy
 - **THEN** after the replacement Brisbane's screen has no "You paid Taylor" row, and your net does not count it; Brisbane's Deleted Expenses has the "You paid Taylor" row; after it is restored, your net counts the 20.00 again
 
 #### Scenario: joining again, the group's repayment is different
@@ -5349,17 +5349,17 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 
 #### Scenario: joining again, the group's repayment is in the trash
 
-- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot is in the trash
+- **WHEN** the read-only copy of Brisbane stores that 20.00 USD one, and the repayment with the same ID in the snapshot is in the trash
 - **THEN** after the replacement it is not on Brisbane's screen, your net does not count it, it is listed on Deleted Expenses, and Group actions has no dot
 
 #### Scenario: joining again, the snapshot has only part of this repayment
 
-- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, and the local data has no record of it; the repayment with the same ID in the snapshot has only the money unit, a repayment of 25.00 USD from Dana to Taylor; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
-- **THEN** after the replacement this repayment is still there, at 25.00 USD, its date as before, not in the trash, and Brisbane's screen has its row; after the sync, Taylor's phone stores it too, on each of the two phones it is the same 25.00 USD, and the nets are the same
+- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, dated `2026-10-30`, and the local data has no record of it; the repayment with the same ID in the snapshot has only the money unit, a repayment of 25.00 USD from Dana to Taylor; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
+- **THEN** after the replacement this repayment is still there, at 25.00 USD, its date still `2026-10-30`, not in the trash, and Brisbane's screen has its row; after the sync, Taylor's phone stores it too, on each of the two phones it is the same 25.00 USD, and the nets are the same
 
 #### Scenario: joining again, the group has permanently deleted this repayment
 
-- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot has only a tombstone
+- **WHEN** the read-only copy of Brisbane on this phone stores a repayment of 20.00 USD from Dana to Taylor, and the repayment with the same ID in the snapshot has only a tombstone; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
 - **THEN** after the replacement it is not on Brisbane's screen, nor on Deleted Expenses; the later syncs write no event for it, and neither of the two phones has it
 
 #### Scenario: this phone's own copy
@@ -5393,12 +5393,12 @@ WHEN the user taps a repayment's row on a group's screen (LEDGER-350.3), the mob
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** the "Casey paid you" row is tapped two times in a row
+- **WHEN** on Brisbane's screen, the "Casey paid you" row is tapped two times in a row
 - **THEN** only one details screen is pushed; going back once returns to Brisbane's screen
 
 #### Scenario: going back
 
-- **WHEN** the user goes back on the details screen, or presses the back button on Android
+- **WHEN** the user goes back on the details screen pushed from Brisbane's screen, or presses the back button on Android
 - **THEN** it returns to Brisbane's screen
 
 #### Scenario: a repayment that does not exist
@@ -5422,7 +5422,7 @@ The mobile app SHALL show on a repayment's details screen, from top to bottom: "
 
 #### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** the details screen of a repayment of 5.00 USD from Taylor to Casey is opened; or that of one of 12.50 USD from Blake to Casey
+- **WHEN** the name is "Taylor", and the details screen of a repayment of 5.00 USD from Taylor to Casey is opened; or that of one of 12.50 USD from Blake to Casey
 - **THEN** the top line is "You paid Casey" and "Blake paid Casey" respectively
 
 #### Scenario: a former member and a renamed member
@@ -5461,7 +5461,7 @@ WHEN the user taps "Edit" on a repayment's details screen, the mobile app SHALL 
 
 #### Scenario: the lists
 
-- **WHEN** the From list, or the To list, is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the From list, or the To list, is opened
 - **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Casey" is marked as selected, and in the To list "Taylor (You)" is marked as selected
 
 #### Scenario: the currency
@@ -5471,7 +5471,7 @@ WHEN the user taps "Edit" on a repayment's details screen, the mobile app SHALL 
 
 #### Scenario: a former member
 
-- **WHEN** a repayment of 5.00 USD from Blake to Casey is recorded, and after Blake is removed from Brisbane, no expense has Blake; this repayment's Edit Repayment is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; a repayment of 5.00 USD from Blake to Casey is recorded, and after Blake is removed from Brisbane, no expense has Blake; this repayment's Edit Repayment is opened
 - **THEN** it is "From, Blake"; the From and To lists are, in order, "Taylor (You)", "Casey" and "Blake"
 
 #### Scenario: a repayment not found
@@ -5490,12 +5490,12 @@ WHILE Edit Repayment has no changes, From and To are the same member, or the amo
 
 #### Scenario: the amount changed
 
-- **WHEN** the amount is changed to "15"; then back to "20.00"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the amount is changed to "15"; then back to "20.00"
 - **THEN** while the amount is "15", Save can be tapped; after it is changed back, Save is disabled
 
 #### Scenario: invalid amounts
 
-- **WHEN** the amount is cleared, or changed to "0", "-5", "abc" or "12.345"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the amount is cleared, or changed to "0", "-5", "abc" or "12.345"
 - **THEN** Save is disabled in each case
 
 #### Scenario: the payer and the receiver are the same person
@@ -5519,52 +5519,52 @@ WHEN the user taps Save on Edit Repayment, the mobile app SHALL change this repa
 
 #### Scenario: changing the amount
 
-- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment the amount is changed to "15", and Save is tapped
-- **THEN** the form closes and the details screen shows again, showing "Casey paid you" and "$15.00"; the stored repayment's ID is the same as before, its amount is 1500, everything else is unchanged, and the local data still has only one repayment; back on Brisbane's screen, that row is "Casey paid you" "$15.00", and your net is "You're owed: $25.00"
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor on `2026-10-30`; on Edit Repayment the amount is changed to "15", and Save is tapped
+- **THEN** the form closes and the details screen shows again, showing "Casey paid you" and "$15.00"; the stored repayment's ID is the same as before, its amount is 1500, and everything else is unchanged: it is still Brisbane's, in USD, from Casey to Taylor and dated `2026-10-30`; the local data still has only one repayment; back on Brisbane's screen, that row is "Casey paid you" "$15.00", and your net is "You're owed: $25.00"
 
 #### Scenario: changing the parties
 
-- **WHEN** on Edit Repayment, From is changed to "Blake", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment, From is changed to "Blake", and Save is tapped
 - **THEN** the stored repayment's payer is Blake's member ID; that row is "Blake paid you"; on Balances, Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Settled up" and "Repaid $20.00 · Received $0.00"
 
 #### Scenario: the direction recorded backwards
 
-- **WHEN** on Edit Repayment, From is changed to "Taylor (You)" and To to "Casey", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment, From is changed to "Taylor (You)" and To to "Casey", and Save is tapped
 - **THEN** that row is "You paid Casey"; your net is "You're owed: $60.00"
 
 #### Scenario: changing the date
 
-- **WHEN** today is `2026-10-30`, the date of this repayment, dated today, is changed to `2026-10-28`, and Save is tapped
+- **WHEN** today is `2026-10-30`, and Brisbane has Dinner and a repayment of 20.00 USD from Casey to Taylor, both dated today; the date of this repayment is changed to `2026-10-28`, and Save is tapped
 - **THEN** the details screen's date is "Oct 28, 2026"; on Brisbane's screen it is under "Oct 28, 2026", and Dinner is under "Oct 30, 2026"
 
 #### Scenario: the place within the day
 
-- **WHEN** today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is Newest First
+- **WHEN** the name is "Taylor"; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is Newest First
 - **THEN** from top to bottom are still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** the sort order is then changed to Recently Edited
+- **WHEN** the name is "Taylor"; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is changed to Recently Edited
 - **THEN** "Casey paid you" is at the top: the edit is its last write
 
 #### Scenario: the amount only written another way
 
 - **WHEN** Brisbane is a shared ledger with a repayment of 50.00 USD from Taylor to Casey, whose last modified time is a minute ago; on Edit Repayment the amount "50.00" is changed to "50", and Save is tapped
-- **THEN** the form closes and the details screen shows again, still showing "$50.00"; the stored repayment and its last modified time are the same as before the tap, and no event is written
+- **THEN** the form closes and the details screen shows again, still showing "$50.00"; the stored repayment is still 5000 USD from Taylor to Casey, and its last modified time is still that of a minute ago, both the same as before the tap, and no event is written
 
 #### Scenario: the amount only written another way, a group that is not a shared ledger
 
-- **WHEN** Brisbane is not a shared ledger; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order; on Edit Repayment the amount "20.00" is changed to "20", Save is tapped, and the sort order is changed to Recently Edited
-- **THEN** the form closes and the details screen shows again, still showing "$20.00"; the stored repayment and its last modified time are the same as before the tap; from top to bottom are still Taxi, "Casey paid you" and Dinner
+- **WHEN** the name is "Taylor", and Brisbane is not a shared ledger; today, Dinner is added, a repayment of 20.00 USD from Casey to Taylor is recorded, and then Taxi is added, in that order; on Edit Repayment the amount "20.00" is changed to "20", Save is tapped, and the sort order is changed to Recently Edited
+- **THEN** the form closes and the details screen shows again, still showing "$20.00"; the stored repayment is still 2000 USD from Casey to Taylor, and its last modified time is still the moment it was recorded, both the same as before the tap; from top to bottom are still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: changing the currency
 
-- **WHEN** Brisbane has Dinner, 60.00 USD, paid by Taylor and split equally among the three, and Sushi, 3000 JPY, paid by Casey and split equally between Taylor and Casey, and a repayment of 1500 JPY from Taylor to Casey is recorded; on Edit Repayment, Currency is changed to "USD" and the amount to "12.34", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake, and Sushi, 3000 JPY, paid by Casey and split equally between Taylor and Casey, and a repayment of 1500 JPY from Taylor to Casey is recorded; on Edit Repayment, Currency is changed to "USD" and the amount to "12.34", and Save is tapped
 - **THEN** the stored repayment's amount is 1234, in the currency USD; your net, from top to bottom, is "You owe: ¥1,500" and "You're owed: $52.34"
 
 #### Scenario: the date changed to outside the period
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, the date of this repayment, dated today, is changed to `2026-09-30`, Save is tapped, and the user goes back to Brisbane's screen
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has a repayment of 20.00 USD from Casey to Taylor, dated today, and the period of Brisbane's screen is this month; the date of this repayment is changed to `2026-09-30`, Save is tapped, and the user goes back to Brisbane's screen
 - **THEN** the period row is still "October 2026", and the list has no "Casey paid you"; your net still counts it
 
 #### Scenario: tapping two times in a row
@@ -5574,8 +5574,8 @@ WHEN the user taps Save on Edit Repayment, the mobile app SHALL change this repa
 
 #### Scenario: relaunching
 
-- **WHEN** after the amount is changed to "15" and saved, the app is relaunched
-- **THEN** this repayment's amount is still 15.00, and your net is the same as before the relaunch
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; after its amount is changed to "15" on Edit Repayment and saved, the app is relaunched
+- **THEN** this repayment's amount is still 15.00, and your net is the same as before the relaunch, "You're owed: $25.00"
 
 ### Requirement: LEDGER-375.1 Edit Repayment cancels, locks and fails to save the same as New Repayment
 
@@ -5583,12 +5583,12 @@ The mobile app SHALL make Edit Repayment close, lock and show alerts by New Repa
 
 #### Scenario: cancelling right after opening
 
-- **WHEN** after Edit Repayment is opened, Cancel is tapped, or it is swiped down on iOS, or the back button is pressed on Android
-- **THEN** the form closes, with no alert, the details screen shows again, and the stored repayment is unchanged
+- **WHEN** after the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor is opened, Cancel is tapped, or it is swiped down on iOS, or the back button is pressed on Android
+- **THEN** the form closes, with no alert, the details screen shows again, and the stored repayment is unchanged, still 2000 USD from Casey to Taylor
 
 #### Scenario: cancelling after a change
 
-- **WHEN** after the amount is changed to "15", Cancel is tapped, then "Keep Editing"; then Cancel is tapped again, then "Discard"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, after the amount is changed to "15", Cancel is tapped, then "Keep Editing"; then Cancel is tapped again, then "Discard"
 - **THEN** first an alert titled "Discard Changes?" with the message "Your changes will not be saved." shows, whose options are "Keep Editing" and the destructive "Discard"; after Keep Editing is tapped, the form is still open, and the amount is still "15"; after Discard is tapped, the form closes, and the stored repayment's amount is still 2000
 
 #### Scenario: while saving
@@ -5598,7 +5598,7 @@ The mobile app SHALL make Edit Repayment close, lock and show alerts by New Repa
 
 #### Scenario: the write fails
 
-- **WHEN** while the local data cannot be written, the amount is changed to "15" and Save is tapped; after writing recovers, Save is tapped again
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the only repayment stored, while the local data cannot be written, the amount is changed to "15" and Save is tapped; after writing recovers, Save is tapped again
 - **THEN** first "Unable to Save Repayment" shows, the form is still open, the amount is still "15", and the stored repayment's amount is still 2000; after recovery, the form closes, the amount is 1500, and the local data still has only one repayment
 
 ### Requirement: LEDGER-376.1 An archived group's and a read-only copy's repayments are view-only
@@ -5622,13 +5622,13 @@ WHILE a repayment's group is archived or is a read-only copy (sync's SYNC-302.1)
 
 #### Scenario: tapping Save on an archived group's repayment
 
-- **WHEN** after Brisbane is archived, Edit Repayment is opened with `/repayments/<repayment's ID>/edit`, the amount is changed to "15", and Save is tapped
-- **THEN** "Archived Group" and "Restore this group before editing this repayment." show, the form is still open, and the amount is still "15"; the stored repayment has not changed
+- **WHEN** after Brisbane, which has a repayment of 20.00 USD from Casey to Taylor, is archived, Edit Repayment is opened with `/repayments/<repayment's ID>/edit`, the amount is changed to "15", and Save is tapped
+- **THEN** "Archived Group" and "Restore this group before editing this repayment." show, the form is still open, and the amount is still "15"; the stored repayment has not changed, still 2000 USD from Casey to Taylor
 
 #### Scenario: becoming a read-only copy only after the form opens
 
-- **WHEN** while the Edit Repayment of a repayment of the shared ledger Brisbane is open, Brisbane becomes a read-only copy; the amount is changed to "15", and Save is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the form is still open; the stored repayment has not changed
+- **WHEN** while the Edit Repayment of the shared ledger Brisbane's repayment of 20.00 USD from Taylor to Casey is open, Brisbane becomes a read-only copy; the amount is changed to "15", and Save is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the form is still open; the stored repayment has not changed, still 2000 USD from Taylor to Casey
 
 ### Requirement: LEDGER-377.1 Moves a repayment to the trash when it is deleted
 
@@ -5641,27 +5641,27 @@ WHEN the user chooses "Delete" in Repayment actions on a repayment's details scr
 
 #### Scenario: before saving finishes
 
-- **WHEN** "Delete" is chosen on the details screen, and it has not been saved yet
+- **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you", and it has not been saved yet
 - **THEN** the details screen is still open; it goes back to Brisbane's screen only once it is saved
 
 #### Scenario: choosing it again before saving finishes
 
-- **WHEN** "Delete" is chosen on the details screen, and chosen again before saving finishes
+- **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you", and chosen again before saving finishes
 - **THEN** once it is saved, it goes back only once, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the screen reader reads out "Repayment deleted from Brisbane. Undo available." only once
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched after the deletion
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; the app is relaunched after this repayment is deleted
 - **THEN** Brisbane's screen still has no such row, and your net is still "You're owed: $40.00"; Brisbane's Deleted Expenses has the "Casey paid you" row
 
 #### Scenario: Trash
 
-- **WHEN** Settings' Trash is opened after the deletion
-- **THEN** the Trash row in Settings has not gone up by one because of it, and Trash shows only "No deleted expenses."
+- **WHEN** no personal expense is in the trash, and after Brisbane's "Casey paid you" is deleted, Settings' Trash is opened
+- **THEN** the Trash row in Settings has not gone up by one because of it: to the right of "Trash" is "0"; and Trash shows only "No deleted expenses."
 
 #### Scenario: Empty Trash
 
-- **WHEN** the trash still has the personal expense Coffee run, and the trash is emptied on Trash
+- **WHEN** after Brisbane's "Casey paid you" is deleted, the trash still has the personal expense Coffee run, and the trash is emptied on Trash
 - **THEN** Brisbane's Deleted Expenses still has the "Casey paid you" row
 
 ### Requirement: LEDGER-378.1 Shows the Undo message after a repayment is deleted, and restores it when Undo is tapped
@@ -5675,12 +5675,12 @@ WHEN the user moves a repayment to the trash and the move is saved, the mobile a
 
 #### Scenario: 5 seconds
 
-- **WHEN** a repayment is deleted while the screen reader is off
+- **WHEN** a repayment is deleted in Brisbane while the screen reader is off
 - **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it is hidden; this repayment is still on Brisbane's Deleted Expenses
 
 #### Scenario: tapping Undo
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
 - **THEN** no alert shows, and the message is hidden; Brisbane's screen has the "Casey paid you" row again, and your net is "You're owed: $20.00" again; Brisbane's Deleted Expenses shows only "No deleted expenses."
 
 #### Scenario: deleting an expense next
@@ -5709,7 +5709,7 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: ordered together with the expenses
 
-- **WHEN** Brisbane's Dinner of today is moved to the trash, today's "Casey paid you" is deleted, and then today's Taxi is moved to the trash, in that order
+- **WHEN** today is `2026-10-30`; Brisbane's Dinner of today is moved to the trash, today's "Casey paid you" is deleted, and then today's Taxi is moved to the trash, in that order
 - **THEN** Deleted Expenses, from top to bottom, has Taxi, "Casey paid you" and Dinner, and "Oct 30, 2026" shows only once
 
 #### Scenario: only this group's
@@ -5719,12 +5719,12 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: Older
 
-- **WHEN** a repayment is deleted; 31 days later, Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **WHEN** the name is "Taylor"; Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted; 31 days later, Brisbane's Deleted Expenses is opened, and "Older" is tapped
 - **THEN** before the tap there is only the collapsed "Older"; after the tap, under it is the "Casey paid you" row
 
 #### Scenario: deleted long after it was recorded
 
-- **WHEN** a repayment is recorded, it is deleted 31 days later, and Brisbane's Deleted Expenses is opened
+- **WHEN** the name is "Taylor"; a repayment of 20.00 USD from Casey to Taylor is recorded in Brisbane, it is deleted 31 days later, and Brisbane's Deleted Expenses is opened
 - **THEN** there is the "Casey paid you" row, and no "Older": what counts is the moment of the deletion, not the moment it was recorded
 
 #### Scenario: no dot
@@ -5734,7 +5734,7 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: an archived group
 
-- **WHEN** after a repayment is deleted, Brisbane is archived; its screen is opened from Archived Groups, and then its Deleted Expenses
+- **WHEN** the name is "Taylor"; after Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted, Brisbane is archived; its screen is opened from Archived Groups, and then its Deleted Expenses
 - **THEN** there is the "Casey paid you" row
 
 ### Requirement: LEDGER-380.1 Tapping a repayment row on Deleted Expenses pushes the read-only details screen
@@ -5743,7 +5743,7 @@ WHEN the user taps a repayment row on Deleted Expenses, the mobile app SHALL pus
 
 #### Scenario: tapping the row
 
-- **WHEN** Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and its row is tapped on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor"; Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and its row is tapped on Brisbane's Deleted Expenses
 - **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Repayment"; from top to bottom it shows "This repayment is in Deleted Expenses.", "Restore", "Casey paid you", "$20.00", "Oct 30, 2026", "Group" and "Brisbane"; the header has no "Edit" and no "Repayment actions"
 
 #### Scenario: tapping two times in a row
@@ -5767,42 +5767,42 @@ WHEN the user taps "Restore" on a repayment's read-only details screen, the mobi
 
 #### Scenario: restoring
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
 - **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen has the "Casey paid you" "$20.00" row again, and your net is "You're owed: $20.00" again
 
 #### Scenario: the earlier position
 
-- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, in that order; this repayment is deleted and then restored on Deleted Expenses, and the sort order is Newest First
+- **WHEN** the name is "Taylor"; in Brisbane, today, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, in that order; this repayment is deleted and then restored on Deleted Expenses, and the sort order is Newest First
 - **THEN** Brisbane's screen, from top to bottom, is still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, this repayment is deleted, and Taxi is added, in that order, one minute apart; one minute later, the repayment is restored on Deleted Expenses, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor"; today, Dinner is added, Casey repaying Taylor 20.00 is recorded, this repayment is deleted, and Taxi is added, in that order, one minute apart; one minute later, the repayment is restored on Deleted Expenses, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the restoring is later than the moment Taxi was saved, and the deleting earlier
 
 #### Scenario: deleted and restored after an edit
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment's amount is changed to "15" and saved, it is deleted, and then it is restored by Undo in the Undo message or on Deleted Expenses
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment's amount is changed to "15" and saved, it is deleted, and then it is restored by Undo in the Undo message or on Deleted Expenses
 - **THEN** the two ways both end alike: Brisbane's screen has one "Casey paid you" "$15.00" row, and your net is "You're owed: $25.00"; there is still only one stored repayment, with the same ID as before the edit, and its amount is 15.00 USD
 
 #### Scenario: tapping again before saving finishes
 
-- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, "Restore" is tapped, and it is tapped again before saving finishes
 - **THEN** once it is saved, it is restored only once and goes back only once: the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"; Brisbane's screen has only one "Casey paid you" row, and your net is "You're owed: $20.00"
 
 #### Scenario: the date not in the period
 
-- **WHEN** today is `2026-10-30`; after the repayment of `2026-09-30` is deleted, Brisbane's screen's period is changed to this month; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **WHEN** the name is "Taylor", and today is `2026-10-30`; after Brisbane's repayment of `2026-09-30`, Casey repaying Taylor 20.00 USD, is deleted, Brisbane's screen's period is changed to this month; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
 - **THEN** the period row is "September 2026", and the list has the "Casey paid you" row
 
 #### Scenario: with a filter
 
-- **WHEN** after a repayment is deleted, Brisbane's screen's filter is Casey under Paid by; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
-- **THEN** there is no capsule row, and the list has the "Casey paid you" row and all the expenses
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, paid by Taylor, Taxi, paid by Casey, and Casey repaying Taylor 20.00 USD; after this repayment is deleted, Brisbane's screen's filter is Casey under Paid by; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **THEN** there is no capsule row, and the list has the "Casey paid you" row and Taxi's and Dinner's cards
 
 #### Scenario: the group archived
 
-- **WHEN** after a repayment is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, the repayment is opened, and "Restore" is tapped
+- **WHEN** the name is "Taylor"; after Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, the repayment is opened, and "Restore" is tapped
 - **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; going back to Brisbane's screen, there is the "Casey paid you" row
 
 #### Scenario: a read-only copy
@@ -5816,32 +5816,32 @@ IF moving a repayment to the trash, Undo or Restore cannot be saved to the local
 
 #### Scenario: deleting
 
-- **WHEN** while the database cannot be written, "Delete" is chosen on a repayment's details screen
-- **THEN** this alert shows, the details screen is still open, and there is no Undo message; this repayment is still on Brisbane's screen, and your net is unchanged
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; while the database cannot be written, "Delete" is chosen on this repayment's details screen
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the details screen is still open, and there is no Undo message; this repayment is still on Brisbane's screen, and your net is still "You're owed: $20.00"
 
 #### Scenario: Undo
 
-- **WHEN** after a repayment is deleted, the database cannot be written; "Undo" is tapped
-- **THEN** this alert shows, the Undo message is still there, and this repayment is still not on Brisbane's screen
+- **WHEN** after a repayment is deleted in Brisbane, the database cannot be written; "Undo" is tapped
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the Undo message is still there, and this repayment is still not on Brisbane's screen
 
 #### Scenario: Undo after the group has become a read-only copy
 
 - **WHEN** a repayment is deleted in the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not this alert; the message is hidden, and that repayment is still in the trash
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not the alert titled "Unable to Update Trash"; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo again after it could not be saved
 
-- **WHEN** as above, after this alert shows, the database recovers, and "Undo" is tapped again
+- **WHEN** after a repayment is deleted in Brisbane, the database cannot be written, "Undo" is tapped, and the alert titled "Unable to Update Trash" shows; then the database recovers, and "Undo" is tapped again
 - **THEN** this is a new Undo (LEDGER-378.1): this repayment comes back to Brisbane's screen, the message is hidden, and no alert shows
 
 #### Scenario: Restore
 
-- **WHEN** while the database cannot be written, "Restore" is tapped on a repayment's read-only details screen
-- **THEN** this alert shows, the read-only details screen is still open, and this repayment is still on Brisbane's Deleted Expenses
+- **WHEN** while the database cannot be written, "Restore" is tapped on the read-only details screen of a repayment deleted in Brisbane
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the read-only details screen is still open, and this repayment is still on Brisbane's Deleted Expenses
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and "Delete" is chosen on the details screen again
+- **WHEN** after "Delete" chosen on the details screen of a repayment of Brisbane could not be saved, the database recovers, and "Delete" is chosen on that details screen again
 - **THEN** it goes back to Brisbane's screen, without that row, and the Undo message shows
 
 ### Requirement: LEDGER-384.1 The row of a repayment that needs review has one more line with the mark
@@ -5850,8 +5850,8 @@ WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show on
 
 #### Scenario: a repayment that needs review
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
-- **THEN** on Brisbane's screen, the amount of the "You paid Casey" row is "$90.00", and below "Repayment" are the warning icon and "Your change was replaced"; the screen reader reads this row as "You paid Casey, $90.00, Repayment, " followed by its date, and then ", Your change was replaced"
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD on `2026-10-30` and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
+- **THEN** on Brisbane's screen, the amount of the "You paid Casey" row is "$90.00", and below "Repayment" are the warning icon and "Your change was replaced"; the screen reader reads this row as "You paid Casey, $90.00, Repayment, " followed by its date, "Oct 30, 2026", and then ", Your change was replaced"
 
 #### Scenario: the icon
 
@@ -5874,17 +5874,17 @@ WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show th
 
 #### Scenario: the amount overwritten
 
-- **WHEN** there is LEDGER-384.1's repayment that needs review, Brisbane's roster has no record of the phone that changed it to 90.00, and its row is tapped
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; Brisbane's roster has no record of the phone that changed it to 90.00, and this repayment's row is tapped
 - **THEN** at the very top of the details screen are, in order, the warning icon and "Your change was replaced", "This repayment was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" "$90.00" "You paid Casey", "YOURS" "$60.00" "You paid Casey", and the two buttons "Keep Current" and "Use Mine"; below is the details screen's own content: "You paid Casey" and "$90.00"
 
 #### Scenario: the payer replaced
 
-- **WHEN** after this phone changes that repayment's From to Blake, another phone's event changing the money unit to 5000 USD, Casey repaying Taylor, which had not seen this edit, is applied
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after this phone records Taylor repaying Casey 50.00 USD and changes its From to Blake, another phone's event changing the money unit to 5000 USD, Casey repaying Taylor, which had not seen this edit, is applied
 - **THEN** under the block's "CURRENT" are "$50.00" "Casey paid you", and under "YOURS" "$50.00" "Blake paid Casey"
 
 #### Scenario: overwritten while the details screen is open
 
-- **WHEN** after the repayment is changed to 60.00, its details screen stays open, and the other phone's 90.00 is applied
+- **WHEN** Brisbane is a shared ledger; after this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, its details screen stays open, and another phone's event changing it to 90.00, which had not seen that 60.00, is applied
 - **THEN** without the screen being reopened, the mark's block is at the very top of the details screen
 
 #### Scenario: not needing review
@@ -5947,13 +5947,13 @@ WHEN the user taps "Keep Current" on the details screen of a repayment that need
 
 #### Scenario: Keep Current
 
-- **WHEN** "Keep Current" is tapped on the details screen of LEDGER-385.2's repayment
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "Keep Current" is tapped on this repayment's details screen
 - **THEN** the details screen is still open, with no mark's block, and the amount is still "$90.00"; on Brisbane's screen its row has no "Your change was replaced"; after the app is relaunched, it has none either
 
 #### Scenario: Use Mine
 
-- **WHEN** "Use Mine" is tapped on that repayment's details screen
-- **THEN** the details screen is still open, with no mark's block, and the amount is "$60.00"; on Brisbane's screen its row shows "$60.00", with no line with the mark; your net is calculated with 60.00
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has only Dinner, 100.01 USD, paid by Casey and split between Blake, Taylor and Casey, in that order; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "Use Mine" is tapped on this repayment's details screen
+- **THEN** the details screen is still open, with no mark's block, and the amount is "$60.00"; on Brisbane's screen its row shows "$60.00", with no line with the mark; your net is calculated with 60.00: "You're owed: $26.66"
 
 #### Scenario: tapping two times in a row
 
@@ -5971,38 +5971,38 @@ The mobile app SHALL show on Changes Not Applied (groups' GROUPS-171.1) a change
 
 #### Scenario: a recorded repayment not accepted
 
-- **WHEN** the name is "Taylor"; this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30`, its event is not applied because of the clock, and this phone receives this; Changes Not Applied is opened
-- **THEN** the block's title is "Repayment not added", the explanation is the clock one (GROUPS-171.1), and the content is "YOU ENTERED", "$50.00", "You paid Casey" and that day's date, with no "REPAYMENT", and no "Deleted" or "Restored"
+- **WHEN** the name is "Taylor", and the phone's first preferred language and region are English (United States); this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30`, its event is not applied because of the clock, and this phone receives this; Changes Not Applied is opened
+- **THEN** the block's title is "Repayment not added", the explanation is the clock one (GROUPS-171.1), and the content is "YOU ENTERED", "$50.00", "You paid Casey" and "Oct 30, 2026", with no "REPAYMENT", and no "Deleted" or "Restored"
 
 #### Scenario: a change of the amount not accepted
 
-- **WHEN** an event changing that repayment to 60.00 is not applied, and this phone receives this
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has a repayment of 50.00 USD from Taylor to Casey; an event changing it to 60.00 is not applied, and this phone receives this
 - **THEN** the block's title is "Repayment change not applied", and the content is "REPAYMENT" "You paid Casey", "YOU ENTERED" "$60.00" "You paid Casey", with no date
 
 #### Scenario: changing the date, deleting and restoring
 
-- **WHEN** the one not applied is an event changing only the date; an event deleting it; or an event restoring it
-- **THEN** below "YOU ENTERED" there is only one line in each case: that date; "Deleted"; "Restored"
+- **WHEN** the phone's first preferred language and region are English (United States), and the one not applied is an event changing only the date, to `2026-10-29`; an event deleting it; or an event restoring it
+- **THEN** below "YOU ENTERED" there is only one line in each case: "Oct 29, 2026"; "Deleted"; "Restored"
 
 #### Scenario: this phone no longer has this repayment
 
-- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing the money unit of a repayment this phone does not have to 6000 USD from Taylor to Casey, is applied
+- **WHEN** the name is "Taylor", and an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing the money unit of a repayment this phone does not have to 6000 USD from Taylor to Casey, is applied
 - **THEN** the block has no "REPAYMENT" or the line below it, and still has "YOU ENTERED" "$60.00" "You paid Casey"
 
 #### Scenario: an unsupported currency
 
-- **WHEN** a repayment event uploaded with the device ID `phone-a`, carrying the three units, with the currency `XYZ` in its money unit, is applied, and the reason is the currency
-- **THEN** the block's title is "Repayment not added", and the explanation is the one for other reasons; below "YOU ENTERED" there is only the date, without the two lines of the money unit
+- **WHEN** the phone's first preferred language and region are English (United States), and a repayment event uploaded with the device ID `phone-a`, carrying the three units, dated `2026-10-30` and with the currency `XYZ` in its money unit, is applied, and the reason is the currency
+- **THEN** the block's title is "Repayment not added", and the explanation is the one for other reasons; below "YOU ENTERED" there is only the date, "Oct 30, 2026", without the two lines of the money unit
 
 #### Scenario: permanently deleting
 
-- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting that repayment, is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has a repayment of 50.00 USD from Taylor to Casey; an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting this repayment, is applied
 - **THEN** the block, from top to bottom, is "Repayment change not applied", the clock explanation, "REPAYMENT" "You paid Casey" and "Dismiss"; that repayment is still stored
 
 #### Scenario: a member renamed
 
-- **WHEN** after a recorded repayment is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
-- **THEN** below "YOU ENTERED" are "$50.00", "You paid Cass" and that day's date
+- **WHEN** the name is "Taylor", and the phone's first preferred language and region are English (United States); after this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30` and its event is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
+- **THEN** below "YOU ENTERED" are "$50.00", "You paid Cass" and "Oct 30, 2026"
 
 ### Requirement: LEDGER-388.1 The row of a repayment not uploaded yet shows a clock
 
@@ -6010,22 +6010,22 @@ WHILE a shared ledger's repayment has not been uploaded yet, that is, this phone
 
 #### Scenario: a repayment just recorded
 
-- **WHEN** the name is "Taylor", and a repayment of 50.00 USD from Taylor to Casey is recorded in the shared ledger Brisbane, not yet synced
-- **THEN** on Brisbane's screen its row has the clock icon after "You paid Casey" and before "$50.00"; the screen reader reads this row as "You paid Casey, $50.00, Repayment, " followed by its date, and then ", Not sent yet"
+- **WHEN** the name is "Taylor", and a repayment of 50.00 USD from Taylor to Casey on `2026-10-30` is recorded in the shared ledger Brisbane, not yet synced
+- **THEN** on Brisbane's screen its row has the clock icon after "You paid Casey" and before "$50.00"; the screen reader reads this row as "You paid Casey, $50.00, Repayment, Oct 30, 2026, Not sent yet"
 
 #### Scenario: the icon
 
-- **WHEN** that row is looked at on iOS and on Android
+- **WHEN** the row of a repayment recorded in the shared ledger Brisbane and not yet synced is looked at on iOS and on Android
 - **THEN** on iOS it is the SF Symbol `clock`, and on Android the Material Symbol `schedule`
 
 #### Scenario: after uploading
 
-- **WHEN** sync runs, and the API confirms this event
+- **WHEN** after a repayment is recorded in the shared ledger Brisbane, while Brisbane's screen is open, sync runs, and the API confirms the event that recorded it
 - **THEN** without Brisbane's screen being reopened, the clock icon goes away, and the screen reader no longer reads "Not sent yet"
 
 #### Scenario: editing and deleting
 
-- **WHEN** after the upload, its amount is changed; or it is deleted, and Deleted Expenses is opened
+- **WHEN** after the event recording a repayment in the shared ledger Brisbane is uploaded, the repayment's amount is changed; or it is deleted, and Deleted Expenses is opened
 - **THEN** its row has the clock icon again, and so does the one on Deleted Expenses
 
 #### Scenario: a repayment another phone recorded
@@ -6049,12 +6049,12 @@ WHILE a repayment's payer or receiver is neither a member nor a former member of
 
 #### Scenario: Edit Repayment
 
-- **WHEN** "Edit" is tapped on that repayment's details screen, the amount is changed to "60.00", and Save is tapped
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; "Edit" is tapped on this repayment's details screen, the amount is changed to "60.00", and Save is tapped
 - **THEN** when the form opens, From shows that ID, and the last option of From's list is that ID; once it is saved, this repayment's payer is still that ID, and its amount is 6000
 
 #### Scenario: Changes Not Applied
 
-- **WHEN** on that repayment's Edit Repayment, the amount is changed to "60.00", Save is tapped, and this own event is not applied; Brisbane's Changes Not Applied is opened
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; on this repayment's Edit Repayment, the amount is changed to "60.00", Save is tapped, and this own event is not applied; Brisbane's Changes Not Applied is opened
 - **THEN** the block is "Repayment change not applied": below "REPAYMENT" is "c0000000-0000-4000-8000-0000000000c9 paid Casey", and below "YOU ENTERED" are "$60.00" and the same sentence; the stored repayment is still 5000 USD, and its payer is still that ID
 
 #### Scenario: New Repayment
@@ -6064,7 +6064,7 @@ WHILE a repayment's payer or receiver is neither a member nor a former member of
 
 #### Scenario: their event arriving later
 
-- **WHEN** next, an event making that ID Brisbane's member "Dana" is applied
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; while Brisbane's screen is open, an event making this ID Brisbane's member "Dana" is applied
 - **THEN** without the screen being reopened, that row on Brisbane's screen is "Dana paid Casey"
 
 ### Requirement: LEDGER-390.1 Applies other phones' events while a repayment's screens are open
@@ -6078,8 +6078,8 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone deletes it while the details screen is open
 
-- **WHEN** while the details screen is open, an event from another phone moving it to the trash is applied; and later an event restoring it is applied
-- **THEN** first only "Repayment not found." shows, with no "Edit" or "Repayment actions"; after it is restored, its content shows again
+- **WHEN** the name is "Taylor", and the details screen of the shared ledger Brisbane's repayment of 60.00 USD from Taylor to Casey is open; an event from another phone moving it to the trash is applied; and later an event restoring it is applied
+- **THEN** first only "Repayment not found." shows, with no "Edit" or "Repayment actions"; after it is restored, its content shows again, starting with "You paid Casey" and "$60.00"
 
 #### Scenario: another phone restores it while the read-only details screen is open
 
@@ -6088,7 +6088,7 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone changes the amount while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event from another phone changing its amount to 60.00 is applied
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event from another phone changing its amount to 60.00 is applied
 - **THEN** the amount field is still "50.00", and Save is still disabled
 
 #### Scenario: a member removed while New Repayment is open
@@ -6098,12 +6098,12 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone deletes it while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event from another phone moving it to the trash is applied; the amount is changed to "60.00", and Save is tapped
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event from another phone moving it to the trash is applied; the amount is changed to "60.00", and Save is tapped
 - **THEN** the form closes, and the details screen shows only "Repayment not found."; the stored repayment is 6000 USD, in the trash; the event written carries only the money unit
 
 #### Scenario: it is permanently deleted while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event permanently deleting it is applied; the amount is changed to "60.00", and Save is tapped
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event permanently deleting it is applied; the amount is changed to "60.00", and Save is tapped
 - **THEN** "Unable to Save Repayment" shows, the form is still open, and the amount field is still "60.00"; no event is written, and the local data has no such repayment
 
 ### Requirement: LEDGER-391.3 After the group becomes a read-only copy, the Undo message's Undo does not restore a repayment
@@ -6113,26 +6113,26 @@ IF the user taps "Undo" on a repayment's Undo message (LEDGER-378.1), and its gr
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message is hidden; that repayment is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message is hidden; that repayment is still in the trash, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
-- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
 - **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo two times in a row
 
-- **WHEN** while that message is still there and Brisbane is already a read-only copy, "Undo" is tapped again before the first tap has finished
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, and tapped again before the first tap has finished
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
 #### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
 #### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
-- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
 - **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; that repayment is still in the trash
 
 ### Requirement: LEDGER-392.3 After the group becomes a read-only copy, the Undo message's Undo does not restore an expense
@@ -6142,17 +6142,17 @@ IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this exp
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
-- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **WHEN** Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
 - **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and Lunch is still in the trash
 
 #### Scenario: deleted on the expense list
 
 - **WHEN** Brisbane's Lunch is moved to the trash on the expense list, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** the same alert shows, and the message is hidden; Lunch is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: tapping Undo two times in a row
 
@@ -6161,12 +6161,12 @@ IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this exp
 
 #### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
-- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
 - **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: a personal expense is restored as usual
@@ -6185,27 +6185,27 @@ WHEN an imported snapshot replaces the read-only copy on this phone (sharing's S
 
 #### Scenario: the expense it follows is only in the copy
 
-- **WHEN** this phone's Brisbane has the group's Dinner; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Dinner and Taxi, created later, but not Lunch
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Dinner and Taxi, created later and also dated today, but not Lunch
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: Lunch is gone, and the repayment is now stored after Dinner, not placed before all the expenses
 
 #### Scenario: a personal expense stored in between
 
-- **WHEN** this phone's Brisbane has the group's Dinner; today's personal expense Coffee is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, and Brisbane's screen, from top to bottom, is "You paid Taylor" and Dinner; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Taxi, created later
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; today's personal expense Coffee is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, and Brisbane's screen, from top to bottom, is "You paid Taylor" and Dinner; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Taxi, created later and also dated today
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: the repayment is stored after Dinner, Coffee does not count, and the repayment has not been placed below Dinner
 
 #### Scenario: an expense stored after the repayment, which the snapshot also has
 
-- **WHEN** this phone's Brisbane has the group's Dinner; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, today's Supper is added, and its upload gets no response, yet the group received it; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Supper, created later than it
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, today's Supper is added, and its upload gets no response, yet the group received it; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Supper, created later than it
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Supper, "You paid Taylor" and Dinner, the same as before the replacement: the repayment comes after Dinner, not after Supper
 
 #### Scenario: no kept expense before it
 
-- **WHEN** this phone's Brisbane has no expenses; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today; Brisbane becomes a read-only copy, and on joining again, the imported snapshot has only today's Taxi
+- **WHEN** the name is "Dana"; this phone's Brisbane has no expenses; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today; Brisbane becomes a read-only copy, and on joining again, the imported snapshot has only today's Taxi
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi and "You paid Taylor"
 
 #### Scenario: the expense it follows is in the trash when the repayment is recorded
 
-- **WHEN** this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; while the phone has no network, Dinner is moved to the trash, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner not in the trash, and Taxi, created later
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; while the phone has no network, Dinner is moved to the trash, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner not in the trash, and Taxi, created later and also dated today
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor", Dinner and Breakfast: Dinner in the trash counts too, and the repayment is stored after it, not after Breakfast
 
 ### Requirement: LEDGER-83.1 (manual) The Undo message on phones
@@ -6253,7 +6253,7 @@ WHEN the user swipes left on an expense card that has no Delete, that is, the ca
 
 #### Scenario: the card of an archived group's expense
 
-- **WHEN** after Brisbane is archived, Dinner's card is swiped left on the expense list
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, Dinner's card is swiped left on the expense list
 - **THEN** it is still the expense list, Dinner's details screen has not opened, and "Delete" is not revealed either
 
 ### Requirement: LEDGER-85.1 Edit Expense shows "Expense not found." when it cannot find the expense
@@ -6262,8 +6262,8 @@ IF the ID in Edit Expense's URL is not the ID of any expense, or is the ID of an
 
 #### Scenario: an expense in the trash
 
-- **WHEN** while Coffee run is in the trash, Edit Expense is opened with `/expenses/<its ID>/edit`
-- **THEN** the navigation bar title is "Edit Expense", only "Expense not found." shows, and the header has only "Cancel"; after Cancel is tapped, the form closes, with no alert, and Coffee run is still in the trash, the same as before
+- **WHEN** while Coffee run, 8.75 USD, is in the trash, Edit Expense is opened with `/expenses/<its ID>/edit`
+- **THEN** the navigation bar title is "Edit Expense", only "Expense not found." shows, and the header has only "Cancel"; after Cancel is tapped, the form closes, with no alert, and the stored Coffee run is the same as before: still 8.75 USD, and still in the trash
 
 #### Scenario: a group expense in the trash
 
@@ -6315,7 +6315,7 @@ WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the S
 
 #### Scenario: one more payer
 
-- **WHEN** with the keyboard dismissed, New Expense is expanded and scrolled to Paid by and Split between, with Paid by in the upper half of the visible area and room below it for two payers' amount fields, the positions of the sheet's top edge and Paid by are noted, Who Paid? is opened and Casey selected, and the list is closed
+- **WHEN** with the keyboard dismissed, New Expense, with a group selected and Taylor (You) the only payer, is expanded and scrolled to Paid by and Split between, with Paid by in the upper half of the visible area and room below it for two payers' amount fields, the positions of the sheet's top edge and Paid by are noted, Who Paid? is opened and Casey selected, and the list is closed
 - **THEN** the positions of the sheet's top edge and Paid by stay as they were, Paid by now has two payers' amount fields below it, each of them visible, and Split between moves down; the form does not jump to the top (the added part is already visible in full, LEDGER-400.2)
 
 #### Scenario: the payer field being typed in is removed
@@ -6359,47 +6359,47 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: already visible
 
-- **WHEN** on the same form, with the "Split" row in the upper half of the visible area and room below it for three percentage fields, By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, with the "Split" row in the upper half of the visible area and room below it for three percentage fields, By percentage is selected in the Split list
 - **THEN** the form does not move, and the three percentage fields are all visible
 
 #### Scenario: the user drags before the form moves
 
-- **WHEN** on the form of "By percentage selected", By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
 - **THEN** the form only moves with the finger, and after the release it stays there, without scrolling up by itself; when "Blake percentage" is not visible yet, scrolling up shows it
 
 #### Scenario: the sheet can still grow
 
-- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the sheet is shorter than the full available height, and By percentage is selected in the Split list
+- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the people sharing are Taylor, Casey and Blake, the sheet is shorter than the full available height, and By percentage is selected in the Split list
 - **THEN** the sheet grows, as when a group is selected, and the three percentage fields are all visible; when the sheet still cannot hold them once at the full available height, the form then scrolls up until "Blake percentage" is visible
 
 #### Scenario: By amount selected
 
-- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By amount is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01" and the "Split" row the last visible row, By amount is selected in the Split list
 - **THEN** the form scrolls up, and the three share amount fields, the Left over row and "Between" are all visible, with "Between" at the bottom
 
 #### Scenario: By item selected
 
-- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By item is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01" and the "Split" row the last visible row, By item is selected in the Split list
 - **THEN** the form scrolls up, and "Add Item", the Left over row and "Between" are all visible, with "Between" at the bottom
 
 #### Scenario: the added part taller than the visible area
 
-- **WHEN** with the text at the system's largest accessibility text size and the "Split" row the last visible row, By amount is selected in the Split list
+- **WHEN** with the text at the system's largest accessibility text size, Brisbane selected on New Expense, the people sharing Taylor, Casey and Blake, and the "Split" row the last visible row, By amount is selected in the Split list
 - **THEN** the form scrolls up until the "Split" row is below the header, as the first visible row, with the share amount fields below it; when the Left over row cannot be seen, scrolling up shows it
 
 #### Scenario: changing the Left over split
 
-- **WHEN** with the amount "100.01", the split By amount and the Left over row the last visible row, By percentage is selected in the Left Over list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01", the split By amount and the Left over row the last visible row, By percentage is selected in the Left Over list
 - **THEN** the form scrolls up, and the three Left over percentage fields are all visible, with "Blake percentage of left over" at the bottom; the Left over row is still visible
 
 #### Scenario: the keyboard open
 
-- **WHEN** while the note field is being typed in with the keyboard open, the form is scrolled until the "Split" row is above the keyboard, as the last visible row, and By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, Brisbane is selected on New Expense, and the people sharing are Taylor, Casey and Blake; while the note field is being typed in with the keyboard open, the form is scrolled until the "Split" row is above the keyboard, as the last visible row, and By percentage is selected in the Split list
 - **THEN** the cursor is still in the note field and the keyboard is open; the form scrolls up, the three percentage fields are all visible above the keyboard, and the "Split" row is still visible
 
 #### Scenario: the field being typed in no longer on the form
 
-- **WHEN** with the split By amount and "Casey amount" being typed in with the keyboard open, By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, Brisbane is selected on New Expense, and the people sharing are Taylor, Casey and Blake; with the split By amount and "Casey amount" being typed in with the keyboard open, By percentage is selected in the Split list
 - **THEN** the keyboard is dismissed, no field is being typed in, the three percentage fields are all visible, and the "Split" row is still visible
 
 #### Scenario: Android
@@ -6429,12 +6429,12 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: selecting one more payer
 
-- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01" and Brisbane selected, the form is scrolled until the "Paid by" row is the last visible row, Casey is selected in Who Paid?, and the list is closed
+- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01", Brisbane selected and Taylor (You) the only payer, the form is scrolled until the "Paid by" row is the last visible row, Casey is selected in Who Paid?, and the list is closed
 - **THEN** the form scrolls up, "Taylor (You) paid" and "Casey paid" are each visible, and "Casey paid" is the lowest field in the visible area; the "Paid by" row is still visible; the form does not jump to the top
 
 #### Scenario: the third payer
 
-- **WHEN** on the same form, with the payers Taylor and Casey, the form is scrolled until "Casey paid" is the last visible field, Blake is selected in Who Paid?, and the list is closed
+- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01" and Brisbane selected, with the payers Taylor and Casey, the form is scrolled until "Casey paid" is the last visible field, Blake is selected in Who Paid?, and the list is closed
 - **THEN** the form scrolls up, and "Blake paid" is visible in full and is the lowest field in the visible area; the "Paid by" row is still visible
 
 #### Scenario: no more payer fields
@@ -6531,8 +6531,8 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: the category
 
-- **WHEN** on iOS, "Category, Food & Dining" is tapped on New Expense, and then "Shopping"
-- **THEN** the menu lists each unarchived category and "+ Add New Category", closes once one is chosen, and the row is "Category, Shopping"
+- **WHEN** on iOS, after the first launch, "Category, Food & Dining" is tapped on New Expense, and then "Shopping"
+- **THEN** the menu lists each unarchived category, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, and "+ Add New Category", closes once one is chosen, and the row is "Category, Shopping"
 
 #### Scenario: a multiple-choice list does not close
 
@@ -6541,7 +6541,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: the split is a single choice
 
-- **WHEN** on iOS, after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
+- **WHEN** on iOS, the name is "Taylor", and after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
 - **THEN** the menu lists "Equally", "By percentage" and "By amount", closes once one is chosen, and the row is "Split, By percentage", with "Taylor (You) percentage" below it
 
 #### Scenario: the payers are multiple-choice too
@@ -6551,13 +6551,13 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: tapping outside the menu
 
-- **WHEN** on iOS, after Brisbane is selected, the category list is opened, and the part of the "Group, Brisbane" row that the menu does not cover is tapped
-- **THEN** only the menu closes, Select Group does not open, and the category and the group are unchanged; tapping the same place again opens Select Group
+- **WHEN** on iOS, after Brisbane is selected and the category Shopping is chosen, the category list is opened, and the part of the "Group, Brisbane" row that the menu does not cover is tapped
+- **THEN** only the menu closes, Select Group does not open, and the category and the group are unchanged, the rows still "Category, Shopping" and "Group, Brisbane"; tapping the same place again opens Select Group
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while the title is being typed, "Category, Food & Dining" is tapped, and then outside the menu in the sheet
-- **THEN** the cursor is still in the title field, and what is typed next follows what is already there
+- **WHEN** on iOS, while the title is being typed and is "Dinner", "Category, Food & Dining" is tapped, then outside the menu in the sheet, and then " out" is typed
+- **THEN** the cursor is still in the title field, and what is typed next follows what is already there: the title is "Dinner out"
 
 #### Scenario: no groups yet
 
@@ -6566,7 +6566,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: a disabled row
 
-- **WHEN** on iOS, Edit Expense of a group expense is opened
+- **WHEN** on iOS, Edit Expense of Brisbane's expense Dinner is opened
 - **THEN** "Group, Brisbane" is disabled
 
 ### Requirement: LEDGER-297.1 (e2e) On iOS, the Left Over list and Shared Between are system menus too
@@ -6580,12 +6580,12 @@ WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.2) and Share
 
 #### Scenario: Shared Between is multiple-choice
 
-- **WHEN** on iOS, while the Left over split is Shared equally, "Between, Everyone" is tapped, and then "Casey"
+- **WHEN** on iOS, Brisbane has Taylor and Casey, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is Shared equally, "Between, Everyone" is tapped, and then "Casey"
 - **THEN** the menu is still open after the tap, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "Between, 1 person"
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while "2" is being typed in "Taylor (You) amount", the "Left over" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **WHEN** on iOS, the name is "Taylor", the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while "2" is being typed in "Taylor (You) amount", the "Left over" row is tapped, then outside the menu in the sheet, and then "0" is typed
 - **THEN** the cursor is still in "Taylor (You) amount", which is "20"
 
 ### Requirement: LEDGER-304.1 (e2e) On iOS, Who Shares It? is a system menu too
@@ -6594,17 +6594,17 @@ WHERE iOS, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), 
 
 #### Scenario: Who Shares It? is multiple-choice
 
-- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, and then "Casey"
+- **WHEN** on iOS, the name is "Taylor", Brisbane has Taylor and Casey, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, and then "Casey"
 - **THEN** the menu lists "Taylor (You)" and "Casey", each marked as selected; after the tap the menu is still open, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "For, Taylor (You)"
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while "2" is being typed in "Item 1 amount", the "For" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item and "Add Item" is tapped; while "2" is being typed in "Item 1 amount", the "For" row is tapped, then outside the menu in the sheet, and then "0" is typed
 - **THEN** the cursor is still in "Item 1 amount", which is "20": there is "Left over $80.01, Shared equally"
 
 #### Scenario: adding and removing an item
 
-- **WHEN** on iOS, while "Item 1 amount" is "20", "Add Item" is tapped, and then "Remove item 2"
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item and "Add Item" is tapped; while "Item 1 amount" is "20", "Add Item" is tapped, and then "Remove item 2"
 - **THEN** after "Add Item" is tapped, there are "Item 2 name" and "Item 2 amount"; after the removal there are not, and there is "Left over $80.01, Shared equally"
 
 ### Requirement: LEDGER-101.3 On Android, the form's lists are sheets
@@ -6614,7 +6614,7 @@ WHERE Android, the mobile app SHALL make the category list, Select Group, Who Pa
 #### Scenario: the category list
 
 - **WHEN** on Android, "Category, Food & Dining" is tapped on New Expense
-- **THEN** the sheet's title is "Category", with "Cancel" in the header; tapping "Cancel" goes back to the form, with the category unchanged
+- **THEN** the sheet's title is "Category", with "Cancel" in the header; tapping "Cancel" goes back to the form, and the row is still "Category, Food & Dining"
 
 #### Scenario: pressing the back button
 
@@ -6628,12 +6628,12 @@ WHERE Android, the mobile app SHALL make the category list, Select Group, Who Pa
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Casey is chosen in Who Paid?, the back button is pressed
+- **WHEN** on Android, the name is "Taylor", and after Brisbane is selected, "Paid by, Taylor (You)" is tapped, Casey is chosen in Who Paid?, and then the back button is pressed
 - **THEN** the app goes back to the form, and the row is "Paid by, Taylor (You) and Casey"
 
 #### Scenario: people sharing
 
-- **WHEN** on Android, after Brisbane is selected, "Split between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, and after Brisbane is selected, "Split between, Everyone" is tapped, Casey is tapped, and then "Done"
 - **THEN** the sheet's title is "Split Between", and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Split between, 2 people"
 
 #### Scenario: the split
@@ -6652,22 +6652,22 @@ WHERE Android, the mobile app SHALL make the Left Over list (LEDGER-293.2) and S
 
 #### Scenario: the Left Over list
 
-- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
 - **THEN** the sheet's title is "Left Over", with "Cancel" and no "Done" in the header, listing "Shared equally", "By percentage" and "In proportion", with Shared equally marked as selected; tapping "In proportion" goes back to the form, and the row is "Left over $100.01, In proportion"
 
 #### Scenario: closing without choosing
 
-- **WHEN** on Android, while the Left over split is In proportion, the Left over row is tapped, and then "Cancel" is tapped or the back button is pressed
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is In proportion, the Left over row is tapped, and then "Cancel" is tapped or the back button is pressed
 - **THEN** the app goes back to the form, and the row is still "Left over $100.01, In proportion"
 
 #### Scenario: Shared Between
 
-- **WHEN** on Android, while the Left over split is Shared equally, "Between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is Shared equally, "Between, Everyone" is tapped, Casey is tapped, and then "Done"
 - **THEN** the sheet's title is "Shared Between", with "Done" and no "Cancel" in the header, and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Between, 2 people"
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Casey is tapped in Shared Between, the back button is pressed
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; after Casey is tapped in Shared Between, the back button is pressed
 - **THEN** the app goes back to the form, and the row is "Between, 2 people"
 
 ### Requirement: LEDGER-305.1 On Android, Who Shares It? is a sheet too
@@ -6676,17 +6676,17 @@ WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.
 
 #### Scenario: Who Shares It?
 
-- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then "Done"
+- **WHEN** on Android, the name is "Taylor", Brisbane has Taylor, Casey and Blake, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then "Done"
 - **THEN** the sheet's title is "Who Shares It?", with "Done" and no "Cancel" in the header, and the sheet is still open when Blake is tapped; tapping "Done" goes back to the form, and the row is "For, Taylor (You) and Casey"
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Blake is tapped in Who Shares It?, the back button is pressed
+- **WHEN** on Android, the name is "Taylor", Brisbane has Taylor, Casey and Blake, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then the back button is pressed
 - **THEN** the app goes back to the form, and the row is "For, Taylor (You) and Casey"
 
 #### Scenario: items
 
-- **WHEN** on Android, the split is set to By item, "Add Item" is tapped, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", "Add Item" is tapped again, and then "Remove item 1" is tapped
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", "Add Item" is tapped again, and then "Remove item 1" is tapped
 - **THEN** after the items are added, there are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and the second item's; after the removal only one item is left, its two fields both empty, and there is "Left over $100.01, Shared equally"
 
 ### Requirement: LEDGER-102.1 Dates separate the cards
@@ -6695,12 +6695,12 @@ The mobile app SHALL show, on the expense list, a group's screen and Trash, abov
 
 #### Scenario: the expense list
 
-- **WHEN** there are "Coffee run" and "Lunch" on `2026-10-30`, and "Taxi" on `2026-10-29`
+- **WHEN** today is `2026-10-30`, and there are "Coffee run" and "Lunch" on `2026-10-30`, and "Taxi" on `2026-10-29`
 - **THEN** from top to bottom come, in order, "Oct 30, 2026", the two cards of October 30, "Oct 29, 2026" and Taxi's card; the dates are headings
 
 #### Scenario: a group's screen
 
-- **WHEN** Brisbane has "Dinner" on `2026-10-30` and "Taxi" on `2026-10-29`
+- **WHEN** today is `2026-10-30`, and Brisbane has "Dinner" on `2026-10-30` and "Taxi" on `2026-10-29`
 - **THEN** Brisbane's screen shows, in order, "Oct 30, 2026", Dinner's card, "Oct 29, 2026" and Taxi's card
 
 #### Scenario: Trash
@@ -6710,12 +6710,12 @@ The mobile app SHALL show, on the expense list, a group's screen and Trash, abov
 
 #### Scenario: not sorted by date
 
-- **WHEN** there are "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30`, and the expense list's sort order is changed to Lowest Amount
+- **WHEN** today is `2026-10-30`, there are "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30`, and the expense list's sort order is changed to Lowest Amount
 - **THEN** from top to bottom come, in order, "Oct 30, 2026", A, "Oct 29, 2026", B, "Oct 30, 2026", C
 
 #### Scenario: oldest first
 
-- **WHEN** with the same three expenses, the sort order is changed to Oldest First
+- **WHEN** today is `2026-10-30`, "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30` are added, in that order, and the expense list's sort order is changed to Oldest First
 - **THEN** from top to bottom come, in order, "Oct 29, 2026", B, "Oct 30, 2026", A, C
 
 ### Requirement: LEDGER-103.1 (e2e) The tap that closes the calendar triggers nothing else on the form
