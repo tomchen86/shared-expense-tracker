@@ -62,27 +62,27 @@ IF the local data cannot be opened, THEN the mobile app SHALL show "Unable to Lo
 #### Scenario: the database cannot be opened
 
 - **WHEN** opening the database fails, on a development build too
-- **THEN** these two lines of message show
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show
 
 #### Scenario: the file is not a database
 
 - **WHEN** the contents of the database file are not a SQLite database, on a development build too
-- **THEN** these two lines of message show, and the file's contents are exactly as before
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show, and the file's contents are exactly as before
 
 #### Scenario: cannot be written
 
 - **WHEN** the database can only be read, not written, and opening it has to run migrations or create the local identity, on a development build too
-- **THEN** these two lines of message show, and the file's contents are exactly as before
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show, and the file's contents are exactly as before
 
 #### Scenario: an older version installed over a newer one
 
 - **WHEN** not on a development build, the database records all of the app's migrations, plus one migration this version does not have
-- **THEN** these two lines of message show, and the file's contents are exactly as before
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show, and the file's contents are exactly as before
 
 #### Scenario: a migration's contents differ
 
 - **WHEN** not on a development build, a migration the database records differs in contents from the app's migration at the same position
-- **THEN** these two lines of message show, and the file's contents are exactly as before
+- **THEN** "Unable to Load Local Data" and "Your data was not changed." show, and the file's contents are exactly as before
 
 ### Requirement: SHELL-5.1 A development build starts over when the data does not match
 
@@ -310,12 +310,12 @@ IF a name has been saved before, and the field's text, trimmed, is empty, THEN t
 
 #### Scenario: changing back to the original name
 
-- **WHEN** after "Please enter your name" appears, "Taylor" is typed, and the field loses focus
+- **WHEN** the name is "Taylor", and after the field was cleared and "Please enter your name" appeared, "Taylor" is typed, and the field loses focus
 - **THEN** nothing is saved, and "Please enter your name" disappears
 
 #### Scenario: the new name cannot be saved
 
-- **WHEN** after "Please enter your name" appears, while the database cannot be written, "Sam" is typed and the field loses focus
+- **WHEN** the name is "Taylor", and after the field was cleared and "Please enter your name" appeared, while the database cannot be written, "Sam" is typed and the field loses focus
 - **THEN** "Unable to Save Settings" shows, "Please enter your name" disappears, and the name is still "Taylor"
 
 ### Requirement: SHELL-21.1 Locks the name field while saving
@@ -339,11 +339,11 @@ IF the name cannot be saved, THEN the mobile app SHALL show an alert with the ti
 #### Scenario: the write fails
 
 - **WHEN** while the database cannot be written, "Taylor" is typed, and the field loses focus
-- **THEN** this alert shows, the name is still its original value, and the field shows "Taylor" and can be edited
+- **THEN** "Unable to Save Settings" shows with the message "Your settings could not be saved. Please try again.", the name is still its original value, and the field shows "Taylor" and can be edited
 
 #### Scenario: trying again
 
-- **WHEN** after the write fails, the database recovers, and Return is pressed again
+- **WHEN** after "Taylor" was typed and the field lost focus while the database could not be written, the database recovers, and Return is pressed again
 - **THEN** the name is saved as "Taylor"
 
 ### Requirement: SHELL-23.2 Tapping an entry row pushes a screen in the Settings tab
@@ -451,7 +451,7 @@ WHEN the user chooses System, the mobile app SHALL stop deciding the appearance 
 #### Scenario: the phone switches
 
 - **WHEN** the appearance option is System, and the phone switches from light to dark, and then back to light
-- **THEN** the app follows at once each time
+- **THEN** the app turns dark at once, and then light again at once
 
 ### Requirement: SHELL-31.1 Has the stored appearance from launch
 
@@ -488,11 +488,11 @@ IF the appearance option cannot be saved, THEN the mobile app SHALL show an aler
 #### Scenario: the write fails
 
 - **WHEN** the phone is light and the appearance option is System, and "Dark" is chosen while the database cannot be written
-- **THEN** this alert shows once, the app is still light, System is marked, and the options can be chosen
+- **THEN** "Unable to Save Settings" shows once with the message "Your settings could not be saved. Please try again.", the app is still light, System is marked, and the options can be chosen
 
 #### Scenario: trying again
 
-- **WHEN** after the write fails, the database recovers, and "Dark" is chosen again
+- **WHEN** the phone is light and the appearance option is System, and after choosing "Dark" failed while the database could not be written, the database recovers, and "Dark" is chosen again
 - **THEN** the app turns dark; after the app is relaunched, the appearance option is Dark
 
 ### Requirement: SHELL-34.1 Colors follow the appearance
@@ -512,7 +512,7 @@ The mobile app SHALL make the background, text, sections, separators and placeho
 #### Scenario: the error screen
 
 - **WHEN** the phone is light or dark, and the local data cannot be opened
-- **THEN** the error screen has a background color, and the background and the two lines of text use only colors that follow the phone's appearance
+- **THEN** the error screen has a background color, and the background, "Unable to Load Local Data" and "Your data was not changed." use only colors that follow the phone's appearance
 
 ### Requirement: SHELL-36.1 Opaque on iOS while "Reduce Transparency" is on
 
@@ -738,7 +738,7 @@ WHERE Android, the mobile app SHALL show the header actions the screen gives as 
 
 #### Scenario: choosing a row
 
-- **WHEN** "Categories" is chosen in the list dialog
+- **WHEN** on Android the list dialog of the menu "Group actions" has the rows "Members", "Rename Group", "Categories" and "Deleted Expenses", and "Categories" is chosen
 - **THEN** the dialog closes; the action of Categories runs once, and no other action runs
 
 #### Scenario: extra text
@@ -767,7 +767,7 @@ IF the screen disables one of the header actions, THEN the mobile app SHALL make
 
 #### Scenario: an iOS menu item
 
-- **WHEN** on iOS "Delete" in the menu is disabled
+- **WHEN** on iOS the menu "Group actions" holds "Members" and "Delete", and "Delete" is disabled
 - **THEN** the menu can be opened as usual, "Delete" is disabled, and "Members" can be chosen
 
 #### Scenario: every action disabled on iOS
@@ -782,12 +782,12 @@ IF the screen disables one of the header actions, THEN the mobile app SHALL make
 
 #### Scenario: the Android dialog
 
-- **WHEN** on Android "Delete" in the menu is disabled, and "Members" is not
+- **WHEN** on Android the menu "Group actions" holds only "Members" and "Delete", "Delete" is disabled, and "Members" is not
 - **THEN** the dialog lists only "Members" and "Cancel"
 
 #### Scenario: every action disabled on Android
 
-- **WHEN** on Android "Members" and "Delete" in the menu are all disabled
+- **WHEN** on Android the menu "Group actions" holds only "Members" and "Delete", and the two are both disabled
 - **THEN** `more_vert` still shows, with an opacity of 38%, and tapping it does nothing
 
 ### Requirement: SHELL-50.1 The ripple of Android header buttons
@@ -801,7 +801,7 @@ WHERE Android, WHEN the user taps an icon button in the header that is not disab
 
 #### Scenario: dark
 
-- **WHEN** these buttons are tapped while the app is dark
+- **WHEN** on Android `close`, `check` or `more_vert` in the header is tapped while the app is dark
 - **THEN** the ripple's color differs from when the app is light, or is decided by the system by the appearance
 
 ### Requirement: SHELL-51.1 The Android menu's dialog can be closed directly
@@ -810,7 +810,7 @@ WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses th
 
 #### Scenario: pressing the back button
 
-- **WHEN** on Android the back button is pressed while the dialog of `more_vert` is open
+- **WHEN** on Android the menu "Group actions" holds "Members" and "Delete", and the back button is pressed while its dialog of `more_vert` is open
 - **THEN** the dialog closes, and neither "Members" nor "Delete" runs
 
 #### Scenario: tapping outside
@@ -857,7 +857,7 @@ WHERE iOS, the mobile app SHALL put the options menu the screen gives on the rig
 
 #### Scenario: choosing an option
 
-- **WHEN** "Bar" is chosen in the menu
+- **WHEN** on iOS "Bar" is chosen in the options menu "Chart visualization", whose options are "Auto", "Donut" and "Bar", in order, and whose current one is Auto
 - **THEN** Bar's action runs once, and no other option's action runs
 
 ### Requirement: SHELL-55.1 Android options menus
@@ -871,12 +871,12 @@ WHERE Android, the mobile app SHALL put the options menu the screen gives on the
 
 #### Scenario: the dialog
 
-- **WHEN** this button is tapped
+- **WHEN** on Android the options menu "Chart visualization" has the options "Auto", "Donut" and "Bar", in order, the current one is Auto, and `bar_chart` named "Chart visualization, Auto selected" is tapped
 - **THEN** a dialog titled "Chart visualization" pops up, listing "Auto, selected", "Donut" and "Bar", in order, with no "Cancel"; the back button or a tap outside closes it
 
 #### Scenario: choosing an option
 
-- **WHEN** "Bar" is chosen in the dialog
+- **WHEN** on Android "Bar" is chosen in the dialog of the options menu "Chart visualization", whose options are "Auto", "Donut" and "Bar", in order, and whose current one is Auto
 - **THEN** Bar's action runs once, and no other option's action runs
 
 ### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
@@ -891,22 +891,22 @@ IF a screen cannot read the local data, THEN the mobile app SHALL not close the 
 #### Scenario: a group not found
 
 - **WHEN** `/groups/00000000-0000-4000-8000-000000000000` is opened, and the group's screen cannot read the group
-- **THEN** the title is "Group Details", and the screen has only these three things, with no "Group not found."; the header has only the back button, with no "Group actions"
+- **THEN** the title is "Group Details", and the screen has only "Unable to Load Local Data", "Your data was not changed." and "Try Again", with no "Group not found."; the header has only the back button, with no "Group actions"
 
 #### Scenario: an expense's details screen
 
 - **WHEN** `/expenses/00000000-0000-4000-8000-000000000000` is opened, and the details screen cannot read the expense
-- **THEN** the title is "Expense", and the screen has only these three things, with no "Expense not found."; the header has no "Edit"
+- **THEN** the title is "Expense", and the screen has only "Unable to Load Local Data", "Your data was not changed." and "Try Again", with no "Expense not found."; the header has no "Edit"
 
 #### Scenario: a bottom sheet
 
 - **WHEN** New Expense, or Brisbane's Members, is opened while the local data cannot be read
-- **THEN** the sheet has only these three things; New Expense's header has only "Cancel", with no "Add", and Members' has only "Close"
+- **THEN** the sheet has only "Unable to Load Local Data", "Your data was not changed." and "Try Again"; New Expense's header has only "Cancel", with no "Add", and Members' has only "Close"
 
 #### Scenario: cannot read on coming back to the screen
 
 - **WHEN** after the Groups root screen lists Brisbane, the Expenses tab is switched to, and when Groups is switched back to, groups cannot be read
-- **THEN** the screen has only these three things, without Brisbane's card
+- **THEN** the screen has only "Unable to Load Local Data", "Your data was not changed." and "Try Again", without Brisbane's card
 
 #### Scenario: the local data does not change
 
@@ -929,13 +929,13 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 
 #### Scenario: leaving and coming back
 
-- **WHEN** after the Groups root screen cannot read groups, the local data becomes readable again, the Expenses tab is switched to, and Groups is switched back to
+- **WHEN** with Brisbane, after the Groups root screen cannot read groups, the local data becomes readable again, the Expenses tab is switched to, and Groups is switched back to
 - **THEN** the error still shows; only after "Try Again" is tapped does Brisbane's card show
 
 #### Scenario: a sheet
 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
-- **THEN** New Expense shows its fields as LEDGER-13.2 says, and the header has "Cancel" and "Add"
+- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.2), and the header has "Cancel" and "Add"
 
 ### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 
@@ -954,11 +954,11 @@ IF the Settings root screen cannot read the local data the count of the "Archive
 #### Scenario: still usable
 
 - **WHEN** while the local data cannot be read, the name "Taylor" is typed and the field loses focus, and then "Archived Groups" is tapped
-- **THEN** the name is saved as "Taylor"; the Settings tab pushes Archived Groups (SHELL-23.2), which cannot read groups and shows the error as SHELL-60.1 says
+- **THEN** the name is saved as "Taylor"; the Settings tab pushes Archived Groups (SHELL-23.2), which cannot read groups and shows only "Unable to Load Local Data", "Your data was not changed." and "Try Again" (SHELL-60.1)
 
 #### Scenario: back to the Settings root screen
 
-- **WHEN** after the local data becomes readable again, the Expenses tab is switched to, and Settings is switched back to
+- **WHEN** after the app was launched for the first time and the Settings root screen could not read the local data, the local data becomes readable again, the Expenses tab is switched to, and Settings is switched back to
 - **THEN** "Archived Groups" and "Trash" each have "0" on their right
 
 ### Requirement: SHELL-63.1 A screen can be left as usual when the local data cannot be read
@@ -997,7 +997,7 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 #### Scenario: Group Categories' group archived
 
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, the Settings tab is switched back to, and before rereading finishes, Shopping is tapped, "Add category" is tapped, or the screen reader's "Remove" action is done on Shopping
-- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only as CATEGORIES-43.1 says
+- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only: it shows "Archived group. Categories are read-only.", the navigation bar has no "Add category", the screen has no "About categories", and no row has a "Remove" action (CATEGORIES-43.1)
 
 #### Scenario: a category renamed elsewhere
 
@@ -1026,8 +1026,8 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 
 #### Scenario: cannot read on rereading
 
-- **WHEN** Brisbane's Group Categories is switched back to, Shopping is tapped before rereading finishes, and the local data cannot be read on rereading
-- **THEN** no category form opens, and the screen shows the error as SHELL-60.1 says
+- **WHEN** while Brisbane's Group Categories is open on the Settings tab, the Groups tab is switched to, the Settings tab is switched back to, Shopping is tapped before rereading finishes, and the local data cannot be read on rereading
+- **THEN** no category form opens, and the screen shows only "Unable to Load Local Data", "Your data was not changed." and "Try Again" (SHELL-60.1)
 
 ### Requirement: SHELL-65.2 iOS category forms use the same native header
 
@@ -1049,8 +1049,8 @@ WHERE iPhone in portrait, WHEN a bottom sheet opens, the mobile app SHALL decide
 
 #### Scenario: the category form
 
-- **WHEN** at the default text size on iPhone 17, Shopping's Edit Category is opened, with the keyboard dismissed
-- **THEN** the name and the 27-color palette are laid out by their content, and the bottom of the sheet has no large blank area added to fill the screen; New Category follows the same rule
+- **WHEN** at the default text size on iPhone 17, Shopping's Edit Category or New Category is opened, with the keyboard dismissed
+- **THEN** the name and the 27-color palette are laid out by their content, and the bottom of the sheet has no large blank area added to fill the screen
 
 #### Scenario: larger text
 
@@ -1089,7 +1089,7 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 #### Scenario: the keyboard pushes the sheet to the full available height
 
 - **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, at the default text size on iPhone 17 Pro, New Expense is opened, shorter than the full available height and glass; the title field is tapped, and the software keyboard rises, pushing the sheet to the full available height
-- **THEN** the sheet turns into the system's opaque sheet, and the sections and rows, as in "a sheet at the full available height", look as the system list does on it, instead of pale gray translucent rows on glass; the title and ✕ and ✓ are still directly on the sheet, with no header background or separator
+- **THEN** the sheet turns into the system's opaque sheet, and the sections and rows look as the system list does on it, instead of pale gray translucent rows on glass; the title and ✕ and ✓ are still directly on the sheet, with no header background or separator
 
 #### Scenario: scrolling content
 
@@ -1098,7 +1098,7 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 
 #### Scenario: closing without a grabber
 
-- **WHEN** any of the sheets in "sheets of forms and lists" is pulled down, or the dimmed area outside the sheet is tapped
+- **WHEN** New Expense, New Group, Rename Member, Members, Edit Category or Filters is pulled down, or the dimmed area outside the sheet is tapped
 - **THEN** it closes or asks as that sheet's rules say, the same as with a grabber
 
 #### Scenario: the Undo and archive messages
@@ -1108,12 +1108,12 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 
 #### Scenario: Reduce Transparency and earlier iOS
 
-- **WHEN** on iOS 26 with Reduce Transparency on, or on an iOS that does not support Liquid Glass, the sheets above are opened
+- **WHEN** on iOS 26 with Reduce Transparency on, or on an iOS that does not support Liquid Glass, New Expense, New Group, Rename Member, Members, Edit Category and Filters are opened
 - **THEN** the sheets and the sections in them are opaque, and the screen behind cannot be seen; the text, selection marks and palette are still clearly distinguishable, and the rules for actions and heights do not change; on iOS 26 with Reduce Transparency on, when the list in "scrolling content" is scrolled up, rows stop at the bottom edge of the opaque band the system draws behind the title, in the same color as the sheet; on earlier iOS, when the list in "scrolling content" is scrolled up, rows stop below the title row and are cut off there, and the title row has no background or separator
 
 #### Scenario: Android
 
-- **WHEN** on Android the forms above, and the expense form's lists, are opened
+- **WHEN** on Android New Expense, New Group, Rename Member, Members, Edit Category and Filters, and the expense form's lists, are opened
 - **THEN** the surfaces are opaque, with no glass the app adds itself; saving, cancelling, choosing people and going back still follow each capability's rules
 
 ### Requirement: SHELL-68.1 (manual) Text that does not fit fades out at its end
@@ -1185,7 +1185,7 @@ The mobile app SHALL show the DATA section after the APP section of the Settings
 #### Scenario: opening Settings
 
 - **WHEN** the Settings tab is selected
-- **THEN** after "APP" and its three rows come, from top to bottom, "DATA", "Export Data", "Import Data", "Move to a New Phone" and this description
+- **THEN** after "APP" and its three rows come, from top to bottom, "DATA", "Export Data", "Import Data", "Move to a New Phone" and "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."
 
 #### Scenario: screen reader
 
@@ -1258,7 +1258,7 @@ The mobile app SHALL put the search the screen gives in the native header, using
 
 #### Scenario: Android's back button
 
-- **WHEN** on Android, "taxi" is searched for on Brisbane's screen, the back button is pressed once, and then pressed once again
+- **WHEN** on Android, "taxi" is searched for on Brisbane's screen, and the list is "1 item" and Taxi's card; the back button is pressed once, and then pressed once again
 - **THEN** after the first press, the keyboard is dismissed, the search field is still expanded, still holding "taxi", and the list is still "1 item" and Taxi's card; after the second press, the search field collapses back into the search icon, the keyboard does not open again, the screen's search text is empty, and the header has "Filters" again
 
 #### Scenario: pressing the search key with an empty field on Android
@@ -1283,7 +1283,7 @@ WHERE iOS, the mobile app SHALL make the cards and sections the app draws itself
 #### Scenario: with "Reduce Transparency" on
 
 - **WHEN** on iOS, with "Reduce Transparency" on, Settings is opened
-- **THEN** the PROFILE and APP sections are the same as when it is not on
+- **THEN** the content of the PROFILE and APP sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
 #### Scenario: expense cards
 
@@ -1293,12 +1293,12 @@ WHERE iOS, the mobile app SHALL make the cards and sections the app draws itself
 #### Scenario: group cards
 
 - **WHEN** the Groups root screen has the cards of Brisbane and Tokyo
-- **THEN** the two cards are the same as expense cards
+- **THEN** the content of the two cards is all on secondarySystemGroupedBackground, the cards are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow; the layers outside a card that move with the finger and clip it, those that have a background or clip, also have 26 pt rounded corners
 
 #### Scenario: Manage Categories
 
 - **WHEN** Manage Categories is opened from Settings, and Health, which has expenses, is archived
-- **THEN** the CATEGORIES and ARCHIVED sections are the same as the sections of the Settings root screen
+- **THEN** the content of the CATEGORIES and ARCHIVED sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
 ### Requirement: SHELL-75.2 (manual) iOS cards and sections have an edge lit from above
 
@@ -1307,21 +1307,21 @@ WHERE iOS, the mobile app SHALL draw a 1 pt wide edge on the outline of the card
 #### Scenario: light
 
 - **WHEN** on iPhone, Expenses, Groups, Settings and Manage Categories opened from Settings are opened in the light appearance, and compared side by side with the iOS Settings app
-- **THEN** the cards and sections are white, and the page is the same light gray as the Settings app's; no line can be seen on a card's top edge, the bottom edge is a thin gray line, and the two sides gradually turn gray from about a third of the way down; there are no shadows
+- **THEN** the cards and sections are white (`#FFFFFF`), and the page is the Settings app's light gray (`#F2F2F7`); no line can be seen on a card's top edge, the bottom edge is a thin gray line, and the two sides gradually turn gray from about a third of the way down; there are no shadows
 
 #### Scenario: dark
 
-- **WHEN** the same screens are viewed in the dark appearance
-- **THEN** the cards and sections are the same dark gray as the Settings app's, and the page is black; a thin edge goes all the way around, brighter on the top edge than elsewhere, fading down along the two sides, and the same as the rest of the outline at about two thirds of the way down
+- **WHEN** on iPhone, Expenses, Groups, Settings and Manage Categories opened from Settings are viewed in the dark appearance, and compared side by side with the iOS Settings app
+- **THEN** the cards and sections are the Settings app's dark gray (`#1C1C1E`), and the page is black (`#000000`); a thin edge goes all the way around, brighter on the top edge than elsewhere, fading down along the two sides, and the same as the rest of the outline at about two thirds of the way down
 
 #### Scenario: Reduce Transparency
 
-- **WHEN** the same screens are viewed with "Reduce Transparency" on
-- **THEN** the look is the same as when it is not on
+- **WHEN** on iPhone, Expenses, Groups, Settings and Manage Categories opened from Settings are viewed in the light and dark appearances with "Reduce Transparency" on
+- **THEN** the cards and sections are still opaque: in the light appearance they are white on a light gray page, no line can be seen on a card's top edge, the bottom edge is a thin gray line, and the two sides gradually turn gray from about a third of the way down; in the dark appearance they are dark gray on a black page, and a thin edge goes all the way around, brighter on the top edge than elsewhere, fading down along the two sides, and the same as the rest of the outline at about two thirds of the way down
 
 #### Scenario: Increase Contrast
 
-- **WHEN** with "Increase Contrast" on, the same screens are viewed in the light and dark appearances
+- **WHEN** on iPhone, with "Increase Contrast" on, Expenses, Groups, Settings and Manage Categories opened from Settings are viewed in the light and dark appearances
 - **THEN** every color of the edge is the value the system gives for that system color: when the system's color changes with "Increase Contrast", the edge changes as the system's does; when the system's color does not change, the edge does not change either; the app does not darken, thicken or brighten the edge on its own to make it more visible; on the top edge in the light appearance, no line can be seen still
 
 #### Scenario: swiping left
