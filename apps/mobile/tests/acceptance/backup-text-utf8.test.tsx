@@ -136,6 +136,17 @@ function writtenAfter(
   return written;
 }
 
+/**
+ * The other ways of not being UTF-8 that BACKUP-63.1 names, which a reader of bytes that
+ * looks only at how each character begins takes for characters.
+ */
+const ALSO_NOT_UTF8: [name: string, hex: string][] = [
+  ['E0 80 80, an overlong form of three bytes', 'E08080'],
+  ['F0 80 80 80, an overlong form of four bytes', 'F0808080'],
+  ['80, which continues no character', '80'],
+  ['ED A0 BD ED B8 80, the two encoded surrogates of U+1F600', 'EDA0BDEDB880'],
+];
+
 // Names, titles and notes
 
 const TYPED: [
@@ -161,6 +172,16 @@ test.each(
 )(
   '[BACKUP-63.1] writes nothing and says the file cannot be used when %s is followed by the bytes %s',
   async (_name, _bytes, table, column, where, held, hex) => {
+    const file = writtenAfter(await theFile(), table, column, where, held, hex);
+
+    await expectCannotUse(phone, file);
+  },
+);
+
+test.each(ALSO_NOT_UTF8)(
+  "[BACKUP-63.1] writes nothing and says the file cannot be used when Dinner's title is followed by the bytes %s",
+  async (_bytes, hex) => {
+    const [, table, column, where, held] = TYPED[0];
     const file = writtenAfter(await theFile(), table, column, where, held, hex);
 
     await expectCannotUse(phone, file);
@@ -313,28 +334,28 @@ const withText = [
   ),
 ];
 
-test('[BACKUP-63.1] the file with a row in each table holds text in every text column but those named as holding none', async () => {
-  const file = await theFile();
-  const held = (table: string, column: string) =>
-    rowsIn<{ texts: number }>(
-      file,
-      `SELECT count(*) AS texts FROM "${table}" WHERE typeof("${column}") = 'text'`,
-    )[0].texts;
+/**
+ * What follows every text of a column: bytes that are not UTF-8 wherever they are read, and
+ * bytes that are not UTF-8 after a NUL, which an iPhone does not read, so that no other
+ * requirement refuses the text for what the phone reads of it.
+ */
+const AFTER_EVERY_TEXT: [name: string, hex: string][] = [
+  ['ED A0 80', 'EDA080'],
+  ['NUL and then FF', '00FF'],
+];
 
-  expect(
-    textColumns()
-      .filter(([table, column]) => held(table, column) === 0)
-      .map(([table, column]) => `${table}.${column}`),
-  ).toEqual(TEXT_COLUMNS_WITH_NO_TEXT);
-  expect(withText.length).toBeGreaterThan(100);
-});
-
-test.each(withText)(
-  '[BACKUP-63.1] writes nothing and says the file cannot be used when every text of %s holds in %s is followed by the bytes ED A0 80',
-  async (table, column) => {
+test.each(
+  withText.flatMap(([table, column]) =>
+    AFTER_EVERY_TEXT.map(
+      ([bytes, hex]) => [table, column, bytes, hex] as const,
+    ),
+  ),
+)(
+  '[BACKUP-63.1] writes nothing and says the file cannot be used when every text of %s holds in %s is followed by the bytes %s',
+  async (table, column, _bytes, hex) => {
     const file = edited(
       await theFile(),
-      `UPDATE "${table}" SET "${column}" = CAST(CAST("${column}" AS BLOB) || X'EDA080' AS TEXT)
+      `UPDATE "${table}" SET "${column}" = CAST(CAST("${column}" AS BLOB) || X'${hex}' AS TEXT)
         WHERE "${column}" IS NOT NULL`,
     );
     // Every text of the column ends with those bytes, and is still a text.
@@ -342,7 +363,7 @@ test.each(withText)(
       rowsIn(
         file,
         `SELECT count(*) > 0 AND count(*) = sum(
-            typeof("${column}") = 'text' AND hex("${column}") LIKE '%EDA080') AS edited
+            typeof("${column}") = 'text' AND hex("${column}") LIKE '%${hex}') AS edited
           FROM "${table}" WHERE "${column}" IS NOT NULL`,
       ),
     ).toEqual([{ edited: 1 }]);
@@ -353,8 +374,40 @@ test.each(withText)(
 
 // Text that is UTF-8
 
-test('[BACKUP-63.1] asks to replace for the file with a row in each table', async () => {
-  await expectReplace(phone, await theFile());
+test('[BACKUP-63.1] asks to replace for the file with a row in each table, which holds text in every text column but those named as holding none', async () => {
+  const file = await theFile();
+  const held = (table: string, column: string) =>
+    rowsIn<{ texts: number }>(
+      file,
+      `SELECT count(*) AS texts FROM "${table}" WHERE typeof("${column}") = 'text'`,
+    )[0].texts;
+  // A text column a later migration adds is named here until the file holds text in it.
+  expect(
+    textColumns()
+      .filter(([table, column]) => held(table, column) === 0)
+      .map(([table, column]) => `${table}.${column}`),
+  ).toEqual(TEXT_COLUMNS_WITH_NO_TEXT);
+  expect(withText.length).toBeGreaterThan(100);
+  // One event of this phone waits to upload, and another is confirmed and still kept.
+  expect(
+    rowsIn(
+      file,
+      `SELECT id IN (SELECT eventId FROM sync_uploaded_events) AS confirmed, count(*) AS events
+        FROM sync_outbox GROUP BY confirmed ORDER BY confirmed`,
+    ),
+  ).toEqual([
+    { confirmed: 0, events: 1 },
+    { confirmed: 1, events: 1 },
+  ]);
+  expect(
+    rowsIn(
+      file,
+      `SELECT count(*) AS waiting FROM sync_outbox
+        WHERE id NOT IN (SELECT eventId FROM sync_uploaded_events) AND ${UNSENT_EVENT.where}`,
+    ),
+  ).toEqual([{ waiting: 1 }]);
+
+  await expectReplace(phone, file);
 });
 
 test.each<[string, string, string]>([

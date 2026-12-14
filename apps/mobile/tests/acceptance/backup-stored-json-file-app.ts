@@ -413,7 +413,9 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
  * By percentage; Brisbane's list has an order and no filter; Brisbane has an invite and
  * another whose card is not uploaded yet; the phone has a device identity and two join
  * requests, one waiting for an answer for a group its invite's card named Tokyo, and one for
- * Osaka for which a choice has to be made again; and a category has a chosen icon. The
+ * Osaka for which a choice has to be made again; a category has a chosen icon; and the API
+ * has confirmed Taylor's event that changed the repayment, which the phone still keeps
+ * (SYNC-161.1), so that the one that changed Brunch's amount is the one waiting. The
  * columns that still hold no text are TEXT_COLUMNS_WITH_NO_TEXT.
  */
 export const withARowInEachTable = (file: string) =>
@@ -460,7 +462,7 @@ export const withARowInEachTable = (file: string) =>
        SELECT expenseId, participant, iif(position = 0, 100, 0) FROM expense_shares
          WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Brunch');
      INSERT INTO sync_uploaded_events (eventId)
-       SELECT id FROM sync_outbox WHERE ${UNSENT_EVENT.where}`,
+       SELECT id FROM sync_outbox WHERE content LIKE '%"type":"repayment"%'`,
   );
 
 /**
