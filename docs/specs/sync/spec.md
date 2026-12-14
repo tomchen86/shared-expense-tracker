@@ -7996,7 +7996,7 @@ WHEN the phone that has fallen behind, after importing a snapshot, syncs until t
 
 #### Scenario: the two sides change the same unit
 
-- **WHEN** Brisbane has Dinner, and the two phones have each synced. Casey's phone changes Dinner's title to "Supper" at T+120000 and syncs; Taylor's phone, with no network, changes it to "Brunch" at T+60000, or only at T+180000. 31 days later, the cleanup deletes the events Casey's phone uploaded, and the two phones sync in the order above
+- **WHEN** Brisbane has Dinner, and the two phones have each synced. Casey's phone changes Dinner's title to "Supper" at T+120000 and syncs; Taylor's phone, with no network, changes it to "Brunch" at T+60000, or only at T+180000. 31 days later, the cleanup deletes the events Casey's phone uploaded, and the two phones sync in this order: Taylor's phone, Casey's phone, Taylor's phone, and Casey's phone again
 - **THEN** in the former, Dinner's title is "Supper" on each of the two phones; in the latter, it is "Brunch" on each. In each of the two cases there are no events waiting to upload, and the API has only one copy of Taylor's phone's event
 
 ### Requirement: SYNC-168.1 Records that an expense has been overwritten when a snapshot overwrites the phone's own money change
@@ -8010,12 +8010,12 @@ WHEN a phone that already has this shared ledger imports a snapshot (SYNC-127.3)
 
 #### Scenario: its own change is later
 
-- **WHEN** the same case, except that Taylor's phone changes the amount to 120.00 only at T+180000, after Casey's phone
+- **WHEN** Taylor's phone adds Dinner, and the two phones have each synced. Casey's phone, at T+120000, changes the money unit to 9000 USD, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000, and syncs; Taylor's phone, with no network, changes the amount to 120.00 only at T+180000, after Casey's phone. 31 days later, the cleanup deletes the events Casey's phone uploaded; Casey's phone syncs and uploads a snapshot for Taylor's phone; Taylor's phone syncs
 - **THEN** on Taylor's phone, Dinner's money unit is still the 12000 one, and it does not need review
 
 #### Scenario: the two units are the same
 
-- **WHEN** the same case, except that at T+120000 Casey's phone changes the money unit to one exactly the same as Taylor's: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000
+- **WHEN** Taylor's phone adds Dinner, and the two phones have each synced. Taylor's phone, with no network, changes the amount to 120.00 at T+60000; Casey's phone, at T+120000, changes the money unit to one exactly the same as Taylor's: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, and syncs. 31 days later, the cleanup deletes the events Casey's phone uploaded; Casey's phone syncs and uploads a snapshot for Taylor's phone; Taylor's phone syncs
 - **THEN** on Taylor's phone, Dinner does not need review
 
 #### Scenario: this phone has not changed its amount
@@ -8049,23 +8049,23 @@ WHILE a shared ledger is waiting for a snapshot, and the snapshot found when it 
 
 #### Scenario: later there is a snapshot this app supports
 
-- **WHEN** then Casey's phone uploads another snapshot for it, replacing that one (SYNC-101.1), with format version 1; Taylor's phone syncs
-- **THEN** Taylor's phone has imported it, and has Lunch; Brisbane's screen no longer shows that sentence, and Brisbane is no longer waiting for a snapshot
+- **WHEN** Taylor's phone has fallen behind, the format version of the content of the snapshot for it on the API is 2, and it has synced; then Casey's phone uploads another snapshot for it, replacing that one (SYNC-101.1), with format version 1; Taylor's phone syncs
+- **THEN** Taylor's phone has imported it, and has Lunch; Brisbane's screen no longer shows "This group has changes from a newer version of the app. Update the app to see them.", and Brisbane is no longer waiting for a snapshot
 
 #### Scenario: asking gets nothing, or that snapshot is not downloaded this time
 
-- **WHEN** Brisbane's screen shows that sentence because of the format version 2 snapshot; Taylor's phone syncs again, and the request asking whether there is a snapshot gets no response, or the API answers it with status code 500, or with status code 200 and `{}`, or the request downloading that snapshot's zeroth chunk gets no response
-- **THEN** Brisbane's screen still shows that sentence, and Brisbane is still waiting for a snapshot
+- **WHEN** Taylor's phone has fallen behind, and Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them." because the format version of the content of the snapshot for it on the API is 2; Taylor's phone syncs again, and the request asking whether there is a snapshot gets no response, or the API answers it with status code 500, or with status code 200 and `{}`, or the request downloading that snapshot's zeroth chunk gets no response
+- **THEN** Brisbane's screen still shows "This group has changes from a newer version of the app. Update the app to see them.", and Brisbane is still waiting for a snapshot
 
 #### Scenario: there is no snapshot any more
 
-- **WHEN** Brisbane's screen shows that sentence because of that snapshot; 31 days later the cleanup deletes that snapshot (SYNC-148.1), and Taylor's phone syncs again
-- **THEN** its request asking whether there is a snapshot is refused with the reason no snapshot; Brisbane's screen no longer shows that sentence, and Brisbane is still waiting for a snapshot
+- **WHEN** Taylor's phone has fallen behind, and Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them." because the format version of the content of the snapshot for it on the API is 2; 31 days later the cleanup deletes that snapshot (SYNC-148.1), and Taylor's phone syncs again
+- **THEN** its request asking whether there is a snapshot is refused with the reason no snapshot; Brisbane's screen no longer shows "This group has changes from a newer version of the app. Update the app to see them.", and Brisbane is still waiting for a snapshot
 
 #### Scenario: replaced by another, whose content has not been read yet
 
-- **WHEN** Brisbane's screen shows that sentence because of that snapshot; Casey's phone uploads another snapshot for it, replacing that one, with format version 1; when Taylor's phone syncs, the request downloading this snapshot's zeroth chunk gets no response, and it then syncs again
-- **THEN** after the first sync, Brisbane's screen no longer shows that sentence, and Brisbane is still waiting for a snapshot; the second sync imported it, and Taylor's phone has Lunch
+- **WHEN** Taylor's phone has fallen behind, and Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them." because the format version of the content of the snapshot for it on the API is 2; Casey's phone uploads another snapshot for it, replacing that one, with format version 1; when Taylor's phone syncs, the request downloading this snapshot's zeroth chunk gets no response, and it then syncs again
+- **THEN** after the first sync, Brisbane's screen no longer shows "This group has changes from a newer version of the app. Update the app to see them.", and Brisbane is still waiting for a snapshot; the second sync imported it, and Taylor's phone has Lunch
 
 ### Requirement: SYNC-170.1 Keeps waiting while it has no group key of the snapshot's key epoch, and uploads with it once it has one
 
@@ -8078,7 +8078,7 @@ IF the key epoch of the snapshot a phone that has fallen behind finds is one it 
 
 #### Scenario: after getting the new key
 
-- **WHEN** then the group key of Brisbane's key epoch 2 is stored for Taylor's phone, it syncs again, and Casey's phone syncs again
+- **WHEN** Taylor's phone has fallen behind, with Dinner's event waiting to upload; Brisbane's key epoch on the API is 2, the group key of key epoch 2 has been stored for Casey's phone, and it has synced and uploaded a snapshot for Taylor's phone; Taylor's phone, with only the group key of key epoch 1, has synced without importing it; then the group key of Brisbane's key epoch 2 is stored for Taylor's phone, it syncs again, and Casey's phone syncs again
 - **THEN** Taylor's phone has imported the snapshot, and has Lunch; it sent only one upload request, with key epoch 2, and Dinner's event can be decrypted with the key of key epoch 2, with the same content as the event originally waiting to upload; Brisbane on the two phones is exactly the same
 
 ### Requirement: SYNC-173.1 Moves the cursor to that sequence number and goes on syncing when it gets the answer to continue from here
@@ -8092,12 +8092,12 @@ WHEN a download at the start of a sync gets the answer to continue from here, th
 
 #### Scenario: there are events after that sequence number
 
-- **WHEN** the same Tokyo with only Taylor's phone; at this point a copy of the local data is kept. It adds Dinner and syncs two times; then it adds Lunch and syncs, the upload is confirmed, and the download after the upload gets no response. The cleanup deletes Dinner's event, Lunch's event is still there, and the sequence number Tokyo is cleared to is 1. The local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone; at this point a copy of the local data is kept. It adds Dinner and syncs two times; then it adds Lunch and syncs, the upload is confirmed, and the download after the upload gets no response. The cleanup deletes Dinner's event, Lunch's event is still there, and the sequence number Tokyo is cleared to is 1. The local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
 - **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1, bringing back Lunch's event), and an upload and a download (after=2); Tokyo on Taylor's phone has Lunch and Coffee, and not Dinner
 
 #### Scenario: an uploaded event the cursor does not cover yet
 
-- **WHEN** the same Tokyo with only Taylor's phone. It adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; 31 days later the cleanup deletes Dinner's event; it syncs again
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone. It adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; 31 days later the cleanup deletes Dinner's event; it syncs again
 - **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1), and an upload and a download (after=1); what is uploaded is Dinner's event, with the same event ID and content as at the first upload, and the API stores it as a new event, with sequence number 2; Taylor's phone has only one Dinner, and no events waiting to upload
 
 #### Scenario: every phone has fallen behind
@@ -8122,7 +8122,7 @@ WHEN a download at the start of a sync gets the answer to continue from here, th
 
 #### Scenario: not this answer
 
-- **WHEN** the download at the start of a sync gets status code 410 and `{"error":"continue"}`, `{"error":"continue","after":"3"}`, `{"error":"continue","after":0}` or `{"error":"continue","after":3,"sequence":5}`, or status code 200 and `{"error":"continue","after":3}`
+- **WHEN** Taylor's phone adds Dinner and syncs, and the download at the start of the sync gets status code 410 and `{"error":"continue"}`, `{"error":"continue","after":"3"}`, `{"error":"continue","after":0}` or `{"error":"continue","after":3,"sequence":5}`, or status code 200 and `{"error":"continue","after":3}`
 - **THEN** each ends this sync as SYNC-71.4 says: there are no other requests, the cursor and the local data are unchanged, and Dinner's event is still waiting to upload
 
 #### Scenario: a shared ledger that was already waiting for a snapshot
@@ -8171,8 +8171,8 @@ The domain package SHALL give a roster record only one unit, "representation": t
 
 #### Scenario: the same stamp
 
-- **WHEN** two events with the same stamp represent Blake's and Casey's member IDs; have the same member ID, and the user IDs `a5e70000-0000-4000-8000-00000000000b` and `a5e70000-0000-4000-8000-00000000000c`; have the first two items the same, and the box public keys 64 `0`s and 64 `f`s; one represents Blake's member ID and the other is `null`; each merged in the two orders
-- **THEN** the values kept are, respectively, Casey's member ID, the user ID `a5e70000-0000-4000-8000-00000000000c`, the one with 64 `f`s, and representing no one, with the stamp unchanged
+- **WHEN** two events, each with the stamp `1000/0/phone-a`, represent Blake's and Casey's member IDs; have the same member ID, and the user IDs `a5e70000-0000-4000-8000-00000000000b` and `a5e70000-0000-4000-8000-00000000000c`; have the first two items the same, and the box public keys 64 `0`s and 64 `f`s; one represents Blake's member ID and the other is `null`; each merged in the two orders
+- **THEN** the values kept are, respectively, Casey's member ID, the user ID `a5e70000-0000-4000-8000-00000000000c`, the one with 64 `f`s, and representing no one, and the stamp is still `1000/0/phone-a`
 
 ### Requirement: SYNC-251.2 Members' user IDs follow the roster and who this phone is
 
@@ -8220,7 +8220,7 @@ The mobile app SHALL have the user ID stored for each member and former member o
 
 #### Scenario: relaunching
 
-- **WHEN** after the roster record representing Casey is applied, the app is relaunched
+- **WHEN** after the first event of the roster record `phone-b`, representing Casey's member ID and the user ID `user-b`, is applied, the app is relaunched
 - **THEN** Casey's stored user ID is still `user-b`
 
 #### Scenario: another shared ledger
@@ -8230,7 +8230,7 @@ The mobile app SHALL have the user ID stored for each member and former member o
 
 #### Scenario: a record changed to represent no one
 
-- **WHEN** the roster record `phone-b` represents Casey and the user ID `user-b`, and Members is open; an event with a later stamp that changes it to represent no one is applied; then an event with a still later stamp that makes it represent Blake is applied
+- **WHEN** the roster record `phone-b` represents Casey and the user ID `user-b`, and Members is open; an event with a later stamp that changes it to represent no one is applied; then an event with a still later stamp that makes it represent Blake, with the user ID `user-b`, is applied
 - **THEN** first, Casey has no user ID, and Casey's row has no "Joined"; then Blake's stored user ID is `user-b`, and Blake's row has "Joined"
 
 #### Scenario: your own record changed to represent no one
@@ -8399,7 +8399,7 @@ IF a downloaded page has an event whose key epoch is smaller than the greatest k
 
 #### Scenario: later events are applied as usual
 
-- **WHEN** next, the API returns Supper under key epoch 2
+- **WHEN** Taylor's phone has the group keys of Brisbane's key epochs 1 and 2; after a page that has, in order, Lunch under key epoch 1, Taxi under key epoch 2, and Coffee, encrypted with the group key of key epoch 1, with key epoch 1, the API returns Supper under key epoch 2
 - **THEN** Brisbane has Supper
 
 #### Scenario: the same epoch and a greater epoch
@@ -8433,13 +8433,13 @@ WHEN the mobile app stores a downloaded page, and among the events of this page 
 
 #### Scenario: rotating the key again later
 
-- **WHEN** next, Brisbane's key is rotated again, and Taylor's phone syncs
+- **WHEN** Taylor's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated two times, and this phone stores the group keys of key epochs 2 and 3; the local data is switched back to that copy, and it syncs again, after which this phone's key epoch is 3; then Brisbane's key is rotated again, and Taylor's phone syncs
 - **THEN** the `after` of the request that gets keys is 3; this phone stores the group key of key epoch 4, and that epoch's events are applied
 
 #### Scenario: no newer events
 
-- **WHEN** in a downloaded page, the key epochs of the events are all no greater than this phone's key epoch
-- **THEN** this phone's key epoch is unchanged
+- **WHEN** this phone's key epoch is 2, and in a downloaded page, the key epochs of the events are all 1, no greater than this phone's key epoch
+- **THEN** this phone's key epoch is still 2
 
 ### Requirement: SYNC-306.2 When a group becomes a read-only copy, group keys newer than the recorded key epoch are deleted too
 
@@ -8452,12 +8452,12 @@ WHEN a group becomes a read-only copy, the mobile app SHALL, besides the keys SY
 
 #### Scenario: an entry that cannot be read
 
-- **WHEN** the same as the previous scenario, except that the secure store also has the group key of key epoch 3; when it syncs, the secure store cannot read the entry `group-key.<Brisbane's group ID>.2`
+- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes it; when it syncs, the secure store cannot read the entry `group-key.<Brisbane's group ID>.2`
 - **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store does not have `group-key.<Brisbane's group ID>.1`, and `group-key.<Brisbane's group ID>.2` and `group-key.<Brisbane's group ID>.3` are each still there
 
 #### Scenario: an entry that cannot be deleted
 
-- **WHEN** the same as the previous scenario, and the secure store can read every entry, except that it cannot delete `group-key.<Brisbane's group ID>.2`
+- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes it; when it syncs, the secure store can read every entry, except that it cannot delete `group-key.<Brisbane's group ID>.2`
 - **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store still has `group-key.<Brisbane's group ID>.2`, and has neither `group-key.<Brisbane's group ID>.1` nor `group-key.<Brisbane's group ID>.3`
 
 ### Requirement: SYNC-310.1 A member phone lists the last sync time of each member phone of the group
@@ -8471,7 +8471,7 @@ WHEN a member phone sends `GET /groups/<group ID>/devices`, the API SHALL answer
 
 #### Scenario: the new overwrites the old
 
-- **WHEN** next, Casey's phone downloads again at T+4,000, and Taylor's phone asks again
+- **WHEN** Casey's phone creates Brisbane, after which Taylor's phone and Dana's phone become its member phones; Taylor's phone downloads from cursor 0 at T+1,000, and Casey's phone downloads from cursor 0 at T+2,000; then Casey's phone downloads again at T+4,000, and Taylor's phone asks
 - **THEN** Casey's phone's `syncedAtMs` is 1794983524000
 
 #### Scenario: uploads and refused downloads do not count
@@ -8486,7 +8486,7 @@ WHEN a member phone sends `GET /groups/<group ID>/devices`, the API SHALL answer
 
 #### Scenario: a phone that got the answer that a snapshot is needed
 
-- **WHEN** Brisbane's five events have all been deleted by the cleanup; when the API's time is T+31D, Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed; Taylor's phone asks
+- **WHEN** Brisbane's five events, which Taylor's phone uploaded at T, have all been deleted by the cleanup at T+2,592,000,001; when the API's time is T+31D, Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed; Taylor's phone asks
 - **THEN** Casey's phone's `syncedAtMs` is the milliseconds of T+31D: it did not get a page, and the API still recorded its progress
 
 #### Scenario: asking does not count as syncing
@@ -8496,12 +8496,12 @@ WHEN a member phone sends `GET /groups/<group ID>/devices`, the API SHALL answer
 
 #### Scenario: another group
 
-- **WHEN** Taylor's phone is also a member phone of Tokyo, and downloads Tokyo at T+7,000; Blake's phone is a member phone of Tokyo only; Taylor's phone asks for Brisbane's, then for Tokyo's
+- **WHEN** Casey's phone creates Brisbane, after which Taylor's phone and Dana's phone become its member phones, and Taylor's phone downloads Brisbane from cursor 0 at T+1,000; Taylor's phone is also a member phone of Tokyo, and downloads Tokyo at T+7,000; Blake's phone is a member phone of Tokyo only; Taylor's phone asks for Brisbane's, then for Tokyo's
 - **THEN** Brisbane's response has no item for Blake's phone, and Taylor's phone's `syncedAtMs` is 1794983521000; Tokyo's response has two items, Taylor's and Blake's, Taylor's phone's being 1794983527000
 
 #### Scenario: a phone that left is not in it
 
-- **WHEN** after Casey's phone leaves Brisbane (sharing's SHARING-254.1), Taylor's phone asks
+- **WHEN** Casey's phone creates Brisbane, after which Taylor's phone and Dana's phone become its member phones; after Casey's phone leaves Brisbane (sharing's SHARING-254.1), Taylor's phone asks
 - **THEN** the response is 200, and `devices` has only Taylor's and Dana's: the group needs a key rotation now, and the API answers as usual
 
 ### Requirement: SYNC-311.1 The request that lists member phones is malformed, or is not sent by a member phone
@@ -8558,13 +8558,13 @@ WHEN a download of a shared ledger gets the page after the cursor (SYNC-69.2), t
 
 #### Scenario: a write fails while storing this page
 
-- **WHEN** the download gets a page carrying Lunch and Taxi, and one write fails while it is stored
-- **THEN** when the transaction storing this page rolls back, the last sync time and the cursor are each unchanged; when the failure comes only after this page is stored, the two are both new
+- **WHEN** the download from cursor 0 gets a page carrying Lunch and Taxi, with sequence numbers 1 and 2, and one write fails while it is stored
+- **THEN** when the transaction storing this page rolls back, the last sync time and the cursor are each unchanged, the cursor still 0; when the failure comes only after this page is stored, the two are both new: the cursor is 2, and the last sync time is the phone's clock at that download
 
 #### Scenario: a page that stops at an unsupported event
 
 - **WHEN** Brisbane's last sync time is 1793332860000; another phone uploaded an event of format version 2; 4 days later this phone comes back to the app, and the download gets a page carrying it, stopping at that event
-- **THEN** the last sync time is the moment 4 days later, 1793678460000; Brisbane's screen shows the sentence of SYNC-75.2, and not the sentence starting with "Last synced"
+- **THEN** the last sync time is the moment 4 days later, 1793678460000; Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them." (SYNC-75.2), and not the sentence starting with "Last synced"
 
 #### Scenario: listing member phones
 
@@ -8593,27 +8593,27 @@ WHILE a shared ledger is waiting for a snapshot (SYNC-165.1), and its screen doe
 #### Scenario: after relaunching
 
 - **WHEN** Brisbane is waiting for a snapshot; the app is relaunched with no network, and Brisbane's screen is opened
-- **THEN** this sentence shows, without the sentence of SYNC-316.2
+- **THEN** "This group is out of date. It will catch up after another member opens the app." shows, without "Connect to the internet to sync this group. New changes stay on this phone until then." (SYNC-316.2)
 
 #### Scenario: after filling in
 
-- **WHEN** Brisbane's screen shows this sentence; the API starts answering its downloads with a page, and it comes back to the app
-- **THEN** without being reopened, Brisbane's screen no longer shows this sentence
+- **WHEN** Brisbane's screen shows "This group is out of date. It will catch up after another member opens the app."; the API starts answering its downloads with a page, and it comes back to the app
+- **THEN** without being reopened, Brisbane's screen no longer shows "This group is out of date. It will catch up after another member opens the app."
 
 #### Scenario: a long wait
 
 - **WHEN** Brisbane is waiting for a snapshot, and its last sync time is 4 days ago; it comes back to the app, and the download gets the answer that a snapshot is needed again
-- **THEN** Brisbane's screen shows only this sentence, without the sentence starting with "Last synced"
+- **THEN** Brisbane's screen shows only "This group is out of date. It will catch up after another member opens the app.", without the sentence starting with "Last synced"
 
 #### Scenario: the snapshot it waits for needs an app update
 
 - **WHEN** Brisbane is waiting for a snapshot, and the snapshot found when it asked needs the app to be updated before it can be imported (SYNC-169.1)
-- **THEN** Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them.", and not this sentence
+- **THEN** Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them.", and not "This group is out of date. It will catch up after another member opens the app."
 
 #### Scenario: another group
 
 - **WHEN** Brisbane is waiting for a snapshot, and Tokyo is also a shared ledger and syncs as usual
-- **THEN** Tokyo's screen does not have this sentence
+- **THEN** Tokyo's screen does not have "This group is out of date. It will catch up after another member opens the app."
 
 ### Requirement: SYNC-315.1 A shared ledger that has not synced for a long time explains this on its screen
 
@@ -8622,12 +8622,12 @@ WHEN a sync of a shared ledger ends, and the phone's clock at that moment is 259
 #### Scenario: three days with no network
 
 - **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`, with no network after that; the user comes back to the app when the clock is `2026-11-02T04:01:00Z`, with Brisbane's screen open
-- **THEN** without being reopened, Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync.", without the sentence of SYNC-316.2
+- **THEN** without being reopened, Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync.", without "Connect to the internet to sync this group. New changes stay on this phone until then." (SYNC-316.2)
 
 #### Scenario: still fewer than three days
 
-- **WHEN** in the same situation, the user comes back to the app when the clock is `2026-11-02T04:00:59.999Z`
-- **THEN** there is no sentence starting with "Last synced"; what shows is the sentence of SYNC-316.2
+- **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`, with no network after that; the user comes back to the app when the clock is `2026-11-02T04:00:59.999Z`, with Brisbane's screen open
+- **THEN** there is no sentence starting with "Last synced"; what shows is "Connect to the internet to sync this group. New changes stay on this phone until then." (SYNC-316.2)
 
 #### Scenario: the API never gives a page
 
@@ -8657,7 +8657,7 @@ WHEN a sync of a shared ledger ends, and the phone's clock at that moment is 259
 #### Scenario: no last sync time yet
 
 - **WHEN** Brisbane has just become a shared ledger, and has not got a page yet; with no network, the user comes back to the app 5 days later
-- **THEN** there is no sentence starting with "Last synced"; what shows is the sentence of SYNC-316.2
+- **THEN** there is no sentence starting with "Last synced"; what shows is "Connect to the internet to sync this group. New changes stay on this phone until then." (SYNC-316.2)
 
 ### Requirement: SYNC-316.2 A shared ledger whose latest sync got no response explains this on its screen
 
@@ -8670,43 +8670,43 @@ WHEN a sync of a shared ledger ends, and it stopped at a request that got no res
 
 #### Scenario: after the network is back
 
-- **WHEN** next the network comes back, and the app is left in the background and then returned to
-- **THEN** without being reopened, Brisbane's screen no longer shows this sentence
+- **WHEN** Brisbane's screen is open, and Dinner is added with no network; next the network comes back, and the app is left in the background and then returned to
+- **THEN** without being reopened, Brisbane's screen no longer shows "Connect to the internet to sync this group. New changes stay on this phone until then."
 
 #### Scenario: the upload gets no response
 
 - **WHEN** Dinner is added, the API answers this sync's download as usual, and the upload's response does not arrive
-- **THEN** Brisbane's screen shows this sentence
+- **THEN** Brisbane's screen shows "Connect to the internet to sync this group. New changes stay on this phone until then."
 
 #### Scenario: no response in time
 
 - **WHEN** Brisbane's screen is open, and on coming back to the app, the API never answers its download; 59 seconds pass, then 2 seconds more
-- **THEN** at 59 seconds this sentence is not there; after that it shows
+- **THEN** at 59 seconds "Connect to the internet to sync this group. New changes stay on this phone until then." is not there; after that it shows
 
 #### Scenario: the later batch's upload gets no response, and the download after the upload gets a response
 
 - **WHEN** Taylor's phone has 101 events waiting to upload; when it syncs, the API confirms the first upload, the second upload's request does not reach the API, and the API answers the download after the upload as usual
-- **THEN** this sync's last request got a response: Brisbane's screen does not have this sentence, and 1 event is still waiting to upload
+- **THEN** this sync's last request got a response: Brisbane's screen does not have "Connect to the internet to sync this group. New changes stay on this phone until then.", and 1 event is still waiting to upload
 
 #### Scenario: the download after the upload gets no response either
 
-- **WHEN** the same as the previous scenario, except that the download after the upload also gets no response
-- **THEN** Brisbane's screen shows this sentence
+- **WHEN** Taylor's phone has 101 events waiting to upload; when it syncs, the API confirms the first upload, the second upload's request does not reach the API, and the download after the upload also gets no response
+- **THEN** Brisbane's screen shows "Connect to the internet to sync this group. New changes stay on this phone until then."
 
 #### Scenario: a refusal and a response the phone cannot read
 
 - **WHEN** on coming back to the app, the API answers Brisbane's download with status code 500, or status code 403 with a body that is not a refusal of the event API, or status code 200 and `{}`
-- **THEN** in each case Brisbane's screen does not have this sentence
+- **THEN** in each case Brisbane's screen does not have "Connect to the internet to sync this group. New changes stay on this phone until then."
 
 #### Scenario: another group
 
 - **WHEN** Brisbane and Tokyo are both shared ledgers; on coming back to the app, only Brisbane's download gets no response
-- **THEN** Brisbane's screen shows this sentence, and Tokyo's does not
+- **THEN** Brisbane's screen shows "Connect to the internet to sync this group. New changes stay on this phone until then.", and Tokyo's does not
 
 #### Scenario: relaunching
 
 - **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
-- **THEN** after the sync on the app opening ends, this sentence shows
+- **THEN** after the sync on the app opening ends, "Connect to the internet to sync this group. New changes stay on this phone until then." shows
 
 ### Requirement: SYNC-317.2 At most one of the three sync status sentences shows, and ordinarily none does
 
@@ -8715,12 +8715,12 @@ The mobile app SHALL show at most one of the three sentences of SYNC-314.1, SYNC
 #### Scenario: all is well
 
 - **WHEN** Brisbane is a shared ledger, and its sync got a page; Brisbane's screen is opened, then Dinner is added, and the API has not answered this sync's download yet
-- **THEN** at each of the two moments the screen has no messages: none of the three sentences, nor the two sentences of SYNC-75.2 and SYNC-83.2
+- **THEN** at each of the two moments the screen has no messages: none of the three sentences, nor "This group has changes from a newer version of the app. Update the app to see them." (SYNC-75.2), nor "This group has reached its storage limit. New changes stay on this phone until there is room." (SYNC-83.2)
 
 #### Scenario: with the two sentences about waiting for an app update and the group being full
 
 - **WHEN** Brisbane has stopped at an event of format version 2, and its upload was refused with the reason group full; then the user comes back to the app with no network
-- **THEN** from top to bottom, the messages are the sentence of SYNC-75.2, the sentence of SYNC-83.2 and "Connect to the internet to sync this group. New changes stay on this phone until then."
+- **THEN** from top to bottom, the messages are "This group has changes from a newer version of the app. Update the app to see them.", "This group has reached its storage limit. New changes stay on this phone until there is room." and "Connect to the internet to sync this group. New changes stay on this phone until then."
 
 #### Scenario: with a button
 
@@ -8735,12 +8735,12 @@ The mobile app SHALL show at most one of the three sentences of SYNC-314.1, SYNC
 #### Scenario: after becoming a read-only copy
 
 - **WHEN** Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."; then the API answers its download with not a member, and it comes back to the app
-- **THEN** Brisbane's screen has the read-only copy's banner (GROUPS-155.5), and none of the three sentences
+- **THEN** Brisbane's screen has the read-only copy's banner, "You're no longer a member of this group. This copy is read-only and won't update." (GROUPS-155.5), and none of the three sentences
 
 #### Scenario: a group that is not a shared ledger
 
 - **WHEN** Tokyo is not a shared ledger; Sushi is added in Tokyo with no network, and the app is left in the background and then returned to
-- **THEN** Tokyo's screen has none of the three sentences, and the app sends no network request
+- **THEN** Tokyo's screen has none of the three sentences, "This group is out of date. It will catch up after another member opens the app.", the sentence starting with "Last synced" and "Connect to the internet to sync this group. New changes stay on this phone until then.", and the app sends no network request
 
 ### Requirement: SYNC-318.1 Syncs once when a shared ledger's screen is pulled down
 
@@ -8759,12 +8759,12 @@ WHEN the user pulls the expense list down on a shared ledger's screen and lets g
 #### Scenario: no network
 
 - **WHEN** Brisbane's screen is pulled down while there is no network
-- **THEN** the refresh indicator no longer shows, and the screen shows SYNC-316.2's sentence; there is no alert
+- **THEN** the refresh indicator no longer shows, and the screen shows "Connect to the internet to sync this group. New changes stay on this phone until then." (SYNC-316.2); there is no alert
 
 #### Scenario: a removed phone
 
 - **WHEN** Casey's phone has not synced since it was removed from Brisbane; Brisbane's screen is pulled down on it
-- **THEN** Brisbane becomes a read-only copy (SYNC-300.1), and the screen shows the read-only copy's banner; after that, this screen cannot be pulled to refresh
+- **THEN** Brisbane becomes a read-only copy (SYNC-300.1), and the screen shows the read-only copy's banner, "You're no longer a member of this group. This copy is read-only and won't update."; after that, this screen cannot be pulled to refresh
 
 #### Scenario: while syncing
 
@@ -8803,7 +8803,7 @@ The mobile app SHALL make the sync status clear to see and smooth to use on the 
 #### Scenario: the largest text size and screen readers
 
 - **WHEN** the system text size is set to the largest, and an expense is added with airplane mode on; then the group's screen is swiped through with VoiceOver or TalkBack on
-- **THEN** that sentence wraps and shows in full, and on the card the title, the clock and the amount do not overlap; the screen reader reads that sentence, reads the card as one button, and reads "Not sent yet" after the date
+- **THEN** "Connect to the internet to sync this group. New changes stay on this phone until then." wraps and shows in full, and on the card the title, the clock and the amount do not overlap; the screen reader reads that sentence, reads the card as one button, and reads "Not sent yet" after the date
 
 ### Requirement: SYNC-320.1 Asks for the time the member phones last synced when Members opens
 
@@ -8831,17 +8831,17 @@ WHEN the user opens an unarchived shared ledger's Members, and someone else in i
 
 #### Scenario: the times cannot be learned
 
-- **WHEN** there is no network when Members is opened; or the API answers status code 500; or it refuses the request with the reason not a member; or it answers status code 200 with `{}`, `{"devices":"none"}`, or `devices` in which one item's `syncedAtMs` is a string
+- **WHEN** Brisbane is a shared ledger, and in the roster `phone-b` represents Casey; there is no network when Members is opened; or the API answers status code 500; or it refuses the request with the reason not a member; or it answers status code 200 with `{}`, `{"devices":"none"}`, or `devices` in which one item's `syncedAtMs` is a string
 - **THEN** the second line of Casey's row is "Joined" in every case; there is no alert, and Brisbane is still a shared ledger, not a read-only copy
 
 #### Scenario: no response in time
 
-- **WHEN** the API gives no answer to this request when Members is opened; only after 61 seconds does the API answer
+- **WHEN** Brisbane is a shared ledger, and in the roster `phone-b` represents Casey; the API gives no answer to this request when Members is opened; only after 61 seconds does the API answer
 - **THEN** the second line of Casey's row stays "Joined" throughout, and does not change when the answer arrives either
 
 #### Scenario: asks at every opening, keeps nothing
 
-- **WHEN** Casey's row is "Last synced Oct 27, 2026"; Members is closed and opened again, and this time the API answers `2026-10-28T04:00:00Z`; then Members is closed, and opened again while there is no network
+- **WHEN** Brisbane is a shared ledger, and in the roster `phone-b` represents Casey, and Casey's row is "Last synced Oct 27, 2026"; Members is closed and opened again, and this time the API answers `2026-10-28T04:00:00Z`; then Members is closed, and opened again while there is no network
 - **THEN** at the second opening, the API receives one more request, and Casey's row is "Last synced Oct 28, 2026"; at the third opening, the second line is "Joined"; neither of these two times can be found in the local data
 
 #### Scenario: when it does not ask
@@ -8891,7 +8891,7 @@ WHEN a shared ledger becomes a read-only copy because the API answered not a mem
 #### Scenario: found out only when leaving
 
 - **WHEN** Casey's phone has been taken over and has not synced yet; it taps "Leave", the sync before leaving gets no response, and the leave request is refused with the reason not a member
-- **THEN** Brisbane is a read-only copy, with the reason not a member, and does not record being taken over: the response to leaving has no header, and the banner is the sentence for being removed (groups' GROUPS-155.5)
+- **THEN** Brisbane is a read-only copy, with the reason not a member, and does not record being taken over: the response to leaving has no header, and the banner is "You're no longer a member of this group. This copy is read-only and won't update.", the sentence for being removed (groups' GROUPS-155.5)
 
 #### Scenario: another shared ledger
 
@@ -8938,8 +8938,8 @@ WHEN the cleanup runs, the API SHALL delete the record of every move that has be
 
 #### Scenario: long after it was finished
 
-- **WHEN** a new phone finished a move at T, and has not downloaded since; cleanup at T+30D+1, and the event stored when it finished has been deleted for having been received more than 30 days before; it sends the same finish request again
-- **THEN** the response is the same as the first time's, and the sequence number is the sequence number that event was stored with
+- **WHEN** a new phone finished a move at T that lists Brisbane, its finish request carrying one event, which was stored with sequence number 1, and has not downloaded since; cleanup at T+30D+1, and the event stored when it finished has been deleted for having been received more than 30 days before; it sends the same finish request again
+- **THEN** the response is the same as the first time's, 200 with that event's ID and the sequence number 1, the sequence number that event was stored with
 
 #### Scenario: the phone that finished it left
 
@@ -8948,8 +8948,8 @@ WHEN the cleanup runs, the API SHALL delete the record of every move that has be
 
 #### Scenario: still in one of the groups
 
-- **WHEN** a new phone finished a move that lists Brisbane and Tokyo, and then left Brisbane; the cleanup runs; it sends the same request again
-- **THEN** the response is the same as the first time's
+- **WHEN** a new phone finished a move that lists Brisbane and Tokyo, its finish request carrying one event for each group, each stored with sequence number 1, and then left Brisbane; the cleanup runs; it sends the same request again
+- **THEN** the response is the same as the first time's, 200 with each of the two events' IDs and the sequence number 1
 
 ### Requirement: SYNC-323.2 A round of syncs downloads and uploads only with the device identity it started with, and the round ends once the local data is replaced
 
@@ -8959,17 +8959,17 @@ This rule covers downloads and uploads. When, at the moment of the replacement, 
 
 #### Scenario: the download's response arrives after the import
 
-- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file; afterwards that download's response arrives, a page with Lunch's event
+- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file, exported before this sync and with no Lunch in it; afterwards that download's response arrives, a page with Lunch's event
 - **THEN** the local data is the export file's, there is no Lunch, and Brisbane's cursor is the export file's; this round sends neither the upload nor the second download
 
 #### Scenario: the refusal arrives after the import
 
-- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file; afterwards that download's response arrives, saying not a member
+- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file, in which Brisbane is a shared ledger and not a read-only copy; afterwards that download's response arrives, saying not a member
 - **THEN** Brisbane is not a read-only copy
 
 #### Scenario: the next round uses the new data
 
-- **WHEN** next, Taylor's phone relaunches the app
+- **WHEN** after Taylor's phone imports its own earlier export file while a download of Brisbane has no response yet, and that download's response then arrives, saying not a member, Taylor's phone relaunches the app
 - **THEN** the API receives a download of Brisbane, whose cursor is the export file's
 
 ### Requirement: SYNC-360.2 A member phone connects to the group's room
@@ -8984,7 +8984,7 @@ WHEN a member phone sends the request to connect to a group's room, that is, the
 #### Scenario: no signature
 
 - **WHEN** an upgrade request `GET /groups/<Brisbane's group ID>/socket` with no signature fields arrives
-- **THEN** it is refused as sharing's SHARING-32.1 says, not 101; the same request, signed, connects
+- **THEN** it is refused with the reason signature (401), as sharing's SHARING-32.1 says, not 101; the same request, signed, connects
 
 #### Scenario: not a member phone, or no such group
 
@@ -9072,7 +9072,7 @@ WHEN a request makes a group store at least one new event—an upload (SYNC-50.1
 
 #### Scenario: another group's room
 
-- **WHEN** Taylor's phone is connected to Brisbane's room, and also to Tokyo's room; Casey's phone uploads a new event to Tokyo; then someone requests to join Brisbane
+- **WHEN** Taylor's phone has created Tokyo, and Casey's phone is also a member phone of it; Taylor's phone is connected to Brisbane's room, and also to Tokyo's room; Casey's phone uploads a new event to Tokyo; then someone requests to join Brisbane
 - **THEN** the Tokyo connection receives the ledger notification; the next message the Brisbane connection receives is that request notification
 
 #### Scenario: a requesting phone's connection
@@ -9097,12 +9097,12 @@ WHEN a request makes a group store at least one new event—an upload (SYNC-50.1
 
 #### Scenario: the events finishing a move carries
 
-- **WHEN** Taylor's phone and Casey's phone are connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved
+- **WHEN** Taylor's phone and Casey's phone are connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved, which lists Brisbane, its finish request carrying one event for Brisbane
 - **THEN** the two connections each receive one ledger notification
 
 #### Scenario: a move with two groups
 
-- **WHEN** Dana's phone created Tokyo, and Casey's phone is also a member phone of it; the move X Dana's phone approved lists Brisbane and Tokyo; Taylor's phone is connected to Brisbane's room, and Casey's phone to Tokyo's room; the new phone finishes X, the request's `groups` being Tokyo and Brisbane, in order
+- **WHEN** Dana's phone created Tokyo, and Casey's phone is also a member phone of it; the move X Dana's phone approved lists Brisbane and Tokyo; Taylor's phone is connected to Brisbane's room, and Casey's phone to Tokyo's room; the new phone finishes X, the request's `groups` being Tokyo and Brisbane, in order, with one event for each
 - **THEN** the two connections each receive one ledger notification
 
 #### Scenario: no phone connected
@@ -9136,12 +9136,12 @@ WHEN a request makes a phone no longer a member phone of a group, that is, a key
 
 #### Scenario: replaced by moving to a new phone
 
-- **WHEN** Dana's phone is connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved
+- **WHEN** Dana's phone is connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved, which lists Brisbane, its finish request carrying one event for Brisbane
 - **THEN** Dana's phone's connection receives one ledger notification and is then closed; it connects again and is refused with the reason not a member; the new phone connects to Brisbane's room and gets 101
 
 #### Scenario: a move with two groups
 
-- **WHEN** Dana's phone created Tokyo; the move X it approved lists Brisbane and Tokyo, and it is connected to the rooms of these two groups; the new phone finishes X
+- **WHEN** Dana's phone created Tokyo; the move X it approved lists Brisbane and Tokyo, and it is connected to the rooms of these two groups; the new phone finishes X, its finish request carrying one event for each of the two groups
 - **THEN** its two connections each receive one ledger notification and are then closed; the new phone connects to Tokyo's room and gets 101
 
 #### Scenario: the last member phone leaves
@@ -9185,7 +9185,7 @@ WHEN a member phone leaves and the group still has other member phones (sharing'
 
 #### Scenario: already waiting
 
-- **WHEN** then Casey's phone downloads from cursor 2 again, and again gets the answer that a snapshot is needed; it asks whether there is a snapshot and is refused with the reason no snapshot; then someone requests again
+- **WHEN** Casey's phone has fallen behind; Taylor's phone, Casey's phone and Dana's phone are connected to Brisbane's room; Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed, and someone requests; then Casey's phone downloads from cursor 2 again, and again gets the answer that a snapshot is needed; it asks whether there is a snapshot and is refused with the reason no snapshot; then someone requests again
 - **THEN** what Taylor's phone's connection receives after the ledger notification is only two request notifications
 
 #### Scenario: asking again after more than 30 days
@@ -9332,12 +9332,12 @@ WHILE the app is in the foreground, the mobile app SHALL keep one member phone's
 
 #### Scenario: the new phone of a move
 
-- **WHEN** the API has rooms; a new phone receives Dana's phone's data, and taps "Replace"; the API answers that the move is done
+- **WHEN** the API has rooms; a new phone receives Dana's phone's data, in which Brisbane is a shared ledger, and taps "Replace"; the API answers that the move is done
 - **THEN** before "Replace" is tapped, the phone has sent no upgrade request for Brisbane; after the move is done, Brisbane's connection is established, only one is established, and the upgrade request's device ID is this new phone's; the API receives a download for Brisbane
 
 #### Scenario: waiting for the move to finish
 
-- **WHEN** the API has rooms; the new phone taps "Replace", the finish request gets no response, and 30 seconds pass; the app is relaunched, that request still gets no response, and another 30 seconds pass; then the app goes to the background and comes back, and the API answers that the move is done
+- **WHEN** the API has rooms; the new phone, which has received Dana's phone's data, in which Brisbane is a shared ledger, taps "Replace", the finish request gets no response, and 30 seconds pass; the app is relaunched, that request still gets no response, and another 30 seconds pass; then the app goes to the background and comes back, and the API answers that the move is done
 - **THEN** before the move is done, the phone has sent no upgrade request for Brisbane; after the move is done, Brisbane's connection is established
 
 ### Requirement: SYNC-371.1 Syncs once when the doorbell connection is established, and the sync on the app opening is that one
@@ -9543,4 +9543,4 @@ WHILE two real phones are in the same shared ledger, with the app in the foregro
 #### Scenario: removed
 
 - **WHEN** the two phones each have that group's screen open, and one removes from the group the member the other represents
-- **THEN** within 5 seconds, the read-only copy's banner (groups' GROUPS-155.5) appears on the screen of the phone that was removed, without it being touched
+- **THEN** within 5 seconds, the read-only copy's banner, "You're no longer a member of this group. This copy is read-only and won't update." (groups' GROUPS-155.5), appears on the screen of the phone that was removed, without it being touched
