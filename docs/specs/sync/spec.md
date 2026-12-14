@@ -185,7 +185,7 @@ IF the event's format version is not a positive integer, or an event of format v
 
 #### Scenario: valid events
 
-- **WHEN** these are judged: Dinner's first event, an event that changes Dinner's title carrying the version it is based on, an event that permanently deletes an expense, an event that permanently deletes a category, an event that permanently deletes an invite, a "not a duplicate" record's first event (SYNC-200.1), a roster record's first event (SYNC-250.2), Blake's repayment's first event (SYNC-380.1), an event that permanently deletes a repayment, or an event whose stamp is `9007199254740991/9007199254740991/!~`
+- **WHEN** these are judged: Dinner's first event, an event at `2000/0/phone-a` that changes Dinner's title to "Supper", carrying the version it is based on, `1000/0/phone-a`, an event that permanently deletes an expense, an event that permanently deletes a category, an event that permanently deletes an invite, the first event of the "not a duplicate" record `pair-1`, whose value of "the two expenses" is, in order, `dinner` and `supper` (SYNC-200.1), the first event of the roster record `phone-b`, whose value it represents is Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75` (SYNC-250.2), Blake's repayment's first event (SYNC-380.1), an event that permanently deletes a repayment, or Dinner's first event with its stamp changed to `9007199254740991/9007199254740991/!~`
 - **THEN** each can be applied
 
 ### Requirement: SYNC-451.1 IDs have only visible ASCII characters
@@ -214,7 +214,7 @@ IF the ID of the record in an event, or an ID in the value of a unit, is not one
 
 #### Scenario: valid IDs
 
-- **WHEN** the record's ID is `!~`, `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` or 1,000 `a` characters; or Blake in the shares is written as `~blake!`
+- **WHEN** Dinner's first event is judged, except that the record's ID is `!~`, `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` or 1,000 `a` characters; or that Blake in the shares is written as `~blake!`
 - **THEN** each can be applied
 
 #### Scenario: a snapshot
@@ -248,12 +248,12 @@ IF the event's record is a group or a member, and the record's ID is not a lower
 
 #### Scenario: valid IDs
 
-- **WHEN** member Blake's first event and an event that only changes Blake to removed from the group are judged, with the record's ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`; or the group's first event and an event renaming the group, with the record's ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or a member record's ID whose fourth part starts with `9`, `a` or `b`: `3f2c1d4e-5a6b-4c7d-9e9f-0a1b2c3d4e5f`, `3f2c1d4e-5a6b-4c7d-ae9f-0a1b2c3d4e5f` or `3f2c1d4e-5a6b-4c7d-be9f-0a1b2c3d4e5f`
+- **WHEN** member Blake's first event (name "Blake", not removed from the group) and an event that only changes Blake to removed from the group are judged, with the record's ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`; or the group's first event (name "Brisbane") and an event renaming the group to "Brissie", with the record's ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or member Blake's first event, with a record ID whose fourth part starts with `9`, `a` or `b`: `3f2c1d4e-5a6b-4c7d-9e9f-0a1b2c3d4e5f`, `3f2c1d4e-5a6b-4c7d-ae9f-0a1b2c3d4e5f` or `3f2c1d4e-5a6b-4c7d-be9f-0a1b2c3d4e5f`
 - **THEN** each can be applied
 
 #### Scenario: IDs of other kinds of records and in the values of units
 
-- **WHEN** Dinner's first event is judged, with the record's ID `dinner`, the payment's participant `casey`, and Blake in the shares written as `~blake!`; or the category Fuel's first event, with the record's ID `cat-fuel`; or Blake's repayment's first event, with the payer `blake` and the receiver `casey`; or the first event of the roster record `phone-b`, with the member ID it represents `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` and the user ID `a5e70000-0000-4000-8000-00000000000b`
+- **WHEN** Dinner's first event is judged, with the record's ID `dinner`, the payment's participant `casey`, and Blake in the shares written as `~blake!`; or the category Fuel's first event (name "Fuel", `#1E88E5`, not archived), with the record's ID `cat-fuel`; or Blake's repayment's first event, with the payer `blake` and the receiver `casey`; or the first event of the roster record `phone-b`, with the member ID it represents `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`
 - **THEN** each can be applied
 
 #### Scenario: the member ID and user ID a roster represents
@@ -268,8 +268,8 @@ IF the event's record is a group or a member, and the record's ID is not a lower
 
 #### Scenario: a snapshot
 
-- **WHEN** a snapshot that can be imported (SYNC-98.7) is judged, in which the group ID and the group record's ID are `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` and there is a member Blake, except that Blake's record's ID is `blake`, or is `!~`; or the members' IDs are all UUIDs, and the group ID and the group record's ID are `brisbane`, or are the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or it has the roster record `phone-b`, and the member ID it represents is `blake`, or the user ID is `user-b`
-- **THEN** none can be imported; when Blake's record's ID is `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, it can be imported, and then Dinner's shares naming `~blake!` are also fine
+- **WHEN** a snapshot that can be imported (SYNC-98.7) is judged, in which the group ID and the group record's ID are `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` and there are a member Blake and Dinner, except that Blake's record's ID is `blake`, or is `!~`; or the members' IDs are all UUIDs, and the group ID and the group record's ID are `brisbane`, or are the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or it has the roster record `phone-b`, and the member ID it represents is `blake`, or the user ID is `user-b`
+- **THEN** none can be imported; when Blake's record's ID is `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, it can be imported, also when Blake in Dinner's shares is written as `~blake!`
 
 #### Scenario: no phone stores such a member
 
@@ -312,7 +312,7 @@ IF, in the value of an event's unit, a piece of text the user typed carries cont
 
 #### Scenario: valid text
 
-- **WHEN** Dinner's title is "晚餐 🍜"; or "👨‍👩‍👧", joined with zero width joiners; or `Din` followed by a line separator (U+2028) and then `ner`; or followed by a paragraph separator (U+2029); or it carries a no-break space (U+00A0), U+200E, U+FEFF or U+FFFD; or it is `~` (U+007E) followed by U+00A0; or a member's name is "Zoë"; or a category's name is one space
+- **WHEN** Dinner's title is "晚餐 🍜"; or "👨‍👩‍👧", joined with zero width joiners; or `Din` followed by a line separator (U+2028) and then `ner`; or followed by a paragraph separator (U+2029); or it carries a no-break space (U+00A0), U+200E, U+FEFF or U+FFFD; or it is `~` (U+007E) followed by U+00A0; or the name in member Blake's first event is "Zoë"; or the name in the category Fuel's first event is one space
 - **THEN** each can be applied
 
 #### Scenario: the structure comes before the device and the clock
@@ -346,7 +346,7 @@ The domain package SHALL divide an expense into seven units: title; date; note; 
 
 #### Scenario: title
 
-- **WHEN** the title is an empty string, or the number 7
+- **WHEN** in Dinner's first event, the title is an empty string, or the number 7
 - **THEN** it is not applied; the reason is the structure; when the title is one space, it can be applied
 
 #### Scenario: date
@@ -356,23 +356,23 @@ The domain package SHALL divide an expense into seven units: title; date; note; 
 
 #### Scenario: note
 
-- **WHEN** the note is an empty string, or the number 7
+- **WHEN** in Dinner's first event, the note is an empty string, or the number 7
 - **THEN** it is not applied; the reason is the structure; when the note is "Window seat" or null, it can be applied
 
 #### Scenario: category
 
-- **WHEN** the category's ID or name is an empty string, the name is missing, one item too many is carried, or the color is `red`, `#D81B6` or `#G81B60`
+- **WHEN** in Dinner's first event, the category's ID or name is an empty string, the name is missing, one item too many is carried, or the color is `red`, `#D81B6` or `#G81B60`
 - **THEN** it is not applied; the reason is the structure; when the color is `#d81b60`, it can be applied
 
 #### Scenario: amount
 
 - **WHEN** the amount is 0 (the payments and shares also all 0), -1, 12.5, or 1000000000000 (the payments and the shares also totaling 1000000000000)
-- **THEN** it is not applied; the reason is the structure; when the amount is 999999999999, it can be applied
+- **THEN** it is not applied; the reason is the structure; when the amount is 999999999999 (Casey paying 999999999999, and the only share, Blake's, 999999999999), it can be applied
 
 #### Scenario: payments and shares
 
 - **WHEN** a share's amount is -1, 0.5 or 1000000000000, an entry's participant is an empty string, Blake appears two times in the shares, or Casey appears two times in the payments
-- **THEN** it is not applied; the reason is the structure; when Casey is in the payments and in the shares at the same time, or a share's amount is 0, it can be applied
+- **THEN** it is not applied; the reason is the structure; when Casey is in the payments and in the shares at the same time, or a share's amount is 0 (the amount 1, Casey paying 1, the shares Casey 1, Blake 0), it can be applied
 
 #### Scenario: whether it is in the trash
 
@@ -381,13 +381,13 @@ The domain package SHALL divide an expense into seven units: title; date; note; 
 
 #### Scenario: valid stores
 
-- **WHEN** the events judged are: Dinner's first event, also carrying the store Starbucks; an event that changes only Dinner's store to Night market stall; an event that changes only the store to no store; events whose store's latitude and longitude are -90 and -180, 90 and 180, or 0 and 0
+- **WHEN** the events judged are: Dinner's first event, also carrying the store Starbucks; an event that changes only Dinner's store to Night market stall; an event that changes only the store to no store; events that change only the store to one with the store name "Pole", no address, and the latitude and longitude -90 and -180, or 90 and 180, or to one with the store name "Null Island", no address, and the latitude and longitude 0 and 0
 - **THEN** each can be applied
 
 #### Scenario: store name and address
 
-- **WHEN** the store's store name is an empty string or the number 7; the address is an empty string or the number 7; the address item is missing; one item too many, "phone", is carried; or the store's value is the text `Starbucks`
-- **THEN** none is applied; the reason is the structure; when the store name is one space, it can be applied
+- **WHEN** in an event that changes only Dinner's store, or in Dinner's first event also carrying a store, the store's store name is an empty string or the number 7; the address is an empty string or the number 7; the address item is missing; one item too many, "phone", is carried; or the store's value is the text `Starbucks`
+- **THEN** none is applied; the reason is the structure; when an event changes only Dinner's store to one whose store name is one space, with neither an address nor a location, it can be applied
 
 #### Scenario: location
 
@@ -420,7 +420,7 @@ The domain package SHALL divide a category into three units, name, color and whe
 
 #### Scenario: a category's fourth unit
 
-- **WHEN** the event judged is the first event of the category Fuel, also carrying the icon ⛽️; or an event that changes only Fuel's icon; or an event that renames the group and also changes the icon; or the first event of the member Blake, also carrying an icon
+- **WHEN** the event judged is the first event of the category Fuel (name "Fuel", `#1E88E5`, not archived), also carrying the icon ⛽️; or an event that changes only Fuel's icon, to ⛽️; or an event that renames the group and also changes the icon; or the first event of the member Blake, also carrying an icon
 - **THEN** the first two can be applied; the last two are not applied; the reason is the structure: groups and members have no icon unit
 
 ### Requirement: SYNC-7.2 An event whose currency is not supported is not applied
@@ -434,7 +434,7 @@ IF the currency of an event's money unit is not in the fixed currency table (LED
 
 #### Scenario: a supported currency
 
-- **WHEN** the money unit is 1200 `JPY`, or 1234 `KWD`
+- **WHEN** the money unit is 1200 `JPY`, Casey paying 1200 and the only share, Blake's, 1200; or 1234 `KWD`, Casey paying 1234 and the only share, Blake's, 1234
 - **THEN** it can be applied
 
 #### Scenario: a repayment
@@ -463,7 +463,7 @@ IF, in an event, the total of the payments' amounts or the total of the shares' 
 
 #### Scenario: the sums are exact
 
-- **WHEN** the amount is 10001, Casey pays 6000 and Taylor pays 4001; or the amount is 1, and the shares are Casey 1, Blake 0; or the amount is 999999999999, and the shares are 999999999998 and 1
+- **WHEN** the amount is 10001, Casey pays 6000 and Taylor pays 4001; or the amount is 1, Casey pays 1, and the shares are Casey 1, Blake 0; or the amount is 999999999999, Casey pays 999999999999, and the shares are Blake 999999999998 and Taylor 1
 - **THEN** it can be applied
 
 #### Scenario: the split's rows
@@ -502,7 +502,7 @@ IF the milliseconds of an event's stamp are later than its received time by more
 
 #### Scenario: a fast clock cannot drag others along
 
-- **WHEN** `phone-a` has Dinner, and the latest stamp it has seen is `1700000000000/0/phone-a`; it receives an event, from a clock set an hour fast, that changes Dinner's title, and an event, from a clock likewise set an hour fast, that permanently deletes Dinner, and afterwards makes a change at the corrected time 1700000001000
+- **WHEN** `phone-a` has Dinner, and the latest stamp it has seen is `1700000000000/0/phone-a`; it receives, each with the received time 1700000000000, an event at `1700003600000/0/phone-b`, from a clock set an hour fast, that changes Dinner's title, and an event at `1700003600000/0/phone-b`, from a clock likewise set an hour fast, that permanently deletes Dinner, and afterwards makes a change at the corrected time 1700000001000
 - **THEN** neither of the two events is applied, and neither Dinner nor the latest stamp it has seen changes; the new change's stamp is `1700000001000/0/phone-a`
 
 ### Requirement: SYNC-10.2 The reason when an event breaks more than one kind of rule
@@ -546,7 +546,7 @@ WHEN merging an event into the record it refers to, the domain package SHALL dec
 #### Scenario: two phones change different units
 
 - **WHEN** one event at `2000/0/phone-a` changes Dinner's title to "Supper", and another at `2000/0/phone-b` changes the note to "Window seat", whichever is merged first
-- **THEN** the title is "Supper", with the stamp `2000/0/phone-a`; the note is "Window seat", with the stamp `2000/0/phone-b`; the other four units are unchanged
+- **THEN** the title is "Supper", with the stamp `2000/0/phone-a`; the note is "Window seat", with the stamp `2000/0/phone-b`; the other four units still have Dinner's values, each with the stamp `1000/0/phone-a`
 
 #### Scenario: two phones change the same unit
 
@@ -604,7 +604,7 @@ The domain package SHALL merge an expense's amount, currency, payments, shares a
 
 #### Scenario: the later unit carries a split
 
-- **WHEN** the same two events, with their stamps swapped: the one carrying the items at `3000/0/phone-a`, the one changing the payer at `2000/0/phone-b`, whichever is merged first
+- **WHEN** one event at `3000/0/phone-a` changes Dinner's money unit to the one carrying Dinner's items (amount, payments and shares unchanged), and another at `2000/0/phone-b` changes the payer to Taylor (10001, shares unchanged), carrying no split, whichever is merged first
 - **THEN** the money unit as a whole is `phone-a`'s: Casey pays 10001, carrying Dinner's items, with the names and amounts of the two rows all there
 
 ### Requirement: SYNC-13.1 Permanent deletion takes precedence
@@ -619,7 +619,7 @@ WHEN merging an event that permanently deletes a record, the domain package SHAL
 #### Scenario: the later change arrives first
 
 - **WHEN** first the event at `3000/0/phone-b` that changes the title is merged, and then the event at `2000/0/phone-a` that permanently deletes
-- **THEN** the result is the same as in the previous scenario
+- **THEN** Dinner is deleted, with no units, and the tombstone's stamp is `2000/0/phone-a`
 
 #### Scenario: the deletion arrives before the first event
 
@@ -652,27 +652,27 @@ WHEN an event is compared with the phone's own money change, and the event chang
 
 #### Scenario: changed after seeing it
 
-- **WHEN** Bob's event is based on the version `5000/0/phone-you`
+- **WHEN** you changed Lunch's money unit to 320 at `5000/0/phone-you`; Bob's event at `6000/0/phone-bob`, which changes it to 350, is based on the version `5000/0/phone-you`
 - **THEN** your change is not overwritten
 
 #### Scenario: the event is earlier
 
-- **WHEN** Bob's event has the stamp `4000/0/phone-bob` and is based on the version `1000/0/phone-you`
+- **WHEN** you changed Lunch's money unit to 320 at `5000/0/phone-you`; Bob's event, which changes it to 350, has the stamp `4000/0/phone-bob` and is based on the version `1000/0/phone-you`
 - **THEN** your change is not overwritten
 
 #### Scenario: the same stamp
 
-- **WHEN** the event's stamp is also `5000/0/phone-you`, but its money unit is 350, and it is based on the version `1000/0/phone-you`
+- **WHEN** you changed Lunch's money unit to 320 at `5000/0/phone-you`; the event's stamp is also `5000/0/phone-you`, but its money unit is 350, and it is based on the version `1000/0/phone-you`
 - **THEN** your change is not overwritten
 
 #### Scenario: carries no version it is based on
 
-- **WHEN** in Bob's event at `6000/0/phone-bob`, the money unit carries no version it is based on
+- **WHEN** you changed Lunch's money unit to 320 at `5000/0/phone-you`; in Bob's event at `6000/0/phone-bob`, which changes it to 350, the money unit carries no version it is based on
 - **THEN** your change is overwritten
 
 #### Scenario: the version it is based on is later than your change
 
-- **WHEN** Bob's event is based on the version `5500/0/phone-carol`
+- **WHEN** you changed Lunch's money unit to 320 at `5000/0/phone-you`; Bob's event at `6000/0/phone-bob`, which changes it to 350, is based on the version `5500/0/phone-carol`
 - **THEN** your change is not overwritten
 
 #### Scenario: the third phone changed it first
@@ -687,13 +687,13 @@ WHEN an event is compared with the phone's own money change, and the event chang
 
 #### Scenario: the same amount, different elsewhere
 
-- **WHEN** you and Bob each change it to 350, but Bob's shares are, in order, Bob 175, you 175; or the payer is Bob; or the currency is `TWD`; or the shares are you 176, Bob 174
+- **WHEN** you, at `5000/0/phone-you`, and Bob, with an event at `6000/0/phone-bob` based on the version `1000/0/phone-you`, each change Lunch's money unit to 350 (yours is 350 JPY, you pay 350, the shares, in order, you 175, Bob 175), but Bob's shares are, in order, Bob 175, you 175; or the payer is Bob; or the currency is `TWD`; or the shares are you 176, Bob 174
 - **THEN** your change is overwritten in each case
 
 #### Scenario: differing only in the split
 
-- **WHEN** you and Bob each change it to 350, with exactly the same payments and shares too, but Bob's unit carries a split whose way is Equally and whose people sharing are you and Bob, and yours has no split; or yours carries it and Bob's does not; or the two units each carry a split whose way is By item, with only one row's name different, "Noodles" and "Ramen"
-- **THEN** your change is overwritten in each case; when the two units carry splits that are the same in every item, your change is not overwritten
+- **WHEN** you, at `5000/0/phone-you`, and Bob, with an event at `6000/0/phone-bob` based on the version `1000/0/phone-a`, each change Dinner's money unit to one with Dinner's amount, currency, payments and shares, but Bob's unit carries Dinner's even split, and yours has no split; or yours carries it and Bob's does not; or the two units each carry a split whose way is By item, with the people sharing `blake`, `taylor`, `casey`, one row of 4001 for everyone, and the rest split evenly among everyone, with only the row's name different, "Noodles" in yours and "Ramen" in Bob's
+- **THEN** your change is overwritten in each case; when the two units each carry Dinner's items, or each carry Dinner's even split, the same in every item, your change is not overwritten
 
 #### Scenario: does not change the money unit
 
@@ -731,7 +731,7 @@ WHEN an event is merged, the domain package SHALL report the latest stamp the ph
 
 #### Scenario: the next change
 
-- **WHEN** after merging an event at `6000/0/phone-b`, `phone-a` makes a change at the corrected time 5000
+- **WHEN** `phone-a`, whose latest stamp seen is `1000/0/phone-a`, merges an event at `6000/0/phone-b`, and afterwards makes a change at the corrected time 5000
 - **THEN** the new change's stamp is `6000/1/phone-a`
 
 ### Requirement: SYNC-16.3 A record has content to show only once every unit has arrived
@@ -867,8 +867,8 @@ WHEN an event's stamp is the same as the stamp of a unit in the record, the doma
 
 #### Scenario: the money unit differing only in the split
 
-- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all as before, one carrying Dinner's even split and the other with no split, merged in the two orders
-- **THEN** the unit carrying the split is kept, with the stamp unchanged
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, change Dinner's money unit to two units whose amount, currency, payments and shares are all as before, one carrying Dinner's even split and the other with no split, merged in the two orders
+- **THEN** the unit carrying the split is kept, and the stamp is still `2000/0/phone-a`
 
 #### Scenario: the amount compared first, the split last
 
@@ -891,7 +891,7 @@ The domain package SHALL give a "not a duplicate" record only one unit, "the two
 
 #### Scenario: a valid "not a duplicate" record
 
-- **WHEN** the first event of the "not a duplicate" record `pair-1` is judged, with the value of "the two expenses" being, in order, `dinner` and `supper`; or, in order, `supper` and `dinner`; or an event that changes this unit, carrying the version it is based on, is judged
+- **WHEN** the first event of the "not a duplicate" record `pair-1` is judged, with the value of "the two expenses" being, in order, `dinner` and `supper`; or, in order, `supper` and `dinner`; or an event that changes this unit of `pair-1` to, in order, `dinner` and `taxi`, carrying the version it is based on, is judged
 - **THEN** each can be applied
 
 #### Scenario: the two expenses
@@ -906,13 +906,13 @@ The domain package SHALL give a "not a duplicate" record only one unit, "the two
 
 #### Scenario: merging
 
-- **WHEN** the first event of `pair-1` is merged
+- **WHEN** the first event of `pair-1`, whose value of "the two expenses" is, in order, `dinner` and `supper`, is merged
 - **THEN** the record has content to show: `dinner` and `supper` (SYNC-16.3)
 
 #### Scenario: the same stamp
 
-- **WHEN** two events with the same stamp change "the two expenses" to `dinner`, `supper` and `dinner`, `taxi`; to `dinner`, `supper` and `supper`, `dinner`, each merged in the two orders
-- **THEN** the values kept are `dinner`, `taxi`, and `supper`, `dinner`, respectively, with the stamp unchanged
+- **WHEN** two events of `pair-1`, each with the stamp `1000/0/phone-a`, change "the two expenses" to `dinner`, `supper` and `dinner`, `taxi`; to `dinner`, `supper` and `supper`, `dinner`, each merged in the two orders
+- **THEN** the values kept are `dinner`, `taxi`, and `supper`, `dinner`, respectively, and the stamp is still `1000/0/phone-a`
 
 ### Requirement: SYNC-201.1 Points out the possible duplicates and the expense each may duplicate
 
@@ -925,47 +925,47 @@ WHEN given a shared ledger's expenses, each as its ID, creation stamp, date, amo
 
 #### Scenario: a phone that recorded neither
 
-- **WHEN** the same two expenses, and this phone's device ID is `phone-c`
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, each of the two is `2025-03-14`, 10001 USD, not in the trash, and there are no "not a duplicate" records; this phone's device ID is `phone-c`
 - **THEN** there is no pair at all
 
 #### Scenario: not the same
 
-- **WHEN** Supper's amount is 10000; or its currency is JPY; or its date is `2025-03-15`
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, each of the two is `2025-03-14`, 10001 USD, not in the trash, there are no "not a duplicate" records, and this phone's device ID is `phone-a`, except that Supper's amount is 10000; or its currency is JPY; or its date is `2025-03-15`
 - **THEN** there is no pair at all
 
 #### Scenario: recorded by the same phone
 
-- **WHEN** Supper's creation stamp is `2000/0/phone-a`
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, each of the two is `2025-03-14`, 10001 USD, not in the trash, there are no "not a duplicate" records, and this phone's device ID is `phone-a`, except that Supper's creation stamp is `2000/0/phone-a`
 - **THEN** there is no pair at all
 
 #### Scenario: the trash
 
-- **WHEN** Dinner is in the trash; or Supper is in the trash; or the two expenses are in it
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, each of the two is `2025-03-14`, 10001 USD, not in the trash, there are no "not a duplicate" records, and this phone's device ID is `phone-a`, except that Dinner is in the trash; or Supper is in the trash; or the two expenses are in it
 - **THEN** there is no pair at all
 
 #### Scenario: said not to be duplicates
 
-- **WHEN** a pair of IDs is Dinner's and Supper's, or Supper's and Dinner's; or a pair is Dinner's and that of another expense, Taxi
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, and each of the two is `2025-03-14`, 10001 USD, not in the trash; this phone's device ID is `phone-a` and a pair of IDs is Dinner's and Supper's, or it is `phone-b` and a pair is Supper's and Dinner's; or it is `phone-a` and a pair is Dinner's and that of another expense, Taxi
 - **THEN** in the first two cases there is no pair at all; in the last, Supper is still the possible duplicate, and Dinner is the expense it may duplicate
 
 #### Scenario: the same milliseconds
 
-- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, and Supper's is `1000/0/phone-b`
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, and Supper's is `1000/0/phone-b`; each of the two is `2025-03-14`, 10001 USD, not in the trash, and there are no "not a duplicate" records; this phone's device ID is `phone-a`, or `phone-b`
 - **THEN** Supper is the possible duplicate, and Dinner is the expense it may duplicate
 
 #### Scenario: the same milliseconds, different counters
 
-- **WHEN** Supper's creation stamp is `1000/0/phone-b`, and Dinner's is `1000/1/phone-a`: this phone added Dinner only after applying Supper (SYNC-2.1); this phone's device ID is `phone-a`, or `phone-b`
+- **WHEN** Supper's creation stamp is `1000/0/phone-b`, and Dinner's is `1000/1/phone-a`: this phone added Dinner only after applying Supper (SYNC-2.1); each of the two is `2025-03-14`, 10001 USD, not in the trash, and there are no "not a duplicate" records; this phone's device ID is `phone-a`, or `phone-b`
 - **THEN** the two phones point out that Dinner is the possible duplicate, and Supper is the expense it may duplicate: the counter is compared before the device ID
 
 #### Scenario: three phones each recorded one
 
-- **WHEN** three expenses that are the same: Dinner (`1000/0/phone-a`), Supper (`2000/0/phone-b`) and Snack (`3000/0/phone-c`)
+- **WHEN** three expenses that are the same, each `2025-03-14`, 10001 USD, not in the trash, with no "not a duplicate" records: Dinner (`1000/0/phone-a`), Supper (`2000/0/phone-b`) and Snack (`3000/0/phone-c`)
 - **THEN** on `phone-a`, in order, Supper against Dinner and Snack against Dinner; on `phone-b`, in order, Supper against Dinner and Snack against Supper; on `phone-c`, in order, Snack against Dinner and Snack against Supper
 
 #### Scenario: the same phone recorded two that are the same
 
-- **WHEN** three expenses that are the same: Dinner (`1000/0/phone-a`), Brunch (`1500/0/phone-a`) and Supper (`2000/0/phone-b`); after that, a pair of IDs is Dinner's and Supper's
+- **WHEN** three expenses that are the same, each `2025-03-14`, 10001 USD, not in the trash, with no "not a duplicate" records: Dinner (`1000/0/phone-a`), Brunch (`1500/0/phone-a`) and Supper (`2000/0/phone-b`); after that, a pair of IDs is Dinner's and Supper's
 - **THEN** before that, on each of `phone-a` and `phone-b`, in order, Supper against Dinner and Supper against Brunch, and Dinner and Brunch are not paired; after that, only Supper against Brunch remains
 
 #### Scenario: the order given
@@ -989,7 +989,7 @@ The domain package SHALL divide a repayment into three units: the date; the mone
 
 #### Scenario: a valid repayment
 
-- **WHEN** these are judged: Blake's repayment's first event; an event carrying the version it is based on that changes only its date; an event that changes only its money unit; an event that only moves it to the trash; an event that permanently deletes it; a repayment whose amount is 1 or 999999999999; or a repayment whose payer and receiver are `ghost-1` and `ghost-2`
+- **WHEN** these are judged: Blake's repayment's first event; an event carrying the version it is based on that changes only its date, to `2025-03-21`; an event that changes only its money unit, to 6000 USD, the payer and the receiver unchanged; an event that only moves it to the trash; an event that permanently deletes it; a repayment whose amount is 1 or 999999999999; or a repayment whose payer and receiver are `ghost-1` and `ghost-2`
 - **THEN** each can be applied
 
 #### Scenario: date
@@ -1033,12 +1033,12 @@ The domain package SHALL let an expense's money unit carry a split, or not carry
 
 #### Scenario: valid splits
 
-- **WHEN** Dinner's money unit carries Dinner's even split; Dinner's items; the way By percentage, with the percentages 40, 35, 25 in order, or 100, 0, 0; the way By amount, with the rows 2000 for `blake` and 3000 for `taylor`, and the rest split evenly among `casey` alone, in proportion, or by the percentages 0, 0, 100; the way By amount, no rows, and the rest split evenly among everyone; the way By item, no rows; the way By item, with one row of 0 for `blake` and `casey`, with no name; the way By item, no rows, and the rest split evenly among `blake` and `casey`; the way By amount, with only `blake` as a person sharing, and a row for `blake`
+- **WHEN** Dinner's money unit carries Dinner's even split; Dinner's items; or a split whose people sharing are, in order, `blake`, `taylor`, `casey`, and which is: the way By percentage, with the percentages 40, 35, 25 in order, or 100, 0, 0; the way By amount, with the rows 2000 for `blake` and 3000 for `taylor`, and the rest split evenly among `casey` alone, in proportion, or by the percentages 0, 0, 100; the way By amount, no rows, and the rest split evenly among everyone; the way By item, no rows, and the rest split evenly among everyone; the way By item, with one row of 0 for `blake` and `casey`, with no name, and the rest split evenly among everyone; or the way By item, no rows, and the rest split evenly among `blake` and `casey`; or a split whose way is By amount, with only `blake` as a person sharing, a row of 1 for `blake`, and the rest split evenly among everyone
 - **THEN** each can be applied
 
 #### Scenario: the split and the shares do not match
 
-- **WHEN** Dinner's shares are still Blake 3334, Taylor 3334, Casey 3333, but the split is the way By percentage, with the percentages 100, 0, 0; or the split's people sharing are `dana` and `evan`, neither of whom is in the shares
+- **WHEN** Dinner's shares are still Blake 3334, Taylor 3334, Casey 3333, but the split is the way By percentage, with the percentages 100, 0, 0; or the split is the way Equally, with no rows and the rest split evenly among everyone, and its people sharing are `dana` and `evan`, neither of whom is in the shares
 - **THEN** it can be applied
 
 #### Scenario: an item missing or extra
@@ -1058,7 +1058,7 @@ The domain package SHALL let an expense's money unit carry a split, or not carry
 
 #### Scenario: rows
 
-- **WHEN** the way is By item, and a row's amount is -1, 0.5 or 1000000000000; the people it is for include `dana`, who is not a person sharing; `blake` appears two times in the same row; or its name is an empty string or the number 7
+- **WHEN** the way is By item, the rest is split evenly among everyone, and a row's amount is -1, 0.5 or 1000000000000; the people it is for include `dana`, who is not a person sharing; `blake` appears two times in the same row; or its name is an empty string or the number 7
 - **THEN** none is applied; the reason is the structure; when the name is one space, it can be applied
 
 #### Scenario: how the rest is split
@@ -1098,7 +1098,7 @@ WHEN a repayment's events are merged into the repayment they refer to, or a repa
 #### Scenario: two phones change different units
 
 - **WHEN** one event changes the date to `2025-03-21` at `2000/0/phone-a`, and another changes the money unit to 6000 USD at `2000/0/phone-b` (the payer and the receiver unchanged), whichever is merged first
-- **THEN** the date is `2025-03-21`, with the stamp `2000/0/phone-a`; the money unit is 6000 USD, `blake` repaying `casey`, with the stamp `2000/0/phone-b`; whether it is in the trash is unchanged
+- **THEN** the date is `2025-03-21`, with the stamp `2000/0/phone-a`; the money unit is 6000 USD, `blake` repaying `casey`, with the stamp `2000/0/phone-b`; it is still not in the trash, with the stamp `1000/0/phone-b`
 
 #### Scenario: two phones change the money unit
 
@@ -1156,7 +1156,7 @@ WHEN one event moves a repayment to the trash and another event changes its date
 
 #### Scenario: the change's stamp is earlier than the deletion's
 
-- **WHEN** the event changing the amount is at `2000/0/phone-b` and the event moving it to the trash at `3000/0/phone-a`, whichever is merged first
+- **WHEN** the event changing Blake's repayment's amount to 6000 is at `2000/0/phone-b` and the event moving it to the trash at `3000/0/phone-a`, the version the two are based on being `1000/0/phone-b`, whichever is merged first
 - **THEN** the repayment is in the trash and the money unit is 6000 USD: the later deletion did not overwrite the earlier money change
 
 #### Scenario: one phone deletes, another changes the date at the same time
@@ -1166,7 +1166,7 @@ WHEN one event moves a repayment to the trash and another event changes its date
 
 #### Scenario: restored afterwards
 
-- **WHEN** the event at `4000/0/phone-a` restoring it is merged next
+- **WHEN** after one event at `2000/0/phone-a` moves Blake's repayment to the trash and another at `3000/0/phone-b` changes the date to `2025-03-21`, an event at `3000/1/phone-b` changing the amount to 6000 and then the event at `4000/0/phone-a` restoring it are merged
 - **THEN** the repayment is not in the trash, the money unit is 6000 USD and the date is `2025-03-21`
 
 #### Scenario: one phone restores, another deletes again
@@ -1200,17 +1200,17 @@ WHEN an event is compared with the phone's own money change to a repayment, the 
 
 #### Scenario: changed after seeing it
 
-- **WHEN** the version Bob's event is based on is `5000/0/phone-you`; or `5500/0/phone-carol`, later than your change
+- **WHEN** you changed Blake's repayment's money unit to 5500 at `5000/0/phone-you`; the version Bob's event at `6000/0/phone-bob`, which changes it to 6000, is based on is `5000/0/phone-you`; or `5500/0/phone-carol`, later than your change
 - **THEN** your change is not overwritten
 
 #### Scenario: the event is earlier or has the same stamp
 
-- **WHEN** Bob's event's stamp is `4000/0/phone-bob`; or the event's stamp is also `5000/0/phone-you`, but its amount is 6000, the version each is based on being `1000/0/phone-b`
+- **WHEN** you changed Blake's repayment's money unit to 5500 at `5000/0/phone-you`; Bob's event, which changes it to 6000, has the stamp `4000/0/phone-bob`; or the event's stamp is also `5000/0/phone-you`, but its amount is 6000, the version each is based on being `1000/0/phone-b`
 - **THEN** your change is not overwritten
 
 #### Scenario: carries no version it is based on
 
-- **WHEN** in Bob's event at `6000/0/phone-bob`, the money unit carries no version it is based on
+- **WHEN** you changed Blake's repayment's money unit to 5500 at `5000/0/phone-you`; in Bob's event at `6000/0/phone-bob`, which changes it to 6000, the money unit carries no version it is based on
 - **THEN** your change is overwritten
 
 #### Scenario: changed to exactly the same content
@@ -1220,12 +1220,12 @@ WHEN an event is compared with the phone's own money change to a repayment, the 
 
 #### Scenario: the same amount, different elsewhere
 
-- **WHEN** you and Bob both change it to 5500, but Bob's currency is `TWD`; or the payer is `taylor`; or the receiver is `taylor`; or the payer and the receiver are swapped
+- **WHEN** you, at `5000/0/phone-you`, change Blake's repayment's money unit to 5500 USD, `blake` repaying `casey`, and Bob's event at `6000/0/phone-bob`, based on the version `1000/0/phone-b`, also changes it to 5500, but Bob's currency is `TWD`; or the payer is `taylor`; or the receiver is `taylor`; or the payer and the receiver are swapped
 - **THEN** your change is overwritten in each case
 
 #### Scenario: the same event also moves the repayment to the trash
 
-- **WHEN** Bob's event at `6000/0/phone-bob` changes the amount to 6000 and also moves the repayment to the trash, the version each is based on being `1000/0/phone-b`
+- **WHEN** you changed Blake's repayment's money unit to 5500 at `5000/0/phone-you`; Bob's event at `6000/0/phone-bob` changes the amount to 6000 and also moves the repayment to the trash, the version each is based on being `1000/0/phone-b`
 - **THEN** your change is overwritten
 
 #### Scenario: does not change the money unit
@@ -1279,7 +1279,7 @@ The domain package SHALL merge an expense's store as one unit (SYNC-11.1), for e
 #### Scenario: a store only later
 
 - **WHEN** Dinner's first event, which carries no store, is merged, and then the event at `2000/0/phone-b` changing the store to Night market stall, which carries no version it is based on
-- **THEN** the store is Night market stall, with the stamp `2000/0/phone-b`, and the other six units are unchanged
+- **THEN** the store is Night market stall, with the stamp `2000/0/phone-b`, and the other six units still have Dinner's values, each with the stamp `1000/0/phone-a`
 
 #### Scenario: two phones chose different stores
 
@@ -1293,8 +1293,8 @@ The domain package SHALL merge an expense's store as one unit (SYNC-11.1), for e
 
 #### Scenario: the store and other units
 
-- **WHEN** one event at `2000/0/phone-a` changes Dinner's store to Starbucks and another at `3000/0/phone-b` changes the title to "Supper" and the amount to 10000, whichever is merged first
-- **THEN** the store is Starbucks, the title is "Supper", and the money unit is `phone-b`'s; when `phone-a`'s event is compared with your money change to Dinner, your change is not overwritten
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's store to Starbucks and another at `3000/0/phone-b` changes the title to "Supper" and the amount to 10000 (Casey pays 10000, shares, in order, Blake 3334, Taylor 3333, Casey 3333), whichever is merged first
+- **THEN** the store is Starbucks, the title is "Supper", and the money unit is 10000 USD, Casey pays 10000, shares, in order, Blake 3334, Taylor 3333, Casey 3333; when `phone-a`'s event is compared with your money change to Dinner, your change is not overwritten
 
 #### Scenario: a snapshot
 
@@ -1341,22 +1341,22 @@ WHEN two money units of expenses are compared and their amount, currency, paymen
 
 #### Scenario: way
 
-- **WHEN** the same two events, the two units' splits differing only in the way: By amount (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest by percentage 40, 35, 25) and By percentage (the same percentages)
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, merged in the two orders, the two units' splits differing only in the way: By amount (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest by percentage 40, 35, 25) and By percentage (the same percentages)
 - **THEN** what is kept is, respectively, the Equally one, the By item one and the By percentage one
 
 #### Scenario: people sharing
 
-- **WHEN** the two units are both By item, with no rows and the rest split evenly among everyone, and the people sharing are `blake`, `taylor` and `blake`, `taylor`, `casey`; are `blake`, `casey` and `blake`, `taylor`; are `taylor`, `blake` and `blake`, `taylor`
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, merged in the two orders; the two units are both By item, with no rows and the rest split evenly among everyone, and the people sharing are `blake`, `taylor` and `blake`, `taylor`, `casey`; are `blake`, `casey` and `blake`, `taylor`; are `taylor`, `blake` and `blake`, `taylor`
 - **THEN** what is kept is, respectively, the one with three people, the one with `blake`, `taylor`, and the one with `taylor`, `blake`
 
 #### Scenario: rows
 
-- **WHEN** the two units are both Dinner's items, differing only in the first row: the amounts are 4000 and 4001; both are 4001, one row for everyone and one only for `blake`; one row has no name and one is called "Pizza"; the names are "Pasta" and "Pizza"; or one unit has only one row, "Pizza", and the other also has "Drinks"
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, merged in the two orders; the two units are both Dinner's items, differing only in the first row: the amounts are 4000 and 4001; both are 4001, one row for everyone and one only for `blake`; one row has no name and one is called "Pizza"; the names are "Pasta" and "Pizza"; or one unit has only one row, "Pizza", and the other also has "Drinks"
 - **THEN** what is kept is, respectively, the one with 4001, the one only for `blake`, the one called "Pizza", the "Pizza" one and the one with two rows
 
 #### Scenario: how the rest is split
 
-- **WHEN** the two units are both By item with the same rows, and the rest is split evenly among everyone and in proportion; split evenly among everyone and by percentage 40, 35, 25; split evenly among everyone and given only to `blake`; by percentage 50, 50, 0 and 50, 49, 1
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, merged in the two orders; the two units are both By item with the same rows, and the rest is split evenly among everyone and in proportion; split evenly among everyone and by percentage 40, 35, 25; split evenly among everyone and given only to `blake`; by percentage 50, 50, 0 and 50, 49, 1
 - **THEN** what is kept is, respectively, the in-proportion one, the by-percentage one, the one given only to `blake`, and the 50, 50, 0 one
 
 #### Scenario: the same split
@@ -1375,7 +1375,7 @@ IF the value of a category's icon unit in an event is neither null nor a piece o
 
 #### Scenario: valid icons
 
-- **WHEN** what is judged is category Fuel's first event, carrying the icon ⛽️ as well; an event changing only Fuel's icon to 🎮, with or without the version it is based on; an event changing it to null; an event changing it to 🦖, which this app does not offer; and events changing it to `abc`, one space, ⛽ without U+FE0F, "👨‍👩‍👧" joined with zero-width joiners, or 100 🎮
+- **WHEN** what is judged is category Fuel's first event (name "Fuel", `#1E88E5`, not archived), carrying the icon ⛽️ as well; an event changing only Fuel's icon to 🎮, with or without the version it is based on; an event changing it to null; an event changing it to 🦖, which this app does not offer; and events changing it to `abc`, one space, ⛽ without U+FE0F, "👨‍👩‍👧" joined with zero-width joiners, or 100 🎮
 - **THEN** each can be applied
 
 #### Scenario: neither text nor null
@@ -1395,8 +1395,8 @@ IF the value of a category's icon unit in an event is neither null nor a piece o
 
 #### Scenario: a snapshot
 
-- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.7), except that it also has a category Hotels carrying four units, name, color, whether it is archived, and icon 🏨; or Hotels' icon is null; or is 🦖; or Hotels has only one unit, the icon
-- **THEN** each can be imported; it cannot be imported when Hotels' icon is the empty string, the number 7, or 🏨 followed by NUL; it also cannot be imported when the group's record or member Blake's record carries an icon unit
+- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.7), whose records are only the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), except that it also has a category Hotels carrying four units, name, color, whether it is archived, and icon 🏨; or Hotels' icon is null; or is 🦖; or Hotels has only one unit, the icon
+- **THEN** each can be imported; it cannot be imported when Hotels' icon is the empty string, the number 7, or 🏨 followed by NUL; it also cannot be imported when, with no Hotels, the group's record carries an icon unit, or the snapshot also has the record of member Blake (ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, name "Blake", not removed from the group) carrying an icon unit
 
 ### Requirement: SYNC-470.1 A category's icon and its other units are merged separately
 
@@ -1409,8 +1409,8 @@ The domain package SHALL merge a category's icon as one unit (SYNC-11.1), the sa
 
 #### Scenario: changing the color and archiving
 
-- **WHEN** Fuel's icon is ⛽️, and then an event with a later stamp that changes only the color, and an event that only archives it, are merged
-- **THEN** the icon is still ⛽️, and its stamp does not change
+- **WHEN** Fuel's icon is ⛽️, with the stamp `2000/0/phone-a`, and then the event `3000/0/phone-b`, which changes only the color, to `#43A047`, and the event `4000/0/phone-b`, which only archives it, are merged
+- **THEN** the icon is still ⛽️, and its stamp is still `2000/0/phone-a`
 
 #### Scenario: the later one stays
 
@@ -1424,7 +1424,7 @@ The domain package SHALL merge a category's icon as one unit (SYNC-11.1), the sa
 
 #### Scenario: changing the icon leaves the other units alone
 
-- **WHEN** after Fuel's first event, an event `2000/0/phone-b` changing only the icon is merged
+- **WHEN** after category Fuel's first event, whose stamp is `1000/0/phone-a`, an event `2000/0/phone-b` changing only the icon is merged
 - **THEN** the values and stamps of the name, the color and whether it is archived do not change, the stamps still `1000/0/phone-a`
 
 #### Scenario: a permanently deleted category
