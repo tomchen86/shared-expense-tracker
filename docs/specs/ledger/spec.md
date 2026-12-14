@@ -455,8 +455,8 @@ WHEN New Expense is opened, the mobile app SHALL leave the amount, title and not
 
 #### Scenario: first launch
 
-- **WHEN** New Expense is opened after the first launch
-- **THEN** the amount, title and note are empty, the category is "Food & Dining", and the date is today
+- **WHEN** today is `2026-10-30`, and New Expense is opened after the first launch
+- **THEN** the amount, title and note are empty, the category is "Food & Dining", and the date is `2026-10-30`
 
 #### Scenario: the first category renamed
 
@@ -538,7 +538,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 #### Scenario: opening the list
 
 - **WHEN** after the first launch, "Category, Food & Dining" is tapped on New Expense
-- **THEN** the list is, in order, the nine default categories and "+ Add New Category", with only Food & Dining marked as selected; the dots on the category button and before Food & Dining in the list are `#D81B60`
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized and "+ Add New Category", with only Food & Dining marked as selected; the dots on the category button and before Food & Dining in the list are `#D81B60`
 
 #### Scenario: an added category
 
@@ -548,7 +548,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 #### Scenario: a group's categories
 
 - **WHEN** after "Brisbane" is created, "Flights" is added on its Group Categories and Shopping is renamed "Groceries" there, the list is opened on New Expense
-- **THEN** the list is, in order, the personal space's nine default categories, each name only once; there is no Flights and no Groceries
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, the personal space's nine default categories, each name only once; there is no Flights and no Groceries
 
 #### Scenario: a group selected
 
@@ -562,13 +562,13 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: closing the list
 
-- **WHEN** the list is opened and closed without a choice
+- **WHEN** after the first launch, "Category, Food & Dining" is tapped on New Expense, and the list is closed without a choice
 - **THEN** the form shows again, and the category button is still "Category, Food & Dining"
 
 #### Scenario: an archived category
 
 - **WHEN** after Gym, which an expense uses, is archived, the list is opened on New Expense
-- **THEN** the list is, in order, the nine default categories, with no Gym
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, with no Gym
 
 #### Scenario: the expense's category archived
 
@@ -577,12 +577,12 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: an archived group's expense
 
-- **WHEN** after Brisbane is archived, `/expenses/<Dinner's ID>/edit` is opened, then the list
-- **THEN** the list lists Brisbane's unarchived categories, with no "+ Add New Category"
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, `/expenses/<Dinner's ID>/edit` is opened, then the list
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, Brisbane's unarchived categories, with no "+ Add New Category"
 
 #### Scenario: saving without another choice
 
-- **WHEN** on this expense's Edit Expense, the title is changed to "Spin class" and Save is tapped
+- **WHEN** after Gym is archived, on the Edit Expense of an expense of Gym, the title is changed to "Spin class" and Save is tapped
 - **THEN** the category the expense stores is still Gym's ID, name and color
 
 #### Scenario: archived while the form is open
@@ -592,7 +592,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: moving the expenses away, then archiving
 
-- **WHEN** instead, Move Expenses… is chosen for Gym there and Shopping is tapped, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
+- **WHEN** on the Edit Expense of an expense of Gym, Gym is removed on Manage Categories, opened by the URL `/manage-categories`, with Move Expenses… chosen and Shopping tapped, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
 - **THEN** back on the form, the category button is still "Category, Gym"; the category the expense stores is Gym's ID
 
 ### Requirement: LEDGER-18.1 The latest date is today
@@ -620,12 +620,12 @@ The mobile app SHALL first turn full-width digits, "．" and "，" in the amount
 
 #### Scenario: a comma as the decimal point
 
-- **WHEN** the amount is "12,5"
+- **WHEN** the form's currency is USD and the amount is "12,5"
 - **THEN** it is saved as 1250
 
 #### Scenario: a full-width decimal point and comma
 
-- **WHEN** the amount is "１２．３４" or "１２，５"
+- **WHEN** the form's currency is USD and the amount is "１２．３４" or "１２，５"
 - **THEN** they are saved as 1234 and 1250 respectively
 
 #### Scenario: a thousands separator comma
@@ -649,12 +649,12 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 #### Scenario: a title of only spaces
 
-- **WHEN** the amount is "8.75" and the title is "   "
+- **WHEN** the form's currency is USD, the amount is "8.75" and the title is "   "
 - **THEN** Add is disabled; once the title is changed to "Coffee", Add can be tapped
 
 #### Scenario: invalid amounts
 
-- **WHEN** the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
+- **WHEN** the form's currency is USD, the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
 - **THEN** Add is disabled; when the amount is "9999999999.99", Add can be tapped
 
 #### Scenario: Edit Expense just opened
@@ -664,7 +664,7 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 #### Scenario: changed and changed back
 
-- **WHEN** the title is changed to "Lunch"
+- **WHEN** on the Edit Expense of "Coffee run", the title is changed to "Lunch"
 - **THEN** Save can be tapped; once it is changed back to " Coffee run ", Save is disabled
 
 #### Scenario: a currency without decimals
@@ -683,17 +683,17 @@ WHEN the user taps Add on New Expense with "Split with others" off, the mobile a
 
 #### Scenario: a blank note
 
-- **WHEN** the note is "   "
+- **WHEN** the phone region's currency is USD, and after the amount "8.75", the title "Coffee run" and the note "   " are typed on New Expense, Add is tapped
 - **THEN** the saved expense has no note
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** Add is tapped two times in a row, the second time before saving finishes
+- **WHEN** the form's currency is USD, and after the amount "8.75" and the title "Coffee run" are typed on New Expense, Add is tapped two times in a row, the second time before saving finishes
 - **THEN** only one more expense is saved
 
 #### Scenario: turned on, then off
 
-- **WHEN** "Split with others" is turned on and Brisbane selected, then it is turned off, and "8.75" and "Coffee run" are typed and Add is tapped
+- **WHEN** the phone region's currency is USD, "Split with others" is turned on and Brisbane selected, then it is turned off, and "8.75" and "Coffee run" are typed and Add is tapped
 - **THEN** a personal expense is saved, with the personal participant's 875 as its payment and its share
 
 ### Requirement: LEDGER-22.2 Tapping Save saves the changes to a personal expense
@@ -726,7 +726,7 @@ WHEN the form has no changes and the user taps Cancel, swipes the form down to c
 
 #### Scenario: changed and changed back
 
-- **WHEN** on Edit Expense, the title is changed to "Lunch" and back to "Coffee run", then Cancel is tapped
+- **WHEN** on the Edit Expense of "Coffee run", the title is changed to "Lunch" and back to "Coffee run", then Cancel is tapped
 - **THEN** the form closes, with no alert
 
 #### Scenario: swiping down
@@ -750,28 +750,28 @@ IF the form has changes and the user taps Cancel, swipes the form down to close 
 
 #### Scenario: discarding
 
-- **WHEN** the title "Coffee" is typed, then Cancel is tapped, then Discard
+- **WHEN** the title "Coffee" is typed on New Expense, then Cancel is tapped, then Discard
 - **THEN** the form closes, and no expense is saved
 
 #### Scenario: only the category changed
 
 - **WHEN** on New Expense only the category is changed to Shopping, then Cancel is tapped
-- **THEN** this alert shows
+- **THEN** the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 #### Scenario: discarding the changes to an expense
 
-- **WHEN** on Edit Expense the title is changed to "Lunch", then Cancel is tapped, then Discard
+- **WHEN** on the Edit Expense of "Coffee run" the title is changed to "Lunch", then Cancel is tapped, then Discard
 - **THEN** the expense's title is still "Coffee run"
 
 #### Scenario: swiping down
 
 - **WHEN** the form is swiped down on iOS with changes
-- **THEN** the form does not close, and this alert shows
+- **THEN** the form does not close, and the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 #### Scenario: Android's back button
 
 - **WHEN** the back button is pressed on Android with changes
-- **THEN** the form does not close, and this alert shows
+- **THEN** the form does not close, and the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 ### Requirement: LEDGER-25.1 Locks the form while saving is in progress
 
@@ -799,27 +799,27 @@ IF an expense cannot be saved to the local data, THEN the mobile app SHALL show 
 #### Scenario: adding fails
 
 - **WHEN** while the database cannot be written, "Coffee run" and "8.75" are typed and Add is tapped
-- **THEN** this alert shows, the form is still open, the title is "Coffee run", and Add can be tapped; after Cancel and then Discard are tapped, no expense is saved
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again.", the form is still open, the title is "Coffee run", and Add can be tapped; after Cancel and then Discard are tapped, no expense is saved
 
 #### Scenario: trying again
 
-- **WHEN** after adding fails, the database recovers and Add is tapped again
+- **WHEN** the form's currency is USD, and after "Coffee run" and "8.75" were typed and Add was tapped while the database could not be written, the database recovers and Add is tapped again
 - **THEN** the form closes, and only one expense is saved
 
 #### Scenario: editing fails
 
-- **WHEN** while the database cannot be written, the amount of "Coffee run" is changed to "12.50" and Save is tapped
-- **THEN** this alert shows; after Cancel and then Discard are tapped, the expense is still 875 USD
+- **WHEN** while the database cannot be written, the amount of "Coffee run", an expense of 875 USD, is changed to "12.50" and Save is tapped
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again."; after Cancel and then Discard are tapped, the expense is still 875 USD
 
 #### Scenario: failing partway through writing
 
-- **WHEN** of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
-- **THEN** the stored expenses are the same as before Add or Save was tapped, with no half-saved expense; after recovery, tapping again saves one whole expense
+- **WHEN** the form's currency is USD, and "Coffee run" and "8.75" are typed on New Expense and Add is tapped, or on the Edit Expense of "Coffee run" of 875 USD the amount is changed to "12.50" and Save is tapped; of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
+- **THEN** the stored expenses are the same as before Add or Save was tapped, none before Add and "Coffee run" of 875 USD before Save, with no half-saved expense; after recovery, tapping again saves one whole expense, "Coffee run" of 875 USD for Add and of 1250 USD for Save
 
 #### Scenario: another phone permanently deletes this expense while the form is open
 
 - **WHEN** the Edit Expense of shared ledger Brisbane's Dinner is opened and the title changed to "Supper"; the event of another phone permanently deleting Dinner is applied; Save is tapped. The same holds when Dinner's shares include the former member Blake, with the amount and split disabled from when the form opened (LEDGER-60.6)
-- **THEN** this alert shows, the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again.", the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
 
 ### Requirement: LEDGER-27.2 The expenses the local data keeps
 
@@ -827,8 +827,8 @@ The mobile app SHALL keep in the local data each expense's ID, title, amount, cu
 
 #### Scenario: relaunching
 
-- **WHEN** two expenses are added, one of them is edited, and the app is relaunched
-- **THEN** the two expenses are both the same as before the relaunch
+- **WHEN** "Lunch" (12.00 USD, Shopping, `2026-10-29`, the note "With Sam") and "Coffee run" (8.75 USD, Food & Dining, `2026-10-30`, no note) are added, Lunch's amount is changed to "15.00", and the app is relaunched
+- **THEN** the two expenses are both the same as before the relaunch, each with the ID it had: "Coffee run", 875 USD, `2026-10-30`, Food & Dining, with no note, and "Lunch", 1500 USD, `2026-10-29`, Shopping, the note "With Sam", each with the personal participant's full amount as its payment and its share
 
 #### Scenario: the category renamed
 
@@ -837,7 +837,7 @@ The mobile app SHALL keep in the local data each expense's ID, title, amount, cu
 
 #### Scenario: saving again
 
-- **WHEN** after the category is renamed, this expense's title is edited and Save is tapped
+- **WHEN** after an expense of Shopping is saved and Shopping is renamed "Groceries" and changed to `#43A047` on Manage Categories, this expense's title is edited and Save is tapped
 - **THEN** the category name and color the expense stores are "Groceries" and `#43A047`
 
 #### Scenario: a shared ledger's expense
@@ -861,12 +861,12 @@ The mobile app SHALL order the stored expenses by date, newest first; among thos
 
 #### Scenario: editing
 
-- **WHEN** D's title is edited
+- **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's title is edited
 - **THEN** the order is still E, D
 
 #### Scenario: changing the date
 
-- **WHEN** D's date is changed to `2025-01-02`
+- **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's date is changed to `2025-01-02`
 - **THEN** the order is D, E
 
 ### Requirement: LEDGER-29.4 (manual) Today, the region's currency and dates on a phone
@@ -890,8 +890,8 @@ WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's dat
 
 #### Scenario: each of the two platforms uses its own date format
 
-- **WHEN** the language and region of an iPhone and of an Android phone are each set to Traditional Chinese (Australia), and New Expense is opened
-- **THEN** the date fields on the two phones both use English (Australia), each showing today in its platform's medium date format, for example "30 Oct 2026"
+- **WHEN** the language and region of an iPhone and of an Android phone are each set to Traditional Chinese (Australia), today is `2026-10-30`, and New Expense is opened
+- **THEN** the date fields on the two phones both use English (Australia), each showing today in its platform's medium date format, "30 Oct 2026"
 
 #### Scenario: choosing a date
 
@@ -939,7 +939,7 @@ The mobile app SHALL make the date field show the date in the phone region's dat
 
 #### Scenario: another day chosen
 
-- **WHEN** `2024-12-25` is chosen in the date field
+- **WHEN** the phone's first preferred language and region are English (United States), and `2024-12-25` is chosen in the date field
 - **THEN** the date field shows "Dec 25, 2024"
 
 ### Requirement: LEDGER-31.5 The expense list lists, in its sort order, the personal expenses in the period that pass the filter
@@ -953,7 +953,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: the same day
 
-- **WHEN** "E", "F" and "D", all dated `2026-10-01`, are added in that order
+- **WHEN** today is `2026-10-30`, and "E", "F" and "D", all dated `2026-10-01`, are added in that order
 - **THEN** the cards, from top to bottom, are D, F, E
 
 #### Scenario: only those in the period are listed
@@ -983,12 +983,12 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: not passing the filter after an edit
 
-- **WHEN** there is also "Hat" of Shopping, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **WHEN** there are today's "Coffee run" of Food & Dining and "Shoes" and "Hat" of Shopping, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
 - **THEN** after the form closes, the expense list has only Hat's card, and the capsule row's Category is still "Shopping"; after the filter is cleared, there is a card for Shoes
 
 #### Scenario: no expense uses the selected category after an edit
 
-- **WHEN** "Shoes" is the only expense of Shopping, there is also "Coffee run" of Food & Dining, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **WHEN** today's "Shoes" is the only expense of Shopping, there is also today's "Coffee run" of Food & Dining, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
 - **THEN** after the form closes, the capsule row's Category is still "Shopping", there are no cards, and "No Matching Expenses" shows; after the filter is cleared, the cards of Coffee run and Shoes are there
 
 #### Scenario: after adding
@@ -998,7 +998,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: after editing
 
-- **WHEN** on Edit Expense, the title of "Coffee run" is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), and on the Edit Expense of "Coffee run", an expense of 875 USD, the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
 - **THEN** after the form closes, the card shows "Lunch" and "$12.50", and there is no "Coffee run"
 
 #### Scenario: relaunching
@@ -1018,27 +1018,27 @@ WHILE the local data has no expenses the expense list can list, the mobile app S
 #### Scenario: first launch
 
 - **WHEN** the app launches for the first time
-- **THEN** the expense list shows this sentence, with no cards
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", with no cards
 
 #### Scenario: adding the first expense
 
 - **WHEN** "Coffee run" is added
-- **THEN** this sentence goes away, and there is only Coffee run's card
+- **THEN** "No expenses to display. Add a personal expense or get involved in a group expense." goes away, and there is only Coffee run's card
 
 #### Scenario: only group expenses that do not involve you
 
 - **WHEN** there is only one expense of Brisbane, paid by Casey and shared only by Blake
-- **THEN** the expense list shows this sentence, with no cards
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", with no cards
 
 #### Scenario: a group expense you share
 
 - **WHEN** there is only one expense of Brisbane, paid by Casey and shared by Casey and Taylor
-- **THEN** there is no such sentence, only its card
+- **THEN** there is no "No expenses to display. Add a personal expense or get involved in a group expense.", only its card
 
 #### Scenario: only expenses of other periods
 
 - **WHEN** today is `2026-10-30`, there are only expenses dated `2026-09-30`, and the period is October 2026
-- **THEN** there is no such sentence; the message shown is LEDGER-116.3's
+- **THEN** there is no "No expenses to display. Add a personal expense or get involved in a group expense."; the title "No Expenses in October 2026" shows, with the button "Show September 2026" below it (LEDGER-116.3)
 
 ### Requirement: LEDGER-33.5 A card's content
 
@@ -1051,7 +1051,7 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: screen reader
 
-- **WHEN** the screen reader reads this card
+- **WHEN** "Coffee run" is added (875 USD, Food & Dining, `2026-10-30`, the note "Morning treat"), and the screen reader reads its card
 - **THEN** it reads one button, with, in order, "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026"
 
 #### Scenario: the category renamed
@@ -1061,12 +1061,12 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: the emoji and the dot
 
-- **WHEN** "Coffee run" of Food & Dining is added
+- **WHEN** "Coffee run" of 875 USD in Food & Dining, dated `2026-10-30`, is added
 - **THEN** on the card, before "Coffee run" is 🍽️ with no background color, and before "Food & Dining" a `#D81B60` dot, and the card has no other `#D81B60`; the screen reader reads only "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026", not the emoji or the dot
 
 #### Scenario: dark appearance
 
-- **WHEN** the app changes from light to dark
+- **WHEN** with "Coffee run" of Food & Dining there, the app changes from light to dark
 - **THEN** the dot is still `#D81B60`, and the emoji still has no background color
 
 #### Scenario: text size
@@ -1086,17 +1086,17 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: the category archived
 
-- **WHEN** with "Coffee run" of Shopping and "Lunch" of Food & Dining there, Shopping is archived
+- **WHEN** with "Coffee run" of Shopping, 875 USD, dated `2026-10-30`, and "Lunch" of Food & Dining there, Shopping is archived
 - **THEN** Coffee run's card shows, in order, "Coffee run", "$8.75" and "Shopping (Archived)", the screen reader reads these three and "Oct 30, 2026" in order, and the dot is still `#FBC02D`, not faded; the category on Lunch's card is still "Food & Dining"
 
 #### Scenario: renamed and recolored, then archived
 
-- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived
+- **WHEN** after an expense of Shopping is added and Shopping is renamed "Groceries" and changed to `#43A047` on Manage Categories, Groceries is archived
 - **THEN** the category on the card is "Groceries (Archived)", the dot is `#43A047`, and the emoji is 🛒
 
 #### Scenario: restoring
 
-- **WHEN** after Shopping is archived, "Restore Shopping" is tapped on Manage Categories
+- **WHEN** after an expense of Shopping is added and Shopping is archived, "Restore Shopping" is tapped on Manage Categories
 - **THEN** the category on the card is "Shopping", without "(Archived)"
 
 ### Requirement: LEDGER-248.1 (manual) On a real Android phone, a card's emoji grows with the font size
@@ -1106,12 +1106,12 @@ WHERE Android, the mobile app SHALL, on a real phone, have the system enlarge a 
 #### Scenario: the largest font size
 
 - **WHEN** on a phone with Android 14 or later, with "Coffee run" of Food & Dining there, the font size in Settings is turned up from the default to the largest (200%)
-- **THEN** the 🍽️ on the card grows, but stays smaller than two times its size at the default; the 🍽️ is fully visible and does not cover "Coffee run", "$8.75" or "Food & Dining"
+- **THEN** the 🍽️ on the card grows, but stays smaller than 48 dp, two times its 24 dp at the default (LEDGER-33.5); the 🍽️ is fully visible and does not cover "Coffee run", "$8.75" or "Food & Dining"
 
 #### Scenario: the default font size
 
-- **WHEN** the font size is turned back to the default
-- **THEN** the 🍽️ looks as large as on an iPhone at the default text size
+- **WHEN** on a phone with Android 14 or later, with "Coffee run" of Food & Dining there, the font size is turned back from the largest (200%) to the default
+- **THEN** the 🍽️ looks as large as the 24 pt 🍽️ on an iPhone at the default text size (LEDGER-33.5)
 
 ### Requirement: LEDGER-34.2 A card's title takes only one line
 
@@ -1133,7 +1133,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: several currencies
 
-- **WHEN** 30 AUD, 875 USD and 1200 JPY, all dated today, are added in that order
+- **WHEN** the phone's first preferred language and region are English (United States), today is `2026-10-30`, and 30 AUD, 875 USD and 1200 JPY, all dated today, are added in that order
 - **THEN** the cards, from top to bottom, are the JPY, USD and AUD expenses; the total is one line "A$0.30, ¥1,200, $8.75", and the screen reader reads "View expense insights. Spent in October 2026 A$0.30, ¥1,200, $8.75."
 
 #### Scenario: only those in the period count
@@ -1178,7 +1178,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: this year
 
-- **WHEN** the total is tapped after the period is changed to this year
+- **WHEN** today is `2026-10-30`, and the total is tapped after the period is changed to this year
 - **THEN** Insights is in year mode, and the selected period is "2026"
 
 #### Scenario: the last three months and a custom range
@@ -1203,7 +1203,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: after an edit
 
-- **WHEN** the amount of the expense of 875 USD is changed to "12.50"
+- **WHEN** today is `2026-10-30`, the period is October 2026, today's expense of 875 USD is the only expense, and its amount is changed to "12.50"
 - **THEN** when the expense list shows again, the total is "$12.50"
 
 #### Scenario: a sum over the limit for one expense
@@ -1223,17 +1223,17 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: the whole period with a filter
 
-- **WHEN** next, the period is changed to the whole period
+- **WHEN** today is `2026-10-30`, there are today's 875 USD of Food & Dining and 1250 USD of Shopping, "Shopping" is selected under Category in Filters, and the period is changed to the whole period
 - **THEN** the line is "$12.50", not a count, and the screen reader reads "View expense insights. Spent in All Time $12.50."; after the filter is cleared, it is "2 items"
 
 #### Scenario: no cards after filtering
 
-- **WHEN** the period is the whole period, and the Min of Amount is "100"
+- **WHEN** there is only "Coffee run" of 875 USD, the period is the whole period, and the Min of Amount is "100"
 - **THEN** the line is "—", and the screen reader reads "View expense insights. Nothing spent in All Time."
 
 #### Scenario: a tap with a filter
 
-- **WHEN** today is `2026-10-30`, and "$12.50" is tapped while the period is October 2026 and the filter is Shopping under Category
+- **WHEN** today is `2026-10-30`, there are today's 875 USD of Food & Dining and 1250 USD of Shopping, and "$12.50" is tapped while the period is October 2026 and the filter is Shopping under Category
 - **THEN** the period selected on Insights is "October 2026", and the total is "$21.25"
 
 ### Requirement: LEDGER-36.1 Tapping a card pushes the details screen
@@ -1276,7 +1276,7 @@ The mobile app SHALL show on the details screen, from top to bottom, the expense
 
 #### Scenario: the category renamed
 
-- **WHEN** after Shopping is renamed "Groceries", this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added and Shopping is renamed "Groceries", Coffee run's details screen is opened
 - **THEN** the category is "Groceries"
 
 #### Scenario: the dot
@@ -1286,17 +1286,17 @@ The mobile app SHALL show on the details screen, from top to bottom, the expense
 
 #### Scenario: the category's color changed
 
-- **WHEN** after Shopping is changed to `#43A047`, this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added and Shopping is changed to `#43A047`, Coffee run's details screen is opened
 - **THEN** the dot is `#43A047`
 
 #### Scenario: the category archived
 
-- **WHEN** after Shopping is archived, the details screen of an expense of Shopping is opened
+- **WHEN** after Shopping is archived, the details screen of "Coffee run", an expense of Shopping dated `2024-12-25`, is opened
 - **THEN** it shows, in order, "Dec 25, 2024" and "Shopping (Archived)", and the dot is still `#FBC02D`, not faded
 
 #### Scenario: renamed and recolored, then archived
 
-- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived, then this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added, Shopping is renamed "Groceries" and changed to `#43A047`, and Groceries is archived, Coffee run's details screen is opened
 - **THEN** the category is "Groceries (Archived)", and the dot is `#43A047`
 
 #### Scenario: archived and restored while the details screen is open
@@ -1320,7 +1320,7 @@ The mobile app SHALL put an edit action named "Edit" on the details screen's hea
 
 #### Scenario: saving the changes
 
-- **WHEN** on Edit Expense, the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **WHEN** after "Edit" is tapped on Coffee run's details screen, on Edit Expense the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
 - **THEN** the form closes and the details screen shows again, showing "Lunch" and "$12.50"
 
 #### Scenario: tapping two times in a row
@@ -1378,12 +1378,12 @@ The mobile app SHALL show amounts on the cards, in the total above the list and 
 
 #### Scenario: the limit amount
 
-- **WHEN** there is an expense of 999,999,999,999 USD
+- **WHEN** the phone's first preferred language and region are English (United States), and there is an expense of 999,999,999,999 USD
 - **THEN** the amount on the card and on the details screen is "$9,999,999,999.99"
 
 #### Scenario: a time zone west of UTC
 
-- **WHEN** the phone's time zone is `America/Los_Angeles`, and an expense dated `2026-10-25` is added
+- **WHEN** the phone's first preferred language and region are English (United States), the phone's time zone is `America/Los_Angeles`, and an expense dated `2026-10-25` is added
 - **THEN** the date above the cards and on the details screen is "Oct 25, 2026", not the day before, "Oct 24, 2026"
 
 ### Requirement: LEDGER-41.3 (manual) Amount and date formats on a phone
@@ -1392,18 +1392,18 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: English (United States)
 
-- **WHEN** the phone's language and region are set to English (United States), and an expense of 8.75 USD is added
-- **THEN** the amount on the card and on the details screen is "$8.75", and the date is today, for example "Oct 30, 2026"; the total above the list is "$8.75"
+- **WHEN** the phone's language and region are set to English (United States), today is `2026-10-30`, and an expense of 8.75 USD is added
+- **THEN** the amount on the card and on the details screen is "$8.75", and the date is "Oct 30, 2026"; the total above the list is "$8.75"
 
 #### Scenario: Traditional Chinese (Taiwan)
 
-- **WHEN** the phone's language and region are set to Traditional Chinese (Taiwan), and an expense of 8.75 TWD is added
-- **THEN** the amount uses English (Taiwan)'s currency format on the platform, for example "$8.75" on iPhone and "NT$8.75" on Android; the date uses English (Taiwan)'s medium date format on the platform, for example "Oct 30, 2026"
+- **WHEN** the phone's language and region are set to Traditional Chinese (Taiwan), today is `2026-10-30`, and an expense of 8.75 TWD is added
+- **THEN** the amount uses English (Taiwan)'s currency format on the platform, "$8.75" on iPhone and "NT$8.75" on Android; the date uses English (Taiwan)'s medium date format on the platform, "Oct 30, 2026"
 
 #### Scenario: the platform has no English format for this region
 
-- **WHEN** with an expense of 8.00 USD, the language and region of an iPhone and an Android phone are set to Vietnamese (Vietnam) or Arabic (Egypt), and the app is opened
-- **THEN** the amounts and dates on the cards, in the date above the cards, on the details screen and in the date field are all in English with Western digits, for example "$8.00" and "Nov 7, 2026", not "8,00 US$" or "٠٧‏/١١‏/٢٠٢٦"
+- **WHEN** today is `2026-11-07`, and with an expense of 8.00 USD dated today, the language and region of an iPhone and an Android phone are set to Vietnamese (Vietnam) or Arabic (Egypt), and the app is opened
+- **THEN** the amounts and dates on the cards, in the date above the cards, on the details screen and in the date field are all in English with Western digits, "$8.00" and "Nov 7, 2026", not "8,00 US$" or "٠٧‏/١١‏/٢٠٢٦"
 
 #### Scenario: the region's default calendar is not the Gregorian calendar
 
@@ -1412,13 +1412,13 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: only the language changed
 
-- **WHEN** with a USD expense, the phone's language is changed from English to Traditional Chinese, the region still Australia, and the app is opened
-- **THEN** the amounts and dates are the same as before
+- **WHEN** with an expense of 8.75 USD dated `2026-10-30`, the phone's language is changed from English to Traditional Chinese, the region still Australia, and the app is opened
+- **THEN** the amount is still "USD 8.75" and the date still "30 Oct 2026", the same as before the change
 
 #### Scenario: the region changed
 
-- **WHEN** with a USD expense, the phone's region is changed from the United States to Australia, and the app is opened
-- **THEN** USD amounts change to English (Australia)'s format, for example "USD 8.75", and dates change to a format like "30 Oct 2026"
+- **WHEN** with an expense of 8.75 USD dated `2026-10-30`, the phone's region is changed from the United States to Australia, and the app is opened
+- **THEN** the USD amount changes from "$8.75" to English (Australia)'s format, "USD 8.75", and the date changes from "Oct 30, 2026" to "30 Oct 2026"
 
 #### Scenario: a time zone east of UTC
 
@@ -1440,7 +1440,7 @@ WHILE the expense list has not finished reading the stored expenses, the mobile 
 
 #### Scenario: opening the app
 
-- **WHEN** the app is opened with Coffee run there, and the expense list has not finished reading the stored expenses
+- **WHEN** today is `2026-10-30`, the app is opened with today's "Coffee run" of 875 USD there, and the expense list has not finished reading the stored expenses
 - **THEN** the expense list has no "No expenses to display. Add a personal expense or get involved in a group expense.", "No Expenses in October 2026" or "—"; once reading finishes, it shows Coffee run's card and the total "$8.75"
 
 ### Requirement: LEDGER-44.2 The list is already up to date when going back from the details screen
@@ -1492,7 +1492,7 @@ WHEN the user taps "Group", the mobile app SHALL open the Select Group list, lis
 
 #### Scenario: closing the list after a group is selected
 
-- **WHEN** after Brisbane and the payer Taylor are selected, "Group, Brisbane" is tapped, and the list is closed without selecting
+- **WHEN** the name is "Taylor", and after Brisbane and the payer Taylor are selected, "Group, Brisbane" is tapped, and the list is closed without selecting
 - **THEN** it is still "Group, Brisbane" and "Paid by, Taylor (You)"
 
 #### Scenario: no groups yet
@@ -1516,12 +1516,12 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: removing people sharing
 
-- **WHEN** Blake is removed in Split Between; then Casey is removed; then Taylor is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and Blake is removed in Split Between; then Casey is removed; then Taylor is removed
 - **THEN** it is, in order, "Split between, 2 people", "Split between, 1 person" and "Split between, Choose people"
 
 #### Scenario: every member selected again
 
-- **WHEN** after Taylor and Casey are removed, Casey and Taylor are selected again, in that order
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and after Taylor and Casey are removed in Split Between, Casey and Taylor are selected again, in that order
 - **THEN** it is "Split between, Everyone", even though the order is different
 
 #### Scenario: a group whose only member is you
@@ -1531,7 +1531,7 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: two payers
 
-- **WHEN** while the payer is Taylor, Casey is also selected in Who Paid?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and while the payer is Taylor, Casey is also selected in Who Paid?
 - **THEN** it is "Paid by, Taylor (You) and Casey"; when the payers are Casey and Taylor, in that order, it is "Paid by, Casey and Taylor (You)"
 
 #### Scenario: three payers
@@ -1551,7 +1551,7 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: an expense split between every member on Edit Expense
 
-- **WHEN** the Edit Expense of Dinner, split between Blake, Taylor and Casey in that order, is opened; then Dana is added to Brisbane, and it is opened again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and the Edit Expense of Dinner, split between Blake, Taylor and Casey in that order, is opened; then Dana is added to Brisbane, and it is opened again
 - **THEN** the earlier time it is "Split between, Everyone", and the later time "Split between, 3 people"
 
 #### Scenario: the split
@@ -1575,12 +1575,12 @@ WHEN the user taps "Paid by", the mobile app SHALL open the Who Paid? list, list
 
 #### Scenario: selecting one more
 
-- **WHEN** "Casey" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, "Paid by, Taylor (You)" is tapped, "Casey" is tapped in Who Paid?, and then the list is closed
 - **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "Paid by, Taylor (You) and Casey"
 
 #### Scenario: tapping again removes
 
-- **WHEN** Who Paid? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected and Casey is also selected in Who Paid?, Who Paid? is opened again, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** Taylor (You) is no longer marked as selected; it is "Paid by, Casey"
 
 #### Scenario: removing the last one
@@ -1590,12 +1590,12 @@ WHEN the user taps "Paid by", the mobile app SHALL open the Who Paid? list, list
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the payers are Taylor and Casey, in that order, Taylor is removed, and then Taylor is selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected on New Expense, the payers are Taylor and Casey, in that order, Taylor is removed, and then Taylor is selected again
 - **THEN** the order of the payers is Casey, Taylor, and it is "Paid by, Casey and Taylor (You)"
 
 #### Scenario: former members are not listed
 
-- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Paid by, Taylor (You)" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Paid by, Taylor (You)" is tapped
 - **THEN** there are, in order, "Taylor (You)" and "Blake"
 
 ### Requirement: LEDGER-49.2 Choosing the people sharing
@@ -1609,17 +1609,17 @@ WHEN the user taps "Split between", the mobile app SHALL open the Split Between 
 
 #### Scenario: removing all and selecting two
 
-- **WHEN** in Split Between, all three are removed, then "Casey" and "Taylor (You)" are tapped in that order, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, in Split Between all three are removed, then "Casey" and "Taylor (You)" are tapped in that order, and then the list is closed
 - **THEN** Casey and Taylor (You) are marked as selected and Blake is not; it is "Split between, 2 people", and the order of the people sharing is Casey, Taylor
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the order of the people sharing is Taylor, Casey, Blake, Casey is removed, and then Casey is selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected on New Expense, the order of the people sharing is Taylor, Casey, Blake, Casey is removed, and then Casey is selected again
 - **THEN** the order of the people sharing is Taylor, Blake, Casey, and it is "Split between, Everyone"
 
 #### Scenario: former members are not listed
 
-- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Split between, Everyone" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Split between, Everyone" is tapped
 - **THEN** there are, in order, "Taylor (You)" and "Blake", each marked as selected
 
 ### Requirement: LEDGER-249.1 One amount field for each payer when there are two or more payers
@@ -1633,12 +1633,12 @@ WHILE the form has two or more payers, the mobile app SHALL put between "Paid by
 
 #### Scenario: two payers
 
-- **WHEN** the amount is "100.01", and Casey is also selected in Who Paid?
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the only payer is Taylor, the form's currency is USD, the amount is "100.01", and Casey is also selected in Who Paid?
 - **THEN** between "Paid by, Taylor (You) and Casey" and "Split between" are, in order, "Taylor (You) paid" and "Casey paid", which are empty, with the placeholders "50.01" and "50.00"
 
 #### Scenario: the order of the payers
 
-- **WHEN** the payers are Casey, Blake and Taylor, in that order
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, and the payers are Casey, Blake and Taylor, in that order
 - **THEN** the fields are, in order, "Casey paid", "Blake paid" and "Taylor (You) paid"
 
 #### Scenario: no amount filled in yet
@@ -1648,27 +1648,27 @@ WHILE the form has two or more payers, the mobile app SHALL put between "Paid by
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the payers are Taylor, Casey and Blake, "60" is filled in "Casey paid", and in Who Paid? Casey is removed and then selected again
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the payers are Taylor, Casey and Blake, "60" is filled in "Casey paid", and in Who Paid? Casey is removed and then selected again
 - **THEN** the fields are, in order, "Taylor (You) paid", "Blake paid" and "Casey paid", and "Casey paid" is empty
 
 #### Scenario: one left
 
-- **WHEN** the payers are Taylor and Casey, "60" is filled in "Taylor (You) paid", Casey is removed in Who Paid?, and then Casey is selected again
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the payers are Taylor and Casey, "60" is filled in "Taylor (You) paid", Casey is removed in Who Paid?, and then Casey is selected again
 - **THEN** when Casey is removed, the form has no field whose accessibility label ends with " paid"; after Casey is selected again, "Taylor (You) paid" and "Casey paid" are empty
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "６０,５" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "６０,５" is filled in "Casey paid"
 - **THEN** the placeholder of "Taylor (You) paid" is "39.51"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Casey paid"
 - **THEN** for each of them, the placeholder of "Taylor (You) paid" is "100.01"
 
 #### Scenario: not an amount in another field
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "12abc" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "12abc" is filled in "Casey paid"
 - **THEN** "Taylor (You) paid" has no placeholder; after "Casey paid" is cleared, the placeholder is "50.01" again
 
 ### Requirement: LEDGER-250.1 How much each payer pays
@@ -1677,27 +1677,27 @@ The mobile app SHALL calculate the amount each payer on the form pays like this:
 
 #### Scenario: all empty
 
-- **WHEN** the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and the fields are all empty
+- **WHEN** the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and the fields are all empty
 - **THEN** the placeholders are, in order, "33.34", "33.34" and "33.33"
 
 #### Scenario: one filled in
 
-- **WHEN** "60" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "60" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are "20.01" and "20.00"
 
 #### Scenario: the form's amount changed
 
-- **WHEN** the amount is then changed to "90"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and after "60" is filled in "Casey paid", the amount is changed to "90"
 - **THEN** "Casey paid" is still "60", and the placeholders of "Taylor (You) paid" and "Blake paid" are each "15.00"
 
 #### Scenario: filled up
 
-- **WHEN** the amount is "100.01", and "100.01" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "100.01" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
 #### Scenario: more filled in than the amount
 
-- **WHEN** the amount is "100.01", and "120" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "120" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
 #### Scenario: a currency that does not divide evenly
@@ -1711,43 +1711,43 @@ IF the form has two or more payers, the form's amount is a valid amount, each pa
 
 #### Scenario: adding up to less
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "55" in "Casey paid"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "55" in "Casey paid"
 - **THEN** below "Casey paid" is "The amounts paid are $5.01 short." in the secondary text color, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** "Casey paid" is changed to "60.01"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid" and "55" in "Casey paid", and then "Casey paid" is changed to "60.01"
+- **THEN** there is no sentence starting with "The amounts paid are", and Add can be tapped
 
 #### Scenario: adding up to more
 
-- **WHEN** "120" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "120" is filled in "Taylor (You) paid", and "Casey paid" is empty
 - **THEN** it is "The amounts paid are $19.99 over." in the error red, and Add is disabled
 
 #### Scenario: someone's field still empty
 
-- **WHEN** "40" is filled in "Taylor (You) paid", and "Casey paid" is empty
-- **THEN** there is no such sentence, Add can be tapped, and the placeholder of "Casey paid" is "60.01"
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** there is no sentence starting with "The amounts paid are", Add can be tapped, and the placeholder of "Casey paid" is "60.01"
 
 #### Scenario: 0 filled in everywhere
 
-- **WHEN** "0" is filled in the two fields
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, and "0" is filled in the two fields
 - **THEN** it is "The amounts paid are $100.01 short." in the secondary text color, and Add is disabled
 
 #### Scenario: not adding up after the form's amount changes
 
-- **WHEN** "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", and then the amount is changed to "110"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", and then the amount is changed to "110"
 - **THEN** the two fields are still "40.01" and "60", it is "The amounts paid are $9.99 short." in the secondary text color, and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Taylor (You) paid", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey paid"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **WHEN** the form's currency is USD, "40" is filled in "Taylor (You) paid", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey paid"
+- **THEN** for each of them there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** "40" is filled in "Taylor (You) paid" and "55" in "Casey paid", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: Edit Expense
 
@@ -1762,7 +1762,7 @@ IF the form has two or more payers, the form's amount is a valid amount, each pa
 #### Scenario: yen takes no decimal 0
 
 - **WHEN** the form's currency is JPY, the amount is "1000", "400" is filled in "Taylor (You) paid", and "0.00" in "Casey paid"
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: the expense's currency differs from the phone region's
 
@@ -1790,27 +1790,27 @@ WHEN the user taps "Split", the mobile app SHALL open the Split list, listing "E
 
 #### Scenario: numbers typed are still there when switching back
 
-- **WHEN** the people sharing are Taylor and Casey, the split is By percentage, "70" is filled in "Taylor (You) percentage" and "30" in "Casey percentage", Equally is selected, and then By percentage is selected again
-- **THEN** when Equally is selected, these two fields are not there; when By percentage is selected again, the two fields are still "70" and "30", and the payers and the people sharing are unchanged
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, the payers are Taylor and Casey, in that order, the people sharing are Taylor and Casey, the split is By percentage, "70" is filled in "Taylor (You) percentage" and "30" in "Casey percentage", Equally is selected, and then By percentage is selected again
+- **THEN** when Equally is selected, these two fields are not there; when By percentage is selected again, the two fields are still "70" and "30", and it is still "Paid by, Taylor (You) and Casey" and "Split between, 2 people"
 
 #### Scenario: numbers typed under By amount are still there too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, By percentage is selected, "100" is filled in "Taylor (You) percentage", and then By amount is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, By percentage is selected, "100" is filled in "Taylor (You) percentage", and then By amount is selected again
 - **THEN** when By percentage is selected, there is no field whose accessibility label ends with " amount" and no Left over row, and the three percentage fields are empty before they are filled in; when By amount is selected again, "Taylor (You) amount" is still "20", it is "Left over $80.01, By percentage", and the three Left over percentage fields are still "50", "30" and "20"; when By percentage is selected again, "Taylor (You) percentage" is still "100"
 
 #### Scenario: By item's items are still there too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, By amount is selected, and then By item is selected again
+- **WHEN** the name is "Taylor", the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, By amount is selected, and then By item is selected again
 - **THEN** when By amount is selected, there are no item fields and no "Add Item", and the three share amount fields are empty; when By item is selected again, "Item 1 name" is still "Wine", "Item 1 amount" is still "30", and it is still "For, Taylor (You) and Casey"
 
 #### Scenario: By amount and By item share the Left over settings
 
-- **WHEN** on the same form, while the split is By item, the Left over split is set to In proportion, and then By amount is selected
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, the Left over split is set to In proportion, and then By amount is selected
 - **THEN** under By item it is "Left over $70.01, In proportion", and under By amount "Left over $100.01, In proportion"
 
 #### Scenario: the people sharing the Left over and the percentages are shared too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item with the amount "30" is added, Taylor is removed in Shared Between, and By amount is selected; then the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, and By item is selected
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item with the amount "30" is added, Taylor is removed in Shared Between, and By amount is selected; then the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, and By item is selected
 - **THEN** when By amount is selected, it is "Left over $100.01, Shared equally" and "Between, 2 people", and Casey and Blake are marked as selected in Shared Between; when By item is selected, it is "Left over $70.01, By percentage", and the three Left over percentage fields are "50", "30" and "20"
 
 #### Scenario: a form with no split
@@ -1834,28 +1834,28 @@ WHILE the form's split is By percentage, the mobile app SHALL put below "Split",
 
 #### Scenario: only the people sharing are listed
 
-- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, while the payer is Taylor, Taylor is removed in Split Between
 - **THEN** the fields are only "Casey percentage" and "Blake percentage"
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, "Casey percentage", "Blake percentage" and "Taylor (You) percentage", which are "30", "20" and empty
 
 #### Scenario: removing and selecting again under Equally
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By percentage
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By percentage
 - **THEN** the fields are, in order, "Taylor (You) percentage", "Blake percentage" and "Casey percentage", which are "50", "20" and empty
 
 #### Scenario: full-width digits
 
 - **WHEN** the people sharing are Taylor and Casey, "７０" is filled in "Taylor (You) percentage" and "30" in "Casey percentage"
-- **THEN** the percentages are 70 and 30, and there is no sentence of LEDGER-285.3
+- **THEN** the percentages are 70 and 30, and there is no sentence starting with "The percentages add up to"
 
 #### Scenario: ways of writing 0
 
 - **WHEN** the people sharing are Taylor and Casey, "100" is filled in "Taylor (You) percentage", and "0" is filled in "Casey percentage" or it is left empty
-- **THEN** in the two cases the percentages are 100 and 0, and there is no sentence of LEDGER-285.3
+- **THEN** in the two cases the percentages are 100 and 0, and there is no sentence starting with "The percentages add up to"
 
 ### Requirement: LEDGER-284.5 Each person sharing's share
 
@@ -1868,72 +1868,72 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: settings kept while the Left over row is not shown
 
-- **WHEN** for the same Lunch, its money unit carries By amount, Taylor 20.00, Casey 10.00, Left over Shared equally, and the stored shares are Taylor 1000 and Casey 2000, in that order; on its Edit Expense, the amount is changed to "40", the Left over split is set to In proportion, and then the amount is changed back to "30.00"
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By amount, Taylor 20.00, Casey 10.00, Left over Shared equally, and the stored shares are Taylor 1000 and Casey 2000, in that order; on its Edit Expense, the amount is changed to "40", the Left over split is set to In proportion, and then the amount is changed back to "30.00"
 - **THEN** there is no Left over row, and the shares in RESULT are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
 #### Scenario: recalculated only when the percentages change
 
-- **WHEN** on the same Lunch's Edit Expense, the percentages are changed to "60" and "40"; then changed back to "50" and "50"
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, the percentages are changed to "60" and "40"; then changed back to "50" and "50"
 - **THEN** the shares are first, in order, "$18.00" and "$12.00"; after the change back, they are "$10.00" and "$20.00" again
 
 #### Scenario: changing the amount calculates from the form
 
-- **WHEN** on the same Lunch's Edit Expense, only the amount is changed to "40", and Save is tapped
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, only the amount is changed to "40", and Save is tapped
 - **THEN** the shares in RESULT are, in order, "$20.00" and "$20.00", and the shares stored are 2000 and 2000, in order
 
 #### Scenario: changes saving does not store do not recalculate
 
-- **WHEN** on the same Lunch's Edit Expense, the split is set to By amount, "10" is filled in Taylor's field, and By percentage is selected again; then the split is set to By item, "Add Item" is tapped, and By percentage is selected again
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, the split is set to By amount, "10" is filled in Taylor's field, and By percentage is selected again; then the split is set to By item, "Add Item" is tapped, and By percentage is selected again
 - **THEN** after each step the shares are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
 #### Scenario: an empty item added
 
-- **WHEN** Lunch's money unit carries By item, with only one item, "Pizza", 30.00, for everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, "Add Item" is tapped, and the new item is left empty
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By item, with only one item, "Pizza", 30.00, for everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, "Add Item" is tapped, and the new item is left empty
 - **THEN** the shares in RESULT are, in order, "$10.00" and "$20.00", and Save is disabled; after "Wine" is filled in the new item's name field, saving would store this item, and the shares are, in order, "$15.00" and "$15.00"
 
 #### Scenario: a Left over split changed and changed back
 
-- **WHEN** Lunch's money unit carries By amount, 10.00 for Taylor, the rest split evenly among everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, the Left over split is set to By percentage with "50" and "50" filled in, and then Shared equally is selected again
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By amount, 10.00 for Taylor, the rest split evenly among everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, the Left over split is set to By percentage with "50" and "50" filled in, and then Shared equally is selected again
 - **THEN** once By percentage is selected and filled in, the shares are, in order, "$20.00" and "$10.00"; after Shared equally is selected again, they are "$10.00" and "$20.00" again
 
 #### Scenario: Equally
 
-- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** the shares of the three in RESULT (LEDGER-286.3) are, in order, "$33.34", "$33.34" and "$33.33"
 
 #### Scenario: By percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
 - **THEN** the shares are, in order, "$70.01" and "$30.00"
 
 #### Scenario: the extra goes to the largest remainder
 
-- **WHEN** the amount is "1.11", the people sharing are Taylor and Casey, in that order, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "1.11", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$0.61" and "$0.50": the one extra cent goes to Casey, who is neither the first nor the one with the largest percentage
 
 #### Scenario: the form's amount changed
 
-- **WHEN** after "70" and "30" are filled in, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and after "70" and "30" are filled in, the amount is changed to "90"
 - **THEN** the two fields are still "70" and "30", and the shares are, in order, "$63.00" and "$27.00"
 
 #### Scenario: an empty field is 0
 
-- **WHEN** the amount is "100.01", "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
 - **THEN** the shares are, in order, "$100.01" and "$0.00"
 
 #### Scenario: yen
 
-- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, and "33", "33" and "34" are filled in
+- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, the split is By percentage, and "33", "33" and "34" are filled in
 - **THEN** the shares are, in order, "¥330", "¥330" and "¥340"
 
 #### Scenario: By amount, the Left over split evenly
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, "$46.68", "$26.67" and "$26.66": 80.00 split evenly is 26.67, 26.67 and 26.66
 
 #### Scenario: By amount, the odd units by the order of the people sharing
 
-- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, Blake "$26.67", Taylor "$46.68", Casey "$26.66": the odd units go to the people earlier in the order of the people sharing, not in Members' order
 
 #### Scenario: By amount, in proportion with equal remainders
@@ -1943,42 +1943,42 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By amount, nothing filled in
 
-- **WHEN** on the same form, the three share amount fields are all empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and the three share amount fields are all empty
 - **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33", the same as Equally
 
 #### Scenario: By amount, the Left over shared by only some
 
-- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", and Taylor is removed in Shared Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount", and Taylor is removed in Shared Between
 - **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
 #### Scenario: By amount, the Left over by percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "98.90" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "98.90" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
 #### Scenario: By amount, the Left over in proportion
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is set to In proportion
 - **THEN** the shares are, in order, "$66.67", "$33.34" and "$0.00": the remaining 70.01 split 2000 to 1000 to 0 is 46.67, 23.34 and 0, and the one extra cent goes to Casey, whose remainder is larger
 
 #### Scenario: By amount, in proportion with nothing filled in
 
-- **WHEN** on the same form, the two fields are cleared
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" is filled in "Taylor (You) amount" and "10" in "Casey amount" and the Left over split is set to In proportion, the two fields are cleared
 - **THEN** it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
 #### Scenario: By amount, 0 filled in is the same as empty
 
-- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", "10" in "Casey amount" and "0" in "Blake amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, the Left over split is In proportion, and "20" is filled in "Taylor (You) amount", "10" in "Casey amount" and "0" in "Blake amount"
 - **THEN** the shares are still, in order, "$66.67", "$33.34" and "$0.00"
 
 #### Scenario: By amount, filled up
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, and "70.01" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, and "70.01" and "30" are filled in
 - **THEN** there is no Left over row, and the shares are, in order, "$70.01" and "$30.00"
 
 #### Scenario: By amount, the form's amount changed
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" and "10" are filled in and the Left over split is In proportion, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" and "10" are filled in and the Left over split is In proportion, the amount is changed to "90"
 - **THEN** the two fields are still "20" and "10", it is "Left over $60.00, In proportion", and the shares are, in order, "$60.00", "$30.00" and "$0.00"
 
 #### Scenario: By amount, yen
@@ -1988,27 +1988,27 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By item, an item split evenly among the people it is for
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "30.01", and Blake is removed in its Who Shares It?
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "30.01", and Blake is removed in its Who Shares It?
 - **THEN** it is "Left over $70.00, Shared equally", and the shares are, in order, "$38.34", "$38.34" and "$23.33": Taylor and Casey each get 15.005 from the item and 23.333… from the Left over, and Blake gets only 23.333… from the Left over; the odd units are worked out together, and the two extra cents go to Taylor and Casey, whose fractional parts are larger
 
 #### Scenario: By item, an item's odd units by the order of the people sharing
 
-- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and Casey is removed in its Who Shares It?
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and Casey is removed in its Who Shares It?
 - **THEN** there is no Left over row, and the shares are, in order, Blake "$50.01", Taylor "$50.00", Casey "$0.00": the odd units go to Blake, earlier in the order of the people sharing, not to Taylor, earlier in Members' order
 
 #### Scenario: By item, the odd units ignore the order of taps in the list
 
-- **WHEN** on the same form, Blake is also removed in its Who Shares It?, and then Blake is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and in its Who Shares It?, Casey is removed, then Blake is also removed, and then Blake is selected again
 - **THEN** it is "For, Blake and Taylor (You)", and the shares are still Blake "$50.01", Taylor "$50.00", Casey "$0.00"
 
 #### Scenario: By item, the odd units are not worked out for each item
 
-- **WHEN** the amount is "0.03", the people sharing are Taylor and Casey, in that order, the split is By item, and three items have the amount "0.01" each, each for everyone
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "0.03", the people sharing are Taylor and Casey, in that order, the split is By item, and three items have the amount "0.01" each, each for everyone
 - **THEN** the shares are, in order, "$0.02" and "$0.01", the same as Equally: the two each get 0.015 from the three items, and the one extra cent goes to Taylor, earlier in the order of the people sharing
 
 #### Scenario: By item, the Left over in proportion
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: "Wine", whose amount is "20", for Taylor and Casey, and "Steak", whose amount is "15", only for Taylor, and the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: "Wine", whose amount is "20", for Taylor and Casey, and "Steak", whose amount is "15", only for Taylor, and the Left over split is set to In proportion
 - **THEN** it is "Left over $65.01, In proportion", and the shares are, in order, "$71.44", "$28.57" and "$0.00": Taylor gets 25.00 from the items and Casey 10.00, and 100.01 split 25 to 10 to 0 is 71.435…, 28.574… and 0; the weights are the items' amounts, not the number of items
 
 #### Scenario: By item, in proportion with equal remainders
@@ -2018,33 +2018,33 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By item, in proportion with no items or every amount 0
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, and the Left over split is In proportion; then an item is added with the name "Bread", an empty amount, and only for Casey
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, and the Left over split is In proportion; then an item is added with the name "Bread", an empty amount, and only for Casey
 - **THEN** in the two cases it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
 #### Scenario: By item, in proportion with no items ignores the people sharing the Left over
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, Taylor is removed in Shared Between, and then the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, Taylor is removed in Shared Between, and then the Left over split is set to In proportion
 - **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33": split evenly among every person sharing, not among Casey and Blake, who are kept in Shared Between
 
 #### Scenario: By item, the Left over shared by only some
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "20", only for Taylor, and Taylor is removed in Shared Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "20", only for Taylor, and Taylor is removed in Shared Between
 - **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
 #### Scenario: By item, the Left over by percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By item, an item's amount is "98.90", only for Taylor, the Left over split is set to By percentage, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By item, an item's amount is "98.90", only for Taylor, the Left over split is set to By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
 #### Scenario: By item, the items take exactly the whole amount
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: the amount "70.01", for everyone, and the amount "30", only for Casey
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: the amount "70.01", for everyone, and the amount "30", only for Casey
 - **THEN** there is no Left over row, and the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
 #### Scenario: By item, the form's amount changed
 
-- **WHEN** after "Wine" 20 is for Taylor and Casey, "Steak" 15 only for Taylor, and the Left over split is In proportion, the amount is changed to "90"
-- **THEN** the two items are unchanged, it is "Left over $55.00, In proportion", and the shares are, in order, "$64.29", "$25.71" and "$0.00"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, and after "Wine" 20 is for Taylor and Casey, "Steak" 15 only for Taylor, and the Left over split is In proportion, the amount is changed to "90"
+- **THEN** the two items are still "Wine", "20", for Taylor and Casey, and "Steak", "15", only for Taylor, it is "Left over $55.00, In proportion", and the shares are, in order, "$64.29", "$25.71" and "$0.00"
 
 #### Scenario: By item, yen
 
@@ -2058,22 +2058,22 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: removing and selecting again with no split
 
-- **WHEN** on the same Dinner's Edit Expense, Taylor is removed in Split Between and then selected again
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, Taylor is removed in Split Between and then selected again
 - **THEN** it is still "Split, not selected", RESULT has, in order, Casey's "$30.00" and Taylor's "$70.01", and Save is disabled
 
 #### Scenario: with no split, By percentage selected and then Equally
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By percentage, "60" and "40" are filled in, and then the split is set to Equally
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By percentage, "60" and "40" are filled in, and then the split is set to Equally
 - **THEN** it is "Split, Equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 #### Scenario: with no split, By amount selected
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By amount
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By amount
 - **THEN** the two share amount fields are empty, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 #### Scenario: with no split, By item selected
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By item
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By item
 - **THEN** there are no items, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 ### Requirement: LEDGER-285.3 Cannot be saved when the percentages do not add up to 100
@@ -2083,77 +2083,77 @@ IF the form's split is By percentage, there are people sharing, each percentage 
 #### Scenario: By percentage just selected
 
 - **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, and the split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: filling in started
 
-- **WHEN** "70" is filled in "Taylor (You) percentage"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and "70" is filled in "Taylor (You) percentage"
 - **THEN** below "Casey percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: filled in and then cleared
 
-- **WHEN** "70" is filled in "Taylor (You) percentage", and then it is cleared
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage", and then it is cleared
 - **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to less
 
-- **WHEN** "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
 - **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** "Casey percentage" is changed to "30"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage" and "20" in "Casey percentage", and then "Casey percentage" is changed to "30"
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: adding up to more
 
-- **WHEN** "Casey percentage" is changed to "40"; or it is cleared and "Taylor (You) percentage" is changed to "150"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage" and "20" in "Casey percentage", and then "Casey percentage" is changed to "40"; or it is cleared and "Taylor (You) percentage" is changed to "150"
 - **THEN** it is "The percentages add up to 110%, not 100%." and "The percentages add up to 150%, not 100%." respectively, each in the error red, and Add is disabled
 
 #### Scenario: not a percentage in a field
 
 - **WHEN** "70" is filled in "Taylor (You) percentage", and "7.5", "05", "00", "-1", "abc", "30%" or "1000" in "Casey percentage"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
-- **WHEN** the amount is empty, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **WHEN** the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, the amount is empty, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
 - **THEN** it is still "The percentages add up to 90%, not 100%."
 
 #### Scenario: removing a person sharing
 
-- **WHEN** after "70" and "30" are filled in, Casey is removed in Split Between
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and after "70" and "30" are filled in "Taylor (You) percentage" and "Casey percentage", Casey is removed in Split Between
 - **THEN** below "Taylor (You) percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: one more person sharing before filling in starts
 
 - **WHEN** the split has just been set to By percentage and nothing is filled in, and Blake is selected in Split Between
-- **THEN** there is still no such sentence, and Add is disabled
+- **THEN** there is still no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: the person whose field was filled in is removed
 
-- **WHEN** "30" is filled in only "Casey percentage", and Casey is removed in Split Between
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "30" is filled in only "Casey percentage", and Casey is removed in Split Between
 - **THEN** "Taylor (You) percentage" is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: after changing the group
 
 - **WHEN** Tokyo has Taylor and Casey; after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", Tokyo is selected instead, and then the split is set to By percentage
-- **THEN** the two percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the two percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: after turning the switch off and on again
 
 - **WHEN** after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", the switch is turned off and on again, Brisbane is selected, and then the split is set to By percentage
-- **THEN** the percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: no people sharing
 
 - **WHEN** the split is By percentage, and every person is removed in Split Between
-- **THEN** there are no percentage fields and no such sentence, and Add is disabled (LEDGER-53.1)
+- **THEN** there are no percentage fields and no sentence starting with "The percentages add up to", and Add is disabled (LEDGER-53.1)
 
 #### Scenario: switching to Equally or By amount
 
-- **WHEN** after "70" is filled in "Taylor (You) percentage" and "abc" in "Casey percentage", the split is set to Equally; or to By amount
-- **THEN** in the two cases there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and after "70" is filled in "Taylor (You) percentage" and "abc" in "Casey percentage", the split is set to Equally; or to By amount
+- **THEN** in the two cases there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2162,18 +2162,18 @@ IF the form's split is By percentage, there are people sharing, each percentage 
 
 #### Scenario: percentages brought in on Edit Expense
 
-- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Casey is removed in Split Between
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, with no percentage field changed, Casey is removed in Split Between
 - **THEN** the field has the "70" brought in, so filling in has started: it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: the percentages Edit Expense brought in all removed
 
-- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, with no percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
 - **THEN** there is only an empty "Blake percentage", below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: By percentage selected for the first time on Edit Expense
 
 - **WHEN** on the Edit Expense of Dinner, saved as Equally, the split is set to By percentage
-- **THEN** there is no such sentence, and Save is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Save is disabled
 
 ### Requirement: LEDGER-291.1 One share amount field for each person sharing under By amount
 
@@ -2186,32 +2186,32 @@ WHILE the form's split is By amount, the mobile app SHALL put below "Split", in 
 
 #### Scenario: By amount selected
 
-- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected, the split is set to By amount
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected, the split is set to By amount
 - **THEN** below "Split, By amount" are, in order, "Taylor (You) amount", "Casey amount" and "Blake amount", which are empty, each with the placeholder "0.00"
 
 #### Scenario: only the people sharing are listed
 
-- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, while the payer is Taylor, Taylor is removed in Split Between
 - **THEN** the fields are only "Casey amount" and "Blake amount"
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, "Casey amount", "Blake amount" and "Taylor (You) amount", which are "30", "20" and empty
 
 #### Scenario: removing and selecting again under another split
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By amount
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By amount
 - **THEN** the fields are, in order, "Taylor (You) amount", "Blake amount" and "Casey amount", which are "50", "20" and empty
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "２０,５" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, and "２０,５" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $79.51, Shared equally"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Taylor (You) amount"
 - **THEN** for each of them it is "Left over $100.01, Shared equally"
 
 #### Scenario: the form's amount changed
@@ -2230,38 +2230,38 @@ IF the form's split is By amount, the form's amount is a valid amount, each shar
 
 #### Scenario: over
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "80" is filled in "Taylor (You) amount" and "30" in "Casey amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "80" is filled in "Taylor (You) amount" and "30" in "Casey amount"
 - **THEN** below "Casey amount" is "The split amounts are $9.99 over.", there is no Left over row, and Add is disabled
 
 #### Scenario: changed to exactly the amount
 
-- **WHEN** "Taylor (You) amount" is changed to "70.01"
-- **THEN** there is no such sentence and no Left over row, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", "Taylor (You) amount" is changed to "70.01"
+- **THEN** there is no sentence starting with "The split amounts are" and no Left over row, and Add can be tapped
 
 #### Scenario: one alone is over
 
-- **WHEN** "Casey amount" is cleared, and "Taylor (You) amount" is changed to "100.02"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", "Casey amount" is cleared, and "Taylor (You) amount" is changed to "100.02"
 - **THEN** it is "The split amounts are $0.01 over.", and Add is disabled
 
 #### Scenario: over after the form's amount changes
 
-- **WHEN** after "70.01" and "30" are filled in, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "70.01" is filled in "Taylor (You) amount" and "30" in "Casey amount", the amount is changed to "90"
 - **THEN** the two fields are still "70.01" and "30", it is "The split amounts are $10.01 over.", and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Taylor (You) amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey amount"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "40" is filled in "Taylor (You) amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey amount"
+- **THEN** for each of them there is no sentence starting with "The split amounts are" and no Left over row, and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The split amounts are" and no Left over row, and Add is disabled
 
 #### Scenario: switching to Equally
 
-- **WHEN** the amount is "100.01", and after "80" is filled in "Taylor (You) amount" and "12abc" in "Casey amount", the split is set to Equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "12abc" in "Casey amount", the split is set to Equally
+- **THEN** there is no sentence starting with "The split amounts are", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2284,12 +2284,12 @@ WHILE the form's split is By item, the mobile app SHALL put below "Split", in th
 
 #### Scenario: adding an item
 
-- **WHEN** "Add Item" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected and the split is set to By item, "Add Item" is tapped
 - **THEN** below "Split, By item" are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and "Add Item"; the two fields are empty, with the placeholders "Item 1" and "0.00"; "Item 1 name" has focus, and the keyboard is open
 
 #### Scenario: adding another
 
-- **WHEN** "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", and then "Add Item" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected and the split is set to By item, an item is added, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", and then "Add Item" is tapped
 - **THEN** the first item is still "Wine" and "30"; below it is the second item, whose "Item 2 name" and "Item 2 amount" are empty, with the placeholders "Item 2" and "0.00", and which is "For, Everyone"; "Item 2 name" has focus
 
 #### Scenario: selecting By item again
@@ -2314,17 +2314,17 @@ WHILE the form's split is By item, the mobile app SHALL put below "Split", in th
 
 #### Scenario: leading and trailing spaces in the name
 
-- **WHEN** the amount is "100.01", "  Wine  " is filled in an item's name and "30" in its amount, three spaces are filled in another's name and "5" in its amount, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", "  Wine  " is filled in an item's name and "30" in its amount, three spaces are filled in another's name and "5" in its amount, and Add is tapped
 - **THEN** on this expense's details screen, the items are, in order, "Wine" and "Item 2"
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", and "２０,５" is filled in "Item 1 amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and "２０,５" is filled in "Item 1 amount"
 - **THEN** it is "Left over $79.51, Shared equally"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", and "0", "0.0", "0.00" or "０" is filled in "Item 1 amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and "0", "0.0", "0.00" or "０" is filled in "Item 1 amount"
 - **THEN** for each of them it is "Left over $100.01, Shared equally"
 
 #### Scenario: the form's amount changed
@@ -2343,27 +2343,27 @@ WHILE the form's split is By item, the mobile app SHALL put below each item's fi
 
 #### Scenario: everyone by default
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and "For, Everyone" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and "For, Everyone" is tapped
 - **THEN** Who Shares It? opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
 #### Scenario: removing one
 
-- **WHEN** "Blake" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and in its Who Shares It?, "Blake" is tapped, and then the list is closed
 - **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "For, Taylor (You) and Casey"
 
 #### Scenario: for only one
 
-- **WHEN** Who Shares It? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and after Blake is removed in its Who Shares It? and the list is closed, Who Shares It? is opened again, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** it is "For, Casey"
 
 #### Scenario: removing the only one
 
-- **WHEN** while the item is only for Casey, "Casey" is tapped in Who Shares It?, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and while the item is only for Casey, "Casey" is tapped in Who Shares It?, and then the list is closed
 - **THEN** after the tap all three are marked as selected; it is "For, Everyone"
 
 #### Scenario: selecting back
 
-- **WHEN** while the item is for Taylor and Casey, "Blake" is tapped in Who Shares It?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and while the item is for Taylor and Casey, "Blake" is tapped in Who Shares It?
 - **THEN** all three are marked as selected, and it is "For, Everyone"
 
 #### Scenario: for three or more
@@ -2373,32 +2373,32 @@ WHILE the form's split is By item, the mobile app SHALL put below each item's fi
 
 #### Scenario: in the order of the people sharing
 
-- **WHEN** the order of the people sharing is Blake, Taylor, Casey, the item's Who Shares It? is opened, and Casey is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the order of the people sharing is Blake, Taylor, Casey, the split is set to By item, an item is added, its Who Shares It? is opened, and Casey is removed
 - **THEN** the list has, in order, "Blake", "Taylor (You)" and "Casey"; it is "For, Blake and Taylor (You)"
 
 #### Scenario: each item chosen on its own
 
-- **WHEN** there are two items, and Blake is removed in the first one's Who Shares It?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, there are two items, and Blake is removed in the first one's Who Shares It?
 - **THEN** the first is "For, Taylor (You) and Casey", and the second is still "For, Everyone"
 
 #### Scenario: a new person sharing
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, the first item's amount is "30", for everyone, the second's is "30.01", only for Casey, and Blake is also selected in Split Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, the first item's amount is "30", for everyone, the second's is "30.01", only for Casey, and Blake is also selected in Split Between
 - **THEN** the first is "For, Everyone", with all three marked as selected in its Who Shares It?; the second is still "For, Casey"; the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
 #### Scenario: removing a person sharing
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the first item's amount is "20", for Taylor and Casey, the second's is "30.01", only for Casey, the third's is "10", for everyone, and Casey is removed in Split Between; then Casey is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the first item's amount is "20", for Taylor and Casey, the second's is "30.01", only for Casey, the third's is "10", for everyone, and Casey is removed in Split Between; then Casey is selected again
 - **THEN** after the removal they are, in order, "For, Taylor (You)", "For, Everyone" and "For, Everyone", and the shares are, in order, Taylor "$60.01" and Blake "$40.00"; after Casey is selected again they are still "For, Taylor (You)", "For, Everyone" and "For, Everyone", Taylor (You), Blake and Casey are marked as selected in the Who Shares It? of the last two, and the shares are, in order, Taylor "$46.67", Blake "$26.67" and Casey "$26.67"
 
 #### Scenario: after a removal, for exactly everyone left
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, and Blake is removed in Split Between; then Blake is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, and Blake is removed in Split Between; then Blake is selected again
 - **THEN** after the removal it is "For, Everyone", and the shares are, in order, "$50.01" and "$50.00"; after Blake is selected again it is still "For, Everyone", all three are marked as selected in Who Shares It?, and the shares are, in order, "$33.34", "$33.34" and "$33.33"
 
 #### Scenario: removing a person sharing under another split
 
-- **WHEN** the amount is "100.01", the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
 - **THEN** it is "For, Taylor (You)", and the shares are, in order, Taylor "$65.01" and Blake "$35.00"
 
 ### Requirement: LEDGER-302.1 Cannot be saved when the items' amounts add up to more than the form's amount
@@ -2407,38 +2407,38 @@ IF the form's split is By item, the form's amount is a valid amount, each item's
 
 #### Scenario: over
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and the amounts of two items are "80" and "30"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and the amounts of two items are "80" and "30"
 - **THEN** below "Add Item" is "The items are $9.99 over.", there is no Left over row, and Add is disabled
 
 #### Scenario: changed to exactly the amount
 
-- **WHEN** "Item 1 amount" is changed to "70.01"
-- **THEN** there is no such sentence and no Left over row, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and after the amounts of two items are "80" and "30", "Item 1 amount" is changed to "70.01"
+- **THEN** there is no sentence starting with "The items are" and no Left over row, and Add can be tapped
 
 #### Scenario: removing an item
 
-- **WHEN** while the amounts of the two items are "80" and "30", "Remove item 2" is tapped
-- **THEN** there is no such sentence, it is "Left over $20.01, Shared equally", and Add can be tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and while the amounts of the two items are "80" and "30", "Remove item 2" is tapped
+- **THEN** there is no sentence starting with "The items are", it is "Left over $20.01, Shared equally", and Add can be tapped
 
 #### Scenario: over after the form's amount changes
 
-- **WHEN** after the amounts of the two items are "70.01" and "30", the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, and after the amounts of the two items are "70.01" and "30", the amount is changed to "90"
 - **THEN** the two fields are still "70.01" and "30", the amount field is still "90", it is "The items are $10.01 over.", and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Item 1 amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Item 2 amount"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, "40" is filled in "Item 1 amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Item 2 amount"
+- **THEN** for each of them there is no sentence starting with "The items are" and no Left over row, and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** the amounts of the two items are "80" and "30", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The items are" and no Left over row, and Add is disabled
 
 #### Scenario: switching to Equally
 
-- **WHEN** the amount is "100.01", and after the amounts of the two items are "80" and "12abc", the split is set to Equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and after the amounts of the two items are "80" and "12abc", the split is set to Equally
+- **THEN** there is no sentence starting with "The items are", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2457,16 +2457,16 @@ WHILE the form's split is By item and the form has 100 items, the mobile app SHA
 #### Scenario: the 100th
 
 - **WHEN** the split is By item, and the form has 99 items; then "Add Item" is tapped
-- **THEN** with 99 there is "Add Item" and no such sentence; with 100 there is no "Add Item", and below the last of the "For" rows is "An expense can have up to 100 items."
+- **THEN** with 99 there is "Add Item" and no "An expense can have up to 100 items."; with 100 there is no "Add Item", and below the last of the "For" rows is "An expense can have up to 100 items."
 
 #### Scenario: removing one
 
 - **WHEN** with 100 items, "Remove item 100" is tapped
-- **THEN** there is "Add Item" again, and no such sentence
+- **THEN** there is "Add Item" again, and no "An expense can have up to 100 items."
 
 #### Scenario: saving 100
 
-- **WHEN** the amount is "100.01", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
 - **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333, the same as Equally splitting 100.01 evenly: the odd units are not worked out for each item (LEDGER-284.5); the details screen lists "Item 1" to "Item 100" and "Left over $0.01"; Edit Expense has 100 items and no "Add Item"
 
 ### Requirement: LEDGER-293.2 The Left over row and its split
@@ -2475,12 +2475,12 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: By amount just selected
 
-- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By amount
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, and the split is set to By amount
 - **THEN** below the last share amount field, "Blake amount", is "Left over $100.01, Shared equally"
 
 #### Scenario: amounts filled in
 
-- **WHEN** "20" is filled in "Taylor (You) amount", and then "10" in "Casey amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount", and then "10" in "Casey amount"
 - **THEN** it is, in order, "Left over $80.01, Shared equally" and "Left over $70.01, Shared equally"
 
 #### Scenario: listing the Left over splits
@@ -2495,18 +2495,18 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: closing the list
 
-- **WHEN** while the Left over split is In proportion, the Left Over list is opened and closed without selecting
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and while the Left over split is In proportion, the Left Over list is opened and closed without selecting
 - **THEN** it is still "Left over $70.01, In proportion"
 
 #### Scenario: filled up, then less again
 
-- **WHEN** the Left over split is In proportion, "Blake amount" is filled in with "70.01", and then it is cleared
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", the Left over split is In proportion, "Blake amount" is filled in with "70.01", and then it is cleared
 - **THEN** when it is filled up, there is no Left over row; after it is cleared, it is "Left over $70.01, In proportion" again
 
 #### Scenario: the form's amount changed
 
-- **WHEN** "Taylor (You) amount" is "20" and "Casey amount" is "10", and the amount is changed to "90"
-- **THEN** it is "Left over $60.00, In proportion", and the two fields are unchanged
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "Taylor (You) amount" is "20" and "Casey amount" is "10", the Left over split is In proportion, and the amount is changed to "90"
+- **THEN** it is "Left over $60.00, In proportion", and "Taylor (You) amount" is still "20" and "Casey amount" still "10"
 
 #### Scenario: the form's amount not filled in yet
 
@@ -2530,17 +2530,17 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: By item, no items
 
-- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By item
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, and the split is set to By item
 - **THEN** below "Add Item" is "Left over $100.01, Shared equally", and below that "Between, Everyone"
 
 #### Scenario: By item, items added and removed
 
-- **WHEN** "Add Item" is tapped and "30" is filled in "Item 1 amount"; then "Add Item" is tapped again and "70.01" is filled in "Item 2 amount"; then "Remove item 2" is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the split is set to By item, "Add Item" is tapped and "30" is filled in "Item 1 amount"; then "Add Item" is tapped again and "70.01" is filled in "Item 2 amount"; then "Remove item 2" is tapped
 - **THEN** it is, in order, "Left over $70.01, Shared equally", no Left over row, and "Left over $70.01, Shared equally" again
 
 #### Scenario: By item, selecting the Left over split
 
-- **WHEN** with one item whose amount is "30", "Left over $70.01, Shared equally" is tapped, and then "By percentage"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, and with one item whose amount is "30", "Left over $70.01, Shared equally" is tapped, and then "By percentage"
 - **THEN** the list has, in order, "Shared equally", "By percentage" and "In proportion"; after the selection it is "Left over $70.01, By percentage", below it are the Left over percentage fields of the three people sharing (LEDGER-295.1), and there is no "Between"
 
 #### Scenario: By item, no people sharing
@@ -2554,37 +2554,37 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is Share
 
 #### Scenario: everyone by default
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and "Between, Everyone" is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and "Between, Everyone" is tapped
 - **THEN** below "Left over $100.01, Shared equally" is "Between, Everyone"; Shared Between opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
 #### Scenario: removing one
 
-- **WHEN** "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "Between, Everyone" is tapped, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** after the tap the list is still open, Casey and Blake are marked as selected and Taylor (You) is not; back on the form it is "Between, 2 people"
 
 #### Scenario: only one left
 
-- **WHEN** Shared Between is opened again, "Blake" is tapped, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and after Taylor is removed in Shared Between and the list is closed, Shared Between is opened again, "Blake" is tapped, and then the list is closed
 - **THEN** it is "Between, 1 person"
 
 #### Scenario: removing the only one
 
-- **WHEN** while only Casey shares the Left over, "Casey" is tapped in Shared Between, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and while only Casey shares the Left over, "Casey" is tapped in Shared Between, and then the list is closed
 - **THEN** after the tap all three are marked as selected; it is "Between, Everyone"
 
 #### Scenario: selecting back
 
-- **WHEN** while only Casey and Blake share the Left over, "Taylor (You)" is tapped in Shared Between
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and while only Casey and Blake share the Left over, "Taylor (You)" is tapped in Shared Between
 - **THEN** all three are marked as selected, and it is "Between, Everyone"
 
 #### Scenario: someone removed before shares it once they are a person sharing again
 
-- **WHEN** after Taylor is removed in Shared Between, Taylor is removed in Split Between and then selected again
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and after Taylor is removed in Shared Between, Taylor is removed in Split Between and then selected again
 - **THEN** it is "Between, Everyone", and Shared Between lists Casey, Blake and Taylor (You), in that order, with all three marked as selected
 
 #### Scenario: in the order of the people sharing
 
-- **WHEN** the order of the people sharing is Blake, Taylor, Casey, and Shared Between is opened
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the order of the people sharing is Blake, Taylor, Casey, the split is set to By amount, and Shared Between is opened
 - **THEN** there are, in order, "Blake", "Taylor (You)" and "Casey"
 
 #### Scenario: a new person sharing shares it too
@@ -2594,7 +2594,7 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is Share
 
 #### Scenario: the person sharing removed was the only one sharing the Left over
 
-- **WHEN** the people sharing are Taylor, Casey and Blake, only Casey shares the Left over, and Casey is removed in Split Between
+- **WHEN** the name is "Taylor", the people sharing are Taylor, Casey and Blake, only Casey shares the Left over, and Casey is removed in Split Between
 - **THEN** it is "Between, Everyone", and Taylor (You) and Blake are marked as selected in Shared Between
 
 #### Scenario: changing the Left over split and changing it back
@@ -2608,17 +2608,17 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is By pe
 
 #### Scenario: By percentage selected
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and then the Left over split is set to By percentage
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and then the Left over split is set to By percentage
 - **THEN** below "Left over $100.01, By percentage" are, in order, "Taylor (You) percentage of left over", "Casey percentage of left over" and "Blake percentage of left over", which are empty, each with the placeholder "0", and each field has "%" beside it; there is no "Between"
 
 #### Scenario: two sets apart from the split's percentage fields
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and then the split is set to By percentage
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and then the split is set to By percentage
 - **THEN** "Taylor (You) percentage", "Casey percentage" and "Blake percentage" are empty
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, Casey's, Blake's and Taylor's, which are "30", "20" and empty
 
 #### Scenario: kept while not shown
@@ -2633,76 +2633,76 @@ IF the Left over row is shown (LEDGER-293.2), the Left over split is By percenta
 #### Scenario: By percentage just selected
 
 - **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: filling in started
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "70" is filled in Taylor's Left over percentage field
 - **THEN** below "Casey percentage of left over" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to less
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field, and "20" in Casey's
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field, and "20" in Casey's
 - **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to more
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field, and "40" in Casey's
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field, and "40" in Casey's
 - **THEN** it is "The percentages add up to 110%, not 100%." in the error red, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** Casey's is changed to "30"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field and "20" in Casey's, and then Casey's is changed to "30"
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: the person whose field was filled in is removed
 
-- **WHEN** "30" is filled in only Casey's Left over percentage field, and Casey is removed in Split Between
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "30" is filled in only Casey's Left over percentage field, and Casey is removed in Split Between
 - **THEN** Taylor's Left over percentage field is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: not a percentage in a field
 
 - **WHEN** "70" is filled in Taylor's, and "7.5", "05", "-1", "abc" or "1000" in Casey's
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: no block once filled up
 
-- **WHEN** after "70" is filled in Taylor's and "abc" in Casey's, "Casey amount" is filled in with "80.01"
-- **THEN** there is no Left over row and none of its percentage fields, there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and after "70" is filled in Taylor's Left over percentage field and "abc" in Casey's, "Casey amount" is filled in with "80.01"
+- **THEN** there is no Left over row and none of its percentage fields, there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: no block after changing the Left over split
 
-- **WHEN** after "70" is filled in Taylor's and "20" in Casey's, the Left over split is set to Shared equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and after "70" is filled in Taylor's Left over percentage field and "20" in Casey's, the Left over split is set to Shared equally
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: By item
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By item, an item with the amount "20" is added, the Left over split is set to By percentage, and "70" is filled in as Taylor's Left over percentage and "20" as Casey's; then another item with the amount "80.01" is added
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By item, an item with the amount "20" is added, the Left over split is set to By percentage, and "70" is filled in as Taylor's Left over percentage and "20" as Casey's; then another item with the amount "80.01" is added
 - **THEN** first it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled; after the second item is added, there is no Left over row, none of its percentage fields and no such sentence, and Add can be tapped
 
 #### Scenario: filling in started under By amount, then switched to By item
 
-- **WHEN** the split is By amount, "Taylor (You) amount" is "20", the Left over split is By percentage, "70" is filled in Taylor's Left over percentage field and then cleared, the split is set to By item, and an item with the amount "20" is added
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is By amount, "Taylor (You) amount" is "20", the Left over split is By percentage, "70" is filled in Taylor's Left over percentage field and then cleared, the split is set to By item, and an item with the amount "20" is added
 - **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: filled in only under By percentage
 
-- **WHEN** the split is set to By percentage and "70" is filled in "Taylor (You) percentage", then the split is set to By amount and "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage and "70" is filled in "Taylor (You) percentage", then the split is set to By amount and "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: after changing the group
 
 - **WHEN** Tokyo has Taylor and Casey; after, on Brisbane, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage and "70" is filled in Taylor's Left over percentage field, Tokyo is selected instead, then the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** the two Left over percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the two Left over percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: Left over percentages brought in on Edit Expense
 
-- **WHEN** for Dinner, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, on its Edit Expense, with no Left over percentage field changed, Casey is removed in Split Between
+- **WHEN** for Dinner, 10001 USD, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, on its Edit Expense, with no Left over percentage field changed, Casey is removed in Split Between
 - **THEN** it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: the Left over percentages Edit Expense brought in all removed
 
-- **WHEN** on the same Dinner's Edit Expense, with no Left over percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, with no Left over percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
 - **THEN** there is only Blake's empty Left over percentage field, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
 ### Requirement: LEDGER-286.3 The RESULT section at the bottom of the form
@@ -2711,27 +2711,27 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: one payer, split evenly
 
-- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", the amount is "100.01", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** at the bottom of the form are, in order, "RESULT", "Taylor (You)", "$33.34", "Is Owed $66.67", "Casey", "$33.34", "Owes $33.34", "Blake", "$33.33", "Owes $33.33"
 
 #### Scenario: the payer not sharing
 
-- **WHEN** Casey pays, and the people sharing are Taylor and Blake, in that order
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the people sharing are Taylor and Blake, in that order, and the split is Equally
 - **THEN** there are, in order, "Taylor (You)", "$50.01", "Owes $50.01", "Blake", "$50.00", "Owes $50.00", "Casey", "$0.00", "Is Owed $100.01"
 
 #### Scenario: exactly settled
 
-- **WHEN** Taylor pays, and only Taylor shares
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Taylor pays, and only Taylor shares
 - **THEN** it is "Taylor (You)", "$100.01", "Settled up"
 
 #### Scenario: two payers, by percentage
 
-- **WHEN** the payers are Taylor and Casey, in that order, "40.01" is filled in "Taylor (You) paid", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the payers are Taylor and Casey, in that order, "40.01" is filled in "Taylor (You) paid", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
 - **THEN** it is "Taylor (You)", "$70.01", "Owes $30.00", "Casey", "$30.00", "Is Owed $30.00"
 
 #### Scenario: By amount
 
-- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is In proportion
 - **THEN** at the bottom of the form, below the Left over row, are, in order, "RESULT", "Taylor (You)", "$66.67", "Owes $66.67", "Casey", "$33.34", "Is Owed $66.67", "Blake", "$0.00", "Settled up"
 
 #### Scenario: when By amount cannot be calculated
@@ -2741,7 +2741,7 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: By item
 
-- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine"'s amount is "20", for Taylor and Casey, "Steak"'s amount is "15", only for Taylor, and the Left over split is In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine"'s amount is "20", for Taylor and Casey, "Steak"'s amount is "15", only for Taylor, and the Left over split is In proportion
 - **THEN** at the bottom of the form, below the items, "Add Item" and the Left over row, are, in order, "RESULT", "Taylor (You)", "$71.44", "Owes $71.44", "Casey", "$28.57", "Is Owed $71.44", "Blake", "$0.00", "Settled up"
 
 #### Scenario: when By item cannot be calculated
@@ -2751,7 +2751,7 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: a payer who pays 0
 
-- **WHEN** the payers are Taylor and Casey, in that order, "0" is filled in "Casey paid", and only Blake shares
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the payers are Taylor and Casey, in that order, "0" is filled in "Casey paid", and only Blake shares
 - **THEN** it is "Blake", "$100.01", "Owes $100.01", "Taylor (You)", "$0.00", "Is Owed $100.01", and there is no row for Casey
 
 #### Scenario: when it cannot be calculated
@@ -2766,12 +2766,12 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: yen
 
-- **WHEN** the form's currency is JPY, the amount is "1000", Taylor pays, and the order of the people sharing is Taylor, Casey, Blake
+- **WHEN** the name is "Taylor", the form's currency is JPY, the amount is "1000", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** it is "Taylor (You)", "¥334", "Is Owed ¥666", "Casey", "¥333", "Owes ¥333", "Blake", "¥333", "Owes ¥333"
 
 #### Scenario: Edit Expense with a former member
 
-- **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
+- **WHEN** the name is "Taylor", and after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
 - **THEN** it is "Blake", "$33.34", "Owes $33.34", "Taylor (You)", "$33.34", "Owes $33.34", "Casey", "$33.33", "Is Owed $66.68"
 
 ### Requirement: LEDGER-50.5 Changing the group puts the payer back to you and the people sharing back to everyone, and turning the switch off clears them
@@ -2785,32 +2785,32 @@ WHEN the user selects in Select Group a group other than the one on the form, in
 
 #### Scenario: tapping Add right after selecting a group
 
-- **WHEN** the amount "100.01" and the title "Dinner" are typed, Brisbane is selected, and Add is tapped without touching the other fields
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, the amount "100.01" and the title "Dinner" are typed, Brisbane is selected, and Add is tapped without touching the other fields
 - **THEN** the payment is Taylor's 10001, and the shares are, in order, Taylor 3334, Casey 3334, Blake 3333
 
 #### Scenario: changing the group
 
-- **WHEN** Tokyo has Taylor and Casey; after, in Brisbane, the payer is changed to Casey, only Casey is left among the people sharing, the split is set to By percentage, and "100" is filled in "Casey percentage", "Group, Brisbane" is tapped and Tokyo is selected instead
+- **WHEN** the name is "Taylor", and Tokyo has Taylor and Casey; after, in Brisbane, the payer is changed to Casey, only Casey is left among the people sharing, the split is set to By percentage, and "100" is filled in "Casey percentage", "Group, Brisbane" is tapped and Tokyo is selected instead
 - **THEN** it is "Group, Tokyo", "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"; when the split is then set to By percentage, "Taylor (You) percentage" and "Casey percentage" are empty
 
 #### Scenario: changing the group under By amount
 
-- **WHEN** Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", the Left over split is set to By percentage, and "100" is filled in "Casey percentage of left over", "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By amount
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", and Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", the Left over split is set to By percentage, and "100" is filled in "Casey percentage of left over", "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By amount
 - **THEN** after Tokyo is selected, it is "Split, Equally"; when By amount is set, "Taylor (You) amount" and "Casey amount" are empty, and it is "Left over $100.01, Shared equally" and "Between, Everyone"; when the Left over split is then set to By percentage, the two Left over percentage fields are empty
 
 #### Scenario: selecting the same group under By amount
 
-- **WHEN** the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", and Blake is removed in Shared Between, "Group, Brisbane" is tapped and Brisbane is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, and the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", and Blake is removed in Shared Between, "Group, Brisbane" is tapped and Brisbane is selected again
 - **THEN** it is still "Split, By amount", "Casey amount" is still "10", and it is still "Left over $90.01, Shared equally" and "Between, 2 people"
 
 #### Scenario: changing the group under By item
 
-- **WHEN** Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By item and an item named "Wine", with the amount "30", for Casey only, is added, "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By item
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, and Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By item and an item named "Wine", with the amount "30", for Casey only, is added, "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By item
 - **THEN** after Tokyo is selected, it is "Split, Equally"; when By item is set, there are no items, and it is "Left over $100.01, Shared equally"
 
 #### Scenario: selecting the same group under By item
 
-- **WHEN** after that item is added in Brisbane in the same way, "Group, Brisbane" is tapped and Brisbane is selected again
+- **WHEN** the amount is "100.01"; after, in Brisbane, the split is set to By item and an item named "Wine", with the amount "30", for Casey only, is added, "Group, Brisbane" is tapped and Brisbane is selected again
 - **THEN** it is still "Split, By item", "Item 1 name" is still "Wine", "Item 1 amount" is still "30", and it is still "For, Casey"
 
 #### Scenario: turning off the switch and on again under By item
@@ -2820,12 +2820,12 @@ WHEN the user selects in Select Group a group other than the one on the form, in
 
 #### Scenario: selecting the same group
 
-- **WHEN** after, in Brisbane, the payers are Taylor and Casey, in that order, "60" is filled in "Casey paid", the people sharing are Casey and Taylor, in that order, the split is By percentage, and "30" and "70" are filled in, "Group, Brisbane" is tapped and Brisbane is selected again
+- **WHEN** the name is "Taylor", and after, in Brisbane, the payers are Taylor and Casey, in that order, "60" is filled in "Casey paid", the people sharing are Casey and Taylor, in that order, the split is By percentage, and "30" and "70" are filled in, "Group, Brisbane" is tapped and Brisbane is selected again
 - **THEN** it is still "Paid by, Taylor (You) and Casey", "Split between, 2 people" and "Split, By percentage", "Casey paid" is still "60", and the percentage fields are still, in order, Casey's "30" and Taylor's "70"
 
 #### Scenario: turning off the switch and on again
 
-- **WHEN** after Brisbane, the payer Casey, Casey as the only person sharing and the split By percentage are selected, the switch is turned off and on again
+- **WHEN** the name is "Taylor", and after Brisbane, the payer Casey, Casey as the only person sharing and the split By percentage are selected, the switch is turned off and on again
 - **THEN** no group is marked as selected in Select Group; after Brisbane is selected, it is "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"
 
 #### Scenario: you are not the group's first member
@@ -2844,7 +2844,7 @@ WHEN the form's space changes, the mobile app SHALL change the category on the f
 
 #### Scenario: a category with the same name
 
-- **WHEN** Shopping is selected on New Expense, and then the switch is turned on and Brisbane is selected
+- **WHEN** the form's currency is USD, the amount "8.75" and the title "Socks" are typed and Shopping is selected on New Expense, and then the switch is turned on and Brisbane is selected
 - **THEN** the category button is "Category, Shopping"; after the payers and the people sharing are selected and Add is tapped, the expense stores the ID of Brisbane's Shopping
 
 #### Scenario: names differing in case
@@ -2854,7 +2854,7 @@ WHEN the form's space changes, the mobile app SHALL change the category on the f
 
 #### Scenario: no category with the same name
 
-- **WHEN** after the personal space's Gym is selected, Brisbane is selected, and Brisbane has no Gym
+- **WHEN** the form's currency is USD, the amount "8.75" and the title "Spin class" are typed, and after the personal space's Gym is selected, Brisbane is selected, and Brisbane has no Gym; then Add is tapped
 - **THEN** the category button is "Category, Uncategorized", and the ID stored is that of Brisbane's Uncategorized
 
 #### Scenario: the category with the same name archived
@@ -2864,12 +2864,12 @@ WHEN the form's space changes, the mobile app SHALL change the category on the f
 
 #### Scenario: changing the group
 
-- **WHEN** "Flights" is added to Brisbane and to Tokyo, and after Flights is selected in Brisbane, Tokyo is selected instead
+- **WHEN** "Flights" is added to Brisbane and to Tokyo, the amount "420" and the title "Flight" are typed, and after Flights is selected in Brisbane, Tokyo is selected instead; then Add is tapped
 - **THEN** the category button is "Category, Flights", and the ID stored is that of Tokyo's Flights
 
 #### Scenario: turning off the switch
 
-- **WHEN** after Flights is selected in Brisbane, the switch is turned off, and the personal space has no Flights
+- **WHEN** the amount "420" and the title "Flight" are typed, and after Flights is selected in Brisbane, the switch is turned off, and the personal space has no Flights; then Add is tapped
 - **THEN** the category button is "Category, Uncategorized", and the ID stored is that of the personal space's Uncategorized
 
 ### Requirement: LEDGER-52.3 Opening New Expense with a group's URL
@@ -2878,7 +2878,7 @@ WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is 
 
 #### Scenario: an unarchived group
 
-- **WHEN** after Food & Dining is renamed "Meals" on Brisbane's Group Categories, it is opened with `/expenses/new?groupId=` followed by Brisbane's group ID
+- **WHEN** the name is "Taylor", and after Food & Dining is renamed "Meals" on Brisbane's Group Categories, it is opened with `/expenses/new?groupId=` followed by Brisbane's group ID
 - **THEN** the switch is on, it is "Group, Brisbane", "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally", and the category is "Meals"
 
 #### Scenario: a group not found
@@ -2907,12 +2907,12 @@ WHILE "Split with others" is on but no group is selected yet, there is no payer,
 
 #### Scenario: no payer
 
-- **WHEN** Brisbane is selected, and Taylor is removed in Who Paid?
+- **WHEN** the name is "Taylor", the form's currency is USD, and with the amount "8.75" and the title "Coffee", Brisbane is selected, and Taylor, the only payer, is removed in Who Paid?
 - **THEN** Add is disabled; after Taylor is then selected as a payer, Add can be tapped
 
 #### Scenario: no people sharing
 
-- **WHEN** Brisbane is selected, and everyone is removed in Split Between
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and with the amount "8.75" and the title "Coffee", Brisbane is selected, and everyone is removed in Split Between
 - **THEN** Add is disabled; after Casey is then selected, Add can be tapped
 
 #### Scenario: Edit Expense
@@ -2931,82 +2931,82 @@ WHEN the user taps Add on New Expense with "Split with others" on, the mobile ap
 
 #### Scenario: not evenly divisible
 
-- **WHEN** Brisbane has Taylor, Casey and Blake; the amount "100.01" and the title "Dinner" are typed, Casey pays, Blake, Taylor and Casey are selected to share, in that order, and Add is tapped
+- **WHEN** the form's currency is USD, and Brisbane has Taylor, Casey and Blake; the amount "100.01" and the title "Dinner" are typed, Casey pays, Blake, Taylor and Casey are selected to share, in that order, and Add is tapped
 - **THEN** the form closes; a "Dinner" whose space is Brisbane is saved, 10001 USD, the payment is Casey's 10001, and the shares are, in order, Blake 3334, Taylor 3334, Casey 3333
 
 #### Scenario: the payer not sharing
 
-- **WHEN** Taylor pays, and Casey and Blake are selected to share, in that order
+- **WHEN** the form's currency is USD, and Brisbane has Taylor, Casey and Blake; the amount "100.01" and the title "Dinner" are typed, Taylor pays, Casey and Blake are selected to share, in that order, and Add is tapped
 - **THEN** the payment is Taylor's 10001, and the shares are, in order, Casey 5001, Blake 5000
 
 #### Scenario: you neither pay nor share
 
-- **WHEN** Casey pays, and only Blake is selected to share
+- **WHEN** the form's currency is USD, and Brisbane has Taylor, Casey and Blake; the amount "100.01" and the title "Dinner" are typed, Casey pays, only Blake is selected to share, and Add is tapped
 - **THEN** the expense is saved, and neither the payments nor the shares have Taylor
 
 #### Scenario: two payers, neither filled in
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, in that order, the two amount fields are empty, Blake is selected to share, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the payers are Taylor and Casey, in that order, the two amount fields are empty, Blake is selected to share, and Add is tapped
 - **THEN** the payments are, in order, Taylor's 5001 and Casey's 5000
 
 #### Scenario: two payers, one filled in
 
-- **WHEN** on the same form, "60" is filled in "Casey paid"
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the payers are Taylor and Casey, in that order, "Taylor (You) paid" is empty, "60" is filled in "Casey paid", Blake is selected to share, and Add is tapped
 - **THEN** the payments are, in order, Taylor's 4001 and Casey's 6000
 
 #### Scenario: a payer who pays 0 not recorded
 
-- **WHEN** on the same form, "0" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the payers are Taylor and Casey, in that order, "0" is filled in "Taylor (You) paid", "Casey paid" is empty, Blake is selected to share, and Add is tapped
 - **THEN** the payments are only Casey's 10001
 
 #### Scenario: another payer filling up the amount
 
-- **WHEN** on the same form, "100.01" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the payers are Taylor and Casey, in that order, "100.01" is filled in "Taylor (You) paid", "Casey paid" is empty, Blake is selected to share, and Add is tapped
 - **THEN** the payments are only Taylor's 10001
 
 #### Scenario: by percentage
 
-- **WHEN** the amount is "100.01", Casey pays, the people sharing are Taylor and Casey, in that order, the split is By percentage, "70" and "30" are filled in, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Casey pays, the people sharing are Taylor and Casey, in that order, the split is By percentage, "70" and "30" are filled in, and Add is tapped
 - **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 7001, Casey 3000
 
 #### Scenario: by percentage, the extra goes to the largest remainder
 
-- **WHEN** the amount is "1.11", the people sharing are Taylor and Casey, in that order, and "55" and "45" are filled in
+- **WHEN** the form's currency is USD, the amount is "1.11", the title is "Dinner", the people sharing are Taylor and Casey, in that order, the split is By percentage, "55" and "45" are filled in, and Add is tapped
 - **THEN** the shares are, in order, Taylor 61, Casey 50
 
 #### Scenario: a person at 0 percent recorded too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the people sharing are Taylor and Casey, in that order, the split is By percentage, "100" is filled in "Taylor (You) percentage", "Casey percentage" is empty, and Add is tapped
 - **THEN** the shares are, in order, Taylor 10001, Casey 0
 
 #### Scenario: By amount, the Left over split evenly
 
-- **WHEN** the amount is "100.01", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20.01" is filled in "Taylor (You) amount", and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20.01" is filled in "Taylor (You) amount", and Add is tapped
 - **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 4668, Casey 2667, Blake 2666
 
 #### Scenario: By amount, the Left over in proportion, a person with no amount recorded too
 
-- **WHEN** on the same form, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", the Left over split is set to In proportion, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", the Left over split is set to In proportion, and Add is tapped
 - **THEN** the shares are, in order, Taylor 6667, Casey 3334, Blake 0
 
 #### Scenario: By amount, filled up
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "70.01" and "30" are filled in, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the people sharing are Taylor and Casey, in that order, the split is By amount, "70.01" and "30" are filled in, and Add is tapped
 - **THEN** the shares are, in order, Taylor 7001, Casey 3000
 
 #### Scenario: By item
 
-- **WHEN** the amount is "100.01", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine" has the amount "30.01" and is for Taylor and Casey, another item with no name has the amount "12" and is for everyone, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine" has the amount "30.01" and is for Taylor and Casey, another item with no name has the amount "12" and is for everyone, and Add is tapped
 - **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 3834, Casey 3834, Blake 2333
 
 #### Scenario: By item, a person given nothing recorded too
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, one item has the amount "100.01" and is for Taylor and Casey, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", the order of the people sharing is Taylor, Casey, Blake, the split is By item, one item has the amount "100.01" and is for Taylor and Casey, and Add is tapped
 - **THEN** the shares are, in order, Taylor 5001, Casey 5000, Blake 0
 
 #### Scenario: an amount smaller than the number of people
 
-- **WHEN** the amount is "0.01", and Casey and Blake are selected to share, in that order
+- **WHEN** the form's currency is USD, the amount is "0.01", the title is "Dinner", Casey and Blake are selected to share, in that order, and Add is tapped
 - **THEN** the shares are, in order, Casey 1, Blake 0
 
 #### Scenario: tapping two times in a row
@@ -3020,27 +3020,27 @@ WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in thi
 
 #### Scenario: bringing in
 
-- **WHEN** the Edit Expense of Brisbane's "Dinner" is opened: Casey paid, and Blake, Taylor and Casey share it, in that order
+- **WHEN** Brisbane has Taylor, Casey and Blake; the Edit Expense of Brisbane's "Dinner" is opened: Casey paid, Blake, Taylor and Casey share it, in that order, and it was saved as Equally
 - **THEN** the switch is on and disabled, "Group, Brisbane" is disabled, and it is "Paid by, Casey", "Split between, Everyone" and "Split, Equally"; in Split Between all three are marked as selected
 
 #### Scenario: a member renamed
 
-- **WHEN** after Casey is renamed "Cass", Dinner's Edit Expense is opened
+- **WHEN** after Casey, who paid Dinner, is renamed "Cass", Dinner's Edit Expense is opened
 - **THEN** it is "Paid by, Cass"
 
 #### Scenario: two payers, split evenly
 
-- **WHEN** the Edit Expense of an expense of 10001 USD whose payments are Casey's 5001 and Taylor's 5000, in that order, is opened
+- **WHEN** the name is "Taylor", and the Edit Expense of an expense of 10001 USD whose payments are Casey's 5001 and Taylor's 5000, in that order, is opened
 - **THEN** it is "Paid by, Casey and Taylor (You)"; "Casey paid" and "Taylor (You) paid" are empty, with the placeholders "50.01" and "50.00"
 
 #### Scenario: two payers with assigned amounts
 
-- **WHEN** the Edit Expense of an expense of 10001 USD whose payments are Taylor's 4001 and Casey's 6000, in that order, is opened
+- **WHEN** the name is "Taylor", and the Edit Expense of an expense of 10001 USD whose payments are Taylor's 4001 and Casey's 6000, in that order, is opened
 - **THEN** it is "Paid by, Taylor (You) and Casey"; "Taylor (You) paid" is "40.01", and "Casey paid" is "60.00"
 
 #### Scenario: the category list
 
-- **WHEN** the category list is opened on Dinner's Edit Expense
+- **WHEN** the category list is opened on the Edit Expense of Brisbane's Dinner
 - **THEN** it lists Brisbane's categories
 
 #### Scenario: a stored payment of 0
@@ -3050,33 +3050,33 @@ WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in thi
 
 #### Scenario: a stored payment of 0 between two payers
 
-- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its payments to Casey's 5001, Blake's 0 and Taylor's 5000, in that order, and its Edit Expense is opened
+- **WHEN** the name is "Taylor", and the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its payments to Casey's 5001, Blake's 0 and Taylor's 5000, in that order, and its Edit Expense is opened
 - **THEN** it is "Paid by, Casey and Taylor (You)", the two fields are empty, with the placeholders Casey's "50.01" and Taylor's "50.00", and Save is disabled
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, is opened
-- **THEN** it is "Split between, 2 people" and "Split, By percentage", "Taylor (You) percentage" is "70", "Casey percentage" is "30", there is no sentence of LEDGER-285.3, and Save is disabled
+- **WHEN** the name is "Taylor", and the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, is opened
+- **THEN** it is "Split between, 2 people" and "Split, By percentage", "Taylor (You) percentage" is "70", "Casey percentage" is "30", there is no sentence starting with "The percentages add up to", and Save is disabled
 
 #### Scenario: a percentage of 0
 
-- **WHEN** the Edit Expense of Dinner, saved as By percentage, Taylor 100, with Casey's field empty, is opened
+- **WHEN** the name is "Taylor", and the Edit Expense of Dinner, saved as By percentage, Taylor 100, with Casey's field empty, is opened
 - **THEN** "Taylor (You) percentage" is "100", "Casey percentage" is "0", and Save is disabled
 
 #### Scenario: an expense split By amount
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over In proportion, is opened
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over In proportion, is opened
 - **THEN** it is "Split between, Everyone" and "Split, By amount", "Taylor (You) amount" is "20.00", "Casey amount" is "10.00", "Blake amount" is empty, it is "Left over $70.01, In proportion", there is no "Between", and Save is disabled; when the split is set to By percentage, the three percentage fields are empty
 
 #### Scenario: an expense split By amount, the Left over shared by only some
 
-- **WHEN** the Edit Expense of Dinner, saved as By amount, Taylor 20, the Left over Shared equally between Casey and Blake, is opened
+- **WHEN** the name is "Taylor", and the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, the Left over Shared equally between Casey and Blake, is opened
 - **THEN** it is "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
 #### Scenario: an expense split By amount, the Left over by percentage
 
-- **WHEN** the Edit Expense of Dinner, saved as By amount, Taylor 20, the Left over By percentage, Taylor 100, Casey 0, Blake 0, is opened
-- **THEN** it is "Left over $80.01, By percentage", the three Left over percentage fields are, in order, "100", "0" and "0", there is no sentence of LEDGER-296.2, and Save is disabled
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, the Left over By percentage, Taylor 100, Casey 0, Blake 0, is opened
+- **THEN** it is "Left over $80.01, By percentage", the three Left over percentage fields are, in order, "100", "0" and "0", there is no sentence starting with "The percentages add up to", and Save is disabled
 
 #### Scenario: an expense split By amount, filled up
 
@@ -3085,17 +3085,17 @@ WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in thi
 
 #### Scenario: an expense split By item
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, the Left over In proportion, is opened
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, the Left over In proportion, is opened
 - **THEN** it is "Split between, Everyone" and "Split, By item"; "Item 1 name" is "Wine", "Item 1 amount" is "30.01", and it is "For, Taylor (You) and Casey"; "Item 2 name" is empty, with the placeholder "Item 2", "Item 2 amount" is "12.00", and it is "For, Everyone"; it is "Left over $58.00, In proportion", there is no "Between", and Save is disabled; when the split is set to By amount, the three share amount fields are empty, and it is still "Left over $100.01, In proportion"
 
 #### Scenario: an expense split By item, the Left over shared by only some
 
-- **WHEN** the Edit Expense of Dinner, saved as By item, "Wine" 20 for Taylor only, the Left over Shared equally between Casey and Blake, is opened
+- **WHEN** the name is "Taylor", and the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 20 for Taylor only, the Left over Shared equally between Casey and Blake, is opened
 - **THEN** it is "For, Taylor (You)", "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
 #### Scenario: an expense split By item, a named item whose amount is 0
 
-- **WHEN** the Edit Expense of Dinner, saved as By item, "Bread" with no amount, "Wine" 20, is opened
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By item, "Bread" with no amount, "Wine" 20, is opened
 - **THEN** "Item 1 name" is "Bread", and "Item 1 amount" is empty; "Item 2 amount" is "20.00"; Save is disabled
 
 #### Scenario: an expense split By item, the items adding up to exactly the amount
@@ -3119,22 +3119,22 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: changing the payer
 
-- **WHEN** the payer is changed to Taylor, and then Save is tapped
-- **THEN** the payment is Taylor's 10001, and the shares are unchanged
+- **WHEN** on Dinner, 10001 USD, paid by Casey, with the shares Blake 3334, Taylor 3334, Casey 3333, in that order, the payer is changed to Taylor, and then Save is tapped
+- **THEN** the payment is Taylor's 10001, and the shares are still, in order, Blake 3334, Taylor 3334, Casey 3333
 
 #### Scenario: one more payer
 
-- **WHEN** on Dinner, 10001 USD, paid by Casey, Taylor is also selected in Who Paid?, and then Save is tapped
-- **THEN** the payments are, in order, Casey's 5001 and Taylor's 5000, and the shares are unchanged
+- **WHEN** on Dinner, 10001 USD, paid by Casey, with the shares Blake 3334, Taylor 3334, Casey 3333, in that order, Taylor is also selected in Who Paid?, and then Save is tapped
+- **THEN** the payments are, in order, Casey's 5001 and Taylor's 5000, and the shares are still, in order, Blake 3334, Taylor 3334, Casey 3333
 
 #### Scenario: only the amount changed on an expense two payers paid evenly
 
-- **WHEN** on Dinner, whose payments are, in order, Casey's 5001 and Taylor's 5000, the amount is changed to "90", and then Save is tapped
+- **WHEN** on Dinner, 10001 USD, whose payments are, in order, Casey's 5001 and Taylor's 5000, the amount is changed to "90", and then Save is tapped
 - **THEN** the payments are, in order, Casey's 4500 and Taylor's 4500
 
 #### Scenario: one person's amount changed on an expense with assigned amounts
 
-- **WHEN** on Dinner, whose payments are, in order, Taylor's 4001 and Casey's 6000, "Taylor (You) paid" is changed to "45.01" and "Casey paid" to "55", and then Save is tapped
+- **WHEN** on Dinner, 10001 USD, whose payments are, in order, Taylor's 4001 and Casey's 6000, "Taylor (You) paid" is changed to "45.01" and "Casey paid" to "55", and then Save is tapped
 - **THEN** the payments are, in order, Taylor's 4501 and Casey's 5500
 
 #### Scenario: a newly selected person goes last
@@ -3144,17 +3144,17 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: removing and selecting again
 
-- **WHEN** with the shares Blake, Taylor, Casey, in that order, Blake is removed and selected again, the title is changed to "Supper", and then Save is tapped
+- **WHEN** on Dinner, 10001 USD, with the shares Blake, Taylor, Casey, in that order, Blake is removed and selected again, the title is changed to "Supper", and then Save is tapped
 - **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333
 
 #### Scenario: a shared ledger expense changed by another phone while the form is open
 
-- **WHEN** Brisbane is a shared ledger, and while Dinner's Edit Expense is open, another phone's event is applied that changes the note to "Window seat" and the amount to 90.00; the title on the form is changed to "Supper", and then Save is tapped
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 100.01 USD, paid by Casey, is open, another phone's event is applied that changes the note to "Window seat" and the amount to 90.00; the title on the form is changed to "Supper", and then Save is tapped
 - **THEN** the form closes; Dinner's title is "Supper", its note "Window seat", its amount 9000, and its payment Casey's 9000: the amount and the note the form did not change were not saved back
 
 #### Scenario: another phone changed the currency while the form is open
 
-- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 100.01 USD, is open, another phone's event is applied that changes the amount to 9000 JPY; the amount on the form is changed to "120.00", and then Save is tapped
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 100.01 USD, paid by Casey, is open, another phone's event is applied that changes the amount to 9000 JPY; the amount on the form is changed to "120.00", and then Save is tapped
 - **THEN** the form closes; Dinner's amount is 12000 USD, and its payment Casey's 12000: what is saved is the currency the form showed
 
 #### Scenario: a stored payment of 0, only the title changed
@@ -3185,7 +3185,7 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 #### Scenario: only the split changed, the shares unchanged
 
 - **WHEN** Brisbane is a shared ledger; on Dinner, 10000 USD, with the shares Taylor 5000 and Casey 5000, in that order, the split is set to By percentage, "50" and "50" are filled in, and then Save is tapped
-- **THEN** the form closes, and the event written carries only the money unit, with the shares unchanged and the split By percentage, 50 and 50 (SYNC-23.5); when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
+- **THEN** the form closes, and the event written carries only the money unit, with the shares still Taylor 5000 and Casey 5000, in that order, and the split By percentage, 50 and 50 (SYNC-23.5); when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
 
 #### Scenario: changed to By amount
 
@@ -3200,12 +3200,12 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 #### Scenario: only changed to By amount, the shares unchanged
 
 - **WHEN** Brisbane is a shared ledger; on Dinner, 10000 USD, with the shares Taylor 5000 and Casey 5000, in that order, the split is set to By amount, "50" and "50" are filled in, and then Save is tapped
-- **THEN** the form closes, and the event written carries only the money unit, with the shares unchanged and the split By amount, its two rows 5000 and 5000; when it is opened again, it is "Split, By amount", and the fields are "50.00" and "50.00"
+- **THEN** the form closes, and the event written carries only the money unit, with the shares still Taylor 5000 and Casey 5000, in that order, and the split By amount, its two rows 5000 and 5000; when it is opened again, it is "Split, By amount", and the fields are "50.00" and "50.00"
 
 #### Scenario: only the Left over split changed, the shares unchanged
 
 - **WHEN** Brisbane is a shared ledger; Dinner, 10000 USD, is saved as By amount, Taylor 20, Casey 20, the Left over Shared equally, with the shares Taylor 5000 and Casey 5000, in that order; the Left over split is set to In proportion, and then Save is tapped
-- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are unchanged, and the split's rest is in proportion; when it is opened again, it is "Left over $60.00, In proportion"
+- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are still Taylor 5000 and Casey 5000, in that order, and the split's rest is in proportion; when it is opened again, it is "Left over $60.00, In proportion"
 
 #### Scenario: changed to By item
 
@@ -3225,7 +3225,7 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 #### Scenario: only one item split into two, the shares unchanged
 
 - **WHEN** Brisbane is a shared ledger; Dinner, 10000 USD, is saved as By item, with one item whose amount is 40, shared between Taylor and Casey, and the shares Taylor 5000, Casey 5000, in that order; that item's amount is changed to "20", another item whose amount is "20", for everyone, is added, and then Save is tapped
-- **THEN** the form closes, the event written carries only the money unit, the shares are unchanged, and the split has two rows, each 2000; when it is opened again, there are two items, each with the amount "20.00"
+- **THEN** the form closes, the event written carries only the money unit, the shares are still Taylor 5000 and Casey 5000, in that order, and the split has two rows, each 2000; when it is opened again, there are two items, each with the amount "20.00"
 
 #### Scenario: stored shares not even, only the title changed
 
@@ -3234,18 +3234,18 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: stored shares not even, only the payer changed
 
-- **WHEN** on the same Dinner, only the payer is changed to Taylor on Edit Expense, and then Save is tapped
+- **WHEN** a shared ledger's Dinner, 10001 USD, has had another phone's event applied that changes the shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on its Edit Expense, only the payer is changed to Taylor, and then Save is tapped
 - **THEN** the event written carries the money unit, the payment is Taylor's 10001, and the shares are still, in order, Taylor's 7001 and Casey's 3000
 
 #### Scenario: stored shares not even, the amount changed
 
-- **WHEN** on the same Dinner, the amount is changed to "90" on Edit Expense, and then Save is tapped
+- **WHEN** a shared ledger's Dinner, 10001 USD, has had another phone's event applied that changes the shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on its Edit Expense, the amount is changed to "90", and then Save is tapped
 - **THEN** the shares are, in order, Taylor 4500, Casey 4500; when it is opened again, it is "Split, Equally"
 
 #### Scenario: only the percentages changed, the shares unchanged
 
 - **WHEN** Brisbane is a shared ledger; on Dinner, 1 USD, saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 1 and Casey 0, in that order, the two fields are changed to "80" and "20", and then Save is tapped
-- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are unchanged, and the split's percentages are 80 and 20; when it is opened again, the fields are "80" and "20"
+- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are still Taylor 1 and Casey 0, in that order, and the split's percentages are 80 and 20; when it is opened again, the fields are "80" and "20"
 
 #### Scenario: another phone changed the shares while the form is open, only the title changed
 
@@ -3264,23 +3264,23 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: another phone removed the split while the form is open, only the title changed
 
-- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying no split; the title is changed to "Supper", and then Save is tapped
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, paid by Casey, is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying no split; the title is changed to "Supper", and then Save is tapped
 - **THEN** the event written carries only the title, and the shares are still, in order, Taylor 7001, Casey 3000; when it is opened again, it is "Split, not selected"
 
 #### Scenario: another phone changed the split while the form is open, only the title changed
 
-- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying the split By amount, Taylor 70.01, Casey 30; the title is changed to "Supper", and then Save is tapped
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, paid by Casey, is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying the split By amount, Taylor 70.01, Casey 30; the title is changed to "Supper", and then Save is tapped
 - **THEN** the event written carries only the title, and the shares are still, in order, Taylor 7001, Casey 3000; when it is opened again, it is "Split, By amount", and the fields are "70.01" and "30.00"
 
 #### Scenario: another phone changed the money unit while the form is open, and this save changes the amount
 
-- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 4500, Casey 4500, in that order; the amount on the form is changed to "120.00", and then Save is tapped
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, paid by Casey, is open, another phone's event is applied that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 4500, Casey 4500, in that order; the amount on the form is changed to "120.00", and then Save is tapped
 - **THEN** the event written carries the money unit: the amount is 12000, the payment is Casey's 12000, and the shares are, in order, Taylor 8400, Casey 3600; when it is opened again, it is "Split, By percentage", and the fields are "70" and "30"
 
 #### Scenario: a group that is not a shared ledger, only the split changed
 
 - **WHEN** Tokyo is not a shared ledger; on its Dinner, 10000 USD, with the shares Taylor 5000 and Dana 5000, in that order, the split is set to By percentage, "50" and "50" are filled in, and then Save is tapped
-- **THEN** the form closes, no event is written, and the shares are unchanged; when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
+- **THEN** the form closes, no event is written, and the shares are still Taylor 5000 and Dana 5000, in that order; when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
 
 ### Requirement: LEDGER-57.2 Changing a personal expense into a group expense
 
@@ -3288,12 +3288,12 @@ WHEN the user turns on "Split with others" on a personal expense's Edit Expense,
 
 #### Scenario: changed into a group expense
 
-- **WHEN** "Coffee run", 875 USD, is changed into a Brisbane expense paid by Taylor, with the people sharing Taylor and Casey, in that order, and Save is tapped
+- **WHEN** "Coffee run", 875 USD, in the personal space's Food & Dining, is changed into a Brisbane expense paid by Taylor, with the people sharing Taylor and Casey, in that order, and Save is tapped
 - **THEN** there is still only this one expense, its ID is unchanged, its space is Brisbane, the payment is Taylor's 875, the shares are, in order, Taylor 438, Casey 437, and the category is Brisbane's Food & Dining
 
 #### Scenario: by percentage
 
-- **WHEN** on the same form, the split is set to By percentage, "70" and "30" are filled in, and Save is tapped
+- **WHEN** "Coffee run", 875 USD, is changed into a Brisbane expense paid by Taylor, with the people sharing Taylor and Casey, in that order, the split is set to By percentage, "70" and "30" are filled in, and Save is tapped
 - **THEN** the shares are, in order, Taylor 613, Casey 262; when it is opened again, it is "Split, By percentage"
 
 #### Scenario: opened again
@@ -3312,7 +3312,7 @@ The mobile app SHALL keep in the local data the order of the people sharing a gr
 
 #### Scenario: changing the amount after relaunching
 
-- **WHEN** after relaunching, Dinner's amount is changed to "100.00", and Save is tapped
+- **WHEN** after Dinner, 10001 USD, is saved with the shares Blake, Taylor, Casey, in that order, and the app is relaunched, Dinner's amount is changed to "100.00", and Save is tapped
 - **THEN** the shares are, in order, Blake 3334, Taylor 3333, Casey 3333
 
 ### Requirement: LEDGER-287.4 Stores the split
@@ -3326,7 +3326,7 @@ The mobile app SHALL keep in the local data a group expense's split, storing onl
 
 #### Scenario: only the kind selected is stored
 
-- **WHEN** on New Expense, the split is set to By percentage, "70" and "30" are filled in, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** on New Expense, the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, in that order, the split is set to By percentage, "70" and "30" are filled in, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** the shares are, in order, Taylor 5001, Casey 5000; it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
 
 #### Scenario: shared ledger
@@ -3341,17 +3341,17 @@ The mobile app SHALL keep in the local data a group expense's split, storing onl
 
 #### Scenario: By amount, only the Left over split selected is stored
 
-- **WHEN** on New Expense, the split is set to By amount, "20" is filled in "Taylor (You) amount", Blake is removed in Shared Between, the Left over split is set to By percentage with "50", "30" and "20" filled in, and then set to In proportion, and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount", Blake is removed in Shared Between, the Left over split is set to By percentage with "50", "30" and "20" filled in, and then set to In proportion, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** it is "Left over $80.01, In proportion"; when the Left over split is set to Shared equally, it is "Between, Everyone", and when it is set to By percentage, the three Left over percentage fields are all empty
 
 #### Scenario: By amount, no Left over settings kept when filled up
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, and the split is By amount; "70.01" is filled in "Taylor (You) amount", the Left over split is set to In proportion, then "30" is filled in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, in that order, and the split is By amount; "70.01" is filled in "Taylor (You) amount", the Left over split is set to In proportion, then "30" is filled in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
 - **THEN** it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
 #### Scenario: By amount, 0 filled in is the same as empty
 
-- **WHEN** on New Expense, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "0" in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and on New Expense, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "0" in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** "Taylor (You) amount" is "20.00", and "Casey amount" is empty
 
 #### Scenario: By amount, shared ledger
@@ -3361,27 +3361,27 @@ The mobile app SHALL keep in the local data a group expense's split, storing onl
 
 #### Scenario: By item, relaunching
 
-- **WHEN** Dinner, 10001 USD, is saved as By item, with "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, and the Left over In proportion; the app is relaunched, and its Edit Expense is opened
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is saved as By item, with "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, and the Left over In proportion; the app is relaunched, and its Edit Expense is opened
 - **THEN** it is "Split, By item"; the first item is "Wine", "30.01" and "For, Taylor (You) and Casey", and the second's name field is empty, its amount is "12.00", and it is "For, Everyone"; it is "Left over $58.00, In proportion"
 
 #### Scenario: By item, items not filled in are not stored
 
-- **WHEN** on New Expense, the split is set to By item, three items are added, "20" is filled in only the second's amount field, and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** the form's currency is USD, Brisbane has Taylor, Casey and Blake, and on New Expense, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, three items are added, "20" is filled in only the second's amount field, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** there is only one item; "Item 1 name" is empty, and "Item 1 amount" is "20.00"
 
 #### Scenario: By item, an item with a name and no amount is stored too
 
-- **WHEN** on New Expense, the split is set to By item, an item with the name "Bread" and the amount left empty is added, then an item with the amount "0" and no name, and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** Brisbane has Taylor, Casey and Blake, and on New Expense, the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, an item with the name "Bread" and the amount left empty is added, then an item with the amount "0" and no name, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** there is only one item; "Item 1 name" is "Bread", and "Item 1 amount" is empty
 
 #### Scenario: By item, only the kind selected is stored
 
-- **WHEN** on New Expense, the split is set to By item, an item whose amount is "30" is added, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
+- **WHEN** Brisbane has Taylor, Casey and Blake, and on New Expense, the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, an item whose amount is "30" is added, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** it is "Split, Equally", and when the split is set to By item, there are no items
 
 #### Scenario: By item, no Left over settings kept when the items use up the amount
 
-- **WHEN** the amount is "100.01", and the split is By item; an item whose amount is "70.01" is added, the Left over split is set to In proportion, then an item whose amount is "30" is added, and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, Brisbane has Taylor, Casey and Blake, the amount is "100.01", the title is "Dinner", Brisbane is selected, and the split is By item; an item whose amount is "70.01" is added, the Left over split is set to In proportion, then an item whose amount is "30" is added, and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
 - **THEN** it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
 #### Scenario: By item, shared ledger
@@ -3415,7 +3415,7 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 #### Scenario: another phone changed only the payer, carrying the same split
 
-- **WHEN** for the same Dinner, the event applied is another phone's that changes the payer to Taylor, with the shares and the split the same as this phone wrote
+- **WHEN** Brisbane is a shared ledger; for Dinner, 10001 USD, which this phone saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 7001, Casey 3000, in that order, the event applied is another phone's that changes the payer to Taylor, with the shares and the split the same as this phone wrote
 - **THEN** HOW IT WAS SPLIT on the details screen is still "By percentage", "70%" and "30%"; Edit Expense is still "Split, By percentage", and the fields are "70" and "30"
 
 #### Scenario: an expense split By amount, another phone changed only the payer, carrying no split
@@ -3430,27 +3430,27 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 #### Scenario: another phone changed only the split
 
-- **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), and the split it carries is the way By amount, the rows 7001 for Taylor and 3000 for Casey, and the rest split evenly, with no one listed
+- **WHEN** the name is "Taylor", and for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), and the split it carries is the way By amount, the rows 7001 for Taylor and 3000 for Casey, and the rest split evenly, with no one listed
 - **THEN** SPLIT on the details screen is still "$70.01" and "$30.00", and HOW IT WAS SPLIT is "Split", "By amount", "Taylor (You)", "$70.01", "Casey", "$30.00", with no percentages; Edit Expense is "Split, By amount", the fields are "70.01" and "30.00", and when the split is set to By percentage, the two fields are both empty
 
 #### Scenario: another phone only removed the split
 
-- **WHEN** for the same Dinner, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying no split
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), carrying no split
 - **THEN** the details screen has no "HOW IT WAS SPLIT", and SPLIT is still "$70.01" and "$30.00"; Edit Expense is "Split, not selected"
 
 #### Scenario: another phone changed only the title
 
-- **WHEN** for the same Dinner, the event applied is another phone's that changes the title to "Supper"
+- **WHEN** Brisbane is a shared ledger; for Dinner, 10001 USD, which this phone saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 7001, Casey 3000, in that order, the event applied is another phone's that changes the title to "Supper"
 - **THEN** HOW IT WAS SPLIT on the details screen is still By percentage, and Edit Expense is still "Split, By percentage", with the fields "70" and "30"
 
 #### Scenario: this phone's own event
 
-- **WHEN** for the same Dinner, after this phone writes its event and uploads it, it receives the same event back
+- **WHEN** Brisbane is a shared ledger; for Dinner, 10001 USD, which this phone saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 7001, Casey 3000, in that order, after this phone writes its event and uploads it, it receives the same event back
 - **THEN** Edit Expense is still "Split, By percentage", and the fields are "70" and "30"
 
 #### Scenario: another phone's money unit is older
 
-- **WHEN** for the same Dinner, an event another phone wrote before this phone saved, changing the amount to 90.00, is applied, and after the merge the money unit is still this phone's
+- **WHEN** Brisbane is a shared ledger; for Dinner, 10001 USD, which this phone saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 7001, Casey 3000, in that order, an event another phone wrote before this phone saved, changing the amount to 90.00, is applied, and after the merge the money unit is still this phone's
 - **THEN** the shares are still, in order, Taylor 7001, Casey 3000, and Edit Expense is still "Split, By percentage", with the fields "70" and "30"
 
 #### Scenario: a snapshot
@@ -3465,7 +3465,7 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 #### Scenario: Use Mine
 
-- **WHEN** you saved Dinner as By percentage, Taylor 70, Casey 30; afterwards an event from another phone that had not seen it, changing the amount to 90.00, is applied, and "Use Mine" is tapped on the details screen
+- **WHEN** you saved Dinner, 10001 USD, shared by Taylor and Casey, as By percentage, Taylor 70, Casey 30; afterwards an event from another phone that had not seen it, changing the amount to 90.00, is applied, and "Use Mine" is tapped on the details screen
 - **THEN** before the tap, HOW IT WAS SPLIT on the details screen is "Split" and "Equally"; after the tap, the shares are again, in order, Taylor 7001, Casey 3000, HOW IT WAS SPLIT is "By percentage", "70%" and "30%", and Edit Expense is "Split, By percentage", with the fields "70" and "30"
 
 #### Scenario: saved once while it needs review, then Use Mine
@@ -3475,7 +3475,7 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 #### Scenario: a split this app did not write
 
-- **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying a split with the way Equally
+- **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), carrying a split with the way Equally
 - **THEN** the details screen has no "HOW IT WAS SPLIT", Edit Expense is "Split, not selected", and the shares in RESULT are still "$70.01" and "$30.00"
 
 ### Requirement: LEDGER-59.5 The split fields are form fields too
@@ -3489,7 +3489,7 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 #### Scenario: turned on and off again
 
-- **WHEN** the switch is turned on, Brisbane is selected, the switch is turned off, and then Cancel is tapped
+- **WHEN** on New Expense, with nothing else changed, the switch is turned on, Brisbane is selected, the switch is turned off, and then Cancel is tapped
 - **THEN** the form closes right away, with no alert
 
 #### Scenario: only the payer changed
@@ -3524,12 +3524,12 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 #### Scenario: while saving
 
-- **WHEN** after a group, two payers and the people sharing are selected, Add is tapped, and saving has not finished
+- **WHEN** after the amount "100.01" and the title "Dinner" are typed and a group, two payers and the people sharing are selected, Add is tapped, and saving has not finished
 - **THEN** the switch, "Group", "Paid by", the two payers' amount fields, "Split between" and "Split" cannot be used; when the split is By percentage, the percentage fields cannot be used either
 
 #### Scenario: the order of the payers changed, what each pays unchanged
 
-- **WHEN** on the Edit Expense of Dinner, 10000 USD, whose payments are Casey's 5000 and Taylor's 5000, in that order, Casey is removed in Who Paid? and Casey is selected again
+- **WHEN** the name is "Taylor", and on the Edit Expense of Dinner, 10000 USD, whose payments are Casey's 5000 and Taylor's 5000, in that order, Casey is removed in Who Paid? and Casey is selected again
 - **THEN** it is "Paid by, Taylor (You) and Casey", and Save is disabled
 
 #### Scenario: the order of the payers changed, the extra unit goes to someone else
@@ -3569,17 +3569,17 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 #### Scenario: a share amount written differently, the same amount
 
-- **WHEN** on the Edit Expense of the same Dinner, "Taylor (You) amount" is changed to "20", and "0" is filled in "Blake amount"
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, shared by Taylor, Casey and Blake, saved as By amount, Taylor 20, Casey 10, with the Left over Shared equally, "Taylor (You) amount" is changed to "20", and "0" is filled in "Blake amount"
 - **THEN** Save is disabled, and tapping Cancel closes the form right away
 
 #### Scenario: only the Left over split or who shares it changed
 
-- **WHEN** on the Edit Expense of the same Dinner, the Left over split is set to In proportion; or, with it left as it is, Blake is removed in Shared Between
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, shared by Taylor, Casey and Blake, saved as By amount, Taylor 20, Casey 10, with the Left over Shared equally, the Left over split is set to In proportion; or, with it left as it is, Blake is removed in Shared Between
 - **THEN** in each of the two cases Save can be tapped; after Shared equally is selected again, or Blake is selected again, Save is disabled
 
 #### Scenario: what a Left over split not selected leaves is not counted
 
-- **WHEN** on the Edit Expense of the same Dinner, the Left over split is set to By percentage, "100" is filled in "Taylor (You) percentage of left over", and then Shared equally is selected again
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, shared by Taylor, Casey and Blake, saved as By amount, Taylor 20, Casey 10, with the Left over Shared equally, the Left over split is set to By percentage, "100" is filled in "Taylor (You) percentage of left over", and then Shared equally is selected again
 - **THEN** once By percentage is selected and filled in, Save can be tapped; after Shared equally is selected again, Save is disabled
 
 #### Scenario: not an amount in a share amount field
@@ -3594,12 +3594,12 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 #### Scenario: only an item's amount or whom it is for changed
 
-- **WHEN** on the Edit Expense of the same Dinner, "Item 1 amount" is changed to "30"; or, with it left as it is, Casey is removed in Who Shares It?
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, with the Left over Shared equally, "Item 1 amount" is changed to "30"; or, with it left as it is, Casey is removed in Who Shares It?
 - **THEN** in each of the two cases Save can be tapped; after it is changed back to "30.01", or Casey is selected again, Save is disabled
 
 #### Scenario: an item's amount written differently, the same amount
 
-- **WHEN** on the Edit Expense of the same Dinner, "Item 1 amount" is changed to "３０.０１"
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, with the Left over Shared equally, "Item 1 amount" is changed to "３０.０１"
 - **THEN** Save is disabled, and tapping Cancel closes the form right away
 
 #### Scenario: only an item not filled in added
@@ -3619,12 +3619,12 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 #### Scenario: while saving under By item
 
-- **WHEN** with the split By item and one item, Add is tapped, and saving has not finished
+- **WHEN** with the amount "100.01", the title "Dinner", the split By item and one item, with the name "Wine" and the amount "30", Add is tapped, and saving has not finished
 - **THEN** "Remove item 1", "Item 1 name", "Item 1 amount", "For", "Add Item", the Left over row and "Between" cannot be used
 
 #### Scenario: while saving under By amount
 
-- **WHEN** with the split By amount and the Left over split Shared equally, or By percentage, Add is tapped, and saving has not finished
+- **WHEN** with the amount "100.01", the title "Dinner", the split By amount, "20" in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split Shared equally, or By percentage, Add is tapped, and saving has not finished
 - **THEN** the share amount fields, the Left over row and "Between" cannot be used; when the Left over split is By percentage, the Left over percentage fields cannot be used either
 
 ### Requirement: LEDGER-60.6 The amount and split cannot be changed when there is a former member
@@ -3634,57 +3634,57 @@ WHILE Edit Expense is open, and, when it was opened, the payers or people sharin
 #### Scenario: a person sharing removed
 
 - **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, shared by Blake, Taylor and Casey, in that order, is opened
-- **THEN** the amount field, "Paid by", "Split between" and "Split" are disabled, and below the amount field is this sentence
+- **THEN** the amount field, "Paid by", "Split between" and "Split" are disabled, and below the amount field is "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."
 
 #### Scenario: changing other fields
 
-- **WHEN** the title is changed to "Supper", and Save is tapped
-- **THEN** the title is "Supper", the payments and shares are the same as before, and Blake's share is still there
+- **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey, with the shares Blake 3334, Taylor 3334, Casey 3333, in that order, is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** the title is "Supper", the payment is still Casey's 10001, the shares are still, in order, Blake 3334, Taylor 3334, Casey 3333, and Blake's share is still there
 
 #### Scenario: a former member only once the form is open
 
 - **WHEN** the shared ledger Brisbane has Taylor, Casey, Blake and Dana; after Dana is removed, there is Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order; its Edit Expense is opened, and the amount is changed to "90"; another phone's event changing Dinner's shares to Taylor's 5001 and Dana's 5000 is applied; the category list is opened and closed; Save is tapped
-- **THEN** after the category list is closed, "Paid by" can still be used, and there is no such sentence; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
+- **THEN** after the category list is closed, "Paid by" can still be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
 
 #### Scenario: a payer removed
 
-- **WHEN** after the payer Casey is removed from Brisbane, Dinner's Edit Expense is opened, the title is changed to "Supper", and Save is tapped
-- **THEN** when it opens, the amount field, "Paid by" and "Split between" are disabled, and this sentence is there; once it is saved, the title is "Supper", and the payments and shares are the same as before
+- **WHEN** after the payer Casey is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, with the shares Blake 3334, Taylor 3334, Casey 3333, in that order, is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, the amount field, "Paid by" and "Split between" are disabled, and "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." is there; once it is saved, the title is "Supper", the payment is still Casey's 10001, and the shares are still, in order, Blake 3334, Taylor 3334, Casey 3333
 
 #### Scenario: added back
 
-- **WHEN** after Blake is added back to Brisbane (GROUPS-34.4), Dinner's Edit Expense is opened
-- **THEN** they can all be used, and there is no such sentence
+- **WHEN** after Blake is removed from Brisbane and then added back (GROUPS-34.4), the Edit Expense of Dinner, shared by Blake, Taylor and Casey, in that order, is opened
+- **THEN** the amount field, "Paid by", "Split between" and "Split" can all be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."
 
 #### Scenario: one of two payers removed
 
-- **WHEN** for Dinner, whose payments are Taylor's 4001 and Casey's 6000, in that order, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
-- **THEN** when it opens, it is "Paid by, Taylor (You) and Casey", "Taylor (You) paid" is "40.01" and "Casey paid" is "60.00", and the two fields are disabled; once it is saved, the payments are the same as before
+- **WHEN** the name is "Taylor", and for Dinner, 10001 USD, whose payments are Taylor's 4001 and Casey's 6000, in that order, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, it is "Paid by, Taylor (You) and Casey", "Taylor (You) paid" is "40.01" and "Casey paid" is "60.00", and the two fields are disabled; once it is saved, the payments are still, in order, Taylor's 4001 and Casey's 6000
 
 #### Scenario: someone removed from an expense split by percentage
 
-- **WHEN** for Dinner, saved as By percentage, Taylor 70, Casey 30, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **WHEN** the name is "Taylor", and for Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
 - **THEN** when it opens, it is "Split, By percentage", disabled, "Taylor (You) percentage" is "70" and "Casey percentage" is "30", and the two fields are disabled; once it is saved, the shares are still, in order, Taylor 7001, Casey 3000, and when it is opened again it is still "Split, By percentage"
 
 #### Scenario: someone removed from an expense split By amount
 
-- **WHEN** for Dinner, 10001 USD, saved as By amount, Taylor 20, Blake 5, with the Left over Shared equally between Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **WHEN** the name is "Taylor", and for Dinner, 10001 USD, saved as By amount, Taylor 20, Blake 5, with the Left over Shared equally between Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
 - **THEN** when it opens, it is "Split, By amount", disabled, "Taylor (You) amount" is "20.00" and "Blake amount" is "5.00", and the three share amount fields, "Left over $75.01, Shared equally" and "Between, 2 people" are disabled; once it is saved, the shares are still, in order, Taylor 2000, Casey 3751, Blake 4250, and when it is opened again it is still "Split, By amount", the share amount fields are still "20.00", empty and "5.00", and it is still "Left over $75.01, Shared equally" and "Between, 2 people"
 
 #### Scenario: someone removed from an expense split By amount, the Left over by percentage
 
-- **WHEN** for Dinner, saved as By amount, Taylor 20, with the Left over split By percentage, Taylor 50, Casey 30, Blake 20, after Blake is removed from Brisbane, its Edit Expense is opened
+- **WHEN** for Dinner, 10001 USD, saved as By amount, Taylor 20, with the Left over split By percentage, Taylor 50, Casey 30, Blake 20, after Blake is removed from Brisbane, its Edit Expense is opened
 - **THEN** "Left over $80.01, By percentage" and the three Left over percentage fields are disabled, and the fields are "50", "30" and "20"
 
 #### Scenario: someone removed from an expense split By item
 
-- **WHEN** for Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Blake, with the Left over Shared equally between Taylor, Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **WHEN** the name is "Taylor", and for Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Blake, with the Left over Shared equally between Taylor, Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
 - **THEN** when it opens, it is "Split, By item", disabled, "Item 1 name" is "Wine", "Item 1 amount" is "30.01", it is "For, Taylor (You) and Blake", and these two fields, "Remove item 1", "For", "Add Item", "Left over $70.00, Shared equally" and "Between, Everyone" are disabled; once it is saved, the shares are still, in order, Taylor 3834, Casey 2333, Blake 3834, and when it is opened again it is still "Split, By item", and the item is still "Wine", "30.01" and "For, Taylor (You) and Blake"
 
 #### Scenario: the person removed has only a payment of 0 stored
 
-- **WHEN** a shared ledger's Dinner has had another phone's event applied that changed its payments to Casey's 10001 and Blake's 0, in that order, and its shares to Taylor and Casey, in that order; after Blake is removed from Brisbane, its Edit Expense is opened, the amount is changed to "90", and Save is tapped
-- **THEN** when it opens, it is "Paid by, Casey" and "Split between, Everyone"; the amount field, "Paid by", "Split between" and "Split" can be used, and there is no such sentence: Blake is not a payer (LEDGER-55.5), and does not share; once it is saved, the amount is 9000, the only payment is Casey's 9000, and the shares are, in order, Taylor 4500, Casey 4500 (LEDGER-56.8)
+- **WHEN** the shared ledger Brisbane has Taylor, Casey and Blake; its Dinner, 10001 USD, has had another phone's event applied that changed its payments to Casey's 10001 and Blake's 0, in that order, and its shares to Taylor and Casey, in that order; after Blake is removed from Brisbane, Dinner's Edit Expense is opened, the amount is changed to "90", and Save is tapped
+- **THEN** when it opens, it is "Paid by, Casey" and "Split between, Everyone"; the amount field, "Paid by", "Split between" and "Split" can be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.": Blake is not a payer (LEDGER-55.5), and does not share; once it is saved, the amount is 9000, the only payment is Casey's 9000, and the shares are, in order, Taylor 4500, Casey 4500 (LEDGER-56.8)
 
 ### Requirement: LEDGER-410.1 Shows the ID when a payer or a person sharing is not a member
 
@@ -3697,17 +3697,17 @@ WHILE a group expense's payments or shares are recorded under a member ID that i
 
 #### Scenario: Filters
 
-- **WHEN** Filters is opened on Brisbane's screen
+- **WHEN** after the shared ledger Brisbane applies Lunch, paid by `c0000000-0000-4000-8000-0000000000c9`, an ID that is neither a member nor a former member of Brisbane, Filters is opened on Brisbane's screen
 - **THEN** the Paid by options include that ID
 
 #### Scenario: New Expense and New Repayment
 
-- **WHEN** New Expense is opened and Brisbane is selected, or Brisbane's New Repayment is opened
+- **WHEN** the shared ledger Brisbane has Taylor, Casey and Blake, and has applied Lunch, paid by `c0000000-0000-4000-8000-0000000000c9`, an ID that is neither a member nor a former member of Brisbane; New Expense is opened and Brisbane is selected, or Brisbane's New Repayment is opened
 - **THEN** Who Paid? and Split Between, and From and To, have only Taylor, Casey and Blake, without that ID
 
 #### Scenario: their event arriving later
 
-- **WHEN** while Lunch's details screen is open, an event that makes that ID Brisbane's member "Dana" is applied
+- **WHEN** after the shared ledger Brisbane applies Lunch, paid by `c0000000-0000-4000-8000-0000000000c9`, an ID that is neither a member nor a former member of Brisbane, while Lunch's details screen is open, an event that makes that ID Brisbane's member "Dana" is applied
 - **THEN** without reopening, below "PAID BY" on the details screen is "Dana", and back on Brisbane's screen, the card shows "Paid by Dana"
 
 ### Requirement: LEDGER-411.1 The amount and split cannot be changed either when there is an ID that is not a member's
@@ -3716,33 +3716,33 @@ WHILE Edit Expense is open, and, when it was opened, the payers or people sharin
 
 #### Scenario: the payer not a member
 
-- **WHEN** the Edit Expense of LEDGER-410.1's Lunch is opened
+- **WHEN** the shared ledger Brisbane has applied Lunch, 3000 USD, paid by `c0000000-0000-4000-8000-0000000000c9`, with the shares, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; Lunch's Edit Expense is opened
 - **THEN** it is, in order, "Group, Brisbane", "Paid by, c0000000-0000-4000-8000-0000000000c9", "Split between, 2 people" and "Split, Equally"; the amount field, "Paid by", "Split between" and "Split" are disabled, and below the amount field is "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."
 
 #### Scenario: changing other fields
 
-- **WHEN** the title is changed to "Brunch", and Save is tapped
+- **WHEN** the shared ledger Brisbane has applied Lunch, 3000 USD, paid by `c0000000-0000-4000-8000-0000000000c9`, with the shares, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; on Lunch's Edit Expense, the title is changed to "Brunch", and Save is tapped
 - **THEN** the form closes, and the title is "Brunch"; the stored payment is still that ID's 3000, and the shares are still, in order, Taylor's 1500 and that ID's 1500; the event written carries only the title
 
 #### Scenario: after they become a member
 
-- **WHEN** after an event that makes that ID Brisbane's member "Dana" is applied, Lunch's Edit Expense is opened
-- **THEN** it is "Paid by, Dana" and "Split between, 2 people", the amount field, "Paid by", "Split between" and "Split" can be used, and there is no such sentence
+- **WHEN** the shared ledger Brisbane has applied Lunch, 3000 USD, paid by `c0000000-0000-4000-8000-0000000000c9`, with the shares, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; after an event that makes that ID Brisbane's member "Dana" is applied, Lunch's Edit Expense is opened
+- **THEN** it is "Paid by, Dana" and "Split between, 2 people", the amount field, "Paid by", "Split between" and "Split" can be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."
 
 #### Scenario: such an ID only once the form is open
 
 - **WHEN** Brisbane has Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order; its Edit Expense is opened, and the amount is changed to "90"; another phone's event changing Dinner's shares to Taylor's 5001 and that ID's 5000 is applied; the category list is opened and closed; Save is tapped
-- **THEN** after the category list is closed, "Paid by" can still be used, and there is no such sentence; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
+- **THEN** after the category list is closed, "Paid by" can still be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
 
 #### Scenario: such an ID only once the form is open, only the title changed
 
-- **WHEN** the Edit Expense of the same Dinner is opened, and the title is changed to "Supper"; the same event changing the shares to Taylor's 5001 and that ID's 5000 is applied; the category list is opened and closed; Save is tapped
+- **WHEN** Brisbane has Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order; its Edit Expense is opened, and the title is changed to "Supper"; another phone's event changing Dinner's shares to Taylor's 5001 and 5000 under `c0000000-0000-4000-8000-0000000000c9`, an ID that is neither a member nor a former member of Brisbane, is applied; the category list is opened and closed; Save is tapped
 - **THEN** the form closes, with no alert; Supper's amount is 10001, the payment is Casey's 10001, and the shares are, in order, Taylor's 5001 and that ID's 5000; the event written carries only the title
 
 #### Scenario: they become a member while the form is open
 
-- **WHEN** the Edit Expense of LEDGER-410.1's Lunch is opened; an event that makes that ID Brisbane's member "Dana" is applied; the category list is opened and closed; the title is changed to "Brunch", and Save is tapped
-- **THEN** after the category list is closed, "Paid by" is still disabled, and this sentence is still there; after Save is tapped, the form closes, the title is "Brunch", the stored payment is still that ID's 3000, and the shares are still, in order, Taylor's 1500 and that ID's 1500; the event written carries only the title
+- **WHEN** the shared ledger Brisbane has applied Lunch, 3000 USD, paid by `c0000000-0000-4000-8000-0000000000c9`, with the shares, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; Lunch's Edit Expense is opened; an event that makes that ID Brisbane's member "Dana" is applied; the category list is opened and closed; the title is changed to "Brunch", and Save is tapped
+- **THEN** after the category list is closed, "Paid by" is still disabled, and "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." is still there; after Save is tapped, the form closes, the title is "Brunch", the stored payment is still that ID's 3000, and the shares are still, in order, Taylor's 1500 and that ID's 1500; the event written carries only the title
 
 ### Requirement: LEDGER-412.1 A member removed from the group by another phone while an expense form is open
 
@@ -3755,42 +3755,42 @@ WHILE New Expense or Edit Expense is open with a group selected, the mobile app 
 
 #### Scenario: tapping Add
 
-- **WHEN** Add is tapped next
+- **WHEN** the form's currency is USD, the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense is opened, with the title "Lunch" and the amount "100.00", Brisbane is selected, Taylor and Blake are selected as payers, in that order, and "60" is typed in "Blake paid"; another phone's event removing Blake from the group is applied; Add is tapped
 - **THEN** the form closes, with no alert; the saved Lunch's payments are, in order, Taylor's 4000 and Blake's 6000, and its shares are, in order, Taylor's 3334, Casey's 3333 and Blake's 3333, all recorded under their member IDs, and so is the money unit of the event written; on Brisbane's screen its card shows "Paid by You and Blake"
 
 #### Scenario: the form reread, split by percentage
 
-- **WHEN** New Expense has Brisbane selected, the amount "100.00", and the split By percentage, Taylor "20", Casey "30", Blake "50"; the event removing Blake from the group is applied; the category list is opened from the form and closed; Add is tapped
+- **WHEN** the form's currency is USD, the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense has Brisbane selected, the title "Lunch", the amount "100.00", and the split By percentage, Taylor "20", Casey "30", Blake "50"; the event removing Blake from the group is applied; the category list is opened from the form and closed; Add is tapped
 - **THEN** after the category list is closed, "Blake percentage" is still "50", it is still "Split between, Everyone", and Split Between still lists Blake, marked as selected; the shares saved are, in order, Taylor's 2000, Casey's 3000 and Blake's 5000, and the split is By percentage
 
 #### Scenario: removing them
 
-- **WHEN** New Expense has Brisbane selected, the amount "100.00", and the payers Taylor and Blake; the event removing Blake from the group is applied; Blake is tapped in Who Paid?, Blake is tapped in Split Between, and Add is tapped
+- **WHEN** the form's currency is USD, the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense has Brisbane selected, the title "Lunch", the amount "100.00", and the payers Taylor and Blake; the event removing Blake from the group is applied; Blake is tapped in Who Paid?, Blake is tapped in Split Between, and Add is tapped
 - **THEN** after the taps, Who Paid? still lists Blake, not marked as selected, and the form is "Paid by, Taylor (You)" and "Split between, 2 people"; the only payment saved is Taylor's 10000, and the shares are, in order, Taylor's 5000 and Casey's 5000
 
 #### Scenario: the one removed is not the last
 
-- **WHEN** New Expense has Brisbane selected, and Taylor and Casey are selected as payers, in that order; the event removing Casey from the group is applied; the category list is opened from the form and closed
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense has Brisbane selected, and Taylor and Casey are selected as payers, in that order; the event removing Casey from the group is applied; the category list is opened from the form and closed
 - **THEN** it is still "Paid by, Taylor (You) and Casey" and "Split between, Everyone"; Who Paid? and Split Between still have, from top to bottom, "Taylor (You)", "Casey" and "Blake"
 
 #### Scenario: joining while the form is open, then removed
 
-- **WHEN** New Expense has Brisbane selected, and it is "Split between, Everyone"; an event in which Dana joins Brisbane is applied, the category list is opened and closed, and it is "Split between, 3 people"; Dana is selected in Split Between, and it is "Split between, Everyone"; then the event removing Dana from the group is applied, and the category list is opened and closed
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense has Brisbane selected, the title "Lunch" and the amount "100.00", and it is "Split between, Everyone"; an event in which Dana joins Brisbane is applied, the category list is opened and closed, and it is "Split between, 3 people"; Dana is selected in Split Between, and it is "Split between, Everyone"; then the event removing Dana from the group is applied, and the category list is opened and closed
 - **THEN** it is still "Split between, Everyone", and Split Between has, from top to bottom, "Taylor (You)", "Casey", "Blake" and "Dana", all marked as selected; after Dana is tapped in Split Between, Dana is still listed, not marked as selected, and it is "Split between, 3 people"; after Add is tapped, the shares saved are, in order, Taylor's 3334, Casey's 3333 and Blake's 3333
 
 #### Scenario: a person sharing removed while Edit Expense is open
 
 - **WHEN** Brisbane has Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order, and its Edit Expense is open; the event removing Blake from the group is applied; the category list is opened from the form and closed; the amount is changed to "90", and Save is tapped
-- **THEN** the amount field, "Paid by", "Split between" and "Split" can be used, and there is no sentence of LEDGER-60.6; once it is saved, the amount is 9000, the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000, and the money unit of the event written carries Blake's member ID; when its Edit Expense is opened again, these fields are disabled, and the sentence is there
+- **THEN** the amount field, "Paid by", "Split between" and "Split" can be used, and there is no "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."; once it is saved, the amount is 9000, the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000, and the money unit of the event written carries Blake's member ID; when its Edit Expense is opened again, these fields are disabled, and "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." is there
 
 #### Scenario: changing the group and changing back
 
-- **WHEN** New Expense has Brisbane selected; the event removing Blake from the group is applied; Tokyo is selected in Select Group, and then Brisbane
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense has Brisbane selected; the event removing Blake from the group is applied; Tokyo is selected in Select Group, and then Brisbane
 - **THEN** Who Paid? has only "Taylor (You)" and "Casey", it is "Split between, Everyone", and the people sharing are Taylor and Casey
 
 #### Scenario: removed before the group is selected, the read for selecting it superseded by later reads
 
-- **WHEN** after New Expense is opened, the event removing Blake from Brisbane is applied; Brisbane is selected, and the form reads the local data for this selection; before that read finishes, the category list is opened from the form and closed, and the form reads two more times; the read for the selection finishes first
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; after New Expense is opened, with the title "Lunch" and the amount "100.00", the event removing Blake from Brisbane is applied; Brisbane is selected, and the form reads the local data for this selection; before that read finishes, the category list is opened from the form and closed, and the form reads two more times; the read for the selection finishes first
 - **THEN** it is "Split between, Everyone"; Who Paid? and Split Between have only "Taylor (You)" and "Casey", and Blake is never on this form; after Add is tapped, the shares saved are, in order, Taylor's 5000 and Casey's 5000
 
 ### Requirement: LEDGER-413.1 The Undo message is hidden when what it would restore is gone
@@ -3838,12 +3838,12 @@ IF the user taps Save on the Edit Expense of an archived group's expense, THEN t
 
 #### Scenario: after archiving
 
-- **WHEN** after Brisbane is archived, the app is opened with `/expenses/<Dinner's ID>/edit`, the title is changed to "Supper", and Save is tapped
-- **THEN** this alert shows, the form is still open, and the title is "Supper"; the stored Dinner is unchanged
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, the app is opened with `/expenses/<Dinner's ID>/edit`, the title is changed to "Supper", and Save is tapped
+- **THEN** the alert titled "Historical Shared Expense" shows, with the message "Restore its group before editing this expense.", the form is still open, and the title is "Supper"; the stored Dinner is unchanged, its title still "Dinner"
 
 #### Scenario: after restoring
 
-- **WHEN** after Brisbane is restored, Dinner's title is changed to "Supper" again, and Save is tapped
+- **WHEN** after Brisbane, which has the expense Dinner, is archived and then restored, on Dinner's Edit Expense the title is changed to "Supper", and Save is tapped
 - **THEN** the form closes, and Dinner's title is "Supper"
 
 ### Requirement: LEDGER-62.2 Adds a category from the category list
@@ -3857,7 +3857,7 @@ WHEN the user taps "+ Add New Category" in the category list, the mobile app SHA
 
 #### Scenario: after adding
 
-- **WHEN** "Gym" is typed here, and Add is tapped
+- **WHEN** on New Expense, "8.75" and "Coffee" are typed, "+ Add New Category" is tapped in the category list, "Gym" is typed on New Category, and Add is tapped
 - **THEN** it goes back to New Expense, the amount is "8.75", the title is "Coffee", and the category button is "Category, Gym"; when the category list is opened, Gym comes after Uncategorized and is marked as selected
 
 #### Scenario: a group
@@ -3872,8 +3872,8 @@ WHEN the user taps "+ Add New Category" in the category list, the mobile app SHA
 
 #### Scenario: canceling
 
-- **WHEN** "Gym" is typed from "+ Add New Category", and then Cancel is tapped, the sheet is swiped down on iOS, or the back button is pressed on Android
-- **THEN** it goes back to the form, the category button is still "Category, Food & Dining", no Gym is added, and the input is all unchanged
+- **WHEN** on New Expense, with "8.75" and "Coffee" typed and the category Food & Dining, "Gym" is typed from "+ Add New Category", and then Cancel is tapped, the sheet is swiped down on iOS, or the back button is pressed on Android
+- **THEN** it goes back to the form, the category button is still "Category, Food & Dining", no Gym is added, and the input is all unchanged: the amount is still "8.75" and the title still "Coffee"
 
 ### Requirement: LEDGER-63.1 The category is deleted while the form is open
 
@@ -3895,32 +3895,32 @@ The mobile app SHALL list on the expense list, together with the personal expens
 
 #### Scenario: one you share
 
-- **WHEN** Brisbane has a "Dinner" paid by Casey and shared by Taylor and Casey
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane has a "Dinner" dated `2026-10-30`, paid by Casey and shared by Taylor and Casey
 - **THEN** the expense list has Dinner's card
 
 #### Scenario: only you paid
 
-- **WHEN** Taylor pays, and only Casey and Blake share
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane has an expense dated `2026-10-30` that Taylor pays and only Casey and Blake share
 - **THEN** the expense list has this expense's card
 
 #### Scenario: your share is 0
 
-- **WHEN** Casey pays, and 0.01 USD is split between Casey and Taylor, in that order
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane has an expense dated `2026-10-30` that Casey pays, 0.01 USD, split between Casey and Taylor, in that order
 - **THEN** the expense list has this expense's card
 
 #### Scenario: one that does not involve you
 
-- **WHEN** Casey pays, and only Blake shares
+- **WHEN** the name is "Taylor", and Brisbane has an expense that Casey pays and only Blake shares
 - **THEN** the expense list has no card for this expense
 
 #### Scenario: sorted with the personal expenses
 
-- **WHEN** today is `2026-10-30`, and the personal expense "Coffee run" dated `2026-10-02`, Brisbane's "Dinner" dated `2026-10-03` and Brisbane's "Taxi" dated `2026-10-01` are added, in that order, with Taylor sharing each of them
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and the personal expense "Coffee run" dated `2026-10-02`, Brisbane's "Dinner" dated `2026-10-03` and Brisbane's "Taxi" dated `2026-10-01` are added, in that order, with Taylor sharing each of them
 - **THEN** the cards, from top to bottom, are Dinner, Coffee run, Taxi
 
 #### Scenario: an archived group
 
-- **WHEN** Brisbane is archived
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane, which has a "Dinner" dated `2026-10-30`, paid by Casey and shared by Taylor and Casey, is archived
 - **THEN** Dinner's card is still there
 
 #### Scenario: one in the trash
@@ -3930,22 +3930,22 @@ The mobile app SHALL list on the expense list, together with the personal expens
 
 #### Scenario: one not in the period
 
-- **WHEN** today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares, and the expense list's period is October 2026
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares, and the expense list's period is October 2026
 - **THEN** the expense list has no card for Dinner; it has one when the period is changed to September 2026
 
 #### Scenario: while searching
 
-- **WHEN** today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares and a "Dinner for two" paid by Casey and shared only by Blake, and, while the expense list's period is October 2026, "dinner" is searched for
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares and a "Dinner for two" paid by Casey and shared only by Blake, and, while the expense list's period is October 2026, "dinner" is searched for
 - **THEN** the expense list has only Dinner's card
 
 #### Scenario: with a filter
 
-- **WHEN** the name is "Taylor", there are a personal expense "Coffee run" and Brisbane's "Dinner", which Taylor shares, and "Brisbane" is selected under Ledger in Filters
+- **WHEN** the name is "Taylor", today is `2026-10-30`, there are a personal expense "Coffee run" and Brisbane's "Dinner", which Taylor shares, both dated `2026-10-30`, and "Brisbane" is selected under Ledger in Filters
 - **THEN** the expense list has only Dinner's card
 
 #### Scenario: not passing the filter after an edit
 
-- **WHEN** Paid by Me is on, Brisbane has a "Dinner" paid by Taylor and shared by Taylor and Casey, and on Edit Expense the payer is changed to Casey and Save is tapped
+- **WHEN** the name is "Taylor", Paid by Me is on, Brisbane has a "Dinner" paid by Taylor and shared by Taylor and Casey, and on Edit Expense the payer is changed to Casey and Save is tapped
 - **THEN** the expense list has no card for Dinner, and Paid by Me is still on
 
 #### Scenario: no expense using the selected ledger after an edit
@@ -3959,28 +3959,28 @@ The mobile app SHALL show on a group expense's card the group's name on the righ
 
 #### Scenario: the card
 
-- **WHEN** Brisbane has a "Dinner" dated `2026-10-30`, 10001 USD, Food & Dining, split between Blake, Taylor and Casey, in that order
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane has a "Dinner" dated `2026-10-30`, 10001 USD, Food & Dining, split between Blake, Taylor and Casey, in that order
 - **THEN** the card shows, in order, "Dinner", "$33.34", "Food & Dining" and "Brisbane", with "Brisbane" on the right of "Food & Dining"; the screen reader reads one button: these four, in order, and "Oct 30, 2026"
 
 #### Scenario: only you paid
 
-- **WHEN** Taylor pays, and only Casey and Blake share
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane has a "Dinner" dated `2026-10-30`, 10001 USD, that Taylor pays and only Casey and Blake share
 - **THEN** the card amount is "$0.00"
 
 #### Scenario: the total above the list
 
-- **WHEN** besides Dinner, there is a personal expense of 875 USD dated `2026-10-30`
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and besides Brisbane's "Dinner" dated `2026-10-30`, 10001 USD, split between Blake, Taylor and Casey, in that order, there is a personal expense of 875 USD dated `2026-10-30`
 - **THEN** the total above the list is "$42.09"
 
 #### Scenario: archiving and restoring
 
-- **WHEN** Brisbane is archived
-- **THEN** the card shows "Brisbane · Archived"; after Brisbane is restored, "Brisbane"
+- **WHEN** Brisbane, which has the expense Dinner, is archived
+- **THEN** Dinner's card shows "Brisbane · Archived"; after Brisbane is restored, "Brisbane"
 
 #### Scenario: the group renamed
 
-- **WHEN** Brisbane is renamed "Sydney"
-- **THEN** the card shows "Sydney"
+- **WHEN** Brisbane, which has the expense Dinner, is renamed "Sydney"
+- **THEN** Dinner's card shows "Sydney"
 
 ### Requirement: LEDGER-66.6 A group expense's details screen
 
@@ -3988,12 +3988,12 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: you paid more than your share
 
-- **WHEN** the details screen of Brisbane's "Dinner" is opened: `2026-10-30`, Food & Dining, 6000 USD, paid by Taylor, split between Taylor, Casey and Blake, in that order
+- **WHEN** the name is "Taylor", and the details screen of Brisbane's "Dinner" is opened: `2026-10-30`, Food & Dining, 6000 USD, paid by Taylor, split between Taylor, Casey and Blake, in that order
 - **THEN** it is, in order, "Dinner", "$60.00", "Oct 30, 2026", "Food & Dining", "YOUR POSITION", "You paid", "$60.00", "Your share", "$20.00", "You are owed", "$40.00", "PAID BY", "Taylor (You)", "$60.00", "SPLIT", "Taylor (You)", "$20.00", "Casey", "$20.00", "Blake", "$20.00", "HOW IT WAS SPLIT", "Split", "Equally", "Group" and "Brisbane"
 
 #### Scenario: you paid less than your share
 
-- **WHEN** it is changed to be paid by Casey
+- **WHEN** the name is "Taylor", and Brisbane's "Dinner", 6000 USD, paid by Taylor and split between Taylor, Casey and Blake, in that order, is changed to be paid by Casey
 - **THEN** it is "You paid" "$0.00", "Your share" "$20.00", "You owe" "$20.00", and PAID BY is "Casey" "$60.00"
 
 #### Scenario: exactly settled
@@ -4003,77 +4003,77 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: not involving you
 
-- **WHEN** from the group's screen, the details screen of an expense paid by Casey and shared only by Blake is opened
+- **WHEN** the name is "Taylor", and from the group's screen, the details screen of an expense of 10001 USD paid by Casey and shared only by Blake is opened
 - **THEN** it is "You paid" "$0.00", "Your share" "$0.00", "Settled up" "$0.00"
 
 #### Scenario: the order of the people sharing and their names
 
-- **WHEN** it is split between Blake, Taylor and Casey, in that order; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
+- **WHEN** the name is "Taylor", and Brisbane's "Dinner" is split between Blake, Taylor and Casey, in that order; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
 - **THEN** SPLIT is, in order, "Blake", "Taylor (You)", "Cass"
 
 #### Scenario: two payers
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, whose payments are, in order, Casey's 6000 and Taylor's 4001, and which only Taylor and Blake share
+- **WHEN** the name is "Taylor", and the details screen of a Dinner of 10001 USD is opened, whose payments are, in order, Casey's 6000 and Taylor's 4001, and which only Taylor and Blake share, in that order
 - **THEN** it is "You paid" "$40.01", "Your share" "$50.01", "You owe" "$10.00"; PAID BY is, in order, "Casey" "$60.00" and "Taylor (You)" "$40.01"
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and saved as By percentage, Taylor 70, Casey 30
+- **WHEN** the name is "Taylor", and the details screen of a Brisbane Dinner of 10001 USD is opened, paid by Casey and saved as By percentage, Taylor 70, Casey 30
 - **THEN** after "PAID BY" come, in order, "Casey", "$100.01", "SPLIT", "Taylor (You)", "$70.01", "Casey", "$30.00", "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%", "Group" and "Brisbane"
 
 #### Scenario: an expense split by percentage, members renamed or removed
 
-- **WHEN** afterwards Casey is renamed "Cass" and then removed from Brisbane
+- **WHEN** the name is "Taylor", and after a Dinner is saved as By percentage, Taylor 70, Casey 30, Casey is renamed "Cass" and then removed from Brisbane
 - **THEN** HOW IT WAS SPLIT has, in order, "Taylor (You)", "70%", "Cass", "30%"
 
 #### Scenario: an expense split By amount
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over Shared equally
+- **WHEN** the name is "Taylor", and the details screen of a Brisbane Dinner of 10001 USD is opened, paid by Casey and saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over Shared equally
 - **THEN** after "SPLIT" come, in order, "Taylor (You)", "$43.34", "Casey", "$33.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By amount", "Taylor (You)", "$20.00", "Casey", "$10.00", "Left over $70.01", "Shared equally", "Group" and "Brisbane"
 
 #### Scenario: an expense split By amount, the Left over shared by only some
 
-- **WHEN** the same Dinner, with the Left over shared by Casey and Blake; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
+- **WHEN** a Dinner of 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, with the Left over shared by Casey and Blake; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
 - **THEN** after "Left over $70.01" and "Shared equally" come "Between" and "Casey, Blake", and then "Group"; after the rename and the removal it is "Cass, Blake"
 
 #### Scenario: an expense split By amount, the Left over by percentage
 
-- **WHEN** the same Dinner, with the Left over By percentage, Taylor 50, Casey 30, Blake 20
+- **WHEN** the name is "Taylor", and a Dinner of 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, with the Left over By percentage, Taylor 50, Casey 30, Blake 20
 - **THEN** after "Left over $70.01" and "By percentage" come, in order, "Taylor (You)", "50%", "Casey", "30%", "Blake", "20%", and then "Group"
 
 #### Scenario: an expense split By amount, the Left over in proportion
 
-- **WHEN** the same Dinner, with the Left over In proportion
+- **WHEN** a Dinner of 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, with the Left over In proportion
 - **THEN** after "Casey" and "$10.00" come "Left over $70.01" and "In proportion", and then "Group"
 
 #### Scenario: an expense split By amount, filled up
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, saved as By amount, Taylor 70.01, Casey 30
+- **WHEN** the name is "Taylor", and the details screen of a Dinner of 10001 USD is opened, saved as By amount, Taylor 70.01, Casey 30
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "$70.01", "Casey", "$30.00", and then "Group", with no "Left over"
 
 #### Scenario: an expense split By amount, yen
 
-- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By amount, Taylor 200, Casey 100, the Left over In proportion
+- **WHEN** the name is "Taylor", the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By amount, Taylor 200, Casey 100, the Left over In proportion
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "¥200", "Casey", "¥100", "Left over ¥700" and "In proportion"
 
 #### Scenario: an expense split By item
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey, split between Taylor, Casey and Blake, and saved as By item: "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone; the Left over Shared equally
+- **WHEN** the name is "Taylor", and the details screen of a Brisbane Dinner of 10001 USD is opened, paid by Casey, split between Taylor, Casey and Blake, and saved as By item: "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone; the Left over Shared equally
 - **THEN** after "SPLIT" come, in order, "Taylor (You)", "$38.34", "Casey", "$38.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By item", "Wine", "Taylor (You), Casey", "$30.01", "Item 2", "Everyone", "$12.00", "Left over $58.00", "Shared equally", "Group" and "Brisbane"
 
 #### Scenario: an expense split By item, members renamed or removed
 
-- **WHEN** afterwards Casey is renamed "Cass" and then removed from Brisbane
+- **WHEN** the name is "Taylor", and after a Dinner is saved as By item, "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone, Casey is renamed "Cass" and then removed from Brisbane
 - **THEN** below "Wine" is "Taylor (You), Cass", and below "Item 2" is still "Everyone"
 
 #### Scenario: an expense split By item, the people an item is for in the order of the people sharing
 
-- **WHEN** the details screen of a Dinner is opened whose order of the people sharing is Blake, Taylor, Casey, saved as By item, "Wine", 30.01, for Taylor and Blake
+- **WHEN** the name is "Taylor", and the details screen of a Dinner is opened whose order of the people sharing is Blake, Taylor, Casey, saved as By item, "Wine", 30.01, for Taylor and Blake
 - **THEN** below "Wine" is "Blake, Taylor (You)"
 
 #### Scenario: an expense split By item, the Left over split
 
-- **WHEN** a Dinner also saved as By item, "Wine", 30.01, for Taylor and Casey, with the Left over shared by Casey and Blake; or with the Left over By percentage, Taylor 50, Casey 30, Blake 20; or with the Left over In proportion
+- **WHEN** the name is "Taylor", and a Dinner of 10001 USD also saved as By item, "Wine", 30.01, for Taylor and Casey, with the Left over shared by Casey and Blake; or with the Left over By percentage, Taylor 50, Casey 30, Blake 20; or with the Left over In proportion
 - **THEN** after "Wine", "Taylor (You), Casey" and "$30.01" come, respectively, "Left over $70.00", "Shared equally", "Between", "Casey, Blake"; "Left over $70.00", "By percentage", "Taylor (You)", "50%", "Casey", "30%", "Blake", "20%"; "Left over $70.00", "In proportion"; and then, in each case, "Group"
 
 #### Scenario: an expense split By item, the items adding up to exactly the amount
@@ -4088,7 +4088,7 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: an expense split By item, yen
 
-- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By item, "Sake", 301, for Taylor and Casey, the Left over Shared equally
+- **WHEN** the name is "Taylor", the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By item, "Sake", 301, for Taylor and Casey, the Left over Shared equally
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Sake", "Taylor (You), Casey", "¥301", "Left over ¥699" and "Shared equally"
 
 #### Scenario: an expense split equally
@@ -4098,7 +4098,7 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: a note
 
-- **WHEN** the note is "Birthday"
+- **WHEN** the note of a Brisbane expense is "Birthday"
 - **THEN** after "Group" "Brisbane" come "NOTE" and "Birthday"
 
 #### Scenario: opening by URL
@@ -4122,17 +4122,17 @@ WHILE an expense's group is archived, the mobile app SHALL show "Shared history"
 
 #### Scenario: after archiving
 
-- **WHEN** after Brisbane is archived, Dinner's details screen is opened
-- **THEN** below the amount are "Shared history" and this sentence, after "Group" "Brisbane" come "Status" "Archived · Read-only", and Edit is disabled; on iOS the Expense actions menu still opens, and "Delete" in it is disabled; on Android, Expense actions' `more_vert` is disabled
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, Dinner's details screen is opened
+- **THEN** below the amount are "Shared history" and "Payments and shares are preserved as read-only history. Restore this group before editing.", after "Group" "Brisbane" come "Status" "Archived · Read-only", and Edit is disabled; on iOS the Expense actions menu still opens, and "Delete" in it is disabled; on Android, Expense actions' `more_vert` is disabled
 
 #### Scenario: the card
 
-- **WHEN** Brisbane is archived
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane, which has a "Dinner" dated `2026-10-30` that Taylor shares, is archived
 - **THEN** on the expense list and on Brisbane's screen alike, Dinner's card has no "Delete expense" accessibility action, and swiping it left reveals no "Delete"
 
 #### Scenario: after restoring
 
-- **WHEN** after Brisbane is restored, Dinner's details screen is opened
+- **WHEN** after Brisbane, which has the expense Dinner, is archived and then restored, Dinner's details screen is opened
 - **THEN** there is no "Shared history" and no "Status", Edit can be tapped, and "Delete" in Expense actions can be chosen; Dinner's card has the "Delete expense" accessibility action
 
 ### Requirement: LEDGER-68.2 (e2e) On iOS, the lists and New Category opened from the form cover the form
@@ -4141,8 +4141,8 @@ WHERE iOS, WHEN Select Group, Who Paid?, Split Between or the category list is o
 
 #### Scenario: adding from a group
 
-- **WHEN** on iOS, "Add expense" is tapped on Brisbane's screen, an amount and a title are typed, "Flights" is added from "+ Add New Category", "Group, Brisbane" is tapped and then Brisbane is tapped again in Select Group, payers are selected in Who Paid? and people sharing in Split Between, and then Add is tapped
-- **THEN** each list and New Category covers the form, after each closes the form's input is all still there, and the category is "Category, Flights"; after the form closes, it goes back to Brisbane's screen, which has this expense's card
+- **WHEN** on iOS, "Add expense" is tapped on Brisbane's screen, the amount "100.01" and the title "Dinner" are typed, "Flights" is added from "+ Add New Category", "Group, Brisbane" is tapped and then Brisbane is tapped again in Select Group, payers are selected in Who Paid? and people sharing in Split Between, and then Add is tapped
+- **THEN** each list and New Category covers the form, after each closes the form's input, the amount "100.01" and the title "Dinner" among it, is all still there, and the category is "Category, Flights"; after the form closes, it goes back to Brisbane's screen, which has this expense's card
 
 ### Requirement: LEDGER-70.2 (e2e) Swiping a card left reveals Delete
 
@@ -4155,7 +4155,7 @@ WHEN the user swipes left the card of a personal expense or of an unarchived gro
 
 #### Scenario: tapping Delete
 
-- **WHEN** the revealed "Delete" is tapped
+- **WHEN** after Coffee run's card is swiped left on the expense list, the revealed "Delete" is tapped
 - **THEN** Coffee run's card leaves the expense list, and "Moved to Trash" shows at the bottom of the screen
 
 #### Scenario: a group's screen
@@ -4169,12 +4169,12 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: the card's accessibility action
 
-- **WHEN** there are Coffee run, Lunch and Brisbane's Dinner
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and there are Coffee run, Lunch and Brisbane's Dinner, which Taylor shares, all dated `2026-10-30`
 - **THEN** the three cards on the expense list, and Dinner's card on Brisbane's screen, each have an accessibility action named "Delete expense"
 
 #### Scenario: moving to the trash
 
-- **WHEN** there are Coffee run, 875 USD, and Lunch, 1250 USD, and "Delete expense" is used on Lunch's card
+- **WHEN** today is `2026-10-30`, there are Coffee run, 875 USD, and Lunch, 1250 USD, both dated `2026-10-30`, and "Delete expense" is used on Lunch's card
 - **THEN** no alert shows; only Coffee run's card is left, and the total above the list is "$8.75"
 
 #### Scenario: the last one
@@ -4194,7 +4194,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: relaunching
 
-- **WHEN** after Lunch is moved to the trash, the app is relaunched
+- **WHEN** today is `2026-10-30`, and with only Coffee run and Lunch, both dated `2026-10-30`, after Lunch is moved to the trash, the app is relaunched
 - **THEN** the expense list has only Coffee run, and Trash has Lunch
 
 #### Scenario: opening the details screen by URL
@@ -4204,7 +4204,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: a group expense
 
-- **WHEN** Brisbane has a Dinner that Taylor shares and a Taxi paid by Casey and shared only by Blake; "Delete expense" is used on Taxi's card on Brisbane's screen, and "Delete expense" on Dinner's card on the expense list
+- **WHEN** the name is "Taylor", and Brisbane has a Dinner that Taylor shares and a Taxi paid by Casey and shared only by Blake; "Delete expense" is used on Taxi's card on Brisbane's screen, and "Delete expense" on Dinner's card on the expense list
 - **THEN** no alert shows; Brisbane's screen has no cards and shows "No expenses in this group yet."; the expense list has no card for Dinner; the same after the app is relaunched
 
 #### Scenario: opening a group expense's details screen by URL
@@ -4214,7 +4214,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: deleted on another tab while the details screen is open
 
-- **WHEN** Dinner's details screen is opened from Brisbane's screen, the Expenses tab is selected, "Delete expense" is used on Dinner's card, and then the Groups tab is selected again
+- **WHEN** the name is "Taylor", and the details screen of Dinner, which Taylor shares, is opened from Brisbane's screen, the Expenses tab is selected, "Delete expense" is used on Dinner's card, and then the Groups tab is selected again
 - **THEN** the details screen on the Groups tab shows only "Expense not found.", with no "Edit" and no "Expense actions" on the header
 
 #### Scenario: the category still counts as used
@@ -4243,17 +4243,17 @@ The mobile app SHALL put on the header of a personal expense's and a group expen
 
 #### Scenario: choosing Delete
 
-- **WHEN** with Coffee run and Lunch, "Delete" is chosen on Lunch's details screen
+- **WHEN** today is `2026-10-30`, and with Coffee run and Lunch, both dated `2026-10-30`, Lunch's card is tapped on the expense list, and "Delete" is chosen on its details screen
 - **THEN** no confirmation shows; it goes back to the expense list, the Expenses tab's stack has only the "Expenses" root screen, only Coffee run's card is left, and "Moved to Trash" shows at the bottom of the screen
 
 #### Scenario: before saving finishes
 
-- **WHEN** "Delete" is chosen on Lunch's details screen, and it has not been saved yet
+- **WHEN** Lunch's card is tapped on the expense list, "Delete" is chosen on its details screen, and it has not been saved yet
 - **THEN** the details screen is still open, showing Lunch; it goes back to the expense list only once it is saved
 
 #### Scenario: choosing it again before saving finishes
 
-- **WHEN** "Delete" is chosen on Lunch's details screen, and chosen again before saving finishes
+- **WHEN** Lunch's card is tapped on the expense list, and "Delete" is chosen on its details screen, and chosen again before saving finishes
 - **THEN** once it is saved, it goes back only once: the tab bar still has Expenses selected, and the Expenses tab's stack has only the "Expenses" root screen; the screen reader reads out "Lunch moved to Trash. Undo available." only once
 
 #### Scenario: an expense not found
@@ -4297,12 +4297,12 @@ WHEN the user moves an expense to the trash and the move is saved, the mobile ap
 
 #### Scenario: switching tabs
 
-- **WHEN** the Groups tab is selected while the message shows
-- **THEN** the message is still there; tapping "Undo" still puts Coffee run back
+- **WHEN** the Groups tab is selected while the message for Coffee run, moved to the trash on the expense list, shows
+- **THEN** the message is still there; tapping "Undo" still puts Coffee run's card back on the expense list
 
 #### Scenario: deleting another one next
 
-- **WHEN** 3 seconds after Coffee run is moved to the trash, Lunch is moved to the trash
+- **WHEN** while the screen reader is off, 3 seconds after Coffee run is moved to the trash, Lunch is moved to the trash
 - **THEN** once Lunch's move is saved, the screen reader reads out "Lunch moved to Trash. Undo available.", and the message's button becomes "Undo deletion of Lunch", with no "Undo deletion of Coffee run"; the message is hidden only 5 seconds after Lunch's move is saved, and Coffee run stays in the trash all along
 
 #### Scenario: a group expense deleted after a personal expense
@@ -4360,7 +4360,7 @@ WHEN the user taps "Undo" on the Undo message, the mobile app SHALL, without ask
 
 #### Scenario: tapping Undo
 
-- **WHEN** there are Coffee run, 875 USD, and Lunch, 1250 USD; Lunch is moved to the trash, and then "Undo" is tapped
+- **WHEN** today is `2026-10-30`; Coffee run, 875 USD, and Lunch, 1250 USD, both dated `2026-10-30`, are added in that order; Lunch is moved to the trash, and then "Undo" is tapped
 - **THEN** no alert shows, and the message is hidden; the cards, from top to bottom, are Lunch, Coffee run again, and the total above the list is "$21.25"; Trash shows only "No deleted expenses."
 
 #### Scenario: the earlier position
@@ -4385,12 +4385,12 @@ WHEN the user taps "Undo" on the Undo message, the mobile app SHALL, without ask
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched after "Undo" is tapped
+- **WHEN** today is `2026-10-30`; Coffee run and Lunch, both dated `2026-10-30`, are added in that order; Lunch is moved to the trash, "Undo" is tapped, and the app is relaunched
 - **THEN** the cards, from top to bottom, are still Lunch, Coffee run
 
 #### Scenario: a group expense
 
-- **WHEN** Brisbane has Dinner, shared by Taylor, and Taxi, paid by Casey and shared only by Blake; on Brisbane's screen, Taxi is moved to the trash and then "Undo" is tapped, and then Dinner is moved to the trash and then "Undo" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, shared by Taylor, and Taxi, paid by Casey and shared only by Blake; on Brisbane's screen, Taxi is moved to the trash and then "Undo" is tapped, and then Dinner is moved to the trash and then "Undo" is tapped
 - **THEN** Brisbane's screen has Taxi's and Dinner's cards again; the expense list has Dinner's card again, and not Taxi's
 
 ### Requirement: LEDGER-76.2 The Trash row in Settings shows the count of personal expenses
@@ -4409,7 +4409,7 @@ The mobile app SHALL show, to the right of the text of the "Trash" row on the Se
 
 #### Scenario: restoring one
 
-- **WHEN** Lunch is restored on Trash, and then the user goes back to the Settings root screen
+- **WHEN** after Coffee run and Lunch are moved to the trash, Lunch is restored on Trash, and then the user goes back to the Settings root screen
 - **THEN** to the right of "Trash" is "1", and the row's accessibility label is "Trash, 1"
 
 #### Scenario: before reading finishes
@@ -4438,7 +4438,7 @@ The mobile app SHALL list on Trash, from top to bottom, the card of each persona
 
 #### Scenario: moved in again
 
-- **WHEN** next, A is restored on Trash, and then A is moved to the trash again
+- **WHEN** "A" dated `2025-01-03`, "B" dated `2025-01-01` and "C" dated `2025-01-02` are added in that order; A, C and B are then moved to the trash in that order; A is restored on Trash, and then A is moved to the trash again
 - **THEN** the cards, from top to bottom, are A, B, C
 
 #### Scenario: the card's content
@@ -4585,7 +4585,7 @@ WHEN the user chooses "Delete Permanently" in Expense actions on a personal expe
 
 #### Scenario: canceling
 
-- **WHEN** "Cancel" is tapped after "Delete Permanently" is chosen
+- **WHEN** with Coffee run and Lunch in the trash, "Delete Permanently" is chosen on Lunch's read-only details screen, and then "Cancel" is tapped
 - **THEN** the read-only details screen is still open, and Lunch is still in Trash
 
 #### Scenario: the category no longer in use
@@ -4604,7 +4604,7 @@ WHILE there are personal expenses in the trash, the mobile app SHALL show a butt
 
 #### Scenario: emptying
 
-- **WHEN** there is Tea; Coffee run and Lunch are moved to the trash, "Empty Trash" is tapped on Trash, and then "Empty Trash" in the alert
+- **WHEN** today is `2026-10-30`, and there is Tea, dated `2026-10-30`; Coffee run and Lunch are moved to the trash, "Empty Trash" is tapped on Trash, and then "Empty Trash" in the alert
 - **THEN** Trash shows only "No deleted expenses.", with no "Empty Trash" button; Trash on the Settings root screen is "0"; the expense list has only Tea; and the same after the app is relaunched
 
 #### Scenario: where the button is
@@ -4619,7 +4619,7 @@ WHILE there are personal expenses in the trash, the mobile app SHALL show a butt
 
 #### Scenario: canceling
 
-- **WHEN** "Cancel" is tapped after "Empty Trash"
+- **WHEN** with Coffee run and Lunch in the trash, "Cancel" is tapped after "Empty Trash"
 - **THEN** Trash still has Coffee run's and Lunch's cards
 
 #### Scenario: empty
@@ -4649,42 +4649,42 @@ IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot 
 #### Scenario: moving to the trash
 
 - **WHEN** while the database cannot be written, "Delete expense" is used on Coffee run's card
-- **THEN** this alert shows, with no Undo message; Coffee run's card is still on the expense list, and the local data is the same as before
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", and no Undo message shows; Coffee run's card is still on the expense list, and in the local data Coffee run is still not in the trash and nothing else has changed
 
 #### Scenario: deleting from the details screen
 
 - **WHEN** while the database cannot be written, "Delete" is chosen on Coffee run's details screen
-- **THEN** this alert shows, and the details screen is still open
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", and the details screen is still open
 
 #### Scenario: Undo
 
 - **WHEN** after Coffee run is moved to the trash, the database cannot be written; "Undo" is tapped
-- **THEN** this alert shows, the Undo message is still there, and Coffee run's card is still not on the expense list
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", the Undo message is still there, and Coffee run's card is still not on the expense list
 
 #### Scenario: Undo after the group has become a read-only copy
 
 - **WHEN** Lunch is moved to the trash on the screen of the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows (LEDGER-392.3), not this alert; the message is hidden, and Lunch is still in the trash
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-392.3), not the alert titled "Unable to Update Trash"; the message is hidden, and Lunch is still in the trash
 
 #### Scenario: Restore and Delete Permanently
 
 - **WHEN** while the database cannot be written, "Restore" is tapped on Coffee run's read-only details screen, or "Delete Permanently" is chosen and then "Delete" tapped
-- **THEN** this alert shows, the read-only details screen is still open, and Coffee run is still in Trash
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", the read-only details screen is still open, and Coffee run is still in Trash
 
 #### Scenario: restoring on Deleted Expenses
 
 - **WHEN** while the database cannot be written, Dinner's read-only details screen is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
-- **THEN** this alert shows, the read-only details screen is still open, and Dinner is still on Brisbane's Deleted Expenses
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", the read-only details screen is still open, and Dinner is still on Brisbane's Deleted Expenses
 
 #### Scenario: Empty Trash
 
 - **WHEN** while the database cannot be written, the trash holding Coffee run and Lunch is emptied
-- **THEN** this alert shows, and Trash still has these two cards
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", and Trash still has these two cards
 
 #### Scenario: a write failing partway
 
-- **WHEN** while an expense is moved to the trash or the trash is emptied, one write fails after every write before it succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before the action
+- **WHEN** while Coffee run is moved to the trash, or the trash holding Lunch and Coffee run is emptied, one write fails after every write before it succeeded, whichever write it is
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again.", and in the local data Coffee run is still not in the trash, or the trash still holds Lunch and Coffee run, and nothing else has changed
 
 #### Scenario: trying again
 
@@ -4772,7 +4772,7 @@ WHEN the user taps a card on Deleted Expenses, the mobile app SHALL push the exp
 #### Scenario: the group archived
 
 - **WHEN** while Dinner is in the trash, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, and Dinner's card is tapped
-- **THEN** the read-only details screen is pushed on the Settings tab; after "Group" "Brisbane" come "Status" "Archived · Read-only"; there is no "Shared history" and no description with it
+- **THEN** the read-only details screen is pushed on the Settings tab; after "Group" "Brisbane" come "Status" "Archived · Read-only"; there is no "Shared history" and no "Payments and shares are preserved as read-only history. Restore this group before editing."
 
 #### Scenario: restored by Undo after it is opened
 
@@ -4786,7 +4786,7 @@ WHEN the user taps a card on Deleted Expenses, the mobile app SHALL push the exp
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** Dinner, saved as By percentage, Taylor 70, Casey 30, is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", and Dinner, saved as By percentage, Taylor 70, Casey 30, is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
 - **THEN** on the read-only details screen, after the "SPLIT" section come "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%"
 
 ### Requirement: LEDGER-243.1 Tapping Restore on Deleted Expenses' read-only details screen restores the group expense
@@ -4795,12 +4795,12 @@ WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, 
 
 #### Scenario: restoring
 
-- **WHEN** Brisbane has Lunch; Dinner, which Taylor shares, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has Lunch; Dinner, which Taylor shares, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
 - **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen and the expense list have Dinner's card again, and Brisbane's total counts it again
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** on Brisbane's screen, Taxi, paid by Casey and shared only by Blake, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **WHEN** the name is "Taylor", and on Brisbane's screen, Taxi, paid by Casey and shared only by Blake, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
 - **THEN** it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen has Taxi's card again, and the expense list does not
 
 #### Scenario: deleted by another phone
@@ -4810,7 +4810,7 @@ WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, 
 
 #### Scenario: tapping again before saving finishes
 
-- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **WHEN** Dinner is moved to the trash and opened on Brisbane's Deleted Expenses; "Restore" is tapped, and tapped again before saving finishes
 - **THEN** once it is saved, it is restored only once and goes back only once: the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"
 
 #### Scenario: the group archived
@@ -4854,12 +4854,12 @@ WHILE a group's Deleted Expenses has expenses whose last modified time (LEDGER-1
 
 #### Scenario: not remembered
 
-- **WHEN** after "Older" is expanded, the user goes back to Brisbane's screen and opens Deleted Expenses again
+- **WHEN** Brisbane's Dinner is moved to the trash, and 40 days later Brisbane's Deleted Expenses is opened; after "Older" is expanded, the user goes back to Brisbane's screen and opens Deleted Expenses again
 - **THEN** "Older" is collapsed, and there is no card of Dinner
 
 #### Scenario: new data while it is open
 
-- **WHEN** "Older" is expanded; while Deleted Expenses is open, the user goes to the Expenses tab, moves Brisbane's Lunch to the trash, and comes back
+- **WHEN** Brisbane's Dinner is moved to the trash, and 40 days later Brisbane's Deleted Expenses is opened and "Older" is expanded; while Deleted Expenses is open, the user goes to the Expenses tab, moves Brisbane's Lunch to the trash, and comes back
 - **THEN** from top to bottom: Lunch's card, the expanded "Older" and Dinner's card
 
 #### Scenario: deleted by another phone
@@ -4893,7 +4893,7 @@ The mobile app SHALL open a group's New Repayment with the URL `/repayments/new?
 
 #### Scenario: after closing
 
-- **WHEN** "Cancel" is tapped on New Repayment
+- **WHEN** on the New Repayment opened from Brisbane's Balances, "Cancel" is tapped
 - **THEN** the form closes, Balances is still open, and Groups is still the selected tab
 
 #### Scenario: a group not found
@@ -4912,7 +4912,7 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: the lists
 
-- **WHEN** the From list is opened, or the To list
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on Brisbane's New Repayment the From list is opened, or the To list
 - **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Taylor (You)" is marked as selected, and in the To list no option is marked as selected
 
 #### Scenario: choosing people
@@ -4922,12 +4922,12 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: a former member and a renamed member
 
-- **WHEN** Brisbane has Dinner, split between Taylor, Casey and Blake; after Blake is removed from Brisbane and Casey is renamed "Cass", New Repayment is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Brisbane has Dinner, split between Taylor, Casey and Blake; after Blake is removed from Brisbane and Casey is renamed "Cass", New Repayment is opened
 - **THEN** the From and To lists are each, in order, "Taylor (You)", "Cass" and "Blake"; after "Blake" is chosen in From, that row is "From, Blake"
 
 #### Scenario: in the order they were removed
 
-- **WHEN** Dinner is split between Taylor, Casey and Blake, Blake and Casey are removed from Brisbane in that order, and then Riley is added
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Dinner is split between Taylor, Casey and Blake, Blake and Casey are removed from Brisbane in that order, and then Riley is added
 - **THEN** the two lists are both, in order, "Taylor (You)", "Riley", "Blake" and "Casey"
 
 #### Scenario: a former member with no expenses and no repayments
@@ -4947,7 +4947,7 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: Android's lists
 
-- **WHEN** on Android, "To, not selected" is tapped, and then "Cancel" is tapped or the back button is pressed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on Android, on Brisbane's New Repayment, "To, not selected" is tapped, and then "Cancel" is tapped or the back button is pressed
 - **THEN** first a sheet titled "To" covers the form, listing "Taylor (You)", "Casey" and "Blake", with "Cancel" in its header; then the sheet closes, the row is still "To, not selected", and the form is still open
 
 ### Requirement: LEDGER-342.2 New Repayment's currency
@@ -4981,7 +4981,7 @@ WHEN New Repayment is opened, the mobile app SHALL take as the form's currency o
 
 #### Scenario: a currency used only in a repayment in the trash
 
-- **WHEN** next that JPY repayment is deleted (LEDGER-377.1), and New Repayment is opened again
+- **WHEN** Brisbane has Dinner in USD and Sushi in JPY, a repayment in JPY is recorded, and Sushi is moved to the trash; then the JPY repayment is deleted (LEDGER-377.1), and New Repayment is opened again
 - **THEN** there is no "Currency" row, and the amount field is "Amount in USD"; after that repayment is restored, the Currency list is "JPY" and "USD" again
 
 #### Scenario: no expenses and no repayments
@@ -5015,12 +5015,12 @@ WHILE New Repayment's From or To is not selected yet, From and To are the same m
 
 #### Scenario: decimal places and the limit
 
-- **WHEN** the form's currency is USD, and the amount is "12.345", or "10000000000.00"; or it is "9999999999.99"
+- **WHEN** the form's currency is USD, From is "Taylor (You)", "Casey" is chosen in To, and the amount is "12.345", or "10000000000.00"; or it is "9999999999.99"
 - **THEN** with the first two, Add is disabled; with "9999999999.99", Add can be tapped
 
 #### Scenario: full-width digits
 
-- **WHEN** From and To are selected, and the amount is "１２．５０"
+- **WHEN** the form's currency is USD, From and To are selected, the amount is "１２．５０", and Add is tapped
 - **THEN** Add can be tapped, and the amount saved is 1250 USD
 
 #### Scenario: more than is owed
@@ -5034,12 +5034,12 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: someone else repays you
 
-- **WHEN** today is `2026-10-30`, and on Brisbane's New Repayment From "Casey" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
+- **WHEN** today is `2026-10-30`, the form's currency is USD, and on Brisbane's New Repayment From "Casey" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
 - **THEN** the form closes; the local data has one more repayment of Brisbane's: the payer is Casey's member ID, the receiver is Taylor's member ID, the amount 2000, the currency USD, and the date `2026-10-30`
 
 #### Scenario: recording for others
 
-- **WHEN** Casey and Blake are members added from Members, with no phone; From "Blake" and To "Casey" are chosen, the amount is "12.50", the date `2026-10-28` is chosen, and Add is tapped
+- **WHEN** the form's currency is USD, and Casey and Blake are members added from Members, with no phone; From "Blake" and To "Casey" are chosen, the amount is "12.50", the date `2026-10-28` is chosen, and Add is tapped
 - **THEN** the repayment saved is Blake repaying Casey 1250 USD, dated `2026-10-28`
 
 #### Scenario: a former member repays you
@@ -5049,7 +5049,7 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: a currency without decimals
 
-- **WHEN** "JPY" is chosen in Currency, the amount is "1500", and Add is tapped
+- **WHEN** Brisbane has Dinner in USD and Sushi in JPY; on New Repayment From is "Taylor (You)", "Casey" is chosen in To, "JPY" is chosen in Currency, the amount is "1500", and Add is tapped
 - **THEN** the repayment saved has the amount 1500 and the currency JPY
 
 #### Scenario: tapping two times in a row
@@ -5059,13 +5059,13 @@ WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local 
 
 #### Scenario: Balances is new at once
 
-- **WHEN** Casey owes Taylor 20.00 USD, New Repayment is opened from Balances, and Casey repaying Taylor 20.00 is recorded
+- **WHEN** Brisbane's only expense is Dinner, 40.00 USD, paid by Taylor and split between Taylor and Casey, so Casey owes Taylor 20.00 USD; New Repayment is opened from Balances, and Casey repaying Taylor 20.00 is recorded
 - **THEN** after the form closes, on the Balances that is still open, Taylor and Casey are each "Settled up"
 
 #### Scenario: relaunching
 
-- **WHEN** after a repayment is recorded, the app relaunches
-- **THEN** this repayment is still there, Brisbane's screen has its row, and the nets are the same as before the relaunch
+- **WHEN** the name is "Taylor", and after Casey repaying Taylor 20.00 USD is recorded in Brisbane, whose only expense is Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, the app relaunches
+- **THEN** this repayment is still there, Brisbane's screen has its row, and the nets are the same as before the relaunch: on Brisbane's screen your net is still "You're owed: $20.00"
 
 ### Requirement: LEDGER-345.1 Closes New Repayment at once when there are no changes
 
@@ -5078,7 +5078,7 @@ WHEN New Repayment has no changes and the user taps Cancel, swipes the form down
 
 #### Scenario: changed and changed back
 
-- **WHEN** "20" is typed in the amount field and then cleared, and then Cancel is tapped
+- **WHEN** after New Repayment is opened and nothing else is changed, "20" is typed in the amount field and then cleared, and then Cancel is tapped
 - **THEN** the form closes at once
 
 ### Requirement: LEDGER-346.1 Confirms before discarding when New Repayment has changes
@@ -5125,7 +5125,7 @@ IF a repayment cannot be saved to the local data, THEN the mobile app SHALL show
 
 #### Scenario: saving again after recovery
 
-- **WHEN** after writing recovers, Add is tapped again
+- **WHEN** while the local data, which has no repayment, cannot be written, Add is tapped on a New Repayment with From, To and the amount chosen; after writing recovers, Add is tapped again
 - **THEN** the form closes, and the local data has only one repayment
 
 ### Requirement: LEDGER-349.1 An archived group or a read-only copy cannot record repayments
@@ -5168,7 +5168,7 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** Taylor repaying Casey 5.00 USD and Blake repaying Casey 12.50 USD are recorded
+- **WHEN** the name is "Taylor", and in Brisbane, Taylor repaying Casey 5.00 USD and Blake repaying Casey 12.50 USD are recorded
 - **THEN** the upper lines of the two rows are "You paid Casey" and "Blake paid Casey" respectively
 
 #### Scenario: the icon
@@ -5188,27 +5188,27 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: by date and by the order stored
 
-- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner is added, Casey repaying Taylor 20.00 today is recorded, and then today's Taxi is added, and Blake repaying Taylor 5.00 on `2026-10-28` is also recorded
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner is added, Casey repaying Taylor 20.00 today is recorded, and then today's Taxi is added, and Blake repaying Taylor 5.00 on `2026-10-28` is also recorded
 - **THEN** below "Oct 30, 2026" are, from top to bottom, Taxi, "Casey paid you" and Dinner; below them are "Oct 28, 2026" and "Blake paid you"
 
 #### Scenario: another sort order
 
-- **WHEN** the sort order of Brisbane's screen is changed to Oldest First; or to Highest Amount, with Dinner 60.00, Taxi 25.00, and the two repayments 20.00 and 5.00
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner, 60.00, is added, Casey repaying Taylor 20.00 today is recorded, today's Taxi, 25.00, is added, and Blake repaying Taylor 5.00 on `2026-10-28` is recorded; the sort order of Brisbane's screen is changed to Oldest First; or to Highest Amount; or to Lowest Amount
 - **THEN** under Oldest First, from top to bottom, are "Blake paid you", Dinner, "Casey paid you" and Taxi; under Highest Amount, Dinner, Taxi, "Casey paid you" and "Blake paid you"; under Lowest Amount, "Blake paid you", "Casey paid you", Taxi and Dinner
 
 #### Scenario: equal amounts
 
-- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner of 20.00 is added, Casey repaying Taylor 20.00 today is recorded, and then Blake repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Highest Amount, or to Lowest Amount
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and in Brisbane, in order, today's Dinner of 20.00 is added, Casey repaying Taylor 20.00 today is recorded, and then Blake repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Highest Amount, or to Lowest Amount
 - **THEN** under each of the two sort orders, from top to bottom, are "Casey paid you", Dinner and "Blake paid you": those with equal amounts are in Newest First's order, the one stored later first on the same day
 
 #### Scenario: Recently Edited
 
-- **WHEN** in Brisbane, today's Dinner and today's Taxi are added, in order, then Casey repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor", and in Brisbane, today's Dinner and today's Taxi are added, in order, then Casey repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the repayment is ordered by the moment it was recorded, not by its date, and is not placed after the cards either
 
 #### Scenario: Recently Edited, the same moment
 
-- **WHEN** the phone's clock stays at one moment, and in Brisbane, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor", the phone's clock stays at one moment, and in Brisbane, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are Taxi, "Casey paid you" and Dinner: of those with the same moment, the one stored later comes first
 
 #### Scenario: a repayment in the trash
@@ -5223,27 +5223,27 @@ WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDG
 
 #### Scenario: an expense stored before it permanently deleted
 
-- **WHEN** today, in order, Brisbane's Dinner is added, the personal expense Coffee run is added, Casey repaying Taylor 20.00 is recorded, and then Brisbane's Taxi is added; Coffee run is moved to the trash, and the trash is emptied on Settings' Trash
+- **WHEN** the name is "Taylor", and today, in order, Brisbane's Dinner is added, the personal expense Coffee run is added, Casey repaying Taylor 20.00 is recorded, and then Brisbane's Taxi is added; Coffee run is moved to the trash, and the trash is emptied on Settings' Trash
 - **THEN** before the emptying and after it, Brisbane's screen shows, from top to bottom, Taxi, "Casey paid you" and Dinner
 
 #### Scenario: a repayment row between cards of the same day
 
-- **WHEN** today, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added
+- **WHEN** today is `2026-10-30`; today, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added
 - **THEN** "Oct 30, 2026" shows only once, above Taxi
 
 #### Scenario: the period
 
-- **WHEN** today is `2026-10-30`, Brisbane has today's Dinner, Casey's repayment of 20.00 to Taylor today and Blake's repayment of 5.00 to Taylor on `2026-09-30`, and the period is changed to this month
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has today's Dinner, Casey's repayment of 20.00 to Taylor today and Blake's repayment of 5.00 to Taylor on `2026-09-30`, and the period is changed to this month
 - **THEN** the list has Dinner and "Casey paid you", and not "Blake paid you"; when it is changed to last month, below "No Expenses in September 2026" are "Sep 30, 2026" and the "Blake paid you" row, with no sort button
 
 #### Scenario: only a repayment left
 
-- **WHEN** Brisbane's only expense, Dinner, is moved to the trash, and Brisbane has Casey's repayment of 20.00 to Taylor
-- **THEN** below "No expenses in this group yet." are the date and the "Casey paid you" row
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane's only expense, Dinner, is moved to the trash, and Brisbane has Casey's repayment of 20.00 to Taylor today
+- **THEN** below "No expenses in this group yet." are "Oct 30, 2026" and the "Casey paid you" row
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **WHEN** the name is "Taylor", and after Brisbane, which has Casey's repayment of 20.00 to Taylor, is archived, its screen is opened from Archived Groups
 - **THEN** the list still has the "Casey paid you" row
 
 ### Requirement: LEDGER-351.1 Lists no repayments while there is a filter or a search
@@ -5252,7 +5252,7 @@ WHILE the group's screen has a filter (LEDGER-129.1) or is searching (LEDGER-125
 
 #### Scenario: with a filter
 
-- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, and "You" is selected under Paid by in Filters
+- **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, and "You" is selected under Paid by in Filters
 - **THEN** the list has only Dinner's card, the count on that line is "1 item", and there is no "Casey paid you"; your net still counts this repayment
 
 #### Scenario: while searching
@@ -5262,7 +5262,7 @@ WHILE the group's screen has a filter (LEDGER-129.1) or is searching (LEDGER-125
 
 #### Scenario: removing the filter
 
-- **WHEN** "Clear Filters" is tapped
+- **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, "You" is selected under Paid by in Filters, and then "Clear Filters" is tapped
 - **THEN** the "Casey paid you" row is in the list again
 
 ### Requirement: LEDGER-352.1 Changes the period and removes the filter when a recorded repayment would not show
@@ -5271,7 +5271,7 @@ WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is
 
 #### Scenario: the date not in the period
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, and Casey repaying Taylor 20.00 on `2026-09-30` is recorded
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the period of Brisbane's screen is this month, and Casey repaying Taylor 20.00 on `2026-09-30` is recorded
 - **THEN** when Brisbane's screen shows again, the period is "September 2026", and the list has the "Casey paid you" row
 
 #### Scenario: the date in the period
@@ -5281,8 +5281,8 @@ WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is
 
 #### Scenario: with a filter
 
-- **WHEN** the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
-- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and all the expenses
+- **WHEN** the name is "Taylor", Brisbane has Dinner, paid by Taylor, and Taxi, paid by Casey, the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
+- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and all the expenses, Taxi's and Dinner's cards
 
 ### Requirement: LEDGER-353.2 Repayments count only toward the net
 
@@ -5295,17 +5295,17 @@ The mobile app SHALL make repayments change only the net (groups): a repayment i
 
 #### Scenario: what you repay someone else is not your expense either
 
-- **WHEN** Taylor repaying Casey 5.00 USD today is also recorded
-- **THEN** none of these three totals changes; the expense list's total is still "$20.00", and there is no "You paid Casey"
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only today's Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD today is recorded, and then Taylor repaying Casey 5.00 USD today is also recorded
+- **THEN** the total on Brisbane's screen is still "$60.00", the total on its Insights is still "$60.00", and this month's total on the personal Insights is still "$20.00"; the expense list's total is still "$20.00", and there is no "You paid Casey"
 
 #### Scenario: the expense list
 
-- **WHEN** the Expenses tab is then selected
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and after today's Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, is added in Brisbane, and Casey repaying Taylor 20.00 USD and Taylor repaying Casey 5.00 USD today are recorded, the Expenses tab is selected
 - **THEN** the expense list has only Dinner's card, the total is "$20.00", and there is no "Casey paid you"; searching for "paid" gives no results either
 
 #### Scenario: Insights' categories and count
 
-- **WHEN** Dinner's category is Food & Dining, and after those two repayments are recorded, Brisbane's Insights is opened, and then the "Food & Dining" row is tapped
+- **WHEN** the name is "Taylor", Brisbane has only today's Dinner, 60.00 USD, in Food & Dining; after Casey repaying Taylor 20.00 USD and Taylor repaying Casey 5.00 USD are recorded, Brisbane's Insights is opened, and then the "Food & Dining" row is tapped
 - **THEN** Insights has only one category, "Food & Dining", at "$60.00", and no category for repayments; the category expenses screen has only Dinner's card, with the count 1, and has no "Casey paid you" or "You paid Casey"
 
 #### Scenario: Deleted Expenses
@@ -5320,16 +5320,16 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 #### Scenario: a group that is not a shared ledger
 
 - **WHEN** the name is "Taylor", Brisbane is a shared ledger and Tokyo is not; a repayment is recorded in Tokyo, its amount is changed, it is deleted, and then "Undo" is tapped
-- **THEN** after each step the events waiting to upload are the same as before, and the local data has kept no record for Tokyo
+- **THEN** after each step this phone has written no event, the events waiting to upload being the same as before the repayment was recorded, and the local data has kept no record for Tokyo
 
 #### Scenario: a repayment another phone recorded can be edited
 
-- **WHEN** Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, "Edit" is tapped, the amount is changed to "60.00", and Save is tapped
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, "Edit" is tapped, the amount is changed to "60.00", and Save is tapped
 - **THEN** once it is saved, the details screen shows "$60.00", and this phone has written one event for this edit (SYNC-422.1)
 
 #### Scenario: a repayment another phone recorded can be deleted
 
-- **WHEN** "Delete" is chosen on that repayment's details screen
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, and "Delete" is chosen on the repayment's details screen
 - **THEN** it moves to Brisbane's Deleted Expenses, there is an Undo message, and this phone has written one event for this deletion (SYNC-423.1)
 
 #### Scenario: joining again, the group does not have this repayment
@@ -5339,7 +5339,7 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 
 #### Scenario: joining again, a repayment the group does not have is in the trash
 
-- **WHEN** the name is "Dana", this phone's copy stores a deleted repayment of 20.00 USD from Dana to Taylor that the group does not have; this phone joins again, and the imported snapshot replaces the copy
+- **WHEN** the name is "Dana", this phone's read-only copy of Brisbane stores a deleted repayment of 20.00 USD from Dana to Taylor that the group does not have; this phone joins again, and the imported snapshot replaces the copy
 - **THEN** after the replacement Brisbane's screen has no "You paid Taylor" row, and your net does not count it; Brisbane's Deleted Expenses has the "You paid Taylor" row; after it is restored, your net counts the 20.00 again
 
 #### Scenario: joining again, the group's repayment is different
@@ -5349,17 +5349,17 @@ The mobile app SHALL keep the repayments of a group that is not a shared ledger 
 
 #### Scenario: joining again, the group's repayment is in the trash
 
-- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot is in the trash
+- **WHEN** the read-only copy of Brisbane stores that 20.00 USD one, and the repayment with the same ID in the snapshot is in the trash
 - **THEN** after the replacement it is not on Brisbane's screen, your net does not count it, it is listed on Deleted Expenses, and Group actions has no dot
 
 #### Scenario: joining again, the snapshot has only part of this repayment
 
-- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, and the local data has no record of it; the repayment with the same ID in the snapshot has only the money unit, a repayment of 25.00 USD from Dana to Taylor; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
-- **THEN** after the replacement this repayment is still there, at 25.00 USD, its date as before, not in the trash, and Brisbane's screen has its row; after the sync, Taylor's phone stores it too, on each of the two phones it is the same 25.00 USD, and the nets are the same
+- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, dated `2026-10-30`, and the local data has no record of it; the repayment with the same ID in the snapshot has only the money unit, a repayment of 25.00 USD from Dana to Taylor; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
+- **THEN** after the replacement this repayment is still there, at 25.00 USD, its date still `2026-10-30`, not in the trash, and Brisbane's screen has its row; after the sync, Taylor's phone stores it too, on each of the two phones it is the same 25.00 USD, and the nets are the same
 
 #### Scenario: joining again, the group has permanently deleted this repayment
 
-- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot has only a tombstone
+- **WHEN** the read-only copy of Brisbane on this phone stores a repayment of 20.00 USD from Dana to Taylor, and the repayment with the same ID in the snapshot has only a tombstone; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
 - **THEN** after the replacement it is not on Brisbane's screen, nor on Deleted Expenses; the later syncs write no event for it, and neither of the two phones has it
 
 #### Scenario: this phone's own copy
@@ -5393,12 +5393,12 @@ WHEN the user taps a repayment's row on a group's screen (LEDGER-350.3), the mob
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** the "Casey paid you" row is tapped two times in a row
+- **WHEN** on Brisbane's screen, the "Casey paid you" row is tapped two times in a row
 - **THEN** only one details screen is pushed; going back once returns to Brisbane's screen
 
 #### Scenario: going back
 
-- **WHEN** the user goes back on the details screen, or presses the back button on Android
+- **WHEN** the user goes back on the details screen pushed from Brisbane's screen, or presses the back button on Android
 - **THEN** it returns to Brisbane's screen
 
 #### Scenario: a repayment that does not exist
@@ -5422,7 +5422,7 @@ The mobile app SHALL show on a repayment's details screen, from top to bottom: "
 
 #### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** the details screen of a repayment of 5.00 USD from Taylor to Casey is opened; or that of one of 12.50 USD from Blake to Casey
+- **WHEN** the name is "Taylor", and the details screen of a repayment of 5.00 USD from Taylor to Casey is opened; or that of one of 12.50 USD from Blake to Casey
 - **THEN** the top line is "You paid Casey" and "Blake paid Casey" respectively
 
 #### Scenario: a former member and a renamed member
@@ -5461,7 +5461,7 @@ WHEN the user taps "Edit" on a repayment's details screen, the mobile app SHALL 
 
 #### Scenario: the lists
 
-- **WHEN** the From list, or the To list, is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the From list, or the To list, is opened
 - **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Casey" is marked as selected, and in the To list "Taylor (You)" is marked as selected
 
 #### Scenario: the currency
@@ -5471,7 +5471,7 @@ WHEN the user taps "Edit" on a repayment's details screen, the mobile app SHALL 
 
 #### Scenario: a former member
 
-- **WHEN** a repayment of 5.00 USD from Blake to Casey is recorded, and after Blake is removed from Brisbane, no expense has Blake; this repayment's Edit Repayment is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; a repayment of 5.00 USD from Blake to Casey is recorded, and after Blake is removed from Brisbane, no expense has Blake; this repayment's Edit Repayment is opened
 - **THEN** it is "From, Blake"; the From and To lists are, in order, "Taylor (You)", "Casey" and "Blake"
 
 #### Scenario: a repayment not found
@@ -5490,12 +5490,12 @@ WHILE Edit Repayment has no changes, From and To are the same member, or the amo
 
 #### Scenario: the amount changed
 
-- **WHEN** the amount is changed to "15"; then back to "20.00"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the amount is changed to "15"; then back to "20.00"
 - **THEN** while the amount is "15", Save can be tapped; after it is changed back, Save is disabled
 
 #### Scenario: invalid amounts
 
-- **WHEN** the amount is cleared, or changed to "0", "-5", "abc" or "12.345"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the amount is cleared, or changed to "0", "-5", "abc" or "12.345"
 - **THEN** Save is disabled in each case
 
 #### Scenario: the payer and the receiver are the same person
@@ -5519,52 +5519,52 @@ WHEN the user taps Save on Edit Repayment, the mobile app SHALL change this repa
 
 #### Scenario: changing the amount
 
-- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment the amount is changed to "15", and Save is tapped
-- **THEN** the form closes and the details screen shows again, showing "Casey paid you" and "$15.00"; the stored repayment's ID is the same as before, its amount is 1500, everything else is unchanged, and the local data still has only one repayment; back on Brisbane's screen, that row is "Casey paid you" "$15.00", and your net is "You're owed: $25.00"
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor on `2026-10-30`; on Edit Repayment the amount is changed to "15", and Save is tapped
+- **THEN** the form closes and the details screen shows again, showing "Casey paid you" and "$15.00"; the stored repayment's ID is the same as before, its amount is 1500, and everything else is unchanged: it is still Brisbane's, in USD, from Casey to Taylor and dated `2026-10-30`; the local data still has only one repayment; back on Brisbane's screen, that row is "Casey paid you" "$15.00", and your net is "You're owed: $25.00"
 
 #### Scenario: changing the parties
 
-- **WHEN** on Edit Repayment, From is changed to "Blake", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment, From is changed to "Blake", and Save is tapped
 - **THEN** the stored repayment's payer is Blake's member ID; that row is "Blake paid you"; on Balances, Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Settled up" and "Repaid $20.00 · Received $0.00"
 
 #### Scenario: the direction recorded backwards
 
-- **WHEN** on Edit Repayment, From is changed to "Taylor (You)" and To to "Casey", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment, From is changed to "Taylor (You)" and To to "Casey", and Save is tapped
 - **THEN** that row is "You paid Casey"; your net is "You're owed: $60.00"
 
 #### Scenario: changing the date
 
-- **WHEN** today is `2026-10-30`, the date of this repayment, dated today, is changed to `2026-10-28`, and Save is tapped
+- **WHEN** today is `2026-10-30`, and Brisbane has Dinner and a repayment of 20.00 USD from Casey to Taylor, both dated today; the date of this repayment is changed to `2026-10-28`, and Save is tapped
 - **THEN** the details screen's date is "Oct 28, 2026"; on Brisbane's screen it is under "Oct 28, 2026", and Dinner is under "Oct 30, 2026"
 
 #### Scenario: the place within the day
 
-- **WHEN** today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is Newest First
+- **WHEN** the name is "Taylor"; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is Newest First
 - **THEN** from top to bottom are still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** the sort order is then changed to Recently Edited
+- **WHEN** the name is "Taylor"; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is changed to Recently Edited
 - **THEN** "Casey paid you" is at the top: the edit is its last write
 
 #### Scenario: the amount only written another way
 
 - **WHEN** Brisbane is a shared ledger with a repayment of 50.00 USD from Taylor to Casey, whose last modified time is a minute ago; on Edit Repayment the amount "50.00" is changed to "50", and Save is tapped
-- **THEN** the form closes and the details screen shows again, still showing "$50.00"; the stored repayment and its last modified time are the same as before the tap, and no event is written
+- **THEN** the form closes and the details screen shows again, still showing "$50.00"; the stored repayment is still 5000 USD from Taylor to Casey, and its last modified time is still that of a minute ago, both the same as before the tap, and no event is written
 
 #### Scenario: the amount only written another way, a group that is not a shared ledger
 
-- **WHEN** Brisbane is not a shared ledger; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order; on Edit Repayment the amount "20.00" is changed to "20", Save is tapped, and the sort order is changed to Recently Edited
-- **THEN** the form closes and the details screen shows again, still showing "$20.00"; the stored repayment and its last modified time are the same as before the tap; from top to bottom are still Taxi, "Casey paid you" and Dinner
+- **WHEN** the name is "Taylor", and Brisbane is not a shared ledger; today, Dinner is added, a repayment of 20.00 USD from Casey to Taylor is recorded, and then Taxi is added, in that order; on Edit Repayment the amount "20.00" is changed to "20", Save is tapped, and the sort order is changed to Recently Edited
+- **THEN** the form closes and the details screen shows again, still showing "$20.00"; the stored repayment is still 2000 USD from Casey to Taylor, and its last modified time is still the moment it was recorded, both the same as before the tap; from top to bottom are still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: changing the currency
 
-- **WHEN** Brisbane has Dinner, 60.00 USD, paid by Taylor and split equally among the three, and Sushi, 3000 JPY, paid by Casey and split equally between Taylor and Casey, and a repayment of 1500 JPY from Taylor to Casey is recorded; on Edit Repayment, Currency is changed to "USD" and the amount to "12.34", and Save is tapped
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake, and Sushi, 3000 JPY, paid by Casey and split equally between Taylor and Casey, and a repayment of 1500 JPY from Taylor to Casey is recorded; on Edit Repayment, Currency is changed to "USD" and the amount to "12.34", and Save is tapped
 - **THEN** the stored repayment's amount is 1234, in the currency USD; your net, from top to bottom, is "You owe: ¥1,500" and "You're owed: $52.34"
 
 #### Scenario: the date changed to outside the period
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, the date of this repayment, dated today, is changed to `2026-09-30`, Save is tapped, and the user goes back to Brisbane's screen
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has a repayment of 20.00 USD from Casey to Taylor, dated today, and the period of Brisbane's screen is this month; the date of this repayment is changed to `2026-09-30`, Save is tapped, and the user goes back to Brisbane's screen
 - **THEN** the period row is still "October 2026", and the list has no "Casey paid you"; your net still counts it
 
 #### Scenario: tapping two times in a row
@@ -5574,8 +5574,8 @@ WHEN the user taps Save on Edit Repayment, the mobile app SHALL change this repa
 
 #### Scenario: relaunching
 
-- **WHEN** after the amount is changed to "15" and saved, the app is relaunched
-- **THEN** this repayment's amount is still 15.00, and your net is the same as before the relaunch
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; after its amount is changed to "15" on Edit Repayment and saved, the app is relaunched
+- **THEN** this repayment's amount is still 15.00, and your net is the same as before the relaunch, "You're owed: $25.00"
 
 ### Requirement: LEDGER-375.1 Edit Repayment cancels, locks and fails to save the same as New Repayment
 
@@ -5583,12 +5583,12 @@ The mobile app SHALL make Edit Repayment close, lock and show alerts by New Repa
 
 #### Scenario: cancelling right after opening
 
-- **WHEN** after Edit Repayment is opened, Cancel is tapped, or it is swiped down on iOS, or the back button is pressed on Android
-- **THEN** the form closes, with no alert, the details screen shows again, and the stored repayment is unchanged
+- **WHEN** after the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor is opened, Cancel is tapped, or it is swiped down on iOS, or the back button is pressed on Android
+- **THEN** the form closes, with no alert, the details screen shows again, and the stored repayment is unchanged, still 2000 USD from Casey to Taylor
 
 #### Scenario: cancelling after a change
 
-- **WHEN** after the amount is changed to "15", Cancel is tapped, then "Keep Editing"; then Cancel is tapped again, then "Discard"
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, after the amount is changed to "15", Cancel is tapped, then "Keep Editing"; then Cancel is tapped again, then "Discard"
 - **THEN** first an alert titled "Discard Changes?" with the message "Your changes will not be saved." shows, whose options are "Keep Editing" and the destructive "Discard"; after Keep Editing is tapped, the form is still open, and the amount is still "15"; after Discard is tapped, the form closes, and the stored repayment's amount is still 2000
 
 #### Scenario: while saving
@@ -5598,7 +5598,7 @@ The mobile app SHALL make Edit Repayment close, lock and show alerts by New Repa
 
 #### Scenario: the write fails
 
-- **WHEN** while the local data cannot be written, the amount is changed to "15" and Save is tapped; after writing recovers, Save is tapped again
+- **WHEN** on the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor, the only repayment stored, while the local data cannot be written, the amount is changed to "15" and Save is tapped; after writing recovers, Save is tapped again
 - **THEN** first "Unable to Save Repayment" shows, the form is still open, the amount is still "15", and the stored repayment's amount is still 2000; after recovery, the form closes, the amount is 1500, and the local data still has only one repayment
 
 ### Requirement: LEDGER-376.1 An archived group's and a read-only copy's repayments are view-only
@@ -5622,13 +5622,13 @@ WHILE a repayment's group is archived or is a read-only copy (sync's SYNC-302.1)
 
 #### Scenario: tapping Save on an archived group's repayment
 
-- **WHEN** after Brisbane is archived, Edit Repayment is opened with `/repayments/<repayment's ID>/edit`, the amount is changed to "15", and Save is tapped
-- **THEN** "Archived Group" and "Restore this group before editing this repayment." show, the form is still open, and the amount is still "15"; the stored repayment has not changed
+- **WHEN** after Brisbane, which has a repayment of 20.00 USD from Casey to Taylor, is archived, Edit Repayment is opened with `/repayments/<repayment's ID>/edit`, the amount is changed to "15", and Save is tapped
+- **THEN** "Archived Group" and "Restore this group before editing this repayment." show, the form is still open, and the amount is still "15"; the stored repayment has not changed, still 2000 USD from Casey to Taylor
 
 #### Scenario: becoming a read-only copy only after the form opens
 
-- **WHEN** while the Edit Repayment of a repayment of the shared ledger Brisbane is open, Brisbane becomes a read-only copy; the amount is changed to "15", and Save is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the form is still open; the stored repayment has not changed
+- **WHEN** while the Edit Repayment of the shared ledger Brisbane's repayment of 20.00 USD from Taylor to Casey is open, Brisbane becomes a read-only copy; the amount is changed to "15", and Save is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the form is still open; the stored repayment has not changed, still 2000 USD from Taylor to Casey
 
 ### Requirement: LEDGER-377.1 Moves a repayment to the trash when it is deleted
 
@@ -5641,27 +5641,27 @@ WHEN the user chooses "Delete" in Repayment actions on a repayment's details scr
 
 #### Scenario: before saving finishes
 
-- **WHEN** "Delete" is chosen on the details screen, and it has not been saved yet
+- **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you", and it has not been saved yet
 - **THEN** the details screen is still open; it goes back to Brisbane's screen only once it is saved
 
 #### Scenario: choosing it again before saving finishes
 
-- **WHEN** "Delete" is chosen on the details screen, and chosen again before saving finishes
+- **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you", and chosen again before saving finishes
 - **THEN** once it is saved, it goes back only once, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the screen reader reads out "Repayment deleted from Brisbane. Undo available." only once
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched after the deletion
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; the app is relaunched after this repayment is deleted
 - **THEN** Brisbane's screen still has no such row, and your net is still "You're owed: $40.00"; Brisbane's Deleted Expenses has the "Casey paid you" row
 
 #### Scenario: Trash
 
-- **WHEN** Settings' Trash is opened after the deletion
-- **THEN** the Trash row in Settings has not gone up by one because of it, and Trash shows only "No deleted expenses."
+- **WHEN** no personal expense is in the trash, and after Brisbane's "Casey paid you" is deleted, Settings' Trash is opened
+- **THEN** the Trash row in Settings has not gone up by one because of it: to the right of "Trash" is "0"; and Trash shows only "No deleted expenses."
 
 #### Scenario: Empty Trash
 
-- **WHEN** the trash still has the personal expense Coffee run, and the trash is emptied on Trash
+- **WHEN** after Brisbane's "Casey paid you" is deleted, the trash still has the personal expense Coffee run, and the trash is emptied on Trash
 - **THEN** Brisbane's Deleted Expenses still has the "Casey paid you" row
 
 ### Requirement: LEDGER-378.1 Shows the Undo message after a repayment is deleted, and restores it when Undo is tapped
@@ -5675,12 +5675,12 @@ WHEN the user moves a repayment to the trash and the move is saved, the mobile a
 
 #### Scenario: 5 seconds
 
-- **WHEN** a repayment is deleted while the screen reader is off
+- **WHEN** a repayment is deleted in Brisbane while the screen reader is off
 - **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it is hidden; this repayment is still on Brisbane's Deleted Expenses
 
 #### Scenario: tapping Undo
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
 - **THEN** no alert shows, and the message is hidden; Brisbane's screen has the "Casey paid you" row again, and your net is "You're owed: $20.00" again; Brisbane's Deleted Expenses shows only "No deleted expenses."
 
 #### Scenario: deleting an expense next
@@ -5709,7 +5709,7 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: ordered together with the expenses
 
-- **WHEN** Brisbane's Dinner of today is moved to the trash, today's "Casey paid you" is deleted, and then today's Taxi is moved to the trash, in that order
+- **WHEN** today is `2026-10-30`; Brisbane's Dinner of today is moved to the trash, today's "Casey paid you" is deleted, and then today's Taxi is moved to the trash, in that order
 - **THEN** Deleted Expenses, from top to bottom, has Taxi, "Casey paid you" and Dinner, and "Oct 30, 2026" shows only once
 
 #### Scenario: only this group's
@@ -5719,12 +5719,12 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: Older
 
-- **WHEN** a repayment is deleted; 31 days later, Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **WHEN** the name is "Taylor"; Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted; 31 days later, Brisbane's Deleted Expenses is opened, and "Older" is tapped
 - **THEN** before the tap there is only the collapsed "Older"; after the tap, under it is the "Casey paid you" row
 
 #### Scenario: deleted long after it was recorded
 
-- **WHEN** a repayment is recorded, it is deleted 31 days later, and Brisbane's Deleted Expenses is opened
+- **WHEN** the name is "Taylor"; a repayment of 20.00 USD from Casey to Taylor is recorded in Brisbane, it is deleted 31 days later, and Brisbane's Deleted Expenses is opened
 - **THEN** there is the "Casey paid you" row, and no "Older": what counts is the moment of the deletion, not the moment it was recorded
 
 #### Scenario: no dot
@@ -5734,7 +5734,7 @@ The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repay
 
 #### Scenario: an archived group
 
-- **WHEN** after a repayment is deleted, Brisbane is archived; its screen is opened from Archived Groups, and then its Deleted Expenses
+- **WHEN** the name is "Taylor"; after Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted, Brisbane is archived; its screen is opened from Archived Groups, and then its Deleted Expenses
 - **THEN** there is the "Casey paid you" row
 
 ### Requirement: LEDGER-380.1 Tapping a repayment row on Deleted Expenses pushes the read-only details screen
@@ -5743,7 +5743,7 @@ WHEN the user taps a repayment row on Deleted Expenses, the mobile app SHALL pus
 
 #### Scenario: tapping the row
 
-- **WHEN** Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and its row is tapped on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor"; Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and its row is tapped on Brisbane's Deleted Expenses
 - **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Repayment"; from top to bottom it shows "This repayment is in Deleted Expenses.", "Restore", "Casey paid you", "$20.00", "Oct 30, 2026", "Group" and "Brisbane"; the header has no "Edit" and no "Repayment actions"
 
 #### Scenario: tapping two times in a row
@@ -5767,42 +5767,42 @@ WHEN the user taps "Restore" on a repayment's read-only details screen, the mobi
 
 #### Scenario: restoring
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
 - **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen has the "Casey paid you" "$20.00" row again, and your net is "You're owed: $20.00" again
 
 #### Scenario: the earlier position
 
-- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, in that order; this repayment is deleted and then restored on Deleted Expenses, and the sort order is Newest First
+- **WHEN** the name is "Taylor"; in Brisbane, today, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, in that order; this repayment is deleted and then restored on Deleted Expenses, and the sort order is Newest First
 - **THEN** Brisbane's screen, from top to bottom, is still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, this repayment is deleted, and Taxi is added, in that order, one minute apart; one minute later, the repayment is restored on Deleted Expenses, and the sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor"; today, Dinner is added, Casey repaying Taylor 20.00 is recorded, this repayment is deleted, and Taxi is added, in that order, one minute apart; one minute later, the repayment is restored on Deleted Expenses, and the sort order is changed to Recently Edited
 - **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the restoring is later than the moment Taxi was saved, and the deleting earlier
 
 #### Scenario: deleted and restored after an edit
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment's amount is changed to "15" and saved, it is deleted, and then it is restored by Undo in the Undo message or on Deleted Expenses
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; this repayment's amount is changed to "15" and saved, it is deleted, and then it is restored by Undo in the Undo message or on Deleted Expenses
 - **THEN** the two ways both end alike: Brisbane's screen has one "Casey paid you" "$15.00" row, and your net is "You're owed: $25.00"; there is still only one stored repayment, with the same ID as before the edit, and its amount is 15.00 USD
 
 #### Scenario: tapping again before saving finishes
 
-- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, "Restore" is tapped, and it is tapped again before saving finishes
 - **THEN** once it is saved, it is restored only once and goes back only once: the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"; Brisbane's screen has only one "Casey paid you" row, and your net is "You're owed: $20.00"
 
 #### Scenario: the date not in the period
 
-- **WHEN** today is `2026-10-30`; after the repayment of `2026-09-30` is deleted, Brisbane's screen's period is changed to this month; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **WHEN** the name is "Taylor", and today is `2026-10-30`; after Brisbane's repayment of `2026-09-30`, Casey repaying Taylor 20.00 USD, is deleted, Brisbane's screen's period is changed to this month; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
 - **THEN** the period row is "September 2026", and the list has the "Casey paid you" row
 
 #### Scenario: with a filter
 
-- **WHEN** after a repayment is deleted, Brisbane's screen's filter is Casey under Paid by; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
-- **THEN** there is no capsule row, and the list has the "Casey paid you" row and all the expenses
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, paid by Taylor, Taxi, paid by Casey, and Casey repaying Taylor 20.00 USD; after this repayment is deleted, Brisbane's screen's filter is Casey under Paid by; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **THEN** there is no capsule row, and the list has the "Casey paid you" row and all the expenses, Taxi's and Dinner's cards
 
 #### Scenario: the group archived
 
-- **WHEN** after a repayment is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, the repayment is opened, and "Restore" is tapped
+- **WHEN** the name is "Taylor"; after Brisbane's repayment of 20.00 USD from Casey to Taylor is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, the repayment is opened, and "Restore" is tapped
 - **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; going back to Brisbane's screen, there is the "Casey paid you" row
 
 #### Scenario: a read-only copy
@@ -5816,32 +5816,32 @@ IF moving a repayment to the trash, Undo or Restore cannot be saved to the local
 
 #### Scenario: deleting
 
-- **WHEN** while the database cannot be written, "Delete" is chosen on a repayment's details screen
-- **THEN** this alert shows, the details screen is still open, and there is no Undo message; this repayment is still on Brisbane's screen, and your net is unchanged
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; while the database cannot be written, "Delete" is chosen on this repayment's details screen
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the details screen is still open, and there is no Undo message; this repayment is still on Brisbane's screen, and your net is still "You're owed: $20.00"
 
 #### Scenario: Undo
 
-- **WHEN** after a repayment is deleted, the database cannot be written; "Undo" is tapped
-- **THEN** this alert shows, the Undo message is still there, and this repayment is still not on Brisbane's screen
+- **WHEN** after a repayment is deleted in Brisbane, the database cannot be written; "Undo" is tapped
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the Undo message is still there, and this repayment is still not on Brisbane's screen
 
 #### Scenario: Undo after the group has become a read-only copy
 
 - **WHEN** a repayment is deleted in the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not this alert; the message is hidden, and that repayment is still in the trash
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not the alert titled "Unable to Update Trash"; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo again after it could not be saved
 
-- **WHEN** as above, after this alert shows, the database recovers, and "Undo" is tapped again
+- **WHEN** after a repayment is deleted in Brisbane, the database cannot be written, "Undo" is tapped, and the alert titled "Unable to Update Trash" shows; then the database recovers, and "Undo" is tapped again
 - **THEN** this is a new Undo (LEDGER-378.1): this repayment comes back to Brisbane's screen, the message is hidden, and no alert shows
 
 #### Scenario: Restore
 
-- **WHEN** while the database cannot be written, "Restore" is tapped on a repayment's read-only details screen
-- **THEN** this alert shows, the read-only details screen is still open, and this repayment is still on Brisbane's Deleted Expenses
+- **WHEN** while the database cannot be written, "Restore" is tapped on the read-only details screen of a repayment deleted in Brisbane
+- **THEN** the alert titled "Unable to Update Trash" shows, with the message "Your change could not be saved. Please try again."; the read-only details screen is still open, and this repayment is still on Brisbane's Deleted Expenses
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and "Delete" is chosen on the details screen again
+- **WHEN** after "Delete", chosen on the details screen of a repayment in Brisbane, could not be saved, the database recovers, and "Delete" is chosen on that details screen again
 - **THEN** it goes back to Brisbane's screen, without that row, and the Undo message shows
 
 ### Requirement: LEDGER-384.1 The row of a repayment that needs review has one more line with the mark
@@ -5850,8 +5850,8 @@ WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show on
 
 #### Scenario: a repayment that needs review
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
-- **THEN** on Brisbane's screen, the amount of the "You paid Casey" row is "$90.00", and below "Repayment" are the warning icon and "Your change was replaced"; the screen reader reads this row as "You paid Casey, $90.00, Repayment, " followed by its date, and then ", Your change was replaced"
+- **WHEN** the name is "Taylor", the phone's first preferred language and region are English (United States), and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD on `2026-10-30` and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
+- **THEN** on Brisbane's screen, the amount of the "You paid Casey" row is "$90.00", and below "Repayment" are the warning icon and "Your change was replaced"; the screen reader reads this row as "You paid Casey, $90.00, Repayment, " followed by its date, "Oct 30, 2026", and then ", Your change was replaced"
 
 #### Scenario: the icon
 
@@ -5874,17 +5874,17 @@ WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show th
 
 #### Scenario: the amount overwritten
 
-- **WHEN** there is LEDGER-384.1's repayment that needs review, Brisbane's roster has no record of the phone that changed it to 90.00, and its row is tapped
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; Brisbane's roster has no record of the phone that changed it to 90.00, and this repayment's row is tapped
 - **THEN** at the very top of the details screen are, in order, the warning icon and "Your change was replaced", "This repayment was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" "$90.00" "You paid Casey", "YOURS" "$60.00" "You paid Casey", and the two buttons "Keep Current" and "Use Mine"; below is the details screen's own content: "You paid Casey" and "$90.00"
 
 #### Scenario: the payer replaced
 
-- **WHEN** after this phone changes that repayment's From to Blake, another phone's event changing the money unit to 5000 USD, Casey repaying Taylor, which had not seen this edit, is applied
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after this phone records Taylor repaying Casey 50.00 USD and changes its From to Blake, another phone's event changing the money unit to 5000 USD, Casey repaying Taylor, which had not seen this edit, is applied
 - **THEN** under the block's "CURRENT" are "$50.00" "Casey paid you", and under "YOURS" "$50.00" "Blake paid Casey"
 
 #### Scenario: overwritten while the details screen is open
 
-- **WHEN** after the repayment is changed to 60.00, its details screen stays open, and the other phone's 90.00 is applied
+- **WHEN** Brisbane is a shared ledger; after this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, its details screen stays open, and another phone's event changing it to 90.00, which had not seen that 60.00, is applied
 - **THEN** without the screen being reopened, the mark's block is at the very top of the details screen
 
 #### Scenario: not needing review
@@ -5947,13 +5947,13 @@ WHEN the user taps "Keep Current" on the details screen of a repayment that need
 
 #### Scenario: Keep Current
 
-- **WHEN** "Keep Current" is tapped on the details screen of LEDGER-385.2's repayment
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "Keep Current" is tapped on this repayment's details screen
 - **THEN** the details screen is still open, with no mark's block, and the amount is still "$90.00"; on Brisbane's screen its row has no "Your change was replaced"; after the app is relaunched, it has none either
 
 #### Scenario: Use Mine
 
-- **WHEN** "Use Mine" is tapped on that repayment's details screen
-- **THEN** the details screen is still open, with no mark's block, and the amount is "$60.00"; on Brisbane's screen its row shows "$60.00", with no line with the mark; your net is calculated with 60.00
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has only Dinner, 100.01 USD, paid by Casey and split between Blake, Taylor and Casey, in that order; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "Use Mine" is tapped on this repayment's details screen
+- **THEN** the details screen is still open, with no mark's block, and the amount is "$60.00"; on Brisbane's screen its row shows "$60.00", with no line with the mark; your net is calculated with 60.00: "You're owed: $26.66"
 
 #### Scenario: tapping two times in a row
 
@@ -5971,38 +5971,38 @@ The mobile app SHALL show on Changes Not Applied (groups' GROUPS-171.1) a change
 
 #### Scenario: a recorded repayment not accepted
 
-- **WHEN** the name is "Taylor"; this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30`, its event is not applied because of the clock, and this phone receives this; Changes Not Applied is opened
-- **THEN** the block's title is "Repayment not added", the explanation is the clock one (GROUPS-171.1), and the content is "YOU ENTERED", "$50.00", "You paid Casey" and that day's date, with no "REPAYMENT", and no "Deleted" or "Restored"
+- **WHEN** the name is "Taylor", and the phone's first preferred language and region are English (United States); this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30`, its event is not applied because of the clock, and this phone receives this; Changes Not Applied is opened
+- **THEN** the block's title is "Repayment not added", the explanation is GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", and the content is "YOU ENTERED", "$50.00", "You paid Casey" and "Oct 30, 2026", with no "REPAYMENT", and no "Deleted" or "Restored"
 
 #### Scenario: a change of the amount not accepted
 
-- **WHEN** an event changing that repayment to 60.00 is not applied, and this phone receives this
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has a repayment of 50.00 USD from Taylor to Casey; an event changing it to 60.00 is not applied, and this phone receives this
 - **THEN** the block's title is "Repayment change not applied", and the content is "REPAYMENT" "You paid Casey", "YOU ENTERED" "$60.00" "You paid Casey", with no date
 
 #### Scenario: changing the date, deleting and restoring
 
-- **WHEN** the one not applied is an event changing only the date; an event deleting it; or an event restoring it
-- **THEN** below "YOU ENTERED" there is only one line in each case: that date; "Deleted"; "Restored"
+- **WHEN** the phone's first preferred language and region are English (United States), and the one not applied is an event changing only the date, to `2026-10-29`; an event deleting it; or an event restoring it
+- **THEN** below "YOU ENTERED" there is only one line in each case: "Oct 29, 2026"; "Deleted"; "Restored"
 
 #### Scenario: this phone no longer has this repayment
 
-- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing the money unit of a repayment this phone does not have to 6000 USD from Taylor to Casey, is applied
+- **WHEN** the name is "Taylor", and an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing the money unit of a repayment this phone does not have to 6000 USD from Taylor to Casey, is applied
 - **THEN** the block has no "REPAYMENT" or the line below it, and still has "YOU ENTERED" "$60.00" "You paid Casey"
 
 #### Scenario: an unsupported currency
 
-- **WHEN** a repayment event uploaded with the device ID `phone-a`, carrying the three units, with the currency `XYZ` in its money unit, is applied, and the reason is the currency
-- **THEN** the block's title is "Repayment not added", and the explanation is the one for other reasons; below "YOU ENTERED" there is only the date, without the two lines of the money unit
+- **WHEN** the phone's first preferred language and region are English (United States), and a repayment event uploaded with the device ID `phone-a`, carrying the three units, dated `2026-10-30` and with the currency `XYZ` in its money unit, is applied, and the reason is the currency
+- **THEN** the block's title is "Repayment not added", and the explanation is the one for other reasons; below "YOU ENTERED" there is only the date, "Oct 30, 2026", without the two lines of the money unit
 
 #### Scenario: permanently deleting
 
-- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting that repayment, is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has a repayment of 50.00 USD from Taylor to Casey; an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting this repayment, is applied
 - **THEN** the block, from top to bottom, is "Repayment change not applied", the clock explanation, "REPAYMENT" "You paid Casey" and "Dismiss"; that repayment is still stored
 
 #### Scenario: a member renamed
 
-- **WHEN** after a recorded repayment is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
-- **THEN** below "YOU ENTERED" are "$50.00", "You paid Cass" and that day's date
+- **WHEN** the name is "Taylor", and the phone's first preferred language and region are English (United States); after this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30` and its event is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
+- **THEN** below "YOU ENTERED" are "$50.00", "You paid Cass" and "Oct 30, 2026"
 
 ### Requirement: LEDGER-388.1 The row of a repayment not uploaded yet shows a clock
 
@@ -6010,22 +6010,22 @@ WHILE a shared ledger's repayment has not been uploaded yet, that is, this phone
 
 #### Scenario: a repayment just recorded
 
-- **WHEN** the name is "Taylor", and a repayment of 50.00 USD from Taylor to Casey is recorded in the shared ledger Brisbane, not yet synced
-- **THEN** on Brisbane's screen its row has the clock icon after "You paid Casey" and before "$50.00"; the screen reader reads this row as "You paid Casey, $50.00, Repayment, " followed by its date, and then ", Not sent yet"
+- **WHEN** the name is "Taylor", the phone's first preferred language and region are English (United States), and a repayment of 50.00 USD from Taylor to Casey on `2026-10-30` is recorded in the shared ledger Brisbane, not yet synced
+- **THEN** on Brisbane's screen its row has the clock icon after "You paid Casey" and before "$50.00"; the screen reader reads this row as "You paid Casey, $50.00, Repayment, Oct 30, 2026, Not sent yet"
 
 #### Scenario: the icon
 
-- **WHEN** that row is looked at on iOS and on Android
+- **WHEN** the row of a repayment recorded in the shared ledger Brisbane and not yet synced is looked at on iOS and on Android
 - **THEN** on iOS it is the SF Symbol `clock`, and on Android the Material Symbol `schedule`
 
 #### Scenario: after uploading
 
-- **WHEN** sync runs, and the API confirms this event
+- **WHEN** after a repayment is recorded in the shared ledger Brisbane, while Brisbane's screen is open, sync runs, and the API confirms the event that recorded it
 - **THEN** without Brisbane's screen being reopened, the clock icon goes away, and the screen reader no longer reads "Not sent yet"
 
 #### Scenario: editing and deleting
 
-- **WHEN** after the upload, its amount is changed; or it is deleted, and Deleted Expenses is opened
+- **WHEN** after the event recording a repayment in the shared ledger Brisbane is uploaded, the repayment's amount is changed; or it is deleted, and Deleted Expenses is opened
 - **THEN** its row has the clock icon again, and so does the one on Deleted Expenses
 
 #### Scenario: a repayment another phone recorded
@@ -6049,12 +6049,12 @@ WHILE a repayment's payer or receiver is neither a member nor a former member of
 
 #### Scenario: Edit Repayment
 
-- **WHEN** "Edit" is tapped on that repayment's details screen, the amount is changed to "60.00", and Save is tapped
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; "Edit" is tapped on this repayment's details screen, the amount is changed to "60.00", and Save is tapped
 - **THEN** when the form opens, From shows that ID, and the last option of From's list is that ID; once it is saved, this repayment's payer is still that ID, and its amount is 6000
 
 #### Scenario: Changes Not Applied
 
-- **WHEN** on that repayment's Edit Repayment, the amount is changed to "60.00", Save is tapped, and this own event is not applied; Brisbane's Changes Not Applied is opened
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; on this repayment's Edit Repayment, the amount is changed to "60.00", Save is tapped, and this own event is not applied; Brisbane's Changes Not Applied is opened
 - **THEN** the block is "Repayment change not applied": below "REPAYMENT" is "c0000000-0000-4000-8000-0000000000c9 paid Casey", and below "YOU ENTERED" are "$60.00" and the same sentence; the stored repayment is still 5000 USD, and its payer is still that ID
 
 #### Scenario: New Repayment
@@ -6064,7 +6064,7 @@ WHILE a repayment's payer or receiver is neither a member nor a former member of
 
 #### Scenario: their event arriving later
 
-- **WHEN** next, an event making that ID Brisbane's member "Dana" is applied
+- **WHEN** the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; while Brisbane's screen is open, an event making this ID Brisbane's member "Dana" is applied
 - **THEN** without the screen being reopened, that row on Brisbane's screen is "Dana paid Casey"
 
 ### Requirement: LEDGER-390.1 Applies other phones' events while a repayment's screens are open
@@ -6078,8 +6078,8 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone deletes it while the details screen is open
 
-- **WHEN** while the details screen is open, an event from another phone moving it to the trash is applied; and later an event restoring it is applied
-- **THEN** first only "Repayment not found." shows, with no "Edit" or "Repayment actions"; after it is restored, its content shows again
+- **WHEN** the name is "Taylor", and the details screen of the shared ledger Brisbane's repayment of 60.00 USD from Taylor to Casey is open; an event from another phone moving it to the trash is applied; and later an event restoring it is applied
+- **THEN** first only "Repayment not found." shows, with no "Edit" or "Repayment actions"; after it is restored, its content shows again, starting with "You paid Casey" and "$60.00"
 
 #### Scenario: another phone restores it while the read-only details screen is open
 
@@ -6088,7 +6088,7 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone changes the amount while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event from another phone changing its amount to 60.00 is applied
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event from another phone changing its amount to 60.00 is applied
 - **THEN** the amount field is still "50.00", and Save is still disabled
 
 #### Scenario: a member removed while New Repayment is open
@@ -6098,12 +6098,12 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 #### Scenario: another phone deletes it while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event from another phone moving it to the trash is applied; the amount is changed to "60.00", and Save is tapped
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event from another phone moving it to the trash is applied; the amount is changed to "60.00", and Save is tapped
 - **THEN** the form closes, and the details screen shows only "Repayment not found."; the stored repayment is 6000 USD, in the trash; the event written carries only the money unit
 
 #### Scenario: it is permanently deleted while Edit Repayment is open
 
-- **WHEN** that repayment's Edit Repayment is open, and an event permanently deleting it is applied; the amount is changed to "60.00", and Save is tapped
+- **WHEN** the Edit Repayment of the shared ledger Brisbane's repayment of 50.00 USD from Taylor to Casey is open, and an event permanently deleting it is applied; the amount is changed to "60.00", and Save is tapped
 - **THEN** "Unable to Save Repayment" shows, the form is still open, and the amount field is still "60.00"; no event is written, and the local data has no such repayment
 
 ### Requirement: LEDGER-391.3 After the group becomes a read-only copy, the Undo message's Undo does not restore a repayment
@@ -6113,26 +6113,26 @@ IF the user taps "Undo" on a repayment's Undo message (LEDGER-378.1), and its gr
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message is hidden; that repayment is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message is hidden; that repayment is still in the trash, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
-- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
 - **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo two times in a row
 
-- **WHEN** while that message is still there and Brisbane is already a read-only copy, "Undo" is tapped again before the first tap has finished
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, and tapped again before the first tap has finished
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
 #### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
 #### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
-- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **WHEN** a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
 - **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; that repayment is still in the trash
 
 ### Requirement: LEDGER-392.3 After the group becomes a read-only copy, the Undo message's Undo does not restore an expense
@@ -6142,17 +6142,17 @@ IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this exp
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
-- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **WHEN** Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
 - **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and Lunch is still in the trash
 
 #### Scenario: deleted on the expense list
 
 - **WHEN** Brisbane's Lunch is moved to the trash on the expense list, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** the same alert shows, and the message is hidden; Lunch is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, and no event is written: the events waiting to upload are the same as before the tap
 
 #### Scenario: tapping Undo two times in a row
 
@@ -6161,12 +6161,12 @@ IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this exp
 
 #### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
 - **THEN** only one "Read-only Copy" alert shows, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
-- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
 - **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: a personal expense is restored as usual
@@ -6185,27 +6185,27 @@ WHEN an imported snapshot replaces the read-only copy on this phone (sharing's S
 
 #### Scenario: the expense it follows is only in the copy
 
-- **WHEN** this phone's Brisbane has the group's Dinner; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Dinner and Taxi, created later, but not Lunch
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Dinner and Taxi, created later and also dated today, but not Lunch
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: Lunch is gone, and the repayment is now stored after Dinner, not placed before all the expenses
 
 #### Scenario: a personal expense stored in between
 
-- **WHEN** this phone's Brisbane has the group's Dinner; today's personal expense Coffee is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, and Brisbane's screen, from top to bottom, is "You paid Taylor" and Dinner; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Taxi, created later
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; today's personal expense Coffee is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, and Brisbane's screen, from top to bottom, is "You paid Taylor" and Dinner; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Taxi, created later and also dated today
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: the repayment is stored after Dinner, Coffee does not count, and the repayment has not been placed below Dinner
 
 #### Scenario: an expense stored after the repayment, which the snapshot also has
 
-- **WHEN** this phone's Brisbane has the group's Dinner; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, today's Supper is added, and its upload gets no response, yet the group received it; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Supper, created later than it
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Dinner, dated today; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, today's Supper is added, and its upload gets no response, yet the group received it; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Supper, created later than it
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Supper, "You paid Taylor" and Dinner, the same as before the replacement: the repayment comes after Dinner, not after Supper
 
 #### Scenario: no kept expense before it
 
-- **WHEN** this phone's Brisbane has no expenses; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today; Brisbane becomes a read-only copy, and on joining again, the imported snapshot has only today's Taxi
+- **WHEN** the name is "Dana"; this phone's Brisbane has no expenses; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today; Brisbane becomes a read-only copy, and on joining again, the imported snapshot has only today's Taxi
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi and "You paid Taylor"
 
 #### Scenario: the expense it follows is in the trash when the repayment is recorded
 
-- **WHEN** this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; while the phone has no network, Dinner is moved to the trash, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner not in the trash, and Taxi, created later
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; while the phone has no network, Dinner is moved to the trash, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner not in the trash, and Taxi, created later and also dated today
 - **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor", Dinner and Breakfast: Dinner in the trash counts too, and the repayment is stored after it, not after Breakfast
 
 ### Requirement: LEDGER-83.1 (manual) The Undo message on phones
@@ -6253,7 +6253,7 @@ WHEN the user swipes left on an expense card that has no Delete, that is, the ca
 
 #### Scenario: the card of an archived group's expense
 
-- **WHEN** after Brisbane is archived, Dinner's card is swiped left on the expense list
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, Dinner's card is swiped left on the expense list
 - **THEN** it is still the expense list, Dinner's details screen has not opened, and "Delete" is not revealed either
 
 ### Requirement: LEDGER-85.1 Edit Expense shows "Expense not found." when it cannot find the expense
@@ -6262,8 +6262,8 @@ IF the ID in Edit Expense's URL is not the ID of any expense, or is the ID of an
 
 #### Scenario: an expense in the trash
 
-- **WHEN** while Coffee run is in the trash, Edit Expense is opened with `/expenses/<its ID>/edit`
-- **THEN** the navigation bar title is "Edit Expense", only "Expense not found." shows, and the header has only "Cancel"; after Cancel is tapped, the form closes, with no alert, and Coffee run is still in the trash, the same as before
+- **WHEN** while Coffee run, 8.75 USD, is in the trash, Edit Expense is opened with `/expenses/<its ID>/edit`
+- **THEN** the navigation bar title is "Edit Expense", only "Expense not found." shows, and the header has only "Cancel"; after Cancel is tapped, the form closes, with no alert, and the stored Coffee run is the same as before: still 8.75 USD, and still in the trash
 
 #### Scenario: a group expense in the trash
 
@@ -6315,7 +6315,7 @@ WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the S
 
 #### Scenario: one more payer
 
-- **WHEN** with the keyboard dismissed, New Expense is expanded and scrolled to Paid by and Split between, with Paid by in the upper half of the visible area and room below it for two payers' amount fields, the positions of the sheet's top edge and Paid by are noted, Who Paid? is opened and Casey selected, and the list is closed
+- **WHEN** with the keyboard dismissed, New Expense, with a group selected and Taylor (You) the only payer, is expanded and scrolled to Paid by and Split between, with Paid by in the upper half of the visible area and room below it for two payers' amount fields, the positions of the sheet's top edge and Paid by are noted, Who Paid? is opened and Casey selected, and the list is closed
 - **THEN** the positions of the sheet's top edge and Paid by stay as they were, Paid by now has two payers' amount fields below it, each of them visible, and Split between moves down; the form does not jump to the top (the added part is already visible in full, LEDGER-400.2)
 
 #### Scenario: the payer field being typed in is removed
@@ -6359,47 +6359,47 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: already visible
 
-- **WHEN** on the same form, with the "Split" row in the upper half of the visible area and room below it for three percentage fields, By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, with the "Split" row in the upper half of the visible area and room below it for three percentage fields, By percentage is selected in the Split list
 - **THEN** the form does not move, and the three percentage fields are all visible
 
 #### Scenario: the user drags before the form moves
 
-- **WHEN** on the form of "By percentage selected", By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
 - **THEN** the form only moves with the finger, and after the release it stays there, without scrolling up by itself; when "Blake percentage" is not visible yet, scrolling up shows it
 
 #### Scenario: the sheet can still grow
 
-- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the sheet is shorter than the full available height, and By percentage is selected in the Split list
+- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the people sharing are Taylor, Casey and Blake, the sheet is shorter than the full available height, and By percentage is selected in the Split list
 - **THEN** the sheet grows, as when a group is selected, and the three percentage fields are all visible; when the sheet still cannot hold them once at the full available height, the form then scrolls up until "Blake percentage" is visible
 
 #### Scenario: By amount selected
 
-- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By amount is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01" and the "Split" row the last visible row, By amount is selected in the Split list
 - **THEN** the form scrolls up, and the three share amount fields, the Left over row and "Between" are all visible, with "Between" at the bottom
 
 #### Scenario: By item selected
 
-- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By item is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01" and the "Split" row the last visible row, By item is selected in the Split list
 - **THEN** the form scrolls up, and "Add Item", the Left over row and "Between" are all visible, with "Between" at the bottom
 
 #### Scenario: the added part taller than the visible area
 
-- **WHEN** with the text at the system's largest accessibility text size and the "Split" row the last visible row, By amount is selected in the Split list
+- **WHEN** with the text at the system's largest accessibility text size, Brisbane selected on New Expense, the people sharing Taylor, Casey and Blake, and the "Split" row the last visible row, By amount is selected in the Split list
 - **THEN** the form scrolls up until the "Split" row is below the header, as the first visible row, with the share amount fields below it; when the Left over row cannot be seen, scrolling up shows it
 
 #### Scenario: changing the Left over split
 
-- **WHEN** with the amount "100.01", the split By amount and the Left over row the last visible row, By percentage is selected in the Left Over list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, and with the amount "100.01", the split By amount and the Left over row the last visible row, By percentage is selected in the Left Over list
 - **THEN** the form scrolls up, and the three Left over percentage fields are all visible, with "Blake percentage of left over" at the bottom; the Left over row is still visible
 
 #### Scenario: the keyboard open
 
-- **WHEN** while the note field is being typed in with the keyboard open, the form is scrolled until the "Split" row is above the keyboard, as the last visible row, and By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, Brisbane is selected on New Expense, and the people sharing are Taylor, Casey and Blake; while the note field is being typed in with the keyboard open, the form is scrolled until the "Split" row is above the keyboard, as the last visible row, and By percentage is selected in the Split list
 - **THEN** the cursor is still in the note field and the keyboard is open; the form scrolls up, the three percentage fields are all visible above the keyboard, and the "Split" row is still visible
 
 #### Scenario: the field being typed in no longer on the form
 
-- **WHEN** with the split By amount and "Casey amount" being typed in with the keyboard open, By percentage is selected in the Split list
+- **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, Brisbane is selected on New Expense, and the people sharing are Taylor, Casey and Blake; with the split By amount and "Casey amount" being typed in with the keyboard open, By percentage is selected in the Split list
 - **THEN** the keyboard is dismissed, no field is being typed in, the three percentage fields are all visible, and the "Split" row is still visible
 
 #### Scenario: Android
@@ -6429,12 +6429,12 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: selecting one more payer
 
-- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01" and Brisbane selected, the form is scrolled until the "Paid by" row is the last visible row, Casey is selected in Who Paid?, and the list is closed
+- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01", Brisbane selected and Taylor (You) the only payer, the form is scrolled until the "Paid by" row is the last visible row, Casey is selected in Who Paid?, and the list is closed
 - **THEN** the form scrolls up, "Taylor (You) paid" and "Casey paid" are each visible, and "Casey paid" is the lowest field in the visible area; the "Paid by" row is still visible; the form does not jump to the top
 
 #### Scenario: the third payer
 
-- **WHEN** on the same form, with the payers Taylor and Casey, the form is scrolled until "Casey paid" is the last visible field, Blake is selected in Who Paid?, and the list is closed
+- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01" and Brisbane selected, with the payers Taylor and Casey, the form is scrolled until "Casey paid" is the last visible field, Blake is selected in Who Paid?, and the list is closed
 - **THEN** the form scrolls up, and "Blake paid" is visible in full and is the lowest field in the visible area; the "Paid by" row is still visible
 
 #### Scenario: no more payer fields
@@ -6531,8 +6531,8 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: the category
 
-- **WHEN** on iOS, "Category, Food & Dining" is tapped on New Expense, and then "Shopping"
-- **THEN** the menu lists each unarchived category and "+ Add New Category", closes once one is chosen, and the row is "Category, Shopping"
+- **WHEN** on iOS, after the first launch, "Category, Food & Dining" is tapped on New Expense, and then "Shopping"
+- **THEN** the menu lists each unarchived category, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, and "+ Add New Category", closes once one is chosen, and the row is "Category, Shopping"
 
 #### Scenario: a multiple-choice list does not close
 
@@ -6541,7 +6541,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: the split is a single choice
 
-- **WHEN** on iOS, after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
+- **WHEN** on iOS, the name is "Taylor", and after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
 - **THEN** the menu lists "Equally", "By percentage" and "By amount", closes once one is chosen, and the row is "Split, By percentage", with "Taylor (You) percentage" below it
 
 #### Scenario: the payers are multiple-choice too
@@ -6551,13 +6551,13 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: tapping outside the menu
 
-- **WHEN** on iOS, after Brisbane is selected, the category list is opened, and the part of the "Group, Brisbane" row that the menu does not cover is tapped
-- **THEN** only the menu closes, Select Group does not open, and the category and the group are unchanged; tapping the same place again opens Select Group
+- **WHEN** on iOS, after Brisbane is selected and the category Shopping is chosen, the category list is opened, and the part of the "Group, Brisbane" row that the menu does not cover is tapped
+- **THEN** only the menu closes, Select Group does not open, and the category and the group are unchanged, the rows still "Category, Shopping" and "Group, Brisbane"; tapping the same place again opens Select Group
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while the title is being typed, "Category, Food & Dining" is tapped, and then outside the menu in the sheet
-- **THEN** the cursor is still in the title field, and what is typed next follows what is already there
+- **WHEN** on iOS, while the title is being typed and is "Dinner", "Category, Food & Dining" is tapped, then outside the menu in the sheet, and then " out" is typed
+- **THEN** the cursor is still in the title field, and what is typed next follows what is already there: the title is "Dinner out"
 
 #### Scenario: no groups yet
 
@@ -6566,7 +6566,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: a disabled row
 
-- **WHEN** on iOS, Edit Expense of a group expense is opened
+- **WHEN** on iOS, Edit Expense of Brisbane's expense Dinner is opened
 - **THEN** "Group, Brisbane" is disabled
 
 ### Requirement: LEDGER-297.1 (e2e) On iOS, the Left Over list and Shared Between are system menus too
@@ -6580,12 +6580,12 @@ WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.2) and Share
 
 #### Scenario: Shared Between is multiple-choice
 
-- **WHEN** on iOS, while the Left over split is Shared equally, "Between, Everyone" is tapped, and then "Casey"
+- **WHEN** on iOS, Brisbane has Taylor and Casey, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is Shared equally, "Between, Everyone" is tapped, and then "Casey"
 - **THEN** the menu is still open after the tap, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "Between, 1 person"
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while "2" is being typed in "Taylor (You) amount", the "Left over" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **WHEN** on iOS, the name is "Taylor", the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while "2" is being typed in "Taylor (You) amount", the "Left over" row is tapped, then outside the menu in the sheet, and then "0" is typed
 - **THEN** the cursor is still in "Taylor (You) amount", which is "20"
 
 ### Requirement: LEDGER-304.1 (e2e) On iOS, Who Shares It? is a system menu too
@@ -6594,17 +6594,17 @@ WHERE iOS, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), 
 
 #### Scenario: Who Shares It? is multiple-choice
 
-- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, and then "Casey"
+- **WHEN** on iOS, the name is "Taylor", Brisbane has Taylor and Casey, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, and then "Casey"
 - **THEN** the menu lists "Taylor (You)" and "Casey", each marked as selected; after the tap the menu is still open, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "For, Taylor (You)"
 
 #### Scenario: opening while typing
 
-- **WHEN** on iOS, while "2" is being typed in "Item 1 amount", the "For" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item and "Add Item" is tapped; while "2" is being typed in "Item 1 amount", the "For" row is tapped, then outside the menu in the sheet, and then "0" is typed
 - **THEN** the cursor is still in "Item 1 amount", which is "20": there is "Left over $80.01, Shared equally"
 
 #### Scenario: adding and removing an item
 
-- **WHEN** on iOS, while "Item 1 amount" is "20", "Add Item" is tapped, and then "Remove item 2"
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item and "Add Item" is tapped; while "Item 1 amount" is "20", "Add Item" is tapped, and then "Remove item 2"
 - **THEN** after "Add Item" is tapped, there are "Item 2 name" and "Item 2 amount"; after the removal there are not, and there is "Left over $80.01, Shared equally"
 
 ### Requirement: LEDGER-101.3 On Android, the form's lists are sheets
@@ -6614,7 +6614,7 @@ WHERE Android, the mobile app SHALL make the category list, Select Group, Who Pa
 #### Scenario: the category list
 
 - **WHEN** on Android, "Category, Food & Dining" is tapped on New Expense
-- **THEN** the sheet's title is "Category", with "Cancel" in the header; tapping "Cancel" goes back to the form, with the category unchanged
+- **THEN** the sheet's title is "Category", with "Cancel" in the header; tapping "Cancel" goes back to the form, and the row is still "Category, Food & Dining"
 
 #### Scenario: pressing the back button
 
@@ -6628,12 +6628,12 @@ WHERE Android, the mobile app SHALL make the category list, Select Group, Who Pa
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Casey is chosen in Who Paid?, the back button is pressed
+- **WHEN** on Android, the name is "Taylor", and after Brisbane is selected, "Paid by, Taylor (You)" is tapped, Casey is chosen in Who Paid?, and then the back button is pressed
 - **THEN** the app goes back to the form, and the row is "Paid by, Taylor (You) and Casey"
 
 #### Scenario: people sharing
 
-- **WHEN** on Android, after Brisbane is selected, "Split between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, and after Brisbane is selected, "Split between, Everyone" is tapped, Casey is tapped, and then "Done"
 - **THEN** the sheet's title is "Split Between", and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Split between, 2 people"
 
 #### Scenario: the split
@@ -6652,22 +6652,22 @@ WHERE Android, the mobile app SHALL make the Left Over list (LEDGER-293.2) and S
 
 #### Scenario: the Left Over list
 
-- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
 - **THEN** the sheet's title is "Left Over", with "Cancel" and no "Done" in the header, listing "Shared equally", "By percentage" and "In proportion", with Shared equally marked as selected; tapping "In proportion" goes back to the form, and the row is "Left over $100.01, In proportion"
 
 #### Scenario: closing without choosing
 
-- **WHEN** on Android, while the Left over split is In proportion, the Left over row is tapped, and then "Cancel" is tapped or the back button is pressed
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is In proportion, the Left over row is tapped, and then "Cancel" is tapped or the back button is pressed
 - **THEN** the app goes back to the form, and the row is still "Left over $100.01, In proportion"
 
 #### Scenario: Shared Between
 
-- **WHEN** on Android, while the Left over split is Shared equally, "Between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; while the Left over split is Shared equally, "Between, Everyone" is tapped, Casey is tapped, and then "Done"
 - **THEN** the sheet's title is "Shared Between", with "Done" and no "Cancel" in the header, and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Between, 2 people"
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Casey is tapped in Shared Between, the back button is pressed
+- **WHEN** on Android, Brisbane has Taylor, Casey and Blake, the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By amount; after Casey is tapped in Shared Between, the back button is pressed
 - **THEN** the app goes back to the form, and the row is "Between, 2 people"
 
 ### Requirement: LEDGER-305.1 On Android, Who Shares It? is a sheet too
@@ -6676,17 +6676,17 @@ WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.
 
 #### Scenario: Who Shares It?
 
-- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then "Done"
+- **WHEN** on Android, the name is "Taylor", Brisbane has Taylor, Casey and Blake, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then "Done"
 - **THEN** the sheet's title is "Who Shares It?", with "Done" and no "Cancel" in the header, and the sheet is still open when Blake is tapped; tapping "Done" goes back to the form, and the row is "For, Taylor (You) and Casey"
 
 #### Scenario: pressing the back button after choosing
 
-- **WHEN** on Android, after Blake is tapped in Who Shares It?, the back button is pressed
+- **WHEN** on Android, the name is "Taylor", Brisbane has Taylor, Casey and Blake, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then the back button is pressed
 - **THEN** the app goes back to the form, and the row is "For, Taylor (You) and Casey"
 
 #### Scenario: items
 
-- **WHEN** on Android, the split is set to By item, "Add Item" is tapped, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", "Add Item" is tapped again, and then "Remove item 1" is tapped
+- **WHEN** on Android, the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", "Add Item" is tapped again, and then "Remove item 1" is tapped
 - **THEN** after the items are added, there are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and the second item's; after the removal only one item is left, its two fields both empty, and there is "Left over $100.01, Shared equally"
 
 ### Requirement: LEDGER-102.1 Dates separate the cards
@@ -6695,12 +6695,12 @@ The mobile app SHALL show, on the expense list, a group's screen and Trash, abov
 
 #### Scenario: the expense list
 
-- **WHEN** there are "Coffee run" and "Lunch" on `2026-10-30`, and "Taxi" on `2026-10-29`
+- **WHEN** today is `2026-10-30`, and there are "Coffee run" and "Lunch" on `2026-10-30`, and "Taxi" on `2026-10-29`
 - **THEN** from top to bottom come, in order, "Oct 30, 2026", the two cards of October 30, "Oct 29, 2026" and Taxi's card; the dates are headings
 
 #### Scenario: a group's screen
 
-- **WHEN** Brisbane has "Dinner" on `2026-10-30` and "Taxi" on `2026-10-29`
+- **WHEN** today is `2026-10-30`, and Brisbane has "Dinner" on `2026-10-30` and "Taxi" on `2026-10-29`
 - **THEN** Brisbane's screen shows, in order, "Oct 30, 2026", Dinner's card, "Oct 29, 2026" and Taxi's card
 
 #### Scenario: Trash
@@ -6710,12 +6710,12 @@ The mobile app SHALL show, on the expense list, a group's screen and Trash, abov
 
 #### Scenario: not sorted by date
 
-- **WHEN** there are "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30`, and the expense list's sort order is changed to Lowest Amount
+- **WHEN** today is `2026-10-30`, there are "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30`, and the expense list's sort order is changed to Lowest Amount
 - **THEN** from top to bottom come, in order, "Oct 30, 2026", A, "Oct 29, 2026", B, "Oct 30, 2026", C
 
 #### Scenario: oldest first
 
-- **WHEN** with the same three expenses, the sort order is changed to Oldest First
+- **WHEN** today is `2026-10-30`, "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30` are added, in that order, and the expense list's sort order is changed to Oldest First
 - **THEN** from top to bottom come, in order, "Oct 29, 2026", B, "Oct 30, 2026", A, C
 
 ### Requirement: LEDGER-103.1 (e2e) The tap that closes the calendar triggers nothing else on the form
@@ -6839,7 +6839,7 @@ The mobile app SHALL show the period row above the cards on the expense list, an
 
 #### Scenario: back, then forward
 
-- **WHEN** "Previous period" is tapped, and then "Next period" is tapped
+- **WHEN** today is `2026-10-30`, "Previous period" is tapped on the expense list, and then "Next period" is tapped
 - **THEN** after the first tap, the period row is "September 2026", and "Next period" can be tapped; after the second tap, it is "October 2026", and "Next period" is disabled
 
 #### Scenario: across a new year
@@ -6898,12 +6898,12 @@ The mobile app SHALL put the filter action with the accessibility label "Filters
 
 #### Scenario: choosing last month
 
-- **WHEN** "Last Month" is chosen, and then "Done" is tapped
-- **THEN** after it is chosen, Filters is still open, and that row is "Date, Last Month"; after Done is tapped, the expense list's period row is "September 2026", and the cards are those of the expenses dated in September
+- **WHEN** today is `2026-10-30`, there are "Coffee run" on `2026-10-01` and "Lunch" on `2026-09-30`, and in the Date list of the expense list's Filters, "Last Month" is chosen, and then "Done" is tapped
+- **THEN** after it is chosen, Filters is still open, and that row is "Date, Last Month"; after Done is tapped, the expense list's period row is "September 2026", and the cards are those of the expenses dated in September, only Lunch's
 
 #### Scenario: another month
 
-- **WHEN** "Previous period" is tapped two times on the expense list, then "Filters" is tapped, and the "Date" row is tapped
+- **WHEN** today is `2026-10-30`, "Previous period" is tapped two times on the expense list, then "Filters" is tapped, and the "Date" row is tapped
 - **THEN** that row is "Date, August 2026", and no option in the list is marked as selected
 
 #### Scenario: a custom range
@@ -6913,13 +6913,13 @@ The mobile app SHALL put the filter action with the accessibility label "Filters
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** Filters is swiped down on iOS, or the back button is pressed on Android
-- **THEN** Filters closes, going back to the screen it covered, and the period is the one chosen in Filters
+- **WHEN** today is `2026-10-30`, and after "This Year" is chosen in the Date list of the expense list's Filters, Filters is swiped down on iOS, or the back button is pressed on Android
+- **THEN** Filters closes, going back to the screen it covered, and the period is the one chosen in Filters: the period row is "2026"
 
 #### Scenario: a group's screen
 
-- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses, "This Month" is chosen in Date, and then "Done" is tapped
-- **THEN** when Filters opens, that row is "Date, All Time"; after Done is tapped, the period row of Brisbane's screen is "October 2026", and the expense list's period is unchanged
+- **WHEN** today is `2026-10-30`, the expense list's period is changed to last month, "Filters" is tapped on Brisbane's screen, which has expenses, "This Month" is chosen in Date, and then "Done" is tapped
+- **THEN** when Filters opens, that row is "Date, All Time"; after Done is tapped, the period row of Brisbane's screen is "October 2026", and the expense list's period is unchanged, still "September 2026"
 
 #### Scenario: an archived group and a group not found
 
@@ -6942,7 +6942,7 @@ WHERE iOS, the mobile app SHALL make the period name on the period row a system 
 
 #### Scenario: the whole period
 
-- **WHEN** next, the period name is tapped, and "All Time" is chosen
+- **WHEN** on iOS there are expenses dated today and on day 15 of last month; on the expense list the period name is tapped, and "All Time" is chosen
 - **THEN** the period name is "All Time", the cards of the two expenses are both there, and above the list is "2 items"
 
 #### Scenario: a custom range
@@ -6966,8 +6966,8 @@ WHERE Android, the mobile app SHALL make the period name on the period row a Mat
 
 #### Scenario: pressing the back button
 
-- **WHEN** on Android the period name is tapped, and the back button is pressed while the menu is open
-- **THEN** the menu closes, the period is unchanged, and the screen is still the expense list
+- **WHEN** on Android, while the period is this month, the period name is tapped on the expense list, and the back button is pressed while the menu is open
+- **THEN** the menu closes, the period is still this month, and the screen is still the expense list
 
 #### Scenario: after the period has changed
 
@@ -6980,13 +6980,13 @@ WHILE the period of the expense list or of a group's screen is a custom range, a
 
 #### Scenario: the first time
 
-- **WHEN** today is `2026-10-30`, and the expense list's period is changed to a custom range
-- **THEN** below the period row are From "Oct 1, 2026", "–" and To "Oct 30, 2026", and below them is the total; the cards are those of the expenses dated October 1 to 30
+- **WHEN** today is `2026-10-30`, there are "Coffee run" on `2026-10-01` and "Lunch" on `2026-09-30`, and the expense list's period is changed to a custom range
+- **THEN** below the period row are From "Oct 1, 2026", "–" and To "Oct 30, 2026", and below them is the total; the cards are those of the expenses dated October 1 to 30, only Coffee run's
 
 #### Scenario: the end days included
 
-- **WHEN** there are expenses dated `2026-09-09`, `2026-09-10`, `2026-09-20` and `2026-09-21`, and From is chosen as `2026-09-10` and To as `2026-09-20`
-- **THEN** there are cards only for the two dated `2026-09-10` and `2026-09-20`, and the total is the sum of these two
+- **WHEN** there are expenses dated `2026-09-09`, `2026-09-10`, `2026-09-20` and `2026-09-21`, of 1.00, 2.00, 4.00 and 8.00 USD in that order, and From is chosen as `2026-09-10` and To as `2026-09-20`
+- **THEN** there are cards only for the two dated `2026-09-10` and `2026-09-20`, and the total is the sum of these two, "$6.00"
 
 #### Scenario: no day after today
 
@@ -7005,12 +7005,12 @@ WHILE the period of the expense list or of a group's screen is a custom range, a
 
 #### Scenario: a group's screen
 
-- **WHEN** the period of Brisbane's screen is changed to a custom range
+- **WHEN** the period of Brisbane's screen, which has expenses, is changed to a custom range
 - **THEN** below the period row "Custom Range" are From and To, and below them are the total and your net
 
 #### Scenario: a group's screen opened again
 
-- **WHEN** today is `2026-10-30`, the period on Brisbane's screen is changed to a custom range and From is chosen as `2026-09-10`, the user goes back to the Groups root screen, then Brisbane's screen is opened again, and the period is changed to a custom range
+- **WHEN** today is `2026-10-30`, the period on Brisbane's screen, which has expenses, is changed to a custom range and From is chosen as `2026-09-10`, the user goes back to the Groups root screen, then Brisbane's screen is opened again, and the period is changed to a custom range
 - **THEN** From is "Oct 1, 2026", and To is "Oct 30, 2026"
 
 #### Scenario: relaunching
@@ -7054,7 +7054,7 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 #### Scenario: swiping left on this month
 
 - **WHEN** while the period is this month, the user swipes left on the period name
-- **THEN** the period is unchanged
+- **THEN** the period is still this month
 
 #### Scenario: swiping on the total
 
@@ -7063,12 +7063,12 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 
 #### Scenario: swiping on a card
 
-- **WHEN** a card is swiped left
-- **THEN** the card reveals "Delete", and the period is unchanged
+- **WHEN** while the period is this month, a card is swiped left
+- **THEN** the card reveals "Delete", and the period is still this month
 
 #### Scenario: swiping on the message
 
-- **WHEN** while the period is last month, the user swipes right on the total above the list, then left on the title "No Expenses in"
+- **WHEN** the only expenses are dated today and on day 15 of last month; while the period is last month, the user swipes right on the total above the list, then left on the title "No Expenses in"
 - **THEN** after swiping right, it is the month before that, there are no cards, and "No Expenses in" shows; after swiping left, it is last month again
 
 #### Scenario: a year
@@ -7079,12 +7079,12 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 #### Scenario: the last three months, a custom range and the whole period
 
 - **WHEN** while the expense list's period is the last three months, a custom range or the whole period, the user swipes right on the period name
-- **THEN** the period is unchanged in each case, and no menu opens
+- **THEN** the period is unchanged in each case, still the last three months, a custom range and the whole period respectively, and no menu opens
 
 #### Scenario: swiping on the total when the period cannot change
 
-- **WHEN** while the expense list's period is the whole period, the user swipes right on the total above the list, then left
-- **THEN** the period is still "All Time", the cards are all still there, and Insights is not opened
+- **WHEN** there are expenses dated today and on day 15 of last month, and while the expense list's period is the whole period, the user swipes right on the total above the list, then left
+- **THEN** the period is still "All Time", the cards of the two expenses are both still there, and Insights is not opened
 
 #### Scenario: a group's screen
 
@@ -7098,7 +7098,7 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 
 #### Scenario: a group's screen at Group Total
 
-- **WHEN** on iOS 26 or later, Brisbane's screen is opened, and while the period is "Group Total", the user swipes left on the total, swipes left on your net, and then drags horizontally right from the period name
+- **WHEN** on iOS 26 or later, Brisbane's screen, which has expenses, is opened, and while the period is "Group Total", the user swipes left on the total, swipes left on your net, and then drags horizontally right from the period name
 - **THEN** after each of the two swipes left, it is still on Brisbane's screen, the period is still "Group Total", and neither Insights nor Balances is opened; after the drag right, it goes back to the Groups root screen
 
 #### Scenario: swiping on the no-match message
@@ -7112,7 +7112,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 #### Scenario: a diagonal swipe
 
-- **WHEN** the total above the list is swiped diagonally to the right, more horizontally than vertically
+- **WHEN** while the period is a month, the total above the list is swiped diagonally to the right, more horizontally than vertically
 - **THEN** the period name, the total and the cards follow the finger, after release it changes to the previous month, and the list does not scroll
 
 #### Scenario: a vertical swipe
@@ -7122,7 +7122,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 #### Scenario: tapping an arrow
 
-- **WHEN** "Previous period" is tapped
+- **WHEN** while the period is a month, "Previous period" is tapped
 - **THEN** the previous month slides in from the left
 
 ### Requirement: LEDGER-116.3 Says so when the period has no expenses, with a link to an earlier period that has expenses
@@ -7136,7 +7136,7 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 
 #### Scenario: tapping Show
 
-- **WHEN** "Show August 2026" is tapped
+- **WHEN** today is `2026-10-30`, the expense list has expenses dated `2026-08-15` and `2026-06-01`, the period is October 2026, and "Show August 2026" is tapped
 - **THEN** the period row is "August 2026", the card is that of the `2026-08-15` expense, and there is no "No Expenses in"
 
 #### Scenario: a year
@@ -7162,7 +7162,7 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 #### Scenario: no expenses at all
 
 - **WHEN** the app is launched for the first time
-- **THEN** there is no "No Expenses in", and LEDGER-32.2's message shows
+- **THEN** there is no "No Expenses in", and "No expenses to display. Add a personal expense or get involved in a group expense." shows (LEDGER-32.2)
 
 #### Scenario: a group's screen
 
@@ -7172,12 +7172,12 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 #### Scenario: while searching
 
 - **WHEN** today is `2026-10-30`, there is only "Lunch", dated `2026-08-15`; while the period is October 2026, "lunch" is searched for, and then the text is changed to "dinner"
-- **THEN** while "lunch" is searched for, Lunch's card is there, with no "No Expenses in October 2026" or "Show August 2026"; after the change to "dinner", LEDGER-127.2's message shows, again with neither of these two
+- **THEN** while "lunch" is searched for, Lunch's card is there, with no "No Expenses in October 2026" or "Show August 2026"; after the change to "dinner", the title "No Results for “dinner”" shows, with "Check the spelling or try a new search." below it (LEDGER-127.2), again with neither of these two
 
 #### Scenario: with a filter
 
 - **WHEN** today is `2026-10-30`, there is only an expense dated `2026-08-15`, and while the period is October 2026, "Paid by Me" is turned on in Filters
-- **THEN** there is no title "No Expenses in October 2026", and LEDGER-138.1's message shows; after the filter is cleared, this title comes back
+- **THEN** there is no title "No Expenses in October 2026"; the title "No Matching Expenses" shows, with "Your expenses are still here. No expense matches the filters that are on." below it and the button "Clear Filters" below that (LEDGER-138.1); after the filter is cleared, the title "No Expenses in October 2026" comes back
 
 ### Requirement: LEDGER-117.2 Changes the period to its month when an added or restored expense is not in the period
 
@@ -7190,7 +7190,7 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: an expense in the period
 
-- **WHEN** the period is October 2026, and "Lunch", dated `2026-10-05`, is added
+- **WHEN** the expense list's period is October 2026, and "Lunch", dated `2026-10-05`, is added
 - **THEN** the period row is still "October 2026", and Lunch's card is there
 
 #### Scenario: from a year to a month
@@ -7205,12 +7205,12 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: a group's screen
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is October 2026, "Add expense" is tapped on Brisbane's screen, and "Dinner", dated `2026-08-15`, that Taylor shares, is added
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the period of Brisbane's screen is October 2026, "Add expense" is tapped on Brisbane's screen, and "Dinner", dated `2026-08-15`, that Taylor shares, is added
 - **THEN** the period row of Brisbane's screen is "August 2026", with Dinner's card; back on the Expenses tab, the expense list's period row is also "August 2026", with Dinner's card
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is added in Brisbane
+- **WHEN** the name is "Taylor", the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is added in Brisbane
 - **THEN** the expense list's period row is still "October 2026"
 
 #### Scenario: adding while searching
@@ -7220,7 +7220,7 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: tapping Undo
 
-- **WHEN** today is `2026-10-30`; while the period is September 2026, Lunch, dated `2026-09-12`, is moved to the trash, and after "Next period" is tapped, "Undo" is tapped in the Undo message
+- **WHEN** today is `2026-10-30`; while the expense list's period is September 2026, the personal expense Lunch, dated `2026-09-12`, is moved to the trash, and after "Next period" is tapped, "Undo" is tapped in the Undo message
 - **THEN** the period row is "September 2026" again, and Lunch's card is there
 
 #### Scenario: restoring from Trash
@@ -7235,22 +7235,22 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: restoring a group expense
 
-- **WHEN** today is `2026-10-30`, Brisbane's screen is open on the Groups tab with the period October 2026, the expense list's period is also October 2026, and "Dinner", dated `2026-08-15`, that Taylor shares, is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane's screen is open on the Groups tab with the period October 2026, the expense list's period is also October 2026, and "Dinner", dated `2026-08-15`, that Taylor shares, is restored on Brisbane's Deleted Expenses
 - **THEN** back on the Groups tab, the period row of Brisbane's screen is "August 2026", with Dinner's card; the expense list's period row is also "August 2026", with Dinner's card
 
 #### Scenario: tapping Undo on a group's screen
 
-- **WHEN** today is `2026-10-30`, and the expense list's period is October 2026; on Brisbane's screen, whose period is "Group Total", "Dinner", dated `2026-09-12`, that Taylor shares, is moved to the trash, and then "Undo" is tapped
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and the expense list's period is October 2026; on Brisbane's screen, whose period is "Group Total", "Dinner", dated `2026-09-12`, that Taylor shares, is moved to the trash, and then "Undo" is tapped
 - **THEN** the period row of Brisbane's screen is still "Group Total", with Dinner's card; back on the Expenses tab, the expense list's period row is "September 2026", with Dinner's card
 
 #### Scenario: restoring a group expense that does not involve you
 
-- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is restored on Brisbane's Deleted Expenses
 - **THEN** the expense list's period row is still "October 2026"
 
 #### Scenario: a received event restores an expense
 
-- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, "Lunch" in the shared ledger Brisbane, dated `2026-09-15`, that Taylor shares, is in the trash, and another phone's event restoring it is applied
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the expense list's period is October 2026, "Lunch" in the shared ledger Brisbane, dated `2026-09-15`, that Taylor shares, is in the trash, and another phone's event restoring it is applied
 - **THEN** the expense list's period row is still "October 2026", with no Lunch card; Lunch's card is there only after the change to September 2026
 
 #### Scenario: restoring while searching
@@ -7269,12 +7269,12 @@ WHILE the expense list or a group's screen lists more expenses than fit on the s
 
 #### Scenario: the whole period
 
-- **WHEN** then the period is changed to All Time
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, the app is opened, and the period is changed to All Time
 - **THEN** the cards drawn are still fewer than 300, in order from Expense 300 at the top downward; the total above the list is "300 items"
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has Taylor and Casey, and 300 expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, paid by Taylor and shared by the two of them, and Brisbane's screen is opened
+- **WHEN** the name is "Taylor", Brisbane has Taylor and Casey, and 300 expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, paid by Taylor and split equally between the two of them, and Brisbane's screen is opened
 - **THEN** fewer than 300 cards are drawn, in order from Expense 300 at the top downward; the screen reader reads the total above the list as "Group Total: $300.00", and your net is "You're owed: $150.00"
 
 #### Scenario: while searching
@@ -7293,18 +7293,18 @@ WHERE an iPhone or an Android phone, WHILE a screen has 2,000 expenses it can li
 
 #### Scenario: flicking
 
-- **WHEN** then the list is flicked up a few times, each time released to glide on its own
+- **WHEN** the phone has 2,000 personal expenses spread over two years, the expense list's period is All Time, and the list is flicked up a few times, each time released to glide on its own
 - **THEN** when the list stops, the place where it stops already has cards; a brief moment without cards while it glides does not count as failing
 
 #### Scenario: scrolling to the last card
 
-- **WHEN** then the list is dragged with a finger all the way to its bottom
+- **WHEN** the phone has 2,000 personal expenses spread over two years, the expense list's period is All Time, and the list is dragged with a finger all the way to its bottom
 - **THEN** every place scrolled to already has cards; at the bottom is the earliest-dated expense, and the app is not closed by the system
 
 #### Scenario: a group's screen
 
 - **WHEN** a group has 2,000 expenses, and its screen is opened
-- **THEN** the latest few cards show within 1 second; scrolling to the bottom is the same as on the expense list
+- **THEN** the latest few cards show within 1 second; when the list is dragged all the way to its bottom, every place scrolled to already has cards, at the bottom is the earliest-dated expense, and the app is not closed by the system, the same as on the expense list
 
 ### Requirement: LEDGER-146.2 On coming back to the app, a list showing this month or this year follows the calendar
 
@@ -7342,8 +7342,8 @@ WHEN the app comes back from the background to the foreground, and the period of
 
 #### Scenario: the whole period
 
-- **WHEN** today is `2026-10-30`, the expense list's period is changed to All Time, and then Brisbane's screen is opened, its period being "Group Total"; the app is left in the background, and the user comes back to it on `2026-11-02`
-- **THEN** Brisbane's screen is still "Group Total"; the expense list on the Expenses tab is still "All Time", with October's cards still there
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has "Dinner", dated `2026-10-29`, that Taylor shares, the expense list's period is changed to All Time, and then Brisbane's screen is opened, its period being "Group Total"; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** Brisbane's screen is still "Group Total"; the expense list on the Expenses tab is still "All Time", with Dinner's card still there
 
 #### Scenario: the last three months
 
@@ -7376,7 +7376,7 @@ WHEN, with its period row entirely out of view, the period of the expense list o
 
 #### Scenario: changing the period in Filters after scrolling down
 
-- **WHEN** then the list is scrolled down until the period row is out of view, "Filters" is tapped, "Last Month" is chosen under Date, and then "Done" is tapped
+- **WHEN** this month, last month and the month before that each have enough expenses to be longer than the screen; the expense list is scrolled down until the period row is out of view, "Filters" is tapped, "Last Month" is chosen under Date, and then "Done" is tapped
 - **THEN** the list goes back to the top, and the period row "<last month>" and the total above the list are in view
 
 #### Scenario: a group's screen
@@ -7405,37 +7405,37 @@ The mobile app SHALL keep in the local data a last modified time for each expens
 
 #### Scenario: editing
 
-- **WHEN** then A's title is changed to "A2" on Edit Expense, and Save is tapped
+- **WHEN** "A" dated `2026-10-03`, "B" dated `2026-10-01` and "C" dated `2026-10-02` are added in that order, the expense list's sort order is changed to Recently Edited, and then A's title is changed to "A2" on Edit Expense, and Save is tapped
 - **THEN** the cards from top to bottom are A2, C, B
 
 #### Scenario: moving to the trash and restoring
 
-- **WHEN** then B is moved to the trash, and "Undo" is tapped in the Undo message
+- **WHEN** "A" dated `2026-10-03`, "B" dated `2026-10-01` and "C" dated `2026-10-02` are added in that order, the expense list's sort order is changed to Recently Edited, A's title is changed to "A2" on Edit Expense and saved, and then B is moved to the trash, and "Undo" is tapped in the Undo message
 - **THEN** the cards from top to bottom are B, A2, C
 
 #### Scenario: restoring from Trash
 
-- **WHEN** "A" and "B" are added in that order, the sort order is changed to Recently Edited, "C" is added after A is moved to the trash, and then A is opened on Trash and "Restore" is tapped
+- **WHEN** today is `2026-10-30`; "A" and "B", each dated today, are added in that order, the sort order is changed to Recently Edited, "C", dated today, is added after A is moved to the trash, and then A is opened on Trash and "Restore" is tapped
 - **THEN** the expense list from top to bottom is A, C, B: C was added only after A was moved to the trash, and A, once restored, is still above it
 
 #### Scenario: a group expense added on this phone
 
-- **WHEN** the name is "Taylor"; the personal expense "A", Brisbane's "Dinner", which Taylor shares, and the personal expense "B" are added in that order, and the expense list's sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor"; the personal expense "A", Brisbane's "Dinner", which Taylor shares, and the personal expense "B" are added in that order, all dated today, and the expense list's sort order is changed to Recently Edited
 - **THEN** the cards from top to bottom are B, Dinner, A
 
 #### Scenario: moving to another category
 
-- **WHEN** Shopping's "A", Food & Dining's "B" and Shopping's "C" are added in that order, and after "D" is added, Shopping's expenses are moved to Other on Manage Categories
+- **WHEN** Shopping's "A", Food & Dining's "B" and Shopping's "C" are added in that order, and after "D" is added, all four dated today, Shopping's expenses are moved to Other on Manage Categories
 - **THEN** when the sort order is Recently Edited, the cards from top to bottom are C, A, D, B
 
 #### Scenario: renaming a category does not count
 
-- **WHEN** Shopping's "A" and Food & Dining's "B" are added in that order, and then Shopping is renamed "Groceries"
+- **WHEN** Shopping's "A" and Food & Dining's "B", both dated today, are added in that order, and then Shopping is renamed "Groceries"
 - **THEN** when the sort order is Recently Edited, the cards from top to bottom are still B, A
 
 #### Scenario: an expense another phone added
 
-- **WHEN** Brisbane is a shared ledger (sync); after Dinner is added at the corrected time T+60000, Lunch's first event is applied, whose stamp is `T+120000/0/phone-b`
+- **WHEN** Brisbane is a shared ledger (sync); after Brisbane's Dinner is added at the corrected time T+60000, the first event of Brisbane's Lunch is applied, whose stamp is `T+120000/0/phone-b`
 - **THEN** when the sort order of Brisbane's screen is Recently Edited, the cards from top to bottom are Lunch, Dinner
 
 #### Scenario: another phone's edit
@@ -7450,12 +7450,12 @@ The mobile app SHALL keep in the local data a last modified time for each expens
 
 #### Scenario: exporting and importing
 
-- **WHEN** "A", "B" and "C" are added in that order, A's title is edited and then the data is exported, and this export file is imported on another phone
+- **WHEN** today is `2026-11-18`; "A" dated `2026-11-12`, "B" dated `2026-11-10` and "C" dated `2026-11-11` are added in that order, A's title is edited and then the data is exported, and this export file is imported on another phone
 - **THEN** when the sort order of that phone's expense list is changed to Recently Edited, the cards from top to bottom are A, C, B
 
 #### Scenario: an export file an earlier app exported
 
-- **WHEN** an export file that an app exported before expenses had a last modified time is imported, with "A", "B" and "C" in it, added in that order; the expense list's sort order is changed to Recently Edited, and then B's title is edited
+- **WHEN** today is `2026-11-18`; an export file that an app exported before expenses had a last modified time is imported, with "A" dated `2026-11-12`, "B" dated `2026-11-10` and "C" dated `2026-11-11` in it, added in that order; the expense list's sort order is changed to Recently Edited, and then B's title is edited
 - **THEN** before the edit, the cards from top to bottom are C, B, A; after the edit, B is at the top, with C, A below it
 
 ### Requirement: LEDGER-121.1 The lists' five sort orders
@@ -7484,7 +7484,7 @@ The mobile app SHALL give the expense list and each group's screen a sort order 
 
 #### Scenario: the expense list by your share
 
-- **WHEN** the name is "Taylor"; there are the personal expense "Lunch" of 25.00 USD, and Brisbane's "Dinner" of 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor"; there are the personal expense "Lunch" of 25.00 USD, and Brisbane's "Dinner" of 60.00 USD, paid by Casey and split equally between Taylor, Casey and Blake, both dated today
 - **THEN** when the expense list's sort order is Highest Amount, the cards from top to bottom are Lunch ("$25.00"), Dinner ("$20.00")
 
 #### Scenario: a group's screen by the full amount
@@ -7523,8 +7523,8 @@ WHILE the expense list or a group's screen has cards, the mobile app SHALL show 
 
 #### Scenario: choosing one
 
-- **WHEN** "Highest Amount" is chosen
-- **THEN** the list closes, and the cards are arranged by amount from highest to lowest; the sort button's accessibility label is "Sort By, Highest Amount", its arrows are in the accent color, and when the list is opened again, only Highest Amount is marked as selected
+- **WHEN** "A" of 12.00 USD, "B" of 3.50 USD, "C" of 12.00 USD and "D" of 100.00 USD, all dated today, are added in that order, the sort button is tapped on the expense list, and "Highest Amount" is chosen
+- **THEN** the list closes, and the cards are arranged by amount from highest to lowest, D, C, A, B; the sort button's accessibility label is "Sort By, Highest Amount", its arrows are in the accent color, and when the list is opened again, only Highest Amount is marked as selected
 
 #### Scenario: changing back to the default
 
@@ -7567,7 +7567,7 @@ WHERE iOS, the mobile app SHALL make the sort button a system menu: a tap pops u
 
 #### Scenario: a group's screen
 
-- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **WHEN** on iOS, the expense list's sort order is Lowest Amount, and Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
 - **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
 ### Requirement: LEDGER-149.1 (e2e android) The sort button is a Material menu on Android
@@ -7581,12 +7581,12 @@ WHERE Android, the mobile app SHALL make the sort button a Material 3 dropdown m
 
 #### Scenario: pressing the back button
 
-- **WHEN** on Android, "Sort By, Lowest Amount" is tapped, and the back button is pressed while the menu is open
+- **WHEN** on Android, "Sort By, Lowest Amount" is tapped on the expense list, and the back button is pressed while the menu is open
 - **THEN** the menu closes, the sort order is still Lowest Amount, and the screen is still the expense list
 
 #### Scenario: a group's screen
 
-- **WHEN** on Android, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **WHEN** on Android, the expense list's sort order is Lowest Amount, and Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
 - **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
 ### Requirement: LEDGER-124.1 Remembers each list's sort order
@@ -7595,17 +7595,17 @@ The mobile app SHALL store the sort order of the expense list and that of each g
 
 #### Scenario: relaunching
 
-- **WHEN** the expense list's sort order is changed to Oldest First, and then the app is relaunched
-- **THEN** the sort button's accessibility label is "Sort By, Oldest First", and the cards are arranged starting from the oldest
+- **WHEN** today is `2026-10-30`, there are "A" dated `2026-10-01` and "B" dated `2026-10-03`, the expense list's sort order is changed to Oldest First, and then the app is relaunched
+- **THEN** the sort button's accessibility label is "Sort By, Oldest First", and the cards are arranged starting from the oldest: A, B
 
 #### Scenario: cannot be saved
 
-- **WHEN** while the local data cannot be written, the expense list's sort order is changed from Newest First to Oldest First
-- **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest; the same after the app is relaunched
+- **WHEN** today is `2026-10-30`, there are "Coffee run" dated `2026-10-01` and "Lunch" dated `2026-10-02`, and while the local data cannot be written, the expense list's sort order is changed from Newest First to Oldest First
+- **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest: Lunch, Coffee run; the same after the app is relaunched
 
 #### Scenario: each stored separately
 
-- **WHEN** the sort order of Brisbane's screen is changed to Highest Amount
+- **WHEN** there are the groups Brisbane and Tokyo, and the sort order of Brisbane's screen is changed to Highest Amount
 - **THEN** the sort orders of the expense list and of Tokyo's screen are still Newest First
 
 #### Scenario: opening a group's screen again
@@ -7621,7 +7621,7 @@ The mobile app SHALL store the sort order of the expense list and that of each g
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), and the sort order of Brisbane's screen is changed to Oldest First
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload are the same as before the sort order was changed
 
 #### Scenario: importing
 
@@ -7644,27 +7644,27 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: a note
 
-- **WHEN** Lunch's note is "Window seat", and "window" is searched for
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", Lunch's note is "Window seat", and "window" is searched for on the expense list
 - **THEN** there is only Lunch's card
 
 #### Scenario: the category name
 
-- **WHEN** Coffee run's category is Food & Dining, Lunch's category is Shopping, and "shop" is searched for
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", Coffee run's category is Food & Dining, Lunch's category is Shopping, and "shop" is searched for on the expense list
 - **THEN** there is only Lunch's card
 
 #### Scenario: an archived category
 
-- **WHEN** after Shopping is archived, "shopping" is searched for, and then "archived"
+- **WHEN** there is "Lunch" of Shopping; after Shopping is archived, "shopping" is searched for on the expense list, and then "archived"
 - **THEN** when "shopping" is searched for, there is Lunch's card; when "archived" is searched for, there are no cards
 
 #### Scenario: the group name
 
-- **WHEN** the name is "Taylor"; there are the personal expense "Coffee run", and Brisbane's "Dinner" and "Taxi", Taylor sharing each of them; "bris" is searched for on the expense list
+- **WHEN** the name is "Taylor"; there are the personal expense "Coffee run", and Brisbane's "Dinner" and "Taxi", both dated today and added in that order, Taylor sharing each of them; "bris" is searched for on the expense list
 - **THEN** from top to bottom are the cards of Taxi and Dinner, with no Coffee run
 
 #### Scenario: a group's screen
 
-- **WHEN** "taxi" is searched for on Brisbane's screen, and then the text is changed to "brisbane"
+- **WHEN** Brisbane has "Dinner" and "Taxi"; "taxi" is searched for on Brisbane's screen, and then the text is changed to "brisbane"
 - **THEN** when "taxi" is searched for, there is only Taxi's card; when it is changed to "brisbane", the cards of Dinner and Taxi are both there
 
 #### Scenario: ignoring case
@@ -7684,8 +7684,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: leading and trailing spaces
 
-- **WHEN** "  coffee " is searched for; or the search field has only three spaces
-- **THEN** when "  coffee " is searched for, there is only Coffee run's card; with only spaces, the screen is not searching, and it is the same as with no search
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "  coffee " is searched for on the expense list; or the search field has only three spaces
+- **THEN** when "  coffee " is searched for, there is only Coffee run's card; with only spaces, the screen is not searching, and it is the same as with no search: the period row is "October 2026", the cards of Lunch and Coffee run are both there, and there is no count
 
 #### Scenario: amounts not compared
 
@@ -7699,12 +7699,12 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: in the sort order
 
-- **WHEN** while the expense list's sort order is Oldest First, "coffee" is searched for
+- **WHEN** there are "Coffee run" dated `2026-10-01` and "Coffee beans" dated `2025-10-15`, and while the expense list's sort order is Oldest First, "coffee" is searched for
 - **THEN** the cards from top to bottom are Coffee beans, Coffee run
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** Brisbane has "Taxi", paid by Casey and shared only by Blake; "taxi" is searched for on the expense list, and then "taxi" is searched for on Brisbane's screen
+- **WHEN** the name is "Taylor", and Brisbane has "Taxi", paid by Casey and shared only by Blake; "taxi" is searched for on the expense list, and then "taxi" is searched for on Brisbane's screen
 - **THEN** the expense list has no cards; Brisbane's screen has Taxi's card
 
 #### Scenario: an expense in the trash
@@ -7714,13 +7714,13 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: ending the search
 
-- **WHEN** today is `2026-10-30`; while the period is October 2026, "coffee" is searched for, and then the search ends; or the search field's text is cleared
-- **THEN** in either case, only the cards of October 2026 are left
+- **WHEN** today is `2026-10-30`, and there are today's "Coffee run" and "Lunch"; while the period is October 2026, "coffee" is searched for, and then the search ends; or the search field's text is cleared
+- **THEN** in either case, only the cards of October 2026 are left, those of Lunch and Coffee run
 
 #### Scenario: adding an expense while searching
 
 - **WHEN** today is `2026-10-30`, and there is today's "Coffee run"; while "coffee" is searched for, "Coffee beans" dated `2025-12-20` and "Lunch" dated `2026-09-12` are added in that order
-- **THEN** after Coffee beans is added, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after Lunch is added, the cards and the count are unchanged; after the search ends, the period row is "September 2026", with only Lunch's card
+- **THEN** after Coffee beans is added, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after Lunch is added, the cards and the count are unchanged, Coffee run, Coffee beans and "2 items"; after the search ends, the period row is "September 2026", with only Lunch's card
 
 #### Scenario: tapping Undo while searching
 
@@ -7729,8 +7729,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: opening the details screen and going back
 
-- **WHEN** "coffee" is searched for, Coffee beans' card is tapped, and then the user goes back from the details screen
-- **THEN** the expense list still has only the cards that match "coffee"
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", "coffee" is searched for on the expense list, Coffee run's card is tapped, and then the user goes back from the details screen
+- **THEN** the expense list still has only the cards that match "coffee": Coffee run's
 
 #### Scenario: each screen's own search
 
@@ -7749,8 +7749,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: changing the filter while searching
 
-- **WHEN** then "Food & Dining" is tapped again under Category on Filters, deselecting it
-- **THEN** the cards of the three expenses are all there, there is no capsule row, and the search text is unchanged
+- **WHEN** today is `2026-10-30`; there are today's "Coffee run" of Food & Dining, "Coffee beans" of Food & Dining dated `2025-10-15`, and today's "Coffee mug" of Shopping; while the filter is Food & Dining under Category, "coffee" is searched for; then "Food & Dining" is tapped again under Category on Filters, deselecting it
+- **THEN** the cards of the three expenses are all there, there is no capsule row, and the search text is unchanged, "coffee"
 
 #### Scenario: a group's screen applying a filter
 
@@ -7768,13 +7768,13 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: one expense
 
-- **WHEN** the text is changed to "lunch"
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "Coffee beans" on `2025-10-15`, and "coffee" is searched for on the expense list; then the text is changed to "lunch"
 - **THEN** that line is "1 item" and the sort button
 
 #### Scenario: after the search ends
 
-- **WHEN** the search ends
-- **THEN** the period row is "October 2026", the total is the sum of today's two expenses, and the first date line has only the date and the sort button
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" of 8.75 USD and "Lunch" of 12.50 USD, and "Coffee beans" on `2025-10-15`, and "coffee" is searched for on the expense list; then the search ends
+- **THEN** the period row is "October 2026", the total is the sum of today's two expenses, "$21.25", and the first date line has only the date and the sort button
 
 #### Scenario: a custom range
 
@@ -7783,12 +7783,12 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has "Dinner", 60.00 USD, paid by Taylor and shared by three people, and "Taxi", 25.00 USD, paid by Casey and shared only by Blake, and "dinner" is searched for on Brisbane's screen
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and its expenses are "Dinner", 60.00 USD, paid by Taylor and split equally between the three of them, and "Taxi", 25.00 USD, paid by Casey and shared only by Blake, and "dinner" is searched for on Brisbane's screen
 - **THEN** there is no period row "Group Total", no total "$85.00" and no "You're owed: $40.00"; that line is "1 item" and the sort button, with Dinner's card below it; after the search ends, these three all come back
 
 #### Scenario: an archived group
 
-- **WHEN** the screen of Brisbane, archived, is opened from Archived Groups, and "dinner" is searched for
+- **WHEN** the screen of Brisbane, which has "Dinner" and "Taxi" and is archived, is opened from Archived Groups, and "dinner" is searched for
 - **THEN** the read-only message and "Restore Group" are still there, below them are "1 item" and the sort button, and below that is Dinner's card
 
 #### Scenario: many results
@@ -7808,7 +7808,7 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: ending the search with a filter
 
-- **WHEN** today is `2026-10-30`, there are today's "Coffee run", "Coffee beans" and "Lunch" of Food & Dining, and "Shoes" of Shopping, Food & Dining is selected under Category, "coffee" is searched for, and then the search ends
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run", "Coffee beans" and "Lunch" of Food & Dining, added in that order, and "Shoes" of Shopping, Food & Dining is selected under Category, "coffee" is searched for, and then the search ends
 - **THEN** while searching, that line is "2 items"; after the search ends, it is "3 items", and the cards from top to bottom are Lunch, Coffee beans, Coffee run
 
 ### Requirement: LEDGER-127.2 Explains when a search has no results
@@ -7822,7 +7822,7 @@ WHILE the expense list or a group's screen is searching, and this screen has exp
 
 #### Scenario: results once the text is changed
 
-- **WHEN** then the text is changed to "coffee"
+- **WHEN** there is "Coffee run", and "Pizza " is searched for on the expense list; then the text is changed to "coffee"
 - **THEN** the message disappears, and there is Coffee run's card
 
 #### Scenario: a group's screen
@@ -7842,13 +7842,13 @@ WHILE the expense list or a group's screen is searching, and this screen has exp
 
 #### Scenario: tapping Clear Filters
 
-- **WHEN** then "Clear Filters" is tapped
+- **WHEN** there are "Coffee run" of Food & Dining and "Shoes" of Shopping, and "coffee" is searched for while the filter is Shopping under Category; then "Clear Filters" is tapped
 - **THEN** the capsule row and the message disappear, there is Coffee run's card, and that line is "1 item"; the search text is still "coffee"
 
 #### Scenario: with a filter, but the text is the problem
 
-- **WHEN** "pizza" is searched for while the filter is Shopping under Category, and "Clear Filters" is tapped
-- **THEN** before the tap, below the title is the sentence with "Filters are on too."; after the tap, it is still "No Results for “pizza”", with "Check the spelling or try a new search." below it, and there is no "Clear Filters"
+- **WHEN** there are "Coffee run" of Food & Dining and "Shoes" of Shopping, "pizza" is searched for while the filter is Shopping under Category, and "Clear Filters" is tapped
+- **THEN** before the tap, below the title is "Filters are on too. Check the spelling, or clear the filters to search every expense."; after the tap, it is still "No Results for “pizza”", with "Check the spelling or try a new search." below it, and there is no "Clear Filters"
 
 ### Requirement: LEDGER-128.1 (e2e) Typing in the header's search field searches
 
@@ -7861,12 +7861,12 @@ WHERE iOS 26 or later, WHEN the user taps the search button with the accessibili
 
 #### Scenario: no results
 
-- **WHEN** then "x" is typed too
+- **WHEN** on iOS, there are today's "Lunch" and "Coffee", and "Lunch box" on day 15 of last month, "Search" is tapped on the expense list, and "lunch" is typed; then "x" is typed too
 - **THEN** "No Results for “lunchx”" and "Check the spelling or try a new search." show, with no cards and no sort button
 
 #### Scenario: closing
 
-- **WHEN** "Close" is tapped
+- **WHEN** on iOS, there are today's "Lunch" and "Coffee", and "Lunch box" on day 15 of last month, "Search" is tapped on the expense list, and "lunch" is typed; then "Close" is tapped
 - **THEN** the period row comes back, showing this month; there are the cards of Lunch and Coffee, and no card for Lunch box
 
 #### Scenario: a group's screen
@@ -7885,7 +7885,7 @@ WHEN the expense list or a group's screen is searching (LEDGER-125.2) and the se
 
 #### Scenario: ending the search after scrolling the results
 
-- **WHEN** then the search results are scrolled down until "36 items" is out of view, and "Close" is tapped
+- **WHEN** on iOS, this month, last month and the month before that each have 12 personal expenses with "Month" in their titles, and no other expense matches "month"; the expense list is scrolled down until the period row is out of view, "Search" is tapped, and "month" is typed; then the search results are scrolled down until "36 items" is out of view, and "Close" is tapped
 - **THEN** the list is at the top, with the period row "<this month>" and the total above the list in view
 
 #### Scenario: a group's screen
@@ -7904,22 +7904,22 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: two categories
 
-- **WHEN** then "Travel" is also selected under Category
+- **WHEN** "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, are added in that order, and "Shopping" is selected under Category in the expense list's Filters; then "Travel" is also selected under Category
 - **THEN** the cards from top to bottom are Train, Shoes, and there is no Coffee run
 
 #### Scenario: categories with the same name in different ledgers
 
-- **WHEN** the name is "Taylor", the personal "Coffee run" of Food & Dining, Brisbane's "Dinner" of Food & Dining and Brisbane's "Taxi" of Transportation are added in that order, with Taylor sharing each of them, and "Food & Dining" is selected under Category on the expense list
+- **WHEN** the name is "Taylor", the personal "Coffee run" of Food & Dining, Brisbane's "Dinner" of Food & Dining and Brisbane's "Taxi" of Transportation, all dated today, are added in that order, with Taylor sharing each of them, and "Food & Dining" is selected under Category on the expense list
 - **THEN** Category's list has only one Food & Dining option; the cards from top to bottom are Dinner, Coffee run
 
 #### Scenario: an archived category
 
-- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, and after Shopping is archived, "Shopping" is selected under Category
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, and after Shopping is archived, "Shopping" is selected under Category
 - **THEN** the only card is Shoes's, and the category on the card is "Shopping (Archived)"
 
 #### Scenario: ledgers
 
-- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner" and Tokyo's "Sushi" are added in that order, with Taylor sharing each of them, and "Personal" and then "Tokyo" are selected under Ledger on the expense list
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner" and Tokyo's "Sushi", all dated today, are added in that order, with Taylor sharing each of them, and "Personal" and then "Tokyo" are selected under Ledger on the expense list
 - **THEN** with only Personal selected, the only card is Coffee run's; with the two both selected, the cards from top to bottom are Sushi, Coffee run
 
 #### Scenario: payers
@@ -7929,12 +7929,12 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: Paid by Me
 
-- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, are added in that order, and Paid by Me is turned on on the expense list
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, all dated today, are added in that order, and Paid by Me is turned on on the expense list
 - **THEN** the cards from top to bottom are Dinner, Coffee run
 
 #### Scenario: paying together with others counts too
 
-- **WHEN** the name is "Taylor", "Hotel", paid by Casey and Taylor together, and "Taxi", paid by Blake with Taylor sharing, are added to Brisbane in that order, and Paid by Me is turned on on the expense list
+- **WHEN** the name is "Taylor", "Hotel", paid by Casey and Taylor together, and "Taxi", paid by Blake with Taylor sharing, both dated today, are added to Brisbane in that order, and Paid by Me is turned on on the expense list
 - **THEN** the only card is Hotel's; on Brisbane's screen, with "Casey" selected under Paid by in Filters, the only card is also Hotel's, with "You" selected, it is also only Hotel's, and with "Blake" selected, it is only Taxi's
 
 #### Scenario: the amount, Min and Max included
@@ -7944,22 +7944,22 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: only one side
 
-- **WHEN** then Max is cleared; or Min is cleared and Max is changed to "10"
+- **WHEN** "A" of 8.75 USD, "B" of 10.00 USD, "C" of 50.00 USD and "D" of 50.01 USD, all dated today, are added in that order, and Min is "10" and Max is "50", and then Max is cleared; or Min is cleared and Max is changed to "10"
 - **THEN** with only Min "10", the cards from top to bottom are D, C, B; with only Max "10", they are B, A
 
 #### Scenario: regardless of currency
 
-- **WHEN** there are "Ramen" of 500 JPY ("¥500"), "Coffee run" of 875 USD ("$8.75") and "Gum" of 30 AUD ("A$0.30"), and Min is "100"
+- **WHEN** there are "Ramen" of 500 JPY ("¥500"), "Coffee run" of 875 USD ("$8.75") and "Gum" of 30 AUD ("A$0.30"), all dated today, and Min is "100"
 - **THEN** the only card is Ramen's
 
 #### Scenario: more decimal places than the currency
 
-- **WHEN** there are "A" of 8 JPY and "B" of 9 JPY, and Min is "8.5"; then Min is cleared and Max is changed to "8.5"
+- **WHEN** there are "A" of 8 JPY and "B" of 9 JPY, both dated today, and Min is "8.5"; then Min is cleared and Max is changed to "8.5"
 - **THEN** while Min is "8.5", the only card is B's; while Max is "8.5", the only card is A's
 
 #### Scenario: the expense list by your share
 
-- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 60.00 USD, paid by Casey and shared by Taylor, Casey and Blake, and the expense list's Min is "50"; or the Min of Brisbane's screen is "50"
+- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 60.00 USD, paid by Casey and split equally between Taylor, Casey and Blake, and the expense list's Min is "50"; or the Min of Brisbane's screen is "50"
 - **THEN** the expense list has no card for Dinner, whose card amount there is "$20.00"; Brisbane's screen has it, with the card amount "$60.00"
 
 #### Scenario: Min greater than Max
@@ -7969,12 +7969,12 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: currency
 
-- **WHEN** there are "Ramen" of 500 JPY and "Coffee run" of 875 USD, and "JPY" is selected under Currency
+- **WHEN** there are "Ramen" of 500 JPY and "Coffee run" of 875 USD, both dated today, and "JPY" is selected under Currency
 - **THEN** the only card is Ramen's
 
 #### Scenario: several conditions
 
-- **WHEN** there are "Coffee run" of Food & Dining, 8.75 USD, "Dinner" of Food & Dining, 60.00 USD, and "Socks" of Shopping, 5.00 USD, "Food & Dining" is selected under Category, and Max is "10"
+- **WHEN** there are "Coffee run" of Food & Dining, 8.75 USD, "Dinner" of Food & Dining, 60.00 USD, and "Socks" of Shopping, 5.00 USD, all dated today, "Food & Dining" is selected under Category, and Max is "10"
 - **THEN** the only card is Coffee run's
 
 #### Scenario: with the period
@@ -8018,12 +8018,12 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: no personal expenses
 
-- **WHEN** there is only Brisbane's "Dinner", with Taylor sharing it
+- **WHEN** the name is "Taylor", and there is only Brisbane's "Dinner", with Taylor sharing it
 - **THEN** Ledger's list has only "Brisbane"
 
 #### Scenario: an archived group
 
-- **WHEN** Tokyo is archived
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run", and Tokyo's "Sushi" and Brisbane's "Dinner", with Taylor sharing each of them, and Osaka has only "Bus", paid by Casey and shared by Blake, and then Tokyo is archived
 - **THEN** Ledger's list still has "Tokyo"
 
 #### Scenario: payers
@@ -8038,7 +8038,7 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: a former member
 
-- **WHEN** Casey, who paid for Taxi, is removed from Brisbane
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, and "Dinner", paid by Taylor, and Blake has paid for nothing, and then Casey, who paid for Taxi, is removed from Brisbane
 - **THEN** Paid by's list still has "Casey"
 
 #### Scenario: currency
@@ -8063,7 +8063,7 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: after deselecting
 
-- **WHEN** then "Shopping" is tapped to deselect it, and the list is closed and opened again
+- **WHEN** Shopping's only expense is "Shoes", there is also "Coffee run" of Food & Dining, Shopping is selected under Category, Shoes is moved to the trash, and Category's list in Filters is opened; then "Shopping" is tapped to deselect it, and the list is closed and opened again
 - **THEN** the list has only Food & Dining
 
 #### Scenario: only one currency left, but selected
@@ -8082,17 +8082,17 @@ The mobile app SHALL put on Filters (LEDGER-109.2), below Date and a custom rang
 
 #### Scenario: a group's screen's Filters
 
-- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses
+- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses, all in USD
 - **THEN** Filters has, from top to bottom, "Date, All Time", "Category, Any", "Paid by, Anyone" and the two fields of Amount; there is no Ledger or Paid by Me
 
 #### Scenario: choosing a category
 
-- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and on Filters "Category, Any" is tapped, then "Shopping"
+- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, and on Filters "Category, Any" is tapped, then "Shopping"
 - **THEN** the list is still open, with Shopping marked as selected; the row is "Category, Shopping", and the expense list behind Filters has only Shoes's card
 
 #### Scenario: choosing two, then deselecting one
 
-- **WHEN** next, "Travel" is tapped, then "Shopping"
+- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, and on Filters "Category, Any" is tapped, then "Shopping"; next, "Travel" is tapped, then "Shopping"
 - **THEN** after Travel is tapped, the row is "Category, 2 Categories"; after Shopping is then tapped, it is "Category, Travel", and Shopping is no longer marked as selected
 
 #### Scenario: ledgers and payers
@@ -8102,17 +8102,17 @@ The mobile app SHALL put on Filters (LEDGER-109.2), below Date and a custom rang
 
 #### Scenario: Paid by Me
 
-- **WHEN** "Paid by Me" is turned on in the expense list's Filters
-- **THEN** the switch is on, and the expense list behind Filters has only the expenses you paid
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" and Brisbane's "Taxi", paid by Casey with Taylor sharing, both dated today, and "Paid by Me" is turned on in the expense list's Filters
+- **THEN** the switch is on, and the expense list behind Filters has only the expenses you paid: there is Coffee run's card, and no Taxi
 
 #### Scenario: each change of the amount
 
-- **WHEN** there are "Coffee run" of 8.75 USD and "Dinner" of 60.00 USD, and "1" and then "10" are typed in Lowest amount
+- **WHEN** there are "Coffee run" of 8.75 USD and "Dinner" of 60.00 USD, both dated today, and "1" and then "10" are typed in Lowest amount
 - **THEN** while the text is "1", the cards of the two expenses are both there; when it is "10", only Dinner's is, and Filters is still open
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** there are "A" of 12.00 USD and "B" of 13.00 USD, and Lowest amount is "１２，５"
+- **WHEN** there are "A" of 12.00 USD and "B" of 13.00 USD, both dated today, and the expense list's Lowest amount is "１２，５"
 - **THEN** the only card is B's
 
 #### Scenario: not a number
@@ -8200,13 +8200,13 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: tapping the Paid by Me capsule
 
-- **WHEN** while the filter is Paid by Me and Shopping under Category, the "Paid by Me" capsule is tapped, then tapped once more
-- **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
+- **WHEN** the name is "Taylor", the personal "Shoes" of Shopping, Brisbane's "Hat" of Shopping, paid by Casey with Taylor sharing, and the personal "Coffee run" of Food & Dining, all dated today, are added in that order; while the filter is Paid by Me and Shopping under Category, the "Paid by Me" capsule is tapped, then tapped once more
+- **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, from top to bottom Hat, Shoes, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
 
 #### Scenario: removing the last condition
 
-- **WHEN** while the filter is only Paid by Me, the "Paid by Me" capsule is tapped
-- **THEN** the capsule row disappears, and the cards are all the expenses in the period
+- **WHEN** the name is "Taylor", the personal expense "Coffee run" and Brisbane's "Taxi", paid by Casey with Taylor sharing, both dated today, are added in that order; while the filter is only Paid by Me, the "Paid by Me" capsule is tapped
+- **THEN** the capsule row disappears, and the cards are all the expenses in the period, from top to bottom Taxi, Coffee run
 
 #### Scenario: with no cards
 
@@ -8215,7 +8215,7 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: while searching
 
-- **WHEN** "shoes" is searched for while the filter is Shopping under Category
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, and "shoes" is searched for while the filter is Shopping under Category
 - **THEN** this screen has, from top to bottom, the capsule row, the first date line (with the count and the sort button on its right) and the cards
 
 ### Requirement: LEDGER-134.1 (e2e) On iOS, the Category, Ledger, Paid by and Currency capsules are system menus
@@ -8224,32 +8224,32 @@ WHERE iOS, the mobile app SHALL make the Category, Ledger, Paid by and Currency 
 
 #### Scenario: categories
 
-- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **WHEN** on iOS, the name is "Taylor", and there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
 - **THEN** the menu lists "Food & Dining", "Shopping" and "Travel"; after each of the two taps, the menu is still open, and the option tapped has a checkmark; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
 #### Scenario: deselecting one
 
-- **WHEN** next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, the name is "Taylor", and there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped
 - **THEN** the only card is Shoes's, and the capsule's accessibility label is "Category, Shopping"
 
 #### Scenario: ledgers
 
-- **WHEN** after Shopping under Category is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, the name is "Taylor", and there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped; after Shopping under Category is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; after it closes, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
 #### Scenario: payers
 
-- **WHEN** on iOS, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
 #### Scenario: changing the payer
 
-- **WHEN** next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped; next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped
 - **THEN** after each of the two taps, the menu is still open; after it closes, the only card is Dinner's, and the capsule's accessibility label is "Paid by, You"
 
 #### Scenario: deselecting the last condition
 
-- **WHEN** next, the "Paid by, You" capsule is tapped, and "You" is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped; next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped; next, the "Paid by, You" capsule is tapped, and "You" is tapped
 - **THEN** the menu closes, the capsule row disappears, the cards of Dinner and Taxi are both there, and the header has "Filters"
 
 #### Scenario: currency
@@ -8268,17 +8268,17 @@ WHERE iOS, WHEN the user taps the Amount capsule, the mobile app SHALL pop up a 
 
 #### Scenario: closing
 
-- **WHEN** next, outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed; next, outside the popup is tapped
 - **THEN** the popup closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
 #### Scenario: highest
 
-- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
 #### Scenario: nothing matching
 
-- **WHEN** the "Amount, 5 – 10" capsule is tapped again, Lowest amount is changed to "100", and then outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 – 10" capsule is tapped again, Lowest amount is changed to "100", and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 100 – 10", and "No Matching Expenses" shows; after "Clear Filters" is tapped, the capsule row disappears, and the cards of Small and Large are both there
 
 #### Scenario: closing after clearing
@@ -8288,7 +8288,7 @@ WHERE iOS, WHEN the user taps the Amount capsule, the mobile app SHALL pop up a 
 
 #### Scenario: a group's screen
 
-- **WHEN** on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount is changed to "30", and then outside the popup is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount is changed to "30", and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 30 or more", and the only card is Dinner's
 
 ### Requirement: LEDGER-136.2 (e2e android) On Android, the Category, Ledger, Paid by and Currency capsules are Material menus
@@ -8297,17 +8297,17 @@ WHERE Android, the mobile app SHALL make the Category, Ledger, Paid by and Curre
 
 #### Scenario: categories
 
-- **WHEN** on Android, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **WHEN** on Android, the name is "Taylor", and there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
 - **THEN** the menu pops up below the capsule, listing "Food & Dining", "Shopping" and "Travel", and Filters does not open; after each of the two taps, the menu is still open, and the option tapped is marked as checked; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
 #### Scenario: ledgers
 
-- **WHEN** next, after the two options of Category are both deselected, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then the back button is pressed
+- **WHEN** on Android, the name is "Taylor", and there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, after the two options of Category are both deselected, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then the back button is pressed
 - **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; pressing the back button only closes the menu, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
 #### Scenario: payers
 
-- **WHEN** on Android, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **WHEN** on Android, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
 #### Scenario: deselecting the last condition
@@ -8331,12 +8331,12 @@ WHERE Android, WHEN the user taps the Amount capsule, the mobile app SHALL, with
 
 #### Scenario: closing
 
-- **WHEN** next, outside the sheet is tapped
+- **WHEN** on Android, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed; next, outside the sheet is tapped
 - **THEN** the sheet closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
 #### Scenario: highest
 
-- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the sheet is tapped
+- **WHEN** on Android, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the sheet is tapped
 - **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
 #### Scenario: closing after clearing
@@ -8360,18 +8360,18 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: one expense
 
-- **WHEN** then Hat is moved to the trash
+- **WHEN** today is `2026-10-30`, there are today's "Shoes" and "Hat" of Shopping and "Coffee run" of Food & Dining, and "Shopping" is selected under Category in Filters; then Hat is moved to the trash
 - **THEN** the line has "1 item" and the sort button
 
 #### Scenario: after clearing
 
-- **WHEN** "Clear Filters" is tapped in Filters
+- **WHEN** today is `2026-10-30`, there are today's "Shoes" and "Hat" of Shopping and "Coffee run" of Food & Dining, and "Shopping" is selected under Category in Filters; then Hat is moved to the trash, and "Clear Filters" is tapped in Filters
 - **THEN** the first date line has only the date and the sort button
 
 #### Scenario: only those in the period count
 
-- **WHEN** today is `2026-10-30`, there is one Shopping expense each dated `2026-10-01` and `2026-09-30`, the period is October 2026, and "Shopping" is selected under Category
-- **THEN** the line has "1 item"; when the period is changed to the whole period, it has "2 items", and the total above the list is the sum of the two expenses, not the card count
+- **WHEN** today is `2026-10-30`, there is one Shopping expense of 8.75 USD each dated `2026-10-01` and `2026-09-30`, the period is October 2026, and "Shopping" is selected under Category
+- **THEN** the line has "1 item"; when the period is changed to the whole period, it has "2 items", and the total above the list is the sum of the two expenses, "$17.50", not the card count
 
 #### Scenario: a group's screen
 
@@ -8399,7 +8399,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: tapping Clear Filters
 
-- **WHEN** then "Clear Filters" is tapped
+- **WHEN** today is `2026-10-30`, there is today's "Coffee run" of 8.75 USD, and Min is "100"; then "Clear Filters" is tapped
 - **THEN** the message and the capsule row disappear, there is Coffee run's card, and the period row is still "October 2026"
 
 #### Scenario: an earlier period has expenses that pass the filter
@@ -8409,7 +8409,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: tapping Show
 
-- **WHEN** then "Show August 2026" is tapped
+- **WHEN** today is `2026-10-30`, there is only "Lunch" of 8.75 USD, dated `2026-08-15`, the period is October 2026, and Min is "1"; then "Show August 2026" is tapped
 - **THEN** the period row is "August 2026", the capsule row's Amount is still "1 or more", and there is Lunch's card
 
 #### Scenario: the earlier expenses must pass the filter
@@ -8429,8 +8429,8 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: swiping on the message
 
-- **WHEN** today is `2026-10-30`; while the period is October 2026 and "No Matching Expenses" shows, this title is swiped right and then left
-- **THEN** the period is September 2026, then October 2026, with the filter unchanged
+- **WHEN** today is `2026-10-30`; while the period is October 2026, Min is "100", Max is "10" and "No Matching Expenses" shows, this title is swiped right and then left
+- **THEN** the period is September 2026, then October 2026, with the filter unchanged, Min "100" and Max "10"
 
 #### Scenario: the whole period
 
@@ -8439,7 +8439,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has only "Dinner" of 60.00 USD, paid by Taylor and shared by three people, and Min is changed to "100" on Brisbane's screen
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and its only expense is "Dinner" of 60.00 USD, paid by Taylor and split equally between the three of them, and Min is changed to "100" on Brisbane's screen
 - **THEN** from top to bottom are the period row "Group Total", the total "—", "You're owed: $40.00", the capsule row and the "No Matching Expenses" message; there is no "No expenses in this group yet."
 
 #### Scenario: no expenses at all
@@ -8468,8 +8468,8 @@ The mobile app SHALL put a button with the accessibility label "Clear Filters" a
 
 #### Scenario: a group's screen
 
-- **WHEN** on Brisbane's screen, Casey is selected under Paid by and the sort order is Highest Amount, and "Clear Filters" is tapped in Filters
-- **THEN** it is "Paid by, Anyone"; the sort order is still Highest Amount, and the expense list's filter is unchanged
+- **WHEN** the expense list's Min is "1"; on Brisbane's screen, Casey is selected under Paid by and the sort order is Highest Amount, and "Clear Filters" is tapped in Filters
+- **THEN** it is "Paid by, Anyone"; the sort order is still Highest Amount, and the expense list's filter is unchanged, Min "1"
 
 ### Requirement: LEDGER-140.2 Remembers each list's filter
 
@@ -8477,13 +8477,13 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 
 #### Scenario: relaunching
 
-- **WHEN** Shopping is selected under the expense list's Category and Min is "10", and the app is relaunched
-- **THEN** the capsule row's Category is "Shopping" and its Amount is "10 or more", the cards are only those of the expenses that pass, and the header has "Filters, on"
+- **WHEN** there are "Hat" of Shopping, 30.00 USD, "Socks" of Shopping, 5.00 USD, and "Coffee run" of Food & Dining, 40.00 USD, all dated today, Shopping is selected under the expense list's Category and Min is "10", and the app is relaunched
+- **THEN** the capsule row's Category is "Shopping" and its Amount is "10 or more", the cards are only those of the expenses that pass, Hat's alone, and the header has "Filters, on"
 
 #### Scenario: cannot be saved
 
-- **WHEN** while the local data cannot be written, "Shopping" is selected under Category in Filters
-- **THEN** "Unable to Save Settings" shows; the expense list has no capsule row, and the cards are the same as before the change; after the app is relaunched, there is no filter either
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today and added in that order, and while the local data cannot be written, "Shopping" is selected under Category in Filters
+- **THEN** "Unable to Save Settings" shows; the expense list has no capsule row, and the cards are the same as before the change, from top to bottom Coffee run, Shoes; after the app is relaunched, there is no filter either
 
 #### Scenario: dates not remembered
 
@@ -8492,7 +8492,7 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 
 #### Scenario: each stored separately
 
-- **WHEN** "Casey" is selected under Paid by on Brisbane's screen
+- **WHEN** there are the groups Brisbane and Tokyo, and "Casey" is selected under Paid by on Brisbane's screen
 - **THEN** neither the expense list nor Tokyo's screen has a filter
 
 #### Scenario: opening a group's screen again
@@ -8503,7 +8503,7 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), and "Casey" is selected under Paid by on Brisbane's screen
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload are the same as before the selection
 
 #### Scenario: importing
 
@@ -8521,12 +8521,12 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: the category renamed
 
-- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list
 - **THEN** there is no capsule row, and the cards of the two expenses are both there; Category's list has "Groceries" and no "Shopping", and nothing in it is marked as selected
 
 #### Scenario: renamed back
 
-- **WHEN** then Groceries is renamed "Shopping", and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list; then Groceries is renamed "Shopping", and the user goes back to the expense list
 - **THEN** there is still no filter
 
 #### Scenario: other conditions too
@@ -8541,7 +8541,7 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: another ledger still has a category with the same name
 
-- **WHEN** the name is "Taylor", the category of the personal "Coffee run" and that of Brisbane's "Dinner" are each called Food & Dining, Food & Dining is selected under the expense list's Category, and the personal Food & Dining is renamed "Meals" on Manage Categories
+- **WHEN** the name is "Taylor", the category of the personal "Coffee run" and that of Brisbane's "Dinner", paid by Taylor, are each called Food & Dining, both expenses are dated today, Food & Dining is selected under the expense list's Category, and the personal Food & Dining is renamed "Meals" on Manage Categories
 - **THEN** Category is still "Food & Dining", and the only card is Dinner's
 
 #### Scenario: another ledger has a category with the same name that no expense uses
@@ -8551,33 +8551,33 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: the category permanently deleted
 
-- **WHEN** there are no groups on the phone, the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes' category is changed to Food & Dining on Edit Expense, then Shopping is permanently deleted on Manage Categories, and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, the only Shopping expense is "Shoes", dated today, Shopping is selected under Category, Shoes' category is changed to Food & Dining on Edit Expense, then Shopping is permanently deleted on Manage Categories, and the user goes back to the expense list
 - **THEN** after the category change, the capsule row's Category is still "Shopping"; after the deletion, there is no capsule row, and there is Shoes' card
 
 #### Scenario: the expenses moved to another category
 
-- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shopping's expenses are moved to Other on Manage Categories (CATEGORIES-40.1), and the user goes back to the expense list
+- **WHEN** the only Shopping expense is "Shoes", dated today, Shopping is selected under Category, Shopping's expenses are moved to Other on Manage Categories (CATEGORIES-40.1), and the user goes back to the expense list
 - **THEN** the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after the filter is cleared, Shoes' card shows Other
 
 #### Scenario: the last expense moved to the trash
 
-- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes is moved to the trash, and then "Undo" is tapped on the Undo message
+- **WHEN** the only Shopping expense is "Shoes", dated today, there is also "Coffee run" of Food & Dining, Shopping is selected under Category, Shoes is moved to the trash, and then "Undo" is tapped on the Undo message
 - **THEN** after the move to the trash, the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after Undo is tapped, the only card is Shoes', and Category is still "Shopping"
 
 #### Scenario: editing the last expense
 
-- **WHEN** the only Shopping expense is "Shoes", there is also "Train" of Travel, Shopping and Travel are selected under Category, and on Edit Expense, Shoes' category is changed to Food & Dining and Save is tapped
+- **WHEN** the only Shopping expense is "Shoes", there is also "Train" of Travel, dated today, Shopping and Travel are selected under Category, and on Edit Expense, Shoes' category is changed to Food & Dining and Save is tapped
 - **THEN** the capsule row's Category is still "2 Categories", and the only card is Train's
 
 #### Scenario: one currency left
 
-- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, USD is selected under Currency, Coffee run is moved to the trash, and then "Undo" is tapped on the Undo message
+- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, both dated today, USD is selected under Currency, Coffee run is moved to the trash, and then "Undo" is tapped on the Undo message
 - **THEN** after the move to the trash, the capsule row's Currency is still "USD", and "No Matching Expenses" shows; after Undo is tapped, the only card is Coffee run's
 
 #### Scenario: a member and a group renamed
 
-- **WHEN** Casey is selected under Paid by on Brisbane's screen, and Casey is renamed "Kay"; or Brisbane is selected under the expense list's Ledger, and Brisbane is renamed "Sydney"
-- **THEN** the capsules are "Paid by Kay" and "Sydney" respectively, and the cards are the same as before the rename
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, all dated today, are added in that order; Casey is selected under Paid by on Brisbane's screen, and Casey is renamed "Kay"; or Brisbane is selected under the expense list's Ledger, and Brisbane is renamed "Sydney"
+- **THEN** the capsules are "Paid by Kay" and "Sydney" respectively, and the cards are the same as before the rename: only Taxi's on the group's screen, and from top to bottom Taxi, Dinner on the expense list
 
 #### Scenario: saved filters
 
@@ -8586,7 +8586,7 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: saved filters not changed by the trash
 
-- **WHEN** the only Shopping expense is "Shoes", and the saved filter "Only shopping" is only Shopping under Category; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
+- **WHEN** the only Shopping expense is "Shoes", there is also "Coffee run" of Food & Dining, and the saved filter "Only shopping" is only Shopping under Category; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
 - **THEN** the capsule row's Category is "Shopping", and "No Matching Expenses" shows
 
 #### Scenario: cannot be written after the dropping
@@ -8596,12 +8596,12 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: reading again after space is freed
 
-- **WHEN** then the user goes back; once the local data can be written, Brisbane's screen is opened and the user goes back again, Groceries is renamed back to "Shopping" on Group Categories, and Brisbane's screen is opened again
+- **WHEN** the group Brisbane has "Shoes" of Shopping and "Dinner" of Food & Dining, and Shopping is selected under Category on Brisbane's screen; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened; then the user goes back; once the local data can be written, Brisbane's screen is opened and the user goes back again, Groceries is renamed back to "Shopping" on Group Categories, and Brisbane's screen is opened again
 - **THEN** there is still no filter
 
 #### Scenario: renamed back before reading again
 
-- **WHEN** Brisbane's screen is opened as in "cannot be written after the dropping", and then the user goes back; once the local data can be written, without Brisbane's screen being opened again, Groceries is renamed back to "Shopping" on Group Categories, and then Brisbane's screen is opened
+- **WHEN** the group Brisbane has "Shoes" of Shopping and "Dinner" of Food & Dining, and Shopping is selected under Category on Brisbane's screen; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then the user goes back; once the local data can be written, without Brisbane's screen being opened again, Groceries is renamed back to "Shopping" on Group Categories, and then Brisbane's screen is opened
 - **THEN** the capsule row's Category is "Shopping", and the only card is Shoes'
 
 #### Scenario: saved filters cannot be written
@@ -8620,12 +8620,12 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: blocked by the category
 
-- **WHEN** there is "Shoes" of Shopping, Shopping is selected under Category, and "Lunch" of Food & Dining is added
+- **WHEN** there is "Shoes" of Shopping, dated today, Shopping is selected under Category, and "Lunch" of Food & Dining, also dated today, is added
 - **THEN** after the form closes, there is no capsule row, the header has "Filters", and from top to bottom the cards are Lunch and Shoes
 
 #### Scenario: passing the filter
 
-- **WHEN** Shopping is selected under Category, and "Hat" of Shopping is added
+- **WHEN** there is "Shoes" of Shopping, dated today, Shopping is selected under Category, and "Hat" of Shopping, also dated today, is added
 - **THEN** the capsule row's Category is still "Shopping", and from top to bottom the cards are Hat and Shoes
 
 #### Scenario: blocked by the amount
@@ -8645,17 +8645,17 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: a group's screen that is not open
 
-- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Dinner", paid by Taylor and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey and dated today, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Dinner", paid by Taylor and shared by Taylor and Casey and also dated today, is added on the Expenses tab, and then Brisbane's screen is opened
 - **THEN** Brisbane's screen has no filter, and from top to bottom the cards are Dinner and Taxi
 
 #### Scenario: the filter of a screen that is not open does not block it
 
-- **WHEN** Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Hotel", paid by Casey and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **WHEN** Brisbane has "Taxi", paid by Casey and dated today, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Hotel", paid by Casey and shared by Taylor and Casey and also dated today, is added on the Expenses tab, and then Brisbane's screen is opened
 - **THEN** the capsule row's Paid by is still "Paid by Casey", and from top to bottom the cards are Hotel and Taxi
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** Personal is selected under Ledger on the expense list, and "Taxi", paid by Casey and shared only by Blake, is added in Brisbane
+- **WHEN** the name is "Taylor", Personal is selected under Ledger on the expense list, and "Taxi", paid by Casey and shared only by Blake, is added in Brisbane
 - **THEN** the expense list's Ledger is still Personal
 
 #### Scenario: restoring from Trash
@@ -8675,12 +8675,12 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: received events do not clear it
 
-- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", dated today, with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied
 - **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
 #### Scenario: a received event restores an expense
 
-- **WHEN** next, another phone's event moving Lunch to the trash is applied, and then the event restoring it
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", dated today, with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied; next, another phone's event moving Lunch to the trash is applied, and then the event restoring it
 - **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
 #### Scenario: while searching
@@ -8704,12 +8704,12 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 
 #### Scenario: saving
 
-- **WHEN** the name is changed to " Big shopping ", and "Save" is tapped
+- **WHEN** Shopping is selected under Category, Min is "10", "Save Current Filter…" is tapped on Filters, the name is changed to " Big shopping ", and "Save" is tapped
 - **THEN** SAVED FILTERS on Filters has "Big shopping"; "Save Current Filter…" becomes the disabled "Filter Saved"
 
 #### Scenario: changing a condition again
 
-- **WHEN** next, Min is changed to "20"
+- **WHEN** Shopping is selected under Category, Min is "10", "Save Current Filter…" is tapped on Filters, the name is changed to " Big shopping ", and "Save" is tapped; next, Min is changed to "20"
 - **THEN** the button is again "Save Current Filter…", which can be tapped
 
 #### Scenario: the same value
@@ -8734,13 +8734,13 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 
 #### Scenario: each stored separately
 
-- **WHEN** "Casey paid" is saved on Brisbane's screen
+- **WHEN** there are the groups Brisbane and Tokyo, and "Casey paid" is saved on Brisbane's screen
 - **THEN** neither the expense list's Filters nor the Filters of Tokyo's screen has it
 
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), a filter is saved on Brisbane's screen, and then it is deleted
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload are the same as before the filter was saved
 
 #### Scenario: Android
 
@@ -8811,17 +8811,17 @@ WHILE the expense list or a group's screen has saved filters, the mobile app SHA
 
 #### Scenario: replacing the earlier conditions
 
-- **WHEN** "Big shopping" is applied while Paid by Me is on and Travel is selected under Category
+- **WHEN** "Big shopping" is Shopping under Category and Min "10", and it is applied while Paid by Me is on and Travel is selected under Category
 - **THEN** Paid by Me is off, and Category has only Shopping
 
 #### Scenario: selected
 
-- **WHEN** after "Big shopping" is applied, Filters is opened, and then Min is changed to "20"
+- **WHEN** "Big shopping" is Shopping under Category and Min "10"; after "Big shopping" is applied, Filters is opened, and then Min is changed to "20"
 - **THEN** when Filters opens, "Apply saved filter Big shopping" is marked as selected; after the change, it is not marked
 
 #### Scenario: deleting
 
-- **WHEN** while the filter is "Big shopping"'s conditions, "Delete saved filter Big shopping" is tapped, and "Delete" is tapped in the alert
+- **WHEN** "Big shopping" is Shopping under Category and Min "10"; while the filter is "Big shopping"'s conditions, "Delete saved filter Big shopping" is tapped, and "Delete" is tapped in the alert
 - **THEN** the alert's title is "Delete “Big shopping”?", and its options are "Cancel" and "Delete"; after the tap, SAVED FILTERS does not have it, and the filter is still Shopping under Category and Min "10"
 
 #### Scenario: Cancel
@@ -8968,7 +8968,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 
 #### Scenario: arrows
 
-- **WHEN** the expense list has a filter
+- **WHEN** the expense list has expenses in JPY and USD, and has a filter
 - **THEN** the capsules of Category, Ledger, Amount and Currency each have a down arrow after their text; Paid by Me's does not
 
 #### Scenario: changing the period
@@ -8984,7 +8984,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 #### Scenario: the list does not move when the filter is changed on the capsule row
 
 - **WHEN** this month has more expenses than fit on the screen, Paid by Me is on, and Min is "1"; the list is scrolled up until the period row is just out of view while the capsule row is still in view, and the Paid by Me capsule is tapped; on Android, the "Category" capsule is then tapped, a category is chosen, and the user taps outside the menu
-- **THEN** Paid by Me is turned off, the Amount capsule is still "1 or more", the list stays where it was, and the capsule row does not move out from under the finger; on Android, the same after a category is chosen
+- **THEN** Paid by Me is turned off, the Amount capsule is still "1 or more", the list stays where it was, and the capsule row does not move out from under the finger; on Android, after a category is chosen, the list again stays where it was, and the capsule row does not move out from under the finger
 
 #### Scenario: the Amount popup
 
@@ -9027,42 +9027,42 @@ WHILE an expense needs review (sync), the mobile app SHALL show one more line on
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync)
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync)
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced"; the screen reader reads one button: "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Your change was replaced", in order
 
 #### Scenario: the expense list
 
-- **WHEN** in the same situation, the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and the expense list is looked at
 - **THEN** Dinner's card shows, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
 #### Scenario: the category expenses screen
 
-- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
 - **THEN** on the category expenses screen (INSIGHTS-49.1), Dinner's card shows, for the former, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced", and for the latter, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and Dinner's card is looked at on iOS and on Android
 - **THEN** the icon before "Your change was replaced" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android
 
 #### Scenario: an expense that does not need review
 
-- **WHEN** the other phone's event changed only Dinner's title and note; or it changed the amount to 90.00 only after seeing your 120.00; Brisbane also has a Taxi that nobody has changed
+- **WHEN** Brisbane is a shared ledger, and you change Dinner's amount to 120.00; another phone's event changed only Dinner's title and note; or it changed the amount to 90.00 only after seeing your 120.00; Brisbane also has a Taxi that nobody has changed
 - **THEN** none of these cards has "Your change was replaced"
 
 #### Scenario: the current unit the same as yours again
 
-- **WHEN** while Dinner needs review, another event is applied that has seen 90.00 and changes the money unit back to 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); while Dinner needs review, another event is applied that has seen 90.00 and changes the money unit back to 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order
 - **THEN** Dinner's card has no "Your change was replaced"
 
 #### Scenario: the trash
 
-- **WHEN** while Dinner needs review, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); while Dinner needs review, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
 - **THEN** Dinner's card on Deleted Expenses has no "Your change was replaced"; after it is restored, its card on the expense list has it again
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched while Dinner needs review
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and the app is relaunched while Dinner needs review
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has "Your change was replaced"
 
 ### Requirement: LEDGER-152.5 The details screen of an expense that needs review lists the current unit and your unit at the very top
@@ -9071,27 +9071,27 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 #### Scenario: different amounts
 
-- **WHEN** the name is "Taylor", and Brisbane's roster has no record of the other phone; you change Dinner's amount to 120.00, then that phone's 90.00 is applied, and Dinner's details screen is opened
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and its roster has no record of the other phone; Brisbane's Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, then that phone's 90.00 is applied, and Dinner's details screen is opened
 - **THEN** from top to bottom are, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "YOURS", "$120.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Keep Current", "Use Mine", and then "Dinner", "$90.00" and the rest of the details screen's content
 
 #### Scenario: the same amount, different payers and shares
 
-- **WHEN** you change Dinner's payer to Taylor (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Casey paying 10001, with shares of Blake 5001 and Casey 5000, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's payer to Taylor (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Casey paying 10001, with shares of Blake 5001 and Casey 5000, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Casey" and "Split between Blake, Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey"
 
 #### Scenario: different currencies
 
-- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 JPY, Casey paying 9000, with shares of Blake 3000, Taylor 3000 and Casey 3000, in that order
+- **WHEN** Dinner is in USD; you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 JPY, Casey paying 9000, with shares of Blake 3000, Taylor 3000 and Casey 3000, in that order
 - **THEN** the full amount under "CURRENT" is "¥9,000", and the one under "YOURS" is "$120.00"
 
 #### Scenario: a member renamed or removed
 
-- **WHEN** after Dinner comes to need review, Casey is renamed "Cass", and Blake is removed from Brisbane
+- **WHEN** the name is "Taylor", and Dinner's current unit and your unit are each paid by Casey and split evenly between Blake, Taylor and Casey, in that order; after Dinner comes to need review, Casey is renamed "Cass", and Blake is removed from Brisbane
 - **THEN** each of the two units has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: overwritten while the details screen is open
 
-- **WHEN** you change Dinner's amount to 120.00, and another phone's 90.00 is applied while Dinner's details screen is open
+- **WHEN** Dinner is in USD; you change Dinner's amount to 120.00, and another phone's 90.00 is applied while Dinner's details screen is open
 - **THEN** without the screen being reopened, this block is at the very top of the details screen, and the amount below it is "$90.00"
 
 #### Scenario: opened from a group's screen
@@ -9111,32 +9111,32 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 #### Scenario: two payers, differing only in how much each person paid
 
-- **WHEN** you change Dinner's payments to Taylor's 4001 and Casey's 6000, in that order (the amount still 10001), and then another phone's event is applied that has not seen this and changes the payments to Taylor's 6000 and Casey's 4001, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's payments to Taylor's 4001 and Casey's 6000, in that order (the amount still 10001), and then another phone's event is applied that has not seen this and changes the payments to Taylor's 6000 and Casey's 4001, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You) $60.00, Casey $40.01" and "Split between Blake, Taylor (You), Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Blake, Taylor (You), Casey"
 
 #### Scenario: differing only in how much each person shares
 
-- **WHEN** you change Dinner's split to By percentage, Blake 50, Taylor 25, Casey 25 (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Taylor paying 10001, with shares of Blake 3334, Taylor 3334 and Casey 3333, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey; you change Dinner's split to By percentage, Blake 50, Taylor 25, Casey 25 (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Taylor paying 10001, with shares of Blake 3334, Taylor 3334 and Casey 3333, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey", with no fourth line; under "YOURS" are "$100.01", "Paid by Casey", "Split between Blake $50.01, Taylor (You) $25.00, Casey $25.00" and "Split by percentage"; there is no "Only the details of the split differ."
 
 #### Scenario: differing only in the split
 
-- **WHEN** you change the split of Lunch, 10000 USD split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50
-- **THEN** under "CURRENT" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by amount"; under "YOURS" the first three lines are the same, and the fourth line is "Split by percentage"; there is no "Only the details of the split differ."
+- **WHEN** the name is "Taylor"; you change the split of Lunch, 10000 USD paid by Casey and split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50
+- **THEN** under "CURRENT" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by amount"; under "YOURS" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by percentage"; there is no "Only the details of the split differ."
 
 #### Scenario: differing only in an item's name
 
-- **WHEN** for Dinner, 10001 USD By item, with "Wine" 70.01 only for Taylor and "Steak" 30 only for Casey, you change "Wine" to "Red wine", and then another phone's event is applied that has not seen this and changes "Steak" to "Ribeye", its amount, currency, payments and shares all the same
+- **WHEN** the name is "Taylor"; for Dinner, 10001 USD By item, paid by Casey, with "Wine" 70.01 only for Taylor and "Steak" 30 only for Casey, you change "Wine" to "Red wine", and then another phone's event is applied that has not seen this and changes "Steak" to "Ribeye", its amount, currency, payments and shares all the same
 - **THEN** each of the two units is "$100.01", "Paid by Casey", "Split between Taylor (You) $70.01, Casey $30.00" and "Split by item"; below the "YOURS" unit is "Only the details of the split differ.", and then "Keep Current" and "Use Mine"; HOW IT WAS SPLIT on the details screen below is "Wine" and "Ribeye"
 
 #### Scenario: one unit Equally, one with no split
 
-- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 USD, Casey paying 9000, with shares of Blake 2000, Taylor 3000 and Casey 4000, in that order, carrying no split
-- **THEN** each of the two units has only three lines, with no line saying the split
+- **WHEN** the name is "Taylor"; you change the split of Lunch, in USD, paid by Casey and shared by Taylor and Casey, to Equally and its amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 USD, Casey paying 9000, with shares of Taylor 4000 and Casey 5000, in that order, carrying no split
+- **THEN** each of the two units has only three lines, with no line saying the split: under "CURRENT" are "$90.00", "Paid by Casey" and "Split between Taylor (You) $40.00, Casey $50.00"; under "YOURS" are "$120.00", "Paid by Casey" and "Split between Taylor (You), Casey"
 
 #### Scenario: no longer needing review while the details screen is open
 
-- **WHEN** the same Lunch, differing only in the split, needs review, and its details screen is open; then a later event of the other phone is applied that changes the money unit back to exactly your unit, carrying the split By percentage, 50 and 50
+- **WHEN** the name is "Taylor"; you change the split of Lunch, 10000 USD paid by Casey and split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50; while Lunch needs review and its details screen is open, a later event of the other phone is applied that changes the money unit back to exactly your unit, carrying the split By percentage, 50 and 50
 - **THEN** without the screen being reopened, the mark's block disappears, with no "Keep Current" or "Use Mine"; HOW IT WAS SPLIT on the details screen is "By percentage"
 
 ### Requirement: LEDGER-414.1 The block of an expense that needs review names the member who changed the current unit
@@ -9229,22 +9229,22 @@ WHEN the user taps "Keep Current" on the details screen of an expense that needs
 
 #### Scenario: tapping it
 
-- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen
-- **THEN** the details screen is still open, with "Dinner" and "$90.00" at the very top and no mark's block; after going back, Dinner's cards on the expense list and on Brisbane's screen have no "Your change was replaced", and the card amounts are unchanged
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane's "Dinner", dated today, is split evenly between Blake, Taylor and Casey; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen
+- **THEN** the details screen is still open, with "Dinner" and "$90.00" at the very top and no mark's block; after going back, Dinner's cards on the expense list and on Brisbane's screen have no "Your change was replaced", and the card amounts are unchanged, "$30.00" on the expense list and "$90.00" on Brisbane's screen
 
 #### Scenario: relaunching
 
-- **WHEN** after "Keep Current" is tapped, the app is relaunched
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen, and then the app is relaunched
 - **THEN** neither Dinner's card nor its details screen has the mark
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Keep Current" is tapped while the database cannot be written
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and each of the two buttons can be tapped again; after recovery, tapping again makes the block disappear
 
 #### Scenario: an archived group
 
-- **WHEN** while Dinner needs review, Brisbane is archived, and "Keep Current" is tapped on Dinner's details screen
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), Brisbane is archived, and "Keep Current" is tapped on Dinner's details screen
 - **THEN** the block disappears, and Dinner is still $90.00
 
 ### Requirement: LEDGER-154.1 Tapping Use Mine saves your unit again
@@ -9253,7 +9253,7 @@ WHEN the user taps "Use Mine" on the details screen of an expense that needs rev
 
 #### Scenario: tapping it
 
-- **WHEN** the name is "Taylor"; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Use Mine" is tapped on its details screen
+- **WHEN** the name is "Taylor", and Brisbane's only expense is Dinner; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one, paid by Casey and split evenly between Blake, Taylor and Casey, in that order), "Use Mine" is tapped on its details screen
 - **THEN** the details screen is still open, with no mark's block, showing, in order, "Dinner" and "$120.00", with "Your share" "$40.00", PAID BY "Casey" "$120.00", and SPLIT "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"; after going back, Dinner's card amount on Brisbane's screen is "$120.00", the total is "$120.00", and the card has no "Your change was replaced"
 
 #### Scenario: tapping two times in a row
@@ -9263,22 +9263,22 @@ WHEN the user taps "Use Mine" on the details screen of an expense that needs rev
 
 #### Scenario: the last modified time
 
-- **WHEN** after Dinner comes to need review, Taxi is added in Brisbane when the phone's clock is T+180000, and the sort order of Brisbane's screen is Recently Edited; at T+240000, "Use Mine" is tapped on Dinner's details screen
+- **WHEN** after Brisbane's Dinner comes to need review, Taxi is added in Brisbane when the phone's clock is T+180000, and the sort order of Brisbane's screen is Recently Edited; at T+240000, "Use Mine" is tapped on Dinner's details screen
 - **THEN** before the tap, the cards from top to bottom are Taxi, Dinner; after it, Dinner, Taxi
 
 #### Scenario: a former member in your unit
 
-- **WHEN** after Dinner comes to need review, Blake is removed from Brisbane, and then "Use Mine" is tapped on Dinner's details screen
+- **WHEN** the name is "Taylor", and your unit of Dinner is 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order; after Dinner comes to need review, Blake is removed from Brisbane, and then "Use Mine" is tapped on Dinner's details screen
 - **THEN** your unit is saved, and SPLIT is, in order, "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Use Mine" is tapped while the database cannot be written
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Use Mine" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and the amount is still "$90.00"; after recovery, tapping again makes the amount "$120.00", and the block disappears
 
 #### Scenario: an archived group
 
-- **WHEN** while Dinner needs review, Brisbane is archived, and Dinner's details screen is opened
+- **WHEN** while Brisbane's Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), Brisbane is archived, and Dinner's details screen is opened
 - **THEN** the mark's block is still there, "Use Mine" is disabled, tapping it does nothing, and Dinner is still $90.00; "Keep Current" can be tapped. After Brisbane is restored, "Use Mine" can be tapped
 
 ### Requirement: LEDGER-155.1 (manual) The mark on a phone
@@ -9292,13 +9292,13 @@ The mobile app SHALL make the mark clear to see and readable on a phone: the ico
 
 #### Scenario: the largest text size
 
-- **WHEN** the system text size is set to the largest, and Dinner's card and details screen are looked at
+- **WHEN** Dinner needs review, the system text size is set to the largest, and Dinner's card and details screen are looked at
 - **THEN** "Your change was replaced" on the card shows in full, wrapping; every line in the details screen's block is complete, and "Keep Current" and "Use Mine" are on the screen and can each be tapped
 
 #### Scenario: screen reader
 
-- **WHEN** with VoiceOver or TalkBack on, the user swipes over Dinner's card, and then opens its details screen and swipes item by item
-- **THEN** the card is read as one button, ending with "Your change was replaced"; the details screen reads, in order, "Your change was replaced", the explanation, "CURRENT" and its three lines, "YOURS" and its three lines, and the two buttons "Keep Current" and "Use Mine"
+- **WHEN** Dinner needs review, and with VoiceOver or TalkBack on, the user swipes over Dinner's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Your change was replaced"; the details screen reads, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" and its three lines (the full amount, "Paid by <payer>" and "Split between <people sharing>"), "YOURS" and its three lines (the same three), and the two buttons "Keep Current" and "Use Mine"
 
 ### Requirement: LEDGER-156.1 The card of a possible duplicate has one more line with the mark
 
@@ -9306,42 +9306,42 @@ WHILE an expense is a possible duplicate (sync), the mobile app SHALL show one m
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after Dinner is added, the first event of another phone's Supper is applied (sync)
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order)
 - **THEN** on Brisbane's screen, Supper's card shows, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate"; the screen reader reads one button: "Supper", "$100.01", "Food & Dining", "Paid by Blake", "Oct 30, 2026" and "Possible duplicate", in order. Dinner's card has no "Possible duplicate"
 
 #### Scenario: the expense list
 
-- **WHEN** in the same situation, the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and the expense list is looked at
 - **THEN** Supper's card shows, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
 #### Scenario: the category expenses screen
 
-- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
 - **THEN** on the category expenses screen (INSIGHTS-49.1), Supper's card shows, for the former, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate", and for the latter, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Supper's card is looked at on iOS and on Android
 - **THEN** the icon before "Possible duplicate" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android; Dinner's card has no icon
 
 #### Scenario: the expense you recorded is the later one
 
-- **WHEN** after Dinner is added, the first event of an earlier Supper is applied
+- **WHEN** Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order)
 - **THEN** Dinner's card has "Possible duplicate", and Supper's card does not
 
 #### Scenario: also needing review
 
-- **WHEN** Dinner is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner, in USD, of Food & Dining, dated `2026-10-30` and paid by Casey, is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Your change was replaced" and "Possible duplicate"; after "Oct 30, 2026", the screen reader reads, in order, "Your change was replaced" and "Possible duplicate"
 
 #### Scenario: the trash
 
-- **WHEN** while Supper is a possible duplicate, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper is a possible duplicate, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
 - **THEN** Supper's card on Deleted Expenses has no "Possible duplicate"; after it is restored, its card on the expense list has it again
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched while Supper is a possible duplicate
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and the app is relaunched while Supper is a possible duplicate
 - **THEN** on the expense list and on Brisbane's screen, Supper's card still has "Possible duplicate"
 
 ### Requirement: LEDGER-157.1 The details screen of a possible duplicate lists the expense it may duplicate at the very top
@@ -9350,43 +9350,43 @@ WHILE an expense is a possible duplicate (sync), the mobile app SHALL show the p
 
 #### Scenario: the block
 
-- **WHEN** the name is "Taylor"; after Dinner is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Supper's details screen is opened
 - **THEN** from top to bottom are, in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE", "Dinner", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "View Other Expense", "Not a Duplicate", "Delete This Expense", then "Supper", "$100.01" and the rest of the details screen's content; "Possible duplicate" is preceded by LEDGER-151.1's icon
 
 #### Scenario: the details screen of the expense it may duplicate
 
-- **WHEN** Dinner's details screen is opened in the same situation
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Dinner's details screen is opened
 - **THEN** there is no such block, and at the very top is "Dinner"
 
 #### Scenario: the expense you recorded is the later one
 
-- **WHEN** after Dinner is added, the first event of an earlier Supper is applied, and Dinner's details screen is opened
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Dinner's details screen is opened
 - **THEN** below the block's "OTHER EXPENSE" are "Supper", "Paid by Blake", "Split between Blake, Taylor (You)"
 
 #### Scenario: the expense it may duplicate changed, or a member renamed
 
-- **WHEN** while Supper's details screen is open, Casey is renamed "Cass", and then another phone's event changing Dinner's title to "Team dinner" is applied
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper's details screen is open, Casey is renamed "Cass", and then another phone's event changing Dinner's title to "Team dinner" is applied
 - **THEN** without the screen being reopened, below "OTHER EXPENSE" are "Team dinner", "Paid by Cass", "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: becoming a possible duplicate while the details screen is open
 
-- **WHEN** after Dinner is added, the first event of another phone's Supper is applied, which is 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and Supper's details screen is opened; then the event `T+150000/0/phone-b` changing Dinner's money unit to 9000 (the other phone's 90.00) is applied
+- **WHEN** after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of another phone's Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and Supper's details screen is opened; then the event `T+150000/0/phone-b` changing Dinner's money unit to 9000 USD (the other phone's 90.00) is applied
 - **THEN** at first there is no such block; after the event is applied, it is there without the screen being reopened, with "Dinner" below "OTHER EXPENSE"
 
 #### Scenario: no longer a possible duplicate while the details screen is open
 
-- **WHEN** while Supper's details screen is open, an event saying Dinner and Supper are not duplicates (sync) is applied; or an event permanently deleting Dinner is applied
+- **WHEN** while Supper is a possible duplicate, the expense it may duplicate is Dinner, and Supper's details screen is open, an event saying Dinner and Supper are not duplicates (sync) is applied; or an event permanently deleting Dinner is applied
 - **THEN** the block disappears, and at the very top is "Supper"
 
 #### Scenario: more than one expense it may duplicate
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, is applied, and Supper's details screen is opened
 - **THEN** there is only one block, with "Dinner" below "OTHER EXPENSE"
 
 #### Scenario: also needing review
 
-- **WHEN** Dinner needs review and is a possible duplicate at the same time (LEDGER-156.1's scenario), and its details screen is opened
-- **THEN** from top to bottom are the "Your change was replaced" block (up to "Use Mine"), the "Possible duplicate" block (up to "Delete This Expense"), then "Dinner"
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and its roster has no record of the other phone; Brisbane's Dinner, in USD, of Food & Dining, dated `2026-10-30`, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied, so that Dinner needs review and is a possible duplicate at the same time; Dinner's details screen is opened
+- **THEN** from top to bottom are the "Your change was replaced" block (in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "YOURS", "$120.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Keep Current", "Use Mine"), the "Possible duplicate" block (in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE", "Supper", "Paid by Blake", "Split between Blake, Taylor (You)", "View Other Expense", "Not a Duplicate", "Delete This Expense"), then "Dinner"
 
 #### Scenario: the read-only details screen
 
@@ -9399,33 +9399,33 @@ WHEN the user taps "View Other Expense" in the possible duplicate block, the mob
 
 #### Scenario: the Groups tab
 
-- **WHEN** Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen
 - **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane", "Expense" and "Expense", the details screen on top is Dinner's, the URL is `/groups/expenses/` followed by Dinner's ID, there is no possible duplicate block, and the header has "Edit" and "Expense actions"
 
 #### Scenario: the Expenses tab
 
-- **WHEN** Supper's card is tapped on the expense list, and "View Other Expense" is tapped on its details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on the expense list, and "View Other Expense" is tapped on its details screen
 - **THEN** the Expenses tab is still selected, the details screen on top is Dinner's, and the URL is `/expenses/` followed by Dinner's ID
 
 #### Scenario: going back
 
-- **WHEN** the user goes back from Dinner's details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen, and then the user goes back from Dinner's details screen
 - **THEN** Supper's details screen is back, with the block still there; going back again returns to Brisbane's screen
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** "View Other Expense" is tapped two times in a row
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "View Other Expense" is tapped two times in a row on Supper's details screen
 - **THEN** only one details screen is pushed; going back once returns to Supper's details screen
 
 #### Scenario: deleting the expense it may duplicate
 
-- **WHEN** on Dinner's details screen opened this way, "Delete" is chosen from Expense actions
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen; on Dinner's details screen, "Delete" is chosen from Expense actions
 - **THEN** no confirmation shows; Dinner is moved to the trash, it goes back to Supper's details screen, and "Deleted from Brisbane" shows at the bottom of the screen; Supper's details screen has no possible duplicate block, and Supper is still a stored expense, not in the trash
 
 #### Scenario: an archived group
 
-- **WHEN** while Supper is a possible duplicate, Brisbane is archived; Brisbane's screen is opened from Archived Groups, Supper's card is tapped, and "View Other Expense" is tapped
-- **THEN** `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab, and the details screen is read-only, as LEDGER-67.2 says
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Brisbane is archived; Brisbane's screen is opened from Archived Groups, Supper's card is tapped, and "View Other Expense" is tapped
+- **THEN** `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab, and the details screen is read-only, as LEDGER-67.2 says: below the amount are "Shared history" and "Payments and shares are preserved as read-only history. Restore this group before editing.", after "Group" "Brisbane" come "Status" "Archived · Read-only", and Edit is disabled; on iOS the Expense actions menu still opens, and "Delete" in it is disabled; on Android, Expense actions' `more_vert` is disabled
 
 ### Requirement: LEDGER-159.1 Tapping Not a Duplicate records that these two expenses are not duplicates
 
@@ -9433,17 +9433,17 @@ WHEN the user taps "Not a Duplicate" on the details screen of a possible duplica
 
 #### Scenario: tapping it
 
-- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen
-- **THEN** the details screen is still open, with "Supper" and "$100.01" at the very top and no possible duplicate block; after going back, Supper's cards on the expense list and on Brisbane's screen have no "Possible duplicate", Dinner's and Supper's cards are still there, and their amounts are unchanged
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen
+- **THEN** the details screen is still open, with "Supper" and "$100.01" at the very top and no possible duplicate block; after going back, Supper's cards on the expense list and on Brisbane's screen have no "Possible duplicate", Dinner's and Supper's cards are still there, and their amounts are unchanged, "$50.00" for Supper and "$33.34" for Dinner on the expense list
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched after "Not a Duplicate" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen, and then the app is relaunched
 - **THEN** neither Supper's cards nor its details screen has a mark
 
 #### Scenario: another expense it may duplicate remains
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and "Not a Duplicate" is tapped on Supper's details screen; after that, it is tapped again
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, is applied, and "Not a Duplicate" is tapped on Supper's details screen; after that, it is tapped again
 - **THEN** after the first tap, the block is still there, with "Brunch" below "OTHER EXPENSE", and Supper's card still has "Possible duplicate"; after the second, the block disappears
 
 #### Scenario: tapping two times in a row
@@ -9453,17 +9453,17 @@ WHEN the user taps "Not a Duplicate" on the details screen of a possible duplica
 
 #### Scenario: Not a Duplicate first, then Delete This Expense before saving finishes
 
-- **WHEN** "Not a Duplicate" is tapped, and then "Delete This Expense" before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, on Supper's details screen "Not a Duplicate" is tapped, and then "Delete This Expense" before saving finishes
 - **THEN** Supper is not moved to the trash, the details screen is still open, and the block disappears
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Not a Duplicate" is tapped while the database cannot be written
+- **WHEN** while Supper is a possible duplicate and the only expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the possible duplicate block, and the three buttons can all be tapped again; after recovery, when it is tapped again, the block disappears
 
 #### Scenario: an archived group
 
-- **WHEN** while Supper is a possible duplicate, Brisbane is archived, and Supper's details screen is opened
+- **WHEN** while Brisbane's Supper is a possible duplicate, Brisbane is archived, and Supper's details screen is opened
 - **THEN** the block is still there, "Not a Duplicate" and "Delete This Expense" are disabled, tapping them does nothing, no event waiting to upload is added, and Supper is still not in the trash; "View Other Expense" can be tapped. After Brisbane is restored, the two can both be tapped
 
 ### Requirement: LEDGER-160.1 Tapping Delete This Expense moves this expense to the trash
@@ -9472,37 +9472,37 @@ WHEN the user taps "Delete This Expense" on the details screen of a possible dup
 
 #### Scenario: tapping it
 
-- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
+- **WHEN** while Brisbane's only expenses are Dinner and Supper, Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
 - **THEN** no confirmation shows; it goes back to Brisbane's screen, the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane", and "Deleted from Brisbane" shows at the bottom of the screen; Brisbane's screen has only Dinner's card, which has no "Possible duplicate", and the screen shows no count of expenses that need review; Brisbane's Deleted Expenses has only Supper
 
 #### Scenario: deleting only this expense
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper and the event `T+150000/0/phone-c` adding an identical expense Snack are applied, and "Delete This Expense" is tapped on Supper's details screen
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, and the event `T+150000/0/phone-c` adding an identical expense Snack are applied, and "Delete This Expense" is tapped on Supper's details screen
 - **THEN** only Supper is moved to the trash; Dinner, Brunch and Snack are all still on Brisbane's screen, and Snack still has "Possible duplicate"
 
 #### Scenario: Undo
 
-- **WHEN** "Undo" is tapped after "Delete This Expense" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, "Delete This Expense" is tapped on its details screen, and then "Undo" is tapped
 - **THEN** Supper is back on Brisbane's screen, and its card has "Possible duplicate" again
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** "Delete This Expense" is tapped two times in a row, the second time before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and on its details screen "Delete This Expense" is tapped two times in a row, the second time before saving finishes
 - **THEN** it goes back only once, Supper is moved to the trash only once, and the screen reader reads out "Supper deleted from Brisbane. Undo available." only once
 
 #### Scenario: the event written
 
-- **WHEN** "Delete This Expense" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
 - **THEN** there is only one more event waiting to upload: Supper's, carrying only "in the trash" (SYNC-24.1)
 
 #### Scenario: Delete This Expense first, then Not a Duplicate before saving finishes
 
-- **WHEN** "Delete This Expense" is tapped, and then "Not a Duplicate" before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and on its details screen "Delete This Expense" is tapped, and then "Not a Duplicate" before saving finishes
 - **THEN** once it is saved, it goes back to Brisbane's screen, and Supper is in the trash; there is only one more event waiting to upload, the one moving Supper to the trash; no alert shows
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Delete This Expense" is tapped while the database cannot be written
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Update Trash" and "Your change could not be saved. Please try again." show; the details screen is still open, the possible duplicate block is still there, there is no Undo message, Supper is not in the trash, the events waiting to upload have not grown in number, and the local data is the same as before the tap; after recovery, when it is tapped again, Supper is only then moved to the trash, and it goes back to Brisbane's screen
 
 ### Requirement: LEDGER-161.1 (manual) The possible duplicate mark on a phone
@@ -9516,13 +9516,13 @@ The mobile app SHALL make the possible duplicate mark clear to see and readable 
 
 #### Scenario: the largest text size
 
-- **WHEN** the system text size is set to the largest, and Supper's card and details screen are looked at
+- **WHEN** Supper is a possible duplicate, the system text size is set to the largest, and Supper's card and details screen are looked at
 - **THEN** "Possible duplicate" shows in full on the card, wrapping onto two lines when it does not fit on one line; every line in the details screen's block is complete, and "View Other Expense", "Not a Duplicate" and "Delete This Expense" are all on the screen and can be tapped
 
 #### Scenario: screen reader
 
-- **WHEN** with VoiceOver or TalkBack on, the user swipes over Supper's card, and then opens its details screen and swipes item by item
-- **THEN** the card is read as one button, ending with "Possible duplicate"; the details screen reads, in order, "Possible duplicate", the explanation, "OTHER EXPENSE" and its three lines, and the three buttons
+- **WHEN** Supper is a possible duplicate, and with VoiceOver or TalkBack on, the user swipes over Supper's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Possible duplicate"; the details screen reads, in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE" and its three lines (that expense's title, "Paid by <payer>" and "Split between <people sharing>"), and the three buttons
 
 #### Scenario: having the two kinds of mark
 
@@ -9535,18 +9535,18 @@ WHILE an expense's group is a read-only copy (sync's SYNC-302.1), the mobile app
 
 #### Scenario: the details screen
 
-- **WHEN** after Brisbane becomes a read-only copy, Dinner's details screen is opened
+- **WHEN** after Brisbane becomes a read-only copy, the details screen of Brisbane's Dinner is opened
 - **THEN** below the amount are "Shared history" and "Payments and shares are preserved as read-only history.", after "Group" "Brisbane" are "Status" "Read-only copy", and Edit is disabled; on iOS the "Delete" in Expense actions is disabled, and on Android Expense actions' `more_vert` is disabled
 
 #### Scenario: the card
 
-- **WHEN** Brisbane becomes a read-only copy
+- **WHEN** Brisbane has Dinner, dated today, which involves you, and Brisbane becomes a read-only copy
 - **THEN** the expense list and Brisbane's screen still have Dinner's card, and on neither does it have a "Delete expense" accessibility action
 
 #### Scenario: an archived read-only copy
 
-- **WHEN** after the read-only copy Brisbane is archived, Dinner's details screen is opened
-- **THEN** "Status" is still "Read-only copy", and that sentence does not include "Restore this group before editing."
+- **WHEN** after the read-only copy Brisbane is archived, the details screen of Brisbane's Dinner is opened
+- **THEN** "Status" is still "Read-only copy", and the sentence below "Shared history" is "Payments and shares are preserved as read-only history.", without "Restore this group before editing."
 
 ### Requirement: LEDGER-221.1 Blocks changing a read-only copy's expense
 
@@ -9554,13 +9554,13 @@ IF the user taps Save on the Edit Expense of a read-only copy's expense, THEN th
 
 #### Scenario: becoming a read-only copy while the form is open
 
-- **WHEN** while Dinner's Edit Expense is open, Brisbane becomes a read-only copy; the title is changed to "Supper", and Save is tapped
-- **THEN** this alert shows, the form is still open, and the title is "Supper"; the stored Dinner is unchanged, and no event waiting to upload is added
+- **WHEN** Dinner is a Brisbane expense; while Dinner's Edit Expense is open, Brisbane becomes a read-only copy; the title is changed to "Supper", and Save is tapped
+- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the form is still open, and the title is "Supper"; the stored Dinner is unchanged, its title still "Dinner", and no event waiting to upload is added
 
 #### Scenario: opening by URL
 
-- **WHEN** after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
-- **THEN** this alert shows; the stored Dinner is unchanged
+- **WHEN** Dinner is a Brisbane expense; after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
+- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the stored Dinner is unchanged
 
 ### Requirement: LEDGER-222.2 A read-only copy cannot be chosen for recording expenses, and its expenses in the trash cannot be restored
 
@@ -9574,7 +9574,7 @@ WHILE a group is a read-only copy, the mobile app SHALL not let it appear on Sel
 #### Scenario: opening New Expense by URL
 
 - **WHEN** New Expense is opened with `/expenses/new?groupId=` followed by the group ID of the read-only copy Tokyo
-- **THEN** the form is the same as when the same URL is opened after Tokyo is archived, with Tokyo not selected
+- **THEN** the form is the same as when the same URL is opened after Tokyo is archived, with Tokyo not selected: New Expense opens with the switch off, and after the switch is turned on, Select Group has no Tokyo
 
 #### Scenario: the trash
 
@@ -9587,13 +9587,13 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: an added expense
 
-- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner is added, its own event is not applied (sync), and Brisbane's Changes Not Applied is opened
-- **THEN** the block, from top to bottom, is "Expense not added", the clock explanation (GROUPS-171.1), "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "No note" and "Dismiss"
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner, 100.01 USD of Food & Dining, dated `2026-10-30`, with no note, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane, its own event is not applied because of the clock (sync), and Brisbane's Changes Not Applied is opened
+- **THEN** the block, from top to bottom, is "Expense not added", GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "No note" and "Dismiss"
 
 #### Scenario: the amount changed
 
-- **WHEN** there is Lunch; Lunch's amount is changed to "45.00", and its own event is not applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "$45.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Dismiss"
+- **WHEN** the name is "Taylor", and there is Lunch, in USD, paid by Casey and split evenly between Taylor and Casey, in that order; Lunch's amount is changed to "45.00", and its own event is not applied because of the clock
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch", "YOU ENTERED", "$45.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Dismiss"
 
 #### Scenario: the title and the note changed
 
@@ -9617,12 +9617,12 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: removing the store
 
-- **WHEN** there is Lunch, for which another phone chose the store Starbucks Taipei 101; on Edit Expense, "No Store" is chosen, Save is tapped, and its own event is not applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "No store" and "Dismiss"
+- **WHEN** there is Lunch, for which another phone chose the store Starbucks Taipei 101; on Edit Expense, "No Store" is chosen, Save is tapped, and its own event is not applied because of the clock
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch", "YOU ENTERED", "No store" and "Dismiss"
 
 #### Scenario: adding an expense with a store
 
-- **WHEN** Dinner is added with the store Night market stall chosen, and its own event is not applied
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner, 100.01 USD of Food & Dining, dated `2026-10-30`, with no note, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with the store Night market stall chosen, and its own event is not applied
 - **THEN** below "YOU ENTERED" are, in order, "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "Night market stall" and "No note"
 
 #### Scenario: moving to the trash and restoring
@@ -9632,37 +9632,37 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: a member renamed
 
-- **WHEN** after Dinner is added and its own event is not applied, Casey is renamed "Cass", and Changes Not Applied is opened
+- **WHEN** the name is "Taylor"; after Dinner, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added and its own event is not applied, Casey is renamed "Cass", and Changes Not Applied is opened
 - **THEN** the block has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: the reason is the currency or the sum
 
 - **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch" and the currency `XYZ`, the other with the title "Late lunch" and the amount 3100 while the shares still sum to 3000
-- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; each explanation is the one for other reasons
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; each explanation is GROUPS-171.1's one for other reasons, "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it."
 
 #### Scenario: the reason is the clock or the device, the money unit having another problem too
 
 - **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch", the currency `XYZ` and a stamp an hour later than its received time, with the reason the clock; the other with the title "Late lunch", the amount 3100 while the shares still sum to 3000, and a stamp with the device ID `phone-b`, with the reason the device
-- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; the former's explanation is the clock one, and the latter's is the one for other reasons
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; the former's explanation is GROUPS-171.1's clock one, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", and the latter's is the one for other reasons, "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it."
 
 #### Scenario: this phone does not have this expense
 
 - **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing only the title of an expense this phone does not have to "Brunch", is applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "YOU ENTERED", "Brunch" and "Dismiss", with no "EXPENSE"
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "YOU ENTERED", "Brunch" and "Dismiss", with no "EXPENSE"
 
 #### Scenario: an event permanently deleting an expense
 
 - **WHEN** there is Lunch; an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting Lunch, is applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch" and "Dismiss"; Lunch is still on the expense list
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch" and "Dismiss"; Lunch is still on the expense list
 
 #### Scenario: two payers
 
-- **WHEN** there is Lunch; on Edit Expense, the amount is changed to "100.01" and the payers to Taylor and Casey, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", Save is tapped, and its own event is not applied
+- **WHEN** the name is "Taylor", and there is Lunch, in USD, paid by Casey and split evenly between Taylor and Casey, in that order; on Edit Expense, the amount is changed to "100.01" and the payers to Taylor and Casey, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", Save is tapped, and its own event is not applied
 - **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Taylor (You), Casey"
 
 #### Scenario: shares not even
 
-- **WHEN** the change not applied is an event changing Lunch's money unit to 10001 USD, with Casey paying 10001 and the shares, in order, Taylor 7001 and Casey 3000
+- **WHEN** the name is "Taylor", and the change not applied is an event changing Lunch's money unit to 10001 USD, with Casey paying 10001 and the shares, in order, Taylor 7001 and Casey 3000
 - **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Casey" and "Split between Taylor (You) $70.01, Casey $30.00"
 
 ### Requirement: LEDGER-240.1 The cards of an expense not uploaded yet show a clock
@@ -9671,42 +9671,42 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 #### Scenario: a group's screen and the expense list
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; Dinner is added with no network
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, 100.01 USD of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with no network
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", the clock, "$100.01", "Food & Dining" and "Paid by Casey", and the screen reader reads one button, in order "Dinner", "$100.01", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Not sent yet"; on the expense list, its card shows, in order, "Dinner", the clock, "$33.34", "Food & Dining" and "Brisbane", and the screen reader reads "Not sent yet" after "Oct 30, 2026"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, 100.01 USD of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with no network, and Dinner's card is looked at on iOS and on Android
 - **THEN** the icon between the title and the card amount is `clock` on iOS and `schedule` on Android; what the screen reader reads has no name of the icon in it
 
 #### Scenario: after uploading
 
-- **WHEN** Brisbane's screen is open, Dinner is added, and the API has not answered its upload yet; then the API answers
+- **WHEN** Brisbane is a shared ledger; Brisbane's screen is open, Dinner is added in Brisbane, and the API has not answered its upload yet; then the API answers
 - **THEN** before the answer, Dinner's card has the clock; after the answer, the clock goes away without the screen being reopened, and the screen reader no longer reads "Not sent yet"
 
 #### Scenario: editing
 
-- **WHEN** Dinner has been uploaded, and its card has no clock; its title is changed to "Supper" with no network; then the network comes back, and the app is left in the background and then returned to
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner has been uploaded, and its card has no clock; its title is changed to "Supper" with no network; then the network comes back, and the app is left in the background and then returned to
 - **THEN** after the change, the card has the clock; after the return, it does not
 
 #### Scenario: the trash
 
-- **WHEN** Dinner has been uploaded; with no network, it is moved to the trash, and Brisbane's Deleted Expenses is looked at; then it is restored, and the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's Dinner, dated today and shared by Taylor, has been uploaded; with no network, it is moved to the trash, and Brisbane's Deleted Expenses is looked at; then it is restored, and the expense list is looked at
 - **THEN** Dinner's card on Deleted Expenses has the clock; after the restore, its card on the expense list has it too
 
 #### Scenario: the category expenses screen
 
-- **WHEN** Dinner is added with no network; the Food & Dining row is tapped on Brisbane's Insights, or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, of Food & Dining, dated today and shared by Taylor, is added in Brisbane with no network; the Food & Dining row is tapped on Brisbane's Insights, or the Food & Dining row is tapped on personal Insights
 - **THEN** in each case, Dinner's card on the category expenses screen has the clock, and the screen reader reads "Not sent yet"
 
 #### Scenario: together with a mark
 
-- **WHEN** Supper is a possible duplicate (LEDGER-156.1) and has been uploaded; a note is added to it with no network
+- **WHEN** Supper, dated `2026-10-30`, an expense of the shared ledger Brisbane, is a possible duplicate (LEDGER-156.1) and has been uploaded; a note is added to it with no network
 - **THEN** the card has the clock and the "Possible duplicate" line; after "Oct 30, 2026", the screen reader reads, in order, "Not sent yet" and "Possible duplicate"
 
 #### Scenario: another record's events
 
-- **WHEN** Dinner has been uploaded; with no network, Brisbane is renamed "Brissie", and Dana is added on its Members
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner has been uploaded; with no network, Brisbane is renamed "Brissie", and Dana is added on its Members
 - **THEN** Dinner's card has no clock
 
 #### Scenario: personal expenses and a group that is not a shared ledger
@@ -9726,7 +9726,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 #### Scenario: relaunching
 
-- **WHEN** Dinner is added with no network, and the app is relaunched
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, dated today and shared by Taylor, is added in Brisbane with no network, and the app is relaunched
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has the clock
 
 ### Requirement: LEDGER-245.1 New Expense's category follows the title
@@ -9735,22 +9735,22 @@ WHILE New Expense's category still follows the title, that is, no category has b
 
 #### Scenario: matching a merchant
 
-- **WHEN** after the first launch, the title "Netflix" is typed on New Expense
+- **WHEN** after the first launch, while the form's currency is USD, the title "Netflix" is typed on New Expense
 - **THEN** the category button is "Category, Entertainment"; after the amount "15.99" is typed and Add is tapped, the expense stores the ID of the personal space's Entertainment
 
 #### Scenario: typing one character at a time
 
-- **WHEN** the title is, in order, "U", "Ub", "Ube", "Uber", "Uber ", "Uber E" and "Uber Eats"
+- **WHEN** on New Expense, the title is, in order, "U", "Ub", "Ube", "Uber", "Uber ", "Uber E" and "Uber Eats"
 - **THEN** the category button is, in order, Food & Dining, Food & Dining, Food & Dining, Transportation, Transportation, Transportation and Food & Dining
 
 #### Scenario: the title changed to one that matches nothing
 
-- **WHEN** after "Netflix" is typed, the title is changed to "Lunch", or cleared
+- **WHEN** on New Expense, after "Netflix" is typed, the title is changed to "Lunch", or cleared
 - **THEN** the category button goes back to "Category, Food & Dining"
 
 #### Scenario: a title that matches nothing
 
-- **WHEN** the title "Parents dinner" is typed
+- **WHEN** the title "Parents dinner" is typed on New Expense
 - **THEN** the category button is still "Category, Food & Dining"
 
 #### Scenario: the default category renamed
@@ -9829,17 +9829,17 @@ WHEN the user chooses a category on New Expense's category list other than the o
 
 #### Scenario: closing the list without choosing
 
-- **WHEN** on Android, the category list is opened and closed without choosing, and then "Netflix" is typed
+- **WHEN** on Android, on New Expense, the category list is opened and closed without choosing, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 #### Scenario: choosing the one already selected
 
-- **WHEN** Food & Dining, already selected on the form, is chosen on the list, and then "Netflix" is typed
+- **WHEN** on New Expense, Food & Dining, already selected on the form, is chosen on the list, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 #### Scenario: canceling while adding a category
 
-- **WHEN** "Gym" is typed from "+ Add New Category", then Cancel is tapped, and then "Netflix" is typed
+- **WHEN** on New Expense, "Gym" is typed from "+ Add New Category", then Cancel is tapped, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 ### Requirement: LEDGER-247.1 Tells the screen reader when the category changes with the title
@@ -9853,7 +9853,7 @@ WHEN the category on the form changes to another category because the title chan
 
 #### Scenario: changing back
 
-- **WHEN** next, the title is changed to "Lunch"
+- **WHEN** on New Expense, the title "Netflix" is typed, and then the title is changed to "Lunch"
 - **THEN** the screen reader reads "Category set to Food & Dining"
 
 #### Scenario: the category does not change
@@ -9901,8 +9901,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: stores with the same name
 
-- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with a location), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
-- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address and location
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
+- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and its location latitude 25.052118, longitude 121.544213
 
 #### Scenario: editing an expense counts as using its store too
 
@@ -9916,8 +9916,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: at most 8
 
-- **WHEN** there are expenses with 9 different stores, and New Expense is opened and the Store row tapped
-- **THEN** the menu has only the 8 most recent
+- **WHEN** expenses with 9 different stores, Shop 1 to Shop 9, are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has only the 8 most recent, in order Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, with no Shop 1
 
 #### Scenario: the store on the form
 
@@ -9926,8 +9926,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: the store on the form comes after the 8
 
-- **WHEN** "Sandwich" with the store Corner Deli and 8 expenses each with a different store are added in that order, and then Sandwich's Edit Expense is opened and the Store row tapped
-- **THEN** the first option is Corner Deli, marked as selected, followed by the 8 most recent, then "No Store" and "Search Stores…"
+- **WHEN** "Sandwich" with the store Corner Deli and 8 expenses each with a different store, Shop 1 to Shop 8, are added in that order, and then Sandwich's Edit Expense is opened and the Store row tapped
+- **THEN** the first option is Corner Deli, marked as selected, followed by the 8 most recent, in order Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, then "No Store" and "Search Stores…"
 
 ### Requirement: LEDGER-254.1 Finding a store with Search Stores
 
@@ -9940,12 +9940,12 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 #### Scenario: at most 12
 
-- **WHEN** there are expenses with 13 different stores, and Store is opened
-- **THEN** only the 12 most recent are listed
+- **WHEN** expenses with 13 different stores, Starbucks and then Shop 1 to Shop 12, are added in that order, and Store is opened
+- **THEN** only the 12 most recent are listed, in order Shop 12, Shop 11, Shop 10, Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, with no Starbucks
 
 #### Scenario: choosing a recent store
 
-- **WHEN** the Din Tai Fung row is tapped
+- **WHEN** "Lunch" was added with the store Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961; on New Expense, the form's currency is USD, "Dinner" and "30.00" are typed, Store is opened, and the Din Tai Fung row is tapped
 - **THEN** Store closes; the Store row is "Store, Din Tai Fung", with its address below it; after saving, the expense's store is Din Tai Fung, with its address and location
 
 #### Scenario: Done and the return key
@@ -9974,13 +9974,13 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: the text typed is a listed store name
 
-- **WHEN** there is an expense at Starbucks, and "starbucks" is typed
+- **WHEN** there is an expense at Starbucks, "starbucks" is typed, and the map finds nothing
 - **THEN** only Starbucks is listed, with no "Use “starbucks”"
 
 #### Scenario: using the text typed
 
 - **WHEN** "Night market stall" is typed, and "Use “Night market stall”" is tapped
-- **THEN** it is the same as tapping Done after typing it
+- **THEN** it is the same as tapping Done after typing it: the Store row is "Store, Night market stall", with no address
 
 #### Scenario: choosing a map result
 
@@ -10004,8 +10004,8 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: many matching recent stores
 
-- **WHEN** there are expenses at Starbucks, Star Bakery, Starlight Cafe and Five Stars, and "star" is typed
-- **THEN** the 3 most recent are listed, with "Use “star”" last
+- **WHEN** expenses at Starbucks, Star Bakery, Starlight Cafe and Five Stars are added in that order, "star" is typed, and the map finds nothing
+- **THEN** the 3 most recent are listed, in order Five Stars, Starlight Cafe and Star Bakery, with "Use “star”" last
 
 #### Scenario: matching a store after the 12
 
@@ -10014,13 +10014,13 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: the map finds many
 
-- **WHEN** the map finds 8 results
-- **THEN** only the first 6 are listed
+- **WHEN** "pizza" is typed in Store, and the map finds 8 results, Pizza 1 to Pizza 8, in that order
+- **THEN** only the first 6 are listed: Pizza 1, Pizza 2, Pizza 3, Pizza 4, Pizza 5 and Pizza 6, in that order
 
 #### Scenario: clearing the text
 
-- **WHEN** after "star" is typed, the field is cleared, or only spaces are left
-- **THEN** it goes back to LEDGER-254.1's recent stores, with no "Use “”", and Done is disabled
+- **WHEN** there is an expense at Starbucks; after "star" is typed and the map finds Starbucks Taipei 101, the field is cleared, or only spaces are left
+- **THEN** it goes back to LEDGER-254.1's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
 
 ### Requirement: LEDGER-256.2 On iOS, the moment the map is searched, where the search is centered, and which search's results are listed
 
@@ -10033,8 +10033,8 @@ WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 second
 
 #### Scenario: only one character
 
-- **WHEN** "S" is typed, and 1 second passes
-- **THEN** there is no search, and there are only "Use “S”" and the matching recent stores
+- **WHEN** there are no expenses, "S" is typed in Store, and 1 second passes
+- **THEN** there is no search, and there are only "Use “S”" and the matching recent stores, here none
 
 #### Scenario: the search's center
 
@@ -10072,7 +10072,7 @@ IF the map search fails, no network included, THEN the mobile app SHALL show no 
 
 #### Scenario: results listed before
 
-- **WHEN** the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
+- **WHEN** there are no expenses; the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
 - **THEN** only "Use “coffee shop”" is listed, without Starbucks Taipei 101
 
 ### Requirement: LEDGER-258.1 Choosing a store asks for no location permission
@@ -10100,7 +10100,7 @@ WHEN the user chooses "No Store" in the Store menu, the mobile app SHALL remove 
 
 #### Scenario: a group expense
 
-- **WHEN** the store Starbucks Taipei 101 of Brisbane's Dinner is removed in the same way
+- **WHEN** Edit Expense of Brisbane's Dinner, whose store is Starbucks Taipei 101, is opened, "No Store" is chosen, and then Save is tapped
 - **THEN** the stored Dinner has no store name, address or location
 
 ### Requirement: LEDGER-260.1 Choosing a store does not change the title or the category
@@ -10120,7 +10120,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 #### Scenario: choosing a store before typing the title
 
 - **WHEN** "Night market stall", with only a store name, is chosen first on New Expense, and then the title "Netflix" is typed
-- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1)
+- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1): "Category, Entertainment"
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
@@ -10128,7 +10128,7 @@ The mobile app SHALL count a store on the form that differs from the one when th
 
 #### Scenario: only the store changed
 
-- **WHEN** Edit Expense of "Coffee" is opened, and only the store Starbucks is chosen
+- **WHEN** Edit Expense of "Coffee", which has no store, is opened, and only the store Starbucks is chosen
 - **THEN** Save can be tapped; tapping Cancel shows "Discard Changes?"; after Discard is tapped, Coffee's details screen has no store
 
 #### Scenario: removing and choosing the same store again
@@ -10152,8 +10152,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: adding
 
-- **WHEN** "Coffee" and "5.00" are typed on New Expense, the map result Starbucks Taipei 101 is chosen, Add is tapped, and then the app is relaunched
-- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Starbucks Taipei 101", with its address under it
+- **WHEN** "Coffee" and "5.00" are typed on New Expense, the map result Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is chosen, Add is tapped, and then the app is relaunched
+- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Starbucks Taipei 101", with its address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it
 
 #### Scenario: a group expense
 
@@ -10162,8 +10162,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: only another field changed
 
-- **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, only the amount is changed to "6.00", and then Save is tapped
-- **THEN** Coffee's store is still Starbucks, and neither its address nor its location has changed
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is opened, only the amount is changed to "6.00", and then Save is tapped
+- **THEN** Coffee's store is still Starbucks Taipei 101, and neither its address nor its location has changed: they are still "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
 #### Scenario: Android
 
@@ -10172,8 +10172,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: only another field changed on Android
 
-- **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with an address and a location), is opened, only the amount is changed, and then Save is tapped
-- **THEN** none of Coffee run's store name, address and location has changed
+- **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), is opened, only the amount is changed to "6.00", and then Save is tapped
+- **THEN** none of Coffee run's store name, address and location has changed: they are still Starbucks Taipei 101, "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
 ### Requirement: LEDGER-263.1 The details screen shows the store
 
@@ -10181,8 +10181,8 @@ WHERE iOS, the mobile app SHALL put the store card under the category's tag on t
 
 #### Scenario: with an address
 
-- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, is opened; its category is Food & Dining, and its note is "Oat milk"
-- **THEN** it shows, in order, "Coffee", "$5.00", the date, "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
+- **WHEN** the phone's first preferred language and region are English (United States), and the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened; its amount is 5.00 USD, its date is `2026-10-30`, its category is Food & Dining, and its note is "Oat milk"
+- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
 
 #### Scenario: only a store name
 
@@ -10191,13 +10191,13 @@ WHERE iOS, the mobile app SHALL put the store card under the category's tag on t
 
 #### Scenario: a group expense
 
-- **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
 - **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall ›"
 
 #### Scenario: the read-only details screen
 
-- **WHEN** "Coffee", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
+- **WHEN** "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
 
 #### Scenario: no store
 
@@ -10220,17 +10220,17 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 
 #### Scenario: before iOS 18
 
-- **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on Starbucks Taipei 101's details screen
+- **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
 - **THEN** the map is not searched, and `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
 #### Scenario: no network
 
-- **WHEN** the phone has no network, the store is tapped on Starbucks Taipei 101's details screen, and the search for the card fails
+- **WHEN** the phone has no network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails
 - **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, with no alert
 
 #### Scenario: the card does not appear
 
-- **WHEN** the map finds Starbucks Taipei 101 at the store's location, but the system does not show its card
+- **WHEN** the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468); the map finds Starbucks Taipei 101 at the store's location, but the system does not show its card
 - **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
@@ -10239,22 +10239,22 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 
 #### Scenario: adding a group expense with a store
 
-- **WHEN** Brisbane is a shared ledger, and the store Night market stall is chosen when Dinner is added
+- **WHEN** Brisbane is a shared ledger; while Dinner is being added to Brisbane, the store Night market stall is chosen, and then Add is tapped
 - **THEN** the first event written carries seven units, with the store Night market stall; Dinner's details screen has Night market stall
 
 #### Scenario: an expense another member added
 
-- **WHEN** on iOS, the first event of Lunch, added by another phone, is applied, and it carries the store Starbucks Taipei 101, with its address and location
+- **WHEN** on iOS, the first event of Lunch, added by another phone, is applied; Lunch's category is Food & Dining, and the event carries the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and a location
 - **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
 
 #### Scenario: a store another member chose, on Android
 
-- **WHEN** there is Dinner on Android; an event from another phone changing Dinner's store to Starbucks Taipei 101 (with an address and a location) is applied
+- **WHEN** there is Dinner on Android; an event from another phone changing Dinner's store to Starbucks Taipei 101 (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468) is applied
 - **THEN** Dinner's details screen has the store card, with "Store", "Starbucks Taipei 101" and its address, and tapping it opens `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`; Dinner's Edit Expense shows "Store, Starbucks Taipei 101", with its address below
 
 #### Scenario: changing and removing the store on Android
 
-- **WHEN** on Android, on Dinner's Edit Expense, the store is changed to Night market stall, with only a store name, and Save is tapped, then Edit Expense is opened again, "No Store" is chosen and Save is tapped
+- **WHEN** on Android, on the Edit Expense of Dinner, an expense of the shared ledger Brisbane whose store is Starbucks Taipei 101, the store is changed to Night market stall, with only a store name, and Save is tapped, then Edit Expense is opened again, "No Store" is chosen and Save is tapped
 - **THEN** the event written the first time carries only the store, with the value Night market stall; the event written the second time carries only the store, with the value no store
 
 #### Scenario: another member removing the store
@@ -10287,32 +10287,32 @@ WHERE iOS, WHEN the user opens the details screen of an expense whose store has 
 
 #### Scenario: dark, and the appearance changing
 
-- **WHEN** Coffee's details screen is opened while the app's appearance is dark; later the phone switches to light
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened while the app's appearance is dark; later the phone switches to light
 - **THEN** first there is a dark map; until the light map is drawn there is a blank space, with no dark picture; then there is the light map
 
 #### Scenario: an old map coming back late
 
-- **WHEN** Coffee's details screen is opened while the app's appearance is dark, and the phone switches to light before the dark map is drawn; the light map is drawn first, and only after it is the dark one drawn, or does it fail to be drawn
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened while the app's appearance is dark, and the phone switches to light before the dark map is drawn; the light map is drawn first, and only after it is the dark one drawn, or does it fail to be drawn
 - **THEN** it is the light map all along
 
 #### Scenario: the store changed while the details screen is open
 
-- **WHEN** while Coffee's details screen is open and the map has not been drawn yet, the store is changed to Elephant Mountain on Edit Expense and Save is tapped; only after Elephant Mountain's map is drawn is the drawing for Starbucks Taipei 101 done; then the store is changed to Night market stall, with only a store name
+- **WHEN** while the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is open and the map has not been drawn yet, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) on Edit Expense and Save is tapped; only after Elephant Mountain's map is drawn is the drawing for Starbucks Taipei 101 done; then the store is changed to Night market stall, with only a store name
 - **THEN** the map is drawn again for Elephant Mountain's location, and Elephant Mountain's map shows, not replaced by Starbucks Taipei 101's; after the change to Night market stall there is no map
 
 #### Scenario: before it is drawn
 
-- **WHEN** the map is still being drawn
-- **THEN** above the "Store" row is the map's blank space, 160 points high, with no picture; the screen reader reads it as a button "Map of Starbucks Taipei 101, …"
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is opened, and the map is still being drawn
+- **THEN** above the "Store" row is the map's blank space, 160 points high, with no picture; the screen reader reads it as a button "Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"
 
 #### Scenario: drawn again each time
 
-- **WHEN** Coffee's details screen is opened, and the map is drawn; after going back to the list, the phone has no network, and the details screen is opened again
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened, and the map is drawn; after going back to the list, the phone has no network, and the details screen is opened again
 - **THEN** the second time, the map is drawn again; until it is drawn there is a blank space, with no picture from the first time; it cannot be drawn, and there is no map (LEDGER-268.1)
 
 #### Scenario: a group expense and the read-only details screen
 
-- **WHEN** the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101, is opened; Coffee is moved to the trash and then opened on Trash
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened; "Coffee", whose store is also Starbucks Taipei 101, is moved to the trash and then opened on Trash
 - **THEN** the two details screens each have the store map of Starbucks Taipei 101
 
 #### Scenario: without a location
@@ -10326,12 +10326,12 @@ IF the store map on the details screen cannot be drawn, no network included, THE
 
 #### Scenario: no network
 
-- **WHEN** the phone has no network, the details screen of Starbucks Taipei 101's "Coffee" is opened, and the map cannot be drawn
+- **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
 - **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101 ›" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.2, LEDGER-264.4)
 
 #### Scenario: taking a long time to draw
 
-- **WHEN** the store name is tapped while Coffee's map has still not been drawn
+- **WHEN** on an iPhone with iOS 18 or later, the store name is tapped while the map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), has still not been drawn, and the map finds Starbucks Taipei 101 at that location
 - **THEN** Starbucks Taipei 101's place card shows as usual
 
 #### Scenario: other buttons
@@ -10350,27 +10350,27 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 
 #### Scenario: the nearest one
 
-- **WHEN** the map finds three Starbucks Taipei 101, 120 meters, 40 meters and 300 meters from the store's location, in that order
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds three Starbucks Taipei 101, 120 meters, 40 meters and 300 meters from the store's location, in that order
 - **THEN** the card of the one 40 meters away shows
 
 #### Scenario: a different name
 
-- **WHEN** the place the map finds at the store's location is called "星巴克 台北101"
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the place the map finds at the store's location is called "星巴克 台北101"
 - **THEN** its card shows
 
 #### Scenario: 150 meters
 
-- **WHEN** the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
 - **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.4)
 
 #### Scenario: tapping the store map
 
-- **WHEN** the store map on Coffee's details screen is tapped
-- **THEN** as when the store name is tapped, Starbucks Taipei 101's card shows
+- **WHEN** the store map on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds Starbucks Taipei 101 at that location
+- **THEN** Starbucks Taipei 101's card shows, as when the store name is tapped: "Starbucks Taipei 101" is searched for once in the area 500 meters on a side centered on latitude 25.033964, longitude 121.564468, and the Maps app is not opened
 
 #### Scenario: a group expense and the read-only details screen
 
-- **WHEN** the store name on the details screen of Brisbane's Dinner is tapped; Coffee is opened on Trash, and its store name is tapped
+- **WHEN** the store name on the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped; "Coffee", whose store is also Starbucks Taipei 101, is opened on Trash, and its store name is tapped; each time the map finds Starbucks Taipei 101 at that location
 - **THEN** Starbucks Taipei 101's card shows each time
 
 #### Scenario: leaving the details screen before the search comes back
@@ -10395,7 +10395,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 
 #### Scenario: leaving the details screen and coming back, with the store unchanged
 
-- **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped to open Edit Expense, and Cancel is tapped to go back to the details screen; then the search comes back, having found Starbucks Taipei 101 at the store's location
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped to open Edit Expense, and Cancel is tapped to go back to the details screen; then the search comes back, having found Starbucks Taipei 101 at the store's location
 - **THEN** its card shows, and the Maps app is not opened: only whether the details screen is the screen on top at the moment the search comes back counts
 
 #### Scenario: the store removed before the search comes back
@@ -10409,27 +10409,27 @@ WHERE iOS, WHILE the user has tapped the store's link or the store map on the de
 
 #### Scenario: the search has not come back yet
 
-- **WHEN** Coffee's store name is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
 - **THEN** the store name and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the store name and the map return to normal
 
 #### Scenario: the search fails or the card does not appear
 
-- **WHEN** Coffee's store name is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
 - **THEN** after the Maps app is opened, the store name and the map return to normal
 
 #### Scenario: Edit Expense is open when the search comes back
 
-- **WHEN** Coffee's store name is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
 - **THEN** back on the details screen, there is no card, and the store name and the map are not faded and not disabled
 
 #### Scenario: the card has not appeared yet
 
-- **WHEN** Coffee's store map is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
+- **WHEN** on an iPhone with iOS 18 or later, the store map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
 - **THEN** the store name and the map are still faded and disabled; after the card appears, they return to normal
 
 #### Scenario: the store has already changed when the search comes back
 
-- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped
+- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped, and the map finds Elephant Mountain at its location
 - **THEN** after the search comes back, "Elephant Mountain ›" and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
 
 ### Requirement: LEDGER-271.1 The screen reader reads the store map
@@ -10438,7 +10438,7 @@ The mobile app SHALL make the screen reader read the store map on the details sc
 
 #### Scenario: with an address
 
-- **WHEN** the screen reader reaches Starbucks Taipei 101's store map
+- **WHEN** on an iPhone with iOS 18 or later, the screen reader reaches the store map of Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, and the map finds Starbucks Taipei 101 at that location
 - **THEN** it is read as the button "Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"; activating it shows Starbucks Taipei 101's card
 
 #### Scenario: without an address
@@ -10490,12 +10490,12 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 #### Scenario: choosing a store
 
-- **WHEN** Din Tai Fung is tapped, then Add
+- **WHEN** on Android, there is "Lunch", whose store is Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961; on New Expense, the form's currency is USD, "Dinner" and "20.00" are typed, "Store, None" is tapped, and in the sheet Din Tai Fung is tapped, then Add
 - **THEN** back on the form, the row is "Store, Din Tai Fung", with its address below it; the saved expense's store has Din Tai Fung's address and location
 
 #### Scenario: the form has a store
 
-- **WHEN** while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
+- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order; on New Expense, while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
 - **THEN** in order are Night market stall, Din Tai Fung marked as selected, "No Store" and "Search Stores…"; tapping "No Store" goes back to the form, with "Store, None"
 
 #### Scenario: removing the stored store
@@ -10529,7 +10529,7 @@ WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-
 
 #### Scenario: typing a store name
 
-- **WHEN** on Android, "Night market stall" is typed on the Store sheet and "Done" tapped, then Add
+- **WHEN** on Android, there are no expenses; on New Expense, the form's currency is USD, "Coffee" and "5.00" are typed, "Night market stall" is typed on the Store sheet and "Done" tapped, then Add
 - **THEN** the saved expense's store has only the store name Night market stall, with no address or location
 
 #### Scenario: replacing a store with a location
@@ -10543,7 +10543,7 @@ WHERE Android, the mobile app SHALL put the store card on the details screen of 
 
 #### Scenario: with an address
 
-- **WHEN** on Android, the details screen of "Coffee run", whose store is Starbucks Taipei 101, is opened
+- **WHEN** on Android, the details screen of "Coffee run", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and whose category is Food & Dining, is opened
 - **THEN** below "Food & Dining" are, in order, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three lines all in the link "Open Starbucks Taipei 101 in Maps"; there is no "›"
 
 #### Scenario: only a store name
@@ -10553,13 +10553,13 @@ WHERE Android, the mobile app SHALL put the store card on the details screen of 
 
 #### Scenario: a group expense
 
-- **WHEN** on Android, the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **WHEN** on Android, the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
 - **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall"
 
 #### Scenario: the read-only details screen
 
-- **WHEN** on Android, "Coffee run", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, and tapping it opens the map app (LEDGER-277.1)
+- **WHEN** on Android, "Coffee run", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three lines all in the link "Open Starbucks Taipei 101 in Maps", and tapping it opens the map app (LEDGER-277.1)
 
 #### Scenario: no store
 
