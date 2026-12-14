@@ -18,17 +18,17 @@ WHILE the local data has no unarchived groups, the mobile app SHALL show "No gro
 #### Scenario: creating the first group
 
 - **WHEN** "Brisbane" is created
-- **THEN** this sentence goes away, and there is only Brisbane's card
+- **THEN** "No groups yet. Tap + to create a group." goes away, and there is only Brisbane's card
 
 #### Scenario: archiving the only group
 
 - **WHEN** Brisbane is archived while it is the only group
-- **THEN** this sentence shows again, and there is no group card
+- **THEN** "No groups yet. Tap + to create a group." shows again, and there is no group card
 
 #### Scenario: before reading finishes
 
 - **WHEN** the app is opened while there is Brisbane, and the Groups root screen has not yet finished reading the stored groups
-- **THEN** this sentence does not show; after reading finishes, Brisbane's card shows
+- **THEN** "No groups yet. Tap + to create a group." does not show; after reading finishes, Brisbane's card shows
 
 ### Requirement: GROUPS-2.2 Lists unarchived groups in the order they were created
 
@@ -65,7 +65,7 @@ IF the user taps "Add group" before a name has been saved, THEN the mobile app S
 #### Scenario: launching for the first time
 
 - **WHEN** the app is launched for the first time, and "Add group" is tapped on the Groups root screen
-- **THEN** this alert shows, and New Group does not open
+- **THEN** "Username Required" shows with the message "Please set your username in Settings before creating a group." and the buttons "Cancel" and "Go to Settings", and New Group does not open
 
 #### Scenario: tapping Go to Settings
 
@@ -169,16 +169,16 @@ IF the user taps Create or presses Return in New Group before a name has been sa
 #### Scenario: opening New Group by URL
 
 - **WHEN** on the app's first launch, it is opened with `/groups/new`, "Brisbane" is typed, and Create is tapped
-- **THEN** this alert shows, and no group is created
+- **THEN** "Username Required" shows with the message "Please set your username in Settings before creating a group." and the buttons "Cancel" and "Go to Settings", and no group is created
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in the alert
+- **WHEN** on the app's first launch, it is opened with `/groups/new`, "Brisbane" is typed, Create is tapped, and "Cancel" is tapped in the alert
 - **THEN** New Group stays open, and the name field is "Brisbane"
 
 #### Scenario: tapping Go to Settings
 
-- **WHEN** "Go to Settings" is tapped in the alert
+- **WHEN** on the app's first launch, it is opened with `/groups/new`, "Brisbane" is typed, Create is tapped, and "Go to Settings" is tapped in the alert
 - **THEN** New Group closes, the Settings tab is selected, showing the Settings root screen; the Groups tab has no groups
 
 ### Requirement: GROUPS-11.1 Locks New Group while a group is being created
@@ -217,21 +217,21 @@ IF the group or its member cannot be saved to the local data, THEN the mobile ap
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Brisbane" is typed and Create is tapped
-- **THEN** this alert shows, New Group stays open, the name field is "Brisbane", and Create can be tapped again; the local data is the same as before Create was tapped
+- **THEN** "Unable to Create Group" shows with the message "Your group could not be saved. Please try again.", New Group stays open, the name field is "Brisbane", and Create can be tapped again; the local data is the same as before Create was tapped
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when creating fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before Create was tapped
+- **THEN** "Unable to Create Group" shows with the message "Your group could not be saved. Please try again.", and the local data is the same as before Create was tapped
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and Create is tapped once more
+- **WHEN** after "Brisbane" was typed and Create failed because the database could not be written to, the database recovers, and Create is tapped once more
 - **THEN** New Group closes, and only one "Brisbane" has been created
 
 #### Scenario: canceling after a failure
 
-- **WHEN** after the failure, Cancel is tapped
+- **WHEN** after "Brisbane" was typed and Create failed because the database could not be written to, Cancel is tapped
 - **THEN** New Group closes, and there are no groups
 
 ### Requirement: GROUPS-13.1 Does not create a group when Cancel is tapped, the form is swiped down or the back button is pressed
@@ -308,7 +308,7 @@ WHEN the app is relaunched, the mobile app SHALL keep every group, the order the
 #### Scenario: relaunching
 
 - **WHEN** after "Brisbane" and "Tokyo" are created in that order, the app is relaunched
-- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo; the two groups' IDs, names and members are all the same as before the relaunch
+- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo; each of the two groups has the ID it had before the relaunch, its name, and you as its only member
 
 ### Requirement: GROUPS-17.2 A group name has no length limit, and can be a duplicate
 
@@ -400,12 +400,12 @@ WHEN the user chooses "Members" in Group actions, the mobile app SHALL open Memb
 
 #### Scenario: tapping Close
 
-- **WHEN** "Close" is tapped on Members
+- **WHEN** "Close" is tapped on Brisbane's Members
 - **THEN** Members closes, and Brisbane's screen shows
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** on iOS, Members is swiped down, or on Android, the back button is pressed
+- **WHEN** on iOS, Brisbane's Members is swiped down, or on Android, the back button is pressed
 - **THEN** Members closes, and Brisbane's screen shows
 
 ### Requirement: GROUPS-24.5 An unarchived group's Members lists the members
@@ -419,12 +419,12 @@ The mobile app SHALL list, on an unarchived group's Members, each member of the 
 
 #### Scenario: three members
 
-- **WHEN** "Casey" and "Blake" are added to Brisbane in that order
+- **WHEN** the name is "Taylor", and "Casey" and "Blake" are added to Brisbane, in that order, on its Members
 - **THEN** from top to bottom are "Taylor (You)", "Casey", "Blake" and "Add Member"; the two rows of Casey and Blake have a "›" on the right, and are buttons with the accessibility labels "Casey" and "Blake" respectively
 
 #### Scenario: a member with a phone
 
-- **WHEN** Brisbane is a shared ledger, the roster has another phone's entry representing Casey (sync's SYNC-251.2), and its Members is opened
+- **WHEN** the name is "Taylor", Brisbane, with Casey and Blake, is a shared ledger, the roster has another phone's entry representing Casey (sync's SYNC-251.2), and its Members is opened
 - **THEN** Casey's row shows "Casey" and "Joined", and is a button with the accessibility label "Casey, Joined"; Blake's row has no "Joined"; your row is still "Taylor (You)", with no "Joined"
 
 #### Scenario: the time last synced is known
@@ -434,17 +434,17 @@ The mobile app SHALL list, on an unarchived group's Members, each member of the 
 
 #### Scenario: today
 
-- **WHEN** the time Casey last synced is `2026-10-30T04:00:00Z`; or `2026-10-29T16:00:00Z`, which is 0:00 today in Taipei; or `2026-10-30T16:30:00Z`, which is already tomorrow in Taipei
+- **WHEN** the phone is in Taipei, today is `2026-10-30`, and the time Casey last synced is `2026-10-30T04:00:00Z`; or `2026-10-29T16:00:00Z`, which is 0:00 today in Taipei; or `2026-10-30T16:30:00Z`, which is already tomorrow in Taipei
 - **THEN** in each case, Casey's row shows "Last synced today", with the accessibility label "Casey, Last synced today"
 
 #### Scenario: the last millisecond of yesterday
 
-- **WHEN** the time Casey last synced is `2026-10-29T15:59:59.999Z`
+- **WHEN** the phone is in Taipei, today is `2026-10-30`, and the time Casey last synced is `2026-10-29T15:59:59.999Z`
 - **THEN** Casey's row shows "Last synced Oct 29, 2026"
 
 #### Scenario: you and members with no phone
 
-- **WHEN** after the time Casey last synced is learned
+- **WHEN** the name is "Taylor", Brisbane has Casey and Blake, and the time Casey last synced is learned while Brisbane's Members is open
 - **THEN** your row is still "Taylor (You)", and Blake's row is still "Blake", both with no second line
 
 ### Requirement: GROUPS-25.4 Tapping a member's row on an unarchived group's Members pops up their menu
@@ -454,12 +454,12 @@ WHEN the user taps a member's row on an unarchived group's Members, the mobile a
 #### Scenario: iOS
 
 - **WHEN** on iOS, "Blake" is tapped on Members
-- **THEN** an action sheet pops up with the title "Blake" and this sentence as its message, with "Rename", a destructive "Remove from Group" and "Cancel", in that order
+- **THEN** an action sheet pops up with the title "Blake" and the message "If removed, their historical payments and shares will be retained.", with "Rename", a destructive "Remove from Group" and "Cancel", in that order
 
 #### Scenario: Android
 
 - **WHEN** on Android, "Blake" is tapped on Members
-- **THEN** a dialog pops up with the title "Blake" and this sentence as its message, with "Rename", "Remove from Group" and "Cancel", in that order
+- **THEN** a dialog pops up with the title "Blake" and the message "If removed, their historical payments and shares will be retained.", with "Rename", "Remove from Group" and "Cancel", in that order
 
 #### Scenario: your menu
 
@@ -478,12 +478,12 @@ WHEN the user taps a member's row on an unarchived group's Members, the mobile a
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in Blake's menu
+- **WHEN** "Cancel" is tapped in Blake's menu on Brisbane's Members
 - **THEN** the menu closes, Members still lists Blake, and Brisbane's members have not changed
 
 #### Scenario: dismissing it on Android
 
-- **WHEN** on Android, while Blake's dialog is open, the back button is pressed, or outside the dialog is tapped
+- **WHEN** on Android, while Blake's dialog is open on Brisbane's Members, the back button is pressed, or outside the dialog is tapped
 - **THEN** the dialog closes, Members still lists Blake, and Brisbane's members have not changed
 
 ### Requirement: GROUPS-26.2 Choosing Remove from Group removes the member from the group
@@ -497,7 +497,7 @@ WHEN the user chooses "Remove from Group" in the menu of someone else whom no ot
 
 #### Scenario: relaunching
 
-- **WHEN** after Blake is removed, the app is relaunched
+- **WHEN** Brisbane has Taylor, Blake and Casey, and after Blake is removed, the app is relaunched
 - **THEN** Brisbane's members are still Taylor and Casey
 
 ### Requirement: GROUPS-27.2 Locks Members while removing is in progress
@@ -531,16 +531,16 @@ IF the removal cannot be saved to the local data, THEN the mobile app SHALL show
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Remove from Group" is chosen in Blake's menu
-- **THEN** this alert shows, Members still lists Blake, and the local data is the same as before the removal
+- **THEN** "Unable to Remove Member" shows with the message "The member could not be removed. Please try again.", Members still lists Blake, and the local data is the same as before the removal
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when removing fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before the removal
+- **THEN** "Unable to Remove Member" shows with the message "The member could not be removed. Please try again.", and the local data is the same as before the removal
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and "Remove from Group" is chosen once more
+- **WHEN** after "Remove from Group" in Blake's menu failed because the database could not be written to, the database recovers, and "Remove from Group" is chosen in Blake's menu once more
 - **THEN** Members does not list Blake anymore
 
 ### Requirement: GROUPS-29.2 Tapping Add Member adds a row with a name field
@@ -564,7 +564,7 @@ WHEN the user taps "Add Member" on an unarchived group's Members, the mobile app
 
 #### Scenario: closing Members before adding
 
-- **WHEN** after "Blake" is typed in the name field, Members' "Close" is tapped
+- **WHEN** Brisbane has only Taylor, and after "Blake" is typed in the name field on Brisbane's Members, Members' "Close" is tapped
 - **THEN** Members closes, and Brisbane's members are still only Taylor
 
 ### Requirement: GROUPS-30.2 Pressing Return while the name is blank closes the name field
@@ -587,7 +587,7 @@ WHEN the user presses Return in Members' name field, and the name is not empty o
 
 #### Scenario: adding the next one straight away
 
-- **WHEN** "Casey" is typed next, and Return is pressed
+- **WHEN** right after "Blake" was added with Return in Brisbane's name field, "Casey" is typed, and Return is pressed
 - **THEN** in order are "Taylor (You)", "Blake", "Casey" and an empty name field
 
 #### Scenario: many members
@@ -626,27 +626,27 @@ IF, when the user presses Return in Members' name field, the name is the same na
 #### Scenario: the same name as someone else
 
 - **WHEN** Brisbane has Taylor and Blake, " blake " is typed in the name field, and Return is pressed
-- **THEN** the name field is still " blake ", this sentence shows below it, the screen reader reads it out, and there is no alert; Brisbane still has only Taylor and Blake
+- **THEN** the name field is still " blake ", "A member with this name already exists." shows below it, the screen reader reads it out, and there is no alert; Brisbane still has only Taylor and Blake
 
 #### Scenario: your name
 
 - **WHEN** your name is "Taylor", "TAYLOR" is typed in the name field, and Return is pressed
-- **THEN** this sentence shows under the name field, and no member is added
+- **THEN** "A member with this name already exists." shows under the name field, and no member is added
 
 #### Scenario: changing to someone else's name
 
 - **WHEN** Brisbane has Taylor, Blake and Casey, and on Casey's Rename Member the name is changed to " blake ", and Save is tapped or Return is pressed
-- **THEN** Rename Member stays open, and this sentence shows under the name field; Casey's name has not changed
+- **THEN** Rename Member stays open, and "A member with this name already exists." shows under the name field; Casey's name has not changed
 
 #### Scenario: changing the name
 
-- **WHEN** after this sentence appears, the name is changed to "Blake K."
-- **THEN** this sentence goes away
+- **WHEN** after "A member with this name already exists." appears, the name is changed to "Blake K."
+- **THEN** "A member with this name already exists." goes away
 
 #### Scenario: the same name as a member and a former member at once
 
 - **WHEN** after Blake is removed, Casey is renamed "Blake", and then "blake" is typed in the name field, and Return is pressed
-- **THEN** this sentence shows under the name field, and the app does not ask whether to add them back
+- **THEN** "A member with this name already exists." shows under the name field, and the app does not ask whether to add them back
 
 ### Requirement: GROUPS-34.4 Asks whether to add a former member back when the name is the same as theirs
 
@@ -659,12 +659,12 @@ IF, when the user presses Return in Members' name field, the name is not the sam
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in this alert
+- **WHEN** Brisbane has Taylor, Blake and Casey, and after Blake is removed, "blake" is typed in the name field, Return is pressed, and "Cancel" is tapped in "Add Blake Back?"
 - **THEN** the name field is still "blake" and can be edited; Brisbane's members are Taylor and Casey
 
 #### Scenario: dismissing it on Android
 
-- **WHEN** on Android, while this alert is open, the back button is pressed, or outside the alert is tapped
+- **WHEN** on Android, Brisbane has Taylor, Blake and Casey, and after Blake is removed, "blake" is typed in the name field and Return is pressed; while "Add Blake Back?" is open, the back button is pressed, or outside the alert is tapped
 - **THEN** the alert closes, and the name field is still "blake"; Brisbane's members are Taylor and Casey
 
 #### Scenario: more than one former member with the same name
@@ -694,21 +694,21 @@ IF a new member, or a former member added back when Add Back is tapped, cannot b
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Blake" is typed in the name field and Return is pressed
-- **THEN** this alert shows, and the name field is still "Blake" and can be edited; the local data is the same as before Return was pressed
+- **THEN** "Unable to Add Member" shows with the message "The member could not be saved. Please try again.", and the name field is still "Blake" and can be edited; the local data is the same as before Return was pressed
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when adding fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before Return was pressed
+- **THEN** "Unable to Add Member" shows with the message "The member could not be saved. Please try again.", and the local data is the same as before Return was pressed
 
 #### Scenario: cannot be written when adding back
 
 - **WHEN** while the database cannot be written to, "Add Back" is tapped in "Add Blake Back?"
-- **THEN** this alert shows, the name field is still "Blake", and Blake is still a former member
+- **THEN** "Unable to Add Member" shows with the message "The member could not be saved. Please try again.", the name field is still "Blake", and Blake is still a former member
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and Return is pressed once more
+- **WHEN** after "Blake" was typed in the name field and Return failed because the database could not be written to, the database recovers, and Return is pressed once more
 - **THEN** Brisbane has only one Blake more
 
 ### Requirement: GROUPS-36.1 Opening Rename Member
@@ -790,16 +790,16 @@ IF a member's new name cannot be saved to the local data, THEN the mobile app SH
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Blake" is typed on Blak's Rename Member and Save is tapped
-- **THEN** this alert shows, Rename Member stays open, the name field is "Blake", and Save can be tapped again; the local data is the same as before Save was tapped, and their name is still "Blak"
+- **THEN** "Unable to Rename Member" shows with the message "The member could not be saved. Please try again.", Rename Member stays open, the name field is "Blake", and Save can be tapped again; the local data is the same as before Save was tapped, and their name is still "Blak"
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when renaming fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before Save was tapped
+- **THEN** "Unable to Rename Member" shows with the message "The member could not be saved. Please try again.", and the local data is the same as before Save was tapped
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and Save is tapped once more
+- **WHEN** after "Blake" was typed on Blak's Rename Member and Save failed because the database could not be written to, the database recovers, and Save is tapped once more
 - **THEN** Rename Member closes, and their name is "Blake"
 
 ### Requirement: GROUPS-40.3 Long-pressing the title or choosing Rename Group in Group actions opens Rename Group
@@ -857,16 +857,16 @@ IF a group's new name cannot be saved to the local data, THEN the mobile app SHA
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Tokyo" is typed on Trip's Rename Group and Save is tapped
-- **THEN** this alert shows, Rename Group stays open, the name field is "Tokyo", and Save can be tapped again; the local data is the same as before Save was tapped, and the group's name is still "Trip"
+- **THEN** "Unable to Rename Group" shows with the message "Your group could not be saved. Please try again.", Rename Group stays open, the name field is "Tokyo", and Save can be tapped again; the local data is the same as before Save was tapped, and the group's name is still "Trip"
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when renaming fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before Save was tapped
+- **THEN** "Unable to Rename Group" shows with the message "Your group could not be saved. Please try again.", and the local data is the same as before Save was tapped
 
 #### Scenario: trying again
 
-- **WHEN** after the failure, the database recovers, and Save is tapped once more
+- **WHEN** after "Tokyo" was typed on Trip's Rename Group and Save failed because the database could not be written to, the database recovers, and Save is tapped once more
 - **THEN** Rename Group closes, and the group's name is "Tokyo"
 
 ### Requirement: GROUPS-43.2 Does not save when Cancel is tapped, the form is swiped down or the back button is pressed
@@ -990,12 +990,12 @@ WHEN a group is saved as archived, the mobile app SHALL show "Group archived · 
 #### Scenario: archiving another next
 
 - **WHEN** 3 seconds after Brisbane is archived, Tokyo is archived
-- **THEN** when Tokyo is saved, the screen reader reads it out again; this sentence keeps showing, and is hidden only 4.5 seconds after Tokyo is saved
+- **THEN** when Tokyo is saved, the screen reader reads it out again; "Group archived · Find it in Settings" keeps showing, and is hidden only 4.5 seconds after Tokyo is saved
 
 #### Scenario: not saved yet
 
 - **WHEN** archiving Brisbane has not been saved yet
-- **THEN** this sentence does not show
+- **THEN** "Group archived · Find it in Settings" does not show
 
 ### Requirement: GROUPS-50.1 Shows an alert when archiving cannot be saved
 
@@ -1004,12 +1004,12 @@ IF archiving cannot be saved to the local data, THEN the mobile app SHALL show a
 #### Scenario: cannot be written
 
 - **WHEN** Brisbane is archived while the database cannot be written to
-- **THEN** this alert shows, and no notice shows; Brisbane's card is still on the Groups root screen, and the local data is the same as before archiving
+- **THEN** "Unable to Archive Group" shows with the message "The group could not be saved as archived. Please try again.", and no notice shows; Brisbane's card is still on the Groups root screen, and the local data is the same as before archiving
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when archiving fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before archiving
+- **THEN** "Unable to Archive Group" shows with the message "The group could not be saved as archived. Please try again.", and the local data is the same as before archiving
 
 #### Scenario: trying again
 
@@ -1032,7 +1032,7 @@ The mobile app SHALL show the number of archived groups to the right of the text
 
 #### Scenario: restoring one
 
-- **WHEN** Tokyo is restored on Archived Groups, and the user then goes back to the Settings root screen
+- **WHEN** after Brisbane and Tokyo are archived, Tokyo is restored on Archived Groups, and the user then goes back to the Settings root screen
 - **THEN** to the right of "Archived Groups" is "1", and this row's accessibility label is "Archived groups, 1"
 
 #### Scenario: before reading finishes
@@ -1084,17 +1084,17 @@ WHEN the user taps an archived group's card, the mobile app SHALL push this grou
 
 #### Scenario: going back
 
-- **WHEN** the user goes back from this screen, or presses the back button on Android
+- **WHEN** the user goes back from the archived Brisbane's screen, opened from Archived Groups, or presses the back button on Android
 - **THEN** Archived Groups shows again, and the tab bar still has Settings selected
 
 #### Scenario: opening Members
 
-- **WHEN** "Members" is chosen in Group actions on this screen
+- **WHEN** "Members" is chosen in Group actions on the archived Brisbane's screen, opened from Archived Groups
 - **THEN** Members covers Brisbane's screen, and the tab bar still has Settings selected
 
 #### Scenario: adding a member and renaming after restoring
 
-- **WHEN** "Restore Group" is tapped on this screen, "Blake" is added from Members and renamed "Casey", and then the group is renamed "Tokyo" from Group actions
+- **WHEN** Taylor is Brisbane's only member; "Restore Group" is tapped on the archived Brisbane's screen, opened from Archived Groups, "Blake" is added from Members and renamed "Casey", and then the group is renamed "Tokyo" from Group actions
 - **THEN** Members' name field is in Members, Rename Member and Rename Group both cover this screen, and the tab bar has Settings selected all along; the group's name is Tokyo, and its members are Taylor and Casey
 
 ### Requirement: GROUPS-55.3 An archived group's screen shows a read-only message and Restore Group
@@ -1109,12 +1109,12 @@ WHILE a group is archived, the mobile app SHALL show "Archived group. Expenses a
 #### Scenario: opened on the Groups tab by URL
 
 - **WHEN** after Brisbane is archived, the app is opened with `/groups/` followed by Brisbane's group ID
-- **THEN** Brisbane's screen on the Groups tab also shows this sentence and the "Restore Group" button
+- **THEN** Brisbane's screen on the Groups tab also shows "Archived group. Expenses and allocations are read-only." and the "Restore Group" button
 
 #### Scenario: an unarchived group
 
 - **WHEN** the screen of the unarchived Tokyo is opened
-- **THEN** there is no such sentence, and no "Restore Group"
+- **THEN** there is no "Archived group. Expenses and allocations are read-only.", and no "Restore Group"
 
 ### Requirement: GROUPS-56.1 An archived group's Members is view-only
 
@@ -1166,17 +1166,17 @@ IF restoring cannot be saved to the local data, THEN the mobile app SHALL show a
 #### Scenario: cannot be written on Archived Groups
 
 - **WHEN** while the database cannot be written to, "Restore Brisbane" is tapped on Archived Groups
-- **THEN** this alert shows; Archived Groups still lists Brisbane, and the local data is the same as before restoring
+- **THEN** "Unable to Restore Group" shows with the message "The group could not be restored. Please try again."; Archived Groups still lists Brisbane, and the local data is the same as before restoring
 
 #### Scenario: cannot be written on the group's screen
 
 - **WHEN** while the database cannot be written to, "Restore Group" is tapped on the archived Brisbane's screen
-- **THEN** this alert shows, and the screen still shows the read-only message and "Restore Group"
+- **THEN** "Unable to Restore Group" shows with the message "The group could not be restored. Please try again.", and the screen still shows the read-only message and "Restore Group"
 
 #### Scenario: failing partway
 
 - **WHEN** one of the writes when restoring fails, and the writes before it all succeeded, whichever write it is
-- **THEN** this alert shows, and the local data is the same as before restoring
+- **THEN** "Unable to Restore Group" shows with the message "The group could not be restored. Please try again.", and the local data is the same as before restoring
 
 #### Scenario: trying again
 
@@ -1218,7 +1218,7 @@ WHEN the app is relaunched, the mobile app SHALL keep whether each group is arch
 
 #### Scenario: relaunching after restoring
 
-- **WHEN** after Tokyo is restored, the app is relaunched
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, and after Tokyo is archived and then restored, the app is relaunched
 - **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo, Paris; Archived Groups shows only "No archived groups."
 
 ### Requirement: GROUPS-61.7 A group's screen lists the group's expenses in the period that pass the filter
@@ -1232,7 +1232,7 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: the card
 
-- **WHEN** Dinner is 10001 USD, Food & Dining, paid by Casey, and split between Blake, Taylor and Casey, in that order
+- **WHEN** Brisbane's Dinner on `2026-10-30` is 10001 USD, Food & Dining, paid by Casey, and split between Blake, Taylor and Casey, in that order
 - **THEN** the card shows, in order, "Dinner", "$100.01", "Food & Dining" and "Paid by Casey"; the screen reader reads these four and "Oct 30, 2026"
 
 #### Scenario: you paid
@@ -1247,7 +1247,7 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: two people paid, one of them you
 
-- **WHEN** the name is "Taylor", and Dinner's payments are Casey and Taylor, in that order
+- **WHEN** the name is "Taylor", and Dinner, in Food & Dining and dated `2026-10-30`, has the payments Casey and Taylor, in that order
 - **THEN** the card has "Paid by You and Casey", and the screen reader reads it between "Food & Dining" and the date
 
 #### Scenario: two people paid, neither of them you
@@ -1267,7 +1267,7 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: an expense that does not involve you
 
-- **WHEN** Taxi is paid by Casey, and only Blake shares it
+- **WHEN** Brisbane's Taxi is paid by Casey, and only Blake shares it
 - **THEN** Brisbane's screen has Taxi's card
 
 #### Scenario: another group's expense
@@ -1277,17 +1277,17 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
-- **THEN** below the read-only message and "Restore Group" are the cards of Dinner and Taxi, and the cards have "Paid by <payer's name>"
+- **WHEN** Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-10-30`, both paid by Casey, and after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** below the read-only message and "Restore Group" are the cards of Dinner and Taxi, and both cards have "Paid by Casey"
 
 #### Scenario: relaunching
 
-- **WHEN** after the app is relaunched, Brisbane's screen is opened
+- **WHEN** Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-10-30`, and after the app is relaunched, Brisbane's screen is opened
 - **THEN** there are still the cards of Dinner and Taxi
 
 #### Scenario: an expense in the trash
 
-- **WHEN** Taxi is moved to the trash
+- **WHEN** Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-10-30`, and Taxi is moved to the trash
 - **THEN** Brisbane's screen has only Dinner's card
 
 #### Scenario: the period
@@ -1297,13 +1297,13 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: a changed sort order
 
-- **WHEN** the sort order of Brisbane's screen is changed to Oldest First
+- **WHEN** Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-09-30`, and the sort order of Brisbane's screen is changed to Oldest First
 - **THEN** from top to bottom are the cards of Dinner and Taxi
 
 #### Scenario: while searching
 
-- **WHEN** while the period is this month, "dinner" is searched for on Brisbane's screen
-- **THEN** there is only Dinner's card, and the card still has "Paid by <payer's name>"
+- **WHEN** today is `2026-10-30`, Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-09-30`, Dinner paid by Casey, and while the period is this month, "dinner" is searched for on Brisbane's screen
+- **THEN** there is only Dinner's card, and the card still has "Paid by Casey"
 
 #### Scenario: with a filter
 
@@ -1312,7 +1312,7 @@ WHILE a group has expenses that are not in the trash, the mobile app SHALL list 
 
 #### Scenario: not passing the filter after an edit
 
-- **WHEN** Casey also paid for "Hotel", and while the filter is Casey under Paid by, Taxi's payer is changed to Taylor on Edit Expense and Save is tapped
+- **WHEN** Brisbane has "Dinner", paid by Taylor, and "Taxi" and "Hotel", both paid by Casey, and while the filter is Casey under Paid by, Taxi's payer is changed to Taylor on Edit Expense and Save is tapped
 - **THEN** Brisbane's screen has only Hotel's card, and the capsule row's Paid by is still "Paid by Casey"
 
 #### Scenario: no expense uses the selected payer after an edit
@@ -1350,12 +1350,12 @@ WHEN the user taps a card on a group's screen, the mobile app SHALL push this ex
 
 #### Scenario: going back
 
-- **WHEN** the user goes back from the details screen, or presses the back button on Android
+- **WHEN** the user goes back from the details screen pushed by tapping Dinner's card on Brisbane's screen, or presses the back button on Android
 - **THEN** Brisbane's screen shows again
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** Dinner's card is tapped two times in a row
+- **WHEN** Dinner's card is tapped two times in a row on Brisbane's screen
 - **THEN** only one details screen is pushed; going back once goes back to Brisbane's screen
 
 ### Requirement: GROUPS-64.1 The + button on a group's screen
@@ -1369,7 +1369,7 @@ WHILE a group's screen shows an unarchived group, the mobile app SHALL put a + b
 
 #### Scenario: once it is saved
 
-- **WHEN** after the payer and the people sharing are chosen, Add is tapped
+- **WHEN** on the New Expense opened with "Add expense" on Brisbane's screen, after the payer and the people sharing are chosen, Add is tapped
 - **THEN** the form closes, the tab bar still has Groups selected, Brisbane's screen shows again, and the screen has this expense's card
 
 #### Scenario: an archived group
@@ -1412,7 +1412,7 @@ WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL 
 
 #### Scenario: adding back
 
-- **WHEN** Blake is then added back to Brisbane (GROUPS-34.4)
+- **WHEN** Dinner is split between Blake, Taylor and Casey, in that order, Blake is removed from Brisbane, and Blake is then added back to Brisbane (GROUPS-34.4)
 - **THEN** Dinner's share is still recorded under Blake's original member ID, and Blake is a member of Brisbane again
 
 ### Requirement: GROUPS-179.1 Removing a member does not change repayments
@@ -1426,7 +1426,7 @@ WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL 
 
 #### Scenario: adding back
 
-- **WHEN** Blake is then added back to Brisbane
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Blake repaying Taylor 20.00 USD is recorded, Blake is removed from Brisbane, and Blake is then added back to Brisbane
 - **THEN** this repayment is still recorded under Blake's original member ID, and on Balances Blake is listed together with the other members, still "Settled up"
 
 ### Requirement: GROUPS-67.3 (manual) The last card on a group's screen is not covered by the + button
@@ -1449,7 +1449,7 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: several currencies
 
-- **WHEN** Brisbane also has Sushi 3000 JPY
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake, and Brisbane also has Sushi 3000 JPY
 - **THEN** the total is one line "¥3,000, $125.01", the screen reader reads "Group Total: ¥3,000, $125.01", and the button has only one "›" on the right
 
 #### Scenario: following the period
@@ -1464,17 +1464,17 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: after an edit
 
-- **WHEN** Dinner's details screen is opened from Brisbane's screen, "Edit" is tapped, the amount is changed to "90.00" and Save is tapped, and then the user goes back to Brisbane's screen
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake; Dinner's details screen is opened from Brisbane's screen, "Edit" is tapped, the amount is changed to "90.00" and Save is tapped, and then the user goes back to Brisbane's screen
 - **THEN** the total is "$115.00"
 
 #### Scenario: tapping it
 
-- **WHEN** today is `2026-10-30`, the dates of Dinner and Taxi are both today, and while the period is the whole period, "$125.01" is tapped
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake; today is `2026-10-30`, the dates of Dinner and Taxi are both today, and while the period is the whole period, "$125.01" is tapped
 - **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Insights", and the URL is `/groups/insights`, with Brisbane's group ID added; the period selected on Insights is "October 2026", and the total is "$125.01"
 
 #### Scenario: last month
 
-- **WHEN** today is `2026-10-30`, Brisbane has Dinner on `2026-10-29` and Taxi on `2026-09-30`, and after the period is changed to last month, the total is tapped
+- **WHEN** today is `2026-10-30`, Brisbane has Dinner 10001 USD on `2026-10-29` and Taxi 2500 USD on `2026-09-30`, and after the period is changed to last month, the total is tapped
 - **THEN** the period selected on Insights is "September 2026", and the total is "$25.00"
 
 #### Scenario: tapping two times in a row
@@ -1489,7 +1489,7 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: while searching
 
-- **WHEN** "dinner" is searched for on Brisbane's screen, and then the search ends
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake, "dinner" is searched for on Brisbane's screen, and then the search ends
 - **THEN** while searching, there is no period row and no total; after it ends, the period row is "Group Total", and the total is "$125.01"
 
 #### Scenario: with a filter
@@ -1499,7 +1499,7 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: no cards after filtering
 
-- **WHEN** next, the Min of Amount is changed to "100"
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey, "Casey" is selected under Paid by in Filters, and then the Min of Amount is changed to "100"
 - **THEN** the total is "—", and the screen reader reads "Group Total: nothing"
 
 #### Scenario: with a repayment
@@ -1509,12 +1509,12 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: only a repayment left
 
-- **WHEN** next, Dinner is moved to the trash
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD is recorded, and then Dinner is moved to the trash
 - **THEN** the period row is still "Group Total", the total is "—", and the screen reader reads "Group Total: nothing"
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake, and after Brisbane is archived, its screen is opened from Archived Groups
 - **THEN** below the large title are the period row "Group Total" and the total "$125.01", below them your net, the read-only message and "Restore Group" (GROUPS-177.1), and then the cards; when "$125.01" is tapped, `/settings/archived-groups/insights`, with Brisbane's group ID added, is pushed on the Settings tab, and the stack, from bottom to top, is "Settings", "Archived Groups", "Brisbane" and "Insights"
 
 #### Scenario: only a repayment in the trash left
@@ -1533,27 +1533,27 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: you owe others
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
 - **THEN** below the total is "You owe: $20.00"
 
 #### Scenario: even
 
-- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, or only expenses that do not involve you
+- **WHEN** the name is "Taylor", and Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, or only expenses that do not involve you
 - **THEN** below the total is "Settled up"
 
 #### Scenario: two directions
 
-- **WHEN** Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor", and Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
 - **THEN** from top to bottom are "You owe: ¥1,500" and "You're owed: $40.00", the two lines in the same button, which has only one "›" on the right
 
 #### Scenario: several currencies in the same direction
 
-- **WHEN** Brisbane has Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor", and Brisbane has Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
 - **THEN** there is only one line "You're owed: A$30.00, $40.00"
 
 #### Scenario: one currency even
 
-- **WHEN** Brisbane has Sushi, paid by Casey, and Coffee 20.00 USD, paid by Taylor and split only with Taylor
+- **WHEN** the name is "Taylor", and Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Coffee 20.00 USD, paid by Taylor and split only with Taylor
 - **THEN** there is only "You owe: ¥1,500", and no "Settled up"
 
 #### Scenario: no expenses
@@ -1568,12 +1568,12 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: not following the period
 
-- **WHEN** today is `2026-10-30`, Brisbane has only Dinner 60.00 USD on `2026-09-30`, paid by Taylor and split between Taylor, Casey and Blake, and the period is changed to this month
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only Dinner 60.00 USD on `2026-09-30`, paid by Taylor and split between Taylor, Casey and Blake, and the period is changed to this month
 - **THEN** the total is "—", and below it is still "You're owed: $40.00"
 
 #### Scenario: while searching
 
-- **WHEN** "dinner" is searched for on Brisbane's screen, and then the search ends
+- **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taxi 25.00 USD, paid by Casey and shared only by Blake, "dinner" is searched for on Brisbane's screen, and then the search ends
 - **THEN** while searching, there is no "You're owed: $40.00" and no button that opens Balances; after it ends, it is below the total again
 
 #### Scenario: not following the filter
@@ -1588,32 +1588,32 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: repaid in full
 
-- **WHEN** Taylor repaying Casey 20.00 USD is recorded instead
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 20.00 USD is recorded
 - **THEN** your net is "Settled up", still a button, and tapping it opens Balances
 
 #### Scenario: repaid too much
 
-- **WHEN** Taylor repaying Casey 25.00 USD is recorded instead
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 25.00 USD is recorded
 - **THEN** your net is "You're owed: $5.00"
 
 #### Scenario: a repayment between others
 
-- **WHEN** Blake repaying Casey 20.00 USD is recorded instead
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Blake repaying Casey 20.00 USD is recorded
 - **THEN** your net is still "You owe: $20.00"
 
 #### Scenario: each currency kept apart
 
-- **WHEN** Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taylor repaying Casey 1500 JPY is recorded
+- **WHEN** the name is "Taylor", Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taylor repaying Casey 1500 JPY is recorded
 - **THEN** your net is only "You're owed: $40.00": the JPY repayment did not touch the USD net
 
 #### Scenario: only a repayment left
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and then Dinner is moved to the trash
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and then Dinner is moved to the trash
 - **THEN** below the total "—" is "You're owed: $20.00"
 
 #### Scenario: a repayment outside the period
 
-- **WHEN** today is `2026-10-30`, Brisbane has Dinner 60.00 USD today, paid by Casey and split equally between the three, Taylor repaying Casey 20.00 USD on `2026-09-30` is recorded, and then the period is changed to this month
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has Dinner 60.00 USD today, paid by Casey and split equally between the three, Taylor repaying Casey 20.00 USD on `2026-09-30` is recorded, and then the period is changed to this month
 - **THEN** your net is "Settled up"
 
 #### Scenario: a deleted repayment
@@ -1632,12 +1632,12 @@ WHEN the user taps your net on a group's screen (GROUPS-69.6), the mobile app SH
 
 #### Scenario: tapping Close
 
-- **WHEN** "Close" is tapped on Balances
+- **WHEN** "Close" is tapped on Brisbane's Balances
 - **THEN** Balances closes, and Brisbane's screen shows
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** on iOS, Balances is swiped down, or on Android, the back button is pressed
+- **WHEN** on iOS, Brisbane's Balances is swiped down, or on Android, the back button is pressed
 - **THEN** Balances closes, and Brisbane's screen shows
 
 #### Scenario: an archived group
@@ -1666,27 +1666,27 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 
 #### Scenario: several currencies
 
-- **WHEN** there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake; there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey
 - **THEN** there are the two sections "JPY" and "USD", the "JPY" section on top, which, from top to bottom, is "Taylor (You)" "Owes ¥1,500" "Paid ¥0 · Share ¥1,500", "Casey" "Is Owed ¥1,500" "Paid ¥3,000 · Share ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
 
 #### Scenario: a former member
 
-- **WHEN** while there are these four expenses, Blake is removed from Brisbane
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; while there are these four expenses, Blake is removed from Brisbane
 - **THEN** the "USD" section still has Blake, below Casey, as "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00"; the "JPY" section has no Blake
 
 #### Scenario: in the order they were removed
 
-- **WHEN** there are only those three USD expenses, and Blake and Casey are removed from Brisbane in that order
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Blake and Casey are removed from Brisbane in that order
 - **THEN** from top to bottom are the three rows "Taylor (You)", "Blake" and "Casey"
 
 #### Scenario: a member added later
 
-- **WHEN** there are only those three USD expenses, and Riley is added
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Riley is added
 - **THEN** Riley is below Blake, as "Riley" "Settled up" "Paid $0.00 · Share $0.00"; after Riley is removed from Brisbane, Balances has no Riley
 
 #### Scenario: a renamed member
 
-- **WHEN** Casey is renamed "Cass"
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey is renamed "Cass"
 - **THEN** that row is "Cass"
 
 #### Scenario: a former member who appears only in an expense in the trash
@@ -1696,27 +1696,27 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 
 #### Scenario: part repaid
 
-- **WHEN** there are the three expenses of "one person paid for everything", and Casey repaying Taylor 10.00 USD is recorded
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 10.00 USD is recorded
 - **THEN** from top to bottom are "Taylor (You)" "Is Owed $70.00" "Paid $100.00 · Share $20.00" "Repaid $0.00 · Received $10.00", "Casey" "Owes $20.00" "Paid $0.00 · Share $30.00" "Repaid $10.00 · Received $0.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and Blake's row has no "Repaid" line; the nets +7000, −2000 and −5000 add up to 0
 
 #### Scenario: repaid in full
 
-- **WHEN** there are those three expenses, and Casey repaying Taylor 30.00 USD and Blake repaying Taylor 50.00 USD are recorded
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 30.00 USD and Blake repaying Taylor 50.00 USD are recorded
 - **THEN** the three rows are all "Settled up", and Taylor's row has "Repaid $0.00 · Received $80.00"
 
 #### Scenario: repaid too much
 
-- **WHEN** there are those three expenses, and only Casey repaying Taylor 40.00 USD is recorded
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and only Casey repaying Taylor 40.00 USD is recorded
 - **THEN** Taylor is "Is Owed $40.00", Casey is "Is Owed $10.00" and "Repaid $40.00 · Received $0.00", and Blake is "Owes $50.00"
 
 #### Scenario: the same person both repaid and received
 
-- **WHEN** there are those three expenses, and Casey repaying Taylor 10.00 USD and Taylor repaying Casey 4.00 USD are recorded
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 10.00 USD and Taylor repaying Casey 4.00 USD are recorded
 - **THEN** Taylor is "Is Owed $74.00" and "Repaid $4.00 · Received $10.00", and Casey is "Owes $24.00" and "Repaid $10.00 · Received $4.00"
 
 #### Scenario: a currency only a repayment uses
 
-- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor and split equally between the three, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, and then Sushi is moved to the trash
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Dinner 60.00 USD, paid by Taylor and split equally between the three, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, and then Sushi is moved to the trash
 - **THEN** there are still the two sections "JPY" and "USD"; the "JPY" section is "Taylor (You)" "Is Owed ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥1,500 · Received ¥0", "Casey" "Owes ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥0 · Received ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
 
 #### Scenario: a former member who appears only in a repayment
@@ -1726,7 +1726,7 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 
 #### Scenario: a deleted repayment
 
-- **WHEN** there are the three expenses of "one person paid for everything", and after Casey repaying Taylor 10.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and after Casey repaying Taylor 10.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
 - **THEN** from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Paid $0.00 · Share $30.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and no row has the "Repaid" line; the nets +8000, −3000 and −5000 add up to 0
 
 ### Requirement: GROUPS-178.1 An unarchived group's Balances has Record Repayment
@@ -1769,12 +1769,12 @@ The mobile app SHALL show the group's number of members on the group's card, to 
 
 #### Scenario: adding members
 
-- **WHEN** Casey and Blake are added to Brisbane in that order, and then the user goes back to the Groups root screen
+- **WHEN** Casey and Blake are added, in that order, to Brisbane, whose only member is you, and then the user goes back to the Groups root screen
 - **THEN** the card has "3 members"
 
 #### Scenario: removing and adding back
 
-- **WHEN** Blake is removed from Brisbane
+- **WHEN** Brisbane has you, Casey and Blake, and Blake is removed from Brisbane
 - **THEN** the card has "2 members"; after Blake is added back, it has "3 members"
 
 ### Requirement: GROUPS-181.1 Balances says Everyone is settled up when everyone is settled
@@ -1788,7 +1788,7 @@ WHILE a group's Balances has at least one currency section (GROUPS-71.3), and th
 
 #### Scenario: you are settled, others are not yet
 
-- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 20.00 USD is recorded
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 20.00 USD is recorded
 - **THEN** your net on the group's screen is "Settled up"; Balances has no "Everyone is settled up": Blake is still "Owes $20.00"
 
 #### Scenario: two currencies
@@ -1822,17 +1822,17 @@ The mobile app SHALL always show two lines on a group's card below the name line
 
 #### Scenario: several currencies in the same direction
 
-- **WHEN** Brisbane has Groceries 120.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor", and Brisbane has Groceries 120.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
 - **THEN** the card has "Your share: A$60.00, $20.00" and "You're owed: A$60.00, $40.00"
 
 #### Scenario: even
 
-- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor
+- **WHEN** the name is "Taylor", and Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor
 - **THEN** the card has "Your share: $20.00" and "Settled up"
 
 #### Scenario: an expense that does not involve you
 
-- **WHEN** Brisbane has only Taxi 25.00 USD, paid by Casey and split only with Blake
+- **WHEN** the name is "Taylor", and Brisbane has only Taxi 25.00 USD, paid by Casey and split only with Blake
 - **THEN** the card has "Your share: $0.00" and "Settled up"
 
 #### Scenario: no expenses yet
@@ -1842,13 +1842,13 @@ The mobile app SHALL always show two lines on a group's card below the name line
 
 #### Scenario: the screen reader
 
-- **WHEN** the screen reader reads Brisbane's card in "two directions"
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Groceries 120.00 AUD, paid by Taylor and split between Taylor and Casey, and Tickets 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and the screen reader reads Brisbane's card
 - **THEN** it reads the accessibility label "Open Brisbane", and then, in order, "3 members", "You owe: $20.00" and "You're owed: A$60.00"
 
 #### Scenario: after adding from the Expenses tab
 
-- **WHEN** a Brisbane expense is added on the Expenses tab, and then the Groups tab is selected
-- **THEN** Brisbane's card already counts this expense
+- **WHEN** the name is "Taylor", Brisbane has Casey and Blake and no expenses, Taxi 25.00 USD, paid by Casey and split only with Taylor, is added to Brisbane on the Expenses tab, and then the Groups tab is selected
+- **THEN** Brisbane's card has "Your share: $25.00" and "You owe: $25.00"
 
 #### Scenario: after repaying in full
 
@@ -1857,7 +1857,7 @@ The mobile app SHALL always show two lines on a group's card below the name line
 
 #### Scenario: only a repayment left
 
-- **WHEN** next, Dinner is moved to the trash
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and then Dinner is moved to the trash
 - **THEN** the card has "Your share: $0.00" and "You're owed: $20.00", and no "No spending yet"
 
 #### Scenario: a deleted repayment
@@ -1867,7 +1867,7 @@ The mobile app SHALL always show two lines on a group's card below the name line
 
 #### Scenario: only a repayment in the trash left
 
-- **WHEN** Dinner is then moved to the trash
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded and then deleted (ledger's LEDGER-377.1), and Dinner is then moved to the trash
 - **THEN** the card has "No spending yet"
 
 ### Requirement: GROUPS-74.1 Does not show No spending yet before the expenses have been read
@@ -1876,8 +1876,8 @@ WHILE the Groups root screen has not yet finished reading the stored expenses, t
 
 #### Scenario: opening the app
 
-- **WHEN** while Brisbane has Dinner, the Groups tab is opened, and the Groups root screen has not yet finished reading the stored expenses
-- **THEN** Brisbane's card has no "No spending yet"; after reading finishes, it shows your share
+- **WHEN** the name is "Taylor", and while Brisbane has Dinner 100.01 USD, paid by Casey and split between Blake, Taylor and Casey in that order, the Groups tab is opened, and the Groups root screen has not yet finished reading the stored expenses
+- **THEN** Brisbane's card has no "No spending yet"; after reading finishes, it has "Your share: $33.34"
 
 ### Requirement: GROUPS-75.3 A group's amounts do not count expenses and repayments in the trash
 
@@ -1890,17 +1890,17 @@ The mobile app SHALL make a group's amounts count neither this group's expenses 
 
 #### Scenario: restoring
 
-- **WHEN** "Undo" is tapped in the Undo message, or Dinner is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake; after Dinner is moved to the trash, "Undo" is tapped in the Undo message, or Dinner is restored on Brisbane's Deleted Expenses
 - **THEN** the total is "$90.00" again, your net is "You're owed: $30.00", and the card has "Your share: $30.00" and "You're owed: $30.00"
 
 #### Scenario: all in the trash
 
-- **WHEN** Dinner and Taxi are both moved to the trash
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake, and Dinner and Taxi are both moved to the trash
 - **THEN** Brisbane's screen has no period row, total or net of yours, and shows "No expenses in this group yet."; the card has "No spending yet"
 
 #### Scenario: all in the trash, but with a repayment
 
-- **WHEN** after Casey repaying Taylor 10.00 USD is recorded, Dinner and Taxi are both moved to the trash
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake, and after Casey repaying Taylor 10.00 USD is recorded, Dinner and Taxi are both moved to the trash
 - **THEN** Brisbane's screen has the period row "Group Total", the total "—" and your net "You owe: $10.00", and still shows "No expenses in this group yet."; Balances is "Taylor (You)" "Owes $10.00" "Paid $0.00 · Share $0.00" "Repaid $0.00 · Received $10.00", "Casey" "Is Owed $10.00" "Paid $0.00 · Share $0.00" "Repaid $10.00 · Received $0.00", "Blake" "Settled up" "Paid $0.00 · Share $0.00"
 
 #### Scenario: deleting a repayment
@@ -1910,22 +1910,22 @@ The mobile app SHALL make a group's amounts count neither this group's expenses 
 
 #### Scenario: restoring a repayment
 
-- **WHEN** "Undo" is tapped in the Undo message, or this repayment is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD is recorded and then deleted, and "Undo" is tapped in the Undo message, or this repayment is restored on Brisbane's Deleted Expenses
 - **THEN** your net is "You're owed: $20.00" again; on Balances, Taylor is "Is Owed $20.00" and "Repaid $0.00 · Received $20.00", Casey is "Settled up" and "Repaid $20.00 · Received $0.00", and Blake is "Owes $20.00"
 
 #### Scenario: deleting one and keeping another
 
-- **WHEN** Casey repaying Taylor 20.00 USD and Blake repaying Taylor 5.00 USD are recorded, and only Casey's is deleted
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD and Blake repaying Taylor 5.00 USD are recorded, and only Casey's is deleted
 - **THEN** your net is "You're owed: $35.00"; on Balances, Taylor is "Is Owed $35.00" and "Repaid $0.00 · Received $5.00", Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Owes $15.00" and "Repaid $5.00 · Received $0.00"; the nets +3500, −2000 and −1500 add up to 0
 
 #### Scenario: deleting after everyone is settled
 
-- **WHEN** Casey repaying Taylor 20.00 USD and Blake repaying Taylor 20.00 USD are recorded, and the very top of Balances is "Everyone is settled up"; Blake's is deleted
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD and Blake repaying Taylor 20.00 USD are recorded, and the very top of Balances is "Everyone is settled up"; Blake's is deleted
 - **THEN** Balances has no "Everyone is settled up", and Blake is "Owes $20.00"
 
 #### Scenario: a currency only a repayment in the trash uses
 
-- **WHEN** Brisbane has that Dinner, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, Sushi is moved to the trash, and then this repayment is deleted
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, Sushi is moved to the trash, and then this repayment is deleted
 - **THEN** Balances has only USD amounts, with no "JPY" or "USD" title; the card has "Your share: $20.00" and "You're owed: $40.00", with no JPY amount
 
 #### Scenario: a former member who appears only in a repayment in the trash
@@ -1935,7 +1935,7 @@ The mobile app SHALL make a group's amounts count neither this group's expenses 
 
 #### Scenario: the expense and the repayment both in the trash
 
-- **WHEN** Brisbane has only that Dinner and Casey's 20.00 USD repaying Taylor, Dinner is moved to the trash, and then this repayment is deleted
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD is recorded; Dinner is moved to the trash, and then this repayment is deleted
 - **THEN** Brisbane's screen has no period row, total or net of yours, and shows "No expenses in this group yet."; the card has "No spending yet"
 
 ### Requirement: GROUPS-76.1 (e2e) A name form can save or cancel with one tap while the keyboard is open
@@ -1977,12 +1977,12 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 #### Scenario: the list does not move with it
 
-- **WHEN** the same card reveals "Archive" again, and the user drags from this card about 300 pt right and about 220 pt up and lifts the finger
+- **WHEN** the Groups root screen has enough groups to scroll, one card is swiped left to reveal "Archive", and the user drags from this card about 300 pt right and about 220 pt up and lifts the finger
 - **THEN** "Archive" closes, the list does not scroll, and this card is still where it was
 
 #### Scenario: mostly dragging up or down
 
-- **WHEN** the same card reveals "Archive" again, and the user drags from this card about 120 pt right and about 390 pt up and lifts the finger
+- **WHEN** the Groups root screen has enough groups to scroll, one card is swiped left to reveal "Archive", and the user drags from this card about 120 pt right and about 390 pt up and lifts the finger
 - **THEN** the list scrolls, and "Archive" closes
 
 #### Scenario: dragging right from the revealed Archive
@@ -1992,13 +1992,13 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 #### Scenario: scrolling the list from another card
 
-- **WHEN** while a card reveals "Archive", the user drags from another card about 390 pt up
+- **WHEN** the Groups root screen has enough groups to scroll, and while a card reveals "Archive", the user drags from another card about 390 pt up
 - **THEN** the list scrolls, "Archive" closes, the group's screen does not open, and the group has not been archived
 
 #### Scenario: Android
 
-- **WHEN** the drags above are repeated on an Android phone
-- **THEN** the results are the same, with pt counted as dp on Android
+- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and each time after one card is swiped left to reveal "Archive", the user drags from this card about 120 dp right and about 80 dp down; about 300 dp right and about 220 dp up; about 120 dp right and about 390 dp up; from "Archive" about 90 dp right; and from another card about 390 dp up
+- **THEN** "Archive" closes after each drag; in the second the list does not scroll and this card is still where it was, and in the third and the fifth the list scrolls; "Archive" is not tapped, the group's screen does not open, and the group has not been archived
 
 ### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left
 
@@ -2011,13 +2011,13 @@ WHEN the user starts a drag from a group's card that does not reveal "Archive", 
 
 #### Scenario: mostly dragging up or down
 
-- **WHEN** the user drags from one card about 120 pt left and about 390 pt up and lifts the finger
+- **WHEN** the Groups root screen has enough groups to scroll, and the user drags from one card about 120 pt left and about 390 pt up and lifts the finger
 - **THEN** the list scrolls, and "Archive" is not revealed
 
 #### Scenario: Android
 
-- **WHEN** the drags above are repeated on an Android phone, not going left past the position of SHELL-69.1
-- **THEN** the results are the same, with pt counted as dp on Android
+- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and the user drags from one card about 200 dp left and about 150 dp up, and then from one card about 120 dp left and about 390 dp up, not going left past the position of SHELL-69.1
+- **THEN** after the first drag this card reveals "Archive", the list does not scroll, and this card is still where it was; after the second the list scrolls, and "Archive" is not revealed
 
 ### Requirement: GROUPS-80.1 (e2e) On iOS 26 or later, dragging horizontally right from a closed card goes back
 
@@ -2030,7 +2030,7 @@ WHERE iOS 26 or later, WHILE an unarchived group's screen is open, WHEN the user
 
 #### Scenario: a more diagonal drag
 
-- **WHEN** the user drags from Dinner's card about 280 pt right and about 90 pt up
+- **WHEN** Brisbane is opened from the Groups root screen, and the user drags from Dinner's card about 280 pt right and about 90 pt up
 - **THEN** the system may scroll the list and stay on Brisbane's screen, and the card neither reveals anything nor opens the details screen
 
 ### Requirement: GROUPS-100.1 The large title on a group's screen
@@ -2082,12 +2082,12 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 
 #### Scenario: one
 
-- **WHEN** Brisbane is a shared ledger, you change Dinner's amount to 120.00, and afterwards another phone's 90.00 is applied (sync), and Brisbane's screen is opened
-- **THEN** below your net is a button "1 expense needs review", with LEDGER-151.1's icon before it and a "›" on the right, and below that is the date of the first card; the screen reader reads a button "1 expense needs review" and the hint "Opens the first one"
+- **WHEN** Brisbane is a shared ledger, you change the amount of Dinner, dated `2026-10-30`, to 120.00, and afterwards another phone's 90.00 is applied (sync), and Brisbane's screen is opened
+- **THEN** below your net is a button "1 expense needs review", with LEDGER-151.1's icon before it and a "›" on the right, and below that is "Oct 30, 2026", the date above the first card; the screen reader reads a button "1 expense needs review" and the hint "Opens the first one"
 
 #### Scenario: two
 
-- **WHEN** Brisbane also has Taxi, dated `2026-10-29`, which needs review too
+- **WHEN** Brisbane is a shared ledger where Dinner needs review, and it also has Taxi, dated `2026-10-29`, which needs review too
 - **THEN** the button is "2 expenses need review"
 
 #### Scenario: tapping it
@@ -2097,12 +2097,12 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** this button is tapped two times in a row
+- **WHEN** "1 expense needs review" is tapped two times in a row on the screen of Brisbane, where only Dinner needs review
 - **THEN** only one details screen is pushed; going back once goes back to Brisbane's screen
 
 #### Scenario: after dealing with them
 
-- **WHEN** "Keep Current" is tapped on Dinner's details screen and the user goes back; afterwards "Use Mine" is tapped on Taxi's details screen and the user goes back
+- **WHEN** Dinner (`2026-10-30`) and Taxi (`2026-10-29`) both need review; "Keep Current" is tapped on Dinner's details screen and the user goes back; afterwards "Use Mine" is tapped on Taxi's details screen and the user goes back
 - **THEN** after going back the first time, the button is "1 expense needs review", and tapping it opens Taxi; after going back the second time, there is no such button
 
 #### Scenario: not following the period, the filter and the search
@@ -2118,7 +2118,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: with the two sentences of sync
 
 - **WHEN** Brisbane is stopped at an event of format version 2 (SYNC-75.2), and Dinner needs review too
-- **THEN** the messages, from top to bottom, are SYNC-75.2's sentence and "1 expense needs review"
+- **THEN** the messages, from top to bottom, are "This group has changes from a newer version of the app. Update the app to see them." and "1 expense needs review"
 
 #### Scenario: an archived shared ledger
 
@@ -2157,7 +2157,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 
 #### Scenario: another phone said it is not a duplicate
 
-- **WHEN** while Brisbane's screen is open showing "1 expense needs review", an event saying Dinner and Supper are not duplicates is applied (sync)
+- **WHEN** Supper, which may duplicate Dinner, is Brisbane's only expense with a mark, and while Brisbane's screen is open showing "1 expense needs review", an event saying Dinner and Supper are not duplicates is applied (sync)
 - **THEN** this button goes away without the screen being reopened
 
 #### Scenario: relaunching
@@ -2176,7 +2176,7 @@ WHEN the user chooses "Categories" in Group actions, the mobile app SHALL open a
 
 #### Scenario: closing
 
-- **WHEN** "Close" is tapped
+- **WHEN** "Close" is tapped on Brisbane's Group Categories
 - **THEN** Brisbane's screen shows again
 
 #### Scenario: an archived group
@@ -2195,7 +2195,7 @@ The mobile app SHALL make every group card on the Groups root screen the same he
 
 #### Scenario: the largest text size
 
-- **WHEN** on iOS, the text size is set to the largest accessibility text size, with the same three groups
+- **WHEN** on iOS, the text size is set to the largest accessibility text size, and there are Brisbane, which has no expenses yet, Tokyo, which is even, and Paris, which has both You owe and You're owed
 - **THEN** the three cards are still the same height, and the name, the number of members and the two lines below are all inside the card, not cut off
 
 ### Requirement: GROUPS-104.1 At a very large text size, the number of members on a group card goes on the line below the name
@@ -2229,22 +2229,22 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 #### Scenario: adding the 20th
 
 - **WHEN** Brisbane has 19 members, "Tina" is typed in Members' name field, and Return is pressed
-- **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and last is this sentence
+- **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
 
 #### Scenario: removing one
 
-- **WHEN** next, a member is removed from Brisbane
-- **THEN** Members ends with "Add Member" again, with no such sentence
+- **WHEN** after Tina was added as Brisbane's 20th member, a member is removed from Brisbane
+- **THEN** Members ends with "Add Member" again, with no "A shared group can have up to 20 members."
 
 #### Scenario: the one added back is the 20th
 
 - **WHEN** Brisbane has 19 members and the former member Member 19, "member 19" is typed in Members' name field and Return is pressed, and then "Add Back" is tapped
-- **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and last is this sentence
+- **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
 
 #### Scenario: former members do not count
 
 - **WHEN** Brisbane has 21 members, and after two are removed, it becomes a shared ledger
-- **THEN** Members lists 19 members and "Add Member", with no such sentence
+- **THEN** Members lists 19 members and "Add Member", with no "A shared group can have up to 20 members."
 
 #### Scenario: another phone takes the number of people to more than 20
 
@@ -2254,7 +2254,7 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 #### Scenario: another phone adds the 20th while the name field is open
 
 - **WHEN** Brisbane has 19 members, and while Members' name field holds "Tina", another phone's event adding Dana is applied; afterwards a member is removed, and then "Add Member" is tapped
-- **THEN** first the name field closes, and last is this sentence; after "Add Member" is tapped, the name field is empty (GROUPS-29.2)
+- **THEN** first the name field closes, and last is "A shared group can have up to 20 members."; after "Add Member" is tapped, the name field is empty (GROUPS-29.2)
 
 #### Scenario: not yet a shared ledger
 
@@ -2291,12 +2291,12 @@ WHILE the local data stores requests (sharing), the mobile app SHALL show on the
 
 #### Scenario: tapping the card
 
-- **WHEN** this card is tapped
+- **WHEN** the card "Open request to join Brisbane", which has "Waiting for approval", is tapped
 - **THEN** Join Group covers the Groups root screen, showing "Waiting for Approval" and "Brisbane"; after it is closed, the Groups root screen shows again
 
 #### Scenario: a request not yet sent
 
-- **WHEN** "Send Request" was tapped with no network, and after Join Group is closed, the Groups tab is selected
+- **WHEN** on a phone with no groups, "Send Request" was tapped with no network to request to join Brisbane, and after Join Group is closed, the Groups tab is selected
 - **THEN** the request card has "Brisbane" and "Not sent"; after it is tapped, Join Group shows "Your request hasn't been sent.", "Try Again" and "Cancel Request"
 
 #### Scenario: the other states
@@ -2335,17 +2335,17 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 
 #### Scenario: two requests
 
-- **WHEN** there is one more received request
+- **WHEN** Brisbane is a shared ledger, and the received requests are Dana's and one more
 - **THEN** the button is "2 people want to join"
 
 #### Scenario: tapping it
 
-- **WHEN** this button is tapped
+- **WHEN** "1 person wants to join" is tapped on the screen of the shared ledger Brisbane, whose received requests include Dana's
 - **THEN** Members covers Brisbane's screen, and the requests section has Dana's row (GROUPS-131.2)
 
 #### Scenario: together with an expense that needs review
 
-- **WHEN** Brisbane also has an expense that needs review (GROUPS-107.3)
+- **WHEN** Brisbane is a shared ledger whose received requests include Dana's, and it also has an expense that needs review (GROUPS-107.3)
 - **THEN** the messages are the two buttons "1 expense needs review" and "1 person wants to join", in that order
 
 #### Scenario: no requests, or another group
@@ -2364,7 +2364,7 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 
 #### Scenario: the member chosen is renamed, or removed
 
-- **WHEN** while Members is open, Casey is renamed "Casey Lee"; afterwards Casey is removed from the group
+- **WHEN** the received requests include one with the name "Evan" that chose Casey, and while Brisbane's Members is open, Casey is renamed "Casey Lee"; afterwards Casey is removed from the group
 - **THEN** the second line of Evan's row is first "Wants to join as Casey Lee", and afterwards "Wants to join as a member who left"
 
 #### Scenario: no requests
@@ -2384,7 +2384,7 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 
 #### Scenario: the member to be taken over has left
 
-- **WHEN** afterwards Dana's phone leaves, Dana becomes a former member, and this phone syncs those events; that invite is older than this leaving, and this phone revokes it (sharing's SHARING-284.1)
+- **WHEN** the roster has another phone's entry representing Dana, and the received requests include one with the name "Dana K." to take over Dana; afterwards Dana's phone leaves, Dana becomes a former member, and this phone syncs those events; that invite is older than this leaving, and this phone revokes it (sharing's SHARING-284.1)
 - **THEN** while the revoke request has not yet succeeded, the second line of that row is "Wants to join as a member who left"; once the revoke succeeds, that request is gone along with the invite, and Members has no "Requests" section
 
 ### Requirement: GROUPS-132.2 Tapping a request's row pops up a menu to approve or decline
@@ -2398,8 +2398,8 @@ WHEN the user taps a request's row on Members, the mobile app SHALL pop up a men
 
 #### Scenario: Android
 
-- **WHEN** on Android, the same row is tapped
-- **THEN** a dialog pops up with the title "Dana" and this sentence as its message, with "Approve", "Decline" and "Cancel", in that order
+- **WHEN** on Android, the row of Dana as a new member is tapped on Members
+- **THEN** a dialog pops up with the title "Dana" and the message "They'll see this group's expenses and can add and change them.", with "Approve", "Decline" and "Cancel", in that order
 
 #### Scenario: a request that cannot be approved
 
@@ -2418,7 +2418,7 @@ WHEN the user taps a request's row on Members, the mobile app SHALL pop up a men
 
 #### Scenario: tapping Approve to approve a takeover
 
-- **WHEN** "Approve" is tapped in this menu
+- **WHEN** "Approve" is tapped in the menu of the row with the name "Dana K." to take over Dana
 - **THEN** the menu closes; the API receives a takeover request (sharing's SHARING-322.1), and no approve request; the second line of that row is "Approving…"
 
 #### Scenario: a takeover that cannot be approved
@@ -2456,7 +2456,7 @@ WHEN the user, on an unarchived shared ledger's Members, chooses "Remove from Gr
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in the alert
+- **WHEN** "Cancel" is tapped in "Remove Dana?", shown after "Remove from Group" was chosen in the menu of Dana, whom another phone represents
 - **THEN** the alert closes, Members still lists Dana, and Dana's row has "Joined"; the API has received no key rotation request
 
 #### Scenario: a member with no phone is not asked about
@@ -2475,17 +2475,17 @@ WHILE removing a member another phone represents is in progress, that is, after 
 
 #### Scenario: the removal is done
 
-- **WHEN** the API answers that the key has been rotated, and this phone has synced
+- **WHEN** after "Remove" was tapped in Dana's confirmation, the API answers that the key has been rotated, and this phone has synced
 - **THEN** Members does not list Dana anymore, and Close can be tapped again
 
 #### Scenario: while leaving is in progress
 
-- **WHEN** "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
+- **WHEN** the name is "Taylor", "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
 - **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row does nothing
 
 #### Scenario: not succeeding
 
-- **WHEN** the key rotation request gets no response
+- **WHEN** after "Remove" was tapped in Dana's confirmation, the key rotation request gets no response
 - **THEN** after "Unable to Remove Member" shows, Dana's row is "Dana" and "Joined" again, and Close and every row can be tapped again
 
 ### Requirement: GROUPS-152.2 Confirms before leaving, and writes out the amounts you have not yet settled
@@ -2499,7 +2499,7 @@ WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile 
 
 #### Scenario: two directions
 
-- **WHEN** Brisbane also has Sushi 3000 JPY, paid by Taylor and split between Taylor and Casey
+- **WHEN** Brisbane is a shared ledger, and the roster has another phone's entry representing Dana; there are Lunch 30.00 USD, paid by Casey and split equally between Taylor and Casey, and Sushi 3000 JPY, paid by Taylor and split between Taylor and Casey; "Taylor (You)" is tapped on Members, and "Leave Group" is chosen
 - **THEN** the second paragraph of the message is two lines: "You owe: $15.00" and "You're owed: ¥1,500"
 
 #### Scenario: even, or no expenses and no repayments
@@ -2509,7 +2509,7 @@ WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile 
 
 #### Scenario: a repayment recorded
 
-- **WHEN** in Brisbane of "you owe others", where you owe 15.00 USD, Taylor repaying Casey 5.00 USD is recorded, and then "Leave Group" is chosen; or what is recorded is 15.00 USD
+- **WHEN** in the shared ledger Brisbane, which has only Lunch 30.00 USD, paid by Casey and split equally between Taylor and Casey, so that you owe 15.00 USD, Taylor repaying Casey 5.00 USD is recorded, and then "Leave Group" is chosen; or what is recorded is 15.00 USD
 - **THEN** for 5.00, the second paragraph of the message is "You owe: $10.00"; for 15.00, the message has only the first paragraph
 
 #### Scenario: no other phone
@@ -2519,7 +2519,7 @@ WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile 
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in the alert
+- **WHEN** "Cancel" is tapped in "Leave Brisbane?", shown after "Leave Group" was chosen in your menu in the shared ledger Brisbane
 - **THEN** the alert closes, and Brisbane is not a read-only copy; the API has received no leave request
 
 ### Requirement: GROUPS-153.1 A read-only copy's card stays where it was, saying Read-only copy
@@ -2529,12 +2529,12 @@ WHILE a group is a read-only copy (sync), the mobile app SHALL keep its card whe
 #### Scenario: the Groups root screen
 
 - **WHEN** Brisbane, Tokyo and Paris are created in that order, and Tokyo becomes a read-only copy
-- **THEN** the Groups root screen has, in order, the cards of Brisbane, Tokyo and Paris; Tokyo's card is a button with the accessibility label "Open Tokyo", which has "Tokyo" and "Read-only copy", and no "1 member"; the other two cards still show the number of members
+- **THEN** the Groups root screen has, in order, the cards of Brisbane, Tokyo and Paris; Tokyo's card is a button with the accessibility label "Open Tokyo", which has "Tokyo" and "Read-only copy", and no "1 member"; the cards of Brisbane and Paris still say "1 member"
 
 #### Scenario: archiving and restoring
 
-- **WHEN** the read-only copy Tokyo is archived, and then its "Restore" is tapped on Archived Groups
-- **THEN** first its card is on Archived Groups, being, from top to bottom, "Tokyo" and "Archived group"; after it is restored, it is back in its original place on the Groups root screen, still saying "Read-only copy", and its screen still has the read-only copy's banner
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, Tokyo becomes a read-only copy and is archived, and then its "Restore" is tapped on Archived Groups
+- **THEN** first its card is on Archived Groups, being, from top to bottom, "Tokyo" and "Archived group"; after it is restored, the Groups root screen again has, in order, the cards of Brisbane, Tokyo and Paris, Tokyo's still saying "Read-only copy", and its screen still has the read-only copy's banner
 
 ### Requirement: GROUPS-155.5 A read-only copy's screen explains with a banner, and has no Restore Group
 
@@ -2568,7 +2568,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 #### Scenario: the messages shown before are not shown
 
 - **WHEN** before Brisbane became a read-only copy, it was waiting for an app update (SYNC-75.2), and had an expense that needs review and a received request
-- **THEN** its screen has only the read-only copy's banner, with neither that sentence nor those two buttons
+- **THEN** its screen has only the read-only copy's banner, with neither "This group has changes from a newer version of the app. Update the app to see them." nor those two buttons
 
 #### Scenario: taken over
 
@@ -2578,12 +2578,12 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 #### Scenario: replaced by moving to a new phone
 
 - **WHEN** Brisbane becomes a read-only copy, with the reason not a member, this phone records that it was replaced by moving to a new phone, and it has one event waiting to upload; its screen is opened
-- **THEN** the banner is "You moved this group to another phone. This copy is read-only and won't update.", with "1 change made on this phone was never sent to the group." and the "Delete Copy" button below it; there is no "You're no longer a member of this group.", and no sentence for being taken over
+- **THEN** the banner is "You moved this group to another phone. This copy is read-only and won't update.", with "1 change made on this phone was never sent to the group." and the "Delete Copy" button below it; there is no "You're no longer a member of this group.", and no "Another phone took over your place in this group."
 
 #### Scenario: removed is still the original sentence
 
 - **WHEN** when Brisbane becomes a read-only copy, the API's refusal carries `x-replaced: other`, that of another shared ledger, Tokyo, carries `x-replaced: takeover`, and that of the third shared ledger, Osaka, carries `x-replaced: transfer`; the app is relaunched, and the screens of the three groups are opened
-- **THEN** Brisbane's banner is "You're no longer a member of this group. This copy is read-only and won't update."; Tokyo's is the sentence for being taken over, and Osaka's the sentence for being replaced by moving to a new phone, after the relaunch too
+- **THEN** Brisbane's banner is "You're no longer a member of this group. This copy is read-only and won't update."; Tokyo's is "Another phone took over your place in this group. This copy is read-only and won't update.", and Osaka's "You moved this group to another phone. This copy is read-only and won't update.", after the relaunch too
 
 ### Requirement: GROUPS-156.2 A read-only copy's screen and Members are view-only
 
@@ -2616,7 +2616,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a button with the r
 #### Scenario: with changes not sent
 
 - **WHEN** Brisbane has one event waiting to upload when it becomes a read-only copy; or three; "Delete Copy" is tapped
-- **THEN** the banner, that line and "Delete Copy" are arranged from top to bottom; the message is, respectively, "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone." and "This copy and its expenses will be deleted from this phone, including 3 changes that were never sent to the group. This can't be undone."
+- **THEN** the banner, the line "1 change made on this phone was never sent to the group." or "3 changes made on this phone were never sent to the group." and "Delete Copy" are arranged from top to bottom; the message is, respectively, "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone." and "This copy and its expenses will be deleted from this phone, including 3 changes that were never sent to the group. This can't be undone."
 
 #### Scenario: with a split not sent
 
@@ -2625,7 +2625,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a button with the r
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in this alert
+- **WHEN** "Cancel" is tapped in "Delete This Copy?", shown after "Delete Copy" was tapped on the screen of the read-only copy Brisbane
 - **THEN** Brisbane is still a read-only copy, the screen does not change, and the local data is exactly the same as before "Delete Copy" was tapped
 
 #### Scenario: an archived read-only copy
@@ -2674,11 +2674,11 @@ IF deleting a read-only copy cannot be saved to the local data, THEN the mobile 
 #### Scenario: cannot be written
 
 - **WHEN** while the database cannot be written to, "Delete Copy" is tapped on the screen of the read-only copy Brisbane, and then "Delete"
-- **THEN** this alert shows; the screen still shows the read-only copy's banner and "Delete Copy"; the local data is exactly the same as before
+- **THEN** "Unable to Delete Copy" shows with the message "The copy could not be deleted. Please try again."; the screen still shows the read-only copy's banner and "Delete Copy"; the local data is exactly the same as before
 
 #### Scenario: deleting again afterwards
 
-- **WHEN** after the database can be written to again, "Delete Copy" and "Delete" are tapped again
+- **WHEN** after the database can be written to again, "Delete Copy" and "Delete" are tapped again on the screen of the read-only copy Brisbane
 - **THEN** the Groups root screen shows again, with no Brisbane card
 
 #### Scenario: not saved yet
@@ -2701,12 +2701,12 @@ WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show 
 
 #### Scenario: one
 
-- **WHEN** Brisbane is a shared ledger with Lunch (sync); Dinner is added, its own event is not applied, and Brisbane's screen is opened
-- **THEN** below your net is a button "1 change wasn't applied", with LEDGER-151.1's icon before it and a "›" on the right, and below that are the date of Lunch's day and Lunch's card; the screen reader reads a button "1 change wasn't applied" and the hint "Opens the list"; the screen has no Dinner card
+- **WHEN** Brisbane is a shared ledger with Lunch, dated `2026-10-30` (sync); Dinner is added, its own event is not applied, and Brisbane's screen is opened
+- **THEN** below your net is a button "1 change wasn't applied", with LEDGER-151.1's icon before it and a "›" on the right, and below that are "Oct 30, 2026" and Lunch's card; the screen reader reads a button "1 change wasn't applied" and the hint "Opens the list"; the screen has no Dinner card
 
 #### Scenario: two
 
-- **WHEN** Taxi is added too, and its own event is not applied
+- **WHEN** Brisbane is a shared ledger; Dinner is added, and its own event is not applied; Taxi is added too, and its own event is not applied
 - **THEN** the button is "2 changes weren't applied"
 
 #### Scenario: while the screen is open
@@ -2731,7 +2731,7 @@ WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show 
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** this button is tapped two times in a row
+- **WHEN** "1 change wasn't applied" is tapped two times in a row on Brisbane's screen
 - **THEN** only one Changes Not Applied opens; tapping Close once goes back to Brisbane's screen
 
 #### Scenario: an archived shared ledger
@@ -2760,13 +2760,13 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** on iOS, Changes Not Applied is swiped down, or on Android, the back button is pressed
+- **WHEN** on iOS, Brisbane's Changes Not Applied, opened with "1 change wasn't applied", is swiped down, or on Android, the back button is pressed
 - **THEN** it closes, and Brisbane's screen shows
 
 #### Scenario: the clock explanation
 
-- **WHEN** Dinner is added, its own event is not applied, and Changes Not Applied is opened
-- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), and last the button "Dismiss"
+- **WHEN** Dinner of 100.01 USD on `2026-10-30`, in Food & Dining, with no note, paid by Casey and split between Blake, Taylor and Casey, is added, its own event is not applied, and Changes Not Applied is opened
+- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), which is "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
 
 #### Scenario: the explanation for other reasons
 
@@ -2780,12 +2780,12 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 #### Scenario: dismissing one
 
-- **WHEN** next, "Dismiss" is tapped in Taxi's block, and then "Close"
+- **WHEN** Dinner and Taxi are added in that order, and first the event adding Taxi, then the one adding Dinner, are made own events that are not applied; Changes Not Applied is opened, "Dismiss" is tapped in Taxi's block, and then "Close"
 - **THEN** only Dinner's block is left, and Changes Not Applied stays open; after it closes, Brisbane's screen has "1 change wasn't applied"
 
 #### Scenario: dismissing the last one
 
-- **WHEN** there is only one change not applied, and "Dismiss" is tapped on Changes Not Applied
+- **WHEN** Dinner is added to Brisbane, its own event is not applied, it is the only change not applied, and "Dismiss" is tapped on Changes Not Applied
 - **THEN** Changes Not Applied closes, and Brisbane's screen has no such button; after the app is relaunched, it has none either
 
 #### Scenario: tapping Dismiss two times in a row
@@ -2795,7 +2795,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 #### Scenario: cannot be saved
 
-- **WHEN** the write fails when "Dismiss" is tapped
+- **WHEN** Dinner is added to Brisbane, its own event is not applied, and the write fails when "Dismiss" is tapped on Changes Not Applied
 - **THEN** "Unable to Dismiss" and "Your change could not be saved. Please try again." show; the block is still there, and Brisbane still has one change not applied; tapped again after recovery, the block goes away
 
 #### Scenario: one more while it is open
@@ -2815,7 +2815,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 #### Scenario: the group's name
 
 - **WHEN** Brisbane is renamed "Brissie", its own event is not applied, and Changes Not Applied is opened
-- **THEN** the block, from top to bottom, is "Group change not applied", the clock explanation, "Group name: Brissie" and "Dismiss"; the large title of the group's screen is "Brisbane"
+- **THEN** the block, from top to bottom, is "Group change not applied", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "Group name: Brissie" and "Dismiss"; the large title of the group's screen is "Brisbane"
 
 #### Scenario: members
 
@@ -2845,7 +2845,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 #### Scenario: the reason is the structure
 
 - **WHEN** there is Lunch; an event uploaded with the device ID `phone-a` that changes Lunch's title to the empty string, and an event uploaded with the device ID `phone-a` whose content is null, are applied
-- **THEN** the two blocks are both, from top to bottom, "Change not applied", the explanation for other reasons and "Dismiss", with nothing else
+- **THEN** the two blocks are both, from top to bottom, "Change not applied", "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it." and "Dismiss", with nothing else
 
 #### Scenario: a repayment's change is not a Group change
 
@@ -2855,7 +2855,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 #### Scenario: a repayment event with the wrong structure
 
 - **WHEN** the first event of a repayment uploaded with the device ID `phone-a`, whose payer and receiver are the same, is applied
-- **THEN** the block, from top to bottom, is "Change not applied", the explanation for other reasons and "Dismiss", with nothing else
+- **THEN** the block, from top to bottom, is "Change not applied", "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it." and "Dismiss", with nothing else
 
 ### Requirement: GROUPS-173.1 (manual) Changes not applied on a phone
 
@@ -2926,7 +2926,7 @@ WHILE a group's trash has expenses or repayments another phone moved to the tras
 
 #### Scenario: Android's list dialog
 
-- **WHEN** on Android, Group actions is tapped while there is a dot
+- **WHEN** on Android, Brisbane is a shared ledger, another phone's event moving Dinner to the trash is applied, and Group actions is tapped while there is a dot
 - **THEN** the list dialog's title is "Group actions", and the "Deleted Expenses" row's accessibility label is "Deleted Expenses, 1"
 
 #### Scenario: one more after seeing them
@@ -3015,7 +3015,7 @@ WHERE an iPhone or an Android phone, WHILE a group has expenses deleted by anoth
 
 #### Scenario: Android
 
-- **WHEN** the same happens on an Android phone
+- **WHEN** another phone deleted Brisbane's Dinner, and Brisbane's screen is opened on an Android phone
 - **THEN** `more_vert` has a dot at its top right; TalkBack reads out "Group actions, new deleted expenses"; after it is tapped, on the right of the "Deleted Expenses" row in the list dialog is "1"
 
 ### Requirement: GROUPS-177.1 The messages on a group's screen are below your net
@@ -3029,22 +3029,22 @@ The mobile app SHALL put the messages on a group's screen in one place, arranged
 
 #### Scenario: with a filter
 
-- **WHEN** next, a filter with the Min of Amount "50" is turned on on Brisbane's screen
+- **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and a filter with the Min of Amount "50" is turned on on Brisbane's screen
 - **THEN** below "You owe: $30.00" is "1 expense needs review", below that the capsule row, and then "Oct 30, 2026"
 
 #### Scenario: a month with no expenses
 
-- **WHEN** on Brisbane's screen of the first scenario, the period is changed to Last Month
+- **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and on Brisbane's screen the period is changed to Last Month
 - **THEN** below "You owe: $30.00" is "1 expense needs review", and below that "No Expenses in September 2026"
 
 #### Scenario: an archived group
 
-- **WHEN** next, Brisbane is archived, and its screen is opened from Archived Groups
+- **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync); Brisbane is archived, and its screen is opened from Archived Groups
 - **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe: $30.00", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
 
 #### Scenario: while searching
 
-- **WHEN** "dinner" is searched for on Brisbane's screen of the first scenario
+- **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and "dinner" is searched for on Brisbane's screen
 - **THEN** there is no period row, total or net of yours; "1 expense needs review" is still there, and below it is "Oct 30, 2026", on the right of whose line are "1 item" and the sort button
 
 #### Scenario: a group with no expenses
@@ -3063,7 +3063,7 @@ WHILE, among a group's repayments in one currency that are not in the trash, the
 
 #### Scenario: not counted as settled
 
-- **WHEN** there is Dinner, and Taylor repaying Casey 33.34 USD, Blake repaying Casey 33.34 USD and that repayment are applied; Balances is opened
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); Taylor repaying Casey 33.34 USD, Blake repaying Casey 33.34 USD and a repayment of 5000 USD, with the receiver Casey and the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, are applied; Balances is opened
 - **THEN** your net on the group's screen is "Settled up"; Balances has no "Everyone is settled up", and the last row is that ID's "Is Owed $50.00"
 
 #### Scenario: two IDs that are not members
@@ -3073,12 +3073,12 @@ WHILE, among a group's repayments in one currency that are not in the trash, the
 
 #### Scenario: that repayment is in the trash
 
-- **WHEN** an event moving that repayment to the trash is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); a repayment of 5000 USD, with the receiver Casey and the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, is applied, and then an event moving that repayment to the trash is applied
 - **THEN** Balances has no row for that ID
 
 #### Scenario: their event arrives later
 
-- **WHEN** there are Dinner and that repayment, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); a repayment of 5000 USD, with the receiver Casey and the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, is applied, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
 - **THEN** without Balances being reopened, that row's name is "Dana", listed among the members
 
 ### Requirement: GROUPS-204.1 Balances also lists IDs in expenses that are not members
@@ -3092,27 +3092,27 @@ WHILE the payments or shares of a group's expenses in one currency that are not 
 
 #### Scenario: not counted as settled
 
-- **WHEN** Brisbane has no other expenses or repayments; an expense is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and only `D0000000-0000-4000-8000-0000000000d9` sharing, and Brisbane has no member or former member with these two IDs; Balances is opened
+- **WHEN** the shared ledger Brisbane has the members Taylor, Casey and Blake, and no other expenses or repayments; an expense is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and only `D0000000-0000-4000-8000-0000000000d9` sharing, and Brisbane has no member or former member with these two IDs; Balances is opened
 - **THEN** Taylor, Casey and Blake are all "Settled up" and "Paid $0.00 · Share $0.00"; after them are, in order, "D0000000-0000-4000-8000-0000000000d9" "Owes $30.00" "Paid $0.00 · Share $30.00" and "c0000000-0000-4000-8000-0000000000c9" "Is Owed $30.00" "Paid $30.00 · Share $0.00", the uppercase "D" coming before the lowercase "c"; there is no "Everyone is settled up"
 
 #### Scenario: the same ID also in a repayment
 
-- **WHEN** there are Dinner and Lunch, and then a repayment is applied: 5000 USD, with the payer that ID and the receiver Casey; Balances is opened
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch of 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, and the people sharing, in order, Taylor's 1500 and that ID's 1500, is applied, and then a repayment is applied: 5000 USD, with the payer that ID and the receiver Casey; Balances is opened
 - **THEN** that ID has only one row: "Is Owed $65.00" "Paid $30.00 · Share $15.00" "Repaid $50.00 · Received $0.00"
 
 #### Scenario: a share of 0
 
-- **WHEN** there is Dinner; an expense is applied: 3000 USD, paid by Casey, with the people sharing, in order, Taylor's 3000 and that ID's 0; Balances is opened
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense is applied: 3000 USD, paid by Casey, with the people sharing, in order, Taylor's 3000 and the 0 of `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane; Balances is opened
 - **THEN** the last row is that ID's "Settled up" and "Paid $0.00 · Share $0.00"
 
 #### Scenario: that expense is in the trash
 
-- **WHEN** there are Dinner and Lunch; an event moving Lunch to the trash is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch of 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, and the people sharing, in order, Taylor's 1500 and that ID's 1500, is applied, and then an event moving Lunch to the trash is applied
 - **THEN** Balances has no row for that ID
 
 #### Scenario: their event arrives later
 
-- **WHEN** there are Dinner and Lunch, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch of 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, and the people sharing, in order, Taylor's 1500 and that ID's 1500, is applied, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
 - **THEN** without Balances being reopened, that row's name is "Dana", listed among the members, still "Is Owed $15.00" and "Paid $30.00 · Share $15.00"
 
 ### Requirement: GROUPS-197.1 The messages on a group's screen show how many repayments need review
@@ -3126,7 +3126,7 @@ WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the m
 
 #### Scenario: tapping it
 
-- **WHEN** this button is tapped, two times in a row
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "1 repayment needs review" is tapped, two times in a row
 - **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.2)
 
 #### Scenario: two, and an expense that needs review
@@ -3141,7 +3141,7 @@ WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the m
 
 #### Scenario: in the trash
 
-- **WHEN** that repayment that needs review is deleted
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied, and that repayment, which needs review, is deleted
 - **THEN** Brisbane's screen has no such button; after it is restored, it has it again
 
 #### Scenario: a read-only copy
