@@ -1492,7 +1492,7 @@ WHEN the user taps "Group", the mobile app SHALL open the Select Group list, lis
 
 #### Scenario: closing the list after a group is selected
 
-- **WHEN** after Brisbane and the payer Taylor are selected, "Group, Brisbane" is tapped, and the list is closed without selecting
+- **WHEN** the name is "Taylor", and after Brisbane and the payer Taylor are selected, "Group, Brisbane" is tapped, and the list is closed without selecting
 - **THEN** it is still "Group, Brisbane" and "Paid by, Taylor (You)"
 
 #### Scenario: no groups yet
@@ -1516,12 +1516,12 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: removing people sharing
 
-- **WHEN** Blake is removed in Split Between; then Casey is removed; then Taylor is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and Blake is removed in Split Between; then Casey is removed; then Taylor is removed
 - **THEN** it is, in order, "Split between, 2 people", "Split between, 1 person" and "Split between, Choose people"
 
 #### Scenario: every member selected again
 
-- **WHEN** after Taylor and Casey are removed, Casey and Taylor are selected again, in that order
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and after Taylor and Casey are removed in Split Between, Casey and Taylor are selected again, in that order
 - **THEN** it is "Split between, Everyone", even though the order is different
 
 #### Scenario: a group whose only member is you
@@ -1531,7 +1531,7 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: two payers
 
-- **WHEN** while the payer is Taylor, Casey is also selected in Who Paid?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected, and while the payer is Taylor, Casey is also selected in Who Paid?
 - **THEN** it is "Paid by, Taylor (You) and Casey"; when the payers are Casey and Taylor, in that order, it is "Paid by, Casey and Taylor (You)"
 
 #### Scenario: three payers
@@ -1551,7 +1551,7 @@ WHILE "Split with others" is on, the mobile app SHALL put below the switch a but
 
 #### Scenario: an expense split between every member on Edit Expense
 
-- **WHEN** the Edit Expense of Dinner, split between Blake, Taylor and Casey in that order, is opened; then Dana is added to Brisbane, and it is opened again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and the Edit Expense of Dinner, split between Blake, Taylor and Casey in that order, is opened; then Dana is added to Brisbane, and it is opened again
 - **THEN** the earlier time it is "Split between, Everyone", and the later time "Split between, 3 people"
 
 #### Scenario: the split
@@ -1575,12 +1575,12 @@ WHEN the user taps "Paid by", the mobile app SHALL open the Who Paid? list, list
 
 #### Scenario: selecting one more
 
-- **WHEN** "Casey" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, "Paid by, Taylor (You)" is tapped, "Casey" is tapped in Who Paid?, and then the list is closed
 - **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "Paid by, Taylor (You) and Casey"
 
 #### Scenario: tapping again removes
 
-- **WHEN** Who Paid? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected and Casey is also selected in Who Paid?, Who Paid? is opened again, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** Taylor (You) is no longer marked as selected; it is "Paid by, Casey"
 
 #### Scenario: removing the last one
@@ -1590,12 +1590,12 @@ WHEN the user taps "Paid by", the mobile app SHALL open the Who Paid? list, list
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the payers are Taylor and Casey, in that order, Taylor is removed, and then Taylor is selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected on New Expense, the payers are Taylor and Casey, in that order, Taylor is removed, and then Taylor is selected again
 - **THEN** the order of the payers is Casey, Taylor, and it is "Paid by, Casey and Taylor (You)"
 
 #### Scenario: former members are not listed
 
-- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Paid by, Taylor (You)" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Paid by, Taylor (You)" is tapped
 - **THEN** there are, in order, "Taylor (You)" and "Blake"
 
 ### Requirement: LEDGER-49.2 Choosing the people sharing
@@ -1609,17 +1609,17 @@ WHEN the user taps "Split between", the mobile app SHALL open the Split Between 
 
 #### Scenario: removing all and selecting two
 
-- **WHEN** in Split Between, all three are removed, then "Casey" and "Taylor (You)" are tapped in that order, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, in Split Between all three are removed, then "Casey" and "Taylor (You)" are tapped in that order, and then the list is closed
 - **THEN** Casey and Taylor (You) are marked as selected and Blake is not; it is "Split between, 2 people", and the order of the people sharing is Casey, Taylor
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the order of the people sharing is Taylor, Casey, Blake, Casey is removed, and then Casey is selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, Brisbane is selected on New Expense, the order of the people sharing is Taylor, Casey, Blake, Casey is removed, and then Casey is selected again
 - **THEN** the order of the people sharing is Taylor, Blake, Casey, and it is "Split between, Everyone"
 
 #### Scenario: former members are not listed
 
-- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Split between, Everyone" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Split between, Everyone" is tapped
 - **THEN** there are, in order, "Taylor (You)" and "Blake", each marked as selected
 
 ### Requirement: LEDGER-249.1 One amount field for each payer when there are two or more payers
@@ -1633,12 +1633,12 @@ WHILE the form has two or more payers, the mobile app SHALL put between "Paid by
 
 #### Scenario: two payers
 
-- **WHEN** the amount is "100.01", and Casey is also selected in Who Paid?
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the only payer is Taylor, the form's currency is USD, the amount is "100.01", and Casey is also selected in Who Paid?
 - **THEN** between "Paid by, Taylor (You) and Casey" and "Split between" are, in order, "Taylor (You) paid" and "Casey paid", which are empty, with the placeholders "50.01" and "50.00"
 
 #### Scenario: the order of the payers
 
-- **WHEN** the payers are Casey, Blake and Taylor, in that order
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, and the payers are Casey, Blake and Taylor, in that order
 - **THEN** the fields are, in order, "Casey paid", "Blake paid" and "Taylor (You) paid"
 
 #### Scenario: no amount filled in yet
@@ -1648,27 +1648,27 @@ WHILE the form has two or more payers, the mobile app SHALL put between "Paid by
 
 #### Scenario: removing and selecting again
 
-- **WHEN** the payers are Taylor, Casey and Blake, "60" is filled in "Casey paid", and in Who Paid? Casey is removed and then selected again
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the payers are Taylor, Casey and Blake, "60" is filled in "Casey paid", and in Who Paid? Casey is removed and then selected again
 - **THEN** the fields are, in order, "Taylor (You) paid", "Blake paid" and "Casey paid", and "Casey paid" is empty
 
 #### Scenario: one left
 
-- **WHEN** the payers are Taylor and Casey, "60" is filled in "Taylor (You) paid", Casey is removed in Who Paid?, and then Casey is selected again
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the payers are Taylor and Casey, "60" is filled in "Taylor (You) paid", Casey is removed in Who Paid?, and then Casey is selected again
 - **THEN** when Casey is removed, the form has no field whose accessibility label ends with " paid"; after Casey is selected again, "Taylor (You) paid" and "Casey paid" are empty
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "６０,５" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "６０,５" is filled in "Casey paid"
 - **THEN** the placeholder of "Taylor (You) paid" is "39.51"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Casey paid"
 - **THEN** for each of them, the placeholder of "Taylor (You) paid" is "100.01"
 
 #### Scenario: not an amount in another field
 
-- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "12abc" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, the form's currency is USD, the amount is "100.01", the payers are Taylor and Casey, and "12abc" is filled in "Casey paid"
 - **THEN** "Taylor (You) paid" has no placeholder; after "Casey paid" is cleared, the placeholder is "50.01" again
 
 ### Requirement: LEDGER-250.1 How much each payer pays
@@ -1677,27 +1677,27 @@ The mobile app SHALL calculate the amount each payer on the form pays like this:
 
 #### Scenario: all empty
 
-- **WHEN** the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and the fields are all empty
+- **WHEN** the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and the fields are all empty
 - **THEN** the placeholders are, in order, "33.34", "33.34" and "33.33"
 
 #### Scenario: one filled in
 
-- **WHEN** "60" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "60" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are "20.01" and "20.00"
 
 #### Scenario: the form's amount changed
 
-- **WHEN** the amount is then changed to "90"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and after "60" is filled in "Casey paid", the amount is changed to "90"
 - **THEN** "Casey paid" is still "60", and the placeholders of "Taylor (You) paid" and "Blake paid" are each "15.00"
 
 #### Scenario: filled up
 
-- **WHEN** the amount is "100.01", and "100.01" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "100.01" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
 #### Scenario: more filled in than the amount
 
-- **WHEN** the amount is "100.01", and "120" is filled in "Casey paid"
+- **WHEN** the name is "Taylor", the form's currency is USD, the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and "120" is filled in "Casey paid"
 - **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
 #### Scenario: a currency that does not divide evenly
@@ -1711,43 +1711,43 @@ IF the form has two or more payers, the form's amount is a valid amount, each pa
 
 #### Scenario: adding up to less
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "55" in "Casey paid"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "55" in "Casey paid"
 - **THEN** below "Casey paid" is "The amounts paid are $5.01 short." in the secondary text color, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** "Casey paid" is changed to "60.01"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid" and "55" in "Casey paid", and then "Casey paid" is changed to "60.01"
+- **THEN** there is no sentence starting with "The amounts paid are", and Add can be tapped
 
 #### Scenario: adding up to more
 
-- **WHEN** "120" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "120" is filled in "Taylor (You) paid", and "Casey paid" is empty
 - **THEN** it is "The amounts paid are $19.99 over." in the error red, and Add is disabled
 
 #### Scenario: someone's field still empty
 
-- **WHEN** "40" is filled in "Taylor (You) paid", and "Casey paid" is empty
-- **THEN** there is no such sentence, Add can be tapped, and the placeholder of "Casey paid" is "60.01"
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** there is no sentence starting with "The amounts paid are", Add can be tapped, and the placeholder of "Casey paid" is "60.01"
 
 #### Scenario: 0 filled in everywhere
 
-- **WHEN** "0" is filled in the two fields
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, and "0" is filled in the two fields
 - **THEN** it is "The amounts paid are $100.01 short." in the secondary text color, and Add is disabled
 
 #### Scenario: not adding up after the form's amount changes
 
-- **WHEN** "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", and then the amount is changed to "110"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", and then the amount is changed to "110"
 - **THEN** the two fields are still "40.01" and "60", it is "The amounts paid are $9.99 short." in the secondary text color, and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Taylor (You) paid", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey paid"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **WHEN** the form's currency is USD, "40" is filled in "Taylor (You) paid", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey paid"
+- **THEN** for each of them there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** "40" is filled in "Taylor (You) paid" and "55" in "Casey paid", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: Edit Expense
 
@@ -1762,7 +1762,7 @@ IF the form has two or more payers, the form's amount is a valid amount, each pa
 #### Scenario: yen takes no decimal 0
 
 - **WHEN** the form's currency is JPY, the amount is "1000", "400" is filled in "Taylor (You) paid", and "0.00" in "Casey paid"
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The amounts paid are", and Add is disabled
 
 #### Scenario: the expense's currency differs from the phone region's
 
@@ -1790,27 +1790,27 @@ WHEN the user taps "Split", the mobile app SHALL open the Split list, listing "E
 
 #### Scenario: numbers typed are still there when switching back
 
-- **WHEN** the people sharing are Taylor and Casey, the split is By percentage, "70" is filled in "Taylor (You) percentage" and "30" in "Casey percentage", Equally is selected, and then By percentage is selected again
-- **THEN** when Equally is selected, these two fields are not there; when By percentage is selected again, the two fields are still "70" and "30", and the payers and the people sharing are unchanged
+- **WHEN** the payers are Taylor and Casey, the people sharing are Taylor and Casey, the split is By percentage, "70" is filled in "Taylor (You) percentage" and "30" in "Casey percentage", Equally is selected, and then By percentage is selected again
+- **THEN** when Equally is selected, these two fields are not there; when By percentage is selected again, the two fields are still "70" and "30", and it is still "Paid by, Taylor (You) and Casey" and "Split between, 2 people"
 
 #### Scenario: numbers typed under By amount are still there too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, By percentage is selected, "100" is filled in "Taylor (You) percentage", and then By amount is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, By percentage is selected, "100" is filled in "Taylor (You) percentage", and then By amount is selected again
 - **THEN** when By percentage is selected, there is no field whose accessibility label ends with " amount" and no Left over row, and the three percentage fields are empty before they are filled in; when By amount is selected again, "Taylor (You) amount" is still "20", it is "Left over $80.01, By percentage", and the three Left over percentage fields are still "50", "30" and "20"; when By percentage is selected again, "Taylor (You) percentage" is still "100"
 
 #### Scenario: By item's items are still there too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, By amount is selected, and then By item is selected again
+- **WHEN** the name is "Taylor", the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, By amount is selected, and then By item is selected again
 - **THEN** when By amount is selected, there are no item fields and no "Add Item", and the three share amount fields are empty; when By item is selected again, "Item 1 name" is still "Wine", "Item 1 amount" is still "30", and it is still "For, Taylor (You) and Casey"
 
 #### Scenario: By amount and By item share the Left over settings
 
-- **WHEN** on the same form, while the split is By item, the Left over split is set to In proportion, and then By amount is selected
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, the Left over split is set to In proportion, and then By amount is selected
 - **THEN** under By item it is "Left over $70.01, In proportion", and under By amount "Left over $100.01, In proportion"
 
 #### Scenario: the people sharing the Left over and the percentages are shared too
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item with the amount "30" is added, Taylor is removed in Shared Between, and By amount is selected; then the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, and By item is selected
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item with the amount "30" is added, Taylor is removed in Shared Between, and By amount is selected; then the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, and By item is selected
 - **THEN** when By amount is selected, it is "Left over $100.01, Shared equally" and "Between, 2 people", and Casey and Blake are marked as selected in Shared Between; when By item is selected, it is "Left over $70.01, By percentage", and the three Left over percentage fields are "50", "30" and "20"
 
 #### Scenario: a form with no split
@@ -1834,28 +1834,28 @@ WHILE the form's split is By percentage, the mobile app SHALL put below "Split",
 
 #### Scenario: only the people sharing are listed
 
-- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, while the payer is Taylor, Taylor is removed in Split Between
 - **THEN** the fields are only "Casey percentage" and "Blake percentage"
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, "Casey percentage", "Blake percentage" and "Taylor (You) percentage", which are "30", "20" and empty
 
 #### Scenario: removing and selecting again under Equally
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By percentage
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By percentage, "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By percentage
 - **THEN** the fields are, in order, "Taylor (You) percentage", "Blake percentage" and "Casey percentage", which are "50", "20" and empty
 
 #### Scenario: full-width digits
 
 - **WHEN** the people sharing are Taylor and Casey, "７０" is filled in "Taylor (You) percentage" and "30" in "Casey percentage"
-- **THEN** the percentages are 70 and 30, and there is no sentence of LEDGER-285.3
+- **THEN** the percentages are 70 and 30, and there is no sentence starting with "The percentages add up to"
 
 #### Scenario: ways of writing 0
 
 - **WHEN** the people sharing are Taylor and Casey, "100" is filled in "Taylor (You) percentage", and "0" is filled in "Casey percentage" or it is left empty
-- **THEN** in the two cases the percentages are 100 and 0, and there is no sentence of LEDGER-285.3
+- **THEN** in the two cases the percentages are 100 and 0, and there is no sentence starting with "The percentages add up to"
 
 ### Requirement: LEDGER-284.5 Each person sharing's share
 
@@ -1868,72 +1868,72 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: settings kept while the Left over row is not shown
 
-- **WHEN** for the same Lunch, its money unit carries By amount, Taylor 20.00, Casey 10.00, Left over Shared equally, and the stored shares are Taylor 1000 and Casey 2000, in that order; on its Edit Expense, the amount is changed to "40", the Left over split is set to In proportion, and then the amount is changed back to "30.00"
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By amount, Taylor 20.00, Casey 10.00, Left over Shared equally, and the stored shares are Taylor 1000 and Casey 2000, in that order; on its Edit Expense, the amount is changed to "40", the Left over split is set to In proportion, and then the amount is changed back to "30.00"
 - **THEN** there is no Left over row, and the shares in RESULT are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
 #### Scenario: recalculated only when the percentages change
 
-- **WHEN** on the same Lunch's Edit Expense, the percentages are changed to "60" and "40"; then changed back to "50" and "50"
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, the percentages are changed to "60" and "40"; then changed back to "50" and "50"
 - **THEN** the shares are first, in order, "$18.00" and "$12.00"; after the change back, they are "$10.00" and "$20.00" again
 
 #### Scenario: changing the amount calculates from the form
 
-- **WHEN** on the same Lunch's Edit Expense, only the amount is changed to "40", and Save is tapped
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, only the amount is changed to "40", and Save is tapped
 - **THEN** the shares in RESULT are, in order, "$20.00" and "$20.00", and the shares stored are 2000 and 2000, in order
 
 #### Scenario: changes saving does not store do not recalculate
 
-- **WHEN** on the same Lunch's Edit Expense, the split is set to By amount, "10" is filled in Taylor's field, and By percentage is selected again; then the split is set to By item, "Add Item" is tapped, and By percentage is selected again
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; on Lunch's Edit Expense, the split is set to By amount, "10" is filled in Taylor's field, and By percentage is selected again; then the split is set to By item, "Add Item" is tapped, and By percentage is selected again
 - **THEN** after each step the shares are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
 #### Scenario: an empty item added
 
-- **WHEN** Lunch's money unit carries By item, with only one item, "Pizza", 30.00, for everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, "Add Item" is tapped, and the new item is left empty
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By item, with only one item, "Pizza", 30.00, for everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, "Add Item" is tapped, and the new item is left empty
 - **THEN** the shares in RESULT are, in order, "$10.00" and "$20.00", and Save is disabled; after "Wine" is filled in the new item's name field, saving would store this item, and the shares are, in order, "$15.00" and "$15.00"
 
 #### Scenario: a Left over split changed and changed back
 
-- **WHEN** Lunch's money unit carries By amount, 10.00 for Taylor, the rest split evenly among everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, the Left over split is set to By percentage with "50" and "50" filled in, and then Shared equally is selected again
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, its money unit carries By amount, 10.00 for Taylor, the rest split evenly among everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, the Left over split is set to By percentage with "50" and "50" filled in, and then Shared equally is selected again
 - **THEN** once By percentage is selected and filled in, the shares are, in order, "$20.00" and "$10.00"; after Shared equally is selected again, they are "$10.00" and "$20.00" again
 
 #### Scenario: Equally
 
-- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** the shares of the three in RESULT (LEDGER-286.3) are, in order, "$33.34", "$33.34" and "$33.33"
 
 #### Scenario: By percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
 - **THEN** the shares are, in order, "$70.01" and "$30.00"
 
 #### Scenario: the extra goes to the largest remainder
 
-- **WHEN** the amount is "1.11", the people sharing are Taylor and Casey, in that order, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "1.11", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$0.61" and "$0.50": the one extra cent goes to Casey, who is neither the first nor the one with the largest percentage
 
 #### Scenario: the form's amount changed
 
-- **WHEN** after "70" and "30" are filled in, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and after "70" and "30" are filled in, the amount is changed to "90"
 - **THEN** the two fields are still "70" and "30", and the shares are, in order, "$63.00" and "$27.00"
 
 #### Scenario: an empty field is 0
 
-- **WHEN** the amount is "100.01", "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
 - **THEN** the shares are, in order, "$100.01" and "$0.00"
 
 #### Scenario: yen
 
-- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, and "33", "33" and "34" are filled in
+- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, the split is By percentage, and "33", "33" and "34" are filled in
 - **THEN** the shares are, in order, "¥330", "¥330" and "¥340"
 
 #### Scenario: By amount, the Left over split evenly
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, "$46.68", "$26.67" and "$26.66": 80.00 split evenly is 26.67, 26.67 and 26.66
 
 #### Scenario: By amount, the odd units by the order of the people sharing
 
-- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, Blake "$26.67", Taylor "$46.68", Casey "$26.66": the odd units go to the people earlier in the order of the people sharing, not in Members' order
 
 #### Scenario: By amount, in proportion with equal remainders
@@ -1943,42 +1943,42 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By amount, nothing filled in
 
-- **WHEN** on the same form, the three share amount fields are all empty
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and the three share amount fields are all empty
 - **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33", the same as Equally
 
 #### Scenario: By amount, the Left over shared by only some
 
-- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", and Taylor is removed in Shared Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount", and Taylor is removed in Shared Between
 - **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
 #### Scenario: By amount, the Left over by percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "98.90" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "98.90" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
 #### Scenario: By amount, the Left over in proportion
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is set to In proportion
 - **THEN** the shares are, in order, "$66.67", "$33.34" and "$0.00": the remaining 70.01 split 2000 to 1000 to 0 is 46.67, 23.34 and 0, and the one extra cent goes to Casey, whose remainder is larger
 
 #### Scenario: By amount, in proportion with nothing filled in
 
-- **WHEN** on the same form, the two fields are cleared
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" is filled in "Taylor (You) amount" and "10" in "Casey amount" and the Left over split is set to In proportion, the two fields are cleared
 - **THEN** it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
 #### Scenario: By amount, 0 filled in is the same as empty
 
-- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", "10" in "Casey amount" and "0" in "Blake amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, the Left over split is In proportion, and "20" is filled in "Taylor (You) amount", "10" in "Casey amount" and "0" in "Blake amount"
 - **THEN** the shares are still, in order, "$66.67", "$33.34" and "$0.00"
 
 #### Scenario: By amount, filled up
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, and "70.01" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, and "70.01" and "30" are filled in
 - **THEN** there is no Left over row, and the shares are, in order, "$70.01" and "$30.00"
 
 #### Scenario: By amount, the form's amount changed
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" and "10" are filled in and the Left over split is In proportion, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" and "10" are filled in and the Left over split is In proportion, the amount is changed to "90"
 - **THEN** the two fields are still "20" and "10", it is "Left over $60.00, In proportion", and the shares are, in order, "$60.00", "$30.00" and "$0.00"
 
 #### Scenario: By amount, yen
@@ -1988,27 +1988,27 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By item, an item split evenly among the people it is for
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "30.01", and Blake is removed in its Who Shares It?
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "30.01", and Blake is removed in its Who Shares It?
 - **THEN** it is "Left over $70.00, Shared equally", and the shares are, in order, "$38.34", "$38.34" and "$23.33": Taylor and Casey each get 15.005 from the item and 23.333… from the Left over, and Blake gets only 23.333… from the Left over; the odd units are worked out together, and the two extra cents go to Taylor and Casey, whose fractional parts are larger
 
 #### Scenario: By item, an item's odd units by the order of the people sharing
 
-- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and Casey is removed in its Who Shares It?
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and Casey is removed in its Who Shares It?
 - **THEN** there is no Left over row, and the shares are, in order, Blake "$50.01", Taylor "$50.00", Casey "$0.00": the odd units go to Blake, earlier in the order of the people sharing, not to Taylor, earlier in Members' order
 
 #### Scenario: By item, the odd units ignore the order of taps in the list
 
-- **WHEN** on the same form, Blake is also removed in its Who Shares It?, and then Blake is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and in its Who Shares It?, Casey is removed, then Blake is also removed, and then Blake is selected again
 - **THEN** it is "For, Blake and Taylor (You)", and the shares are still Blake "$50.01", Taylor "$50.00", Casey "$0.00"
 
 #### Scenario: By item, the odd units are not worked out for each item
 
-- **WHEN** the amount is "0.03", the people sharing are Taylor and Casey, in that order, the split is By item, and three items have the amount "0.01" each, each for everyone
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "0.03", the people sharing are Taylor and Casey, in that order, the split is By item, and three items have the amount "0.01" each, each for everyone
 - **THEN** the shares are, in order, "$0.02" and "$0.01", the same as Equally: the two each get 0.015 from the three items, and the one extra cent goes to Taylor, earlier in the order of the people sharing
 
 #### Scenario: By item, the Left over in proportion
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: "Wine", whose amount is "20", for Taylor and Casey, and "Steak", whose amount is "15", only for Taylor, and the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: "Wine", whose amount is "20", for Taylor and Casey, and "Steak", whose amount is "15", only for Taylor, and the Left over split is set to In proportion
 - **THEN** it is "Left over $65.01, In proportion", and the shares are, in order, "$71.44", "$28.57" and "$0.00": Taylor gets 25.00 from the items and Casey 10.00, and 100.01 split 25 to 10 to 0 is 71.435…, 28.574… and 0; the weights are the items' amounts, not the number of items
 
 #### Scenario: By item, in proportion with equal remainders
@@ -2018,33 +2018,33 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By item, in proportion with no items or every amount 0
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, and the Left over split is In proportion; then an item is added with the name "Bread", an empty amount, and only for Casey
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, and the Left over split is In proportion; then an item is added with the name "Bread", an empty amount, and only for Casey
 - **THEN** in the two cases it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
 #### Scenario: By item, in proportion with no items ignores the people sharing the Left over
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, Taylor is removed in Shared Between, and then the Left over split is set to In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, Taylor is removed in Shared Between, and then the Left over split is set to In proportion
 - **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33": split evenly among every person sharing, not among Casey and Blake, who are kept in Shared Between
 
 #### Scenario: By item, the Left over shared by only some
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "20", only for Taylor, and Taylor is removed in Shared Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "20", only for Taylor, and Taylor is removed in Shared Between
 - **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
 #### Scenario: By item, the Left over by percentage
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By item, an item's amount is "98.90", only for Taylor, the Left over split is set to By percentage, and "55" and "45" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By item, an item's amount is "98.90", only for Taylor, the Left over split is set to By percentage, and "55" and "45" are filled in
 - **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
 #### Scenario: By item, the items take exactly the whole amount
 
-- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: the amount "70.01", for everyone, and the amount "30", only for Casey
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: the amount "70.01", for everyone, and the amount "30", only for Casey
 - **THEN** there is no Left over row, and the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
 #### Scenario: By item, the form's amount changed
 
-- **WHEN** after "Wine" 20 is for Taylor and Casey, "Steak" 15 only for Taylor, and the Left over split is In proportion, the amount is changed to "90"
-- **THEN** the two items are unchanged, it is "Left over $55.00, In proportion", and the shares are, in order, "$64.29", "$25.71" and "$0.00"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, and after "Wine" 20 is for Taylor and Casey, "Steak" 15 only for Taylor, and the Left over split is In proportion, the amount is changed to "90"
+- **THEN** the two items are still "Wine", "20", for Taylor and Casey, and "Steak", "15", only for Taylor, it is "Left over $55.00, In proportion", and the shares are, in order, "$64.29", "$25.71" and "$0.00"
 
 #### Scenario: By item, yen
 
@@ -2058,22 +2058,22 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: removing and selecting again with no split
 
-- **WHEN** on the same Dinner's Edit Expense, Taylor is removed in Split Between and then selected again
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, Taylor is removed in Split Between and then selected again
 - **THEN** it is still "Split, not selected", RESULT has, in order, Casey's "$30.00" and Taylor's "$70.01", and Save is disabled
 
 #### Scenario: with no split, By percentage selected and then Equally
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By percentage, "60" and "40" are filled in, and then the split is set to Equally
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By percentage, "60" and "40" are filled in, and then the split is set to Equally
 - **THEN** it is "Split, Equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 #### Scenario: with no split, By amount selected
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By amount
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By amount
 - **THEN** the two share amount fields are empty, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 #### Scenario: with no split, By item selected
 
-- **WHEN** on the same Dinner's Edit Expense, the split is set to By item
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on Dinner's Edit Expense, the split is set to By item
 - **THEN** there are no items, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
 ### Requirement: LEDGER-285.3 Cannot be saved when the percentages do not add up to 100
@@ -2083,77 +2083,77 @@ IF the form's split is By percentage, there are people sharing, each percentage 
 #### Scenario: By percentage just selected
 
 - **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, and the split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: filling in started
 
-- **WHEN** "70" is filled in "Taylor (You) percentage"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and "70" is filled in "Taylor (You) percentage"
 - **THEN** below "Casey percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: filled in and then cleared
 
-- **WHEN** "70" is filled in "Taylor (You) percentage", and then it is cleared
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage", and then it is cleared
 - **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to less
 
-- **WHEN** "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
 - **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** "Casey percentage" is changed to "30"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage" and "20" in "Casey percentage", and then "Casey percentage" is changed to "30"
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: adding up to more
 
-- **WHEN** "Casey percentage" is changed to "40"; or it is cleared and "Taylor (You) percentage" is changed to "150"
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "70" is filled in "Taylor (You) percentage" and "20" in "Casey percentage", and then "Casey percentage" is changed to "40"; or it is cleared and "Taylor (You) percentage" is changed to "150"
 - **THEN** it is "The percentages add up to 110%, not 100%." and "The percentages add up to 150%, not 100%." respectively, each in the error red, and Add is disabled
 
 #### Scenario: not a percentage in a field
 
 - **WHEN** "70" is filled in "Taylor (You) percentage", and "7.5", "05", "00", "-1", "abc", "30%" or "1000" in "Casey percentage"
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
-- **WHEN** the amount is empty, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **WHEN** the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, the amount is empty, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
 - **THEN** it is still "The percentages add up to 90%, not 100%."
 
 #### Scenario: removing a person sharing
 
-- **WHEN** after "70" and "30" are filled in, Casey is removed in Split Between
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and after "70" and "30" are filled in "Taylor (You) percentage" and "Casey percentage", Casey is removed in Split Between
 - **THEN** below "Taylor (You) percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: one more person sharing before filling in starts
 
 - **WHEN** the split has just been set to By percentage and nothing is filled in, and Blake is selected in Split Between
-- **THEN** there is still no such sentence, and Add is disabled
+- **THEN** there is still no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: the person whose field was filled in is removed
 
-- **WHEN** "30" is filled in only "Casey percentage", and Casey is removed in Split Between
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, "30" is filled in only "Casey percentage", and Casey is removed in Split Between
 - **THEN** "Taylor (You) percentage" is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: after changing the group
 
 - **WHEN** Tokyo has Taylor and Casey; after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", Tokyo is selected instead, and then the split is set to By percentage
-- **THEN** the two percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the two percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: after turning the switch off and on again
 
 - **WHEN** after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", the switch is turned off and on again, Brisbane is selected, and then the split is set to By percentage
-- **THEN** the percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: no people sharing
 
 - **WHEN** the split is By percentage, and every person is removed in Split Between
-- **THEN** there are no percentage fields and no such sentence, and Add is disabled (LEDGER-53.1)
+- **THEN** there are no percentage fields and no sentence starting with "The percentages add up to", and Add is disabled (LEDGER-53.1)
 
 #### Scenario: switching to Equally or By amount
 
-- **WHEN** after "70" is filled in "Taylor (You) percentage" and "abc" in "Casey percentage", the split is set to Equally; or to By amount
-- **THEN** in the two cases there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage, and after "70" is filled in "Taylor (You) percentage" and "abc" in "Casey percentage", the split is set to Equally; or to By amount
+- **THEN** in the two cases there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2162,18 +2162,18 @@ IF the form's split is By percentage, there are people sharing, each percentage 
 
 #### Scenario: percentages brought in on Edit Expense
 
-- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Casey is removed in Split Between
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, with no percentage field changed, Casey is removed in Split Between
 - **THEN** the field has the "70" brought in, so filling in has started: it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: the percentages Edit Expense brought in all removed
 
-- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, with no percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
 - **THEN** there is only an empty "Blake percentage", below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: By percentage selected for the first time on Edit Expense
 
 - **WHEN** on the Edit Expense of Dinner, saved as Equally, the split is set to By percentage
-- **THEN** there is no such sentence, and Save is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Save is disabled
 
 ### Requirement: LEDGER-291.1 One share amount field for each person sharing under By amount
 
@@ -2186,32 +2186,32 @@ WHILE the form's split is By amount, the mobile app SHALL put below "Split", in 
 
 #### Scenario: By amount selected
 
-- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected, the split is set to By amount
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected, the split is set to By amount
 - **THEN** below "Split, By amount" are, in order, "Taylor (You) amount", "Casey amount" and "Blake amount", which are empty, each with the placeholder "0.00"
 
 #### Scenario: only the people sharing are listed
 
-- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, while the payer is Taylor, Taylor is removed in Split Between
 - **THEN** the fields are only "Casey amount" and "Blake amount"
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, "Casey amount", "Blake amount" and "Taylor (You) amount", which are "30", "20" and empty
 
 #### Scenario: removing and selecting again under another split
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By amount
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected and the split is set to By amount, "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By amount
 - **THEN** the fields are, in order, "Taylor (You) amount", "Blake amount" and "Casey amount", which are "50", "20" and empty
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "２０,５" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, and "２０,５" is filled in "Taylor (You) amount"
 - **THEN** it is "Left over $79.51, Shared equally"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Taylor (You) amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Taylor (You) amount"
 - **THEN** for each of them it is "Left over $100.01, Shared equally"
 
 #### Scenario: the form's amount changed
@@ -2230,38 +2230,38 @@ IF the form's split is By amount, the form's amount is a valid amount, each shar
 
 #### Scenario: over
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "80" is filled in "Taylor (You) amount" and "30" in "Casey amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "80" is filled in "Taylor (You) amount" and "30" in "Casey amount"
 - **THEN** below "Casey amount" is "The split amounts are $9.99 over.", there is no Left over row, and Add is disabled
 
 #### Scenario: changed to exactly the amount
 
-- **WHEN** "Taylor (You) amount" is changed to "70.01"
-- **THEN** there is no such sentence and no Left over row, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", "Taylor (You) amount" is changed to "70.01"
+- **THEN** there is no sentence starting with "The split amounts are" and no Left over row, and Add can be tapped
 
 #### Scenario: one alone is over
 
-- **WHEN** "Casey amount" is cleared, and "Taylor (You) amount" is changed to "100.02"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", "Casey amount" is cleared, and "Taylor (You) amount" is changed to "100.02"
 - **THEN** it is "The split amounts are $0.01 over.", and Add is disabled
 
 #### Scenario: over after the form's amount changes
 
-- **WHEN** after "70.01" and "30" are filled in, the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "70.01" is filled in "Taylor (You) amount" and "30" in "Casey amount", the amount is changed to "90"
 - **THEN** the two fields are still "70.01" and "30", it is "The split amounts are $10.01 over.", and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Taylor (You) amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey amount"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "40" is filled in "Taylor (You) amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey amount"
+- **THEN** for each of them there is no sentence starting with "The split amounts are" and no Left over row, and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The split amounts are" and no Left over row, and Add is disabled
 
 #### Scenario: switching to Equally
 
-- **WHEN** the amount is "100.01", and after "80" is filled in "Taylor (You) amount" and "12abc" in "Casey amount", the split is set to Equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, and after "80" is filled in "Taylor (You) amount" and "12abc" in "Casey amount", the split is set to Equally
+- **THEN** there is no sentence starting with "The split amounts are", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2284,12 +2284,12 @@ WHILE the form's split is By item, the mobile app SHALL put below "Split", in th
 
 #### Scenario: adding an item
 
-- **WHEN** "Add Item" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected and the split is set to By item, "Add Item" is tapped
 - **THEN** below "Split, By item" are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and "Add Item"; the two fields are empty, with the placeholders "Item 1" and "0.00"; "Item 1 name" has focus, and the keyboard is open
 
 #### Scenario: adding another
 
-- **WHEN** "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", and then "Add Item" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the form's currency is USD, and after Brisbane is selected and the split is set to By item, an item is added, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", and then "Add Item" is tapped
 - **THEN** the first item is still "Wine" and "30"; below it is the second item, whose "Item 2 name" and "Item 2 amount" are empty, with the placeholders "Item 2" and "0.00", and which is "For, Everyone"; "Item 2 name" has focus
 
 #### Scenario: selecting By item again
@@ -2314,17 +2314,17 @@ WHILE the form's split is By item, the mobile app SHALL put below "Split", in th
 
 #### Scenario: leading and trailing spaces in the name
 
-- **WHEN** the amount is "100.01", "  Wine  " is filled in an item's name and "30" in its amount, three spaces are filled in another's name and "5" in its amount, and Add is tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", "  Wine  " is filled in an item's name and "30" in its amount, three spaces are filled in another's name and "5" in its amount, and Add is tapped
 - **THEN** on this expense's details screen, the items are, in order, "Wine" and "Item 2"
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** the amount is "100.01", and "２０,５" is filled in "Item 1 amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and "２０,５" is filled in "Item 1 amount"
 - **THEN** it is "Left over $79.51, Shared equally"
 
 #### Scenario: ways of writing 0
 
-- **WHEN** the amount is "100.01", and "0", "0.0", "0.00" or "０" is filled in "Item 1 amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", and "0", "0.0", "0.00" or "０" is filled in "Item 1 amount"
 - **THEN** for each of them it is "Left over $100.01, Shared equally"
 
 #### Scenario: the form's amount changed
@@ -2343,27 +2343,27 @@ WHILE the form's split is By item, the mobile app SHALL put below each item's fi
 
 #### Scenario: everyone by default
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and "For, Everyone" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and "For, Everyone" is tapped
 - **THEN** Who Shares It? opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
 #### Scenario: removing one
 
-- **WHEN** "Blake" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and in its Who Shares It?, "Blake" is tapped, and then the list is closed
 - **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "For, Taylor (You) and Casey"
 
 #### Scenario: for only one
 
-- **WHEN** Who Shares It? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and after Blake is removed in its Who Shares It? and the list is closed, Who Shares It? is opened again, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** it is "For, Casey"
 
 #### Scenario: removing the only one
 
-- **WHEN** while the item is only for Casey, "Casey" is tapped in Who Shares It?, and then the list is closed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and while the item is only for Casey, "Casey" is tapped in Who Shares It?, and then the list is closed
 - **THEN** after the tap all three are marked as selected; it is "For, Everyone"
 
 #### Scenario: selecting back
 
-- **WHEN** while the item is for Taylor and Casey, "Blake" is tapped in Who Shares It?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and while the item is for Taylor and Casey, "Blake" is tapped in Who Shares It?
 - **THEN** all three are marked as selected, and it is "For, Everyone"
 
 #### Scenario: for three or more
@@ -2373,32 +2373,32 @@ WHILE the form's split is By item, the mobile app SHALL put below each item's fi
 
 #### Scenario: in the order of the people sharing
 
-- **WHEN** the order of the people sharing is Blake, Taylor, Casey, the item's Who Shares It? is opened, and Casey is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the order of the people sharing is Blake, Taylor, Casey, the split is set to By item, an item is added, its Who Shares It? is opened, and Casey is removed
 - **THEN** the list has, in order, "Blake", "Taylor (You)" and "Casey"; it is "For, Blake and Taylor (You)"
 
 #### Scenario: each item chosen on its own
 
-- **WHEN** there are two items, and Blake is removed in the first one's Who Shares It?
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By item, there are two items, and Blake is removed in the first one's Who Shares It?
 - **THEN** the first is "For, Taylor (You) and Casey", and the second is still "For, Everyone"
 
 #### Scenario: a new person sharing
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, the first item's amount is "30", for everyone, the second's is "30.01", only for Casey, and Blake is also selected in Split Between
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor and Casey, the first item's amount is "30", for everyone, the second's is "30.01", only for Casey, and Blake is also selected in Split Between
 - **THEN** the first is "For, Everyone", with all three marked as selected in its Who Shares It?; the second is still "For, Casey"; the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
 #### Scenario: removing a person sharing
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the first item's amount is "20", for Taylor and Casey, the second's is "30.01", only for Casey, the third's is "10", for everyone, and Casey is removed in Split Between; then Casey is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the first item's amount is "20", for Taylor and Casey, the second's is "30.01", only for Casey, the third's is "10", for everyone, and Casey is removed in Split Between; then Casey is selected again
 - **THEN** after the removal they are, in order, "For, Taylor (You)", "For, Everyone" and "For, Everyone", and the shares are, in order, Taylor "$60.01" and Blake "$40.00"; after Casey is selected again they are still "For, Taylor (You)", "For, Everyone" and "For, Everyone", Taylor (You), Blake and Casey are marked as selected in the Who Shares It? of the last two, and the shares are, in order, Taylor "$46.67", Blake "$26.67" and Casey "$26.67"
 
 #### Scenario: after a removal, for exactly everyone left
 
-- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, and Blake is removed in Split Between; then Blake is selected again
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, and Blake is removed in Split Between; then Blake is selected again
 - **THEN** after the removal it is "For, Everyone", and the shares are, in order, "$50.01" and "$50.00"; after Blake is selected again it is still "For, Everyone", all three are marked as selected in Who Shares It?, and the shares are, in order, "$33.34", "$33.34" and "$33.33"
 
 #### Scenario: removing a person sharing under another split
 
-- **WHEN** the amount is "100.01", the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
 - **THEN** it is "For, Taylor (You)", and the shares are, in order, Taylor "$65.01" and Blake "$35.00"
 
 ### Requirement: LEDGER-302.1 Cannot be saved when the items' amounts add up to more than the form's amount
@@ -2407,38 +2407,38 @@ IF the form's split is By item, the form's amount is a valid amount, each item's
 
 #### Scenario: over
 
-- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and the amounts of two items are "80" and "30"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and the amounts of two items are "80" and "30"
 - **THEN** below "Add Item" is "The items are $9.99 over.", there is no Left over row, and Add is disabled
 
 #### Scenario: changed to exactly the amount
 
-- **WHEN** "Item 1 amount" is changed to "70.01"
-- **THEN** there is no such sentence and no Left over row, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and after the amounts of two items are "80" and "30", "Item 1 amount" is changed to "70.01"
+- **THEN** there is no sentence starting with "The items are" and no Left over row, and Add can be tapped
 
 #### Scenario: removing an item
 
-- **WHEN** while the amounts of the two items are "80" and "30", "Remove item 2" is tapped
-- **THEN** there is no such sentence, it is "Left over $20.01, Shared equally", and Add can be tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and while the amounts of the two items are "80" and "30", "Remove item 2" is tapped
+- **THEN** there is no sentence starting with "The items are", it is "Left over $20.01, Shared equally", and Add can be tapped
 
 #### Scenario: over after the form's amount changes
 
-- **WHEN** after the amounts of the two items are "70.01" and "30", the amount is changed to "90"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, and after the amounts of the two items are "70.01" and "30", the amount is changed to "90"
 - **THEN** the two fields are still "70.01" and "30", the amount field is still "90", it is "The items are $10.01 over.", and Add is disabled
 
 #### Scenario: not an amount in a field
 
-- **WHEN** "40" is filled in "Item 1 amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Item 2 amount"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **WHEN** the form's currency is USD, "40" is filled in "Item 1 amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Item 2 amount"
+- **THEN** for each of them there is no sentence starting with "The items are" and no Left over row, and Add is disabled
 
 #### Scenario: the form's amount not filled in yet
 
 - **WHEN** the amounts of the two items are "80" and "30", and then the amount is cleared, or changed to "0" or "12abc"
-- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The items are" and no Left over row, and Add is disabled
 
 #### Scenario: switching to Equally
 
-- **WHEN** the amount is "100.01", and after the amounts of the two items are "80" and "12abc", the split is set to Equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and after the amounts of the two items are "80" and "12abc", the split is set to Equally
+- **THEN** there is no sentence starting with "The items are", and Add can be tapped
 
 #### Scenario: Edit Expense
 
@@ -2457,16 +2457,16 @@ WHILE the form's split is By item and the form has 100 items, the mobile app SHA
 #### Scenario: the 100th
 
 - **WHEN** the split is By item, and the form has 99 items; then "Add Item" is tapped
-- **THEN** with 99 there is "Add Item" and no such sentence; with 100 there is no "Add Item", and below the last of the "For" rows is "An expense can have up to 100 items."
+- **THEN** with 99 there is "Add Item" and no "An expense can have up to 100 items."; with 100 there is no "Add Item", and below the last of the "For" rows is "An expense can have up to 100 items."
 
 #### Scenario: removing one
 
 - **WHEN** with 100 items, "Remove item 100" is tapped
-- **THEN** there is "Add Item" again, and no such sentence
+- **THEN** there is "Add Item" again, and no "An expense can have up to 100 items."
 
 #### Scenario: saving 100
 
-- **WHEN** the amount is "100.01", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
 - **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333, the same as Equally splitting 100.01 evenly: the odd units are not worked out for each item (LEDGER-284.5); the details screen lists "Item 1" to "Item 100" and "Left over $0.01"; Edit Expense has 100 items and no "Add Item"
 
 ### Requirement: LEDGER-293.2 The Left over row and its split
@@ -2475,12 +2475,12 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: By amount just selected
 
-- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By amount
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, and the split is set to By amount
 - **THEN** below the last share amount field, "Blake amount", is "Left over $100.01, Shared equally"
 
 #### Scenario: amounts filled in
 
-- **WHEN** "20" is filled in "Taylor (You) amount", and then "10" in "Casey amount"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount", and then "10" in "Casey amount"
 - **THEN** it is, in order, "Left over $80.01, Shared equally" and "Left over $70.01, Shared equally"
 
 #### Scenario: listing the Left over splits
@@ -2495,18 +2495,18 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: closing the list
 
-- **WHEN** while the Left over split is In proportion, the Left Over list is opened and closed without selecting
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and while the Left over split is In proportion, the Left Over list is opened and closed without selecting
 - **THEN** it is still "Left over $70.01, In proportion"
 
 #### Scenario: filled up, then less again
 
-- **WHEN** the Left over split is In proportion, "Blake amount" is filled in with "70.01", and then it is cleared
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", the Left over split is In proportion, "Blake amount" is filled in with "70.01", and then it is cleared
 - **THEN** when it is filled up, there is no Left over row; after it is cleared, it is "Left over $70.01, In proportion" again
 
 #### Scenario: the form's amount changed
 
-- **WHEN** "Taylor (You) amount" is "20" and "Casey amount" is "10", and the amount is changed to "90"
-- **THEN** it is "Left over $60.00, In proportion", and the two fields are unchanged
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "Taylor (You) amount" is "20" and "Casey amount" is "10", the Left over split is In proportion, and the amount is changed to "90"
+- **THEN** it is "Left over $60.00, In proportion", and "Taylor (You) amount" is still "20" and "Casey amount" still "10"
 
 #### Scenario: the form's amount not filled in yet
 
@@ -2530,17 +2530,17 @@ WHILE the form's split is By amount or By item, there are people sharing, the fo
 
 #### Scenario: By item, no items
 
-- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By item
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, and the split is set to By item
 - **THEN** below "Add Item" is "Left over $100.01, Shared equally", and below that "Between, Everyone"
 
 #### Scenario: By item, items added and removed
 
-- **WHEN** "Add Item" is tapped and "30" is filled in "Item 1 amount"; then "Add Item" is tapped again and "70.01" is filled in "Item 2 amount"; then "Remove item 2" is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the split is set to By item, "Add Item" is tapped and "30" is filled in "Item 1 amount"; then "Add Item" is tapped again and "70.01" is filled in "Item 2 amount"; then "Remove item 2" is tapped
 - **THEN** it is, in order, "Left over $70.01, Shared equally", no Left over row, and "Left over $70.01, Shared equally" again
 
 #### Scenario: By item, selecting the Left over split
 
-- **WHEN** with one item whose amount is "30", "Left over $70.01, Shared equally" is tapped, and then "By percentage"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the split is set to By item, and with one item whose amount is "30", "Left over $70.01, Shared equally" is tapped, and then "By percentage"
 - **THEN** the list has, in order, "Shared equally", "By percentage" and "In proportion"; after the selection it is "Left over $70.01, By percentage", below it are the Left over percentage fields of the three people sharing (LEDGER-295.1), and there is no "Between"
 
 #### Scenario: By item, no people sharing
@@ -2554,37 +2554,37 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is Share
 
 #### Scenario: everyone by default
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and "Between, Everyone" is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and "Between, Everyone" is tapped
 - **THEN** below "Left over $100.01, Shared equally" is "Between, Everyone"; Shared Between opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
 #### Scenario: removing one
 
-- **WHEN** "Taylor (You)" is tapped, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, "Between, Everyone" is tapped, "Taylor (You)" is tapped, and then the list is closed
 - **THEN** after the tap the list is still open, Casey and Blake are marked as selected and Taylor (You) is not; back on the form it is "Between, 2 people"
 
 #### Scenario: only one left
 
-- **WHEN** Shared Between is opened again, "Blake" is tapped, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and after Taylor is removed in Shared Between and the list is closed, Shared Between is opened again, "Blake" is tapped, and then the list is closed
 - **THEN** it is "Between, 1 person"
 
 #### Scenario: removing the only one
 
-- **WHEN** while only Casey shares the Left over, "Casey" is tapped in Shared Between, and then the list is closed
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and while only Casey shares the Left over, "Casey" is tapped in Shared Between, and then the list is closed
 - **THEN** after the tap all three are marked as selected; it is "Between, Everyone"
 
 #### Scenario: selecting back
 
-- **WHEN** while only Casey and Blake share the Left over, "Taylor (You)" is tapped in Shared Between
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and while only Casey and Blake share the Left over, "Taylor (You)" is tapped in Shared Between
 - **THEN** all three are marked as selected, and it is "Between, Everyone"
 
 #### Scenario: someone removed before shares it once they are a person sharing again
 
-- **WHEN** after Taylor is removed in Shared Between, Taylor is removed in Split Between and then selected again
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and after Taylor is removed in Shared Between, Taylor is removed in Split Between and then selected again
 - **THEN** it is "Between, Everyone", and Shared Between lists Casey, Blake and Taylor (You), in that order, with all three marked as selected
 
 #### Scenario: in the order of the people sharing
 
-- **WHEN** the order of the people sharing is Blake, Taylor, Casey, and Shared Between is opened
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the order of the people sharing is Blake, Taylor, Casey, the split is set to By amount, and Shared Between is opened
 - **THEN** there are, in order, "Blake", "Taylor (You)" and "Casey"
 
 #### Scenario: a new person sharing shares it too
@@ -2594,7 +2594,7 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is Share
 
 #### Scenario: the person sharing removed was the only one sharing the Left over
 
-- **WHEN** the people sharing are Taylor, Casey and Blake, only Casey shares the Left over, and Casey is removed in Split Between
+- **WHEN** the name is "Taylor", the people sharing are Taylor, Casey and Blake, only Casey shares the Left over, and Casey is removed in Split Between
 - **THEN** it is "Between, Everyone", and Taylor (You) and Blake are marked as selected in Shared Between
 
 #### Scenario: changing the Left over split and changing it back
@@ -2608,17 +2608,17 @@ WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is By pe
 
 #### Scenario: By percentage selected
 
-- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and then the Left over split is set to By percentage
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, and then the Left over split is set to By percentage
 - **THEN** below "Left over $100.01, By percentage" are, in order, "Taylor (You) percentage of left over", "Casey percentage of left over" and "Blake percentage of left over", which are empty, each with the placeholder "0", and each field has "%" beside it; there is no "Between"
 
 #### Scenario: two sets apart from the split's percentage fields
 
-- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and then the split is set to By percentage
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and then the split is set to By percentage
 - **THEN** "Taylor (You) percentage", "Casey percentage" and "Blake percentage" are empty
 
 #### Scenario: removing and selecting again
 
-- **WHEN** "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and in Split Between Taylor is removed and then selected again
+- **WHEN** the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the split is set to By amount, the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and in Split Between Taylor is removed and then selected again
 - **THEN** the fields are, in order, Casey's, Blake's and Taylor's, which are "30", "20" and empty
 
 #### Scenario: kept while not shown
@@ -2633,47 +2633,47 @@ IF the Left over row is shown (LEDGER-293.2), the Left over split is By percenta
 #### Scenario: By percentage just selected
 
 - **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: filling in started
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "70" is filled in Taylor's Left over percentage field
 - **THEN** below "Casey percentage of left over" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to less
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field, and "20" in Casey's
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field, and "20" in Casey's
 - **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: adding up to more
 
-- **WHEN** "70" is filled in Taylor's Left over percentage field, and "40" in Casey's
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field, and "40" in Casey's
 - **THEN** it is "The percentages add up to 110%, not 100%." in the error red, and Add is disabled
 
 #### Scenario: after making up the difference
 
-- **WHEN** Casey's is changed to "30"
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "70" is filled in Taylor's Left over percentage field and "20" in Casey's, and then Casey's is changed to "30"
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: the person whose field was filled in is removed
 
-- **WHEN** "30" is filled in only Casey's Left over percentage field, and Casey is removed in Split Between
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "30" is filled in only Casey's Left over percentage field, and Casey is removed in Split Between
 - **THEN** Taylor's Left over percentage field is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: not a percentage in a field
 
 - **WHEN** "70" is filled in Taylor's, and "7.5", "05", "-1", "abc" or "1000" in Casey's
-- **THEN** for each of them there is no such sentence, and Add is disabled
+- **THEN** for each of them there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: no block once filled up
 
-- **WHEN** after "70" is filled in Taylor's and "abc" in Casey's, "Casey amount" is filled in with "80.01"
-- **THEN** there is no Left over row and none of its percentage fields, there is no such sentence, and Add can be tapped
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and after "70" is filled in Taylor's Left over percentage field and "abc" in Casey's, "Casey amount" is filled in with "80.01"
+- **THEN** there is no Left over row and none of its percentage fields, there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: no block after changing the Left over split
 
-- **WHEN** after "70" is filled in Taylor's and "20" in Casey's, the Left over split is set to Shared equally
-- **THEN** there is no such sentence, and Add can be tapped
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and after "70" is filled in Taylor's Left over percentage field and "20" in Casey's, the Left over split is set to Shared equally
+- **THEN** there is no sentence starting with "The percentages add up to", and Add can be tapped
 
 #### Scenario: By item
 
@@ -2682,27 +2682,27 @@ IF the Left over row is shown (LEDGER-293.2), the Left over split is By percenta
 
 #### Scenario: filling in started under By amount, then switched to By item
 
-- **WHEN** the split is By amount, "Taylor (You) amount" is "20", the Left over split is By percentage, "70" is filled in Taylor's Left over percentage field and then cleared, the split is set to By item, and an item with the amount "20" is added
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is By amount, "Taylor (You) amount" is "20", the Left over split is By percentage, "70" is filled in Taylor's Left over percentage field and then cleared, the split is set to By item, and an item with the amount "20" is added
 - **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
 #### Scenario: filled in only under By percentage
 
-- **WHEN** the split is set to By percentage and "70" is filled in "Taylor (You) percentage", then the split is set to By amount and "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** there is no such sentence, and Add is disabled
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By percentage and "70" is filled in "Taylor (You) percentage", then the split is set to By amount and "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
+- **THEN** there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: after changing the group
 
 - **WHEN** Tokyo has Taylor and Casey; after, on Brisbane, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage and "70" is filled in Taylor's Left over percentage field, Tokyo is selected instead, then the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
-- **THEN** the two Left over percentage fields are empty, there is no such sentence, and Add is disabled
+- **THEN** the two Left over percentage fields are empty, there is no sentence starting with "The percentages add up to", and Add is disabled
 
 #### Scenario: Left over percentages brought in on Edit Expense
 
-- **WHEN** for Dinner, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, on its Edit Expense, with no Left over percentage field changed, Casey is removed in Split Between
+- **WHEN** for Dinner, 10001 USD, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, on its Edit Expense, with no Left over percentage field changed, Casey is removed in Split Between
 - **THEN** it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
 #### Scenario: the Left over percentages Edit Expense brought in all removed
 
-- **WHEN** on the same Dinner's Edit Expense, with no Left over percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, with no Left over percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
 - **THEN** there is only Blake's empty Left over percentage field, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
 ### Requirement: LEDGER-286.3 The RESULT section at the bottom of the form
@@ -2711,27 +2711,27 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: one payer, split evenly
 
-- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", the amount is "100.01", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** at the bottom of the form are, in order, "RESULT", "Taylor (You)", "$33.34", "Is Owed $66.67", "Casey", "$33.34", "Owes $33.34", "Blake", "$33.33", "Owes $33.33"
 
 #### Scenario: the payer not sharing
 
-- **WHEN** Casey pays, and the people sharing are Taylor and Blake, in that order
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the people sharing are Taylor and Blake, in that order, and the split is Equally
 - **THEN** there are, in order, "Taylor (You)", "$50.01", "Owes $50.01", "Blake", "$50.00", "Owes $50.00", "Casey", "$0.00", "Is Owed $100.01"
 
 #### Scenario: exactly settled
 
-- **WHEN** Taylor pays, and only Taylor shares
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Taylor pays, and only Taylor shares
 - **THEN** it is "Taylor (You)", "$100.01", "Settled up"
 
 #### Scenario: two payers, by percentage
 
-- **WHEN** the payers are Taylor and Casey, in that order, "40.01" is filled in "Taylor (You) paid", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the payers are Taylor and Casey, in that order, "40.01" is filled in "Taylor (You) paid", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
 - **THEN** it is "Taylor (You)", "$70.01", "Owes $30.00", "Casey", "$30.00", "Is Owed $30.00"
 
 #### Scenario: By amount
 
-- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is In proportion
 - **THEN** at the bottom of the form, below the Left over row, are, in order, "RESULT", "Taylor (You)", "$66.67", "Owes $66.67", "Casey", "$33.34", "Is Owed $66.67", "Blake", "$0.00", "Settled up"
 
 #### Scenario: when By amount cannot be calculated
@@ -2741,7 +2741,7 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: By item
 
-- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine"'s amount is "20", for Taylor and Casey, "Steak"'s amount is "15", only for Taylor, and the Left over split is In proportion
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine"'s amount is "20", for Taylor and Casey, "Steak"'s amount is "15", only for Taylor, and the Left over split is In proportion
 - **THEN** at the bottom of the form, below the items, "Add Item" and the Left over row, are, in order, "RESULT", "Taylor (You)", "$71.44", "Owes $71.44", "Casey", "$28.57", "Is Owed $71.44", "Blake", "$0.00", "Settled up"
 
 #### Scenario: when By item cannot be calculated
@@ -2751,7 +2751,7 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: a payer who pays 0
 
-- **WHEN** the payers are Taylor and Casey, in that order, "0" is filled in "Casey paid", and only Blake shares
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the name is "Taylor", Casey and Blake are added to Brisbane in that order, the amount is "100.01", Brisbane is selected, the payers are Taylor and Casey, in that order, "0" is filled in "Casey paid", and only Blake shares
 - **THEN** it is "Blake", "$100.01", "Owes $100.01", "Taylor (You)", "$0.00", "Is Owed $100.01", and there is no row for Casey
 
 #### Scenario: when it cannot be calculated
@@ -2766,12 +2766,12 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 #### Scenario: yen
 
-- **WHEN** the form's currency is JPY, the amount is "1000", Taylor pays, and the order of the people sharing is Taylor, Casey, Blake
+- **WHEN** the name is "Taylor", the form's currency is JPY, the amount is "1000", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
 - **THEN** it is "Taylor (You)", "¥334", "Is Owed ¥666", "Casey", "¥333", "Owes ¥333", "Blake", "¥333", "Owes ¥333"
 
 #### Scenario: Edit Expense with a former member
 
-- **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
+- **WHEN** the name is "Taylor", and after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
 - **THEN** it is "Blake", "$33.34", "Owes $33.34", "Taylor (You)", "$33.34", "Owes $33.34", "Casey", "$33.33", "Is Owed $66.68"
 
 ### Requirement: LEDGER-50.5 Changing the group puts the payer back to you and the people sharing back to everyone, and turning the switch off clears them
