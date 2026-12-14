@@ -367,7 +367,7 @@ function recordedIconsIn(file: string) {
   };
 }
 
-// BACKUP-56.1: a chosen icon against the rules
+// BACKUP-56.2: a chosen icon against the rules
 
 test.each([
   ['followed by NUL', `${GAME}${NUL}`],
@@ -378,7 +378,7 @@ test.each([
   ['after NUL', `${NUL}${GAME}`],
   ['that is an empty text', ''],
 ])(
-  '[BACKUP-56.1] writes nothing and says the file cannot be used for a chosen icon %s',
+  '[BACKUP-56.2] writes nothing and says the file cannot be used for a chosen icon %s',
   async (_what, icon) => {
     const file = withIcon(await taylorsFile(), GYM, icon);
 
@@ -391,7 +391,7 @@ test.each([
   ['an archived category', ARCHIVED_TRAVEL],
   ['a category of an archived group', TOKYOS_SHOPPING],
 ])(
-  '[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon on %s',
+  '[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon on %s',
   async (_whose, which) => {
     const file = withIcon(await taylorsFile(), which, `${PLANE}${NUL}`);
 
@@ -403,7 +403,7 @@ test.each([
   ['a shared ledger', false],
   ['a read-only copy', true],
 ])(
-  '[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon on a category of %s, whose record holds no icon',
+  '[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon on a category of %s, whose record holds no icon',
   async (_whose, copy) => {
     const file = withIcon(
       await ledgerFile({ copy }),
@@ -421,7 +421,7 @@ test.each<[string, string | null]>([
   ['an icon the app offers', GAME],
   ['an emoji the app does not offer', TREX],
   ['a text that is no emoji', 'abc'],
-])('[BACKUP-56.1] asks to replace for a file with %s', async (_what, icon) => {
+])('[BACKUP-56.2] asks to replace for a file with %s', async (_what, icon) => {
   const file = withIcon(await taylorsFile(), GYM, icon);
 
   await expectReplace(file);
@@ -432,7 +432,7 @@ test.each([
   ['that is an empty text', ''],
   ['followed by an unpaired surrogate', `${PLANE}\uD83C`],
 ])(
-  '[BACKUP-56.1] writes nothing and says the file cannot be used for a stored record whose icon is one %s',
+  '[BACKUP-56.2] writes nothing and says the file cannot be used for a stored record whose icon is one %s',
   async (_what, icon) => {
     const file = edited(await ledgerFile(), recordedIcon(icon));
     expect(recordedIconsIn(file).recorded).toBe(icon);
@@ -441,7 +441,7 @@ test.each([
   },
 );
 
-test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in the received result beside a record', async () => {
+test('[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon in the received result beside a record', async () => {
   const file = edited(
     await ledgerFile(),
     `${recordedIcon(PLANE)};
@@ -456,7 +456,7 @@ test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   await expectCannotUse(file);
 });
 
-test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a record a read-only copy stores', async () => {
+test('[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon in a record a read-only copy stores', async () => {
   const file = edited(
     await ledgerFile({ copy: true }),
     recordedIcon(`${PLANE}${NUL}`),
@@ -466,7 +466,7 @@ test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   await expectCannotUse(file);
 });
 
-test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a category record that no category matches', async () => {
+test('[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon in a category record that no category matches', async () => {
   const file = edited(
     await ledgerFile(),
     extraCategoryRecord(`${PLANE}${NUL}`),
@@ -478,7 +478,7 @@ test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   await expectCannotUse(file);
 });
 
-test("[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a record whose row says member and whose JSON is a category's", async () => {
+test("[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon in a record whose row says member and whose JSON is a category's", async () => {
   const file = edited(
     await ledgerFile(),
     extraCategoryRecord(`${PLANE}${NUL}`, "'member'"),
@@ -490,7 +490,7 @@ test("[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   await expectCannotUse(file);
 });
 
-test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a record whose row says category and whose JSON says member', async () => {
+test('[BACKUP-56.2] writes nothing and says the file cannot be used for such an icon in a record whose row says category and whose JSON says member', async () => {
   const file = edited(
     await ledgerFile(),
     `${recordedIcon(`${PLANE}${NUL}`)};
@@ -508,7 +508,7 @@ test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   await expectCannotUse(file);
 });
 
-test('[BACKUP-56.1] asks to replace for a file with a category record that no category matches, whose icon is one the app offers', async () => {
+test('[BACKUP-56.2] asks to replace for a file with a category record that no category matches, whose icon is one the app offers', async () => {
   const file = edited(await ledgerFile(), extraCategoryRecord(PLANE));
   expect(extraRecordsIn(file)).toEqual([
     ['category', 'category', EXTRA, PLANE],
@@ -523,7 +523,7 @@ test.each<[string, string | number | null]>([
   ['none', null],
   ['the number 7, which is no text', 7],
 ])(
-  '[BACKUP-56.1] asks to replace for a file whose stored record has an icon that is %s',
+  '[BACKUP-56.2] asks to replace for a file whose stored record has an icon that is %s',
   async (_what, icon) => {
     const file = edited(await ledgerFile(), recordedIcon(icon));
     expect(recordedIconsIn(file).recorded).toBe(icon);

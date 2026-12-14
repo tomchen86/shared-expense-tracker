@@ -1246,9 +1246,9 @@ function sharersReceivedIn(file: string) {
   }
 }
 
-describe('BACKUP-48.4', () => {
+describe('BACKUP-48.5', () => {
   test.each(IDS_NO_PHONE_STORES)(
-    '[BACKUP-48.4] writes nothing and says the file cannot be used when a shared ledger has %s',
+    '[BACKUP-48.5] writes nothing and says the file cannot be used when a shared ledger has %s',
     async (_what, sql, id, json, caseyChanged, nullUnit) => {
       const { file } = await exportWithLunch();
       const copy = edited(file, sql);
@@ -1277,7 +1277,7 @@ describe('BACKUP-48.4', () => {
     },
   );
 
-  test("[BACKUP-48.4] writes nothing and says the file cannot be used when the received result beside a shared ledger's record names Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.5] writes nothing and says the file cannot be used when the received result beside a shared ledger's record names Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(file, receivedBesideLunch('\\u0000x'));
     // The edit did what it says: Lunch's record is as it was, and its received result
@@ -1302,7 +1302,7 @@ describe('BACKUP-48.4', () => {
     expect(dataIn(phone.database)).toEqual(before);
   });
 
-  test('[BACKUP-48.4] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
+  test('[BACKUP-48.5] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
     const { file } = await exportWithLunch();
     await startOn(phone);
 
@@ -1313,7 +1313,7 @@ describe('BACKUP-48.4', () => {
     expect((await nextAlert(1))[0]).toBe(REPLACE);
   });
 
-  test("[BACKUP-48.4] asks to replace for a file whose shared ledger keeps a received result like Lunch's record beside it", async () => {
+  test("[BACKUP-48.5] asks to replace for a file whose shared ledger keeps a received result like Lunch's record beside it", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(file, receivedBesideLunch(''));
     expect(sharersReceivedIn(copy).map(({ id }) => id)).toEqual([LUNCH]);
@@ -1347,7 +1347,7 @@ describe('BACKUP-48.4', () => {
     expect((await nextAlert(1))[0]).toBe(REPLACE);
   }
 
-  test('[BACKUP-48.4] writes nothing and says the file cannot be used when a shared ledger has a record whose ID column holds the bytes of an ID the app could have written', async () => {
+  test('[BACKUP-48.5] writes nothing and says the file cannot be used when a shared ledger has a record whose ID column holds the bytes of an ID the app could have written', async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1368,7 +1368,7 @@ describe('BACKUP-48.4', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.4] writes nothing and says the file cannot be used when the received result beside a shared ledger's record writes Lunch's ID with NUL and then x as its record's ID", async () => {
+  test("[BACKUP-48.5] writes nothing and says the file cannot be used when the received result beside a shared ledger's record writes Lunch's ID with NUL and then x as its record's ID", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1386,7 +1386,7 @@ describe('BACKUP-48.4', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.4] writes nothing and says the file cannot be used when a shared ledger has a record whose row says category and whose JSON is an expense naming Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.5] writes nothing and says the file cannot be used when a shared ledger has a record whose row says category and whose JSON is an expense naming Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1406,7 +1406,7 @@ describe('BACKUP-48.4', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.4] writes nothing and says the file cannot be used when a shared ledger has a record whose row says expense and whose JSON says category, naming Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.5] writes nothing and says the file cannot be used when a shared ledger has a record whose row says expense and whose JSON says category, naming Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1426,7 +1426,7 @@ describe('BACKUP-48.4', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.4] writes nothing and says the file cannot be used when a read-only copy has a record whose payment and share name Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.5] writes nothing and says the file cannot be used when a read-only copy has a record whose payment and share name Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch({ copy: true });
     const copy = edited(
       file,
@@ -1444,7 +1444,7 @@ describe('BACKUP-48.4', () => {
     await expectCannotUse(copy);
   });
 
-  test('[BACKUP-48.4] asks to replace for a file whose read-only copy has a second record like Lunch under an ID the app could have written', async () => {
+  test('[BACKUP-48.5] asks to replace for a file whose read-only copy has a second record like Lunch under an ID the app could have written', async () => {
     const { file } = await exportWithLunch({ copy: true });
     const copy = edited(
       file,
@@ -1480,7 +1480,7 @@ describe('BACKUP-48.4', () => {
       `json_type(record, '$.units."0"') = 'null'`,
     ],
   ])(
-    '[BACKUP-48.4] asks to replace for a file whose shared ledger has a second record like Lunch, under an ID the app could have written, %s',
+    '[BACKUP-48.5] asks to replace for a file whose shared ledger has a second record like Lunch, under an ID the app could have written, %s',
     async (_what, edit, check) => {
       const { file } = await exportWithLunch();
       const copy = edited(
@@ -1594,7 +1594,7 @@ describe('BACKUP-48.4', () => {
   ];
 
   test.each(STAMPS_NO_PHONE_TAKES)(
-    '[BACKUP-48.4] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+    '[BACKUP-48.5] writes nothing and says the file cannot be used when, in a shared ledger, %s',
     async (_what, sql, check) => {
       const { file } = await exportWithLunch();
       const copy = edited(file, sql);
@@ -1621,7 +1621,7 @@ describe('BACKUP-48.4', () => {
       `SELECT count(*) = 1 AS edited FROM sync_records WHERE type = 'invite' AND id = '3q2-7wEjRWeJq83vEjRWeA'`,
     ],
   ])(
-    '[BACKUP-48.4] asks to replace when, in a shared ledger, %s',
+    '[BACKUP-48.5] asks to replace when, in a shared ledger, %s',
     async (_what, sql, check) => {
       const { file } = await exportWithLunch();
       const copy = edited(file, sql);
