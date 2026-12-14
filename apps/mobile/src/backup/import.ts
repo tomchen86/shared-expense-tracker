@@ -12,6 +12,7 @@ import {
   syncUnitUuids,
 } from '@shared-expense/domain';
 import { isGroupId, isInviteCode } from '@shared-expense/domain/api';
+import { hexToBytes } from '@noble/hashes/utils.js';
 import { appMigrations } from '../shell';
 import {
   compareMigrations,
@@ -31,6 +32,7 @@ import {
   STORED_REPAYMENT,
   listUnsentRepayments,
 } from '../sync/unsent-repayments';
+import { utf8Text } from '../sync/utf8';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
 /** What the confirmation says about an export file (BACKUP-11.3). */
@@ -196,6 +198,38 @@ const OTHER_TYPES = `
     GROUP BY tables.name`;
 
 /**
+ * One query for each table of the file that has a text column, which reads, for each row,
+ * the bytes of every text the row holds as SQLite's `hex` writes them, all of them, those
+ * after a NUL too (BACKUP-63.1): a phone reads a text as characters, other ones where the
+ * bytes are wrong, and on iOS only up to a NUL (ADR-0061). A row's texts follow one
+ * another with a NUL, 00, between them, which is a character by itself and so ends one
+ * that is cut short; NULL reads as an empty text. Every column holds a value of the type it
+ * declares by then (BACKUP-53.2), so no other column holds a text. `_migrations` is one of
+ * the tables, as an import copies it; the file's own table holds no text.
+ */
+const TEXT_BYTES = `
+  SELECT 'SELECT ' || group_concat('hex("' || columns.name || '")', ' || ''00'' || ')
+      || ' AS texts FROM "' || tables.name || '"' AS query
+    FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
+    WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
+      AND lower(columns.type) = 'text'
+    GROUP BY tables.name`;
+
+/**
+ * Whether texts read with `TEXT_BYTES` are UTF-8, as the phone's own decoder reads the
+ * bytes other phones send: no byte that begins no character, no character cut short, no
+ * overlong form, no encoded surrogate and nothing above U+10FFFF (BACKUP-63.1).
+ */
+function isUtf8(hex: string): boolean {
+  try {
+    utf8Text(hexToBytes(hex));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
  * Each ID read so is a text by then: bytes in its column, which are no ID however they
  * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
@@ -271,12 +305,12 @@ const OWN_UUIDS = `
 
 /**
  * The texts a person typed that the file's tables hold, whatever their space, an expense's
- * note apart (BACKUP-54.1): what a shared ledger's events take from them (SYNC-468.1), the
+ * note apart (BACKUP-54.2): what a shared ledger's events take from them (SYNC-468.1), the
  * local identity's name, which names a member, and a join request's name, which the phone
  * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
  * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
  * With them, every category's chosen icon, which is held to the same characters
- * (BACKUP-56.1): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
+ * (BACKUP-56.2): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
  * One that is an empty text fails its column's CHECK before this is read.
  */
 const TYPED_TEXTS = `
@@ -309,7 +343,7 @@ const TYPED_NOTES = 'SELECT hex(note) AS text FROM expenses';
  * A control character, U+0000 to U+001F or U+007F to U+009F, in a text as SQLite's `hex`
  * writes its UTF-8 bytes (SYNC-468.1): a byte below 20, the byte 7F, or C2 before a byte
  * from 80 to 9F. A byte below 80 is a character by itself, and C2 only ever starts one, so
- * nothing else reads so. Whether the bytes are UTF-8 at all is not judged (BACKUP-54.1).
+ * nothing else reads so: the bytes are UTF-8 by then (BACKUP-63.1).
  */
 const CONTROL_IN_HEX = /^(?:..)*?(?:[01].|7F|C2[89].)/;
 
@@ -421,7 +455,7 @@ const found = (values: unknown[]) =>
  * gives and as one of the type its JSON gives, both, of which the member ID and the user ID
  * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
  * values hold, read both ways alike: none holds a character SYNC-468.1 refuses, and a
- * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.1). Its stamps,
+ * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.2). Its stamps,
  * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
  * which a received result holds; the one kept beside a record is a text of its own, which
  * `isStoredStamp` judges, and is undefined here. What is no record of the
@@ -617,6 +651,14 @@ export async function readExportFile(
     const tables = await file.all<{ query: string }>(OTHER_TYPES);
     const ofOtherTypes = tables.map(({ query }) => query).join(' UNION ALL ');
     check((await file.all(`${ofOtherTypes} LIMIT 1`)).length === 0);
+    // Every text is UTF-8 (BACKUP-63.1): what follows reads the characters the file
+    // stores, and what an import copies is what was read. A table at a time, so that no
+    // more than one table's texts are held at once.
+    for (const { query } of await file.all<{ query: string }>(TEXT_BYTES)) {
+      const rows = await file.all<{ texts: string }>(query);
+      check(rows.every(({ texts }) => isUtf8(texts)));
+    }
+
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
     // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.2).
@@ -650,13 +692,13 @@ export async function readExportFile(
       }),
     );
     // No text a person typed holds a control character; a note may hold a line feed and a
-    // tab (BACKUP-54.1). Nor does a category's chosen icon (BACKUP-56.1).
+    // tab (BACKUP-54.2). Nor does a category's chosen icon (BACKUP-56.2).
     const typed = await file.all<{ text: string }>(TYPED_TEXTS);
     check(!typed.some(({ text }) => CONTROL_IN_HEX.test(text)));
     const notes = await file.all<{ text: string }>(TYPED_NOTES);
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
-    // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.1).
+    // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.2).
     const records = await file.all<{
       type: string;
       id: string;
