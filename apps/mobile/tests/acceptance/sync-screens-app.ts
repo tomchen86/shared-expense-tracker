@@ -327,6 +327,12 @@ export const apiEventIds = (group: string) =>
     .groups.get(group)!
     .events.map((event) => event.id);
 
+/** The event the API has for a group under this event ID, as the phone uploaded it. */
+export const apiEvent = (group: string, id: string) =>
+  world()
+    .groups.get(group)!
+    .events.find((event) => event.id === id);
+
 // What the app sent to the event API
 
 const isEventRequest = (request: Received) =>
@@ -528,6 +534,16 @@ export async function openedByThisPhone(
     }
   | undefined
 > {
+  const plaintext = await plaintextByThisPhone(group, epoch, event);
+  return plaintext === undefined ? undefined : (JSON.parse(plaintext) as never);
+}
+
+/** The plaintext of an event this phone sent (SYNC-67.1), opened as openedByThisPhone opens it. */
+export async function plaintextByThisPhone(
+  group: string,
+  epoch: number,
+  event: { id: string; content: string },
+): Promise<string | undefined> {
   const key = await secureStore.getItemAsync(`group-key.${group}.${epoch}`);
   if (!key) return undefined;
   const result = decrypt({
@@ -535,9 +551,7 @@ export async function openedByThisPhone(
     ciphertext: new Uint8Array(Buffer.from(event.content, 'hex')),
     associatedData: associatedData(group, event.id, await deviceId(), epoch),
   });
-  return result.ok
-    ? (JSON.parse(Buffer.from(result.plaintext).toString('utf8')) as never)
-    : undefined;
+  return result.ok ? Buffer.from(result.plaintext).toString('utf8') : undefined;
 }
 
 export async function deviceId(): Promise<string> {

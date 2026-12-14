@@ -53,9 +53,9 @@ import { HOUR } from './sync-unapplied-app';
 
 // The texts a shared ledger stores as JSON are JSON to JSON.parse, or the file is not
 // imported (BACKUP-58.1): the SQLite the app ships also reads JSON5, and the phone reads
-// these texts as JSON.parse does. And an event this phone wrote, one waiting to upload or
-// one recorded as a change not applied, names its record by an ID and carries a stamp
-// (BACKUP-59.1). Each test here edits one stored text of an export file the app made, reads
+// these texts as JSON.parse does. And an event this phone uploads, waiting or confirmed and
+// still kept, names its record by an ID and carries a stamp, and one recorded as a change
+// not applied writes no other ID or stamp (BACKUP-59.1). Each test here edits one stored text of an export file the app made, reads
 // the edit back from the file, picks the file with Import Data, and reads the alert.
 
 jest.mock('../../src/storage/expo', () => ({
@@ -344,6 +344,27 @@ async function taylorsFile(): Promise<string> {
 const asACopy = (file: string) =>
   edited(file, "UPDATE sync_groups SET readOnly = 'left'");
 
+/**
+ * That file with Taylor's event that changed Brunch's amount confirmed by the API and still
+ * kept (SYNC-161.1): no longer an event waiting to upload, and UNSENT_EVENT still picks it.
+ */
+function withConfirmed(file: string) {
+  const confirmed = edited(
+    file,
+    `INSERT INTO sync_uploaded_events (eventId)
+      SELECT id FROM sync_outbox WHERE ${UNSENT_EVENT.where}`,
+  );
+  expect(
+    rowsIn(
+      confirmed,
+      `SELECT count(*) AS kept FROM sync_outbox
+        WHERE id IN (SELECT eventId FROM sync_uploaded_events WHERE resendPosition IS NULL)
+          AND ${UNSENT_EVENT.where}`,
+    ),
+  ).toEqual([{ kept: 1 }]);
+  return confirmed;
+}
+
 // The stored texts, each the one text of the file its condition picks
 
 const DINNERS_RECORD: Stored = {
@@ -466,16 +487,30 @@ const JSON5_WRITINGS: Writing[] = [
   ['written after a vertical tab', (text) => `\u000b${text}`, true],
 ];
 
+/**
+ * iOS reads a text up to its first NUL, and so does SQLite's json_valid: both see only the
+ * JSON. The whole text, which Android reads, is not JSON.
+ */
+const BEFORE_NUL: Writing = [
+  'written before NUL and x',
+  (text) => `${text}\u0000x`,
+  true,
+];
+
 const NOT_JSON_CASES: [string, string, Stored, Writing][] = [
   ...TEXTS.flatMap(([name, stored, flat]) =>
-    [NOT_JSON, EMPTY, BARE_KEY, ...(flat ? [] : [NESTED_COMMA])].map(
-      (writing): [string, string, Stored, Writing] => [
-        name,
-        writing[0],
-        stored,
-        writing,
-      ],
-    ),
+    [
+      NOT_JSON,
+      EMPTY,
+      BARE_KEY,
+      ...(flat ? [] : [NESTED_COMMA]),
+      BEFORE_NUL,
+    ].map((writing): [string, string, Stored, Writing] => [
+      name,
+      writing[0],
+      stored,
+      writing,
+    ]),
   ),
   ...JSON5_WRITINGS.map((writing): [string, string, Stored, Writing] => [
     TEXTS[0][0],
@@ -534,6 +569,17 @@ test('[BACKUP-58.1] writes nothing and says the file cannot be used when the con
   write(file, DINNERS_RECORD, NOT_JSON);
 
   await expectCannotUse(file);
+});
+
+test('[BACKUP-58.1] writes nothing and says the file cannot be used when the content of an event the API has confirmed and the phone still keeps is the text not json', async () => {
+  const file = withConfirmed(await taylorsFile());
+  write(file, UNSENT_EVENT, NOT_JSON);
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-58.1] [BACKUP-59.1] asks to replace for that file in which the API has confirmed an event of this phone and the phone still keeps it', async () => {
+  await expectReplace(withConfirmed(await taylorsFile()));
 });
 
 test('[BACKUP-58.1] [BACKUP-59.1] asks to replace for the file as the app exported it, which holds each of the texts and an event another phone uploaded that names its record by an ID with NUL', async () => {
@@ -690,13 +736,28 @@ const NOT_A_STAMP: [string, Change][] = [
 ];
 
 /** The event's content without the key. */
-const without = (event: Event, key: keyof Event) =>
-  Object.fromEntries(Object.entries(event).filter(([name]) => name !== key));
+const without =
+  (key: keyof Event): Change =>
+  (event) =>
+    Object.fromEntries(Object.entries(event).filter(([name]) => name !== key));
+
+/** Content that does not write both a record ID and a stamp. */
+const NOT_BOTH: [string, (event: Event) => unknown][] = [
+  ['writes no record ID', without('id')],
+  ['writes no stamp', without('stamp')],
+  ['is the object {}', () => ({})],
+  ['is null', () => null],
+];
 
 /** Writes the event as `change` makes it, as JSON, and expects the file to hold just that. */
-function writeEvent(file: string, stored: Stored, change: Change) {
+function writeEvent(
+  file: string,
+  stored: Stored,
+  change: (event: Event) => unknown,
+) {
   const before = JSON.parse(textIn(file, stored)) as Event;
   expect(typeof before.id).toBe('string');
+  expect(before.stamp).toEqual(expect.any(Object));
   const written = rewriteStored(file, stored, [], (text) =>
     JSON.stringify(change(JSON.parse(text) as Event)),
   );
@@ -749,6 +810,30 @@ test.each<EventCase>([
   },
 );
 
+test.each(NOT_BOTH)(
+  '[BACKUP-59.1] writes nothing and says the file cannot be used when the content of an event waiting to upload %s',
+  async (_what, change) => {
+    const file = await taylorsFile();
+    writeEvent(file, UNSENT_EVENT, change);
+
+    await expectCannotUse(file);
+  },
+);
+
+test.each<[string, (event: Event) => unknown]>([
+  ['writes as its record ID the number 5', NOT_AN_ID[3][1]],
+  ['writes as its stamp the text bad', NOT_A_STAMP[1][1]],
+  ...NOT_BOTH,
+])(
+  '[BACKUP-59.1] writes nothing and says the file cannot be used when the content of an event the API has confirmed and the phone still keeps %s',
+  async (_what, change) => {
+    const file = withConfirmed(await taylorsFile());
+    writeEvent(file, UNSENT_EVENT, change);
+
+    await expectCannotUse(file);
+  },
+);
+
 test('[BACKUP-59.1] writes nothing and says the file cannot be used when the content of a change not applied that was dismissed writes as its record ID its ID followed by NUL and x', async () => {
   const file = edited(
     await taylorsFile(),
@@ -769,7 +854,7 @@ test('[BACKUP-59.1] writes nothing and says the file cannot be used when, in a r
   await expectCannotUse(file);
 });
 
-test.each<[string, Stored, Change]>([
+test.each<[string, Stored, (event: Event) => unknown]>([
   [
     "the content of another phone's event not applied writes as its record ID the number 5",
     OTHERS_NOT_APPLIED,
@@ -781,14 +866,14 @@ test.each<[string, Stored, Change]>([
     NOT_A_STAMP[1][1],
   ],
   [
-    'the content of an event waiting to upload writes no record ID',
-    UNSENT_EVENT,
-    (event) => without(event, 'id'),
+    'the content of a change not applied writes no record ID',
+    OWN_NOT_APPLIED,
+    without('id'),
   ],
   [
-    'the content of an event waiting to upload writes no stamp',
-    UNSENT_EVENT,
-    (event) => without(event, 'stamp'),
+    'the content of a change not applied writes no stamp',
+    OWN_NOT_APPLIED,
+    without('stamp'),
   ],
 ])('[BACKUP-59.1] asks to replace when %s', async (_what, stored, change) => {
   const file = await taylorsFile();
