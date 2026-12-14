@@ -347,7 +347,7 @@ test.each<[string, unknown]>([
     'a category archived',
     change('category', 'cat-fuel', at(2000), { archived: true }, CREATED),
   ],
-])('[SYNC-6.1] accepts %s', (_case, content) => {
+])('[SYNC-6.2] accepts %s', (_case, content) => {
   expect(judge(content)).toEqual(VALID(content));
 });
 
@@ -362,7 +362,7 @@ test.each<[string, unknown]>([
   ['a category color of five digits', withUnit(fuel, 'color', '#1E88E')],
   ['an archived mark that is a number', withUnit(fuel, 'archived', 1)],
   ['a removed mark in text', withUnit(blake, 'removed', 'true')],
-])('[SYNC-6.1] refuses %s for its structure', (_case, content) => {
+])('[SYNC-6.2] refuses %s for its structure', (_case, content) => {
   expect(judge(content)).toEqual(refused('structure'));
 });
 

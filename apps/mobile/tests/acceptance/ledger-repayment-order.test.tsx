@@ -223,8 +223,8 @@ test('[LEDGER-382.2] [LEDGER-381.1] leaves the repayment in the trash, the filte
 });
 
 test('[LEDGER-382.2] [LEDGER-378.1] leaves the repayment in the trash and the amounts as they were when an Undo saves its first write and fails on the next', async () => {
-  await startWithCaseysRepayment();
-  await deleteRepayment('Brisbane', ROW);
+  // Behind a filter, as the Restore above: the Undo's next write takes the filter away.
+  await startDeletedBehindAFilter();
   await waitFor(() => expect(undoButton(NOTICE_OF)).not.toBeNull());
   const net = balanceLines('Brisbane');
   failWritesAfter(1);
@@ -234,8 +234,15 @@ test('[LEDGER-382.2] [LEDGER-378.1] leaves the repayment in the trash and the am
   await waitFor(() => expect(alerts.shown()).toEqual([TRASH_FAILED]));
   expect(undoButton(NOTICE_OF)).not.toBeNull();
   allowWrites();
-  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+  expect(capsuleRow(screenOf('Brisbane'))).toBeDefined();
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
   expect(balanceLines('Brisbane')).toEqual(net);
+  // With the filter taken away by hand, the repayment is still not on the screen.
+  await choose('Brisbane', 'Paid by', 'Casey');
+  await waitFor(() =>
+    expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']),
+  );
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
   await openDeletedExpenses('Brisbane');
   await expectDeleted([ROW]);
 });

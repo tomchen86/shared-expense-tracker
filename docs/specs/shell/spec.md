@@ -2,1398 +2,1398 @@
 
 ## Purpose
 
-App 外殼：開啟本機資料、開啟期間的載入畫面、打不開時的錯誤畫面、這支手機的本機身分，載入後的分頁列、各分頁自己的堆疊和返回按鈕，Settings 根畫面上的名字、外觀選項、入口列和 DATA 區塊，app 的深淺色、iOS 卡片和區塊的樣子和半透明表面，各畫面共用的 + 按鈕和標題列動作，以及文字欄位在輸入時去掉的字元（SHELL-76.1）。本機資料是手機上的 SQLite 資料庫；開啟時依序跑 migration，還沒有本機身分時再建立一個（ADR-0006）。開發版是指 `__DEV__` 為真的 build。分頁的根畫面是分頁堆疊最底下的畫面，也就是選中分頁時最先看到的畫面。名字是本機身分裡存著的名字。DATA 區塊是 Settings 根畫面上放「Export Data」和「Import Data」的區塊，點這兩列時做的事見 backup。外觀選項是存在本機資料裡的 System、Light 或 Dark；app 的外觀是 app 現在用淺色還是深色：外觀選項是 Light 或 Dark 時就是它，是 System 時跟著手機。跟著外觀的顏色是指淺色和深色時不同的顏色，或是由系統依外觀決定的顏色。「降低透明度」是 iOS 輔助使用裡的同名設定。毛玻璃是看得到後面模糊內容的半透明表面；玻璃是 iOS 26 起的 Liquid Glass。app 自己加的毛玻璃或玻璃，不包括分頁列、標題列、分段控制這些系統元件本身畫的。+ 按鈕是畫面浮在底部的圓形按鈕；標題列動作是畫面放在自己標題列上的取消、確認、編輯，以及收進選單的其他動作；一個選單最多放兩個動作，畫面可以把選單裡的動作標成破壞性的。它們的名稱、要執行的動作和是否停用，都由畫面決定。選項選單是畫面放在標題列上、讓使用者從二到三個選項裡選一個的選單，它的名稱、標題、圖示、選項、每個選項要執行的動作和現在的選項，都由畫面決定。分頁裡的畫面是分頁堆疊上、看得到分頁列的畫面；分頁外的畫面是不在分頁堆疊上、看不到分頁列的畫面。下方安全區是畫面底部被系統擋住的高度，在 iOS 的分頁裡也包括分頁列。
+The app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
-本機資料開好之後，App 外殼也規定畫面讀不出本機資料時的錯誤，以及畫面重新讀取時按下的動作。畫面讀本機資料，是畫面讀它要顯示或要用來決定動作的本機資料，例如 Groups 根畫面讀群組：讀出來就是讀完，讀的時候出錯就是讀不出本機資料；寫入本機資料時出錯不算讀不出，照各畫面自己的提示處理，例如 SHELL-22.1。畫面回到前景，是它又成為看得到的畫面，例如切回它所在的分頁、從推在它上面的畫面返回，或蓋在它上面的表單關閉；回到前景時再讀一次本機資料的畫面，從回到前景到再讀完之前是還沒重新讀完。從底部升起的表單是從畫面底部升起、蓋在其他畫面上的畫面，例如 Members、Balances 和支出表單。
+Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
 ## Requirements
 
-### Requirement: SHELL-1.2 載入期間只顯示載入指示
+### Requirement: SHELL-1.2 Shows only a loading indicator while loading
 
-WHILE 本機資料還在開啟，或是在 iOS 上還不知道有沒有開「降低透明度」，the mobile app SHALL 只顯示一個無障礙標籤為「Restoring local data」的載入指示，不顯示 app 的畫面。
+WHILE the local data is still opening, or on iOS it is not yet known whether "Reduce Transparency" is on, the mobile app SHALL show only a loading indicator with the accessibility label "Restoring local data", and none of the app's screens.
 
-#### Scenario: 還沒開好
+#### Scenario: not open yet
 
-- **WHEN** 本機資料庫還沒開好
-- **THEN** 畫面上只有標籤為「Restoring local data」的載入指示
+- **WHEN** the local database is not open yet
+- **THEN** the screen has only the loading indicator labeled "Restoring local data"
 
-#### Scenario: 開好之後
+#### Scenario: once open
 
-- **WHEN** 本機資料開好了，在 iOS 上也知道了有沒有開「降低透明度」
-- **THEN** 載入指示消失，顯示 app 的畫面
+- **WHEN** the local data is open, and on iOS it is also known whether "Reduce Transparency" is on
+- **THEN** the loading indicator disappears, and the app's screens show
 
-#### Scenario: iOS 還不知道「降低透明度」
+#### Scenario: iOS does not know "Reduce Transparency" yet
 
-- **WHEN** iOS 上本機資料開好了，但系統還沒回答有沒有開「降低透明度」
-- **THEN** 畫面上仍然只有載入指示；系統回答之後才顯示 app 的畫面
+- **WHEN** on iOS the local data is open, but the system has not yet answered whether "Reduce Transparency" is on
+- **THEN** the screen still has only the loading indicator; the app's screens show only after the system answers
 
-#### Scenario: Android 不等「降低透明度」
+#### Scenario: Android does not wait for "Reduce Transparency"
 
-- **WHEN** Android 上本機資料開好了，系統一直沒回答有沒有開「降低透明度」
-- **THEN** 載入指示消失，顯示 app 的畫面
+- **WHEN** on Android the local data is open, and the system never answers whether "Reduce Transparency" is on
+- **THEN** the loading indicator disappears, and the app's screens show
 
-### Requirement: SHELL-2.1 還沒有本機身分時建立一個
+### Requirement: SHELL-2.1 Creates a local identity when there is none yet
 
-WHEN app 啟動時本機資料裡還沒有本機身分，the mobile app SHALL 建立一個：使用者、個人空間、個人 participant 各一個小寫的第 4 版 UUID，三個互不相同，名字是空字串。
+WHEN the app launches and the local data has no local identity yet, the mobile app SHALL create one: one lowercase version 4 UUID each for the user, the personal space and the personal participant, the three all different from one another, and the name an empty string.
 
-#### Scenario: 第一次啟動
+#### Scenario: first launch
 
-- **WHEN** app 第一次啟動
-- **THEN** 三個 ID 都是小寫的第 4 版 UUID、互不相同，名字是空字串
+- **WHEN** the app launches for the first time
+- **THEN** the three IDs are all lowercase version 4 UUIDs, all different from one another, and the name is an empty string
 
-#### Scenario: 清除 app 資料之後
+#### Scenario: after clearing the app's data
 
-- **WHEN** 清除 app 資料，再啟動 app
-- **THEN** 三個 ID 都和清除前不同
+- **WHEN** the app's data is cleared, and the app is launched again
+- **THEN** the three IDs are all different from before the clearing
 
-### Requirement: SHELL-3.1 重新啟動後沿用同一個本機身分
+### Requirement: SHELL-3.1 Keeps the same local identity after relaunching
 
-The mobile app SHALL 在顯示畫面之前存好本機身分，之後只要本機資料還在，每次啟動都沿用它。
+The mobile app SHALL save the local identity before showing any screen, and from then on use it at every launch as long as the local data remains.
 
-#### Scenario: 畫面一出現就關掉
+#### Scenario: closed as soon as a screen shows
 
-- **WHEN** app 第一次顯示畫面後馬上關掉，再重新啟動
-- **THEN** 三個 ID 和名字都和關掉前一樣
+- **WHEN** the app is closed right after it first shows a screen, and relaunched
+- **THEN** the three IDs and the name are all the same as before it was closed
 
-### Requirement: SHELL-4.1 本機資料打不開時顯示錯誤，不動資料
+### Requirement: SHELL-4.1 Shows an error when the local data cannot be opened, and leaves the data alone
 
-IF 本機資料打不開，THEN the mobile app SHALL 在載入指示的位置顯示「Unable to Load Local Data」和「Your data was not changed.」，不顯示 app 的畫面，並讓本機資料保持開啟前的樣子，開啟時寫到一半的 migration 或本機身分都不留下。打不開是指資料庫無法開啟或讀取、開啟時跑 migration 或建立本機身分失敗，或是不在開發版上、而資料庫記錄的 migration 和 app 的 migration 清單開頭對不上（ADR-0006）。
+IF the local data cannot be opened, THEN the mobile app SHALL show "Unable to Load Local Data" and "Your data was not changed." where the loading indicator was, show none of the app's screens, and keep the local data as it was before it was opened, leaving behind no migration or local identity half written during opening. The local data cannot be opened when the database cannot be opened or read, when running the migrations or creating the local identity fails during opening, or when, not on a development build, the migrations the database records do not match the beginning of the app's list of migrations (ADR-0006).
 
-#### Scenario: 開不了資料庫
+#### Scenario: the database cannot be opened
 
-- **WHEN** 開啟資料庫失敗，開發版也一樣
-- **THEN** 顯示這兩行訊息
+- **WHEN** opening the database fails, on a development build too
+- **THEN** these two lines of message show
 
-#### Scenario: 檔案不是資料庫
+#### Scenario: the file is not a database
 
-- **WHEN** 資料庫檔案的內容不是 SQLite 資料庫，開發版也一樣
-- **THEN** 顯示這兩行訊息，檔案內容和之前完全一樣
+- **WHEN** the contents of the database file are not a SQLite database, on a development build too
+- **THEN** these two lines of message show, and the file's contents are exactly as before
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫只能讀、不能寫，而開啟時要跑 migration 或建立本機身分，開發版也一樣
-- **THEN** 顯示這兩行訊息，檔案內容和之前完全一樣
+- **WHEN** the database can only be read, not written, and opening it has to run migrations or create the local identity, on a development build too
+- **THEN** these two lines of message show, and the file's contents are exactly as before
 
-#### Scenario: 在新版上裝回舊版
+#### Scenario: an older version installed over a newer one
 
-- **WHEN** 不是開發版，而資料庫記錄了 app 的所有 migration，再加上一個這個版本沒有的 migration
-- **THEN** 顯示這兩行訊息，檔案內容和之前完全一樣
+- **WHEN** not on a development build, the database records all of the app's migrations, plus one migration this version does not have
+- **THEN** these two lines of message show, and the file's contents are exactly as before
 
-#### Scenario: migration 的內容不同
+#### Scenario: a migration's contents differ
 
-- **WHEN** 不是開發版，而資料庫記錄的 migration 和 app 的同一個位置的 migration 內容不同
-- **THEN** 顯示這兩行訊息，檔案內容和之前完全一樣
+- **WHEN** not on a development build, a migration the database records differs in contents from the app's migration at the same position
+- **THEN** these two lines of message show, and the file's contents are exactly as before
 
-### Requirement: SHELL-5.1 開發版遇到對不上的資料就重新開始
+### Requirement: SHELL-5.1 A development build starts over when the data does not match
 
-IF app 是開發版，而資料庫記錄的 migration 和 app 的 migration 清單開頭對不上，THEN the mobile app SHALL 刪除本機資料，以新的本機身分重新開始（ADR-0006）。
+IF the app is a development build, and the migrations the database records do not match the beginning of the app's list of migrations, THEN the mobile app SHALL delete the local data and start over with a new local identity (ADR-0006).
 
-#### Scenario: 在新版上裝回舊版
+#### Scenario: an older version installed over a newer one
 
-- **WHEN** 開發版啟動時，資料庫記錄了 app 的所有 migration，再加上一個這個版本沒有的 migration
-- **THEN** app 照常顯示畫面，三個 ID 都和之前不同，新版多出的資料不在了
+- **WHEN** a development build launches, and the database records all of the app's migrations, plus one migration this version does not have
+- **THEN** the app shows its screens as usual, the three IDs are all different from before, and the data the newer version added is gone
 
-#### Scenario: migration 的內容不同
+#### Scenario: a migration's contents differ
 
-- **WHEN** 開發版啟動時，資料庫記錄的 migration 和 app 的同一個位置的 migration 內容不同
-- **THEN** app 照常顯示畫面，有一個新的本機身分，原本資料庫裡的資料都不在了
+- **WHEN** a development build launches, and a migration the database records differs in contents from the app's migration at the same position
+- **THEN** the app shows its screens as usual, with a new local identity, and the data that was in the database is all gone
 
-### Requirement: SHELL-6.1 載入後顯示三個分頁並選中 Expenses
+### Requirement: SHELL-6.1 Shows three tabs after loading, with Expenses selected
 
-WHEN 本機資料開好，the mobile app SHALL 顯示原生分頁列，依序是「Groups」、「Expenses」、「Settings」，三個分頁的標籤一直顯示，並選中 Expenses。
+WHEN the local data is open, the mobile app SHALL show the native tab bar with "Groups", "Expenses" and "Settings", in order, always showing the labels of the three tabs, and select Expenses.
 
-#### Scenario: 打開 app
+#### Scenario: opening the app
 
-- **WHEN** 打開 app，本機資料開好
-- **THEN** 分頁列依序是「Groups」、「Expenses」、「Settings」，選中的是 Expenses
+- **WHEN** the app is opened, and the local data is open
+- **THEN** the tab bar has "Groups", "Expenses" and "Settings", in order, and Expenses is selected
 
-#### Scenario: 沒選中的分頁
+#### Scenario: tabs not selected
 
-- **WHEN** 選中的是 Expenses
-- **THEN** Groups 和 Settings 的標籤也一直顯示，不是只有選中的分頁才有標籤
+- **WHEN** Expenses is selected
+- **THEN** the labels of Groups and Settings also show all the time; it is not only the selected tab that has a label
 
-### Requirement: SHELL-7.1 iOS 的分頁圖示
+### Requirement: SHELL-7.1 iOS tab icons
 
-WHERE iOS，the mobile app SHALL 以 SF Symbols `person.3`、`creditcard`、`gearshape` 作為 Groups、Expenses、Settings 的分頁圖示，分頁選中時改用 `person.3.fill`、`creditcard.fill`、`gearshape.fill`。
+WHERE iOS, the mobile app SHALL use the SF Symbols `person.3`, `creditcard` and `gearshape` as the tab icons of Groups, Expenses and Settings, and `person.3.fill`, `creditcard.fill` and `gearshape.fill` when the tab is selected.
 
-#### Scenario: 分頁圖示
+#### Scenario: tab icons
 
-- **WHEN** iOS 上顯示分頁列
-- **THEN** Groups 的圖示是 `person.3`，選中時是 `person.3.fill`；Expenses 是 `creditcard` 和 `creditcard.fill`；Settings 是 `gearshape` 和 `gearshape.fill`
+- **WHEN** the tab bar shows on iOS
+- **THEN** Groups' icon is `person.3`, and `person.3.fill` when selected; Expenses' are `creditcard` and `creditcard.fill`; Settings' are `gearshape` and `gearshape.fill`
 
-### Requirement: SHELL-8.1 Android 的分頁圖示
+### Requirement: SHELL-8.1 Android tab icons
 
-WHERE Android，the mobile app SHALL 以 Material Symbols `groups`、`payments`、`settings` 作為 Groups、Expenses、Settings 的分頁圖示，分頁選中時也用同一個圖示。
+WHERE Android, the mobile app SHALL use the Material Symbols `groups`, `payments` and `settings` as the tab icons of Groups, Expenses and Settings, and the same icon when the tab is selected.
 
-#### Scenario: 分頁圖示
+#### Scenario: tab icons
 
-- **WHEN** Android 上顯示分頁列
-- **THEN** Groups、Expenses、Settings 的圖示是 `groups`、`payments`、`settings`，選中時不變
+- **WHEN** the tab bar shows on Android
+- **THEN** the icons of Groups, Expenses and Settings are `groups`, `payments` and `settings`, and do not change when selected
 
-### Requirement: SHELL-9.1 分頁根畫面只有原生標題列
+### Requirement: SHELL-9.1 A tab's root screen has only the native header
 
-The mobile app SHALL 讓各分頁的根畫面只有一個原生標題列，顯示分頁名稱「Groups」、「Expenses」或「Settings」，畫面內容不另外顯示這個標題。
+The mobile app SHALL give each tab's root screen only one native header, which shows the tab's name, "Groups", "Expenses" or "Settings", and the screen's content does not also show this title.
 
-#### Scenario: 打開 app
+#### Scenario: opening the app
 
-- **WHEN** 打開 app，本機資料開好
-- **THEN** 三個分頁根畫面的標題列分別是「Groups」、「Expenses」、「Settings」，沒有其他標題列，例如標題是 `(tabs)` 的標題列
+- **WHEN** the app is opened, and the local data is open
+- **THEN** the headers of the three tabs' root screens are "Groups", "Expenses" and "Settings", and there is no other header, such as a header titled `(tabs)`
 
-#### Scenario: 畫面內容
+#### Scenario: the screen's content
 
-- **WHEN** 顯示分頁的根畫面
-- **THEN** 畫面內容裡沒有一段文字剛好是「Groups」、「Expenses」或「Settings」；像「Archived Groups」這樣只是包含分頁名稱的文字不算
+- **WHEN** a tab's root screen shows
+- **THEN** no text in the screen's content is exactly "Groups", "Expenses" or "Settings"; text such as "Archived Groups", which only contains a tab's name, does not count
 
-### Requirement: SHELL-10.1 iOS 的分頁根畫面用大標題
+### Requirement: SHELL-10.1 iOS tab root screens use large titles
 
-WHERE iOS，the mobile app SHALL 讓各分頁根畫面的標題是原生大標題。
+WHERE iOS, the mobile app SHALL make the title of each tab's root screen a native large title.
 
-#### Scenario: 分頁根畫面
+#### Scenario: a tab's root screen
 
-- **WHEN** iOS 上顯示 Groups、Expenses 或 Settings 的根畫面
-- **THEN** 標題是原生大標題
+- **WHEN** the root screen of Groups, Expenses or Settings shows on iOS
+- **THEN** the title is a native large title
 
-### Requirement: SHELL-11.1 分頁的網址
+### Requirement: SHELL-11.1 Tab URLs
 
-The mobile app SHALL 以網址 `/` 代表 Expenses 分頁、`/groups` 代表 Groups 分頁、`/settings` 代表 Settings 分頁。
+The mobile app SHALL use the URL `/` for the Expenses tab, `/groups` for the Groups tab and `/settings` for the Settings tab.
 
-#### Scenario: 開啟網址
+#### Scenario: opening a URL
 
-- **WHEN** 以 `/`、`/groups` 或 `/settings` 開啟 app
-- **THEN** 選中 Expenses、Groups 或 Settings，顯示它的根畫面，目前的網址就是開啟的網址
+- **WHEN** the app is opened with `/`, `/groups` or `/settings`
+- **THEN** Expenses, Groups or Settings is selected, its root screen shows, and the current URL is the URL it was opened with
 
-#### Scenario: 切換分頁
+#### Scenario: switching tabs
 
-- **WHEN** 在 Expenses 點 Groups 分頁
-- **THEN** 目前的網址是 `/groups`
+- **WHEN** the Groups tab is tapped on Expenses
+- **THEN** the current URL is `/groups`
 
-### Requirement: SHELL-12.1 從 Settings 推入的畫面留在 Settings 分頁
+### Requirement: SHELL-12.1 Screens pushed from Settings stay in the Settings tab
 
-WHEN 從 Settings 的根畫面推入 Archived Groups（`/settings/archived-groups`）或 Manage Categories（`/settings/manage-categories`），the mobile app SHALL 把它推到 Settings 分頁的堆疊上，標題是「Archived Groups」或「Manage Categories」，分頁列仍選中 Settings。
+WHEN Archived Groups (`/settings/archived-groups`) or Manage Categories (`/settings/manage-categories`) is pushed from the Settings root screen, the mobile app SHALL push it onto the Settings tab's stack, titled "Archived Groups" or "Manage Categories", with Settings still selected in the tab bar.
 
-#### Scenario: 推入 Archived Groups
+#### Scenario: pushing Archived Groups
 
-- **WHEN** 在 Settings 的根畫面推入 `/settings/archived-groups`
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Archived Groups」，目前的網址是 `/settings/archived-groups`
+- **WHEN** `/settings/archived-groups` is pushed on the Settings root screen
+- **THEN** Settings is still selected in the tab bar, the Settings tab's stack is, from bottom to top, the "Settings" root screen and "Archived Groups", and the current URL is `/settings/archived-groups`
 
-#### Scenario: 推入 Manage Categories
+#### Scenario: pushing Manage Categories
 
-- **WHEN** 在 Settings 的根畫面推入 `/settings/manage-categories`
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Manage Categories」，目前的網址是 `/settings/manage-categories`
+- **WHEN** `/settings/manage-categories` is pushed on the Settings root screen
+- **THEN** Settings is still selected in the tab bar, the Settings tab's stack is, from bottom to top, the "Settings" root screen and "Manage Categories", and the current URL is `/settings/manage-categories`
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在推入的 Archived Groups 返回
-- **THEN** 回到 Settings 的根畫面，分頁列仍選中 Settings
+- **WHEN** the user goes back on the pushed Archived Groups
+- **THEN** the app returns to the Settings root screen, with Settings still selected in the tab bar
 
-### Requirement: SHELL-13.1 iOS 的返回按鈕只有箭頭
+### Requirement: SHELL-13.1 The iOS back button is only an arrow
 
-WHERE iOS，the mobile app SHALL 讓返回按鈕只顯示箭頭，無障礙名稱是「Back」，不顯示前一個畫面的標題或 `(tabs)` 等路由名稱。
+WHERE iOS, the mobile app SHALL make the back button show only an arrow, with the accessibility label "Back", and show neither the previous screen's title nor a route name such as `(tabs)`.
 
-#### Scenario: Archived Groups 的返回按鈕
+#### Scenario: Archived Groups' back button
 
-- **WHEN** iOS 上從 Settings 的根畫面推入 Archived Groups
-- **THEN** 返回按鈕只有箭頭，沒有「Settings」字樣，無障礙名稱是「Back」
+- **WHEN** on iOS, Archived Groups is pushed from the Settings root screen
+- **THEN** the back button has only an arrow, without the word "Settings", and its accessibility label is "Back"
 
-### Requirement: SHELL-14.1 iPad 維持分頁列
+### Requirement: SHELL-14.1 iPad keeps the tab bar
 
-WHERE iPad，the mobile app SHALL 維持分頁列，不換成側邊欄。
+WHERE iPad, the mobile app SHALL keep the tab bar, and not change it into a sidebar.
 
-#### Scenario: 在 iPad 上
+#### Scenario: on iPad
 
-- **WHEN** 在 iPad 上顯示分頁
-- **THEN** 顯示分頁列，沒有側邊欄，也不能切換成側邊欄
+- **WHEN** tabs show on iPad
+- **THEN** the tab bar shows, with no sidebar, and it cannot be switched into a sidebar either
 
-### Requirement: SHELL-15.1 Android 返回鍵先回到 Expenses
+### Requirement: SHELL-15.1 Android's back button goes to Expenses first
 
-WHERE Android，the mobile app SHALL 讓系統返回鍵在 Groups 或 Settings 的根畫面切到 Expenses 分頁，在 Expenses 的根畫面離開 app。
+WHERE Android, the mobile app SHALL make the system back button switch to the Expenses tab on the root screen of Groups or Settings, and exit the app on the root screen of Expenses.
 
-#### Scenario: 在 Groups 按返回鍵
+#### Scenario: pressing the back button on Groups
 
-- **WHEN** 從 Expenses 點到 Groups 分頁，再按返回鍵
-- **THEN** 切到 Expenses，app 沒有離開
+- **WHEN** the Groups tab is tapped from Expenses, and then the back button is pressed
+- **THEN** the app switches to Expenses, and does not exit
 
-#### Scenario: 在 Settings 按返回鍵
+#### Scenario: pressing the back button on Settings
 
-- **WHEN** 從 Expenses 點到 Groups，再點到 Settings，然後按返回鍵
-- **THEN** 切到 Expenses，不是 Groups
+- **WHEN** Groups is tapped from Expenses, then Settings is tapped, and then the back button is pressed
+- **THEN** the app switches to Expenses, not Groups
 
-#### Scenario: 以網址開啟 Groups
+#### Scenario: opening Groups by URL
 
-- **WHEN** 以 `/groups` 開啟 app，按兩次返回鍵
-- **THEN** 第一次切到 Expenses，第二次離開 app
+- **WHEN** the app is opened with `/groups`, and the back button is pressed two times
+- **THEN** the first time, the app switches to Expenses, and the second time, it exits
 
-#### Scenario: 在 Expenses 按返回鍵
+#### Scenario: pressing the back button on Expenses
 
-- **WHEN** 在 Expenses 的根畫面按返回鍵
-- **THEN** 離開 app
+- **WHEN** the back button is pressed on the Expenses root screen
+- **THEN** the app exits
 
-#### Scenario: 先退出推入的畫面
+#### Scenario: leaving a pushed screen first
 
-- **WHEN** 在 Settings 的根畫面推入 Archived Groups，再按兩次返回鍵
-- **THEN** 第一次回到 Settings 的根畫面，第二次切到 Expenses
+- **WHEN** Archived Groups is pushed on the Settings root screen, and then the back button is pressed two times
+- **THEN** the first time, the app returns to the Settings root screen, and the second time, it switches to Expenses
 
-### Requirement: SHELL-16.2 Settings 根畫面的 PROFILE 和 APP 區塊
+### Requirement: SHELL-16.2 The PROFILE and APP sections of the Settings root screen
 
-The mobile app SHALL 在 Settings 根畫面顯示 PROFILE 區塊和排在它後面的 APP 區塊：PROFILE 有「Your Name」名字欄位，下方說明「Used to identify you in shared expenses and balances.」；APP 有「Manage Categories」、「Archived Groups」和「Trash」三列。
+The mobile app SHALL show on the Settings root screen the PROFILE section and the APP section after it: PROFILE has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it; APP has the three rows "Manage Categories", "Archived Groups" and "Trash".
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** 選中 Settings 分頁
-- **THEN** 由上而下依序看到「PROFILE」、「Your Name」、「Used to identify you in shared expenses and balances.」、「APP」、「Manage Categories」、「Archived Groups」、「Trash」
+- **WHEN** the Settings tab is selected
+- **THEN** from top to bottom come "PROFILE", "Your Name", "Used to identify you in shared expenses and balances.", "APP", "Manage Categories", "Archived Groups", "Trash"
 
-### Requirement: SHELL-17.1 名字欄位顯示存著的名字
+### Requirement: SHELL-17.1 The name field shows the stored name
 
-The mobile app SHALL 讓名字欄位的無障礙名稱是「Your name」，欄位顯示存著的名字；還沒有名字時，欄位是空的並顯示「Enter your name」。
+The mobile app SHALL give the name field the accessibility label "Your name", and show the stored name in the field; when there is no name yet, the field is empty and shows "Enter your name".
 
-#### Scenario: 還沒有名字
+#### Scenario: no name yet
 
-- **WHEN** 第一次打開 app，選中 Settings 分頁
-- **THEN** 名字欄位是空的，顯示「Enter your name」
+- **WHEN** the app is opened for the first time, and the Settings tab is selected
+- **THEN** the name field is empty, and shows "Enter your name"
 
-#### Scenario: 重新啟動後
+#### Scenario: after relaunching
 
-- **WHEN** 存好「Taylor」後重新啟動 app
-- **THEN** 名字欄位顯示「Taylor」
+- **WHEN** the app is relaunched after "Taylor" was saved
+- **THEN** the name field shows "Taylor"
 
-### Requirement: SHELL-18.1 失焦或按 Return 時儲存名字
+### Requirement: SHELL-18.1 Saves the name when the field loses focus or Return is pressed
 
-WHEN 名字欄位失去焦點或按下 Return，the mobile app SHALL 把欄位的文字去掉頭尾空白後存成名字，欄位改顯示去空白後的值，app 其他地方也立即改用新的名字；畫面上沒有 Save 按鈕，存好時也不顯示任何提示。
+WHEN the name field loses focus or Return is pressed, the mobile app SHALL trim the field's text and save it as the name, make the field show the trimmed value, and have the rest of the app use the new name at once; the screen has no Save button, and no message shows when the name is saved either.
 
-#### Scenario: 失焦時儲存
+#### Scenario: saving when the field loses focus
 
-- **WHEN** 輸入「 Taylor 」後讓欄位失焦
-- **THEN** 名字存成「Taylor」，欄位顯示「Taylor」，沒有任何提示，讀取本機身分的地方立即拿到「Taylor」
+- **WHEN** " Taylor " is typed, and the field loses focus
+- **THEN** the name is saved as "Taylor", the field shows "Taylor", there is no message, and whatever reads the local identity gets "Taylor" at once
 
-#### Scenario: 按 Return 時儲存
+#### Scenario: saving when Return is pressed
 
-- **WHEN** 輸入「Sam」後按 Return
-- **THEN** 名字存成「Sam」
+- **WHEN** "Sam" is typed, and Return is pressed
+- **THEN** the name is saved as "Sam"
 
-#### Scenario: 沒有 Save 按鈕
+#### Scenario: no Save button
 
-- **WHEN** 選中 Settings 分頁
-- **THEN** 畫面上沒有 Save 按鈕
+- **WHEN** the Settings tab is selected
+- **THEN** the screen has no Save button
 
-### Requirement: SHELL-19.1 名字沒變時不儲存
+### Requirement: SHELL-19.1 Does not save a name that has not changed
 
-IF 欄位的文字去掉頭尾空白後和存著的名字相同，THEN the mobile app SHALL 不儲存，也不顯示任何提示。
+IF the field's text, trimmed, is the same as the stored name, THEN the mobile app SHALL not save, and show no message either.
 
-#### Scenario: 只多了空白
+#### Scenario: only spaces added
 
-- **WHEN** 名字是「Taylor」，輸入「 Taylor 」後讓欄位失焦
-- **THEN** 不儲存，沒有任何提示；即使這時寫入會失敗，也不顯示失敗的提示
+- **WHEN** the name is "Taylor", " Taylor " is typed, and the field loses focus
+- **THEN** nothing is saved, and there is no message; even if a write would fail now, no failure alert shows either
 
-#### Scenario: 還沒有名字
+#### Scenario: no name yet
 
-- **WHEN** 還沒存過名字，欄位只有空白就失焦
-- **THEN** 不儲存，也不顯示「Please enter your name」
+- **WHEN** no name has been saved yet, and the field loses focus holding only spaces
+- **THEN** nothing is saved, and "Please enter your name" does not show either
 
-### Requirement: SHELL-20.1 清空名字時在欄位下方提示
+### Requirement: SHELL-20.1 A cleared name is pointed out under the field
 
-IF 已經存過名字，而欄位的文字去掉頭尾空白後是空的，THEN the mobile app SHALL 不儲存、不跳出提示框，在名字欄位下方顯示「Please enter your name」並讓螢幕閱讀器念出來，直到下一次失焦或按 Return 時欄位有非空白的文字；欄位保留使用者輸入的內容。
+IF a name has been saved before, and the field's text, trimmed, is empty, THEN the mobile app SHALL not save and show no alert, but show "Please enter your name" under the name field and have the screen reader read it out, until the field has text that is not blank the next time it loses focus or Return is pressed; the field keeps what the user typed.
 
-#### Scenario: 清空後失焦
+#### Scenario: losing focus after clearing
 
-- **WHEN** 名字是「Taylor」，清空欄位後讓它失焦
-- **THEN** 欄位維持空白，下方顯示「Please enter your name」，螢幕閱讀器念出這句話，沒有提示框，名字仍是「Taylor」
+- **WHEN** the name is "Taylor", and the field is cleared and then loses focus
+- **THEN** the field stays blank, "Please enter your name" shows below it, the screen reader reads this sentence out, there is no alert, and the name is still "Taylor"
 
-#### Scenario: 只有空白時按 Return
+#### Scenario: pressing Return with only spaces
 
-- **WHEN** 名字是「Taylor」，輸入「   」後按 Return
-- **THEN** 下方顯示「Please enter your name」，沒有提示框，名字仍是「Taylor」
+- **WHEN** the name is "Taylor", "   " is typed, and Return is pressed
+- **THEN** "Please enter your name" shows below the field, there is no alert, and the name is still "Taylor"
 
-#### Scenario: 存好新的名字
+#### Scenario: a new name is saved
 
-- **WHEN** 出現「Please enter your name」之後，輸入「Sam」並讓欄位失焦
-- **THEN** 名字存成「Sam」，「Please enter your name」消失
+- **WHEN** after "Please enter your name" appears, "Sam" is typed, and the field loses focus
+- **THEN** the name is saved as "Sam", and "Please enter your name" disappears
 
-#### Scenario: 改回原本的名字
+#### Scenario: changing back to the original name
 
-- **WHEN** 出現「Please enter your name」之後，輸入「Taylor」並讓欄位失焦
-- **THEN** 不儲存，「Please enter your name」消失
+- **WHEN** after "Please enter your name" appears, "Taylor" is typed, and the field loses focus
+- **THEN** nothing is saved, and "Please enter your name" disappears
 
-#### Scenario: 新的名字存不進去
+#### Scenario: the new name cannot be saved
 
-- **WHEN** 出現「Please enter your name」之後，資料庫無法寫入時輸入「Sam」並讓欄位失焦
-- **THEN** 跳出「Unable to Save Settings」，「Please enter your name」消失，名字仍是「Taylor」
+- **WHEN** after "Please enter your name" appears, while the database cannot be written, "Sam" is typed and the field loses focus
+- **THEN** "Unable to Save Settings" shows, "Please enter your name" disappears, and the name is still "Taylor"
 
-### Requirement: SHELL-21.1 儲存中鎖住名字欄位
+### Requirement: SHELL-21.1 Locks the name field while saving
 
-WHILE 名字正在儲存，the mobile app SHALL 讓名字欄位不能編輯，並忽略再次失焦或按 Return，所以一次編輯只存一次。
+WHILE the name is being saved, the mobile app SHALL make the name field not editable, and ignore further losses of focus or presses of Return, so one edit is saved only once.
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 輸入「Taylor」後按 Return，儲存還沒完成
-- **THEN** 名字欄位不能編輯；存好後恢復可以編輯，顯示「Taylor」
+- **WHEN** "Taylor" is typed, Return is pressed, and saving has not finished
+- **THEN** the name field cannot be edited; once saved, it can be edited again, and shows "Taylor"
 
-#### Scenario: 按 Return 又失焦
+#### Scenario: Return pressed, then focus lost
 
-- **WHEN** 輸入「Taylor」後按 Return，儲存完成前欄位又失焦，而這次儲存失敗
-- **THEN** 只跳出一次「Unable to Save Settings」
+- **WHEN** "Taylor" is typed and Return is pressed, the field also loses focus before saving finishes, and this save fails
+- **THEN** "Unable to Save Settings" shows only once
 
-### Requirement: SHELL-22.1 儲存失敗時提示
+### Requirement: SHELL-22.1 Shows an alert when saving fails
 
-IF 名字存不進去，THEN the mobile app SHALL 跳出標題「Unable to Save Settings」、內容「Your settings could not be saved. Please try again.」的提示框，名字維持原本的值，欄位保留輸入的文字並恢復可以編輯。
+IF the name cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the name at its original value, and have the field keep the typed text and become editable again.
 
-#### Scenario: 寫入失敗
+#### Scenario: the write fails
 
-- **WHEN** 資料庫無法寫入時，輸入「Taylor」並讓欄位失焦
-- **THEN** 跳出這個提示框，名字仍是原本的值，欄位顯示「Taylor」而且可以編輯
+- **WHEN** while the database cannot be written, "Taylor" is typed, and the field loses focus
+- **THEN** this alert shows, the name is still its original value, and the field shows "Taylor" and can be edited
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 寫入失敗後資料庫恢復，再按一次 Return
-- **THEN** 名字存成「Taylor」
+- **WHEN** after the write fails, the database recovers, and Return is pressed again
+- **THEN** the name is saved as "Taylor"
 
-### Requirement: SHELL-23.2 點入口列推入 Settings 分頁的畫面
+### Requirement: SHELL-23.2 Tapping an entry row pushes a screen in the Settings tab
 
-WHEN 使用者在 Settings 根畫面點「Manage Categories」、「Archived Groups」或「Trash」，the mobile app SHALL 在 Settings 分頁推入對應的畫面。
+WHEN the user taps "Manage Categories", "Archived Groups" or "Trash" on the Settings root screen, the mobile app SHALL push the matching screen in the Settings tab.
 
-#### Scenario: 點 Manage Categories
+#### Scenario: tapping Manage Categories
 
-- **WHEN** 點「Manage Categories」
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Manage Categories」，目前的網址是 `/settings/manage-categories`
+- **WHEN** "Manage Categories" is tapped
+- **THEN** Settings is still selected in the tab bar, the Settings tab's stack is, from bottom to top, the "Settings" root screen and "Manage Categories", and the current URL is `/settings/manage-categories`
 
-#### Scenario: 點 Archived Groups
+#### Scenario: tapping Archived Groups
 
-- **WHEN** 點「Archived Groups」
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Archived Groups」，目前的網址是 `/settings/archived-groups`
+- **WHEN** "Archived Groups" is tapped
+- **THEN** Settings is still selected in the tab bar, the Settings tab's stack is, from bottom to top, the "Settings" root screen and "Archived Groups", and the current URL is `/settings/archived-groups`
 
-#### Scenario: 點 Trash
+#### Scenario: tapping Trash
 
-- **WHEN** 點「Trash」
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Trash」，目前的網址是 `/settings/trash`
+- **WHEN** "Trash" is tapped
+- **THEN** Settings is still selected in the tab bar, the Settings tab's stack is, from bottom to top, the "Settings" root screen and "Trash", and the current URL is `/settings/trash`
 
-### Requirement: SHELL-24.1 鍵盤開著或字級放大時仍能操作 Settings
+### Requirement: SHELL-24.1 Settings can still be used while the keyboard is open or the text size is larger
 
-WHILE 鍵盤開著或字級放大，the mobile app SHALL 讓 Settings 根畫面可以捲動到每一列，點另一列時直接執行那一列的動作，不會只收起鍵盤。
+WHILE the keyboard is open or the text size is larger, the mobile app SHALL let the Settings root screen scroll to every row, and, when another row is tapped, run that row's action directly, not only dismiss the keyboard.
 
-#### Scenario: 輸入名字時點一列
+#### Scenario: tapping a row while typing the name
 
-- **WHEN** 正在輸入名字、鍵盤開著時點「Archived Groups」
-- **THEN** 直接推入 Archived Groups，不必再點一次
+- **WHEN** while the name is being typed, with the keyboard open, "Archived Groups" is tapped
+- **THEN** Archived Groups is pushed directly, without having to tap again
 
-#### Scenario: 字級放大
+#### Scenario: larger text
 
-- **WHEN** 字級放大到一頁放不下所有列
-- **THEN** 可以捲動到每一列
+- **WHEN** the text size is made larger until one page cannot hold all the rows
+- **THEN** every row can be scrolled to
 
-### Requirement: SHELL-25.1 iOS 大標題在捲動時收合
+### Requirement: SHELL-25.1 The iOS large title collapses on scrolling
 
-WHERE iOS，WHEN 分頁根畫面的內容比螢幕長並往上捲動，the mobile app SHALL 把大標題收合成一般標題。
+WHERE iOS, WHEN the content of a tab's root screen is longer than the screen and is scrolled up, the mobile app SHALL collapse the large title into a regular title.
 
-#### Scenario: 捲動 Settings
+#### Scenario: scrolling Settings
 
-- **WHEN** iOS 上 Settings 根畫面的內容比螢幕長（例如字級放大），往上捲動
-- **THEN** 大標題收合成一般標題
+- **WHEN** on iOS the content of the Settings root screen is longer than the screen (for example, with a larger text size), and it is scrolled up
+- **THEN** the large title collapses into a regular title
 
-### Requirement: SHELL-26.1 Settings 根畫面的 APPEARANCE 區塊
+### Requirement: SHELL-26.1 The APPEARANCE section of the Settings root screen
 
-The mobile app SHALL 在 Settings 根畫面的 PROFILE 和 APP 區塊之間顯示 APPEARANCE 區塊，裡面是無障礙名稱為「Appearance」的單選群組，依序是「System」、「Light」、「Dark」三個選項，並標示現在的外觀選項；還沒選過時是 System。
+The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System.
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** 選中 Settings 分頁
-- **THEN** 由上而下依序看到「PROFILE」、「APPEARANCE」、「APP」三個區塊標題，APPEARANCE 裡依序是「System」、「Light」、「Dark」
+- **WHEN** the Settings tab is selected
+- **THEN** from top to bottom come the three section titles "PROFILE", "APPEARANCE" and "APP", and APPEARANCE has "System", "Light" and "Dark", in order
 
-#### Scenario: 還沒選過
+#### Scenario: none chosen yet
 
-- **WHEN** 第一次打開 app，選中 Settings 分頁
-- **THEN** 標示的是 System
+- **WHEN** the app is opened for the first time, and the Settings tab is selected
+- **THEN** System is marked
 
-### Requirement: SHELL-27.2 (manual) iOS 的外觀選擇器
+### Requirement: SHELL-27.2 (manual) The iOS appearance picker
 
-WHERE iOS，the mobile app SHALL 把 Appearance 單選群組顯示成 large 大小的系統分段控制，拖曳滑塊再放開時吸附到最近的選項並選它；沒開「降低透明度」時，拖曳會顯示系統的 Liquid Glass 效果。
+WHERE iOS, the mobile app SHALL show the Appearance radio group as a system segmented control of the large size, whose thumb, when dragged and released, snaps to the nearest option and selects it; when "Reduce Transparency" is off, dragging shows the system's Liquid Glass effect.
 
-#### Scenario: 拖曳
+#### Scenario: dragging
 
-- **WHEN** 把滑塊從 System 拖到 Light 和 Dark 之間、靠近 Dark 的地方再放開
-- **THEN** 滑塊吸附到 Dark，app 變成深色
+- **WHEN** the thumb is dragged from System to between Light and Dark, close to Dark, and released
+- **THEN** the thumb snaps to Dark, and the app turns dark
 
-#### Scenario: 外觀
+#### Scenario: the look
 
-- **WHEN** iOS 26 上沒有開「降低透明度」，拖曳滑塊
-- **THEN** 滑塊是 Liquid Glass，分段控制是 large 的高度
+- **WHEN** on iOS 26, with "Reduce Transparency" off, the thumb is dragged
+- **THEN** the thumb is Liquid Glass, and the segmented control has the large height
 
-### Requirement: SHELL-28.1 Android 的外觀選擇器
+### Requirement: SHELL-28.1 The Android appearance picker
 
-WHERE Android，the mobile app SHALL 把 Appearance 單選群組的三個選項顯示成並排的按鈕，螢幕閱讀器把現在的選項念成已勾選。
+WHERE Android, the mobile app SHALL show the three options of the Appearance radio group as buttons side by side, and the screen reader reads the current option as checked.
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** Android 上選中 Settings 分頁
-- **THEN** APPEARANCE 裡是並排的「System」、「Light」、「Dark」三個按鈕，System 是已勾選
+- **WHEN** on Android the Settings tab is selected
+- **THEN** APPEARANCE has the three buttons "System", "Light" and "Dark" side by side, and System is checked
 
-### Requirement: SHELL-29.1 選 Light 或 Dark 時立即套用並存起來
+### Requirement: SHELL-29.1 Choosing Light or Dark applies at once and is saved
 
-WHEN 使用者選 Light 或 Dark，the mobile app SHALL 立即讓 app 的外觀變成這個選項，不管手機用淺色還是深色，標示這個選項，並把它存成外觀選項；存好時不顯示任何提示。
+WHEN the user chooses Light or Dark, the mobile app SHALL at once make the app's appearance that option, whether the phone uses light or dark, mark that option, and save it as the appearance option; no message shows when it is saved.
 
-#### Scenario: 選 Dark
+#### Scenario: choosing Dark
 
-- **WHEN** 手機是淺色，在 Settings 根畫面選「Dark」
-- **THEN** app 立即變成深色，標示 Dark，沒有任何提示
+- **WHEN** the phone is light, and "Dark" is chosen on the Settings root screen
+- **THEN** the app turns dark at once, Dark is marked, and there is no message
 
-#### Scenario: 選 Light
+#### Scenario: choosing Light
 
-- **WHEN** 手機是深色，選「Light」
-- **THEN** app 立即變成淺色，標示 Light
+- **WHEN** the phone is dark, and "Light" is chosen
+- **THEN** the app turns light at once, and Light is marked
 
-### Requirement: SHELL-30.1 選 System 時跟著手機
+### Requirement: SHELL-30.1 Choosing System follows the phone
 
-WHEN 使用者選 System，the mobile app SHALL 不再自己決定外觀，讓 app 的外觀跟著手機，手機之後切換淺色或深色時也立即跟著切換。
+WHEN the user chooses System, the mobile app SHALL stop deciding the appearance itself, and make the app's appearance follow the phone, also switching at once when the phone later switches between light and dark.
 
-#### Scenario: 從 Dark 選回 System
+#### Scenario: from Dark back to System
 
-- **WHEN** 手機是淺色，選了 Dark 之後再選「System」
-- **THEN** app 立即回到淺色，標示 System
+- **WHEN** the phone is light, and after Dark is chosen, "System" is chosen
+- **THEN** the app goes back to light at once, and System is marked
 
-#### Scenario: 手機切換
+#### Scenario: the phone switches
 
-- **WHEN** 外觀選項是 System，手機從淺色切成深色，再切回淺色
-- **THEN** app 每次都立即跟著切換
+- **WHEN** the appearance option is System, and the phone switches from light to dark, and then back to light
+- **THEN** the app follows at once each time
 
-### Requirement: SHELL-31.1 啟動時就是存著的外觀
+### Requirement: SHELL-31.1 Has the stored appearance from launch
 
-WHEN app 啟動，the mobile app SHALL 在載入指示消失、第一次顯示 app 的畫面時，就已經是存著的外觀選項，Settings 也標示它。
+WHEN the app launches, the mobile app SHALL already have the stored appearance option when the loading indicator disappears and the app's screens first show, and Settings marks it as well.
 
-#### Scenario: 存著 Dark
+#### Scenario: Dark stored
 
-- **WHEN** 手機是淺色，選了 Dark 之後重新啟動 app
-- **THEN** 第一個畫面就是深色，Settings 標示 Dark
+- **WHEN** the phone is light, and the app is relaunched after Dark is chosen
+- **THEN** the first screen is already dark, and Settings marks Dark
 
-#### Scenario: 還沒選過
+#### Scenario: none chosen yet
 
-- **WHEN** 手機是深色，第一次啟動 app
-- **THEN** app 是深色，Settings 標示 System
+- **WHEN** the phone is dark, and the app launches for the first time
+- **THEN** the app is dark, and Settings marks System
 
-### Requirement: SHELL-32.1 儲存中鎖住外觀選擇器
+### Requirement: SHELL-32.1 Locks the appearance picker while saving
 
-WHILE 外觀選項正在儲存，the mobile app SHALL 讓 Appearance 單選群組不能操作，所以一次選擇只存一次。
+WHILE the appearance option is being saved, the mobile app SHALL make the Appearance radio group not operable, so one choice is saved only once.
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 選了「Dark」，儲存還沒完成
-- **THEN** 三個選項都不能選；存好後恢復可以選，標示 Dark
+- **WHEN** "Dark" is chosen, and saving has not finished
+- **THEN** none of the three options can be chosen; once saved, they can be chosen again, and Dark is marked
 
-#### Scenario: 儲存中點另一個選項
+#### Scenario: tapping another option while saving
 
-- **WHEN** 選了「Dark」，儲存還沒完成時點「Light」
-- **THEN** 沒有任何反應；重新啟動 app 後，外觀選項是 Dark
+- **WHEN** "Dark" is chosen, and "Light" is tapped before saving finishes
+- **THEN** nothing happens; after the app is relaunched, the appearance option is Dark
 
-### Requirement: SHELL-33.1 外觀選項存不進去時提示
+### Requirement: SHELL-33.1 Shows an alert when the appearance option cannot be saved
 
-IF 外觀選項存不進去，THEN the mobile app SHALL 跳出標題「Unable to Save Settings」、內容「Your settings could not be saved. Please try again.」的提示框，app 的外觀和標示的選項都維持原本的值，選擇器恢復可以操作。
+IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again.
 
-#### Scenario: 寫入失敗
+#### Scenario: the write fails
 
-- **WHEN** 手機是淺色、外觀選項是 System，資料庫無法寫入時選「Dark」
-- **THEN** 跳出這個提示框一次，app 仍是淺色，標示 System，選項可以選
+- **WHEN** the phone is light and the appearance option is System, and "Dark" is chosen while the database cannot be written
+- **THEN** this alert shows once, the app is still light, System is marked, and the options can be chosen
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 寫入失敗後資料庫恢復，再選一次「Dark」
-- **THEN** app 變成深色；重新啟動 app 後，外觀選項是 Dark
+- **WHEN** after the write fails, the database recovers, and "Dark" is chosen again
+- **THEN** the app turns dark; after the app is relaunched, the appearance option is Dark
 
-### Requirement: SHELL-34.1 顏色跟著外觀
+### Requirement: SHELL-34.1 Colors follow the appearance
 
-The mobile app SHALL 讓畫面的背景、文字、區塊、分隔線和提示文字都用跟著 app 外觀的顏色，每段文字都指定顏色；本機資料的載入和錯誤畫面用跟著手機外觀的顏色。使用者資料裡的顏色，例如分類的顏色，不在這條規則裡。
+The mobile app SHALL make the background, text, sections, separators and placeholder text of the screens all use colors that follow the app's appearance, with a color set for every piece of text; the local data's loading and error screens use colors that follow the phone's appearance. Colors in the user's data, such as categories' colors, are not under this requirement.
 
-#### Scenario: 分頁的根畫面
+#### Scenario: tab root screens
 
-- **WHEN** app 從淺色變成深色
-- **THEN** Groups、Expenses、Settings 的根畫面和標題列都只用跟著外觀的顏色，每段文字都指定了顏色
+- **WHEN** the app turns from light to dark
+- **THEN** the root screens and headers of Groups, Expenses and Settings use only colors that follow the appearance, and every piece of text has a color set
 
-#### Scenario: 載入畫面
+#### Scenario: the loading screen
 
-- **WHEN** 手機是淺色或深色，本機資料還在開啟
-- **THEN** 載入畫面有背景顏色，只用跟著手機外觀的顏色
+- **WHEN** the phone is light or dark, and the local data is still opening
+- **THEN** the loading screen has a background color, and uses only colors that follow the phone's appearance
 
-#### Scenario: 錯誤畫面
+#### Scenario: the error screen
 
-- **WHEN** 手機是淺色或深色，本機資料打不開
-- **THEN** 錯誤畫面有背景顏色，背景和兩行字只用跟著手機外觀的顏色
+- **WHEN** the phone is light or dark, and the local data cannot be opened
+- **THEN** the error screen has a background color, and the background and the two lines of text use only colors that follow the phone's appearance
 
-### Requirement: SHELL-36.1 iOS 開著「降低透明度」時不透明
+### Requirement: SHELL-36.1 Opaque on iOS while "Reduce Transparency" is on
 
-WHERE iOS，WHILE 開著「降低透明度」，the mobile app SHALL 讓畫面上沒有 app 自己加的毛玻璃或玻璃，區塊都改用不透明的顏色；app 啟動時只問系統一次，之後跟著系統的變更通知立即切換。
+WHERE iOS, WHILE "Reduce Transparency" is on, the mobile app SHALL have no blur or glass the app adds itself on the screen, and make the sections all use opaque colors; the app asks the system only once, at launch, and after that switches at once as the system's change notifications say.
 
-#### Scenario: 開著
+#### Scenario: on
 
-- **WHEN** iOS 上開著「降低透明度」，打開 Expenses 和 Settings
-- **THEN** + 按鈕、PROFILE 和 APP 區塊都不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
+- **WHEN** on iOS, with "Reduce Transparency" on, Expenses and Settings are opened
+- **THEN** the + button and the PROFILE and APP sections are all opaque, and the screen has no blur or glass the app adds itself
 
-#### Scenario: 執行中打開
+#### Scenario: turned on while running
 
-- **WHEN** 在支援 Liquid Glass 的 iOS 上，Expenses 開著、+ 按鈕是玻璃時，在系統打開「降低透明度」
-- **THEN** + 按鈕立即變成不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
+- **WHEN** on an iOS that supports Liquid Glass, with Expenses open and the + button glass, "Reduce Transparency" is turned on in the system
+- **THEN** the + button turns opaque at once, and the screen has no blur or glass the app adds itself
 
-#### Scenario: 執行中關掉
+#### Scenario: turned off while running
 
-- **WHEN** 在支援 Liquid Glass 的 iOS 上，開著「降低透明度」時打開 Expenses，再在系統關掉它
-- **THEN** + 按鈕立即變回玻璃
+- **WHEN** on an iOS that supports Liquid Glass, Expenses is opened while "Reduce Transparency" is on, and then it is turned off in the system
+- **THEN** the + button turns back to glass at once
 
-#### Scenario: 只問一次
+#### Scenario: asked only once
 
-- **WHEN** app 啟動、打開 Expenses，之後在系統切換「降低透明度」兩次
-- **THEN** app 只問過系統一次有沒有開「降低透明度」
+- **WHEN** the app launches and opens Expenses, and then "Reduce Transparency" is switched two times in the system
+- **THEN** the app has asked the system only once whether "Reduce Transparency" is on
 
-### Requirement: SHELL-37.1 iOS 問不到「降低透明度」時當成開著
+### Requirement: SHELL-37.1 Treats "Reduce Transparency" as on when iOS gives no answer
 
-WHERE iOS，IF 系統回答不了有沒有開「降低透明度」，THEN the mobile app SHALL 當成開著，直到系統通知它的值。
+WHERE iOS, IF the system cannot answer whether "Reduce Transparency" is on, THEN the mobile app SHALL treat it as on, until the system notifies its value.
 
-#### Scenario: 問不到
+#### Scenario: no answer
 
-- **WHEN** iOS 上問「降低透明度」時發生錯誤
-- **THEN** app 照常顯示畫面，+ 按鈕和 Settings 的區塊不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
+- **WHEN** on iOS an error occurs when asking about "Reduce Transparency"
+- **THEN** the app shows its screens as usual, the + button and the sections of Settings are opaque, and the screen has no blur or glass the app adds itself
 
-#### Scenario: 之後收到通知
+#### Scenario: a notification later
 
-- **WHEN** 在支援 Liquid Glass 的 iOS 上，問不到之後，系統通知「降低透明度」是關著的
-- **THEN** + 按鈕變成玻璃
+- **WHEN** on an iOS that supports Liquid Glass, after asking fails, the system notifies that "Reduce Transparency" is off
+- **THEN** the + button turns to glass
 
-### Requirement: SHELL-38.1 Android 用不透明的表面
+### Requirement: SHELL-38.1 Android uses opaque surfaces
 
-WHERE Android，the mobile app SHALL 不自己加毛玻璃或玻璃，區塊都用不透明的顏色。
+WHERE Android, the mobile app SHALL add no blur or glass itself, and make the sections all use opaque colors.
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** Android 上打開 Settings
-- **THEN** 畫面上沒有 app 自己加的毛玻璃或玻璃，PROFILE 和 APP 區塊不透明
+- **WHEN** Settings is opened on Android
+- **THEN** the screen has no blur or glass the app adds itself, and the PROFILE and APP sections are opaque
 
-### Requirement: SHELL-39.1 (e2e) iOS 上點一下就選中外觀選項
+### Requirement: SHELL-39.1 (e2e) One tap on iOS selects an appearance option
 
-WHERE iOS，WHEN 使用者在 Settings 根畫面點 Appearance 分段控制的一個選項，the mobile app SHALL 選中那個選項。
+WHERE iOS, WHEN the user taps an option of the Appearance segmented control on the Settings root screen, the mobile app SHALL select that option.
 
-#### Scenario: 點 Dark
+#### Scenario: tapping Dark
 
-- **WHEN** iOS 上第一次打開 app，在 Settings 根畫面點「Dark」
-- **THEN** 選中的是 Dark，不再是 System；重新打開 app 後仍是 Dark
+- **WHEN** on iOS the app is opened for the first time, and "Dark" is tapped on the Settings root screen
+- **THEN** Dark is selected instead of System; after the app is opened again, it is still Dark
 
-### Requirement: SHELL-40.1 (e2e) iOS 外觀選擇器的無障礙資訊
+### Requirement: SHELL-40.1 (e2e) Accessibility of the iOS appearance picker
 
-WHERE iOS，the mobile app SHALL 讓 Appearance 分段控制在無障礙功能裡是名稱為「Appearance」的群組，裡面是「System」、「Light」、「Dark」三個選項，現在的選項標示成已選取，讓 VoiceOver 念出來。
+WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out.
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** iOS 上第一次打開 app，選中 Settings 分頁
-- **THEN** 有一個名稱為「Appearance」的群組，裡面是「System」、「Light」、「Dark」，只有 System 標示成已選取
+- **WHEN** on iOS the app is opened for the first time, and the Settings tab is selected
+- **THEN** there is a group named "Appearance", holding "System", "Light" and "Dark", and only System is marked as selected
 
-### Requirement: SHELL-41.1 + 按鈕的位置、大小和名稱
+### Requirement: SHELL-41.1 The + button's position, size and name
 
-The mobile app SHALL 把 + 按鈕放在畫面底部的正中間，是 60×60 的圓形，表面沒有用玻璃時是不透明的顏色，角色是 button，無障礙名稱是畫面給的名稱，畫面沒給時是「Add expense」。
+The mobile app SHALL put the + button at the center of the bottom of the screen, as a 60×60 circle, in an opaque color when its surface does not use glass, with the role button, and with the accessibility label the screen gives, or "Add expense" when the screen gives none.
 
-#### Scenario: 畫面給了名稱
+#### Scenario: the screen gives a name
 
-- **WHEN** 畫面顯示名稱是「Add group」的 + 按鈕
-- **THEN** 畫面上有一個角色是 button、名稱是「Add group」的按鈕，是水平置中的 60×60 圓形
+- **WHEN** the screen shows a + button named "Add group"
+- **THEN** the screen has a button with the role button and the name "Add group", a 60×60 circle centered horizontally
 
-#### Scenario: 畫面沒給名稱
+#### Scenario: the screen gives no name
 
-- **WHEN** 畫面顯示 + 按鈕，沒給名稱
-- **THEN** 按鈕的名稱是「Add expense」
+- **WHEN** the screen shows a + button, and gives no name
+- **THEN** the button's name is "Add expense"
 
-#### Scenario: 沒有玻璃
+#### Scenario: no glass
 
-- **WHEN** Android 上，或是 iOS 上開著「降低透明度」時，顯示 + 按鈕
-- **THEN** 按鈕的表面是不透明的顏色
+- **WHEN** on Android, or on iOS while "Reduce Transparency" is on, a + button shows
+- **THEN** the button's surface is an opaque color
 
-### Requirement: SHELL-42.1 + 按鈕和畫面底部的距離
+### Requirement: SHELL-42.1 The distance between the + button and the bottom of the screen
 
-The mobile app SHALL 讓 + 按鈕的底邊和畫面底部的距離，在 iOS 上是下方安全區的高度加 16；在 Android 上，分頁裡的畫面是 16，分頁外的畫面是下方安全區的高度加 16。
+The mobile app SHALL make the distance from the + button's bottom edge to the bottom of the screen, on iOS, the height of the bottom safe area plus 16; on Android, 16 for a screen in a tab, and the height of the bottom safe area plus 16 for a screen outside the tabs.
 
-#### Scenario: iOS 的分頁裡
+#### Scenario: in a tab on iOS
 
-- **WHEN** iOS 上分頁裡的畫面顯示 + 按鈕，下方安全區是分頁列加上 Home 指示條的 83
-- **THEN** 按鈕的底邊離畫面底部 99，也就是在分頁列上方 16
+- **WHEN** on iOS a screen in a tab shows a + button, and the bottom safe area is 83, the tab bar plus the home indicator
+- **THEN** the button's bottom edge is 99 from the bottom of the screen, which is 16 above the tab bar
 
-#### Scenario: iOS 的分頁外
+#### Scenario: outside the tabs on iOS
 
-- **WHEN** iOS 上分頁外的畫面顯示 + 按鈕，下方安全區是 34
-- **THEN** 按鈕的底邊離畫面底部 50
+- **WHEN** on iOS a screen outside the tabs shows a + button, and the bottom safe area is 34
+- **THEN** the button's bottom edge is 50 from the bottom of the screen
 
-#### Scenario: Android 的分頁裡
+#### Scenario: in a tab on Android
 
-- **WHEN** Android 上分頁裡的畫面顯示 + 按鈕，下方安全區是 24
-- **THEN** 按鈕的底邊離畫面底部 16；畫面在分頁列上方就結束，所以也是在分頁列上方 16
+- **WHEN** on Android a screen in a tab shows a + button, and the bottom safe area is 24
+- **THEN** the button's bottom edge is 16 from the bottom of the screen; the screen ends above the tab bar, so it is also 16 above the tab bar
 
-#### Scenario: Android 的分頁外
+#### Scenario: outside the tabs on Android
 
-- **WHEN** Android 上分頁外的畫面顯示 + 按鈕，下方安全區是 24
-- **THEN** 按鈕的底邊離畫面底部 40
+- **WHEN** on Android a screen outside the tabs shows a + button, and the bottom safe area is 24
+- **THEN** the button's bottom edge is 40 from the bottom of the screen
 
-#### Scenario: 安全區改變
+#### Scenario: the safe area changes
 
-- **WHEN** iOS 上分頁外的畫面顯示 + 按鈕時，下方安全區從 34 變成 21，例如手機轉成橫向
-- **THEN** 按鈕的底邊立即改成離畫面底部 37
+- **WHEN** while a screen outside the tabs shows a + button on iOS, the bottom safe area changes from 34 to 21, for example because the phone is turned to landscape
+- **THEN** the button's bottom edge changes at once to 37 from the bottom of the screen
 
-### Requirement: SHELL-43.1 每按一次就執行一次
+### Requirement: SHELL-43.1 Runs once for each tap
 
-WHEN 使用者按 + 按鈕或標題列的動作，the mobile app SHALL 每按一次就執行一次畫面給的動作。
+WHEN the user taps the + button or a header action, the mobile app SHALL run the action the screen gives once for each tap.
 
-#### Scenario: 連按兩次 + 按鈕
+#### Scenario: tapping the + button two times in a row
 
-- **WHEN** 連按兩次 + 按鈕
-- **THEN** 畫面給的動作執行兩次
+- **WHEN** the + button is tapped two times in a row
+- **THEN** the action the screen gives runs two times
 
-#### Scenario: 標題列的動作
+#### Scenario: header actions
 
-- **WHEN** 按一次確認「Add」，再從選單選一次「Members」
-- **THEN** 「Add」和「Members」的動作各執行一次
+- **WHEN** the confirm action "Add" is tapped once, and then "Members" is chosen once from the menu
+- **THEN** the actions of "Add" and "Members" each run once
 
-### Requirement: SHELL-44.1 iOS 的 + 按鈕圖示和按壓回饋
+### Requirement: SHELL-44.1 The iOS + button's icon and press feedback
 
-WHERE iOS，the mobile app SHALL 讓 + 按鈕的圖示是文字顏色的 SF Symbol `plus`，按住時把按鈕縮成 0.96 倍，觸發動作時發出一次輕的觸覺回饋。
+WHERE iOS, the mobile app SHALL make the + button's icon the SF Symbol `plus` in the text color, shrink the button to 0.96 times its size while it is held down, and make one light haptic feedback when the action is triggered.
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** iOS 上顯示 + 按鈕
-- **THEN** 圖示是文字顏色的 `plus`，螢幕閱讀器只念按鈕的名稱
+- **WHEN** a + button shows on iOS
+- **THEN** the icon is `plus` in the text color, and the screen reader reads only the button's name
 
-#### Scenario: 按住再放開
+#### Scenario: holding down, then releasing
 
-- **WHEN** 按住 + 按鈕，再放開
-- **THEN** 按住時按鈕縮成 0.96 倍，放開後恢復原來的大小
+- **WHEN** the + button is held down, and then released
+- **THEN** while it is held down, the button shrinks to 0.96 times its size, and after it is released, it returns to its original size
 
-#### Scenario: 觸覺回饋
+#### Scenario: haptic feedback
 
-- **WHEN** 按住 + 按鈕，再放開
-- **THEN** 手指碰到按鈕時沒有觸覺回饋，放開、觸發動作時發出一次輕的觸覺回饋
+- **WHEN** the + button is held down, and then released
+- **THEN** there is no haptic feedback when the finger touches the button; on release, as the action is triggered, there is one light haptic feedback
 
-### Requirement: SHELL-45.1 (manual) iOS 的 + 按鈕用玻璃
+### Requirement: SHELL-45.1 (manual) The iOS + button uses glass
 
-WHERE iOS，WHILE 沒有開「降低透明度」，the mobile app SHALL 讓 + 按鈕在 iOS 26 起是會回應觸碰的 Liquid Glass，在更早的 iOS 是不透明的顏色。
+WHERE iOS, WHILE "Reduce Transparency" is not on, the mobile app SHALL make the + button Liquid Glass that responds to touch from iOS 26 on, and an opaque color on earlier iOS.
 
 #### Scenario: iOS 26
 
-- **WHEN** iOS 26 上沒有開「降低透明度」，按住 + 按鈕
-- **THEN** 按鈕是 Liquid Glass，按住時玻璃有觸碰的效果
+- **WHEN** on iOS 26, with "Reduce Transparency" not on, the + button is held down
+- **THEN** the button is Liquid Glass, and the glass shows a touch effect while it is held down
 
-#### Scenario: 更早的 iOS
+#### Scenario: earlier iOS
 
-- **WHEN** iOS 18 上顯示 + 按鈕
-- **THEN** 按鈕是不透明的顏色
+- **WHEN** a + button shows on iOS 18
+- **THEN** the button is an opaque color
 
-### Requirement: SHELL-46.1 Android 的 + 按鈕圖示和按壓回饋
+### Requirement: SHELL-46.1 The Android + button's icon and press feedback
 
-WHERE Android，the mobile app SHALL 讓 + 按鈕的圖示是「+」字，按下時顯示 ripple，不發出觸覺回饋。
+WHERE Android, the mobile app SHALL make the + button's icon the character "+", show a ripple when it is tapped, and make no haptic feedback.
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** Android 上顯示 + 按鈕
-- **THEN** 圖示是「+」字，螢幕閱讀器只念按鈕的名稱
+- **WHEN** a + button shows on Android
+- **THEN** the icon is the character "+", and the screen reader reads only the button's name
 
-#### Scenario: 按下
+#### Scenario: tapping
 
-- **WHEN** 按一下 + 按鈕
-- **THEN** 按鈕顯示 ripple，沒有觸覺回饋
+- **WHEN** the + button is tapped once
+- **THEN** the button shows a ripple, with no haptic feedback
 
-### Requirement: SHELL-47.2 iOS 的標題列動作
+### Requirement: SHELL-47.2 iOS header actions
 
-WHERE iOS，the mobile app SHALL 把畫面給的標題列動作放進原生標題列：取消和關閉是左邊 plain 樣式、圖示是 SF Symbol `xmark` 的按鈕，確認是右邊 prominent 樣式、圖示是 SF Symbol `checkmark` 的按鈕，兩者都用系統的顏色，不另外指定，無障礙名稱是畫面給的文字；其他動作依序收進右邊一個圖示是 SF Symbol `ellipsis.circle` 的原生選單，選單的無障礙名稱是畫面給的名稱；確認和選單都有時，確認在最右邊。不是取消、確認的文字動作（例如「Edit」）維持文字。
+WHERE iOS, the mobile app SHALL put the header actions the screen gives in the native header: cancel and close are buttons on the left in the plain style with the SF Symbol `xmark` as the icon, and confirm is a button on the right in the prominent style with the SF Symbol `checkmark` as the icon, the two both using the system's colors, with no color set, and with the text the screen gives as the accessibility label; the other actions go, in order, into a native menu on the right whose icon is the SF Symbol `ellipsis.circle`, and the menu's accessibility label is the name the screen gives; when there is a confirm action as well as a menu, confirm is rightmost. Text actions other than cancel and confirm (such as "Edit") stay text.
 
-#### Scenario: 取消和確認
+#### Scenario: cancel and confirm
 
-- **WHEN** iOS 上畫面給取消「Cancel」和確認「Add」
-- **THEN** 標題列左邊是 plain、圖示 `xmark`、名稱「Cancel」的按鈕，右邊是 prominent、圖示 `checkmark`、名稱「Add」的按鈕，都沒有另外指定顏色
+- **WHEN** on iOS the screen gives the cancel action "Cancel" and the confirm action "Add"
+- **THEN** on the left of the header is a plain button with the icon `xmark` and the name "Cancel", and on the right a prominent button with the icon `checkmark` and the name "Add", and neither has a color set
 
-#### Scenario: 關閉
+#### Scenario: close
 
-- **WHEN** iOS 上畫面只給關閉「Close」，例如 Members 或 Group Categories
-- **THEN** 標題列左邊是 plain、圖示 `xmark`、名稱「Close」的按鈕
+- **WHEN** on iOS the screen gives only the close action "Close", such as on Members or Group Categories
+- **THEN** on the left of the header is a plain button with the icon `xmark` and the name "Close"
 
-#### Scenario: 其他動作
+#### Scenario: other actions
 
-- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」和「Delete」
-- **THEN** 標題列右邊是圖示 `ellipsis.circle`、名稱「Group actions」的選單，依序列出「Members」和「Delete」
+- **WHEN** the screen gives a menu named "Group actions", holding "Members" and "Delete", in order
+- **THEN** on the right of the header is a menu with the icon `ellipsis.circle` and the name "Group actions", listing "Members" and "Delete", in order
 
-#### Scenario: 確認和選單
+#### Scenario: confirm and a menu
 
-- **WHEN** 畫面同時給確認「Save」和名稱是「Expense actions」的選單
-- **THEN** 標題列右邊由右而左是名稱「Save」的按鈕和選單
+- **WHEN** the screen gives the confirm action "Save" and a menu named "Expense actions" together
+- **THEN** on the right of the header are, from right to left, the button named "Save" and the menu
 
 #### Scenario: Edit
 
-- **WHEN** 打開支出的明細
-- **THEN** 標題列的「Edit」是文字按鈕，沒有圖示
+- **WHEN** an expense's details screen is opened
+- **THEN** "Edit" in the header is a text button, with no icon
 
-### Requirement: SHELL-48.3 Android 的標題列動作
+### Requirement: SHELL-48.3 Android header actions
 
-WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至少 48×48 dp 的 Material Symbols 圖示按鈕，無障礙名稱是動作的名稱：取消是左邊的 `close`，確認是右邊強調色的 `check`，其他動作不論幾個，都收進最右邊、名稱是選單名稱的 `more_vert`。按下 `more_vert` 時跳出 Material 的列表對話框：標題是選單名稱，下面依序每個動作一列，最後是「Cancel」按鈕；每一列和「Cancel」都是按鈕，無障礙名稱是它的文字，一列另外顯示畫面給的附加文字（例如筆數）時是「<動作>, <附加文字>」。選一列就關掉對話框，執行那個動作一次；按「Cancel」就關掉對話框，不執行任何動作。全 app 用 `more_vert` 的畫面都是這樣，動作的數目沒有上限。
+WHERE Android, the mobile app SHALL show the header actions the screen gives as Material Symbols icon buttons of at least 48×48 dp, with the action's name as the accessibility label: cancel is `close` on the left, confirm is `check` on the right in the accent color, and the other actions, however many, all go into `more_vert` at the far right, named with the menu's name. When `more_vert` is tapped, a Material list dialog pops up: its title is the menu's name, below it one row for each action, in order, and last a "Cancel" button; each row and "Cancel" are buttons, with their text as the accessibility label, and a row that also shows extra text the screen gives (such as a count) is named "<action>, <extra text>". Choosing a row closes the dialog and runs that action once; tapping "Cancel" closes the dialog and runs no action. Every screen in the app that uses `more_vert` works this way, with no limit on the number of actions.
 
-#### Scenario: 取消和確認
+#### Scenario: cancel and confirm
 
-- **WHEN** Android 上畫面給取消「Cancel」和確認「Add」
-- **THEN** 標題列左邊是名稱「Cancel」的 `close`，右邊是名稱「Add」、強調色的 `check`，兩個按鈕都至少 48×48 dp
+- **WHEN** on Android the screen gives the cancel action "Cancel" and the confirm action "Add"
+- **THEN** on the left of the header is `close` named "Cancel", and on the right `check` named "Add", in the accent color, and the two buttons are both at least 48×48 dp
 
-#### Scenario: 其他動作
+#### Scenario: other actions
 
-- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」和「Delete」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 跳出標題「Group actions」的列表對話框，依序是「Members」和「Delete」兩列，最後是「Cancel」
+- **WHEN** the screen gives a menu named "Group actions", holding "Members" and "Delete", in order, and then `more_vert` named "Group actions" is tapped
+- **THEN** a list dialog titled "Group actions" pops up, with the two rows "Members" and "Delete", in order, and "Cancel" last
 
-#### Scenario: 四個動作
+#### Scenario: four actions
 
-- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 列表對話框依序是這四列，最後是「Cancel」；沒有哪一個動作被丟掉
+- **WHEN** the screen gives a menu named "Group actions", holding "Members", "Rename Group", "Categories" and "Deleted Expenses", in order, and then `more_vert` named "Group actions" is tapped
+- **THEN** the list dialog has these four rows, in order, and "Cancel" last; no action is dropped
 
-#### Scenario: 選一列
+#### Scenario: choosing a row
 
-- **WHEN** 在列表對話框選「Categories」
-- **THEN** 對話框關掉；執行 Categories 的動作一次，其他動作都沒有執行
+- **WHEN** "Categories" is chosen in the list dialog
+- **THEN** the dialog closes; the action of Categories runs once, and no other action runs
 
-#### Scenario: 附加文字
+#### Scenario: extra text
 
-- **WHEN** 選單裡「Deleted Expenses」帶著附加文字「2」
-- **THEN** 那一列右邊是「2」，無障礙名稱是「Deleted Expenses, 2」
+- **WHEN** "Deleted Expenses" in the menu carries the extra text "2"
+- **THEN** that row has "2" on its right, and its accessibility label is "Deleted Expenses, 2"
 
-#### Scenario: 確認和選單
+#### Scenario: confirm and a menu
 
-- **WHEN** 畫面同時給確認「Save」和名稱是「Expense actions」的選單
-- **THEN** 標題列右邊由左而右是 `check` 和 `more_vert`
+- **WHEN** the screen gives the confirm action "Save" and a menu named "Expense actions" together
+- **THEN** on the right of the header are, from left to right, `check` and `more_vert`
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在對話框按「Cancel」
-- **THEN** 對話框關掉，沒有執行任何動作
+- **WHEN** "Cancel" is tapped in the dialog
+- **THEN** the dialog closes, and no action runs
 
-### Requirement: SHELL-49.1 停用的標題列動作
+### Requirement: SHELL-49.1 Disabled header actions
 
-IF 畫面停用標題列的某個動作，THEN the mobile app SHALL 讓它不能按：iOS 上仍然顯示，按鈕和選單項目都是停用的樣子，選單本身一直能打開；Android 上圖示按鈕仍然顯示，不透明度是 38%，`more_vert` 的對話框不列出停用的動作，其他動作都停用時 `more_vert` 本身也停用。
+IF the screen disables one of the header actions, THEN the mobile app SHALL make it impossible to tap: on iOS it still shows, buttons and menu items look disabled, and the menu itself can always be opened; on Android the icon button still shows, with an opacity of 38%, the dialog of `more_vert` does not list disabled actions, and when the other actions are all disabled, `more_vert` itself is disabled too.
 
-#### Scenario: iOS 的按鈕
+#### Scenario: an iOS button
 
-- **WHEN** iOS 上確認「Add」停用
-- **THEN** 「Add」顯示成停用的，按了沒有反應
+- **WHEN** on iOS the confirm action "Add" is disabled
+- **THEN** "Add" shows as disabled, and tapping it does nothing
 
-#### Scenario: iOS 的選單項目
+#### Scenario: an iOS menu item
 
-- **WHEN** iOS 上選單裡的「Delete」停用
-- **THEN** 選單照樣能打開，「Delete」是停用的，「Members」可以選
+- **WHEN** on iOS "Delete" in the menu is disabled
+- **THEN** the menu can be opened as usual, "Delete" is disabled, and "Members" can be chosen
 
-#### Scenario: iOS 的動作都停用
+#### Scenario: every action disabled on iOS
 
-- **WHEN** iOS 上選單裡的「Members」和「Delete」都停用
-- **THEN** 選單照樣能打開，兩個動作都是停用的
+- **WHEN** on iOS "Members" and "Delete" in the menu are all disabled
+- **THEN** the menu can be opened as usual, and the two actions are both disabled
 
-#### Scenario: Android 的按鈕
+#### Scenario: an Android button
 
-- **WHEN** Android 上確認「Add」停用
-- **THEN** `check` 仍然顯示，不透明度 38%，按了沒有反應
+- **WHEN** on Android the confirm action "Add" is disabled
+- **THEN** `check` still shows, with an opacity of 38%, and tapping it does nothing
 
-#### Scenario: Android 的對話框
+#### Scenario: the Android dialog
 
-- **WHEN** Android 上選單裡的「Delete」停用，「Members」沒有停用
-- **THEN** 對話框只列出「Members」和「Cancel」
+- **WHEN** on Android "Delete" in the menu is disabled, and "Members" is not
+- **THEN** the dialog lists only "Members" and "Cancel"
 
-#### Scenario: Android 的動作都停用
+#### Scenario: every action disabled on Android
 
-- **WHEN** Android 上選單裡的「Members」和「Delete」都停用
-- **THEN** `more_vert` 仍然顯示，不透明度 38%，按了沒有反應
+- **WHEN** on Android "Members" and "Delete" in the menu are all disabled
+- **THEN** `more_vert` still shows, with an opacity of 38%, and tapping it does nothing
 
-### Requirement: SHELL-50.1 Android 標題列按鈕的 ripple
+### Requirement: SHELL-50.1 The ripple of Android header buttons
 
-WHERE Android，WHEN 使用者按下標題列上沒有停用的圖示按鈕，the mobile app SHALL 在按鈕上顯示半徑 24 dp 的圓形 ripple，顏色跟著 app 的外觀。
+WHERE Android, WHEN the user taps an icon button in the header that is not disabled, the mobile app SHALL show a round ripple with a radius of 24 dp on the button, in a color that follows the app's appearance.
 
-#### Scenario: 按下
+#### Scenario: tapping
 
-- **WHEN** Android 上按下標題列的 `close`、`check` 或 `more_vert`
-- **THEN** 按鈕上出現以按鈕中心為圓心、半徑 24 dp 的圓形 ripple
+- **WHEN** on Android `close`, `check` or `more_vert` in the header is tapped
+- **THEN** a round ripple with a radius of 24 dp, centered on the button's center, appears on the button
 
-#### Scenario: 深色
+#### Scenario: dark
 
-- **WHEN** app 是深色時按下這些按鈕
-- **THEN** ripple 的顏色和淺色時不同，或是由系統依外觀決定
+- **WHEN** these buttons are tapped while the app is dark
+- **THEN** the ripple's color differs from when the app is light, or is decided by the system by the appearance
 
-### Requirement: SHELL-51.1 Android 選單的對話框可以直接關掉
+### Requirement: SHELL-51.1 The Android menu's dialog can be closed directly
 
-WHERE Android，WHILE `more_vert` 的對話框開著，WHEN 使用者按返回鍵或點對話框外面，the mobile app SHALL 關掉對話框，不執行任何動作。
+WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses the back button or taps outside the dialog, the mobile app SHALL close the dialog and run no action.
 
-#### Scenario: 按返回鍵
+#### Scenario: pressing the back button
 
-- **WHEN** Android 上 `more_vert` 的對話框開著時按返回鍵
-- **THEN** 對話框關掉，「Members」和「Delete」都沒有執行
+- **WHEN** on Android the back button is pressed while the dialog of `more_vert` is open
+- **THEN** the dialog closes, and neither "Members" nor "Delete" runs
 
-#### Scenario: 點外面
+#### Scenario: tapping outside
 
-- **WHEN** 對話框開著時點對話框外面
-- **THEN** 對話框關掉，沒有執行任何動作
+- **WHEN** outside the dialog is tapped while the dialog is open
+- **THEN** the dialog closes, and no action runs
 
-### Requirement: SHELL-52.1 標題列的編輯動作
+### Requirement: SHELL-52.1 The header's edit action
 
-The mobile app SHALL 把畫面給的編輯動作放在標題列右邊：iOS 上是 plain 樣式的文字按鈕，文字和無障礙名稱是畫面給的名稱；Android 上是至少 48×48 dp 的 Material Symbols `edit` 圖示按鈕，無障礙名稱是畫面給的名稱。
+The mobile app SHALL put the edit action the screen gives on the right of the header: on iOS a text button in the plain style, whose text and accessibility label are the name the screen gives; on Android a Material Symbols `edit` icon button of at least 48×48 dp, whose accessibility label is the name the screen gives.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上畫面給名稱是「Edit」的編輯動作
-- **THEN** 標題列右邊是 plain 的「Edit」
+- **WHEN** on iOS the screen gives an edit action named "Edit"
+- **THEN** on the right of the header is a plain "Edit"
 
 #### Scenario: Android
 
-- **WHEN** Android 上畫面給名稱是「Edit」的編輯動作
-- **THEN** 標題列右邊是名稱「Edit」的 `edit`，至少 48×48 dp
+- **WHEN** on Android the screen gives an edit action named "Edit"
+- **THEN** on the right of the header is `edit` named "Edit", at least 48×48 dp
 
-### Requirement: SHELL-53.1 破壞性的選單動作
+### Requirement: SHELL-53.1 Destructive menu actions
 
-WHERE iOS，the mobile app SHALL 用破壞性的樣式（紅字）顯示畫面標成破壞性的選單動作；選單裡其他的動作照常顯示。
+WHERE iOS, the mobile app SHALL show the menu actions the screen marks as destructive in the destructive style (red text); the menu's other actions show as usual.
 
-#### Scenario: 標成破壞性
+#### Scenario: marked as destructive
 
-- **WHEN** iOS 上畫面給名稱是「Expense actions」的選單，裡面的「Delete」標成破壞性
-- **THEN** 選單裡的「Delete」是破壞性的樣式
+- **WHEN** on iOS the screen gives a menu named "Expense actions", in which "Delete" is marked as destructive
+- **THEN** "Delete" in the menu is in the destructive style
 
-#### Scenario: 沒有標成破壞性
+#### Scenario: not marked as destructive
 
-- **WHEN** iOS 上畫面給名稱是「Group actions」的選單，裡面的「Members」沒有標成破壞性
-- **THEN** 選單裡的「Members」不是破壞性的樣式
+- **WHEN** on iOS the screen gives a menu named "Group actions", in which "Members" is not marked as destructive
+- **THEN** "Members" in the menu is not in the destructive style
 
-### Requirement: SHELL-54.1 iOS 的選項選單
+### Requirement: SHELL-54.1 iOS options menus
 
-WHERE iOS，the mobile app SHALL 把畫面給的選項選單放在原生標題列的右邊，是圖示為畫面給的 SF Symbol、無障礙名稱是選單名稱的原生選單：選單最上面是畫面給的標題，下面依序列出選項，只有現在的選項打勾；選一個選項就執行它的動作一次。
+WHERE iOS, the mobile app SHALL put the options menu the screen gives on the right of the native header, as a native menu whose icon is the SF Symbol the screen gives and whose accessibility label is the menu's name: at the top of the menu is the title the screen gives, with the options listed below it in order, and only the current option has a checkmark; choosing an option runs its action once.
 
-#### Scenario: 選單
+#### Scenario: the menu
 
-- **WHEN** iOS 上畫面給名稱「Chart visualization」、標題「Visualization」、圖示 `chart.bar.xaxis` 的選項選單，選項依序是「Auto」、「Donut」、「Bar」，現在的是 Auto
-- **THEN** 標題列右邊是圖示 `chart.bar.xaxis`、名稱「Chart visualization」的選單，標題是「Visualization」，依序列出 Auto、Donut、Bar，只有 Auto 打勾
+- **WHEN** on iOS the screen gives an options menu with the name "Chart visualization", the title "Visualization" and the icon `chart.bar.xaxis`, whose options are "Auto", "Donut" and "Bar", in order, and the current one is Auto
+- **THEN** on the right of the header is a menu with the icon `chart.bar.xaxis` and the name "Chart visualization", titled "Visualization", listing Auto, Donut and Bar, in order, and only Auto has a checkmark
 
-#### Scenario: 選一個選項
+#### Scenario: choosing an option
 
-- **WHEN** 在選單選「Bar」
-- **THEN** 執行 Bar 的動作一次，其他選項的動作都沒有執行
+- **WHEN** "Bar" is chosen in the menu
+- **THEN** Bar's action runs once, and no other option's action runs
 
-### Requirement: SHELL-55.1 Android 的選項選單
+### Requirement: SHELL-55.1 Android options menus
 
-WHERE Android，the mobile app SHALL 把畫面給的選項選單放在標題列右邊，是至少 48×48 dp、圖示為畫面給的 Material Symbols 的圖示按鈕，無障礙名稱是「<選單名稱>, <現在的選項> selected」；按下時跳出標題是選單名稱的對話框，依序列出選項，現在的選項後面接「, selected」，沒有「Cancel」；選一個選項就執行它的動作一次；按返回鍵或點對話框外面就關掉對話框，不執行任何動作。
+WHERE Android, the mobile app SHALL put the options menu the screen gives on the right of the header, as an icon button of at least 48×48 dp whose icon is the Material Symbols icon the screen gives, with the accessibility label "<menu name>, <current option> selected"; when it is tapped, a dialog titled with the menu's name pops up, listing the options in order, with ", selected" after the current option, and with no "Cancel"; choosing an option runs its action once; pressing the back button or tapping outside the dialog closes the dialog and runs no action.
 
-#### Scenario: 按鈕
+#### Scenario: the button
 
-- **WHEN** Android 上畫面給名稱「Chart visualization」、圖示 `bar_chart` 的選項選單，選項依序是「Auto」、「Donut」、「Bar」，現在的是 Auto
-- **THEN** 標題列右邊是名稱「Chart visualization, Auto selected」的 `bar_chart`，至少 48×48 dp
+- **WHEN** on Android the screen gives an options menu with the name "Chart visualization" and the icon `bar_chart`, whose options are "Auto", "Donut" and "Bar", in order, and the current one is Auto
+- **THEN** on the right of the header is `bar_chart` named "Chart visualization, Auto selected", at least 48×48 dp
 
-#### Scenario: 對話框
+#### Scenario: the dialog
 
-- **WHEN** 按下這個按鈕
-- **THEN** 跳出標題「Chart visualization」的對話框，依序列出「Auto, selected」、「Donut」和「Bar」，沒有「Cancel」；返回鍵或點外面可以關掉它
+- **WHEN** this button is tapped
+- **THEN** a dialog titled "Chart visualization" pops up, listing "Auto, selected", "Donut" and "Bar", in order, with no "Cancel"; the back button or a tap outside closes it
 
-#### Scenario: 選一個選項
+#### Scenario: choosing an option
 
-- **WHEN** 在對話框選「Bar」
-- **THEN** 執行 Bar 的動作一次，其他選項的動作都沒有執行
+- **WHEN** "Bar" is chosen in the dialog
+- **THEN** Bar's action runs once, and no other option's action runs
 
-### Requirement: SHELL-60.1 畫面讀不出本機資料時顯示錯誤
+### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
 
-IF 畫面讀不出本機資料，THEN the mobile app SHALL 不關閉 app，讓這個畫面在標題列以下只顯示「Unable to Load Local Data」、「Your data was not changed.」和角色為 button、名稱為「Try Again」的按鈕，不顯示讀到一半或之前讀到的資料、沒有資料或找不到資料時的提示（例如 GROUPS-1.2、GROUPS-21.1、LEDGER-39.1、LEDGER-85.1、CATEGORIES-25.1 的）和 + 按鈕；標題列的標題是這個畫面還沒讀到資料時的標題，例如群組的畫面是「Group Details」，標題列上只有返回按鈕，或從底部升起的表單的取消動作；本機資料保持讀之前的樣子。Settings 根畫面讀不出數量要用的本機資料時，照 SHELL-62.1。
+IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only "Unable to Load Local Data", "Your data was not changed." and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
 
-#### Scenario: Groups 根畫面
+#### Scenario: the Groups root screen
 
-- **WHEN** 第一次啟動 app 後選中 Groups 分頁，Groups 根畫面讀不出群組
-- **THEN** 標題是「Groups」，畫面上只有「Unable to Load Local Data」、「Your data was not changed.」和「Try Again」，沒有「No groups yet. Tap + to create a group.」，也沒有「Add group」；分頁列仍在，選中 Groups
+- **WHEN** after the app is launched for the first time, the Groups tab is selected, and the Groups root screen cannot read groups
+- **THEN** the title is "Groups", and the screen has only "Unable to Load Local Data", "Your data was not changed." and "Try Again", with no "No groups yet. Tap + to create a group." and no "Add group" either; the tab bar is still there, with Groups selected
 
-#### Scenario: 找不到的群組
+#### Scenario: a group not found
 
-- **WHEN** 打開 `/groups/00000000-0000-4000-8000-000000000000`，群組的畫面讀不出群組
-- **THEN** 標題是「Group Details」，畫面上只有這三樣，沒有「Group not found.」；標題列只有返回按鈕，沒有「Group actions」
+- **WHEN** `/groups/00000000-0000-4000-8000-000000000000` is opened, and the group's screen cannot read the group
+- **THEN** the title is "Group Details", and the screen has only these three things, with no "Group not found."; the header has only the back button, with no "Group actions"
 
-#### Scenario: 支出的明細
+#### Scenario: an expense's details screen
 
-- **WHEN** 打開 `/expenses/00000000-0000-4000-8000-000000000000`，明細讀不出支出
-- **THEN** 標題是「Expense」，畫面上只有這三樣，沒有「Expense not found.」；標題列沒有「Edit」
+- **WHEN** `/expenses/00000000-0000-4000-8000-000000000000` is opened, and the details screen cannot read the expense
+- **THEN** the title is "Expense", and the screen has only these three things, with no "Expense not found."; the header has no "Edit"
 
-#### Scenario: 從底部升起的表單
+#### Scenario: a bottom sheet
 
-- **WHEN** 讀不出本機資料時打開 New Expense，或打開 Brisbane 的 Members
-- **THEN** 表單上只有這三樣；New Expense 的標題列只有「Cancel」，沒有「Add」，Members 的只有「Close」
+- **WHEN** New Expense, or Brisbane's Members, is opened while the local data cannot be read
+- **THEN** the sheet has only these three things; New Expense's header has only "Cancel", with no "Add", and Members' has only "Close"
 
-#### Scenario: 回到畫面時讀不出
+#### Scenario: cannot read on coming back to the screen
 
-- **WHEN** Groups 根畫面列出 Brisbane 之後切到 Expenses 分頁，再切回 Groups 時讀不出群組
-- **THEN** 畫面上只有這三樣，沒有 Brisbane 的卡片
+- **WHEN** after the Groups root screen lists Brisbane, the Expenses tab is switched to, and when Groups is switched back to, groups cannot be read
+- **THEN** the screen has only these three things, without Brisbane's card
 
-#### Scenario: 本機資料不變
+#### Scenario: the local data does not change
 
-- **WHEN** 畫面因為讀不出本機資料而顯示這三樣
-- **THEN** 本機資料和讀之前完全一樣
+- **WHEN** a screen shows these three things because it cannot read the local data
+- **THEN** the local data is exactly as it was before reading
 
-### Requirement: SHELL-61.1 按 Try Again 時再讀一次
+### Requirement: SHELL-61.1 Tapping Try Again reads again
 
-WHEN 使用者在讀不出本機資料的畫面按「Try Again」，the mobile app SHALL 再讀一次這個畫面的本機資料，讀完就照常顯示這個畫面，讀不出就仍顯示 SHELL-60.1 的錯誤；沒有按「Try Again」時，畫面回到前景也不再讀。
+WHEN the user taps "Try Again" on a screen that cannot read the local data, the mobile app SHALL read that screen's local data again, show the screen as usual once it has read it, and still show the error of SHELL-60.1 when it cannot read it; without a tap on "Try Again", the screen does not read again when it comes back to the foreground either.
 
-#### Scenario: 又讀得出來
+#### Scenario: readable again
 
-- **WHEN** 有 Brisbane 時，Groups 根畫面讀不出群組之後，本機資料又讀得出來，按「Try Again」
-- **THEN** 錯誤消失，顯示 Brisbane 的卡片和「Add group」
+- **WHEN** with Brisbane, after the Groups root screen cannot read groups, the local data becomes readable again, and "Try Again" is tapped
+- **THEN** the error disappears, and Brisbane's card and "Add group" show
 
-#### Scenario: 仍然讀不出
+#### Scenario: still unreadable
 
-- **WHEN** 仍讀不出本機資料時按「Try Again」
-- **THEN** 畫面上仍只有「Unable to Load Local Data」、「Your data was not changed.」和「Try Again」
+- **WHEN** "Try Again" is tapped while the local data still cannot be read
+- **THEN** the screen still has only "Unable to Load Local Data", "Your data was not changed." and "Try Again"
 
-#### Scenario: 離開再回來
+#### Scenario: leaving and coming back
 
-- **WHEN** Groups 根畫面讀不出群組之後，本機資料又讀得出來，切到 Expenses 分頁再切回 Groups
-- **THEN** 仍顯示錯誤；按「Try Again」之後才顯示 Brisbane 的卡片
+- **WHEN** after the Groups root screen cannot read groups, the local data becomes readable again, the Expenses tab is switched to, and Groups is switched back to
+- **THEN** the error still shows; only after "Try Again" is tapped does Brisbane's card show
 
-#### Scenario: 表單
+#### Scenario: a sheet
 
-- **WHEN** New Expense 讀不出本機資料之後，本機資料又讀得出來，按「Try Again」
-- **THEN** New Expense 照 LEDGER-13.2 顯示欄位，標題列有「Cancel」和「Add」
+- **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
+- **THEN** New Expense shows its fields as LEDGER-13.2 says, and the header has "Cancel" and "Add"
 
-### Requirement: SHELL-62.1 Settings 根畫面讀不出時不顯示數量
+### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 
-IF Settings 根畫面讀不出「Archived Groups」或「Trash」那一列的數量要用的本機資料，THEN the mobile app SHALL 照常顯示 Settings 根畫面，只讓那一列不顯示數量，無障礙名稱是「Archived groups」或「Trash」（GROUPS-51.1、LEDGER-76.2），不顯示 SHELL-60.1 的錯誤；名字欄位、外觀選項和三個入口列都照常能用。Settings 根畫面回到前景時再讀一次，讀完就顯示數量。
+IF the Settings root screen cannot read the local data the count of the "Archived Groups" or "Trash" row needs, THEN the mobile app SHALL show the Settings root screen as usual, with only that row showing no count and having the accessibility label "Archived groups" or "Trash" (GROUPS-51.1, LEDGER-76.2), and not show the error of SHELL-60.1; the name field, the appearance option and the three entry rows all work as usual. The Settings root screen reads again when it comes back to the foreground, and shows the counts once it has read.
 
-#### Scenario: 都讀不出
+#### Scenario: nothing can be read
 
-- **WHEN** 第一次啟動 app 後選中 Settings 分頁，Settings 根畫面讀不出本機資料
-- **THEN** 「Archived Groups」和「Trash」右邊都沒有數量，無障礙名稱是「Archived groups」和「Trash」；PROFILE、APPEARANCE 和 APP 區塊照常顯示，沒有「Unable to Load Local Data」
+- **WHEN** after the app is launched for the first time, the Settings tab is selected, and the Settings root screen cannot read the local data
+- **THEN** neither "Archived Groups" nor "Trash" has a count on its right, and their accessibility labels are "Archived groups" and "Trash"; the PROFILE, APPEARANCE and APP sections show as usual, with no "Unable to Load Local Data"
 
-#### Scenario: 只讀不出支出
+#### Scenario: only expenses cannot be read
 
-- **WHEN** 第一次啟動 app 後選中 Settings 分頁，Settings 根畫面讀得出群組、讀不出支出
-- **THEN** 「Archived Groups」右邊是「0」，「Trash」右邊沒有數量
+- **WHEN** after the app is launched for the first time, the Settings tab is selected, and the Settings root screen can read groups but not expenses
+- **THEN** "Archived Groups" has "0" on its right, and "Trash" has no count on its right
 
-#### Scenario: 照常能用
+#### Scenario: still usable
 
-- **WHEN** 讀不出本機資料時輸入名字「Taylor」並讓欄位失焦，再點「Archived Groups」
-- **THEN** 名字存成「Taylor」；Settings 分頁推入 Archived Groups（SHELL-23.2），它讀不出群組，照 SHELL-60.1 顯示錯誤
+- **WHEN** while the local data cannot be read, the name "Taylor" is typed and the field loses focus, and then "Archived Groups" is tapped
+- **THEN** the name is saved as "Taylor"; the Settings tab pushes Archived Groups (SHELL-23.2), which cannot read groups and shows the error as SHELL-60.1 says
 
-#### Scenario: 回到 Settings 根畫面
+#### Scenario: back to the Settings root screen
 
-- **WHEN** 本機資料又讀得出來之後，切到 Expenses 分頁再切回 Settings
-- **THEN** 「Archived Groups」和「Trash」右邊都是「0」
+- **WHEN** after the local data becomes readable again, the Expenses tab is switched to, and Settings is switched back to
+- **THEN** "Archived Groups" and "Trash" each have "0" on their right
 
-### Requirement: SHELL-63.1 讀不出本機資料時照常離開畫面
+### Requirement: SHELL-63.1 A screen can be left as usual when the local data cannot be read
 
-WHILE 畫面顯示讀不出本機資料，the mobile app SHALL 讓使用者照常離開它：分頁列照常能切換分頁；推入的畫面照常能按返回按鈕回到上一個畫面；從底部升起的表單照常能按標題列的「Cancel」或「Close」，或往下滑關閉，不問要不要放棄變更；Android 的返回鍵照常回到上一個畫面或關閉表單，在分頁的根畫面照 SHELL-15.1。
+WHILE a screen shows that the local data cannot be read, the mobile app SHALL let the user leave it as usual: the tab bar switches tabs as usual; a pushed screen's back button returns to the previous screen as usual; a bottom sheet closes as usual with "Cancel" or "Close" in the header, or by swiping down, without asking whether to discard changes; Android's back button returns to the previous screen or closes the sheet as usual, and on a tab's root screen does as SHELL-15.1 says.
 
-#### Scenario: 切換分頁
+#### Scenario: switching tabs
 
-- **WHEN** Groups 根畫面讀不出群組時點 Expenses 分頁
-- **THEN** 選中 Expenses
+- **WHEN** the Expenses tab is tapped while the Groups root screen cannot read groups
+- **THEN** Expenses is selected
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 群組的畫面讀不出群組時按返回按鈕，或在 Android 上按返回鍵
-- **THEN** 回到 Groups 根畫面
+- **WHEN** while a group's screen cannot read the group, the back button is tapped, or the back button is pressed on Android
+- **THEN** the app returns to the Groups root screen
 
-#### Scenario: 關閉表單
+#### Scenario: closing a sheet
 
-- **WHEN** New Expense 讀不出本機資料時按「Cancel」、往下滑，或在 Android 上按返回鍵
-- **THEN** New Expense 關閉，沒有跳出「Discard Changes?」
+- **WHEN** while New Expense cannot read the local data, "Cancel" is tapped, the sheet is swiped down, or the back button is pressed on Android
+- **THEN** New Expense closes, without "Discard Changes?" showing
 
-#### Scenario: 關閉 Members
+#### Scenario: closing Members
 
-- **WHEN** Members 讀不出群組時按「Close」或往下滑
-- **THEN** Members 關閉
+- **WHEN** "Close" is tapped or the sheet is swiped down while Members cannot read the group
+- **THEN** Members closes
 
-#### Scenario: Android 的分頁根畫面
+#### Scenario: a tab's root screen on Android
 
-- **WHEN** Android 上從 Expenses 切到 Groups 分頁，Groups 根畫面讀不出群組時按返回鍵
-- **THEN** 切到 Expenses
+- **WHEN** on Android, after switching from Expenses to the Groups tab, the back button is pressed while the Groups root screen cannot read groups
+- **THEN** the app switches to Expenses
 
-### Requirement: SHELL-64.1 還沒重新讀完時照舊顯示，按下的動作照重新讀完的畫面處理
+### Requirement: SHELL-64.1 Before rereading finishes, a screen shows what it showed, and handles a tapped action as the reread screen does
 
-WHILE 畫面還沒重新讀完，the mobile app SHALL 照舊顯示上一次讀到的內容和動作，不換成載入指示，也不先清空；這時使用者按下會改本機資料、或會打開能改本機資料的表單或提示框的動作，SHALL 把它當成在重新讀完的畫面上按下的：重新讀完的畫面上沒有這個動作或它不能按，就不打開表單或提示框，也不改本機資料；有的話照重新讀完的畫面來做。重新讀不出本機資料時，畫面照 SHELL-60.1 顯示錯誤，按下的動作也不做。
+WHILE a screen has not finished rereading, the mobile app SHALL keep showing the content and actions it last read, not replacing them with a loading indicator, nor clearing them first; an action the user taps at this time that would change the local data, or open a form or alert that can change the local data, SHALL be treated as tapped on the reread screen: when the reread screen does not have that action, or it cannot be tapped there, no form or alert opens, and the local data does not change; when it does, the action is done as the reread screen does it. When the local data cannot be read on rereading, the screen shows the error as SHELL-60.1 says, and the tapped action is not done either.
 
-#### Scenario: Group Categories 的群組封存了
+#### Scenario: Group Categories' group archived
 
-- **WHEN** Brisbane 的 Group Categories 開在 Settings 分頁時，在 Groups 分頁封存 Brisbane，切回 Settings 分頁，還沒重新讀完時點 Shopping、按「Add category」，或對 Shopping 做螢幕閱讀器的「Remove」動作
-- **THEN** 重新讀完之後沒有開啟分類表單，也沒有跳出提示框，Brisbane 的分類都沒變；畫面照 CATEGORIES-43.1 是唯讀的
+- **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, the Settings tab is switched back to, and before rereading finishes, Shopping is tapped, "Add category" is tapped, or the screen reader's "Remove" action is done on Shopping
+- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only as CATEGORIES-43.1 says
 
-#### Scenario: 分類在別處改了名
+#### Scenario: a category renamed elsewhere
 
-- **WHEN** Manage Categories 開在 Settings 分頁時，以網址 `/manage-categories` 把 Shopping 改名為「Groceries」，切回 Settings 分頁，還沒重新讀完時點 Shopping
-- **THEN** 重新讀完之後開啟「Edit Category」，名稱是「Groceries」
+- **WHEN** while Manage Categories is open on the Settings tab, Shopping is renamed "Groceries" through the URL `/manage-categories`, the Settings tab is switched back to, and Shopping is tapped before rereading finishes
+- **THEN** after rereading finishes, "Edit Category" opens, with the name "Groceries"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 從 Archived Groups 打開封存的 Brisbane、按「Restore Group」之後，在 Groups 分頁再封存 Brisbane，切回 Settings 分頁，還沒重新讀完時在 Group actions 選「Rename Group」，或按「Add expense」
-- **THEN** 重新讀完之後沒有打開 Rename Group 或 New Expense；畫面照 GROUPS-55.3 顯示「Archived group. Expenses and allocations are read-only.」和「Restore Group」
+- **WHEN** after archived Brisbane is opened from Archived Groups and "Restore Group" is tapped, Brisbane is archived again on the Groups tab, the Settings tab is switched back to, and before rereading finishes, "Rename Group" is chosen in Group actions, or "Add expense" is tapped
+- **THEN** after rereading finishes, neither Rename Group nor New Expense has opened; the screen shows "Archived group. Expenses and allocations are read-only." and "Restore Group", as GROUPS-55.3 says
 
-#### Scenario: 支出的明細
+#### Scenario: an expense's details screen
 
-- **WHEN** Brisbane 的 Dinner 的明細開在 Expenses 分頁時，在 Groups 分頁封存 Brisbane，切回 Expenses 分頁，還沒重新讀完時按「Edit」
-- **THEN** 重新讀完之後沒有打開 Edit Expense，「Edit」照 LEDGER-67.2 停用
+- **WHEN** while the details screen of Brisbane's Dinner is open on the Expenses tab, Brisbane is archived on the Groups tab, the Expenses tab is switched back to, and "Edit" is tapped before rereading finishes
+- **THEN** after rereading finishes, Edit Expense has not opened, and "Edit" is disabled as LEDGER-67.2 says
 
-#### Scenario: 支出在別的分頁移到垃圾桶
+#### Scenario: an expense moved to the trash in another tab
 
-- **WHEN** Brisbane 的 Dinner 的明細開在 Groups 分頁時，在 Expenses 分頁把 Dinner 移到垃圾桶，切回 Groups 分頁，還沒重新讀完時按「Edit」
-- **THEN** 重新讀完之後沒有打開 Edit Expense，明細只顯示「Expense not found.」（LEDGER-71.3）
+- **WHEN** while the details screen of Brisbane's Dinner is open on the Groups tab, Dinner is moved to the trash on the Expenses tab, the Groups tab is switched back to, and "Edit" is tapped before rereading finishes
+- **THEN** after rereading finishes, Edit Expense has not opened, and the details screen shows only "Expense not found." (LEDGER-71.3)
 
-#### Scenario: 支出表單
+#### Scenario: the expense form
 
-- **WHEN** 在 New Expense 輸入金額和標題並選 Gym，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Gym 後關閉它，還沒重新讀完時按「Add」
-- **THEN** 存下一筆支出，分類是個人空間的 Uncategorized（LEDGER-63.1）
+- **WHEN** on New Expense, an amount and a title are entered and Gym is chosen, Gym is deleted on Manage Categories opened through the URL `/manage-categories`, which is then closed, and "Add" is tapped before rereading finishes
+- **THEN** an expense is saved, with the personal space's Uncategorized as its category (LEDGER-63.1)
 
-#### Scenario: 重新讀不出
+#### Scenario: cannot read on rereading
 
-- **WHEN** Brisbane 的 Group Categories 切回來、還沒重新讀完時點 Shopping，而重新讀不出本機資料
-- **THEN** 沒有開啟分類表單，畫面照 SHELL-60.1 顯示錯誤
+- **WHEN** Brisbane's Group Categories is switched back to, Shopping is tapped before rereading finishes, and the local data cannot be read on rereading
+- **THEN** no category form opens, and the screen shows the error as SHELL-60.1 says
 
-### Requirement: SHELL-65.2 iOS 的分類表單使用同一套原生標題列
+### Requirement: SHELL-65.2 iOS category forms use the same native header
 
-WHERE iOS，the mobile app SHALL 讓 New Category 和 Edit Category 的 sheet 使用原生標題列，標題只出現一次，操作照 SHELL-47.2：左邊是 Cancel，右邊分別是確認 Add 和 Save，內容捲動時標題與操作仍留在標題列。
+WHERE iOS, the mobile app SHALL make the sheets of New Category and Edit Category use the native header, with the title shown only once, and the actions as SHELL-47.2 says: Cancel on the left, and the confirm action Add or Save, respectively, on the right; while the content scrolls, the title and the actions stay in the header.
 
-#### Scenario: 新增與編輯分類
+#### Scenario: adding and editing categories
 
-- **WHEN** 從 Manage Categories、Group Categories，或支出表單的「+ Add New Category」，打開 New Category 或 Edit Category
-- **THEN** 原生標題列左邊是 Cancel，右邊是 Add 或 Save；名稱空白時確認按鈕停用，儲存中兩邊都停用
+- **WHEN** New Category or Edit Category is opened from Manage Categories, Group Categories, or the expense form's "+ Add New Category"
+- **THEN** the native header has Cancel on the left, and Add or Save on the right; the confirm button is disabled while the name is blank, and the two sides are both disabled while saving
 
-### Requirement: SHELL-66.2 (manual) Sheet 的初始高度依內容決定
+### Requirement: SHELL-66.2 (manual) A sheet's initial height is decided by its content
 
-WHERE iPhone 直向，WHEN 開啟從底部升起的 sheet，the mobile app SHALL 依內容決定初始高度：New Group、Rename Group、Rename Member、New Category 和 Edit Category 在內容能容納時貼合內容，最後一個內容與底部安全區之間的空白不超過一列內容的高度；內容超過可用高度時，sheet 直接開到整個可用高度並可捲動，不先變矮；鍵盤與大字級需要更多空間時可以增高或捲動，不能遮住目前輸入欄位或操作按鈕。支出表單貼合內容時，不能切掉表單的底部：最下面的列都看得到，按得到。
+WHERE iPhone in portrait, WHEN a bottom sheet opens, the mobile app SHALL decide the initial height by the content: New Group, Rename Group, Rename Member, New Category and Edit Category fit their content when it fits, and the blank space between the last content and the bottom safe area is no more than one row of content in height; when the content is taller than the available height, the sheet opens directly to the full available height and can scroll, without first being shorter; when the keyboard and large text sizes need more room, it can grow taller or scroll, and the current input field and the action buttons must not be covered. When the expense form fits its content, the bottom of the form must not be cut off: the bottom rows can all be seen and tapped.
 
-#### Scenario: 短表單
+#### Scenario: short forms
 
-- **WHEN** 以預設字級在 iPhone 17 打開 New Group、Brisbane 的 Rename Group 或 Casey 的 Rename Member，再收起鍵盤
-- **THEN** sheet 不超過半個可用畫面；表單最後一列與底部安全區之間不多出超過一列的空白；底下的原畫面仍有一部分可見
+- **WHEN** at the default text size on iPhone 17, New Group, Brisbane's Rename Group or Casey's Rename Member is opened, and then the keyboard is dismissed
+- **THEN** the sheet is no more than half the available screen; there is no extra blank space of more than one row between the form's last row and the bottom safe area; part of the screen underneath can still be seen
 
-#### Scenario: 分類表單
+#### Scenario: the category form
 
-- **WHEN** 以預設字級在 iPhone 17 打開 Shopping 的 Edit Category，鍵盤收起
-- **THEN** 名稱與 27 色色盤按內容排列，sheet 底部沒有為填滿螢幕而增加的大面積空白；New Category 遵守同一規則
+- **WHEN** at the default text size on iPhone 17, Shopping's Edit Category is opened, with the keyboard dismissed
+- **THEN** the name and the 27-color palette are laid out by their content, and the bottom of the sheet has no large blank area added to fill the screen; New Category follows the same rule
 
-#### Scenario: 放大的文字
+#### Scenario: larger text
 
-- **WHEN** 文字放到系統最大的輔助使用字級，打開 New Expense 並選了群組
-- **THEN** sheet 開到整個可用高度；可捲到 Split between，標題列不跟著捲走
+- **WHEN** the text is set to the system's largest accessibility text size, New Expense is opened, and a group is chosen
+- **THEN** the sheet opens to the full available height; it can scroll to Split between, and the header does not scroll away with it
 
-#### Scenario: 支出表單的底部
+#### Scenario: the bottom of the expense form
 
-- **WHEN** 連續打開 New Expense 十次
-- **THEN** 每次「Split with others」和「Expense note」都完整顯示，按得到；表單下方沒有被切掉的痕跡
+- **WHEN** New Expense is opened ten times in a row
+- **THEN** each time, "Split with others" and "Expense note" show in full and can be tapped; there is no sign below the form of it being cut off
 
-#### Scenario: 鍵盤需要空間
+#### Scenario: the keyboard needs room
 
-- **WHEN** 在較小的 iPhone 上開啟 Rename Member，或在 New Category 輸入名稱，並使用最大的輔助使用字級
-- **THEN** 欄位與 Cancel、Save 或 Add 都能操作，必要時 sheet 增高；收起鍵盤後沒有留下鍵盤原本佔用的空白區
+- **WHEN** on a smaller iPhone, Rename Member is opened, or a name is typed in New Category, with the largest accessibility text size
+- **THEN** the field and Cancel, Save or Add can all be used, and the sheet grows taller when needed; after the keyboard is dismissed, no blank area is left where the keyboard was
 
-#### Scenario: 其他 sheet
+#### Scenario: other sheets
 
-- **WHEN** 打開 Members、Balances、Manage Categories 或支出表單
-- **THEN** 高度有對應的內容用途；完整支出表單可以使用較高的 sheet，少量內容不僅為了填滿螢幕而拉高
+- **WHEN** Members, Balances, Manage Categories or the expense form is opened
+- **THEN** the height serves the use of the content; the full expense form can use a taller sheet, and a sheet with little content is not made taller only to fill the screen
 
-### Requirement: SHELL-67.5 (manual) iOS 的 sheet 照系統呈現：標題列沒有底色，有 Liquid Glass 時內容捲到標題後面淡掉，沒有桿子，比整個可用高度矮時是玻璃
+### Requirement: SHELL-67.5 (manual) iOS sheets look as the system presents them: the header has no background, with Liquid Glass the content fades as it scrolls behind the title, there is no grabber, and a sheet shorter than the full available height is glass
 
-WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 sheet 呈現：標題和 ✕、✓ 等按鈕直接在 sheet 上，標題那一列沒有自己的底色，和內容之間沒有分隔線，畫面也不在 sheet 上畫自己的底色；捲到最上面時內容從標題那一列的下面開始；sheet 沒有桿子（grabber）。在支援 Liquid Glass 的 iOS 上，內容往上捲時從標題和按鈕的後面經過，由系統的捲動邊緣效果處理：未降低透明度時內容在那裡淡掉，標題和按鈕仍清楚可讀，內容不在標題那一列的下緣整齊切掉。在支援且未降低透明度的 iOS 上，sheet 比整個可用高度矮時，整張 sheet 從標題那一列到最下面都是系統的 Liquid Glass，依系統外觀調整，sheet 裡的區塊和表單的列是系統清單的列在 sheet 裡的半透明灰底，玻璃從裡面透出來，文字、選取標記、分類色盤、成員與金額都清楚可讀，內容上沒有 app 自己加的另一層玻璃或模糊（內容捲到標題後面時的淡掉是系統的捲動邊緣效果）；sheet 在整個可用高度時，不論是開到那裡（SHELL-66.2）還是鍵盤把它推到那裡，照系統自己的做法是不透明的 sheet，區塊和列是系統清單在它上面的樣子。開了降低透明度時遵守 SHELL-36.1：sheet 和裡面的區塊都不透明；在支援 Liquid Glass 的 iOS 上，內容往上捲時停在系統畫在標題後面的一條不透明帶子下面，帶子和 sheet 同色，不是 app 畫的標題列底色。舊版 iOS 使用其原生外觀，內容往上捲時停在標題那一列的下面，在那裡切掉，標題那一列仍沒有底色和分隔線。畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊。Android 遵守 SHELL-38.1。
+WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents its own sheets: the title and buttons such as ✕ and ✓ are directly on the sheet, the title row has no background of its own and no separator between it and the content, and the screen draws no background of its own on the sheet; scrolled to the top, the content starts below the title row; the sheet has no grabber. On an iOS that supports Liquid Glass, content scrolled up passes behind the title and buttons, handled by the system's scroll edge effect: with Reduce Transparency off, the content fades there, the title and buttons stay clearly readable, and the content is not cut off neatly at the bottom edge of the title row. On an iOS that supports it, with Reduce Transparency off, when the sheet is shorter than the full available height, the whole sheet, from the title row to the bottom, is the system's Liquid Glass, adjusted to the system's appearance, and the sections and form rows in the sheet have the translucent gray background that the system list's rows have in a sheet, with the glass showing through from inside, the text, selection marks, category palette, members and amounts all clearly readable, and the content has no other layer of glass or blur the app adds itself (the fade when content scrolls behind the title is the system's scroll edge effect); when the sheet is at the full available height, whether it opens there (SHELL-66.2) or the keyboard pushes it there, it is an opaque sheet, as the system itself does, and the sections and rows look as the system list does on it. With Reduce Transparency on, SHELL-36.1 applies: the sheet and the sections in it are opaque; on an iOS that supports Liquid Glass, content scrolled up stops below an opaque band the system draws behind the title, which is the same color as the sheet, and is not a header background the app draws. Earlier iOS uses its native look: content scrolled up stops below the title row and is cut off there, and the title row still has no background or separator. The Undo message and the group-archived message at the bottom of the screen are Liquid Glass capsules. Android follows SHELL-38.1.
 
-#### Scenario: 表單和清單的 sheet
+#### Scenario: sheets of forms and lists
 
-- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下依序開啟 New Expense、New Group、Rename Member、Members 和 Edit Category，再從支出清單打開 Filters
-- **THEN** 每一張的標題和 ✕、✓ 都直接在 sheet 上，標題那一列和內容是同一片，沒有一條顏色不同的標題列，也沒有分隔線，sheet 上方沒有桿子；比整個可用高度矮的那幾張是玻璃，區塊和列是淡灰的半透明底，看得到後面畫面糊掉的顏色，文字清楚可讀
+- **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, New Expense, New Group, Rename Member, Members and Edit Category are opened in turn, and then Filters is opened from the expense list
+- **THEN** each one has its title and ✕ and ✓ directly on the sheet, the title row and the content are one piece, with no header in a different color and no separator, and there is no grabber at the top of the sheet; those shorter than the full available height are glass, with sections and rows on a pale gray translucent background, through which the blurred colors of the screen behind can be seen, and the text is clearly readable
 
-#### Scenario: 整個可用高度的 sheet
+#### Scenario: a sheet at the full available height
 
-- **WHEN** iOS 26 沒開降低透明度，文字放到系統最大的輔助使用字級，打開 New Expense 並選了群組，sheet 開到整個可用高度（SHELL-66.2）
-- **THEN** sheet 是系統不透明的 sheet，區塊和列是系統清單在它上面的樣子；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線，沒有桿子
+- **WHEN** on iOS 26 with Reduce Transparency off, the text is set to the system's largest accessibility text size, New Expense is opened, a group is chosen, and the sheet opens to the full available height (SHELL-66.2)
+- **THEN** the sheet is the system's opaque sheet, and the sections and rows look as the system list does on it; the title and ✕ and ✓ are still directly on the sheet, with no header background or separator, and with no grabber
 
-#### Scenario: 鍵盤把 sheet 推到整個可用高度
+#### Scenario: the keyboard pushes the sheet to the full available height
 
-- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下以預設字級在 iPhone 17 Pro 上打開 New Expense，sheet 比整個可用高度矮，是玻璃；點標題欄位，軟體鍵盤升起，把 sheet 推到整個可用高度
-- **THEN** sheet 變成系統不透明的 sheet，區塊和列和「整個可用高度的 sheet」一樣是系統清單在它上面的樣子，不再是玻璃上淡灰的半透明列；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線
+- **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, at the default text size on iPhone 17 Pro, New Expense is opened, shorter than the full available height and glass; the title field is tapped, and the software keyboard rises, pushing the sheet to the full available height
+- **THEN** the sheet turns into the system's opaque sheet, and the sections and rows, as in "a sheet at the full available height", look as the system list does on it, instead of pale gray translucent rows on glass; the title and ✕ and ✓ are still directly on the sheet, with no header background or separator
 
-#### Scenario: 捲動的內容
+#### Scenario: scrolling content
 
-- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下打開一個成員多到要捲動的群組的 Members，sheet 開到整個可用高度（SHELL-66.2），再把清單往上捲
-- **THEN** 捲動前第一個區塊在標題下面，沒被標題蓋住；往上捲時，列從標題和 ✕ 的後面經過，在那裡淡掉、變模糊，像系統自己的 sheet 一樣，標題和 ✕ 清楚可讀，列不在標題下方一條看不見的線上整齊切掉
+- **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, Members is opened for a group with so many members that it scrolls, the sheet opens to the full available height (SHELL-66.2), and then the list is scrolled up
+- **THEN** before scrolling, the first section is below the title, not covered by it; when scrolled up, rows pass behind the title and ✕, fading and blurring there like the system's own sheets, the title and ✕ are clearly readable, and rows are not cut off neatly on an invisible line below the title
 
-#### Scenario: 不用桿子也能關
+#### Scenario: closing without a grabber
 
-- **WHEN** 在「表單和清單的 sheet」的任一張 sheet 往下拉，或點 sheet 外面變暗的地方
-- **THEN** 照該 sheet 的規則關閉或詢問，跟有桿子時一樣
+- **WHEN** any of the sheets in "sheets of forms and lists" is pulled down, or the dimmed area outside the sheet is tapped
+- **THEN** it closes or asks as that sheet's rules say, the same as with a grabber
 
-#### Scenario: Undo 和封存的提示
+#### Scenario: the Undo and archive messages
 
-- **WHEN** iOS 26 沒開降低透明度，把一筆支出移到垃圾桶、封存一個群組
-- **THEN** Undo 提示和群組封存的提示都是玻璃的膠囊
+- **WHEN** on iOS 26 with Reduce Transparency off, an expense is moved to the trash, and a group is archived
+- **THEN** the Undo message and the group-archived message are glass capsules
 
-#### Scenario: 降低透明度與舊版 iOS
+#### Scenario: Reduce Transparency and earlier iOS
 
-- **WHEN** iOS 26 開啟降低透明度，或在不支援 Liquid Glass 的 iOS 上開啟上述 sheet
-- **THEN** sheet 和裡面的區塊都不透明，看不到後面的畫面；文字、選取標記與色盤仍清楚可辨，操作及高度規則不變；在 iOS 26 開了降低透明度時把「捲動的內容」的清單往上捲，列停在系統畫在標題後面、和 sheet 同色的不透明帶子下緣；在舊版 iOS 上把「捲動的內容」的清單往上捲，列停在標題那一列的下面，在那裡切掉，標題那一列沒有底色和分隔線
+- **WHEN** on iOS 26 with Reduce Transparency on, or on an iOS that does not support Liquid Glass, the sheets above are opened
+- **THEN** the sheets and the sections in them are opaque, and the screen behind cannot be seen; the text, selection marks and palette are still clearly distinguishable, and the rules for actions and heights do not change; on iOS 26 with Reduce Transparency on, when the list in "scrolling content" is scrolled up, rows stop at the bottom edge of the opaque band the system draws behind the title, in the same color as the sheet; on earlier iOS, when the list in "scrolling content" is scrolled up, rows stop below the title row and are cut off there, and the title row has no background or separator
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 上開啟上述表單，以及支出表單的清單
-- **THEN** 表面不透明，沒有 app 自己加的玻璃；儲存、取消、選人與返回仍遵守各能力的規則
+- **WHEN** on Android the forms above, and the expense form's lists, are opened
+- **THEN** the surfaces are opaque, with no glass the app adds itself; saving, cancelling, choosing people and going back still follow each capability's rules
 
-### Requirement: SHELL-68.1 (manual) 放不下的文字尾端漸層消失
+### Requirement: SHELL-68.1 (manual) Text that does not fit fades out at its end
 
-The mobile app SHALL 讓只佔一行、放不下的文字在尾端漸層消失，不顯示「…」；漸層從離邊緣約三個字寬的地方開始，短到放得下的文字沒有漸層，文字的顏色和背景不變；螢幕閱讀器仍讀出完整的文字。
+The mobile app SHALL make text that takes only one line and does not fit fade out at its end, without showing "…"; the fade starts about three characters' width from the edge, text short enough to fit has no fade, and the text's color and background do not change; the screen reader still reads the full text.
 
-#### Scenario: 很長的標題
+#### Scenario: a very long title
 
-- **WHEN** 新增標題是 200 個「a」的支出，並以淺色和深色查看卡片
-- **THEN** 標題只佔一行，尾端漸層消失，沒有「…」，兩種外觀下漸層都融入卡片的底色
+- **WHEN** an expense whose title is 200 "a" characters is added, and its card is viewed in light and in dark
+- **THEN** the title takes only one line and fades out at its end, with no "…", and in the two appearances the fade blends into the card's background
 
-#### Scenario: 放得下
+#### Scenario: fits
 
-- **WHEN** 新增標題是「Coffee」的支出
-- **THEN** 標題沒有漸層
+- **WHEN** an expense titled "Coffee" is added
+- **THEN** the title has no fade
 
-### Requirement: SHELL-69.1 (e2e) 卡片和分類列可以一路往左滑到底
+### Requirement: SHELL-69.1 (e2e) Cards and category rows can be swiped all the way left
 
-WHEN 使用者把露出動作的卡片（LEDGER-70.2、GROUPS-47.1）或分類列（CATEGORIES-32.3）一路往左滑，超過寬度的 60% 再放開，the mobile app SHALL 當成按了它露出的動作；滑不到 60% 就放開時，只露出動作，沒有觸發。
+WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or a category row (CATEGORIES-32.3) all the way left, more than 60% of the width, and then releases it, the mobile app SHALL treat it as tapping the action it reveals; when it is released after a swipe of fewer than 60%, the action is only revealed, not triggered.
 
-#### Scenario: 支出卡片
+#### Scenario: an expense card
 
-- **WHEN** 在支出清單把 Coffee run 的卡片一路往左滑到底再放開
-- **THEN** Coffee run 移出支出清單，顯示「Moved to Trash」和「Undo」
+- **WHEN** Coffee run's card is swiped all the way left on the expense list, and released
+- **THEN** Coffee run moves off the expense list, and "Moved to Trash" and "Undo" show
 
-#### Scenario: 滑一小段
+#### Scenario: swiping a little
 
-- **WHEN** 把 Lunch 的卡片往左滑一小段再放開
-- **THEN** 露出「Delete」，Lunch 還在支出清單
+- **WHEN** Lunch's card is swiped a little to the left, and released
+- **THEN** "Delete" is revealed, and Lunch is still on the expense list
 
-#### Scenario: 群組卡片
+#### Scenario: a group card
 
-- **WHEN** 在 Groups 根畫面把 Brisbane 的卡片一路往左滑到底再放開
-- **THEN** Brisbane 移出 Groups 根畫面（GROUPS-48.1）
+- **WHEN** Brisbane's card is swiped all the way left on the Groups root screen, and released
+- **THEN** Brisbane moves off the Groups root screen (GROUPS-48.1)
 
-#### Scenario: 分類列
+#### Scenario: a category row
 
-- **WHEN** 在 Manage Categories 把 Other 那一列一路往左滑到底再放開
-- **THEN** 跳出「Delete Category?」，那一列收回
+- **WHEN** the Other row is swiped all the way left on Manage Categories, and released
+- **THEN** "Delete Category?" shows, and the row closes
 
-### Requirement: SHELL-70.1 (manual) 左滑的動作是紅色圓形
+### Requirement: SHELL-70.1 (manual) The action a left swipe reveals is a red circle
 
-The mobile app SHALL 讓左滑露出的動作是紅色的圓形，裡面是白色的圖示（iOS 是 SF Symbol，Android 是 Material Symbols）；卡片的動作在圓形下方有說明文字，分類列沒有說明文字，只有圖示。一路往左滑時圓形跟著手指拉成紅色的膠囊；超過 SHELL-69.1 的位置時有一下觸覺回饋，滑回時回到圓形；滑回 60% 以內再放開，只露出動作，沒有觸發。
+The mobile app SHALL make the action a left swipe reveals a red circle with a white icon in it (an SF Symbol on iOS, Material Symbols on Android); a card's action has a caption below the circle, and a category row's has no caption, only the icon. When swiped all the way left, the circle stretches with the finger into a red capsule; when it passes the point of SHELL-69.1, there is one haptic feedback, and when swiped back, it returns to a circle; when it is swiped back to within 60% and released, the action is only revealed, not triggered.
 
-#### Scenario: 支出卡片
+#### Scenario: an expense card
 
-- **WHEN** 把 Coffee run 的卡片往左滑一小段
-- **THEN** 露出紅色圓形和白色的垃圾桶，下方是「Delete」
+- **WHEN** Coffee run's card is swiped a little to the left
+- **THEN** a red circle with a white trash can is revealed, with "Delete" below it
 
-#### Scenario: 分類列
+#### Scenario: a category row
 
-- **WHEN** 把 Other 那一列往左滑一小段
-- **THEN** 露出紅色圓形和白色的圖示，沒有說明文字
+- **WHEN** the Other row is swiped a little to the left
+- **THEN** a red circle with a white icon is revealed, with no caption
 
-#### Scenario: 一路往左滑
+#### Scenario: swiping all the way left
 
-- **WHEN** 在實機上把 Coffee run 的卡片一路往左滑，超過 60% 後滑回，再滑過去
-- **THEN** 圓形拉成膠囊，每次超過 60% 時都有一下觸覺回饋；滑回時回到圓形
+- **WHEN** on a real device, Coffee run's card is swiped all the way left, swiped back after more than 60%, and then swiped past again
+- **THEN** the circle stretches into a capsule, with one haptic feedback each time it is swiped more than 60%; when swiped back, it returns to a circle
 
-#### Scenario: 滑回再放開
+#### Scenario: swiping back and releasing
 
-- **WHEN** 把 Coffee run 的卡片往左滑超過 60%，不放手滑回 60% 以內再放開
-- **THEN** Coffee run 還在支出清單，只露出「Delete」
+- **WHEN** Coffee run's card is swiped left more than 60%, then, without lifting the finger, swiped back to within 60% and released
+- **THEN** Coffee run is still on the expense list, and only "Delete" is revealed
 
-### Requirement: SHELL-71.3 Settings 根畫面的 DATA 區塊
+### Requirement: SHELL-71.3 The DATA section of the Settings root screen
 
-The mobile app SHALL 在 Settings 根畫面的 APP 區塊後面顯示 DATA 區塊：「Export Data」、「Import Data」和「Move to a New Phone」三列，螢幕閱讀器把它們讀成名稱是「Export Data」、「Import Data」和「Move to a New Phone」的按鈕；區塊下方說明「Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone.」；點前兩列不推入畫面，做的事見 BACKUP-1.1 和 BACKUP-10.1；點「Move to a New Phone」推入它的畫面（sharing 的 SHARING-340.2）。
+The mobile app SHALL show the DATA section after the APP section of the Settings root screen: the three rows "Export Data", "Import Data" and "Move to a New Phone", which the screen reader reads as buttons named "Export Data", "Import Data" and "Move to a New Phone"; below the section is the description "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."; tapping the first two rows pushes no screen, and what they do is in BACKUP-1.1 and BACKUP-10.1; tapping "Move to a New Phone" pushes its screen (sharing's SHARING-340.2).
 
-#### Scenario: 打開 Settings
+#### Scenario: opening Settings
 
-- **WHEN** 選中 Settings 分頁
-- **THEN** 「APP」和它的三列之後，由上而下依序是「DATA」、「Export Data」、「Import Data」、「Move to a New Phone」和這段說明
+- **WHEN** the Settings tab is selected
+- **THEN** after "APP" and its three rows come, from top to bottom, "DATA", "Export Data", "Import Data", "Move to a New Phone" and this description
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 螢幕閱讀器讀 DATA 區塊
-- **THEN** 「Export Data」、「Import Data」和「Move to a New Phone」各是一個按鈕
+- **WHEN** the screen reader reads the DATA section
+- **THEN** "Export Data", "Import Data" and "Move to a New Phone" are each a button
 
-#### Scenario: 不推入畫面
+#### Scenario: no screen pushed
 
-- **WHEN** 點「Export Data」，或點「Import Data」
-- **THEN** Settings 分頁的堆疊仍只有「Settings」根畫面，目前的網址仍是 `/settings`
+- **WHEN** "Export Data" is tapped, or "Import Data" is tapped
+- **THEN** the Settings tab's stack still has only the "Settings" root screen, and the current URL is still `/settings`
 
-#### Scenario: 點 Move to a New Phone
+#### Scenario: tapping Move to a New Phone
 
-- **WHEN** 點「Move to a New Phone」
-- **THEN** Settings 分頁推入標題是「Move to a New Phone」的畫面；按返回回到 Settings 根畫面
+- **WHEN** "Move to a New Phone" is tapped
+- **THEN** the Settings tab pushes a screen titled "Move to a New Phone"; going back returns to the Settings root screen
 
-### Requirement: SHELL-72.2 標題列的篩選動作
+### Requirement: SHELL-72.2 The header's filter action
 
-The mobile app SHALL 把畫面給的篩選動作放在標題列右邊：iOS 上是 plain 樣式、圖示是 SF Symbol `line.3.horizontal.decrease` 的按鈕，Android 上是至少 48×48 dp 的 Material Symbols `filter_list` 圖示按鈕，無障礙名稱都是畫面給的名稱；畫面說篩選動作是開著的時，圖示是強調色，其他時候是標題列圖示平常的顏色；畫面同時給了選單時，選單在篩選動作的右邊。
+The mobile app SHALL put the filter action the screen gives on the right of the header: on iOS a button in the plain style with the SF Symbol `line.3.horizontal.decrease` as its icon, and on Android a Material Symbols `filter_list` icon button of at least 48×48 dp, each with the name the screen gives as its accessibility label; when the screen says the filter action is on, the icon is in the accent color, and at other times in the usual color of header icons; when the screen also gives a menu, the menu is to the right of the filter action.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上開啟 app
-- **THEN** Expenses 分頁的標題列右邊是 plain、圖示 `line.3.horizontal.decrease`、名稱「Filters」的按鈕
+- **WHEN** the app is opened on iOS
+- **THEN** on the right of the Expenses tab's header is a plain button with the icon `line.3.horizontal.decrease` and the name "Filters"
 
 #### Scenario: Android
 
-- **WHEN** Android 上開啟 app
-- **THEN** Expenses 分頁的標題列右邊是名稱「Filters」的 `filter_list`，至少 48×48 dp
+- **WHEN** the app is opened on Android
+- **THEN** on the right of the Expenses tab's header is `filter_list` named "Filters", at least 48×48 dp
 
-#### Scenario: 和選單一起
+#### Scenario: with a menu
 
-- **WHEN** 打開 Brisbane 的畫面
-- **THEN** 標題列右邊由左而右是「Filters」和名稱「Group actions」的選單
+- **WHEN** Brisbane's screen is opened
+- **THEN** on the right of the header are, from left to right, "Filters" and the menu named "Group actions"
 
-#### Scenario: 開著
+#### Scenario: on
 
-- **WHEN** 在支出清單的 Filters 打開「Paid by Me」（LEDGER-132.1），再關掉
-- **THEN** 打開時 Expenses 分頁標題列的篩選動作名稱是「Filters, on」，圖示是強調色；關掉之後名稱是「Filters」，圖示不是強調色
+- **WHEN** "Paid by Me" (LEDGER-132.1) is turned on in the expense list's Filters, and then turned off
+- **THEN** while it is on, the filter action in the Expenses tab's header is named "Filters, on", with the icon in the accent color; after it is turned off, the name is "Filters", and the icon is not in the accent color
 
 
-### Requirement: SHELL-73.2 標題列的搜尋
+### Requirement: SHELL-73.2 Search in the header
 
-The mobile app SHALL 把畫面給的搜尋放進原生標題列，用的是系統的搜尋欄位，提示文字是畫面給的文字：iOS 上請系統把它放成標題列上的搜尋鈕，iOS 26 以上搜尋鈕在標題列的右邊，按了在標題列展開搜尋欄位，較早的 iOS 由系統決定搜尋欄位的位置；Android 上是標題列右邊的搜尋圖示，按了在標題列展開搜尋欄位。使用者每改一次搜尋欄位的文字，the mobile app SHALL 把整段文字交給畫面。WHEN 使用者按鍵盤上的搜尋鍵，the mobile app SHALL 收起鍵盤，搜尋欄位不再接收輸入，搜尋的文字和畫面上的結果不變，搜尋不結束；Android 上搜尋欄位的文字去掉頭尾空白之後是空的時例外：和 Android 內建的 Files、Settings 的搜尋欄位一樣，按搜尋鍵沒有反應，鍵盤留著。iOS 上按搜尋欄位的取消或關閉、Android 上關閉搜尋欄位時，搜尋結束，the mobile app SHALL 把搜尋的文字當成空的。WHERE Android，WHILE 搜尋欄位展開、鍵盤收起，WHEN 使用者按一次返回鍵，the mobile app SHALL 關閉搜尋欄位，把它收回成搜尋圖示，不管欄位裡有沒有文字，也不再打開鍵盤；鍵盤開著時按返回鍵只收起鍵盤，搜尋欄位、文字和結果都不變。這和 Files、Settings 的搜尋欄位一樣。畫面沒有給搜尋時，標題列沒有搜尋欄位。
+The mobile app SHALL put the search the screen gives in the native header, using the system's search field, with the text the screen gives as its placeholder: on iOS it asks the system to place it as a search button in the header, which on iOS 26 or later is on the right of the header and, when tapped, expands the search field in the header, while on earlier iOS the system decides where the search field goes; on Android it is a search icon on the right of the header, which, when tapped, expands the search field in the header. Each time the user changes the search field's text, the mobile app SHALL pass the whole text to the screen. WHEN the user presses the search key on the keyboard, the mobile app SHALL dismiss the keyboard, and the search field stops taking input, while the search text and the results on the screen do not change, and the search does not end; the exception is on Android when the search field's text, trimmed, is empty: as with the search fields of Android's built-in Files and Settings, pressing the search key does nothing, and the keyboard stays. When on iOS the search field's cancel or close is tapped, or on Android the search field is closed, the search ends, and the mobile app SHALL treat the search text as empty. WHERE Android, WHILE the search field is expanded and the keyboard is dismissed, WHEN the user presses the back button once, the mobile app SHALL close the search field, collapsing it back into the search icon, whether or not the field has text, and not open the keyboard again; while the keyboard is open, pressing the back button only dismisses the keyboard, and the search field, the text and the results do not change. This is the same as the search fields of Files and Settings. When the screen gives no search, the header has no search field.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上開啟 app
-- **THEN** Expenses 分頁的標題列有系統的搜尋欄位，提示文字是「Search」，放成標題列上的搜尋鈕
+- **WHEN** the app is opened on iOS
+- **THEN** the Expenses tab's header has the system's search field, with the placeholder "Search", placed as a search button in the header
 
 #### Scenario: Android
 
-- **WHEN** Android 上開啟 app
-- **THEN** Expenses 分頁的標題列有系統的搜尋欄位，提示文字是「Search」
+- **WHEN** the app is opened on Android
+- **THEN** the Expenses tab's header has the system's search field, with the placeholder "Search"
 
-#### Scenario: 改文字
+#### Scenario: changing the text
 
-- **WHEN** 搜尋欄位的文字依序變成「c」、「co」和「cof」
-- **THEN** 畫面依序拿到「c」、「co」和「cof」
+- **WHEN** the search field's text becomes "c", "co" and "cof", in turn
+- **THEN** the screen gets "c", "co" and "cof", in turn
 
-#### Scenario: 按鍵盤上的搜尋鍵
+#### Scenario: pressing the search key on the keyboard
 
-- **WHEN** iOS 上在 Brisbane 的畫面搜尋「taxi」，清單是「1 item」和 Taxi 的卡片；按鍵盤上的搜尋鍵，再用鍵盤打一個字
-- **THEN** 鍵盤收起；那個字沒有進到搜尋欄位，清單仍是「1 item」和 Taxi 的卡片
+- **WHEN** on iOS, "taxi" is searched for on Brisbane's screen, and the list is "1 item" and Taxi's card; the search key on the keyboard is pressed, and then a character is typed on the keyboard
+- **THEN** the keyboard is dismissed; that character does not go into the search field, and the list is still "1 item" and Taxi's card
 
-#### Scenario: 結束
+#### Scenario: ending
 
-- **WHEN** 搜尋欄位的文字是「cof」時，在 iOS 上按搜尋欄位的取消，或在 Android 上關閉搜尋欄位
-- **THEN** 畫面的搜尋文字是空的
+- **WHEN** while the search field's text is "cof", the search field's cancel is tapped on iOS, or the search field is closed on Android
+- **THEN** the screen's search text is empty
 
-#### Scenario: Android 的返回鍵
+#### Scenario: Android's back button
 
-- **WHEN** Android 上在 Brisbane 的畫面搜尋「taxi」，按一次返回鍵，再按一次返回鍵
-- **THEN** 第一次按完鍵盤收起，搜尋欄位還展開著，仍是「taxi」，清單仍是「1 item」和 Taxi 的卡片；第二次按完搜尋欄位收回成搜尋圖示，鍵盤沒有再打開，畫面的搜尋文字是空的，標題列又有「Filters」
+- **WHEN** on Android, "taxi" is searched for on Brisbane's screen, the back button is pressed once, and then pressed once again
+- **THEN** after the first press, the keyboard is dismissed, the search field is still expanded, still holding "taxi", and the list is still "1 item" and Taxi's card; after the second press, the search field collapses back into the search icon, the keyboard does not open again, the screen's search text is empty, and the header has "Filters" again
 
-#### Scenario: Android 上空的欄位按搜尋鍵
+#### Scenario: pressing the search key with an empty field on Android
 
-- **WHEN** Android 上按「Search」，什麼都不打就按鍵盤上的搜尋鍵
-- **THEN** 鍵盤留著，搜尋欄位仍展開著
+- **WHEN** on Android, "Search" is tapped, and the search key on the keyboard is pressed without typing anything
+- **THEN** the keyboard stays, and the search field is still expanded
 
-#### Scenario: 沒有搜尋的畫面
+#### Scenario: a screen without search
 
-- **WHEN** 打開 Settings 分頁，或支出的明細
-- **THEN** 標題列沒有搜尋欄位
+- **WHEN** the Settings tab, or an expense's details screen, is opened
+- **THEN** the header has no search field
 
-### Requirement: SHELL-74.1 iOS 的卡片和區塊不透明，圓角 26
+### Requirement: SHELL-74.1 iOS cards and sections are opaque, with a corner radius of 26
 
-WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自己畫的卡片和區塊，例如支出的卡片、群組的卡片、Settings 根畫面的區塊，和從 Settings 打開的 Manage Categories 的區塊，都不透明、沒有陰影：底色是單一的系統顏色 secondarySystemGroupedBackground（淺色 `#FFFFFF`、深色 `#1C1C1E`），沒有漸層、毛玻璃或玻璃，頁面是系統顏色 systemGroupedBackground（淺色 `#F2F2F7`、深色 `#000000`），和 iOS 的設定 app 一樣；外框是 26 pt 的連續曲線（continuous）圓角，外框裡面只隔著 1 pt 的邊（SHELL-75.2）的底色是 25 或 26 pt 的同樣圓角；開不開「降低透明度」都一樣。卡片可以往左滑時（SHELL-69.1），跟著手指移動的那一層和裁切它的那一層，有底色或會裁切的，也是 26 pt 的連續曲線圓角，和卡片的外框一致。
+WHERE iOS, the mobile app SHALL make the cards and sections the app draws itself that are not in a bottom sheet, such as expense cards, group cards, the sections of the Settings root screen, and the sections of Manage Categories opened from Settings, all opaque and without shadows: the background is the single system color secondarySystemGroupedBackground (light `#FFFFFF`, dark `#1C1C1E`), with no gradient, blur or glass, and the page is the system color systemGroupedBackground (light `#F2F2F7`, dark `#000000`), the same as in the iOS Settings app; the outline has 26 pt continuous-curve (continuous) rounded corners, and the background inside the outline, separated from it only by the 1 pt edge (SHELL-75.2), has the same rounded corners of 25 or 26 pt; it is the same whether "Reduce Transparency" is on or not. When a card can be swiped left (SHELL-69.1), the layer that moves with the finger and the layer that clips it, those that have a background or clip, also have 26 pt continuous-curve rounded corners, matching the card's outline.
 
-#### Scenario: Settings 根畫面
+#### Scenario: the Settings root screen
 
-- **WHEN** iOS 上沒有開「降低透明度」，打開 Settings
-- **THEN** PROFILE 和 APP 區塊的內容在 secondarySystemGroupedBackground 上，區塊在 systemGroupedBackground 的頁面上，外框是 26 pt 的連續曲線圓角，沒有毛玻璃、玻璃或陰影
+- **WHEN** on iOS, with "Reduce Transparency" not on, Settings is opened
+- **THEN** the content of the PROFILE and APP sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
-#### Scenario: 開著「降低透明度」
+#### Scenario: with "Reduce Transparency" on
 
-- **WHEN** iOS 上開著「降低透明度」，打開 Settings
-- **THEN** PROFILE 和 APP 區塊和沒開時一樣
+- **WHEN** on iOS, with "Reduce Transparency" on, Settings is opened
+- **THEN** the PROFILE and APP sections are the same as when it is not on
 
-#### Scenario: 支出的卡片
+#### Scenario: expense cards
 
-- **WHEN** 支出清單上有「Coffee run」和「Lunch」的卡片
-- **THEN** 兩張卡片的內容都在 secondarySystemGroupedBackground 上，卡片在 systemGroupedBackground 的頁面上，外框是 26 pt 的連續曲線圓角，沒有毛玻璃、玻璃或陰影；卡片外面跟著手指移動和裁切它的那幾層，有底色或會裁切的，圓角也是 26 pt
+- **WHEN** the expense list has the cards of "Coffee run" and "Lunch"
+- **THEN** the content of the two cards is all on secondarySystemGroupedBackground, the cards are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow; the layers outside a card that move with the finger and clip it, those that have a background or clip, also have 26 pt rounded corners
 
-#### Scenario: 群組的卡片
+#### Scenario: group cards
 
-- **WHEN** Groups 根畫面上有 Brisbane 和 Tokyo 的卡片
-- **THEN** 兩張卡片和支出的卡片一樣
+- **WHEN** the Groups root screen has the cards of Brisbane and Tokyo
+- **THEN** the two cards are the same as expense cards
 
 #### Scenario: Manage Categories
 
-- **WHEN** 從 Settings 打開 Manage Categories，把有支出的 Health 封存
-- **THEN** CATEGORIES 和 ARCHIVED 區塊和 Settings 根畫面的區塊一樣
+- **WHEN** Manage Categories is opened from Settings, and Health, which has expenses, is archived
+- **THEN** the CATEGORIES and ARCHIVED sections are the same as the sections of the Settings root screen
 
-### Requirement: SHELL-75.2 (manual) iOS 的卡片和區塊有一條光從上面來的邊
+### Requirement: SHELL-75.2 (manual) iOS cards and sections have an edge lit from above
 
-WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時用系統給的顏色，和設定 app 的分隔線一樣，系統的顏色不變時邊也不變，不另外變得更明顯。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
+WHERE iOS, the mobile app SHALL draw a 1 pt wide edge on the outline of the cards and sections of SHELL-74.1, which looks lit from above: in the light appearance the top edge has no line, being the system color secondarySystemGroupedBackground like the card, the bottom edge is a line in the system color opaqueSeparator, and the two sides, left and right, starting about a third of the way down, gradually turn into the bottom edge's opaqueSeparator; in the dark appearance the whole outline is opaqueSeparator, with the top edge slightly brighter, in the system color systemGray3, fading down along the two sides, and turning into the whole outline's opaqueSeparator about two thirds of the way down. The edge's colors are all system colors, which with "Increase Contrast" on use the colors the system gives, as the separators of the Settings app do, and when the system's colors do not change, the edge does not change either, not becoming more visible on its own. With "Reduce Transparency" on, the look does not change. When a card is swiped left to reveal an action, the edge moves with the card, and the red action can be seen only in the space cleared on the card's right, not showing through from behind the card or outside its rounded corners.
 
-#### Scenario: 淺色
+#### Scenario: light
 
-- **WHEN** 在 iPhone 上用淺色外觀打開 Expenses、Groups、Settings 和從 Settings 打開的 Manage Categories，和 iOS 的設定 app 並排比較
-- **THEN** 卡片和區塊是白色，頁面是和設定 app 一樣的淺灰；卡片上緣看不到線，下緣是一條細灰線，兩側從約三分之一處往下漸漸變灰；沒有陰影
+- **WHEN** on iPhone, Expenses, Groups, Settings and Manage Categories opened from Settings are opened in the light appearance, and compared side by side with the iOS Settings app
+- **THEN** the cards and sections are white, and the page is the same light gray as the Settings app's; no line can be seen on a card's top edge, the bottom edge is a thin gray line, and the two sides gradually turn gray from about a third of the way down; there are no shadows
 
-#### Scenario: 深色
+#### Scenario: dark
 
-- **WHEN** 用深色外觀看同樣的畫面
-- **THEN** 卡片和區塊是和設定 app 一樣的深灰，頁面是黑色；整圈有一條細邊，上緣比其他地方亮，沿兩側往下漸淡，約三分之二處和整圈一樣
+- **WHEN** the same screens are viewed in the dark appearance
+- **THEN** the cards and sections are the same dark gray as the Settings app's, and the page is black; a thin edge goes all the way around, brighter on the top edge than elsewhere, fading down along the two sides, and the same as the rest of the outline at about two thirds of the way down
 
-#### Scenario: 降低透明度
+#### Scenario: Reduce Transparency
 
-- **WHEN** 開著「降低透明度」看同樣的畫面
-- **THEN** 樣子和沒開時一樣
+- **WHEN** the same screens are viewed with "Reduce Transparency" on
+- **THEN** the look is the same as when it is not on
 
-#### Scenario: 增加對比
+#### Scenario: Increase Contrast
 
-- **WHEN** 開著「增加對比」，用淺色和深色外觀看同樣的畫面
-- **THEN** 邊的每一種顏色都是系統給那個系統顏色的值：系統的顏色跟著「增加對比」變時，邊就照系統的變；系統的顏色不變時，邊也不變；app 沒有另外加深、加粗或加亮，讓邊變得更明顯；上緣在淺色外觀仍然看不到線
+- **WHEN** with "Increase Contrast" on, the same screens are viewed in the light and dark appearances
+- **THEN** every color of the edge is the value the system gives for that system color: when the system's color changes with "Increase Contrast", the edge changes as the system's does; when the system's color does not change, the edge does not change either; the app does not darken, thicken or brighten the edge on its own to make it more visible; on the top edge in the light appearance, no line can be seen still
 
-#### Scenario: 往左滑
+#### Scenario: swiping left
 
-- **WHEN** 把 Coffee run 的卡片往左滑一小段，再不放手一路往左滑過 60%；在 Groups 根畫面對 Brisbane 的卡片做一樣的事
-- **THEN** 紅色圓形和拉長的膠囊只出現在卡片右邊空出來的地方，卡片的圓角外面和卡片後面都看不到紅色；卡片的邊跟著卡片移動
+- **WHEN** Coffee run's card is swiped a little to the left, and then, without lifting the finger, all the way left past 60%; the same is done to Brisbane's card on the Groups root screen
+- **THEN** the red circle and the stretched capsule appear only in the space cleared on the card's right, and no red can be seen outside the card's rounded corners or behind the card; the card's edge moves with the card
 
-### Requirement: SHELL-76.1 輸入和貼上的文字去掉控制字元
+### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
-WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上文字，the mobile app SHALL 立刻把 sync 的 SYNC-468.1 不收的字元——控制字元（U+0000 到 U+001F、U+007F 到 U+009F）和不成對的 surrogate——從欄位的文字裡拿掉，其他字元和它們的順序不變；支出表單的備註留著換行（U+000A）和 tab（U+0009），別的欄位連這兩個也拿掉。欄位顯示的、表單拿來判斷的和之後存下的，都是拿掉之後的文字：拿掉之後照每個欄位自己的規則看，例如標題只剩空白時不能按 Add（ledger 的 LEDGER-20.1）。這些欄位是：支出表單的標題「Expense title」、備註「Expense note」和 By item 每個品項的名稱（ledger 的 LEDGER-300.1），Store 的「Search stores」（LEDGER-254.1）；New Group 和 Rename Group 的「Group name」、Members 的名稱欄位、Rename Member 的「Member name」（groups）；分類表單的「Category name」（categories）；Settings 的「Your name」（SHELL-17.1）和加入表單的「Your name」（sharing）。Store 列出和選的地圖的搜尋結果，名稱和地址裡的這些字元也同樣拿掉，換行和 tab 也算（ledger 的 LEDGER-255.2）。搜尋欄位、金額和百分比的欄位、Filters 存的篩選名稱和「Code from New Phone」的文字不照這一條：它們不會成為共同帳本的事件裡的文字。這樣這個 app 寫的事件裡沒有 SYNC-468.1 不收的文字，使用者也不會存下一段別支手機存不對的文字（ADR-0066）。
+WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept, control characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates, from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.1). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item under By item (ledger's LEDGER-300.1), and Store's "Search stores" (LEDGER-254.1); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed in the same way, newlines and tabs included (ledger's LEDGER-255.2). Search fields, amount and percentage fields, the filter names Filters saves, and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
 
-#### Scenario: 支出的標題
+#### Scenario: an expense's title
 
-- **WHEN** 在 New Expense 的「Expense title」貼上 `Din` 接 NUL（U+0000）再接 `ner`，後面再接換行、tab、歸位字元（U+000D）、DEL（U+007F）和 U+0085
-- **THEN** 欄位是「Dinner」；輸入金額按 Add 之後，存下的支出標題是「Dinner」
+- **WHEN** `Din`, then NUL (U+0000), then `ner` are pasted into "Expense title" on New Expense, followed by a newline, a tab, a carriage return (U+000D), DEL (U+007F) and U+0085
+- **THEN** the field is "Dinner"; after an amount is entered and Add is tapped, the saved expense's title is "Dinner"
 
-#### Scenario: 只有控制字元的標題
+#### Scenario: a title with only control characters
 
-- **WHEN** 在 New Expense 輸入金額，在「Expense title」貼上一個 NUL 和一個 tab
-- **THEN** 欄位是空的，Add 停用
+- **WHEN** on New Expense, an amount is entered, and one NUL and one tab are pasted into "Expense title"
+- **THEN** the field is empty, and Add is disabled
 
-#### Scenario: 備註留著換行和 tab
+#### Scenario: a note keeps newlines and tabs
 
-- **WHEN** 在「Expense note」貼上 `Window seat`、歸位字元、換行、`Row 12`、tab、`A`、NUL 和 U+001B
-- **THEN** 欄位是 `Window seat` 接換行再接 `Row 12` 接 tab 再接 `A`；存下的支出備註也是
+- **WHEN** `Window seat`, a carriage return, a newline, `Row 12`, a tab, `A`, NUL and U+001B are pasted into "Expense note"
+- **THEN** the field is `Window seat`, then a newline, then `Row 12`, then a tab, then `A`; the saved expense's note is the same
 
-#### Scenario: 不成對的 surrogate 和其他字元
+#### Scenario: an unpaired surrogate and other characters
 
-- **WHEN** 在「Expense title」貼上「晚餐 🍜」接一個不成對的 U+D83D，再接「👨‍👩‍👧」、行分隔字元（U+2028）和 `x`
-- **THEN** 欄位是「晚餐 🍜👨‍👩‍👧」接 U+2028 再接 `x`：只少了那個不成對的 surrogate；貼上一個不成對的 U+DC00 接 `Dinner` 時，欄位是「Dinner」
+- **WHEN** "晚餐 🍜", then an unpaired U+D83D, then "👨‍👩‍👧", a line separator (U+2028) and `x` are pasted into "Expense title"
+- **THEN** the field is "晚餐 🍜👨‍👩‍👧", then U+2028, then `x`: only that unpaired surrogate is missing; when an unpaired U+DC00 followed by `Dinner` is pasted, the field is "Dinner"
 
-#### Scenario: 品項的名稱
+#### Scenario: an item's name
 
-- **WHEN** 分法是 By item，在「Item 1 name」貼上 `Wi` 接換行再接 `ne` 接 NUL
-- **THEN** 欄位是「Wine」；存下的支出的品項名稱是「Wine」
+- **WHEN** the split is By item, and `Wi`, then a newline, then `ne`, then NUL are pasted into "Item 1 name"
+- **THEN** the field is "Wine"; the saved expense's item name is "Wine"
 
-#### Scenario: 輸入的店名
+#### Scenario: a typed store name
 
-- **WHEN** iOS 上在 Store 的「Search stores」貼上 `Night` 接 tab 再接 ` market` 接 NUL，按 Done
-- **THEN** 欄位是「Night market」，最後一列是「Use “Night market”」；表單上的店家是「Night market」
+- **WHEN** on iOS, `Night`, then a tab, then ` market`, then NUL are pasted into Store's "Search stores", and Done is tapped
+- **THEN** the field is "Night market", and the last row is "Use “Night market”"; the store on the form is "Night market"
 
-#### Scenario: 跟著 Return 來的文字
+#### Scenario: text that comes with Return
 
-- **WHEN** iOS 上在 Store 的「Search stores」按 Return，Return 帶來的文字是 `Night` 接 tab 再接 ` market` 接 NUL；或在 Members 的名稱欄位按 Return，Return 帶來的文字是 `Ca` 接換行再接 `sey`
-- **THEN** 表單上的店家是「Night market」；存下的成員叫「Casey」：欄位交來的文字不管從哪裡來，都先拿掉這些字元
+- **WHEN** on iOS, Return is pressed in Store's "Search stores", and the text that comes with Return is `Night`, then a tab, then ` market`, then NUL; or Return is pressed in the name field of Members, and the text that comes with Return is `Ca`, then a newline, then `sey`
+- **THEN** the store on the form is "Night market"; the saved member is named "Casey": wherever the text a field hands over comes from, these characters are removed first
 
-#### Scenario: 群組和成員的名稱
+#### Scenario: group and member names
 
-- **WHEN** 在 New Group 的「Group name」貼上 `Bris` 接 NUL 再接 `bane`，按 Create；在它的 Members 的名稱欄位貼上 `Ca` 接換行再接 `sey`，按 Return；在 Rename Member 把 Casey 的「Member name」改成貼上的 `Casey` 接 tab 再接 ` K.`，按 Save；在 Rename Group 把「Group name」改成貼上的 `Brissie` 接 DEL，按 Save
-- **THEN** 欄位依序是「Brisbane」、「Casey」、「Casey K.」和「Brissie」；存下的群組叫「Brissie」，成員是你和「Casey K.」
+- **WHEN** `Bris`, then NUL, then `bane` are pasted into "Group name" of New Group, and Create is tapped; `Ca`, then a newline, then `sey` are pasted into the name field of its Members, and Return is pressed; on Rename Member, Casey's "Member name" is changed to the pasted `Casey`, then a tab, then ` K.`, and Save is tapped; on Rename Group, "Group name" is changed to the pasted `Brissie` followed by DEL, and Save is tapped
+- **THEN** the fields are "Brisbane", "Casey", "Casey K." and "Brissie", in turn; the saved group is named "Brissie", and its members are you and "Casey K."
 
-#### Scenario: 只多了控制字元的名稱
+#### Scenario: a name with only a control character added
 
-- **WHEN** 在 Rename Group 的「Group name」的「Brisbane」後面貼上一個 NUL
-- **THEN** 欄位仍是「Brisbane」，Save 停用（groups 的 GROUPS-37.1）
+- **WHEN** one NUL is pasted after "Brisbane" in "Group name" on Rename Group
+- **THEN** the field is still "Brisbane", and Save is disabled (groups' GROUPS-37.1)
 
-#### Scenario: 分類的名稱
+#### Scenario: a category's name
 
-- **WHEN** 在分類表單的「Category name」貼上 `Fu` 接 NUL 再接 `el` 接換行，選一個顏色，按 Add
-- **THEN** 欄位是「Fuel」；存下的分類叫「Fuel」
+- **WHEN** `Fu`, then NUL, then `el`, then a newline are pasted into "Category name" of the category form, a color is chosen, and Add is tapped
+- **THEN** the field is "Fuel"; the saved category is named "Fuel"
 
-#### Scenario: 你的名字
+#### Scenario: your name
 
-- **WHEN** 在 Settings 的「Your name」貼上 `Tay` 接 NUL 再接 `lor` 接換行，按 Return
-- **THEN** 欄位是「Taylor」，存著的名字是「Taylor」
+- **WHEN** `Tay`, then NUL, then `lor`, then a newline are pasted into "Your name" in Settings, and Return is pressed
+- **THEN** the field is "Taylor", and the stored name is "Taylor"
 
-#### Scenario: 加入表單的名字
+#### Scenario: the name on the join form
 
-- **WHEN** 打開 Brisbane 的邀請連結，在加入表單的「Your name」貼上 `Da` 接 NUL 再接 `na` 接 tab，選「New Member」，按「Send Request」
-- **THEN** 欄位是「Dana」；申請的明文裡 `name` 是「Dana」（sharing 的 SHARING-135.2）
+- **WHEN** Brisbane's invite link is opened, `Da`, then NUL, then `na`, then a tab are pasted into "Your name" on the join form, "New Member" is chosen, and "Send Request" is tapped
+- **THEN** the field is "Dana"; `name` in the request's plaintext is "Dana" (sharing's SHARING-135.2)
 
-#### Scenario: 一個一個輸入
+#### Scenario: typing one at a time
 
-- **WHEN** 在「Expense title」依序輸入 `D`、NUL、`i`，每輸入一個字元欄位就拿到到那時為止的全部文字
-- **THEN** 欄位依序是「D」、「D」和「Di」
+- **WHEN** `D`, NUL and `i` are typed into "Expense title" in turn, and with each character typed, the field gets all the text up to then
+- **THEN** the field is "D", "D" and "Di", in turn

@@ -48,7 +48,7 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.58 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
@@ -73,7 +73,7 @@ module.exports = {
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
     // back that changes nothing, and a press while a save runs.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 97.5 },
+    './apps/mobile/src/ledger/repayments.ts': { branches: 97.56 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
     './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
@@ -88,7 +88,7 @@ module.exports = {
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
-    './apps/mobile/src/sync/index.ts': { branches: 83.33 },
+    './apps/mobile/src/sync/index.ts': { branches: 87.5 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
     './apps/mobile/src/sync/records.ts': { branches: 98.41 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
@@ -98,7 +98,7 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 75 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.45 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.83 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
@@ -113,9 +113,12 @@ module.exports = {
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
+    // What reads a stored record, a received result or an own money change, with JSON.parse
+    // as the backup import judges it, for every read of one in sync and in the ledger (#402).
+    './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
     // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
-    // that becomes a read-only copy; no acceptance test leaves an expense with no record.
-    './apps/mobile/src/sync/kept-stores.ts': { branches: 96.15 },
+    // that becomes a read-only copy.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
@@ -130,7 +133,7 @@ module.exports = {
     // the app closed.
     './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 89.74 },
+    './apps/mobile/src/categories/repository.ts': { branches: 95.65 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
@@ -206,8 +209,8 @@ module.exports = {
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.02 },
-    './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.36 },
+    './apps/mobile/src/sync/unapplied.ts': { branches: 87.5 },
     './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.95 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
@@ -223,7 +226,7 @@ module.exports = {
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
-    './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
+    './apps/mobile/src/sync/read-only-copy.ts': { branches: 93.75 },
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
@@ -235,16 +238,16 @@ module.exports = {
     },
     // What a read-only copy refuses when saved, its name, members and categories, with the
     // alert and the forms that show it, and the repayments a group does not have whole,
-    // which an import counts (#377). Left in unsent-repayments.ts are a unit the phone
-    // received, or one an uploaded event carries, under an unsent event that is based on
-    // nothing: no acceptance test builds them, and tests/sync/unsent-repayments.test.ts
-    // does. Left in the forms are guards from before: a save that fails for another
-    // reason, a press or a key while a save runs, a form closed before its save ends, and
-    // an edited category whose colour is not in the palette.
-    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 88.88 },
+    // which an import counts (#377). Left in unsent-repayments.ts is a unit an uploaded event
+    // carries under an unsent event that is based on nothing: no acceptance test builds it,
+    // and tests/sync/unsent-repayments.test.ts does. Left in the forms are guards from
+    // before: a save that fails for another reason, a press or a key while a save runs, a
+    // form closed before its save ends, and an edited category whose colour is not in the
+    // palette.
+    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 95.83 },
     './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
     './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
-    './apps/mobile/src/categories/category-form.tsx': { branches: 89.79 },
+    './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,
     // the Node room, the two sides of the move on the phone, the request that finishes

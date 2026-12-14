@@ -104,7 +104,7 @@ export function ExpenseCard({
         onPress={onPress}
         style={contentStyle(colors.pressedSurface)}
       >
-        <CategoryEmoji name={expense.category.name} />
+        <CategoryEmoji emoji={expense.categoryEmoji} />
         <View style={styles.lines}>
           <View style={styles.main}>
             <View style={styles.titleBox}>

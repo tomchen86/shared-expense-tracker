@@ -7,6 +7,7 @@ import {
   type Share,
   type SyncMoney,
 } from '@shared-expense/domain';
+import type { GroupMember } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { Database } from '../storage';
 import { moneyWithSplit } from '../sync/records';
@@ -23,11 +24,11 @@ import { fontSizes } from '../ui/sizes';
 /** The money a side names people for: an expense's own, or a money unit's without the split it carries. */
 type Money = Omit<SyncMoney, 'split'>;
 
-/** What the block says under two sides whose every line is the same (LEDGER-152.4). */
+/** What the block says under two sides whose every line is the same (LEDGER-152.5). */
 const SPLIT_DETAILS_DIFFER = 'Only the details of the split differ.';
 
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.4): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.5): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -76,7 +77,16 @@ export function ReviewBlock({
       title={REPLACED}
       explanation="This expense was changed on another phone before your change reached it. Choose which version to keep."
     >
-      {side('CURRENT', current)}
+      {side(
+        'CURRENT',
+        // Under the side's own lines, and no line of the side: the two are compared without it.
+        expense.changedBy
+          ? [
+              ...current,
+              `Changed by ${changedByName(expense.changedBy, userId)}`,
+            ]
+          : current,
+      )}
       {side('YOURS', mine)}
       {current.join('\n') === mine.join('\n') && (
         <Text
@@ -144,6 +154,10 @@ export function DuplicateBlock({
   );
 }
 
+/** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.1). */
+const changedByName = (member: GroupMember, userId: string) =>
+  participantName({ members: [member] }, member.id, userId);
+
 async function saveReviewChoice(save: () => Promise<void>) {
   try {
     await save();
@@ -157,7 +171,7 @@ async function saveReviewChoice(save: () => Promise<void>) {
 
 /**
  * The line that names the way of an amount group whose split is one this app writes, such
- * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.4).
+ * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.5).
  */
 function splitLine(money: SyncMoney): string[] {
   const way = wayOfMoney(money);
@@ -168,7 +182,7 @@ function splitLine(money: SyncMoney): string[] {
  * The two lines that name who paid and who shares an amount group. With `locale`, each
  * payer's name is followed by what they paid once two or more payments are in the group,
  * and each sharer's by their share when the shares are no even split of the amount in
- * their order (LEDGER-152.4); without it the lines hold names only (LEDGER-157.1).
+ * their order (LEDGER-152.5); without it the lines hold names only (LEDGER-157.1).
  */
 export function moneyPeople(
   money: Money,

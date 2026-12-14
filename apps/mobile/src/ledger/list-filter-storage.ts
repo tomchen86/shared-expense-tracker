@@ -1,4 +1,5 @@
 import type { SqlExecutor } from '../storage';
+import { storedJson } from '../sync/stored-json';
 import { filterHides } from './expense-list';
 import type { Expense } from './expenses';
 import {
@@ -7,6 +8,42 @@ import {
   type ListFilter,
   type SavedFilter,
 } from './list-filter';
+
+/** A selection as the app writes it: a list of texts, none of them empty (LEDGER-416.1). */
+const isSelection = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((choice) => typeof choice === 'string' && choice !== '');
+
+/**
+ * Whether `value` is a filter in the form the app writes: only its seven conditions count,
+ * whatever a text says and whatever else the value holds (LEDGER-416.1).
+ */
+function isListFilter(value: unknown): value is ListFilter {
+  if (typeof value !== 'object' || value === null) return false;
+  const { categories, ledgers, payers, paidByMe, min, max, currency } =
+    value as Record<string, unknown>;
+  return (
+    isSelection(categories) &&
+    isSelection(ledgers) &&
+    isSelection(payers) &&
+    typeof paidByMe === 'boolean' &&
+    typeof min === 'string' &&
+    typeof max === 'string' &&
+    typeof currency === 'string'
+  );
+}
+
+/** A name as Save stores it, with its conditions in the form the app writes (LEDGER-417.1). */
+function isSavedFilter(value: unknown): value is SavedFilter {
+  if (typeof value !== 'object' || value === null) return false;
+  const { name, filter } = value as Record<string, unknown>;
+  return (
+    typeof name === 'string' &&
+    name !== '' &&
+    name === name.trim() &&
+    isListFilter(filter)
+  );
+}
 
 /** Removes the filter of the list of `spaceId`, if it has one. */
 export const clearListFilter = (tx: SqlExecutor, spaceId: string) =>
@@ -39,7 +76,9 @@ async function pruneCategories(
 
 /**
  * Read in a transaction: a category name that no longer exists is forgotten for good, unless
- * `writeDrop` is false, which drops it only from what is returned (LEDGER-141.2).
+ * `writeDrop` is false, which drops it only from what is returned (LEDGER-141.2). A stored
+ * filter in a form the app does not write is no filter, and stays as it is stored
+ * (LEDGER-416.1).
  */
 export async function readListFilter(
   tx: SqlExecutor,
@@ -51,7 +90,8 @@ export async function readListFilter(
     [spaceId],
   );
   if (!row) return NO_FILTER;
-  const filter: ListFilter = JSON.parse(row.currentFilter);
+  const filter = storedJson(row.currentFilter);
+  if (!isListFilter(filter)) return NO_FILTER;
   const [pruned] = await pruneCategories(tx, spaceId, [filter]);
   if (writeDrop && pruned !== filter)
     await writeListFilter(tx, spaceId, pruned);
@@ -74,7 +114,10 @@ export async function writeListFilter(
   );
 }
 
-/** Like `readListFilter`, for the saved filters. */
+/**
+ * Like `readListFilter`, for the saved filters: one in a form the app does not write is left
+ * out, and stays stored until the saved filters are next written (LEDGER-417.1).
+ */
 export async function readSavedFilters(
   tx: SqlExecutor,
   spaceId: string,
@@ -84,7 +127,8 @@ export async function readSavedFilters(
     'SELECT savedFilters FROM expense_list_orders WHERE spaceId = ?',
     [spaceId],
   );
-  const saved: SavedFilter[] = JSON.parse(row?.savedFilters ?? '[]');
+  const stored = storedJson(row?.savedFilters);
+  const saved = Array.isArray(stored) ? stored.filter(isSavedFilter) : [];
   const conditions = saved.map((item) => item.filter);
   const pruned = await pruneCategories(tx, spaceId, conditions);
   if (pruned === conditions) return saved;
@@ -124,4 +168,10 @@ export async function revealPlacedExpense(tx: SqlExecutor, expense: Expense) {
     if (await filterHides(tx, identity, { groupId, filter }, expense.id))
       await clearListFilter(tx, spaceId);
   }
+}
+
+/** Called inside the transaction that records or restores a repayment (LEDGER-352.1, LEDGER-381.1). */
+export async function revealPlacedRepayment(tx: SqlExecutor, spaceId: string) {
+  if (hasFilter(await readListFilter(tx, spaceId)))
+    await clearListFilter(tx, spaceId);
 }

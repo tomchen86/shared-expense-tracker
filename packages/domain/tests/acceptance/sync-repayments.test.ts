@@ -229,9 +229,9 @@ test("[SYNC-380.1] refuses a repayment's event stamped an hour after it was rece
   expect(judge(gone, 1_700_003_600_000, 'phone-a')).toEqual(refused('device'));
 });
 
-// SYNC-16.2: what a repayment shows
+// SYNC-16.3: what a repayment shows
 
-test('[SYNC-16.2] a repayment has values once its three units are there, and none once it is deleted for good', () => {
+test('[SYNC-16.3] a repayment has values once its three units are there, and none once it is deleted for good', () => {
   const dateAt = at(2000, 0, 'phone-a');
   const early = merged([repaymentChange(dateAt, { date: '2025-03-21' })]);
   const whole = merged([repaymentCreated()], early);

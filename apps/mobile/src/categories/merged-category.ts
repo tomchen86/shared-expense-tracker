@@ -28,33 +28,47 @@ export async function applyMergedCategory(
     return changes > 0;
   }
   const { name, color, archived } = values;
+  // The chosen icon is the merged unit's text, one the app does not offer too; a unit that
+  // is null, or that the record never had, is no chosen icon (SYNC-474.2).
+  const icon = values.icon ?? null;
   const [existing] = await tx.all<{
     name: string;
     color: string;
     isArchived: number;
+    icon: string | null;
   }>(
-    'SELECT name, color, isArchived FROM categories WHERE id = ? AND spaceId = ?',
+    'SELECT name, color, isArchived, icon FROM categories WHERE id = ? AND spaceId = ?',
     [record.id, groupId],
   );
   if (existing) {
     if (
       name === existing.name &&
       color === existing.color &&
-      Number(archived) === existing.isArchived
+      Number(archived) === existing.isArchived &&
+      icon === existing.icon
     )
       return false;
     await tx.run(
-      'UPDATE categories SET name = ?, color = ?, isArchived = ? WHERE id = ? AND spaceId = ?',
-      [name, color, Number(archived), record.id, groupId],
+      'UPDATE categories SET name = ?, color = ?, isArchived = ?, icon = ? WHERE id = ? AND spaceId = ?',
+      [name, color, Number(archived), icon, record.id, groupId],
     );
     return true;
   }
   await tx.run(
-    `INSERT INTO categories (id, spaceId, name, color, isArchived, position, isDefault, createdByUserId)
-     SELECT ?, ?, ?, ?, ?, slots.next, COALESCE(s.categoryDefault, 0), s.categoryCreator
+    `INSERT INTO categories (id, spaceId, name, color, isArchived, icon, position, isDefault, createdByUserId)
+     SELECT ?, ?, ?, ?, ?, ?, slots.next, COALESCE(s.categoryDefault, 0), s.categoryCreator
      FROM (SELECT COALESCE(MAX(position), 0) + 1 AS next FROM categories) slots
      LEFT JOIN sync_received s ON s.groupId = ? AND s.type = 'category' AND s.id = ?`,
-    [record.id, groupId, name, color, Number(archived), groupId, record.id],
+    [
+      record.id,
+      groupId,
+      name,
+      color,
+      Number(archived),
+      icon,
+      groupId,
+      record.id,
+    ],
   );
   await restoreMergedExpenseCategories(tx, groupId, record.id, eventMs);
   return true;

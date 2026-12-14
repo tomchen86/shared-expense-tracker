@@ -39,6 +39,7 @@ import {
   setTextSize,
 } from './shell-appearance-app';
 import { navigationBarTitles, selectedTab, tab } from './shell-tabs-app';
+import { GAME, addCategoryWithIcon, select } from './categories-icon-app';
 import type { Database } from '../../src/storage';
 
 // Runs on Android only (apps/mobile/jest.config.cjs). Both platforms share the
@@ -205,7 +206,16 @@ test.each([
   },
 );
 
-test('[CATEGORIES-63.3] draws the same emoji of each default category on its card on Android as on iOS', async () => {
+test('[CATEGORIES-64.1] draws a category’s chosen icon on its card on Android as on iOS', async () => {
+  await startExpenses();
+  await addCategoryWithIcon('Gym', select(GAME));
+
+  await addExpense({ title: 'Squat rack', category: 'Gym' });
+
+  expect(emojiIn(card('Squat rack'))).toEqual([GAME]);
+});
+
+test('[CATEGORIES-63.4] draws the same emoji of each default category on its card on Android as on iOS', async () => {
   await startExpenses();
 
   for (const [name] of DEFAULT_CATEGORY_EMOJI)

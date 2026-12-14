@@ -1,6 +1,8 @@
 import { possibleSyncDuplicates } from './duplicates';
 import {
   checkSyncEvent,
+  hasSyncTexts,
+  isSyncUnitValue,
   mergeSyncEvent,
   nextSyncStamp,
   sameSyncUnitValue,
@@ -190,4 +192,37 @@ test('a split whose rest is no object, or whose kind does not go with its fields
   expect(sameSyncUnitValue('money', proportional, parsed(proportional))).toBe(
     true,
   );
+});
+
+test('a category\u2019s icon is judged as a text only where it is one, and only on a category', () => {
+  const GAME = '\u{1F3AE}';
+
+  // What an export file's stored record may hold is read whatever its shape.
+  expect(hasSyncTexts('category', 'icon', GAME)).toBe(true);
+  expect(hasSyncTexts('category', 'icon', null)).toBe(true);
+  expect(hasSyncTexts('category', 'icon', 7)).toBe(true);
+  expect(hasSyncTexts('category', 'icon', [''])).toBe(true);
+  expect(hasSyncTexts('category', 'icon', '')).toBe(false);
+  expect(hasSyncTexts('category', 'icon', `${GAME}\u0000`)).toBe(false);
+  expect(hasSyncTexts('category', 'icon', `${GAME}\n`)).toBe(false);
+  // A name may be empty here, where only its characters are judged.
+  expect(hasSyncTexts('category', 'name', '')).toBe(true);
+  // No other kind has the unit, so nothing of it is a text of theirs.
+  expect(hasSyncTexts('member', 'icon', '')).toBe(true);
+  expect(hasSyncTexts('expense', 'icon', `${GAME}\u0000`)).toBe(true);
+
+  // An event's unit is the type and the text together.
+  expect(isSyncUnitValue('category', 'icon', GAME)).toBe(true);
+  expect(isSyncUnitValue('category', 'icon', null)).toBe(true);
+  expect(isSyncUnitValue('category', 'icon', '')).toBe(false);
+  expect(isSyncUnitValue('category', 'icon', 7)).toBe(false);
+  expect(isSyncUnitValue('category', 'icon', undefined)).toBe(false);
+  expect(isSyncUnitValue('member', 'icon', GAME)).toBe(false);
+});
+
+test('two icons of one stamp are the same value only when they are the same text or both none', () => {
+  expect(sameSyncUnitValue('icon', null, null)).toBe(true);
+  expect(sameSyncUnitValue('icon', '\u26FD\uFE0F', '\u26FD\uFE0F')).toBe(true);
+  expect(sameSyncUnitValue('icon', '\u26FD', '\u26FD\uFE0F')).toBe(false);
+  expect(sameSyncUnitValue('icon', null, '\u26FD\uFE0F')).toBe(false);
 });
