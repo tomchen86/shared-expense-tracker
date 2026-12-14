@@ -5304,7 +5304,7 @@ IF a phone sends the request that creates a group, this group ID has no group ye
 #### Scenario: existing groups go on as usual
 
 - **WHEN** the usage is 95% of the limit; Taylor's phone puts up invite A for Brisbane, Casey's phone sends join request P for invite A, Taylor's phone uploads snapshot S for Casey's phone, and then approves P with S
-- **THEN** each is the same as when the usage is low: the invite is put up, the request is taken, every chunk of the snapshot is stored, and after the approval Casey's phone is a member phone of Brisbane
+- **THEN** each is the same as when the usage is low: the invite is put up, the request is accepted, every chunk of the snapshot is stored, and after the approval Casey's phone is a member phone of Brisbane
 
 #### Scenario: the reasons that come earlier
 
@@ -5343,7 +5343,7 @@ IF a phone sends the request that creates a group, this group ID has no group ye
 
 ### Requirement: SYNC-462.1 Tells the owner when the usage crosses a threshold, at least once for each crossing
 
-WHEN the database usage the API measures reaches the tell threshold or the refusal threshold, and this threshold is not yet recorded as crossed, the API SHALL record it as crossed, record the usage measured this time and the API's time at that moment, and tell the owner: open a GitHub issue, and in an environment where email is configured (SYNC-466.1) also send an email, with the content SYNC-463.1 gives. The API measures the usage in a request that creates a new group (SYNC-461.1) and on every Cron trigger (SYNC-464.1). The two thresholds are counted separately: when one measurement crosses the two at once, the owner is told of each. When a measurement is below a threshold recorded as crossed, this threshold is recorded as not crossed, and reaching it again later is a new crossing.
+WHEN the database usage the API measures reaches the tell threshold or the refusal threshold, and this threshold is not yet recorded as crossed, the API SHALL record it as crossed, record the usage measured this time and the API's time at that moment, and tell the owner: open a GitHub issue, and in an environment where email is configured (SYNC-466.1) also send an email, with the content SYNC-463.1 gives. The API measures the usage in a request that creates a new group (SYNC-461.1) and on every Cron trigger (SYNC-464.1). The two thresholds are counted separately: when one measurement crosses the two at once, the owner is told of each of the two. When a measurement is below a threshold recorded as crossed, this threshold is recorded as not crossed, and reaching it again later is a new crossing.
 
 For each crossing, each way of telling succeeds at least once, and a way that has succeeded is not sent again. While a way has not succeeded yet and a later measurement is still at or above the threshold, the API tries that way again with the recorded usage and time, provided the last try has failed (for example, GitHub refused or could not be reached), or 600,000 milliseconds (10 minutes) of the API's time have passed since the last try began and it still has no outcome; while fewer than 600,000 milliseconds have passed since the last try began and it has no outcome yet, the API does not try, so requests measured at the same time try only once. When a try's outcome is unknown (for example, the Worker stopped after sending, or GitHub opened the issue but did not answer), the API tries again after 10 minutes: the owner may get two issues or two emails for the same crossing, a repeat rather than a miss. When what the API has to record cannot be written to the database (for example, the database has reached the plan's limit and refuses writes), the API tells all the same, the time being the API's time at this measurement; what was not recorded still counts as not recorded at the next measurement, so the API tells again.
 
@@ -5453,7 +5453,7 @@ The API SHALL use this usage configuration on staging and production: the plan's
 #### Scenario: the deployed configuration
 
 - **WHEN** `staging` and `production` are read from the Wrangler configuration in `apps/api`, from the configuration in which these two environments have the Cron trigger
-- **THEN** the `DATABASE_USAGE` of each is the limit 1000000000, tell 70 and refuse 90, with the environment's name the same as its own name; `OWNER_NOTICES`'s repository is `tomchen86/shared-expense-tracker` and its assignee is `tomchen86`; the required secrets include `GITHUB_ISSUES_TOKEN`
+- **THEN** the `DATABASE_USAGE` of each of the two is the limit 1000000000, tell 70 and refuse 90, with the environment's name the same as its own name; `OWNER_NOTICES`'s repository is `tomchen86/shared-expense-tracker` and its assignee is `tomchen86`; the required secrets include `GITHUB_ISSUES_TOKEN`
 
 ### Requirement: SYNC-466.1 How the issue and the email are sent on Workers
 
