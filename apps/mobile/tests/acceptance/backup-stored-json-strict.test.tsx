@@ -747,6 +747,9 @@ const NOT_BOTH: [string, (event: Event) => unknown][] = [
   ['writes no stamp', without('stamp')],
   ['is the object {}', () => ({})],
   ['is null', () => null],
+  ['is the number 5', () => 5],
+  ['is the text units', () => 'units'],
+  ['is an empty list', () => []],
 ];
 
 /** Writes the event as `change` makes it, as JSON, and expects the file to hold just that. */
