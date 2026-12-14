@@ -123,8 +123,8 @@ module.exports = {
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
-    // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
-    './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
+    // The import decodes every text of an export file, one cut short among them (BACKUP-63.1).
+    './apps/mobile/src/sync/utf8.ts': { branches: 100 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
     // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.3,
