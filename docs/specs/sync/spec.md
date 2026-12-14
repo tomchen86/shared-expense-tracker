@@ -4699,8 +4699,8 @@ WHEN a member phone downloads a group's events with a cursor, the request is not
 
 #### Scenario: only this group's events
 
-- **WHEN** Brisbane has two events, and Tokyo has three
-- **THEN** downloading Brisbane from cursor 0 gets its two; downloading Tokyo from cursor 2 gets its third
+- **WHEN** Taylor's phone has created Tokyo too; Brisbane has two events, and Tokyo has three; Taylor's phone downloads Brisbane from cursor 0, and Tokyo from cursor 2
+- **THEN** the download of Brisbane gets its two events; the download of Tokyo gets its third
 
 #### Scenario: every member phone gets the same
 
@@ -4728,7 +4728,7 @@ WHEN a member phone downloads and gets a page, a page with no events included, t
 
 #### Scenario: the new overwrites the old
 
-- **WHEN** next, it downloads from cursor 5 at T+2,000, and from cursor 2 at T+3,000
+- **WHEN** after Brisbane has five events and Taylor's phone downloads from cursor 3 at T+1,000, it downloads from cursor 5 at T+2,000, and from cursor 2 at T+3,000
 - **THEN** the progress is first cursor 5 and T+2,000, then cursor 2 and T+3,000; each time only the latest one is kept
 
 #### Scenario: a page with no events
@@ -4738,7 +4738,7 @@ WHEN a member phone downloads and gets a page, a page with no events included, t
 
 #### Scenario: each recorded separately
 
-- **WHEN** Brisbane has five events, and Tokyo has two; Taylor's phone downloads Brisbane from cursor 4 at T+1,000, Casey's phone (also a member phone of Brisbane) downloads Brisbane from cursor 1 at T+2,000, and Taylor's phone downloads Tokyo from cursor 2 at T+3,000
+- **WHEN** Taylor's phone has created Tokyo too; Brisbane has five events, and Tokyo has two; Taylor's phone downloads Brisbane from cursor 4 at T+1,000, Casey's phone (also a member phone of Brisbane) downloads Brisbane from cursor 1 at T+2,000, and Taylor's phone downloads Tokyo from cursor 2 at T+3,000
 - **THEN** all three progress records are there: Taylor's phone in Brisbane is cursor 4 and T+1,000, Casey's phone in Brisbane is cursor 1 and T+2,000, and Taylor's phone in Tokyo is cursor 2 and T+3,000
 
 #### Scenario: uploads and refused downloads
@@ -4767,8 +4767,8 @@ IF a download request's query is not exactly one `after`, its value is not an in
 
 #### Scenario: after an event is stored
 
-- **WHEN** while Brisbane has three events, a download from cursor 4 is refused; after that, the fourth event is stored
-- **THEN** downloading from cursor 4 gets a page with no events, and downloading from cursor 3 gets the fourth event
+- **WHEN** while Brisbane has three events, Taylor's phone's download from cursor 4 is refused; after that, Taylor's phone uploads a fourth event, which is stored
+- **THEN** Taylor's phone's download from cursor 4 gets a page with no events, and its download from cursor 3 gets the fourth event
 
 ### Requirement: SYNC-60.4 The reason when a request has more than one problem
 
@@ -4835,12 +4835,12 @@ The API SHALL store only these about a group's sync (invites, requests, handover
 
 #### Scenario: a deleted snapshot
 
-- **WHEN** next, Casey's phone becomes a member phone, and downloads Brisbane's events from cursor 0 (SYNC-111.1)
+- **WHEN** after Taylor's phone uploads S for Casey's phone while Casey's phone is not a member phone of Brisbane, Casey's phone becomes a member phone, and downloads Brisbane's events from cursor 0 (SYNC-111.1)
 - **THEN** the content of none of S's chunks can be found in the database
 
 #### Scenario: a phone replaced by moving to a new phone
 
-- **WHEN** a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
+- **WHEN** Casey's phone is a member phone of Brisbane, and a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
 - **THEN** in the database, only one row carries Brisbane's group ID together with Casey's phone's device ID, and that row has no device ID of the new phone; `NewPhone` cannot be found
 
 ### Requirement: SYNC-62.4 Judging the event API's responses and refusals
@@ -4996,7 +4996,7 @@ WHEN the cleanup runs, the API SHALL delete in each group the events every membe
 
 #### Scenario: after the move finishes, the new phone's progress counts
 
-- **WHEN** next, that new phone finishes that move, carrying one event, whose sequence number is 6; the new phone downloads from cursor 2, getting the events with sequence numbers 3 to 6, then downloads from cursor 5; the cleanup runs
+- **WHEN** Brisbane has five events, and each of the two phones' progress is cursor 5; a new phone starts a move at T, Casey's phone approves it at T, and the cursor it lists for Brisbane is 2; after the cleanup at T+1,000, that new phone finishes that move, carrying one event, whose sequence number is 6; the new phone downloads from cursor 2, getting the events with sequence numbers 3 to 6, then downloads from cursor 5; the cleanup runs
 - **THEN** the events with sequence numbers 1 to 5 are all deleted, and the one with sequence number 6 is still there
 
 #### Scenario: an expired move does not count
@@ -5015,7 +5015,7 @@ WHEN the cleanup runs, the API SHALL delete in each group the events whose recei
 
 #### Scenario: exactly 30 days
 
-- **WHEN** with the same A and B, cleanup at T+2,592,000,000
+- **WHEN** Taylor's phone uploaded A and B at T, and no phone has downloaded; cleanup at T+2,592,000,000
 - **THEN** they are still there
 
 #### Scenario: deletes only those received more than 30 days ago
@@ -5069,7 +5069,7 @@ IF the cursor a member phone's download carries is less than the sequence number
 
 #### Scenario: the later events are kept for it
 
-- **WHEN** next, the cleanup runs
+- **WHEN** Brisbane has five events, the two phones each download from cursor 5, and the cleanup deletes these five events; Taylor's phone then uploads F and G, with sequence numbers 6 and 7, and the two phones each download from cursor 7 at T+2,000; afterwards Casey's phone downloads from cursor 2 at T+9,000 and gets the answer that a snapshot is needed, and then the cleanup runs
 - **THEN** F and G are still there: Casey's phone's progress is cursor 2, so they do not count as every phone having them; Casey's phone downloading from cursor 5 gets F and G
 
 #### Scenario: a phone that is not a member phone
@@ -5173,7 +5173,7 @@ WHEN the cleanup runs, the API SHALL delete the card and the card's cursor of ev
 
 #### Scenario: the code still cannot be used again
 
-- **WHEN** next, with the API's time at T+604,800,000, Taylor's phone creates an invite with code A, then creates an invite with code B
+- **WHEN** Taylor's phone created Brisbane's invite with code A and card X at T, its expiry time being T+604,800,000, and the cleanup at T+604,800,000 has deleted card X; with the API's time at T+604,800,000, Taylor's phone creates an invite with code A, then creates an invite with code B
 - **THEN** the former is refused with the reason no such invite; the latter is created
 
 #### Scenario: an invite that has not expired
@@ -5265,7 +5265,7 @@ WHEN the cleanup runs, the API SHALL delete, among the records sharing keeps for
 
 #### Scenario: sent again as it is after the record is deleted
 
-- **WHEN** next, cleanup at T+600,001; at the API's time T+600,001, the same request is sent again as it is
+- **WHEN** at the API's time T, Taylor's phone sends a request whose request time is T+300,000, and it passes the checks; after the cleanup at T+600,000 and the same request sent again at the API's time T+600,000, cleanup at T+600,001; at the API's time T+600,001, the same request is sent again as it is
 - **THEN** it is refused with the reason clock: its request time is already more than 300,000 milliseconds from the API's time
 
 #### Scenario: the request count
@@ -5289,7 +5289,7 @@ WHEN the cleanup runs, the API SHALL delete the registration record of each devi
 
 #### Scenario: registering again after the registration record is deleted
 
-- **WHEN** after Casey's phone's registration record is deleted, it registers again at T+3,600,000 with the same public key
+- **WHEN** Casey's phone registers from `203.0.113.7` at T; after the cleanup at T+3,600,000 deletes its registration record, it registers again at T+3,600,000 with the same public key
 - **THEN** the API answers that it is registered; it is not a new device, and the keyed hash of `203.0.113.7` still cannot be found in the database
 
 ### Requirement: SYNC-461.1 When the database's usage reaches the refusal threshold, no new group is created
@@ -5605,12 +5605,12 @@ The API SHALL record, for each member phone in each group, whether it is waiting
 
 #### Scenario: a snapshot that connects
 
-- **WHEN** Casey's phone is waiting for a snapshot, and the sequence number Brisbane is cleared to is 5; Taylor's phone uploads S for it, covering sequence number 5, downloading from cursor 5 once after each chunk it uploads
+- **WHEN** Brisbane's five events were all deleted in the cleanup at T+2,592,000,001, so the sequence number Brisbane is cleared to is 5; at the API's time T+31D, Casey's phone downloads from cursor 2, gets the answer that a snapshot is needed, and so is waiting for a snapshot; Taylor's phone uploads S for it, covering sequence number 5, downloading from cursor 5 once after each chunk it uploads
 - **THEN** the responses to the first two downloads each list Casey's phone; at the third, S is complete, and the response has no `x-snapshot-needed-by`
 
 #### Scenario: a snapshot that does not connect
 
-- **WHEN** Casey's phone is waiting for a snapshot, and the sequence number Brisbane is cleared to is 5; Taylor's phone uploads S for it, covering sequence number 4, then downloads from cursor 5; after that, Casey's phone asks whether there is a snapshot and gets S, and Taylor's phone downloads again
+- **WHEN** Brisbane's five events were all deleted in the cleanup at T+2,592,000,001, so the sequence number Brisbane is cleared to is 5; at the API's time T+31D, Casey's phone downloads from cursor 2, gets the answer that a snapshot is needed, and so is waiting for a snapshot; Taylor's phone uploads S for it, covering sequence number 4, then downloads from cursor 5; after that, Casey's phone asks whether there is a snapshot and gets S, and Taylor's phone downloads again
 - **THEN** the two responses each list Casey's phone: answering that there is a snapshot for it does not change that it is waiting
 
 #### Scenario: more than 30 days
@@ -5625,7 +5625,7 @@ The API SHALL record, for each member phone in each group, whether it is waiting
 
 #### Scenario: uploads, refused downloads and the cleanup do not change it
 
-- **WHEN** Casey's phone is waiting for a snapshot; after that, it uploads an event, downloads from a cursor greater than the group's latest sequence number and is refused, then the cleanup runs once; Taylor's phone downloads
+- **WHEN** Brisbane's five events were all deleted in the cleanup at T+2,592,000,001, so the sequence number Brisbane is cleared to is 5; at the API's time T+31D, Casey's phone downloads from cursor 2, gets the answer that a snapshot is needed, and so is waiting for a snapshot; after that, it uploads an event, downloads from a cursor greater than the group's latest sequence number and is refused, then the cleanup runs once; Taylor's phone downloads
 - **THEN** the response still lists Casey's phone
 
 #### Scenario: each group on its own
@@ -5820,7 +5820,7 @@ The mobile app SHALL treat the entry in the secure store named `group-key.<group
 
 #### Scenario: a malformed value
 
-- **WHEN** that entry's value is 62 hexadecimal characters, uppercase hexadecimal, or the text `not a key`
+- **WHEN** Taylor's phone's secure store has `group-key.<Brisbane's group ID>.1`, whose value is 62 hexadecimal characters, uppercase hexadecimal, or the text `not a key`; Taylor's phone adds Dinner, then syncs
 - **THEN** this phone has no group key for that epoch: it does not upload when syncing (SYNC-95.1)
 
 #### Scenario: another shared ledger's key
@@ -6033,7 +6033,7 @@ IF a downloaded page has an event whose key epoch is one this phone has no group
 
 #### Scenario: after getting it
 
-- **WHEN** next, Brisbane's group key of key epoch 2 is stored for Taylor's phone, and it syncs two times again
+- **WHEN** Casey's phone uploaded Lunch under key epoch 1; after that, Brisbane's key epoch on the API is 2, and Casey's phone uploaded Taxi and Coffee under key epoch 2; Taylor's phone, with only the group key of key epoch 1, has synced, and its cursor is 1; then Brisbane's group key of key epoch 2 is stored for Taylor's phone, and it syncs two times
 - **THEN** the earlier sync's download is after=1, after which Taylor's phone's Brisbane has Taxi and Coffee; the later one's download is after=3
 
 #### Scenario: uploads as usual when it stops
@@ -6058,7 +6058,7 @@ IF a downloaded page has an event whose ciphertext is in a format version this p
 #### Scenario: the ciphertext's format version is unsupported, and there is no group key of that key epoch either
 
 - **WHEN** Casey's phone uploaded Lunch's first event, and Brisbane then has an event of key epoch 2 whose content's first byte is `02`; Taylor's phone has only the group key of key epoch 1, and Brisbane's screen is opened after it comes back to the app
-- **THEN** Brisbane has Lunch; the message on the screen is the sentence about waiting for an app update (SYNC-75.2)
+- **THEN** Brisbane has Lunch; the message on the screen is "This group has changes from a newer version of the app. Update the app to see them." (SYNC-75.2)
 
 #### Scenario: bookkeeping as usual
 
@@ -6081,33 +6081,33 @@ WHILE a shared ledger's latest download stopped at an event with an unsupported 
 
 #### Scenario: another group
 
-- **WHEN** Tokyo's screen is opened next
-- **THEN** there is no such sentence
+- **WHEN** Taylor's phone's Brisbane is stopped at the event of format version 2, and Tokyo's screen is opened
+- **THEN** Tokyo's screen does not have "This group has changes from a newer version of the app. Update the app to see them."
 
 #### Scenario: after relaunching
 
-- **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
-- **THEN** this sentence is still there
+- **WHEN** Taylor's phone's Brisbane is stopped at the event of format version 2; the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** the message on Brisbane's screen is still "This group has changes from a newer version of the app. Update the app to see them."
 
 #### Scenario: an archived shared ledger
 
-- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
-- **THEN** the messages, from top to bottom, are this sentence, "Archived group. Expenses and allocations are read-only." and the "Restore Group" button
+- **WHEN** Taylor's phone's Brisbane is stopped at the event of format version 2; after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** the messages, from top to bottom, are "This group has changes from a newer version of the app. Update the app to see them.", "Archived group. Expenses and allocations are read-only." and the "Restore Group" button
 
 #### Scenario: once it no longer stops
 
-- **WHEN** the events a later sync downloads from this cursor are all in format versions this phone supports
-- **THEN** Brisbane's screen no longer has this sentence
+- **WHEN** Taylor's phone's Brisbane is stopped at the event of format version 2, its cursor still before that event; the events a later sync downloads from that cursor are all in format versions this phone supports
+- **THEN** Brisbane's screen no longer has "This group has changes from a newer version of the app. Update the app to see them."
 
 #### Scenario: ordinarily
 
 - **WHEN** Brisbane meets no unsupported format version when it syncs; Tokyo is not a shared ledger
-- **THEN** neither of the two groups' screens has this sentence
+- **THEN** neither of the two groups' screens has "This group has changes from a newer version of the app. Update the app to see them."
 
 #### Scenario: only without the group key of that key epoch
 
 - **WHEN** Casey's phone uploaded Lunch's first event, and Brisbane then has an event of key epoch 2 whose ciphertext is in a format version this phone supports; Taylor's phone has only the group key of key epoch 1, and Brisbane's screen is opened after it comes back to the app
-- **THEN** Brisbane has Lunch, and there is no such sentence: it stopped at that event because it has no key (SYNC-73.1)
+- **THEN** Brisbane has Lunch, and its screen does not have "This group has changes from a newer version of the app. Update the app to see them.": it stopped at that event because it has no key (SYNC-73.1)
 
 ### Requirement: SYNC-76.1 Uploads in batches in the order they were written
 
@@ -6173,7 +6173,7 @@ IF the upload request gets no response, or the API's response is neither a confi
 
 #### Scenario: other responses
 
-- **WHEN** the API answers Taylor's phone's upload with not a member (403), or responds 500 or 404, or responds 200 and `oops`
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API answers its upload with not a member (403), or responds 500 or 404, or responds 200 and `oops`
 - **THEN** in each case Dinner's event is still waiting to upload, and the expense list still has Dinner; when the answer is not a member, Brisbane becomes a read-only copy (SYNC-300.1), and otherwise it tries again later
 
 #### Scenario: lapsed authorization
@@ -6183,7 +6183,7 @@ IF the upload request gets no response, or the API's response is neither a confi
 
 #### Scenario: bookkeeping as usual afterwards
 
-- **WHEN** after Taylor's phone's upload gets no response, it adds Lunch, and syncs after the network is back
+- **WHEN** Taylor's phone syncs after adding Dinner, and its upload gets no response; after that, it adds Lunch, and syncs after the network is back
 - **THEN** the events of Dinner and Lunch are uploaded in the order they were written, with sequence numbers 1 and 2
 
 ### Requirement: SYNC-79.1 Re-encrypts with that epoch's key when the key epoch is refused
@@ -6197,7 +6197,7 @@ IF the API refuses an upload with the reason key epoch, THEN the mobile app SHAL
 
 #### Scenario: after getting the new key
 
-- **WHEN** next, the group key of Brisbane's key epoch 2 is stored for Taylor's phone, and it syncs again
+- **WHEN** Brisbane's key epoch on the API is 2, Taylor's phone has only the group key of key epoch 1, and it adds Dinner and Lunch and then syncs, the upload being refused with the reason key epoch; after that, the group key of Brisbane's key epoch 2 is stored for Taylor's phone, and it syncs again
 - **THEN** the upload request's key epoch is 2, and the two events are stored on the API in their original order, one copy each; decrypted with the key of key epoch 2, their content is the same as that of the events that were waiting to upload
 
 #### Scenario: the phone already has the one the API names
@@ -6207,7 +6207,7 @@ IF the API refuses an upload with the reason key epoch, THEN the mobile app SHAL
 
 #### Scenario: the retry is still refused
 
-- **WHEN** Taylor's phone has the group keys of key epochs 1, 2 and 3, and the API answers the first upload that the key epoch is 2, and the retry that the key epoch is 3
+- **WHEN** Taylor's phone has the group keys of key epochs 1, 2 and 3, it adds Dinner and then syncs, and the API answers the first upload that the key epoch is 2, and the retry that the key epoch is 3
 - **THEN** the phone does not send it again, and Dinner's event is still waiting to upload
 
 ### Requirement: SYNC-160.2 Downloads again in the same sync after an upload is confirmed
@@ -6276,7 +6276,7 @@ WHEN a sync's upload ends, whether it uploaded everything or stopped partway (SY
 
 #### Scenario: no sync for 31 days after an upload
 
-- **WHEN** Taylor's phone adds Dinner and then syncs; for 31 days after that, neither of the two phones syncs, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted Dinner's event (SYNC-135.1); Taylor's phone syncs again
+- **WHEN** Taylor's phone adds Dinner and then syncs; for 31 days after that, neither of the two phones syncs, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted Dinner's event (SYNC-135.1); Taylor's phone syncs again, and then Casey's phone syncs
 - **THEN** its download is after=1, and gets a page (200), not the answer that a snapshot is needed; Casey's phone has never synced, and its download (after=0) gets the answer that a snapshot is needed
 
 ### Requirement: SYNC-161.1 Events the API has confirmed are kept until the cursor covers them
@@ -6354,8 +6354,8 @@ The domain package SHALL give an invite only one unit, "link", whose value is th
 
 #### Scenario: the same stamp
 
-- **WHEN** two events with the same stamp change the link to the expiry time 1795588320000 with the secret `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and to the expiry time 1795588320001 with the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; to the same expiry time with the secrets `ZAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; each merged in the two orders
-- **THEN** the values kept are, respectively, the one with the expiry time 1795588320001 and the one whose secret starts with `a`, with the stamp unchanged
+- **WHEN** two events, each with the stamp `3000/0/phone-b`, change the link to the expiry time 1795588320000 with the secret `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and to the expiry time 1795588320001 with the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; to the same expiry time with the secrets `ZAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; each merged in the two orders
+- **THEN** the values kept are, respectively, the one with the expiry time 1795588320001 and the one whose secret starts with `a`, and the stamp is still `3000/0/phone-b`
 
 ### Requirement: SYNC-81.1 Applying an invite's events
 
@@ -6397,12 +6397,12 @@ IF the API refuses an upload with the reason group full, THEN the mobile app SHA
 
 #### Scenario: every later sync tries again
 
-- **WHEN** next, Casey's phone uploads Taxi at a time when Brisbane has space, after which Brisbane is full again; Taylor's phone syncs again
+- **WHEN** the events Brisbane stores on the API are only 100 bytes short of the limit; Taylor's phone adds Dinner and then syncs, the upload being refused with the reason group full, and then adds Lunch; Casey's phone uploads Taxi at a time when Brisbane has space, after which Brisbane is full again; Taylor's phone syncs again
 - **THEN** this sync downloads and applies Taxi, then sends an upload request carrying Dinner's and Lunch's events, which is refused again; the two events are still waiting to upload
 
 #### Scenario: once there is space
 
-- **WHEN** once Brisbane has space again on the API, Taylor's phone syncs
+- **WHEN** the events Brisbane stores on the API are only 100 bytes short of the limit; Taylor's phone adds Dinner and then syncs, the upload being refused with the reason group full, and then adds Lunch; once Brisbane has space again on the API, Taylor's phone syncs
 - **THEN** Dinner's and Lunch's events are stored on the API in the order they were written, and the phone has no events waiting to upload
 
 ### Requirement: SYNC-83.2 A shared ledger whose group is full shows a message on its screen
@@ -6416,18 +6416,18 @@ WHILE a shared ledger's latest upload was refused with the reason group full (SY
 
 #### Scenario: after relaunching
 
-- **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
-- **THEN** the sentence is still there
+- **WHEN** after Taylor's phone's upload in Brisbane is refused with the reason group full, the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** Brisbane's screen still has "This group has reached its storage limit. New changes stay on this phone until there is room."
 
 #### Scenario: after an upload succeeds
 
-- **WHEN** Brisbane has space again on the API, and after a sync the upload is confirmed
-- **THEN** Brisbane's screen no longer has this sentence
+- **WHEN** after Taylor's phone's upload in Brisbane is refused with the reason group full, Brisbane has space again on the API, and after a sync the upload is confirmed
+- **THEN** Brisbane's screen no longer has "This group has reached its storage limit. New changes stay on this phone until there is room."
 
 #### Scenario: the two sentences both need to show
 
 - **WHEN** Brisbane has stopped at an event of format version 2, and its upload is also refused with the reason group full
-- **THEN** from top to bottom, the messages are the sentence of SYNC-75.2 and this sentence
+- **THEN** from top to bottom, the messages are "This group has changes from a newer version of the app. Update the app to see them." and "This group has reached its storage limit. New changes stay on this phone until there is room."
 
 ### Requirement: SYNC-84.1 Checks the stamps of events waiting to upload before sending them
 
