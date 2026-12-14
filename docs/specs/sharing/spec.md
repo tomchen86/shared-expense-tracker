@@ -7083,7 +7083,7 @@ WHEN a finish request arrives together with other requests—the same request se
 
 #### Scenario: a finish and a key rotation at the same time
 
-- **WHEN** after Dana approves X, the new phone sends the finish request for X, and Taylor's phone at the same time sends a key rotation request that removes Casey's phone
+- **WHEN** after Dana approves X, the new phone sends the finish request for X, and Taylor's phone at the same time sends a key rotation request that removes Casey's phone, with `epoch` 2, `boxes` for Taylor's phone and Dana's phone, and no events
 - **THEN** one of these two results: the move is done, and the key rotation is refused, with the reason different member phones; or the key is rotated, and finishing the move is refused, with the reason move stale, and Dana's phone is still a member phone
 
 #### Scenario: a finish and the old phone approving another move at the same time
@@ -7108,12 +7108,12 @@ WHEN the user taps "Move to a New Phone" on the Settings root screen (shell's SH
 #### Scenario: a phone in a shared ledger
 
 - **WHEN** Dana's phone taps "Move to a New Phone"
-- **THEN** the screen's title is "Move to a New Phone", and from top to bottom are the two descriptions, "Scan QR Code", the paragraph starting with "Can't scan?", the text field with the accessibility label "Code from New Phone" and "Continue"; there is no "Show QR Code"; the API has received no request, and the system has not been asked for camera permission
+- **THEN** the screen's title is "Move to a New Phone", and from top to bottom are "Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.", "On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.", "Scan QR Code", "Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.", the text field with the accessibility label "Code from New Phone" and "Continue"; there is no "Show QR Code"; the API has received no request, and the system has not been asked for camera permission
 
 #### Scenario: a phone that has just installed the app
 
 - **WHEN** the new phone taps "Move to a New Phone"
-- **THEN** from top to bottom are the two descriptions, "Show QR Code" and the last description; there is no "Scan QR Code", text field or "Continue"; this phone still has no device identity
+- **THEN** from top to bottom are "Move everything from your old phone to this one, including your place in your shared groups.", "Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.", "Show QR Code" and "This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one."; there is no "Scan QR Code", text field or "Continue"; this phone still has no device identity
 
 #### Scenario: only read-only copies and groups that are not shared ledgers
 
@@ -7132,7 +7132,7 @@ WHEN the user taps "Show QR Code", and this phone is not stopped by SHARING-362.
 #### Scenario: showing
 
 - **WHEN** the new phone taps "Show QR Code"
-- **THEN** the API receives, in order, the registration, `PUT /transfers/<move ID>` (with no body) and the upgrade request `GET /transfers/<the same move ID>/socket`, the latter two signed under the new phone's device ID; the screen from top to bottom is the QR code, the description, "Share Code", the paragraph starting with "If the old phone can't scan" and "Cancel"; the QR code's content is `semove1-<that move ID>-<the box public key derived from this phone's seed>`
+- **THEN** the API receives, in order, the registration, `PUT /transfers/<move ID>` (with no body) and the upgrade request `GET /transfers/<the same move ID>/socket`, the latter two signed under the new phone's device ID; the screen from top to bottom is the QR code, "On your old phone, go to Settings > Move to a New Phone and scan this code.", "Share Code", "If the old phone can't scan, share the code to it and paste it there." and "Cancel"; the QR code's content is `semove1-<that move ID>-<the box public key derived from this phone's seed>`
 
 #### Scenario: a phone that already has a device identity
 
@@ -7147,7 +7147,7 @@ WHEN the user taps "Show QR Code", and this phone is not stopped by SHARING-362.
 #### Scenario: without the API's URL
 
 - **WHEN** the app was built without the API's URL, and "Show QR Code" is tapped
-- **THEN** the same alert shows; this phone still has no device identity
+- **THEN** "Unable to Show QR Code" shows, with the message "Connect to the internet and try again."; this phone still has no device identity
 
 #### Scenario: the room cannot be connected to
 
@@ -7180,12 +7180,12 @@ WHILE the new phone shows the QR code or the verification code (SHARING-378.1), 
 
 #### Scenario: ten minutes
 
-- **WHEN** the new phone has shown the QR code at T; the phone's clock reaches T+599,999, then T+600,000
+- **WHEN** the new phone has shown the QR code at T, the API answering `{"expiresAtMs":<T+600,000>}`, and the clock offset is 0; the phone's clock reaches T+599,999, then T+600,000
 - **THEN** at the former moment, the QR code is still there; at the latter, the connection closes, "QR Code Expired" shows, with the message "Show a new QR code to try again.", and the screen is the new phone's side
 
 #### Scenario: expiring while the verification code shows
 
-- **WHEN** the new phone shows the verification code, and the peer has not yet sent `key`; the phone's clock reaches T+600,000
+- **WHEN** the new phone has shown the QR code at T, the API answering `{"expiresAtMs":<T+600,000>}`, and the clock offset is 0; it shows the verification code, and the peer has not yet sent `key`; the phone's clock reaches T+600,000
 - **THEN** the peer receives `{"type":"stop"}`, and the connection closes; "QR Code Expired" shows
 
 #### Scenario: after sending ready
@@ -7214,7 +7214,7 @@ WHEN the user taps "Scan QR Code", the mobile app SHALL, when the system has not
 #### Scenario: the first tap
 
 - **WHEN** the system has not yet decided on camera permission; Dana's phone taps "Scan QR Code", and the user allows it
-- **THEN** the system is asked once; a screen titled "Scan QR Code" covers the screen, with the camera view, the sentence and "Cancel"; the API has received no request
+- **THEN** the system is asked once; a screen titled "Scan QR Code" covers the screen, with the camera view, "Point the camera at the QR code on your new phone." and "Cancel"; the API has received no request
 
 #### Scenario: allowed before
 
@@ -7234,7 +7234,7 @@ WHEN the user taps "Scan QR Code", the mobile app SHALL, when the system has not
 #### Scenario: another QR code scanned
 
 - **WHEN** the scanner reads a QR code whose content is an invite link; or one whose content is `hello`
-- **THEN** the scanner is still open, with "This isn't a QR code from Move to a New Phone." added below the sentence; the API has received no request. Then it reads P: the scanner closes, and the move starts as usual
+- **THEN** the scanner is still open, with "This isn't a QR code from Move to a New Phone." added below "Point the camera at the QR code on your new phone."; the API has received no request. Then it reads P: the scanner closes, and the move starts as usual
 
 #### Scenario: tapping Cancel
 
@@ -7292,7 +7292,7 @@ WHEN the old phone reads a pairing code, that is, by scanning it (SHARING-376.1)
 #### Scenario: without the API's URL
 
 - **WHEN** the app was built without the API's URL, and it reads P
-- **THEN** the same alert shows
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."
 
 #### Scenario: the sync that follows gets no response
 
@@ -7316,7 +7316,7 @@ WHEN the old phone reads a pairing code, that is, by scanning it (SHARING-376.1)
 
 #### Scenario: after another member moves to a new phone
 
-- **WHEN** Dana has moved to a new phone, and the new phone has rotated Brisbane's key; Taylor's phone has not synced since then, and reads the pairing code of another new phone
+- **WHEN** Dana has moved to a new phone, and the new phone has rotated Brisbane's key, to key epoch 2, with a key rotation request that has a box for Taylor's phone and carries one event, roster record D changed to represent no one (SHARING-354.2); Taylor's phone, a member phone of Brisbane that has only the group key of key epoch 1, has not synced since then, and reads the pairing code of another new phone
 - **THEN** Taylor's phone's download stops before an event of key epoch 2; it gets the group key of key epoch 2, syncs again, and only then connects to the room
 
 #### Scenario: finding during the sync that it has been removed
@@ -7383,12 +7383,12 @@ WHEN the new phone is showing the QR code, and the first message the peer sends 
 
 #### Scenario: the first set of bytes cannot be used
 
-- **WHEN** `expo-crypto` first gives `ffffffff`, then `075bcd15`
+- **WHEN** the new phone is showing the QR code; the peer connects and sends `{"type":"hello","boxKey":"<64 hexadecimal characters>"}`; `expo-crypto` first gives `ffffffff`, then `075bcd15`
 - **THEN** the verification code on the screen is `456 789`
 
 #### Scenario: starting with 0
 
-- **WHEN** the 4 bytes `expo-crypto` gives are `000f4240`
+- **WHEN** the new phone is showing the QR code; the peer connects and sends `{"type":"hello","boxKey":"<64 hexadecimal characters>"}`; the 4 bytes `expo-crypto` gives are `000f4240`
 - **THEN** the verification code on the screen is `000 000`
 
 #### Scenario: not sent out
@@ -7407,12 +7407,12 @@ WHEN the user taps "Move to New Phone", the mobile app SHALL seal the bundle key
 
 #### Scenario: the verification code is wrong
 
-- **WHEN** `111111` is typed, and "Move to New Phone" is tapped; the peer answers `{"type":"wrong-code"}`
+- **WHEN** Dana's phone is all set; `111111` is typed, and "Move to New Phone" is tapped; the peer answers `{"type":"wrong-code"}`
 - **THEN** "Incorrect Code" shows, with the message "That code doesn't match the one on your new phone. Check it and try again."; once it is closed, the field is empty, and a code can be typed again; the API receives no approval request
 
 #### Scenario: typing again
 
-- **WHEN** then `482915` is typed, and "Move to New Phone" is tapped
+- **WHEN** Dana's phone is all set; `111111` is typed, "Move to New Phone" is tapped, and the peer answers the box sealed with `111111` with `{"type":"wrong-code"}`; after "Incorrect Code" is closed, `482915` is typed, and "Move to New Phone" is tapped
 - **THEN** the peer receives the second `key`; its box can be opened with `482915`, and the 32 bytes in it are the same as those the first box holds when opened with `111111`; the nonces of the two boxes differ
 
 #### Scenario: not in requests
@@ -7431,17 +7431,17 @@ WHEN the new phone is showing the verification code, and the peer sends `key`, t
 
 #### Scenario: a wrong verification code
 
-- **WHEN** the peer sends a box sealed with `654321`; then one sealed with `123456`
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends a box sealed with `654321`; then one sealed with `123456`
 - **THEN** the peer first receives `{"type":"wrong-code"}`, and the screen still shows `123 456`; then it receives `{"type":"ready"}`
 
 #### Scenario: a box for another move ID
 
-- **WHEN** the peer sends a box sealed with `123456` and another move ID
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends a box sealed with `123456` and another move ID
 - **THEN** the peer receives `{"type":"wrong-code"}`
 
 #### Scenario: the fifth time
 
-- **WHEN** the peer sends five boxes in a row that cannot be opened
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends five boxes in a row that cannot be opened
 - **THEN** the peer receives four `{"type":"wrong-code"}` and one `{"type":"stop"}`, and the connection closes; on the new phone, "Unable to Move Data" shows, with the message "The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.", and the screen is the new phone's side
 
 ### Requirement: SHARING-381.1 Once the peer answers ready, sends the approval request first, then start and each chunk
@@ -7455,17 +7455,17 @@ WHEN the peer answers `ready`, the mobile app SHALL send the approval request (S
 
 #### Scenario: several chunks
 
-- **WHEN** there are 900 expenses on the phone, and the bundle is larger than one piece
+- **WHEN** there are 900 expenses on Dana's phone, and the bundle is larger than one piece; it reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`
 - **THEN** the `count` the peer receives is the number of pieces; it receives the next chunk only after it has answered a chunk with `ack`, each chunk once; every chunk's content except the last one's is 262,144 bytes; decrypted and joined together, the chunks are that bundle; every chunk's nonce differs
 
 #### Scenario: no next chunk without an ack
 
-- **WHEN** the bundle has three chunks, and the peer does not answer with `ack` after receiving the zeroth chunk
+- **WHEN** the bundle has three chunks; Dana's phone reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`; the peer does not answer with `ack` after receiving the zeroth chunk
 - **THEN** the peer has not received the first chunk
 
 #### Scenario: several keys
 
-- **WHEN** Brisbane's key has been rotated once, and the secure store has its group keys of key epochs 1 and 2; Dana's phone also has a read-only copy, Tokyo
+- **WHEN** Brisbane's key has been rotated once, and the secure store has its group keys of key epochs 1 and 2; Dana's phone also has a read-only copy, Tokyo; it reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`
 - **THEN** the bundle holds Brisbane's two keys and none of Tokyo's; `groups` has only Brisbane, and `epoch` is 2
 
 #### Scenario: approved first, then sent
@@ -7480,7 +7480,7 @@ WHEN the peer answers `ready`, the mobile app SHALL send the approval request (S
 
 #### Scenario: what is not in requests
 
-- **WHEN** Dana's phone is all moved
+- **WHEN** Dana's phone has the personal expense Coffee, and is all moved
 - **THEN** none of the bundle key, the seed, the group keys and "Coffee" can be found in the URL, headers or body of any request it sends, whether as raw bytes, hexadecimal or Base64
 
 ### Requirement: SHARING-344.2 When the old phone cannot move the data, it tells the peer and explains
@@ -7514,8 +7514,8 @@ IF any of the following cases arises after the old phone has connected to the ro
 
 #### Scenario: it can still move afterwards
 
-- **WHEN** it then reads another pairing code, and goes through to the end as usual
-- **THEN** as usual: this phone is still in Brisbane
+- **WHEN** a move has stopped: after the peer answered `ready`, the API answered the approval request with no such move; Dana's phone then reads another pairing code, and goes through to the end as usual
+- **THEN** the peer receives every chunk of the bundle, as usual: this phone is still in Brisbane
 
 ### Requirement: SHARING-348.2 After receiving start, the new phone receives, decrypts and confirms the chunks one by one
 
@@ -7534,7 +7534,7 @@ WHEN the new phone, after sending `ready`, receives `start`, the mobile app SHAL
 #### Scenario: the connection closes after every chunk is received
 
 - **WHEN** the connection closes after the confirmation shows; the user taps "Replace"
-- **THEN** there is no alert; the data is replaced as SHARING-352.2 says, and the finish request is sent as SHARING-354.2 says
+- **THEN** there is no alert; the local data is replaced with what Dana's phone sent, Brisbane and Coffee (SHARING-352.2), and the API receives `POST /transfers/<X>/finish` (SHARING-354.2)
 
 #### Scenario: the peer sends more messages after every chunk is received
 
@@ -7553,22 +7553,22 @@ IF any of the following cases arises on the new phone before it has received eve
 #### Scenario: out of order
 
 - **WHEN** while the new phone is showing the verification code, the peer sends its second `hello`; or sends `start`; or after the new phone has sent `ready`, the peer sends a binary message without sending `start`
-- **THEN** each is the same alert; the local data has not changed
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."; the local data has not changed
 
 #### Scenario: cannot be decrypted, or not a bundle
 
-- **WHEN** the zeroth chunk is replaced with another 300 bytes; or the contents of two chunks are swapped; or the first of the decrypted bytes is `0x02`
+- **WHEN** the zeroth chunk is replaced with another 300 bytes; or the bundle has three chunks, and the contents of the zeroth and the first are swapped; or the first of the decrypted bytes is `0x02`
 - **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."
 
 #### Scenario: the export file cannot be used
 
 - **WHEN** the export file in the bundle is not an SQLite database; or it has an extra table the app does not have
-- **THEN** in each case, it is the sentence beginning "The data from your old phone can't be used."; no confirmation shows
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."; no confirmation shows
 
 #### Scenario: a key missing
 
 - **WHEN** the bundle's export file records Brisbane's key epoch as 2, and the bundle has only the group key of key epoch 1
-- **THEN** it is the sentence beginning "The data from your old phone can't be used."
+- **THEN** "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."
 
 #### Scenario: the old phone's app is newer
 
@@ -7610,7 +7610,7 @@ WHEN the bundle has been fully received and can be used (SHARING-349.2), and thi
 
 #### Scenario: Dana's data
 
-- **WHEN** Dana's phone sends the data, its export file having 1 group and 1 expense not in the trash
+- **WHEN** Dana's phone sends the data, its export file written at `2026-11-18T06:32:00Z` and having 1 group and 1 expense not in the trash; the new phone's first preferred language and region are English (United States), and the device is in Taipei
 - **THEN** "Replace All Data?" shows, with the message "The data on your old phone is from Nov 18, 2026 at 2:32 PM and has 1 group and 1 expense. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.", and the options Cancel and the destructive Replace; the local data has not changed yet
 
 #### Scenario: tapping Cancel
@@ -7634,18 +7634,18 @@ WHEN the user taps "Replace" in the confirmation, and this phone is not stopped 
 
 #### Scenario: cannot be saved to the secure store
 
-- **WHEN** the secure store cannot save anything; "Replace" is tapped
+- **WHEN** the new phone had the personal expense Tea; Dana's phone sends the data, and the secure store cannot save anything; "Replace" is tapped
 - **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data still has Tea, and no Coffee; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
 #### Scenario: only the second key cannot be saved
 
 - **WHEN** the bundle has Brisbane's group keys of key epochs 1 and 2, and the secure store can save the first one, but fails when saving the second one; "Replace" is tapped
-- **THEN** the same alert shows; the local data has not changed; the secure store has no group key of Brisbane
+- **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data has not changed; the secure store has no group key of Brisbane
 
 #### Scenario: fails partway through writing
 
 - **WHEN** the transaction replacing the data fails at the third statement
-- **THEN** the same alert shows; the local data is the same as before the tap; the secure store has no group key of Brisbane; the API has not received the finish request
+- **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data is the same as before the tap; the secure store has no group key of Brisbane; the API has not received the finish request
 
 #### Scenario: a read-only copy and a request in the export file
 
@@ -7670,8 +7670,8 @@ If it were not stopped, after the replacement the shared ledgers this phone was 
 
 #### Scenario: joined only after the confirmation shows
 
-- **WHEN** after sending the request in the same way, it shows the QR code; Dana's phone sends the data, and after "Replace All Data?" shows, a member phone of Brisbane approves it, and it joins Brisbane; "Replace" is then tapped
-- **THEN** the same "Leave Shared Groups First" shows; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`
+- **WHEN** the shared ledger in Dana's phone's data is Osaka; the new phone sends a request to join Brisbane, and while waiting for approval, taps "Show QR Code"; Dana's phone sends the data, and after "Replace All Data?" shows, a member phone of Brisbane approves the request, and the new phone joins Brisbane; "Replace" is then tapped
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again."; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
 #### Scenario: several shared ledgers
 
@@ -7704,8 +7704,8 @@ WHEN the transaction replacing the data writes the events the finish request car
 
 #### Scenario: this phone was in this group before
 
-- **WHEN** N's entry in the export file's roster represents no one
-- **THEN** roster record N's event carries the version it is based on, which is the stamp at which it was changed to represent no one
+- **WHEN** N's entry in the export file's roster represents no one, changed to that by another phone at the stamp `T-40000/0/7c9e6679-7425-40de-944b-e07fc1f90ae7`
+- **THEN** roster record N's event carries the version it is based on, `T-40000/0/7c9e6679-7425-40de-944b-e07fc1f90ae7`, the stamp at which it was changed to represent no one
 
 ### Requirement: SHARING-354.2 After replacing the data, sends the finish request, tells the old phone once the move is done, and the shared ledgers sync as usual
 
@@ -7714,11 +7714,11 @@ WHEN the transaction that replaces the data completes, the mobile app SHALL send
 #### Scenario: finishing
 
 - **WHEN** Dana's phone sends the data, and the new phone has tapped "Replace"
-- **THEN** the API receives `POST /transfers/<X>/finish`, signed by the new phone, whose body has only `groups`, in which there is only Brisbane, whose one event can be decrypted with Brisbane's group key of key epoch 1 and is the one of SHARING-353.1; once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and has no events waiting to upload; the peer receives `{"type":"done"}`, and the connection closes; the Expenses tab is selected, Coffee is on the list, and there is no alert
+- **THEN** the API receives `POST /transfers/<X>/finish`, signed by the new phone, whose body has only `groups`, in which there is only Brisbane, whose one event can be decrypted with Brisbane's group key of key epoch 1 and is roster record N's event, representing Dana's member ID (SHARING-353.1); once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and has no events waiting to upload; the peer receives `{"type":"done"}`, and the connection closes; the Expenses tab is selected, Coffee is on the list, and there is no alert
 
 #### Scenario: syncing and rotating the key once the move is done
 
-- **WHEN** in the sync that follows, the API answers for Brisbane that a key rotation is needed
+- **WHEN** Dana's phone sends the data, the new phone has tapped "Replace", and the API answers that the move is done; in the sync that follows, the API answers for Brisbane that a key rotation is needed
 - **THEN** the new phone sends a key rotation request with `epoch` 2 and an empty `remove`, carrying one event: roster record D changed to represent no one; once the key is rotated, the secure store has Brisbane's group key of key epoch 2
 
 #### Scenario: an expense added while waiting is not in the request
@@ -7742,8 +7742,8 @@ WHILE a shared ledger is waiting for the move to finish, the mobile app SHALL se
 
 #### Scenario: finishing by itself after a relaunch
 
-- **WHEN** then there is a network, and the app is relaunched
-- **THEN** the API receives the finish request, with the same body as in SHARING-354.2; only once the move is done does the API receive Brisbane's download
+- **WHEN** the new phone has tapped "Replace", the data is replaced, and the finish request cannot be sent, so Brisbane is waiting for the move to finish; then there is a network, and the app is relaunched
+- **THEN** the API receives `POST /transfers/<X>/finish`, whose body has only `groups`, in which there is only Brisbane, with its one event, roster record N's event that was waiting to upload (SHARING-353.1); only once the move is done does the API receive Brisbane's download
 
 #### Scenario: bookkeeping while waiting
 
@@ -7787,12 +7787,12 @@ IF the finish request is refused, with the reason no such move, move expired, mo
 #### Scenario: stale
 
 - **WHEN** the new phone taps "Replace"; the API answers the finish request with move stale
-- **THEN** Brisbane is a read-only copy, with the banner "You're no longer a member of this group. This copy is read-only and won't update.", and its roster event is still an event waiting to upload; the local data no longer keeps the move ID; Coffee is on the list; "Shared Groups Weren't Moved" shows, with that message
+- **THEN** Brisbane is a read-only copy, with the banner "You're no longer a member of this group. This copy is read-only and won't update.", and its roster event is still an event waiting to upload; the local data no longer keeps the move ID; Coffee is on the list; "Shared Groups Weren't Moved" shows, with the message "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone."
 
 #### Scenario: each reason
 
-- **WHEN** the API answers no such move; move expired; already a member; group full; or invalid body
-- **THEN** in each case, Brisbane becomes a read-only copy, and the same alert shows
+- **WHEN** the new phone taps "Replace"; the API answers the finish request with no such move; move expired; already a member; group full; or invalid body
+- **THEN** in each case, Brisbane becomes a read-only copy, and "Shared Groups Weren't Moved" shows, with the message "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone."
 
 #### Scenario: online only an hour later
 
@@ -7801,7 +7801,7 @@ IF the finish request is refused, with the reason no such move, move expired, mo
 
 #### Scenario: moving again afterwards
 
-- **WHEN** then "Move to a New Phone" is tapped
+- **WHEN** the new phone taps "Replace", the API answers the finish request with move stale, and Brisbane becomes a read-only copy; then "Move to a New Phone" is tapped
 - **THEN** it is the new phone's side, with "Show QR Code"
 
 ### Requirement: SHARING-357.2 When there are shared ledgers waiting for the move to finish, Move to a New Phone explains this and can try again
@@ -7815,12 +7815,12 @@ WHILE this phone has shared ledgers waiting for the move to finish, the mobile a
 
 #### Scenario: trying again succeeds
 
-- **WHEN** there is a network, and "Try Again" is tapped
+- **WHEN** Brisbane is waiting for the move to finish, and "Move to a New Phone" is tapped; there is a network, and "Try Again" is tapped
 - **THEN** the API receives the finish request; once the move is done, the screen becomes the old phone's side: this phone is in Brisbane
 
 #### Scenario: still no network when trying again
 
-- **WHEN** there is no network, and "Try Again" is tapped
+- **WHEN** Brisbane is waiting for the move to finish, and "Move to a New Phone" is tapped; there is no network, and "Try Again" is tapped
 - **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the screen does not change
 
 #### Scenario: learning only on trying again that authorization has lapsed
@@ -7879,17 +7879,17 @@ IF the start request, the approval request or the finish request has still got n
 #### Scenario: the peer does not answer
 
 - **WHEN** Dana's phone has sent `key`, and the peer never answers; or it has sent the zeroth chunk, and the peer never answers with an `ack`
-- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, "Unable to Move Data" shows, with the message "The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again." (SHARING-384.1)
 
 #### Scenario: the old phone does not send start
 
 - **WHEN** the new phone has shown the QR code, and the `expiresAtMs` of the response to the start request is E; it sends `ready` at T+30,000, and the peer never sends `start`
-- **THEN** at E+59,999 the screen is still "Waiting for your old phone…", with no alert, and the connection is still open; at E+60,000, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at E+59,999 the screen is still "Waiting for your old phone…", with no alert, and the connection is still open; at E+60,000, "Unable to Move Data" shows, with the message "The connection was lost. Your data was not changed. Show a new QR code and try again." (SHARING-384.1)
 
 #### Scenario: the old phone stops sending partway
 
 - **WHEN** the new phone receives `start`, and the peer never sends the zeroth chunk; or it has sent the zeroth chunk's `ack`, and the peer never sends the first chunk
-- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, "Unable to Move Data" shows, with the message "The connection was lost. Your data was not changed. Show a new QR code and try again." (SHARING-384.1)
 
 #### Scenario: while waiting for the user
 
@@ -7912,8 +7912,8 @@ WHEN, after every chunk of the old phone has been confirmed, the peer sends `don
 
 #### Scenario: the sync gets no response
 
-- **WHEN** the peer sends `done`, and then Brisbane's download gets no response
-- **THEN** "Move Complete" still shows; Brisbane is not a read-only copy yet, and becomes one only when the next sync gets that answer
+- **WHEN** every chunk of Dana's phone has been confirmed; on the API, the new phone has finished the move; the peer sends `{"type":"done"}`, and then Brisbane's download gets no response
+- **THEN** "Move Complete" still shows; Brisbane is not a read-only copy yet, and becomes one only when the next sync's download is answered not a member, with `x-replaced: transfer`
 
 #### Scenario: not actually replaced on the API yet
 
@@ -8027,27 +8027,27 @@ WHEN the new phone has finished moving (SHARING-373.1 to SHARING-354.2), and eve
 
 #### Scenario: the new phone is Dana
 
-- **WHEN** there is Supper, which Dana paid 80.00 USD for, shared by Taylor, Casey, Blake and Dana; Dana's phone moves to the new phone; the new phone and Taylor's phone each sync
+- **WHEN** Brisbane's members are, in order, Taylor, Casey, Blake and Dana, and its member phones are Taylor's phone and Dana's phone; Dana's phone has the personal expense Coffee; there is Supper, which Dana paid 80.00 USD for, shared by Taylor, Casey, Blake and Dana; Dana's phone moves to the new phone; the new phone and Taylor's phone each sync
 - **THEN** on the new phone, Brisbane's members are, in order, Taylor, Casey, Blake and Dana, Members has "Dana (You)", and there is no former member; Brisbane's data is exactly the same on the two phones: Supper is still paid by Dana, and each person's paid, share and net have not changed; in the roster, only the new phone represents Dana; on the API, Brisbane's key epoch is 2, and its member phones are Taylor's phone and the new phone; the new phone has Coffee
 
 #### Scenario: bookkeeping by others after the export file is written
 
-- **WHEN** after Dana's phone sends out the data and before the new phone taps "Replace", Taylor's phone adds Taxi and syncs; then the new phone finishes moving, and syncs again
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after Dana's phone sends out the data and before the new phone taps "Replace", Taylor's phone adds Taxi and syncs; then the new phone finishes moving, and syncs again
 - **THEN** the new phone has Taxi
 
 #### Scenario: bookkeeping on each phone afterwards
 
-- **WHEN** then the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after Dana's phone moves to the new phone, and the new phone and Taylor's phone each sync, Brisbane's key epoch being 2, the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times
 - **THEN** each of the two phones has Lunch and Tram, one of each; the device ID of the stamp of Lunch's event is the new phone's; on the API, the key epoch of each of those two events is 2
 
 #### Scenario: the old phone
 
-- **WHEN** then Dana's phone relaunches the app, and tries to add an expense in Brisbane
+- **WHEN** Taylor's phone is a member phone of Brisbane too, and Dana's phone has the personal expense Coffee; after Dana's phone moves to the new phone, the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times; then Dana's phone relaunches the app, and tries to add an expense in Brisbane
 - **THEN** the API refuses its download, with the reason not a member, and the response carries `x-replaced: transfer`; Brisbane is a read-only copy, with the banner "You moved this group to another phone. This copy is read-only and won't update." (groups' GROUPS-155.5), has neither Lunch nor Tram, and has no "Add expense"; the secure store has no group key of Brisbane; Coffee is still there, and personal expenses can be added as usual
 
 #### Scenario: another member phone rotates the key first
 
-- **WHEN** after the new phone finishes moving and before it syncs, Taylor's phone syncs first
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after the new phone finishes moving and before it syncs, Taylor's phone syncs first
 - **THEN** Taylor's phone downloads the event of the new phone's roster record and rotates the group's key, with `boxes` for itself and the new phone, carrying the event that changes roster record D to represent no one; then the new phone syncs, its download stops before that event, it gets the group key of key epoch 2 as SHARING-278.1 says, and the data on the two phones is exactly the same
 
 #### Scenario: a group with only one member phone
@@ -8070,12 +8070,12 @@ WHEN the user taps "Show QR Code", and this phone's authorization has lapsed (SH
 
 #### Scenario: then moved
 
-- **WHEN** then Dana's phone sends the data, "Replace" is tapped, and the API answers that the move is done
+- **WHEN** a phone has imported the export file of Dana's phone, so its authorization has lapsed, and Brisbane on it is a read-only copy, with the reason authorization lapsed; "Show QR Code" is tapped, and it gets a new device identity, registering a new device ID; then Dana's phone sends the data, "Replace" is tapped, and the API answers that the move is done
 - **THEN** Brisbane is a shared ledger, not a read-only copy, and the device ID this phone uses in it is the new one
 
 #### Scenario: a new device identity cannot be got
 
-- **WHEN** the secure store of that phone whose authorization has lapsed cannot save anything; "Show QR Code" is tapped
+- **WHEN** a phone has imported the export file of Dana's phone, so its authorization has lapsed, and Brisbane on it is a read-only copy, with the reason authorization lapsed; its secure store cannot save anything; "Show QR Code" is tapped
 - **THEN** "Unable to Show QR Code" shows, with the message "Something went wrong. Try again."; the API receives neither a registration nor a start request; the device ID does not change, and Brisbane is still a read-only copy, with the reason authorization lapsed
 
 ### Requirement: SHARING-390.2 A phone with a request connects to that group's room
@@ -8322,12 +8322,12 @@ WHILE the app is in the foreground, the mobile app SHALL keep one requesting pho
 #### Scenario: rejected while the waiting screen is open
 
 - **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone rejects it; the room notifies that requests changed; afterwards an hour passes
-- **THEN** fewer than 1 second later, Join Group changes to the "Request Declined" page (SHARING-213.1); the connection is closed by the phone, and it does not connect again in that hour
+- **THEN** fewer than 1 second later, Join Group changes to "Request Declined", "Brisbane", "A member of this group declined your request." and "OK" (SHARING-213.1); the connection is closed by the phone, and it does not connect again in that hour
 
 #### Scenario: the invite revoked
 
 - **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone revokes the invite; the room notifies that requests changed
-- **THEN** fewer than 1 second later, Join Group changes to the "Invite No Longer Valid" page (SHARING-214.1); the connection is closed by the phone
+- **THEN** fewer than 1 second later, Join Group changes to "Invite No Longer Valid", "Brisbane", "This invite has expired or was turned off. Ask a member for a new link." and "OK" (SHARING-214.1); the connection is closed by the phone
 
 #### Scenario: still waiting
 
