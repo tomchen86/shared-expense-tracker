@@ -35,8 +35,8 @@ import { settle } from './shell-appearance-app';
 import { MINUTE, PHONE, at, changed, created, relayed } from './sync-app';
 import { HOUR } from './sync-unapplied-app';
 
-// The export file the tests of a shared ledger's stored texts edit (BACKUP-58.1,
-// BACKUP-59.1): a phone's data that holds each of those texts,
+// The export file the tests of a shared ledger's stored texts edit (BACKUP-58.1, BACKUP-59.1,
+// BACKUP-61.1): a phone's data that holds each of those texts,
 // exported by the app itself, with where each text is in the file, and what a test expects
 // of Import Data once it has edited one. The test file puts backup-app in place of the
 // phone's storage, as backup-stored-json-strict.test.tsx does. It is a helper of its own,
@@ -357,6 +357,41 @@ export const TEXTS: [name: string, stored: Stored, flat?: boolean][] = [
   ['the content of an event waiting to upload', UNSENT_EVENT],
   ["the content of this phone's event not applied", OWN_NOT_APPLIED],
   ["the content of another phone's event not applied", OTHERS_NOT_APPLIED],
+];
+
+/** The stamp of the own money change recorded for Brunch, a text of its own (SYNC-129.1). */
+export const OWN_STAMP: Stored = {
+  table: 'sync_own_money',
+  column: 'stamp',
+  where: "expenseId = (SELECT id FROM expenses WHERE title = 'Brunch')",
+};
+/** The stamp of the own money change recorded for the repayment (SYNC-424.1). */
+export const OWN_REPAYMENT_STAMP: Stored = {
+  table: 'repayments',
+  column: 'ownMoneyStamp',
+  where: 'ownMoney IS NOT NULL',
+};
+/** The creation stamp recorded beside Dinner's record. */
+export const DINNERS_CREATION: Stored = {
+  ...DINNERS_RECORD,
+  column: 'created',
+};
+
+/**
+ * The two stamps of own money changes, each with its name and the text the app wrote: Taylor
+ * changed Brunch and then the repayment in the same millisecond, a minute after T.
+ */
+export const OWN_STAMPS: [name: string, stored: Stored, written: string][] = [
+  [
+    'the stamp of the own money change recorded for Brunch',
+    OWN_STAMP,
+    `{"ms":${T + MINUTE},"counter":0,"device":"${PHONE}"}`,
+  ],
+  [
+    'the stamp of the own money change recorded for the repayment',
+    OWN_REPAYMENT_STAMP,
+    `{"ms":${T + MINUTE},"counter":1,"device":"${PHONE}"}`,
+  ],
 ];
 
 export const textIn = (file: string, { table, column, where }: Stored) => {

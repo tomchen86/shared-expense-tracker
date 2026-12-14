@@ -134,7 +134,8 @@ const asIOSReads = (value: unknown) =>
  * `database` with every text it reads cut at its first NUL, as expo-sqlite reads a TEXT
  * column on iOS (SQLiteColumnValue.swift): `SELECT title` gives `Din` for `Din` + NUL +
  * `ner`, while `hex(title)` and `instr(title, char(0))` see the whole text. Android reads
- * it whole; a file an import opens is read the iOS way, the stricter of the two.
+ * it whole; a file an import opens is read the iOS way, the stricter of the two, unless
+ * the test says the phone reads as Android does (`readFilesAsAndroidDoes`).
  */
 function readAsOnIOS(database: Database): Database {
   const cut = <T extends SqlExecutor>(executor: T): T => ({
@@ -231,6 +232,7 @@ const system = {
   pick: undefined as string | undefined | typeof HELD,
   answerPicker: undefined as ((file: string | undefined) => void) | undefined,
   pickerOpened: 0,
+  readsFilesWhole: false,
 };
 
 /** Stands in for src/storage/expo-files on the phone the app runs on. */
@@ -253,7 +255,9 @@ export const phoneFiles = {
   async openDatabaseFile(file: string) {
     const database = openNodeDatabase(file);
     running.filesOpened.push(database);
-    return readAsOnIOS(gated(database, false));
+    return system.readsFilesWhole
+      ? gated(database, false)
+      : readAsOnIOS(gated(database, false));
   },
   async shareFile(file: string) {
     if (system.shareSheet === 'cannot open')
@@ -354,6 +358,14 @@ export function filePicker(behavior: typeof system.filePicker) {
 
 /** How many times the file picker has opened for the app. */
 export const pickerOpened = () => system.pickerOpened;
+
+/**
+ * From now on the phone reads every text of a file an import opens whole, what follows a
+ * NUL too, as expo-sqlite reads a TEXT column on Android. Until the next `resetPhones`.
+ */
+export function readFilesAsAndroidDoes() {
+  system.readsFilesWhole = true;
+}
 
 // Starting the app
 
@@ -994,6 +1006,7 @@ export function resetPhones() {
   system.pick = undefined;
   system.answerPicker = undefined;
   system.pickerOpened = 0;
+  system.readsFilesWhole = false;
 }
 
 /** Call from afterEach: closes what the app left open and deletes every phone. */

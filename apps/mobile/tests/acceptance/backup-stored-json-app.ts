@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 // What the backup-stored-json tests share: an export file is a SQLite database
 // (BACKUP-3.1), and these read one and write a key of a stored JSON text twice in it, with
 // node:sqlite. JSON.parse reads the last value of a key written twice, as the backup import
-// judges a stored record (BACKUP-48.4, BACKUP-60.1); SQLite's JSON functions read the first.
+// judges a stored record (BACKUP-48.5, BACKUP-60.1); SQLite's JSON functions read the first.
 // They also read JSON5, which JSON.parse does not (BACKUP-58.1).
 
 /** What `sql` reads from the SQLite database `file`. */
