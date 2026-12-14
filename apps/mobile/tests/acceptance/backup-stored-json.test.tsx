@@ -85,7 +85,7 @@ import { repaymentSides } from './sync-repayment-app';
 
 // A record a shared ledger stores is JSON, and JSON can write a key of an object twice. The
 // import judges a stored record as JSON.parse reads it, which takes the last value of such
-// a key (BACKUP-48.4, BACKUP-60.1); SQLite's JSON functions take the first. Each test here imports an
+// a key (BACKUP-48.5, BACKUP-60.1); SQLite's JSON functions take the first. Each test here imports an
 // export file in which one stored record writes one key twice, the first value differing
 // from the last, with Import Data and Replace, as backup-shared-ledgers.test.tsx does. The
 // record then is what the import judged, the one with the last value: every screen shows
@@ -514,7 +514,7 @@ test('[BACKUP-14.1] [SYNC-202.1] marks no possible duplicate after an import who
 });
 
 // The import looks at the last value of a key written twice, and so does the phone after it
-// (BACKUP-60.1): an ID outside the rules (BACKUP-48.4) counts only where it is the last.
+// (BACKUP-60.1): an ID outside the rules (BACKUP-48.5) counts only where it is the last.
 
 test('[BACKUP-60.1] asks to replace for a file whose "not a duplicate" record writes the value of its pair twice, the first with the ID bad id and the last naming the two expenses, and marks no possible duplicate after the import', async () => {
   const file = withKeyTwice(
