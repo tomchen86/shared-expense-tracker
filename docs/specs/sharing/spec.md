@@ -83,11 +83,11 @@ WHEN content is encrypted with a key, a nonce and associated data, the domain pa
 #### Scenario: the draft's test vector
 
 - **WHEN** the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.` are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`
-- **THEN** the ciphertext is 155 bytes: `01`, the nonce, the 114 bytes listed in A.3.1 of draft-irtf-cfrg-xchacha-03 (`bd6d179d…8b13b52e`), and last the authentication tag `c0875924c1c7987947deafd8780acf49`
+- **THEN** the ciphertext is 155 bytes: `01`, the nonce, the 114 bytes `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e`, which A.3.1 of draft-irtf-cfrg-xchacha-03 lists, and last the authentication tag `c0875924c1c7987947deafd8780acf49`
 
 #### Scenario: empty content
 
-- **WHEN** 0 bytes of content are encrypted with the same key, nonce and associated data
+- **WHEN** 0 bytes of content are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`
 - **THEN** the ciphertext is 41 bytes: `01`, the nonce and the authentication tag `e4c5191f68fd06d9592f83754480d19d`
 
 #### Scenario: the ciphertext is 41 bytes longer than the content
@@ -97,8 +97,8 @@ WHEN content is encrypted with a key, a nonce and associated data, the domain pa
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the first scenario's key, nonce, associated data and content are each a part from the middle of a larger block of bytes
-- **THEN** the ciphertext is the same as the first scenario's
+- **WHEN** the first scenario's key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, nonce `404142434445464748494a4b4c4d4e4f5051525354555657`, associated data `50515253c0c1c2c3c4c5c6c7` and content, the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`, are each a part from the middle of a larger block of bytes
+- **THEN** the ciphertext is the same as the first scenario's: `01`, the nonce, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`
 
 ### Requirement: SHARING-2.1 A ciphertext can be decrypted with the key and associated data it was encrypted with
 
@@ -106,8 +106,8 @@ WHEN a ciphertext is decrypted with the key and associated data it was encrypted
 
 #### Scenario: the draft's test vector
 
-- **WHEN** that 155-byte ciphertext is decrypted with the key and associated data of SHARING-1.1's first scenario
-- **THEN** the result is those 114 bytes, `Ladies and Gentlemen of the class of '99: …`
+- **WHEN** the 155-byte ciphertext of SHARING-1.1's first scenario, which is `01`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657`, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`, in that order, is decrypted with that scenario's key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f` and associated data `50515253c0c1c2c3c4c5c6c7`
+- **THEN** the result is the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`
 
 #### Scenario: content of various lengths
 
@@ -187,8 +187,8 @@ WHEN content is signed with a signing private key, the domain package SHALL outp
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the private key of RFC 8032's TEST 3 and the two-byte message `af82` are each a part from the middle of a larger block of bytes
-- **THEN** the public key and the signature are the same as the RFC lists
+- **WHEN** the private key of RFC 8032's TEST 3, `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, and the two-byte message `af82` are each a part from the middle of a larger block of bytes
+- **THEN** the public key is `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025` and the signature is `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, the same as the RFC lists
 
 ### Requirement: SHARING-7.1 The box private key's public key
 
@@ -205,33 +205,33 @@ WHEN a sender seals content into a box with its own box private key, the recipie
 
 #### Scenario: Alice seals for Bob
 
-- **WHEN** the sender's private key is SHARING-7.1's Alice's, the recipient's public key is Bob's, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, there is no salt, and the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, there is no salt, and the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 - **THEN** the shared secret is `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, which RFC 7748 6.1 lists, the key is `49e763afbe9c2920c85d73d8f4902a34e2bcb9ccf33df3be706e3907581295b6`, and the box is 73 bytes: `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
 
 #### Scenario: adding a salt
 
-- **WHEN** the same inputs are given, plus the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the salt is `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
 - **THEN** the key is `02f7d8ed3df11ac7508be233d508b1850cbcd59e7ef5d33583c3ff16c4b8ab1f`, and the box, after `01` and the nonce, is `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 
 #### Scenario: giving no salt equals 32 0x00 bytes
 
-- **WHEN** the same inputs are given, with 32 `0x00` bytes as the salt
-- **THEN** the box is exactly the same as with no salt given
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and 32 `0x00` bytes are given as the salt
+- **THEN** the box is exactly the same as with no salt given: `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
 
 #### Scenario: various contents, contexts and salts
 
-- **WHEN** content of 0, 32 and 1,000 bytes is sealed, the context being empty, 8 bytes or 100 bytes, with a salt or without
-- **THEN** each box equals the result of deriving a key from the shared secret with the info and salt above (SHARING-12.1), then encrypting the content with that key and empty associated data (SHARING-1.1)
+- **WHEN** Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` seals, for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f` and with the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, content of 0 bytes, the 32 bytes `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` and 1,000 bytes that count up from `09` and wrap after `ff`, the context being empty, the 8 bytes `a0a1a2a3a4a5a6a7` or 100 bytes that count up from `21`, with the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f` or without
+- **THEN** each box equals the result of deriving a key (SHARING-12.1) from the shared secret `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, with the info, in order, the ASCII `shared-expense/box/v1`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, Bob's public key and the context, and with that salt, or 32 `0x00` bytes when there is none, then encrypting the content with that key, that nonce and empty associated data (SHARING-1.1)
 
 #### Scenario: the highest bit of the recipient's public key is 1
 
-- **WHEN** the sender's private key is `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d` of RFC 7748 5.2's second vector, the recipient's public key is that vector's `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493` (the highest bit of its last byte is 1), the context, the nonce and the content are the first scenario's, and there is no salt
+- **WHEN** the sender's private key is `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d` of RFC 7748 5.2's second vector, the recipient's public key is that vector's `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493` (the highest bit of its last byte is 1), the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and there is no salt
 - **THEN** the shared secret is `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`, which the RFC lists (X25519 ignores that bit), the info holds the 32 bytes as given, the key is `6cb4fc97fadfb1b5789476ffe91b13f642458597b69b87056dea97b61e56d5b4`, and the box, after `01` and the nonce, is `bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the first scenario's private key, public key, context, nonce and content, and the second scenario's salt, are each a part from the middle of a larger block of bytes
-- **THEN** the box is the same as in those two scenarios
+- **WHEN** the first scenario's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a`, public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, context `a0a1a2a3a4a5a6a7`, nonce `000102030405060708090a0b0c0d0e0f1011121314151617` and content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the second scenario's salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`, are each a part from the middle of a larger block of bytes, and a box is sealed without the salt, then with it
+- **THEN** the box is the same as in those two scenarios: without the salt, `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`; with the salt, `01`, the nonce, then `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 
 ### Requirement: SHARING-9.1 The recipient can open a box
 
@@ -239,13 +239,13 @@ WHEN a recipient opens a box with its own box private key, the sender's box publ
 
 #### Scenario: Bob opens Alice's box
 
-- **WHEN** Bob opens the box of SHARING-8.1's first scenario with Bob's own private key, Alice's public key and the context `a0a1a2a3a4a5a6a7`; and, adding that salt, opens the box of its second scenario
+- **WHEN** Bob opens the box of SHARING-8.1's first scenario, `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, with Bob's own private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and the context `a0a1a2a3a4a5a6a7`; and, adding the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`, opens the box of its second scenario, `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 - **THEN** the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` the two times
 
 #### Scenario: giving no salt and 32 0x00 bytes are the same salt
 
-- **WHEN** Bob opens the first scenario's box with 32 `0x00` bytes given as the salt
-- **THEN** it can be opened all the same
+- **WHEN** Bob opens the box of SHARING-8.1's first scenario, `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, sealed with no salt, with Bob's own private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, the context `a0a1a2a3a4a5a6a7`, and 32 `0x00` bytes given as the salt
+- **THEN** it can be opened all the same: the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: various contents, contexts and salts
 
@@ -254,13 +254,13 @@ WHEN a recipient opens a box with its own box private key, the sender's box publ
 
 #### Scenario: RFC 7748 5.2's two vectors
 
-- **WHEN** the recipient's private key is the scalar of a vector of 5.2, the sender's public key is that vector's u, and the box is made as SHARING-8.1 says, with the result the vector lists as the shared secret
-- **THEN** the box of each of the two vectors can be opened; the highest bit of the second vector's u is 1, and its box can be opened all the same
+- **WHEN** the recipient's private key is the scalar of a vector of 5.2, `a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4` or `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d`, the sender's public key is that vector's u, `e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c` or `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493`, and the box is made as SHARING-8.1 says, with the result the vector lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` or `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`, as the shared secret, the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **THEN** the box of each of the two vectors can be opened, and the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`; the highest bit of the second vector's u is 1, and its box can be opened all the same
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** Bob opens the box of SHARING-8.1's second scenario, with the private key, the public key, the context, the salt and the box each a part from the middle of a larger block of bytes
-- **THEN** it can be opened all the same
+- **WHEN** Bob opens the box of SHARING-8.1's second scenario, `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`, with the private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, the public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, the context `a0a1a2a3a4a5a6a7`, the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f` and the box each a part from the middle of a larger block of bytes
+- **THEN** it can be opened all the same: the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 ### Requirement: SHARING-10.1 A box that cannot be opened
 
@@ -308,7 +308,7 @@ IF the peer's box public key is a low-order point of X25519, that is, its shared
 #### Scenario: the highest bit does not count
 
 - **WHEN** the peer's public key is one of the forms of the seven above with the highest bit of the last byte set to 1: `0000000000000000000000000000000000000000000000000000000000000080`, `0100000000000000000000000000000000000000000000000000000000000080`, `e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b880`, `5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11d7`, `ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`, `edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff` or `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`
-- **THEN** the result is the same as in the previous scenario; these fourteen are all the 32-byte values whose shared secret is always 32 `0x00` bytes
+- **THEN** the result is the same as in the previous scenario: sealing a box for it is refused, and for a box made as SHARING-8.1 says with 32 `0x00` bytes as the shared secret and claiming it as the sender, opening that box with Bob naming it as the sender reports that the box cannot be decrypted; these fourteen are all the 32-byte values whose shared secret is always 32 `0x00` bytes
 
 ### Requirement: SHARING-12.1 Derives a key from key material and a purpose
 
@@ -321,7 +321,7 @@ WHEN a key is derived from some key material and a purpose, the domain package S
 
 #### Scenario: a different purpose
 
-- **WHEN** a key is derived from the same string and the purpose `example/request`
+- **WHEN** a key is derived from the string `example-link-secret` and the purpose `example/request`
 - **THEN** it is `31c14db8bd56df80d7e79ff66529f475099cce47e513d4fdad8c6d47ae9ba6f0`
 
 #### Scenario: strings are used as they are
@@ -351,7 +351,7 @@ WHEN a key is derived from some key material and a purpose, the domain package S
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the IKM, salt and info of RFC 5869 A.1 are each a part from the middle of a larger block of bytes
+- **WHEN** the IKM, salt and info of RFC 5869 A.1, which are 22 bytes that are each `0b`, 13 bytes that count up from `00` and 10 bytes that count up from `f0`, are each a part from the middle of a larger block of bytes
 - **THEN** the key is likewise `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`
 
 ### Requirement: SHARING-13.1 Every algorithm passes its standard test vectors
@@ -360,18 +360,18 @@ The domain package SHALL give, for each algorithm's standard test vectors, the r
 
 #### Scenario: XChaCha20-Poly1305
 
-- **WHEN** the plaintext of A.3.1 is encrypted with its key, nonce and associated data, and the result is then decrypted
-- **THEN** after `01` and the nonce, the ciphertext is the ciphertext and authentication tag A.3.1 lists, the tag being `c0875924c1c7987947deafd8780acf49`, and decrypting gives back the original plaintext
+- **WHEN** the plaintext of A.3.1, the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`, is encrypted with its key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and associated data `50515253c0c1c2c3c4c5c6c7`, and the result is then decrypted
+- **THEN** after `01` and the nonce, the ciphertext is the ciphertext and authentication tag A.3.1 lists, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and `c0875924c1c7987947deafd8780acf49`, and decrypting gives back the original plaintext
 
 #### Scenario: Ed25519
 
-- **WHEN** public keys are computed from the private keys of TEST 1, TEST 2, TEST 3, TEST 1024 and TEST SHA(abc), and each signs its own message
-- **THEN** the public keys and the signatures are the same as the RFC lists, for example TEST 1 signing the 0-byte message gives `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`
+- **WHEN** public keys are computed from the private keys of TEST 1 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`, TEST 2 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`, TEST 3 `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, TEST 1024 `f5e5767cf153319517630f226876b86c8160cc583bc013744c6bf255f5cc0ee5` and TEST SHA(abc) `833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42`, and each signs its own message, in that order 0 bytes, `72`, `af82`, `08b8b2b733424243760fe426a4b54908632110a66c2f6591eabd3345e3e4eb98fa6e264bf09efe12ee50f8f54e9f77b1e355f6c50544e23fb1433ddf73be84d879de7c0046dc4996d9e773f4bc9efe5738829adb26c81b37c93a1b270b20329d658675fc6ea534e0810a4432826bf58c941efb65d57a338bbd2e26640f89ffbc1a858efcb8550ee3a5e1998bd177e93a7363c344fe6b199ee5d02e82d522c4feba15452f80288a821a579116ec6dad2b3b310da903401aa62100ab5d1a36553e06203b33890cc9b832f79ef80560ccb9a39ce767967ed628c6ad573cb116dbefefd75499da96bd68a8a97b928a8bbc103b6621fcde2beca1231d206be6cd9ec7aff6f6c94fcd7204ed3455c68c83f4a41da4af2b74ef5c53f1d8ac70bdcb7ed185ce81bd84359d44254d95629e9855a94a7c1958d1f8ada5d0532ed8a5aa3fb2d17ba70eb6248e594e1a2297acbbb39d502f1a8c6eb6f1ce22b3de1a1f40cc24554119a831a9aad6079cad88425de6bde1a9187ebb6092cf67bf2b13fd65f27088d78b7e883c8759d2c4f5c65adb7553878ad575f9fad878e80a0c9ba63bcbcc2732e69485bbc9c90bfbd62481d9089beccf80cfe2df16a2cf65bd92dd597b0707e0917af48bbb75fed413d238f5555a7a569d80c3414a8d0859dc65a46128bab27af87a71314f318c782b23ebfe808b82b0ce26401d2e22f04d83d1255dc51addd3b75a2b1ae0784504df543af8969be3ea7082ff7fc9888c144da2af58429ec96031dbcad3dad9af0dcbaaaf268cb8fcffead94f3c7ca495e056a9b47acdb751fb73e666c6c655ade8297297d07ad1ba5e43f1bca32301651339e22904cc8c42f58c30c04aafdb038dda0847dd988dcda6f3bfd15c4b4c4525004aa06eeff8ca61783aacec57fb3d1f92b0fe2fd1a85f6724517b65e614ad6808d6f6ee34dff7310fdc82aebfd904b01e1dc54b2927094b2db68d6f903b68401adebf5a7e08d78ff4ef5d63653a65040cf9bfd4aca7984a74d37145986780fc0b16ac451649de6188a7dbdf191f64b5fc5e2ab47b57f7f7276cd419c17a3ca8e1b939ae49e488acba6b965610b5480109c8b17b80e1b7b750dfc7598d5d5011fd2dcc5600a32ef5b52a1ecc820e308aa342721aac0943bf6686b64b2579376504ccc493d97e6aed3fb0f9cd71a43dd497f01f17c0e2cb3797aa2a2f256656168e6c496afc5fb93246f6b1116398a346f1a641f3b041e989f7914f90cc2c7fff357876e506b50d334ba77c225bc307ba537152f3f1610e4eafe595f6d9d90d11faa933a15ef1369546868a7f3a45a96768d40fd9d03412c091c6315cf4fde7cb68606937380db2eaaa707b4c4185c32eddcdd306705e4dc1ffc872eeee475a64dfac86aba41c0618983f8741c5ef68d3a101e8a3b8cac60c905c15fc910840b94c00a0b9d0` and `ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f`
+- **THEN** the public keys and the signatures are the same as the RFC lists: in that order, the public keys `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`, `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`, `278117fc144c72340f67d0f2316e8386ceffbf2b2428c9c51fef7c597f1d426e` and `ec172b93ad5e563bf4932c70e1245034c35467ef2efd4d64ebf819683467e2bf`, and the signatures `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`, `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`, `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, `0aab4c900501b3e24d7cdf4663326a3a87df5e4843b2cbdb67cbf6e460fec350aa5371b1508f9f4528ecea23c436d94b5e8fcd4f681e30a6ac00a9704a188a03` and `dc2a4459e7369633a52b1bf277839a00201009a3efbf3ecb69bea2186c26b58909351fc9ac90b3ecfdfbc7c66431e0303dca179c138ac17ad9bef1177331a704`
 
 #### Scenario: X25519's 5.2
 
-- **WHEN** with the scalar of each of the two single-iteration vectors of 5.2 as the box private key and its u as the peer's public key, a box is sealed, and a box the peer sealed is opened
-- **THEN** the boxes' keys all come from the results the RFC lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` and `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957` (the scenarios of SHARING-8.1 and 9.1)
+- **WHEN** with the scalar of each of the two single-iteration vectors of 5.2, `a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4` and `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d`, as the box private key and its u, `e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c` and `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493`, as the peer's public key, a box is sealed, and a box the peer sealed is opened, each box with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **THEN** the boxes' keys all come from the results the RFC lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` and `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`: the boxes sealed are `01000102030405060708090a0b0c0d0e0f1011121314151617a021ddb343b5ac4627fb81a59dad919a871e69efea840a413b5669546faf50dff21344b607fde4390498f33714dd7c47` and `01000102030405060708090a0b0c0d0e0f1011121314151617bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`, and the boxes the peer sealed, made as SHARING-8.1 says with those results as the shared secrets, open to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: X25519 after one iteration
 
@@ -380,12 +380,12 @@ The domain package SHALL give, for each algorithm's standard test vectors, the r
 
 #### Scenario: X25519's 6.1
 
-- **WHEN** public keys are computed from the two private keys of 6.1, Alice seals a box for Bob, and Bob then opens it
-- **THEN** the public keys are the same as the RFC lists, the box's key comes from the shared secret the RFC lists, `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742` (the first scenario of SHARING-8.1), and Bob can open the box
+- **WHEN** public keys are computed from the two private keys of 6.1, Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` and Bob's `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice seals a box for Bob with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and Bob then opens it
+- **THEN** the public keys are the same as the RFC lists, `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the box's key comes from the shared secret the RFC lists, `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, so the box is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30` (the first scenario of SHARING-8.1), and Bob opens the box to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: HKDF-SHA-256
 
-- **WHEN** keys are derived with the IKM of A.1, A.2 and A.3 as the key material and the info as the purpose, together with each one's salt
+- **WHEN** keys are derived with the IKM of A.1, A.2 and A.3 as the key material and the info as the purpose, together with each one's salt: for A.1, an IKM of 22 bytes that are each `0b`, an info of 10 bytes that count up from `f0` and a salt of 13 bytes that count up from `00`; for A.2, an IKM of 80 bytes that count up from `00`, an info of 80 bytes that count up from `b0` and a salt of 80 bytes that count up from `60`; for A.3, an IKM of 22 bytes that are each `0b`, an info of 0 bytes and a salt of 0 bytes
 - **THEN** the keys are the first 32 bytes of each one's listed OKM: `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`, `b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c` and `8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d`
 
 ### Requirement: SHARING-14.1 Keys, private keys, nonces and salts come only from the caller
@@ -399,13 +399,13 @@ The domain package SHALL take as keys, private keys, nonces and salts only the b
 
 #### Scenario: a runtime like Hermes
 
-- **WHEN** the runtime has had no Web Crypto or `Buffer` since before the tools were loaded, importing Node's `crypto` module fails, and each thing above is done again, as well as decrypting and opening a box
-- **THEN** the results are all the same as the scenarios above list, and `Math.random` is not called
+- **WHEN** the runtime has had no Web Crypto or `Buffer` since before the tools were loaded, importing Node's `crypto` module fails, and these are done: the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.` are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`; the 155-byte ciphertext of SHARING-1.1's first scenario is decrypted with that key and that associated data; the signing public key of the private key `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb` is computed, and that private key signs the single byte `72`; the box public key of Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` is computed; that private key seals the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617` and no salt; Bob's private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb` opens the box `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0` with Alice's public key, that context and the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`; and a key is derived from the string `example-link-secret` and the purpose `example/card`
+- **THEN** the results are all the same as the scenarios of SHARING-1.1, 2.1, 6.1, 7.1, 8.1, 9.1 and 12.1, and RFC 8032's TEST 2, list: the ciphertext is `01`, the nonce, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`; decrypting gives those 114 bytes; the signing public key is `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c` and the signature `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`; the box public key is `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`; the box sealed is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`; the box opened gives `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`; and the key is `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`; `Math.random` is not called
 
 #### Scenario: Ed25519 in a runtime like Hermes
 
-- **WHEN** in the same runtime, public keys are computed from the private keys of the five tests of RFC 8032 7.1, and each signs its own message
-- **THEN** the public keys and the signatures are the same as the RFC lists, and Web Crypto's `Ed25519` also verifies these signatures
+- **WHEN** in a runtime that has had no Web Crypto or `Buffer` since before the tools were loaded, and where importing Node's `crypto` module fails, public keys are computed from the private keys of the five tests of RFC 8032 7.1, TEST 1 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`, TEST 2 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`, TEST 3 `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, TEST 1024 `f5e5767cf153319517630f226876b86c8160cc583bc013744c6bf255f5cc0ee5` and TEST SHA(abc) `833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42`, and each signs its own message, in that order 0 bytes, `72`, `af82`, `08b8b2b733424243760fe426a4b54908632110a66c2f6591eabd3345e3e4eb98fa6e264bf09efe12ee50f8f54e9f77b1e355f6c50544e23fb1433ddf73be84d879de7c0046dc4996d9e773f4bc9efe5738829adb26c81b37c93a1b270b20329d658675fc6ea534e0810a4432826bf58c941efb65d57a338bbd2e26640f89ffbc1a858efcb8550ee3a5e1998bd177e93a7363c344fe6b199ee5d02e82d522c4feba15452f80288a821a579116ec6dad2b3b310da903401aa62100ab5d1a36553e06203b33890cc9b832f79ef80560ccb9a39ce767967ed628c6ad573cb116dbefefd75499da96bd68a8a97b928a8bbc103b6621fcde2beca1231d206be6cd9ec7aff6f6c94fcd7204ed3455c68c83f4a41da4af2b74ef5c53f1d8ac70bdcb7ed185ce81bd84359d44254d95629e9855a94a7c1958d1f8ada5d0532ed8a5aa3fb2d17ba70eb6248e594e1a2297acbbb39d502f1a8c6eb6f1ce22b3de1a1f40cc24554119a831a9aad6079cad88425de6bde1a9187ebb6092cf67bf2b13fd65f27088d78b7e883c8759d2c4f5c65adb7553878ad575f9fad878e80a0c9ba63bcbcc2732e69485bbc9c90bfbd62481d9089beccf80cfe2df16a2cf65bd92dd597b0707e0917af48bbb75fed413d238f5555a7a569d80c3414a8d0859dc65a46128bab27af87a71314f318c782b23ebfe808b82b0ce26401d2e22f04d83d1255dc51addd3b75a2b1ae0784504df543af8969be3ea7082ff7fc9888c144da2af58429ec96031dbcad3dad9af0dcbaaaf268cb8fcffead94f3c7ca495e056a9b47acdb751fb73e666c6c655ade8297297d07ad1ba5e43f1bca32301651339e22904cc8c42f58c30c04aafdb038dda0847dd988dcda6f3bfd15c4b4c4525004aa06eeff8ca61783aacec57fb3d1f92b0fe2fd1a85f6724517b65e614ad6808d6f6ee34dff7310fdc82aebfd904b01e1dc54b2927094b2db68d6f903b68401adebf5a7e08d78ff4ef5d63653a65040cf9bfd4aca7984a74d37145986780fc0b16ac451649de6188a7dbdf191f64b5fc5e2ab47b57f7f7276cd419c17a3ca8e1b939ae49e488acba6b965610b5480109c8b17b80e1b7b750dfc7598d5d5011fd2dcc5600a32ef5b52a1ecc820e308aa342721aac0943bf6686b64b2579376504ccc493d97e6aed3fb0f9cd71a43dd497f01f17c0e2cb3797aa2a2f256656168e6c496afc5fb93246f6b1116398a346f1a641f3b041e989f7914f90cc2c7fff357876e506b50d334ba77c225bc307ba537152f3f1610e4eafe595f6d9d90d11faa933a15ef1369546868a7f3a45a96768d40fd9d03412c091c6315cf4fde7cb68606937380db2eaaa707b4c4185c32eddcdd306705e4dc1ffc872eeee475a64dfac86aba41c0618983f8741c5ef68d3a101e8a3b8cac60c905c15fc910840b94c00a0b9d0` and `ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f`
+- **THEN** the public keys and the signatures are the same as the RFC lists: in that order, the public keys `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`, `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`, `278117fc144c72340f67d0f2316e8386ceffbf2b2428c9c51fef7c597f1d426e` and `ec172b93ad5e563bf4932c70e1245034c35467ef2efd4d64ebf819683467e2bf`, and the signatures `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`, `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`, `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, `0aab4c900501b3e24d7cdf4663326a3a87df5e4843b2cbdb67cbf6e460fec350aa5371b1508f9f4528ecea23c436d94b5e8fcd4f681e30a6ac00a9704a188a03` and `dc2a4459e7369633a52b1bf277839a00201009a3efbf3ecb69bea2186c26b58909351fc9ac90b3ecfdfbc7c66431e0303dca179c138ac17ad9bef1177331a704`; Web Crypto's `Ed25519` also verifies these signatures
 
 ### Requirement: SHARING-15.1 Keys, private keys, nonces and salts of the wrong length
 
@@ -452,8 +452,8 @@ IF a key, private key, public key, nonce, content, associated data, context, cip
 
 #### Scenario: the salt is undefined
 
-- **WHEN** the salt is `undefined` when sealing a box, opening a box or deriving a key
-- **THEN** it is the same as giving no salt (SHARING-8.1, 9.1, 12.1)
+- **WHEN** the salt is `undefined` when Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` seals the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f` with the context `a0a1a2a3a4a5a6a7` and the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`; when Bob's private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb` opens the box `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30` with Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and that context; or when a key is derived from the string `example-link-secret` and the purpose `example/card`
+- **THEN** it is the same as giving no salt (SHARING-8.1, 9.1, 12.1): the box sealed is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, the box opens to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the key is `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`
 
 #### Scenario: decrypting and opening a box do not treat it as cannot be decrypted
 
@@ -491,13 +491,13 @@ WHEN the bytes to sign are assembled for a request, the domain package SHALL ret
 
 #### Scenario: every field is included
 
-- **WHEN** in the first scenario, the method is changed to `PUT`, the path to `/devices?x=1`, one bit of the body hash is changed, the device ID is changed to `7c9e6679-7425-40de-944b-e07fc1f90ae7`, the request time to 1794983520001, or the nonce to `000102030405060708090a0b0c0d0e10`, one at a time
-- **THEN** the bytes are different from the first scenario's each time
+- **WHEN** in the first scenario, whose method is `POST`, path `/devices`, body hash `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, device ID `0f8fad5b-d9cb-469f-a165-70867728950e`, request time 1794983520000 and request nonce `000102030405060708090a0b0c0d0e0f`, the method is changed to `PUT`, the path to `/devices?x=1`, one bit of the body hash is changed, which gives `e909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, the device ID is changed to `7c9e6679-7425-40de-944b-e07fc1f90ae7`, the request time to 1794983520001, or the nonce to `000102030405060708090a0b0c0d0e10`, one at a time
+- **THEN** the bytes are different each time from the first scenario's 188 bytes, the ASCII of the seven lines `shared-expense/request/v1`, `POST`, `/devices`, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, `0f8fad5b-d9cb-469f-a165-70867728950e`, `1794983520000`, `000102030405060708090a0b0c0d0e0f`, with one `0x0a` between each
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the body hash of the first scenario is a part from the middle of a larger block of bytes
-- **THEN** the bytes are the same as the first scenario's
+- **WHEN** the body hash of the first scenario, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, is a part from the middle of a larger block of bytes, and the method is `POST`, the path `/devices`, the device ID `0f8fad5b-d9cb-469f-a165-70867728950e`, the request time 1794983520000 and the request nonce `000102030405060708090a0b0c0d0e0f`
+- **THEN** the bytes are the same as the first scenario's: the ASCII of the seven lines `shared-expense/request/v1`, `POST`, `/devices`, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, `0f8fad5b-d9cb-469f-a165-70867728950e`, `1794983520000`, `000102030405060708090a0b0c0d0e0f`, with one `0x0a` between each
 
 ### Requirement: SHARING-18.1 Malformed fields cannot be assembled into the bytes to sign
 
@@ -597,8 +597,8 @@ The mobile app SHALL use a key derived from the seed as the signing private key:
 
 #### Scenario: another seed
 
-- **WHEN** the seed `expo-crypto` gives is some other 32 bytes
-- **THEN** the public key the registration request carries is computed from that seed in the same way, and differs from the one above
+- **WHEN** the seed `expo-crypto` gives is some other 32 bytes, 32 `0xff` bytes, and the phone sends a request for the first time
+- **THEN** the public key the registration request carries is computed from that seed in the same way, as the public key of the signing private key derived from it with the purpose `shared-expense/device/signing/v1` and no salt, and differs from `6fd0e31e547724487390b224a27934039e75568c032ed392a162b0537e9217f8`
 
 ### Requirement: SHARING-22.1 Registers before sending a request
 
@@ -746,13 +746,13 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: later requests
 
-- **WHEN** the clock offset is 3,600,000, and the phone sends another request when its clock reaches T+60,000
+- **WHEN** a registered phone's clock offset is 3,600,000, the API's time being 3,600,000 milliseconds ahead of the phone's clock, and the phone sends another request when its clock reaches T+60,000
 - **THEN** the API receives it only once, with request time T+3,660,000
 
 #### Scenario: the very first request is off
 
-- **WHEN** a phone that has no device identity is an hour behind the API and sends a request
-- **THEN** the API receives, in this order: the refused registration, the registration with a corrected request time, and the original request with a corrected request time; the caller gets the original request's response
+- **WHEN** a phone that has no device identity is an hour behind the API, its clock being T and the API's time T+3,600,000, and sends a request
+- **THEN** the API receives, in this order: the registration with request time T, which it refuses with the reason clock, the registration with request time T+3,600,000, and the original request with request time T+3,600,000; the caller gets the original request's response
 
 #### Scenario: the retry is refused too
 
@@ -761,13 +761,13 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: the clock is later set right
 
-- **WHEN** a phone whose clock offset is 3,600,000 sets its clock to the same as the API's time, then sends another request
-- **THEN** the first time, the request time is an hour later than the API's time, and the request is refused; the retry passes, and the clock offset becomes 0
+- **WHEN** a phone whose clock offset is 3,600,000 sets its clock to T, the same as the API's time, then sends another request
+- **THEN** the first time, the request time is T+3,600,000, an hour later than the API's time, and the request is refused; the retry, with request time T, passes, and the clock offset becomes 0
 
 #### Scenario: the response does not carry a valid time
 
-- **WHEN** the API refuses with the reason clock, and the API's time in the response is missing, is the text `soon`, is -1 or is 1.5
-- **THEN** the phone does not send again, the clock offset is unchanged, and the caller gets this response
+- **WHEN** a phone's clock offset is 3,600,000, the API refuses its request with the reason clock, and the API's time in the response is missing, is the text `soon`, is -1 or is 1.5
+- **THEN** the phone does not send again, the clock offset is unchanged, still 3,600,000, and the caller gets this response
 
 #### Scenario: after a relaunch
 
@@ -786,8 +786,8 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: no body is asked for again when the retry is refused too
 
-- **WHEN** the retry is again refused with the reason clock
-- **THEN** the phone has asked the caller for a body only once, and the API receives this request only two times
+- **WHEN** the phone's clock is T; a registered phone sends a `POST` to `/example/items` with the body `first`, and also hands over a body to send after the correction, which gives `second`; the API refuses the request with the reason clock, the time in its response being T+3,600,000, and the retry is again refused with the reason clock, the time in this response being T+7,200,000
+- **THEN** the phone has asked the caller for a body only once, and the API receives this request only two times, first with the body `first`, then with the body `second`
 
 #### Scenario: a retry after too many requests keeps the body
 
@@ -801,8 +801,8 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: asking for the body fails
 
-- **WHEN** the API refuses with the reason clock, and the caller fails when the phone asks it for the body after the correction
-- **THEN** sending a request fails, and the API receives this request only once; the clock offset has already been changed
+- **WHEN** the phone's clock is T and the API's time is T+3,600,000; a registered phone sends a `POST` to `/example/items` with the body `first`, the API refuses it with the reason clock, and the caller fails when the phone asks it for the body after the correction
+- **THEN** sending a request fails, and the API receives this request only once; the clock offset has already been changed, to 3,600,000
 
 ### Requirement: SHARING-28.1 Waits the time the API says when there are too many requests, then sends again
 
@@ -844,7 +844,7 @@ IF the local data has a device ID, and the secure store has no seed for it (for 
 
 #### Scenario: sending a request
 
-- **WHEN** a phone whose authorization has lapsed sends a request
+- **WHEN** a phone whose authorization has lapsed, a registered phone's local data having been copied to it while its secure store is empty, sends a request
 - **THEN** the caller learns that authorization has lapsed; no network request is made, no device ID or seed is asked of `expo-crypto`, the secure store is still empty, and the local data is unchanged
 
 #### Scenario: opening the app and recording personal expenses
@@ -873,7 +873,7 @@ IF the secure store reports an error when it is read, not that there is no such 
 
 #### Scenario: it can be read later
 
-- **WHEN** after the secure store recovers, the phone sends another request
+- **WHEN** a registered phone got an error when reading the secure store, and reading the device identity and sending a request both failed; after the secure store recovers, the phone sends another request
 - **THEN** the API receives only this request, the device ID is the original one, and the signature verifies with the original public key
 
 ### Requirement: SHARING-31.2 Except for public routes, a request is handed to its route only after it passes the checks
@@ -912,7 +912,7 @@ The API SHALL hand to the routes only signed requests that pass the checks, exce
 
 #### Scenario: without a declared body length, the order is the same
 
-- **WHEN** the last five requests above instead declare no body length, and each sends 1,048,577 bytes in chunks, then sends nothing more and does not end
+- **WHEN** five requests have all four fields well-formed: three were signed by Taylor's phone, one with one bit of its signature changed and its request time also an hour early, one with a correct signature and its request time an hour early, and one going to `/no-such-route//x`; two were signed by Casey's phone, which is not registered yet, one going to `/no-such-route`, and one a registration request whose body is not JSON. All five declare no body length, and each sends 1,048,577 bytes in chunks, then sends nothing more and does not end
 - **THEN** all five are refused with the reason too large
 
 #### Scenario: the order for the registration request
@@ -931,7 +931,7 @@ IF a request lacks one of the fields device ID, request time, request nonce or s
 
 #### Scenario: malformed
 
-- **WHEN** the same signed request is sent with the device ID written in uppercase; with the request time written as `01794983520000`, `1794983520000.0`, `+1794983520000`, `1.79498352e12` or `17949835 20000`, with a space in the middle; with the nonce written in uppercase; or with the signature written in uppercase, one character short, or in Base64
+- **WHEN** a `GET /no-such-route` signed by Taylor's phone is sent with the device ID written in uppercase; with the request time written as `01794983520000`, `1794983520000.0`, `+1794983520000`, `1.79498352e12` or `17949835 20000`, with a space in the middle; with the nonce written in uppercase; or with the signature written in uppercase, one character short, or in Base64
 - **THEN** each is refused, with the reason signature; the one sent as it is passes the checks
 
 ### Requirement: SHARING-33.1 A device that has not registered
@@ -954,17 +954,17 @@ IF a request's signature is not the signature of the request received under the 
 
 #### Scenario: the method, path or query altered
 
-- **WHEN** the same signed request is sent with the method changed to `PUT`; with the path changed to `/no-such-route2`; or with the query changed to `?after=42`, removed, or with `&limit=1` added
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with the method changed to `PUT`; with the path changed to `/no-such-route2`; or with the query changed to `?after=42`, removed, or with `&limit=1` added
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: the body altered
 
-- **WHEN** the same signed request is sent with one byte of its body changed, one byte added at the end, the last byte missing, or no body
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with one byte of its body changed, one byte added at the end, the last byte missing, or no body
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: the fields altered
 
-- **WHEN** the same signed request is sent with its request time plus 1, its nonce replaced by another, or one bit of its signature changed
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with its request time plus 1, its nonce replaced by another, or one bit of its signature changed
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: a malformed path
@@ -1036,12 +1036,12 @@ IF 60 requests of a device have already passed the checks fewer than 60,000 mill
 
 #### Scenario: after the wait
 
-- **WHEN** it then sends one at T+59,999 and two at T+60,000
+- **WHEN** starting at T, Taylor's phone sends a request every 500 milliseconds, 60 in all, the last one at T+29,500, and all of them pass the checks; it then sends one at T+59,999 and two at T+60,000
 - **THEN** the one at T+59,999 is refused, saying to wait 1 millisecond; the first one at T+60,000 passes the checks, and the second is refused, saying to wait 500 milliseconds
 
 #### Scenario: two devices are counted separately
 
-- **WHEN** 60 requests from Taylor's phone have already passed the checks at T, and Casey's phone sends a request at T
+- **WHEN** Casey's phone is registered too, 60 requests from Taylor's phone have already passed the checks at T, and Casey's phone sends a request at T
 - **THEN** Casey's request passes the checks
 
 #### Scenario: refused requests do not count
@@ -1080,7 +1080,7 @@ WHEN a `POST` to `/devices` is a signed request whose body is an Ed25519 public 
 
 #### Scenario: registrations of the same device arrive together
 
-- **WHEN** Casey's phone is not registered yet, and five registration requests from it, each with a different nonce, arrive together
+- **WHEN** Casey's phone is not registered yet, and five registration requests from it, each with a different nonce, arrive together from `198.51.100.30`, an IP that has registered no new device before
 - **THEN** all five get the answer that it is registered, and the database has stored Casey's public key only once; this IP can then still register 29 new devices, and is refused only when it registers one more
 
 ### Requirement: SHARING-39.1 The registration request's body is invalid
@@ -1132,7 +1132,7 @@ IF 30 new devices have already registered from the same IP fewer than 3,600,000 
 
 #### Scenario: after one hour
 
-- **WHEN** `198.51.100.20` registers a new device at T+3,599,999, and registers again at T+3,600,000
+- **WHEN** `198.51.100.20` registered 30 new devices at T; it registers a new device at T+3,599,999, and registers again at T+3,600,000
 - **THEN** the one at T+3,599,999 is refused; the one at T+3,600,000 is registered
 
 #### Scenario: a device already registered
@@ -1181,8 +1181,8 @@ The API SHALL, for registering and the checks, store about a phone only its devi
 
 #### Scenario: the group creation record carries no group ID
 
-- **WHEN** after registering, Casey's phone creates the Tokyo of sync's API scenarios, then leaves Tokyo; it is Tokyo's only member phone, so Tokyo is deleted (SHARING-255.1); next it creates four new groups, and then one more
-- **THEN** after leaving, Tokyo's group ID cannot be found in the database, whether as text or as its 16 bytes; the four new groups are all created, and the last one is refused with the reason too many groups (SYNC-378.1): the record of creating Tokyo still counts
+- **WHEN** after registering, Casey's phone creates Tokyo, whose group ID is `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`, then leaves Tokyo; it is Tokyo's only member phone, so Tokyo is deleted (SHARING-255.1); next it creates four new groups, and then one more, all at T
+- **THEN** after leaving, `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e` cannot be found in the database, whether as text or as its 16 bytes; the four new groups are all created, and the last one is refused with the reason too many groups, a phone creating at most 5 groups within 24 hours (SYNC-378.1): the record of creating Tokyo still counts
 
 ### Requirement: SHARING-43.1 (manual) Android's backups and device-to-device transfers do not take the seed along
 
@@ -1195,7 +1195,7 @@ WHEN Android's Auto Backup or device-to-device transfer moves the app's data to 
 
 #### Scenario: uninstalled and installed again
 
-- **WHEN** the same Android phone uninstalls the app, then installs it again and restores from the backup
+- **WHEN** an Android phone that has a device identity and has recorded expenses makes a backup, uninstalls the app, then installs it again and restores from this backup
 - **THEN** the expenses and groups are all there, and this phone's authorization has lapsed
 
 ### Requirement: SHARING-44.1 Registers no new device when there is no IP hash key or the IP cannot be obtained
@@ -1229,7 +1229,7 @@ IF the request the caller wants to send has the method `GET` or `HEAD` but carri
 #### Scenario: an empty body
 
 - **WHEN** a registered phone sends a `GET` or `HEAD`, and the body handed to it is 0 bytes, or empty text
-- **THEN** the request is sent as usual, with no body, and the signed body hash is the SHA-256 of 0 bytes
+- **THEN** the request is sent as usual, with no body, and the signed body hash is the SHA-256 of 0 bytes, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 
 ### Requirement: SHARING-46.1 Importing an export file replaces the device identity's record with the file's
 
@@ -1332,12 +1332,12 @@ WHEN a `GET` or `HEAD` request not to a public route carries a body, the API SHA
 
 #### Scenario: no length declared, sent in chunks without ending
 
-- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, do not declare the body length, send 1,024 bytes in chunks, then send no more, and do not end
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route` that Taylor's phone signed, with the signature made over a body of 0 bytes, do not declare the body length, send 1,024 bytes in chunks, then send no more, and do not end
 - **THEN** each passes the checks, and the API answers not found without waiting for it to end
 
 #### Scenario: the body sent to the end
 
-- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, carry the 3 bytes `00ff10` as the body, sent to the end with the length declared, or sent in chunks to the end without the length declared
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route` that Taylor's phone signed, with the signature made over a body of 0 bytes, carry the 3 bytes `00ff10` as the body, sent to the end with the length declared, or sent in chunks to the end without the length declared
 - **THEN** each passes the checks
 
 #### Scenario: the signature made over the body
@@ -1361,12 +1361,12 @@ WHEN someone requests `GET /.well-known/apple-app-site-association`, the API SHA
 
 #### Scenario: two iOS apps
 
-- **WHEN** the configured iOS apps are, in order, `ABCDE12345.com.tomchen.sharedexpensetracker` and `FGHIJ67890.com.example.other`
+- **WHEN** the configured iOS apps are, in order, `ABCDE12345.com.tomchen.sharedexpensetracker` and `FGHIJ67890.com.example.other`, and `GET /.well-known/apple-app-site-association` is requested without a signature
 - **THEN** `details` has only one item, whose `appIDs` are these two, in order
 
 #### Scenario: no iOS app configured
 
-- **WHEN** this environment has no iOS app configured
+- **WHEN** this environment has no iOS app configured, and `GET /.well-known/apple-app-site-association` is requested without a signature
 - **THEN** it answers 200, and the body is `{"applinks":{"details":[]}}`
 
 ### Requirement: SHARING-61.1 `assetlinks.json` lists the Android apps that open invite links
@@ -1380,12 +1380,12 @@ WHEN someone requests `GET /.well-known/assetlinks.json`, the API SHALL answer 2
 
 #### Scenario: two Android apps
 
-- **WHEN** the configured Android apps are, in order, `com.tomchen.sharedexpensetracker` (its fingerprint being the first one above) and `com.example.other` (its fingerprint being the second one above)
-- **THEN** the array has these two items, in order, each with its own package name and fingerprint
+- **WHEN** the configured Android apps are, in order, `com.tomchen.sharedexpensetracker`, with the one fingerprint `14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5`, and `com.example.other`, with the one fingerprint `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`, and `GET /.well-known/assetlinks.json` is requested without a signature
+- **THEN** it answers 200, and the array has these two items, in order, each with its own package name and fingerprint: `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.tomchen.sharedexpensetracker","sha256_cert_fingerprints":["14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"]}},{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.example.other","sha256_cert_fingerprints":["FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"]}}]`
 
 #### Scenario: no Android app configured
 
-- **WHEN** this environment has no Android app configured
+- **WHEN** this environment has no Android app configured, and `GET /.well-known/assetlinks.json` is requested without a signature
 - **THEN** it answers 200, and the body is `[]`
 
 ### Requirement: SHARING-62.1 An invite link's path is answered with the download page, the same for every code
