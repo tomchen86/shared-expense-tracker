@@ -6839,7 +6839,7 @@ The mobile app SHALL show the period row above the cards on the expense list, an
 
 #### Scenario: back, then forward
 
-- **WHEN** "Previous period" is tapped, and then "Next period" is tapped
+- **WHEN** today is `2026-10-30`, "Previous period" is tapped on the expense list, and then "Next period" is tapped
 - **THEN** after the first tap, the period row is "September 2026", and "Next period" can be tapped; after the second tap, it is "October 2026", and "Next period" is disabled
 
 #### Scenario: across a new year
@@ -6898,12 +6898,12 @@ The mobile app SHALL put the filter action with the accessibility label "Filters
 
 #### Scenario: choosing last month
 
-- **WHEN** "Last Month" is chosen, and then "Done" is tapped
-- **THEN** after it is chosen, Filters is still open, and that row is "Date, Last Month"; after Done is tapped, the expense list's period row is "September 2026", and the cards are those of the expenses dated in September
+- **WHEN** today is `2026-10-30`, there are "Coffee run" on `2026-10-01` and "Lunch" on `2026-09-30`, and in the Date list of the expense list's Filters, "Last Month" is chosen, and then "Done" is tapped
+- **THEN** after it is chosen, Filters is still open, and that row is "Date, Last Month"; after Done is tapped, the expense list's period row is "September 2026", and the cards are those of the expenses dated in September, only Lunch's
 
 #### Scenario: another month
 
-- **WHEN** "Previous period" is tapped two times on the expense list, then "Filters" is tapped, and the "Date" row is tapped
+- **WHEN** today is `2026-10-30`, "Previous period" is tapped two times on the expense list, then "Filters" is tapped, and the "Date" row is tapped
 - **THEN** that row is "Date, August 2026", and no option in the list is marked as selected
 
 #### Scenario: a custom range
@@ -6913,13 +6913,13 @@ The mobile app SHALL put the filter action with the accessibility label "Filters
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** Filters is swiped down on iOS, or the back button is pressed on Android
-- **THEN** Filters closes, going back to the screen it covered, and the period is the one chosen in Filters
+- **WHEN** today is `2026-10-30`, and after "This Year" is chosen in the Date list of the expense list's Filters, Filters is swiped down on iOS, or the back button is pressed on Android
+- **THEN** Filters closes, going back to the screen it covered, and the period is the one chosen in Filters: the period row is "2026"
 
 #### Scenario: a group's screen
 
-- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses, "This Month" is chosen in Date, and then "Done" is tapped
-- **THEN** when Filters opens, that row is "Date, All Time"; after Done is tapped, the period row of Brisbane's screen is "October 2026", and the expense list's period is unchanged
+- **WHEN** today is `2026-10-30`, the expense list's period is changed to last month, "Filters" is tapped on Brisbane's screen, which has expenses, "This Month" is chosen in Date, and then "Done" is tapped
+- **THEN** when Filters opens, that row is "Date, All Time"; after Done is tapped, the period row of Brisbane's screen is "October 2026", and the expense list's period is unchanged, still "September 2026"
 
 #### Scenario: an archived group and a group not found
 
@@ -6942,7 +6942,7 @@ WHERE iOS, the mobile app SHALL make the period name on the period row a system 
 
 #### Scenario: the whole period
 
-- **WHEN** next, the period name is tapped, and "All Time" is chosen
+- **WHEN** on iOS there are expenses dated today and on day 15 of last month; on the expense list the period name is tapped, and "All Time" is chosen
 - **THEN** the period name is "All Time", the cards of the two expenses are both there, and above the list is "2 items"
 
 #### Scenario: a custom range
@@ -6966,8 +6966,8 @@ WHERE Android, the mobile app SHALL make the period name on the period row a Mat
 
 #### Scenario: pressing the back button
 
-- **WHEN** on Android the period name is tapped, and the back button is pressed while the menu is open
-- **THEN** the menu closes, the period is unchanged, and the screen is still the expense list
+- **WHEN** on Android, while the period is this month, the period name is tapped on the expense list, and the back button is pressed while the menu is open
+- **THEN** the menu closes, the period is still this month, and the screen is still the expense list
 
 #### Scenario: after the period has changed
 
@@ -6980,13 +6980,13 @@ WHILE the period of the expense list or of a group's screen is a custom range, a
 
 #### Scenario: the first time
 
-- **WHEN** today is `2026-10-30`, and the expense list's period is changed to a custom range
-- **THEN** below the period row are From "Oct 1, 2026", "–" and To "Oct 30, 2026", and below them is the total; the cards are those of the expenses dated October 1 to 30
+- **WHEN** today is `2026-10-30`, there are "Coffee run" on `2026-10-01` and "Lunch" on `2026-09-30`, and the expense list's period is changed to a custom range
+- **THEN** below the period row are From "Oct 1, 2026", "–" and To "Oct 30, 2026", and below them is the total; the cards are those of the expenses dated October 1 to 30, only Coffee run's
 
 #### Scenario: the end days included
 
-- **WHEN** there are expenses dated `2026-09-09`, `2026-09-10`, `2026-09-20` and `2026-09-21`, and From is chosen as `2026-09-10` and To as `2026-09-20`
-- **THEN** there are cards only for the two dated `2026-09-10` and `2026-09-20`, and the total is the sum of these two
+- **WHEN** there are expenses dated `2026-09-09`, `2026-09-10`, `2026-09-20` and `2026-09-21`, of 1.00, 2.00, 4.00 and 8.00 USD in that order, and From is chosen as `2026-09-10` and To as `2026-09-20`
+- **THEN** there are cards only for the two dated `2026-09-10` and `2026-09-20`, and the total is the sum of these two, "$6.00"
 
 #### Scenario: no day after today
 
@@ -7005,12 +7005,12 @@ WHILE the period of the expense list or of a group's screen is a custom range, a
 
 #### Scenario: a group's screen
 
-- **WHEN** the period of Brisbane's screen is changed to a custom range
+- **WHEN** the period of Brisbane's screen, which has expenses, is changed to a custom range
 - **THEN** below the period row "Custom Range" are From and To, and below them are the total and your net
 
 #### Scenario: a group's screen opened again
 
-- **WHEN** today is `2026-10-30`, the period on Brisbane's screen is changed to a custom range and From is chosen as `2026-09-10`, the user goes back to the Groups root screen, then Brisbane's screen is opened again, and the period is changed to a custom range
+- **WHEN** today is `2026-10-30`, the period on Brisbane's screen, which has expenses, is changed to a custom range and From is chosen as `2026-09-10`, the user goes back to the Groups root screen, then Brisbane's screen is opened again, and the period is changed to a custom range
 - **THEN** From is "Oct 1, 2026", and To is "Oct 30, 2026"
 
 #### Scenario: relaunching
@@ -7054,7 +7054,7 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 #### Scenario: swiping left on this month
 
 - **WHEN** while the period is this month, the user swipes left on the period name
-- **THEN** the period is unchanged
+- **THEN** the period is still this month
 
 #### Scenario: swiping on the total
 
@@ -7063,12 +7063,12 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 
 #### Scenario: swiping on a card
 
-- **WHEN** a card is swiped left
-- **THEN** the card reveals "Delete", and the period is unchanged
+- **WHEN** while the period is this month, a card is swiped left
+- **THEN** the card reveals "Delete", and the period is still this month
 
 #### Scenario: swiping on the message
 
-- **WHEN** while the period is last month, the user swipes right on the total above the list, then left on the title "No Expenses in"
+- **WHEN** the only expenses are dated today and on day 15 of last month; while the period is last month, the user swipes right on the total above the list, then left on the title "No Expenses in"
 - **THEN** after swiping right, it is the month before that, there are no cards, and "No Expenses in" shows; after swiping left, it is last month again
 
 #### Scenario: a year
@@ -7079,12 +7079,12 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 #### Scenario: the last three months, a custom range and the whole period
 
 - **WHEN** while the expense list's period is the last three months, a custom range or the whole period, the user swipes right on the period name
-- **THEN** the period is unchanged in each case, and no menu opens
+- **THEN** the period is unchanged in each case, still the last three months, a custom range and the whole period respectively, and no menu opens
 
 #### Scenario: swiping on the total when the period cannot change
 
-- **WHEN** while the expense list's period is the whole period, the user swipes right on the total above the list, then left
-- **THEN** the period is still "All Time", the cards are all still there, and Insights is not opened
+- **WHEN** there are expenses dated today and on day 15 of last month, and while the expense list's period is the whole period, the user swipes right on the total above the list, then left
+- **THEN** the period is still "All Time", the cards of the two expenses are both still there, and Insights is not opened
 
 #### Scenario: a group's screen
 
@@ -7098,7 +7098,7 @@ WHILE the period of the expense list or of a group's screen is a month or a year
 
 #### Scenario: a group's screen at Group Total
 
-- **WHEN** on iOS 26 or later, Brisbane's screen is opened, and while the period is "Group Total", the user swipes left on the total, swipes left on your net, and then drags horizontally right from the period name
+- **WHEN** on iOS 26 or later, Brisbane's screen, which has expenses, is opened, and while the period is "Group Total", the user swipes left on the total, swipes left on your net, and then drags horizontally right from the period name
 - **THEN** after each of the two swipes left, it is still on Brisbane's screen, the period is still "Group Total", and neither Insights nor Balances is opened; after the drag right, it goes back to the Groups root screen
 
 #### Scenario: swiping on the no-match message
@@ -7112,7 +7112,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 #### Scenario: a diagonal swipe
 
-- **WHEN** the total above the list is swiped diagonally to the right, more horizontally than vertically
+- **WHEN** while the period is a month, the total above the list is swiped diagonally to the right, more horizontally than vertically
 - **THEN** the period name, the total and the cards follow the finger, after release it changes to the previous month, and the list does not scroll
 
 #### Scenario: a vertical swipe
@@ -7122,7 +7122,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 #### Scenario: tapping an arrow
 
-- **WHEN** "Previous period" is tapped
+- **WHEN** while the period is a month, "Previous period" is tapped
 - **THEN** the previous month slides in from the left
 
 ### Requirement: LEDGER-116.3 Says so when the period has no expenses, with a link to an earlier period that has expenses
@@ -7136,7 +7136,7 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 
 #### Scenario: tapping Show
 
-- **WHEN** "Show August 2026" is tapped
+- **WHEN** today is `2026-10-30`, the expense list has expenses dated `2026-08-15` and `2026-06-01`, the period is October 2026, and "Show August 2026" is tapped
 - **THEN** the period row is "August 2026", the card is that of the `2026-08-15` expense, and there is no "No Expenses in"
 
 #### Scenario: a year
@@ -7162,7 +7162,7 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 #### Scenario: no expenses at all
 
 - **WHEN** the app is launched for the first time
-- **THEN** there is no "No Expenses in", and LEDGER-32.2's message shows
+- **THEN** there is no "No Expenses in", and "No expenses to display. Add a personal expense or get involved in a group expense." shows (LEDGER-32.2)
 
 #### Scenario: a group's screen
 
@@ -7172,12 +7172,12 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 #### Scenario: while searching
 
 - **WHEN** today is `2026-10-30`, there is only "Lunch", dated `2026-08-15`; while the period is October 2026, "lunch" is searched for, and then the text is changed to "dinner"
-- **THEN** while "lunch" is searched for, Lunch's card is there, with no "No Expenses in October 2026" or "Show August 2026"; after the change to "dinner", LEDGER-127.2's message shows, again with neither of these two
+- **THEN** while "lunch" is searched for, Lunch's card is there, with no "No Expenses in October 2026" or "Show August 2026"; after the change to "dinner", LEDGER-127.2's message, titled "No Results for “dinner”", shows, again with neither of these two
 
 #### Scenario: with a filter
 
 - **WHEN** today is `2026-10-30`, there is only an expense dated `2026-08-15`, and while the period is October 2026, "Paid by Me" is turned on in Filters
-- **THEN** there is no title "No Expenses in October 2026", and LEDGER-138.1's message shows; after the filter is cleared, this title comes back
+- **THEN** there is no title "No Expenses in October 2026", and LEDGER-138.1's message, titled "No Matching Expenses", shows; after the filter is cleared, this title comes back
 
 ### Requirement: LEDGER-117.2 Changes the period to its month when an added or restored expense is not in the period
 
@@ -7190,7 +7190,7 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: an expense in the period
 
-- **WHEN** the period is October 2026, and "Lunch", dated `2026-10-05`, is added
+- **WHEN** the expense list's period is October 2026, and "Lunch", dated `2026-10-05`, is added
 - **THEN** the period row is still "October 2026", and Lunch's card is there
 
 #### Scenario: from a year to a month
@@ -7205,12 +7205,12 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: a group's screen
 
-- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is October 2026, "Add expense" is tapped on Brisbane's screen, and "Dinner", dated `2026-08-15`, that Taylor shares, is added
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the period of Brisbane's screen is October 2026, "Add expense" is tapped on Brisbane's screen, and "Dinner", dated `2026-08-15`, that Taylor shares, is added
 - **THEN** the period row of Brisbane's screen is "August 2026", with Dinner's card; back on the Expenses tab, the expense list's period row is also "August 2026", with Dinner's card
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is added in Brisbane
+- **WHEN** the name is "Taylor", the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is added in Brisbane
 - **THEN** the expense list's period row is still "October 2026"
 
 #### Scenario: adding while searching
@@ -7220,7 +7220,7 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: tapping Undo
 
-- **WHEN** today is `2026-10-30`; while the period is September 2026, Lunch, dated `2026-09-12`, is moved to the trash, and after "Next period" is tapped, "Undo" is tapped in the Undo message
+- **WHEN** today is `2026-10-30`; while the expense list's period is September 2026, the personal expense Lunch, dated `2026-09-12`, is moved to the trash, and after "Next period" is tapped, "Undo" is tapped in the Undo message
 - **THEN** the period row is "September 2026" again, and Lunch's card is there
 
 #### Scenario: restoring from Trash
@@ -7235,22 +7235,22 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 #### Scenario: restoring a group expense
 
-- **WHEN** today is `2026-10-30`, Brisbane's screen is open on the Groups tab with the period October 2026, the expense list's period is also October 2026, and "Dinner", dated `2026-08-15`, that Taylor shares, is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane's screen is open on the Groups tab with the period October 2026, the expense list's period is also October 2026, and "Dinner", dated `2026-08-15`, that Taylor shares, is restored on Brisbane's Deleted Expenses
 - **THEN** back on the Groups tab, the period row of Brisbane's screen is "August 2026", with Dinner's card; the expense list's period row is also "August 2026", with Dinner's card
 
 #### Scenario: tapping Undo on a group's screen
 
-- **WHEN** today is `2026-10-30`, and the expense list's period is October 2026; on Brisbane's screen, whose period is "Group Total", "Dinner", dated `2026-09-12`, that Taylor shares, is moved to the trash, and then "Undo" is tapped
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and the expense list's period is October 2026; on Brisbane's screen, whose period is "Group Total", "Dinner", dated `2026-09-12`, that Taylor shares, is moved to the trash, and then "Undo" is tapped
 - **THEN** the period row of Brisbane's screen is still "Group Total", with Dinner's card; back on the Expenses tab, the expense list's period row is "September 2026", with Dinner's card
 
 #### Scenario: restoring a group expense that does not involve you
 
-- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is restored on Brisbane's Deleted Expenses
+- **WHEN** the name is "Taylor", the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is restored on Brisbane's Deleted Expenses
 - **THEN** the expense list's period row is still "October 2026"
 
 #### Scenario: a received event restores an expense
 
-- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, "Lunch" in the shared ledger Brisbane, dated `2026-09-15`, that Taylor shares, is in the trash, and another phone's event restoring it is applied
+- **WHEN** the name is "Taylor", today is `2026-10-30`, the expense list's period is October 2026, "Lunch" in the shared ledger Brisbane, dated `2026-09-15`, that Taylor shares, is in the trash, and another phone's event restoring it is applied
 - **THEN** the expense list's period row is still "October 2026", with no Lunch card; Lunch's card is there only after the change to September 2026
 
 #### Scenario: restoring while searching
@@ -7269,12 +7269,12 @@ WHILE the expense list or a group's screen lists more expenses than fit on the s
 
 #### Scenario: the whole period
 
-- **WHEN** then the period is changed to All Time
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, the app is opened, and the period is changed to All Time
 - **THEN** the cards drawn are still fewer than 300, in order from Expense 300 at the top downward; the total above the list is "300 items"
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has Taylor and Casey, and 300 expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, paid by Taylor and shared by the two of them, and Brisbane's screen is opened
+- **WHEN** the name is "Taylor", Brisbane has Taylor and Casey, and 300 expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, paid by Taylor and split equally between the two of them, and Brisbane's screen is opened
 - **THEN** fewer than 300 cards are drawn, in order from Expense 300 at the top downward; the screen reader reads the total above the list as "Group Total: $300.00", and your net is "You're owed: $150.00"
 
 #### Scenario: while searching
@@ -7293,18 +7293,18 @@ WHERE an iPhone or an Android phone, WHILE a screen has 2,000 expenses it can li
 
 #### Scenario: flicking
 
-- **WHEN** then the list is flicked up a few times, each time released to glide on its own
+- **WHEN** the phone has 2,000 personal expenses spread over two years, the expense list's period is All Time, and the list is flicked up a few times, each time released to glide on its own
 - **THEN** when the list stops, the place where it stops already has cards; a brief moment without cards while it glides does not count as failing
 
 #### Scenario: scrolling to the last card
 
-- **WHEN** then the list is dragged with a finger all the way to its bottom
+- **WHEN** the phone has 2,000 personal expenses spread over two years, the expense list's period is All Time, and the list is dragged with a finger all the way to its bottom
 - **THEN** every place scrolled to already has cards; at the bottom is the earliest-dated expense, and the app is not closed by the system
 
 #### Scenario: a group's screen
 
 - **WHEN** a group has 2,000 expenses, and its screen is opened
-- **THEN** the latest few cards show within 1 second; scrolling to the bottom is the same as on the expense list
+- **THEN** the latest few cards show within 1 second; when the list is dragged all the way to its bottom, every place scrolled to already has cards, at the bottom is the earliest-dated expense, and the app is not closed by the system, the same as on the expense list
 
 ### Requirement: LEDGER-146.2 On coming back to the app, a list showing this month or this year follows the calendar
 
@@ -7342,8 +7342,8 @@ WHEN the app comes back from the background to the foreground, and the period of
 
 #### Scenario: the whole period
 
-- **WHEN** today is `2026-10-30`, the expense list's period is changed to All Time, and then Brisbane's screen is opened, its period being "Group Total"; the app is left in the background, and the user comes back to it on `2026-11-02`
-- **THEN** Brisbane's screen is still "Group Total"; the expense list on the Expenses tab is still "All Time", with October's cards still there
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has "Dinner", dated `2026-10-29`, that Taylor shares, the expense list's period is changed to All Time, and then Brisbane's screen is opened, its period being "Group Total"; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** Brisbane's screen is still "Group Total"; the expense list on the Expenses tab is still "All Time", with Dinner's card still there
 
 #### Scenario: the last three months
 
@@ -7376,7 +7376,7 @@ WHEN, with its period row entirely out of view, the period of the expense list o
 
 #### Scenario: changing the period in Filters after scrolling down
 
-- **WHEN** then the list is scrolled down until the period row is out of view, "Filters" is tapped, "Last Month" is chosen under Date, and then "Done" is tapped
+- **WHEN** this month, last month and the month before that each have enough expenses to be longer than the screen; the expense list is scrolled down until the period row is out of view, "Filters" is tapped, "Last Month" is chosen under Date, and then "Done" is tapped
 - **THEN** the list goes back to the top, and the period row "<last month>" and the total above the list are in view
 
 #### Scenario: a group's screen
@@ -7405,37 +7405,37 @@ The mobile app SHALL keep in the local data a last modified time for each expens
 
 #### Scenario: editing
 
-- **WHEN** then A's title is changed to "A2" on Edit Expense, and Save is tapped
+- **WHEN** "A" dated `2026-10-03`, "B" dated `2026-10-01` and "C" dated `2026-10-02` are added in that order, the expense list's sort order is changed to Recently Edited, and then A's title is changed to "A2" on Edit Expense, and Save is tapped
 - **THEN** the cards from top to bottom are A2, C, B
 
 #### Scenario: moving to the trash and restoring
 
-- **WHEN** then B is moved to the trash, and "Undo" is tapped in the Undo message
+- **WHEN** "A" dated `2026-10-03`, "B" dated `2026-10-01` and "C" dated `2026-10-02` are added in that order, the expense list's sort order is changed to Recently Edited, A's title is changed to "A2" on Edit Expense and saved, and then B is moved to the trash, and "Undo" is tapped in the Undo message
 - **THEN** the cards from top to bottom are B, A2, C
 
 #### Scenario: restoring from Trash
 
-- **WHEN** "A" and "B" are added in that order, the sort order is changed to Recently Edited, "C" is added after A is moved to the trash, and then A is opened on Trash and "Restore" is tapped
+- **WHEN** today is `2026-10-30`; "A" and "B", each dated today, are added in that order, the sort order is changed to Recently Edited, "C", dated today, is added after A is moved to the trash, and then A is opened on Trash and "Restore" is tapped
 - **THEN** the expense list from top to bottom is A, C, B: C was added only after A was moved to the trash, and A, once restored, is still above it
 
 #### Scenario: a group expense added on this phone
 
-- **WHEN** the name is "Taylor"; the personal expense "A", Brisbane's "Dinner", which Taylor shares, and the personal expense "B" are added in that order, and the expense list's sort order is changed to Recently Edited
+- **WHEN** the name is "Taylor"; the personal expense "A", Brisbane's "Dinner", which Taylor shares, and the personal expense "B" are added in that order, all dated today, and the expense list's sort order is changed to Recently Edited
 - **THEN** the cards from top to bottom are B, Dinner, A
 
 #### Scenario: moving to another category
 
-- **WHEN** Shopping's "A", Food & Dining's "B" and Shopping's "C" are added in that order, and after "D" is added, Shopping's expenses are moved to Other on Manage Categories
+- **WHEN** Shopping's "A", Food & Dining's "B" and Shopping's "C" are added in that order, and after "D" is added, all four dated today, Shopping's expenses are moved to Other on Manage Categories
 - **THEN** when the sort order is Recently Edited, the cards from top to bottom are C, A, D, B
 
 #### Scenario: renaming a category does not count
 
-- **WHEN** Shopping's "A" and Food & Dining's "B" are added in that order, and then Shopping is renamed "Groceries"
+- **WHEN** Shopping's "A" and Food & Dining's "B", both dated today, are added in that order, and then Shopping is renamed "Groceries"
 - **THEN** when the sort order is Recently Edited, the cards from top to bottom are still B, A
 
 #### Scenario: an expense another phone added
 
-- **WHEN** Brisbane is a shared ledger (sync); after Dinner is added at the corrected time T+60000, Lunch's first event is applied, whose stamp is `T+120000/0/phone-b`
+- **WHEN** Brisbane is a shared ledger (sync); after Brisbane's Dinner is added at the corrected time T+60000, the first event of Brisbane's Lunch is applied, whose stamp is `T+120000/0/phone-b`
 - **THEN** when the sort order of Brisbane's screen is Recently Edited, the cards from top to bottom are Lunch, Dinner
 
 #### Scenario: another phone's edit
@@ -7450,12 +7450,12 @@ The mobile app SHALL keep in the local data a last modified time for each expens
 
 #### Scenario: exporting and importing
 
-- **WHEN** "A", "B" and "C" are added in that order, A's title is edited and then the data is exported, and this export file is imported on another phone
+- **WHEN** today is `2026-11-18`; "A" dated `2026-11-12`, "B" dated `2026-11-10` and "C" dated `2026-11-11` are added in that order, A's title is edited and then the data is exported, and this export file is imported on another phone
 - **THEN** when the sort order of that phone's expense list is changed to Recently Edited, the cards from top to bottom are A, C, B
 
 #### Scenario: an export file an earlier app exported
 
-- **WHEN** an export file that an app exported before expenses had a last modified time is imported, with "A", "B" and "C" in it, added in that order; the expense list's sort order is changed to Recently Edited, and then B's title is edited
+- **WHEN** today is `2026-11-18`; an export file that an app exported before expenses had a last modified time is imported, with "A" dated `2026-11-12`, "B" dated `2026-11-10` and "C" dated `2026-11-11` in it, added in that order; the expense list's sort order is changed to Recently Edited, and then B's title is edited
 - **THEN** before the edit, the cards from top to bottom are C, B, A; after the edit, B is at the top, with C, A below it
 
 ### Requirement: LEDGER-121.1 The lists' five sort orders
@@ -7484,7 +7484,7 @@ The mobile app SHALL give the expense list and each group's screen a sort order 
 
 #### Scenario: the expense list by your share
 
-- **WHEN** the name is "Taylor"; there are the personal expense "Lunch" of 25.00 USD, and Brisbane's "Dinner" of 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **WHEN** the name is "Taylor"; there are the personal expense "Lunch" of 25.00 USD, and Brisbane's "Dinner" of 60.00 USD, paid by Casey and split equally between Taylor, Casey and Blake, both dated today
 - **THEN** when the expense list's sort order is Highest Amount, the cards from top to bottom are Lunch ("$25.00"), Dinner ("$20.00")
 
 #### Scenario: a group's screen by the full amount
@@ -7523,8 +7523,8 @@ WHILE the expense list or a group's screen has cards, the mobile app SHALL show 
 
 #### Scenario: choosing one
 
-- **WHEN** "Highest Amount" is chosen
-- **THEN** the list closes, and the cards are arranged by amount from highest to lowest; the sort button's accessibility label is "Sort By, Highest Amount", its arrows are in the accent color, and when the list is opened again, only Highest Amount is marked as selected
+- **WHEN** "A" of 12.00 USD, "B" of 3.50 USD, "C" of 12.00 USD and "D" of 100.00 USD, all dated today, are added in that order, the sort button is tapped on the expense list, and "Highest Amount" is chosen
+- **THEN** the list closes, and the cards are arranged by amount from highest to lowest, D, C, A, B; the sort button's accessibility label is "Sort By, Highest Amount", its arrows are in the accent color, and when the list is opened again, only Highest Amount is marked as selected
 
 #### Scenario: changing back to the default
 
@@ -7567,7 +7567,7 @@ WHERE iOS, the mobile app SHALL make the sort button a system menu: a tap pops u
 
 #### Scenario: a group's screen
 
-- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **WHEN** on iOS, the expense list's sort order is Lowest Amount, and Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
 - **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
 ### Requirement: LEDGER-149.1 (e2e android) The sort button is a Material menu on Android
@@ -7581,12 +7581,12 @@ WHERE Android, the mobile app SHALL make the sort button a Material 3 dropdown m
 
 #### Scenario: pressing the back button
 
-- **WHEN** on Android, "Sort By, Lowest Amount" is tapped, and the back button is pressed while the menu is open
+- **WHEN** on Android, "Sort By, Lowest Amount" is tapped on the expense list, and the back button is pressed while the menu is open
 - **THEN** the menu closes, the sort order is still Lowest Amount, and the screen is still the expense list
 
 #### Scenario: a group's screen
 
-- **WHEN** on Android, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **WHEN** on Android, the expense list's sort order is Lowest Amount, and Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
 - **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
 ### Requirement: LEDGER-124.1 Remembers each list's sort order
@@ -7595,17 +7595,17 @@ The mobile app SHALL store the sort order of the expense list and that of each g
 
 #### Scenario: relaunching
 
-- **WHEN** the expense list's sort order is changed to Oldest First, and then the app is relaunched
-- **THEN** the sort button's accessibility label is "Sort By, Oldest First", and the cards are arranged starting from the oldest
+- **WHEN** today is `2026-10-30`, there are "A" dated `2026-10-01` and "B" dated `2026-10-03`, the expense list's sort order is changed to Oldest First, and then the app is relaunched
+- **THEN** the sort button's accessibility label is "Sort By, Oldest First", and the cards are arranged starting from the oldest: A, B
 
 #### Scenario: cannot be saved
 
-- **WHEN** while the local data cannot be written, the expense list's sort order is changed from Newest First to Oldest First
-- **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest; the same after the app is relaunched
+- **WHEN** today is `2026-10-30`, there are "Coffee run" dated `2026-10-01` and "Lunch" dated `2026-10-02`, and while the local data cannot be written, the expense list's sort order is changed from Newest First to Oldest First
+- **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest: Lunch, Coffee run; the same after the app is relaunched
 
 #### Scenario: each stored separately
 
-- **WHEN** the sort order of Brisbane's screen is changed to Highest Amount
+- **WHEN** there are the groups Brisbane and Tokyo, and the sort order of Brisbane's screen is changed to Highest Amount
 - **THEN** the sort orders of the expense list and of Tokyo's screen are still Newest First
 
 #### Scenario: opening a group's screen again
@@ -7621,7 +7621,7 @@ The mobile app SHALL store the sort order of the expense list and that of each g
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), and the sort order of Brisbane's screen is changed to Oldest First
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload have not grown in number
 
 #### Scenario: importing
 
@@ -7644,27 +7644,27 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: a note
 
-- **WHEN** Lunch's note is "Window seat", and "window" is searched for
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", Lunch's note is "Window seat", and "window" is searched for on the expense list
 - **THEN** there is only Lunch's card
 
 #### Scenario: the category name
 
-- **WHEN** Coffee run's category is Food & Dining, Lunch's category is Shopping, and "shop" is searched for
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", Coffee run's category is Food & Dining, Lunch's category is Shopping, and "shop" is searched for on the expense list
 - **THEN** there is only Lunch's card
 
 #### Scenario: an archived category
 
-- **WHEN** after Shopping is archived, "shopping" is searched for, and then "archived"
+- **WHEN** there is "Lunch" of Shopping; after Shopping is archived, "shopping" is searched for on the expense list, and then "archived"
 - **THEN** when "shopping" is searched for, there is Lunch's card; when "archived" is searched for, there are no cards
 
 #### Scenario: the group name
 
-- **WHEN** the name is "Taylor"; there are the personal expense "Coffee run", and Brisbane's "Dinner" and "Taxi", Taylor sharing each of them; "bris" is searched for on the expense list
+- **WHEN** the name is "Taylor"; there are the personal expense "Coffee run", and Brisbane's "Dinner" and "Taxi", both dated today and added in that order, Taylor sharing each of them; "bris" is searched for on the expense list
 - **THEN** from top to bottom are the cards of Taxi and Dinner, with no Coffee run
 
 #### Scenario: a group's screen
 
-- **WHEN** "taxi" is searched for on Brisbane's screen, and then the text is changed to "brisbane"
+- **WHEN** Brisbane has "Dinner" and "Taxi"; "taxi" is searched for on Brisbane's screen, and then the text is changed to "brisbane"
 - **THEN** when "taxi" is searched for, there is only Taxi's card; when it is changed to "brisbane", the cards of Dinner and Taxi are both there
 
 #### Scenario: ignoring case
@@ -7684,8 +7684,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: leading and trailing spaces
 
-- **WHEN** "  coffee " is searched for; or the search field has only three spaces
-- **THEN** when "  coffee " is searched for, there is only Coffee run's card; with only spaces, the screen is not searching, and it is the same as with no search
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "  coffee " is searched for on the expense list; or the search field has only three spaces
+- **THEN** when "  coffee " is searched for, there is only Coffee run's card; with only spaces, the screen is not searching, and it is the same as with no search: the period row is "October 2026", the cards of Lunch and Coffee run are both there, and there is no count
 
 #### Scenario: amounts not compared
 
@@ -7699,12 +7699,12 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: in the sort order
 
-- **WHEN** while the expense list's sort order is Oldest First, "coffee" is searched for
+- **WHEN** there are "Coffee run" dated `2026-10-01` and "Coffee beans" dated `2025-10-15`, and while the expense list's sort order is Oldest First, "coffee" is searched for
 - **THEN** the cards from top to bottom are Coffee beans, Coffee run
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** Brisbane has "Taxi", paid by Casey and shared only by Blake; "taxi" is searched for on the expense list, and then "taxi" is searched for on Brisbane's screen
+- **WHEN** the name is "Taylor", and Brisbane has "Taxi", paid by Casey and shared only by Blake; "taxi" is searched for on the expense list, and then "taxi" is searched for on Brisbane's screen
 - **THEN** the expense list has no cards; Brisbane's screen has Taxi's card
 
 #### Scenario: an expense in the trash
@@ -7714,13 +7714,13 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: ending the search
 
-- **WHEN** today is `2026-10-30`; while the period is October 2026, "coffee" is searched for, and then the search ends; or the search field's text is cleared
-- **THEN** in either case, only the cards of October 2026 are left
+- **WHEN** today is `2026-10-30`, and there are today's "Coffee run" and "Lunch"; while the period is October 2026, "coffee" is searched for, and then the search ends; or the search field's text is cleared
+- **THEN** in either case, only the cards of October 2026 are left, those of Lunch and Coffee run
 
 #### Scenario: adding an expense while searching
 
 - **WHEN** today is `2026-10-30`, and there is today's "Coffee run"; while "coffee" is searched for, "Coffee beans" dated `2025-12-20` and "Lunch" dated `2026-09-12` are added in that order
-- **THEN** after Coffee beans is added, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after Lunch is added, the cards and the count are unchanged; after the search ends, the period row is "September 2026", with only Lunch's card
+- **THEN** after Coffee beans is added, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after Lunch is added, the cards and the count are unchanged, Coffee run, Coffee beans and "2 items"; after the search ends, the period row is "September 2026", with only Lunch's card
 
 #### Scenario: tapping Undo while searching
 
@@ -7729,8 +7729,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: opening the details screen and going back
 
-- **WHEN** "coffee" is searched for, Coffee beans' card is tapped, and then the user goes back from the details screen
-- **THEN** the expense list still has only the cards that match "coffee"
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", "coffee" is searched for on the expense list, Coffee run's card is tapped, and then the user goes back from the details screen
+- **THEN** the expense list still has only the cards that match "coffee": Coffee run's
 
 #### Scenario: each screen's own search
 
@@ -7749,8 +7749,8 @@ The mobile app SHALL provide search in the header of the expense list and of a g
 
 #### Scenario: changing the filter while searching
 
-- **WHEN** then "Food & Dining" is tapped again under Category on Filters, deselecting it
-- **THEN** the cards of the three expenses are all there, there is no capsule row, and the search text is unchanged
+- **WHEN** today is `2026-10-30`; there are today's "Coffee run" of Food & Dining, "Coffee beans" of Food & Dining dated `2025-10-15`, and today's "Coffee mug" of Shopping; while the filter is Food & Dining under Category, "coffee" is searched for; then "Food & Dining" is tapped again under Category on Filters, deselecting it
+- **THEN** the cards of the three expenses are all there, there is no capsule row, and the search text is unchanged, "coffee"
 
 #### Scenario: a group's screen applying a filter
 
@@ -7768,13 +7768,13 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: one expense
 
-- **WHEN** the text is changed to "lunch"
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "Coffee beans" on `2025-10-15`, and "coffee" is searched for on the expense list; then the text is changed to "lunch"
 - **THEN** that line is "1 item" and the sort button
 
 #### Scenario: after the search ends
 
-- **WHEN** the search ends
-- **THEN** the period row is "October 2026", the total is the sum of today's two expenses, and the first date line has only the date and the sort button
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" of 8.75 USD and "Lunch" of 12.50 USD, and "Coffee beans" on `2025-10-15`, and "coffee" is searched for on the expense list; then the search ends
+- **THEN** the period row is "October 2026", the total is the sum of today's two expenses, "$21.25", and the first date line has only the date and the sort button
 
 #### Scenario: a custom range
 
@@ -7783,12 +7783,12 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has "Dinner", 60.00 USD, paid by Taylor and shared by three people, and "Taxi", 25.00 USD, paid by Casey and shared only by Blake, and "dinner" is searched for on Brisbane's screen
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and its expenses are "Dinner", 60.00 USD, paid by Taylor and split equally between the three of them, and "Taxi", 25.00 USD, paid by Casey and shared only by Blake, and "dinner" is searched for on Brisbane's screen
 - **THEN** there is no period row "Group Total", no total "$85.00" and no "You're owed: $40.00"; that line is "1 item" and the sort button, with Dinner's card below it; after the search ends, these three all come back
 
 #### Scenario: an archived group
 
-- **WHEN** the screen of Brisbane, archived, is opened from Archived Groups, and "dinner" is searched for
+- **WHEN** the screen of Brisbane, which has "Dinner" and "Taxi" and is archived, is opened from Archived Groups, and "dinner" is searched for
 - **THEN** the read-only message and "Restore Group" are still there, below them are "1 item" and the sort button, and below that is Dinner's card
 
 #### Scenario: many results
@@ -7808,7 +7808,7 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobi
 
 #### Scenario: ending the search with a filter
 
-- **WHEN** today is `2026-10-30`, there are today's "Coffee run", "Coffee beans" and "Lunch" of Food & Dining, and "Shoes" of Shopping, Food & Dining is selected under Category, "coffee" is searched for, and then the search ends
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run", "Coffee beans" and "Lunch" of Food & Dining, added in that order, and "Shoes" of Shopping, Food & Dining is selected under Category, "coffee" is searched for, and then the search ends
 - **THEN** while searching, that line is "2 items"; after the search ends, it is "3 items", and the cards from top to bottom are Lunch, Coffee beans, Coffee run
 
 ### Requirement: LEDGER-127.2 Explains when a search has no results
@@ -7822,7 +7822,7 @@ WHILE the expense list or a group's screen is searching, and this screen has exp
 
 #### Scenario: results once the text is changed
 
-- **WHEN** then the text is changed to "coffee"
+- **WHEN** there is "Coffee run", and "Pizza " is searched for on the expense list; then the text is changed to "coffee"
 - **THEN** the message disappears, and there is Coffee run's card
 
 #### Scenario: a group's screen
@@ -7842,13 +7842,13 @@ WHILE the expense list or a group's screen is searching, and this screen has exp
 
 #### Scenario: tapping Clear Filters
 
-- **WHEN** then "Clear Filters" is tapped
+- **WHEN** there are "Coffee run" of Food & Dining and "Shoes" of Shopping, and "coffee" is searched for while the filter is Shopping under Category; then "Clear Filters" is tapped
 - **THEN** the capsule row and the message disappear, there is Coffee run's card, and that line is "1 item"; the search text is still "coffee"
 
 #### Scenario: with a filter, but the text is the problem
 
-- **WHEN** "pizza" is searched for while the filter is Shopping under Category, and "Clear Filters" is tapped
-- **THEN** before the tap, below the title is the sentence with "Filters are on too."; after the tap, it is still "No Results for “pizza”", with "Check the spelling or try a new search." below it, and there is no "Clear Filters"
+- **WHEN** there are "Coffee run" of Food & Dining and "Shoes" of Shopping, "pizza" is searched for while the filter is Shopping under Category, and "Clear Filters" is tapped
+- **THEN** before the tap, below the title is "Filters are on too. Check the spelling, or clear the filters to search every expense."; after the tap, it is still "No Results for “pizza”", with "Check the spelling or try a new search." below it, and there is no "Clear Filters"
 
 ### Requirement: LEDGER-128.1 (e2e) Typing in the header's search field searches
 
@@ -7861,12 +7861,12 @@ WHERE iOS 26 or later, WHEN the user taps the search button with the accessibili
 
 #### Scenario: no results
 
-- **WHEN** then "x" is typed too
+- **WHEN** on iOS, there are today's "Lunch" and "Coffee", and "Lunch box" on day 15 of last month, "Search" is tapped on the expense list, and "lunch" is typed; then "x" is typed too
 - **THEN** "No Results for “lunchx”" and "Check the spelling or try a new search." show, with no cards and no sort button
 
 #### Scenario: closing
 
-- **WHEN** "Close" is tapped
+- **WHEN** on iOS, there are today's "Lunch" and "Coffee", and "Lunch box" on day 15 of last month, "Search" is tapped on the expense list, and "lunch" is typed; then "Close" is tapped
 - **THEN** the period row comes back, showing this month; there are the cards of Lunch and Coffee, and no card for Lunch box
 
 #### Scenario: a group's screen
@@ -7885,7 +7885,7 @@ WHEN the expense list or a group's screen is searching (LEDGER-125.2) and the se
 
 #### Scenario: ending the search after scrolling the results
 
-- **WHEN** then the search results are scrolled down until "36 items" is out of view, and "Close" is tapped
+- **WHEN** on iOS, this month, last month and the month before that each have 12 personal expenses with "Month" in their titles, and no other expense matches "month"; the expense list is scrolled down until the period row is out of view, "Search" is tapped, and "month" is typed; then the search results are scrolled down until "36 items" is out of view, and "Close" is tapped
 - **THEN** the list is at the top, with the period row "<this month>" and the total above the list in view
 
 #### Scenario: a group's screen
@@ -7904,22 +7904,22 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: two categories
 
-- **WHEN** then "Travel" is also selected under Category
+- **WHEN** "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, are added in that order, and "Shopping" is selected under Category in the expense list's Filters; then "Travel" is also selected under Category
 - **THEN** the cards from top to bottom are Train, Shoes, and there is no Coffee run
 
 #### Scenario: categories with the same name in different ledgers
 
-- **WHEN** the name is "Taylor", the personal "Coffee run" of Food & Dining, Brisbane's "Dinner" of Food & Dining and Brisbane's "Taxi" of Transportation are added in that order, with Taylor sharing each of them, and "Food & Dining" is selected under Category on the expense list
+- **WHEN** the name is "Taylor", the personal "Coffee run" of Food & Dining, Brisbane's "Dinner" of Food & Dining and Brisbane's "Taxi" of Transportation, all dated today, are added in that order, with Taylor sharing each of them, and "Food & Dining" is selected under Category on the expense list
 - **THEN** Category's list has only one Food & Dining option; the cards from top to bottom are Dinner, Coffee run
 
 #### Scenario: an archived category
 
-- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, and after Shopping is archived, "Shopping" is selected under Category
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, and after Shopping is archived, "Shopping" is selected under Category
 - **THEN** the only card is Shoes's, and the category on the card is "Shopping (Archived)"
 
 #### Scenario: ledgers
 
-- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner" and Tokyo's "Sushi" are added in that order, with Taylor sharing each of them, and "Personal" and then "Tokyo" are selected under Ledger on the expense list
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner" and Tokyo's "Sushi", all dated today, are added in that order, with Taylor sharing each of them, and "Personal" and then "Tokyo" are selected under Ledger on the expense list
 - **THEN** with only Personal selected, the only card is Coffee run's; with the two both selected, the cards from top to bottom are Sushi, Coffee run
 
 #### Scenario: payers
@@ -7929,12 +7929,12 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: Paid by Me
 
-- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, are added in that order, and Paid by Me is turned on on the expense list
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, all dated today, are added in that order, and Paid by Me is turned on on the expense list
 - **THEN** the cards from top to bottom are Dinner, Coffee run
 
 #### Scenario: paying together with others counts too
 
-- **WHEN** the name is "Taylor", "Hotel", paid by Casey and Taylor together, and "Taxi", paid by Blake with Taylor sharing, are added to Brisbane in that order, and Paid by Me is turned on on the expense list
+- **WHEN** the name is "Taylor", "Hotel", paid by Casey and Taylor together, and "Taxi", paid by Blake with Taylor sharing, both dated today, are added to Brisbane in that order, and Paid by Me is turned on on the expense list
 - **THEN** the only card is Hotel's; on Brisbane's screen, with "Casey" selected under Paid by in Filters, the only card is also Hotel's, with "You" selected, it is also only Hotel's, and with "Blake" selected, it is only Taxi's
 
 #### Scenario: the amount, Min and Max included
@@ -7944,22 +7944,22 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: only one side
 
-- **WHEN** then Max is cleared; or Min is cleared and Max is changed to "10"
+- **WHEN** "A" of 8.75 USD, "B" of 10.00 USD, "C" of 50.00 USD and "D" of 50.01 USD, all dated today, are added in that order, and Min is "10" and Max is "50", and then Max is cleared; or Min is cleared and Max is changed to "10"
 - **THEN** with only Min "10", the cards from top to bottom are D, C, B; with only Max "10", they are B, A
 
 #### Scenario: regardless of currency
 
-- **WHEN** there are "Ramen" of 500 JPY ("¥500"), "Coffee run" of 875 USD ("$8.75") and "Gum" of 30 AUD ("A$0.30"), and Min is "100"
+- **WHEN** there are "Ramen" of 500 JPY ("¥500"), "Coffee run" of 875 USD ("$8.75") and "Gum" of 30 AUD ("A$0.30"), all dated today, and Min is "100"
 - **THEN** the only card is Ramen's
 
 #### Scenario: more decimal places than the currency
 
-- **WHEN** there are "A" of 8 JPY and "B" of 9 JPY, and Min is "8.5"; then Min is cleared and Max is changed to "8.5"
+- **WHEN** there are "A" of 8 JPY and "B" of 9 JPY, both dated today, and Min is "8.5"; then Min is cleared and Max is changed to "8.5"
 - **THEN** while Min is "8.5", the only card is B's; while Max is "8.5", the only card is A's
 
 #### Scenario: the expense list by your share
 
-- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 60.00 USD, paid by Casey and shared by Taylor, Casey and Blake, and the expense list's Min is "50"; or the Min of Brisbane's screen is "50"
+- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 60.00 USD, paid by Casey and split equally between Taylor, Casey and Blake, and the expense list's Min is "50"; or the Min of Brisbane's screen is "50"
 - **THEN** the expense list has no card for Dinner, whose card amount there is "$20.00"; Brisbane's screen has it, with the card amount "$60.00"
 
 #### Scenario: Min greater than Max
@@ -7969,12 +7969,12 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 #### Scenario: currency
 
-- **WHEN** there are "Ramen" of 500 JPY and "Coffee run" of 875 USD, and "JPY" is selected under Currency
+- **WHEN** there are "Ramen" of 500 JPY and "Coffee run" of 875 USD, both dated today, and "JPY" is selected under Currency
 - **THEN** the only card is Ramen's
 
 #### Scenario: several conditions
 
-- **WHEN** there are "Coffee run" of Food & Dining, 8.75 USD, "Dinner" of Food & Dining, 60.00 USD, and "Socks" of Shopping, 5.00 USD, "Food & Dining" is selected under Category, and Max is "10"
+- **WHEN** there are "Coffee run" of Food & Dining, 8.75 USD, "Dinner" of Food & Dining, 60.00 USD, and "Socks" of Shopping, 5.00 USD, all dated today, "Food & Dining" is selected under Category, and Max is "10"
 - **THEN** the only card is Coffee run's
 
 #### Scenario: with the period
@@ -8018,12 +8018,12 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: no personal expenses
 
-- **WHEN** there is only Brisbane's "Dinner", with Taylor sharing it
+- **WHEN** the name is "Taylor", and there is only Brisbane's "Dinner", with Taylor sharing it
 - **THEN** Ledger's list has only "Brisbane"
 
 #### Scenario: an archived group
 
-- **WHEN** Tokyo is archived
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run", and Tokyo's "Sushi" and Brisbane's "Dinner", with Taylor sharing each of them, and Osaka has only "Bus", paid by Casey and shared by Blake, and then Tokyo is archived
 - **THEN** Ledger's list still has "Tokyo"
 
 #### Scenario: payers
@@ -8038,7 +8038,7 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: a former member
 
-- **WHEN** Casey, who paid for Taxi, is removed from Brisbane
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, and "Dinner", paid by Taylor, and Blake has paid for nothing, and then Casey, who paid for Taxi, is removed from Brisbane
 - **THEN** Paid by's list still has "Casey"
 
 #### Scenario: currency
@@ -8063,7 +8063,7 @@ The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency li
 
 #### Scenario: after deselecting
 
-- **WHEN** then "Shopping" is tapped to deselect it, and the list is closed and opened again
+- **WHEN** Shopping's only expense is "Shoes", there is also "Coffee run" of Food & Dining, Shopping is selected under Category, Shoes is moved to the trash, and Category's list in Filters is opened; then "Shopping" is tapped to deselect it, and the list is closed and opened again
 - **THEN** the list has only Food & Dining
 
 #### Scenario: only one currency left, but selected
@@ -8082,17 +8082,17 @@ The mobile app SHALL put on Filters (LEDGER-109.2), below Date and a custom rang
 
 #### Scenario: a group's screen's Filters
 
-- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses
+- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses, all in USD
 - **THEN** Filters has, from top to bottom, "Date, All Time", "Category, Any", "Paid by, Anyone" and the two fields of Amount; there is no Ledger or Paid by Me
 
 #### Scenario: choosing a category
 
-- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and on Filters "Category, Any" is tapped, then "Shopping"
+- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, and on Filters "Category, Any" is tapped, then "Shopping"
 - **THEN** the list is still open, with Shopping marked as selected; the row is "Category, Shopping", and the expense list behind Filters has only Shoes's card
 
 #### Scenario: choosing two, then deselecting one
 
-- **WHEN** next, "Travel" is tapped, then "Shopping"
+- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, and on Filters "Category, Any" is tapped, then "Shopping"; next, "Travel" is tapped, then "Shopping"
 - **THEN** after Travel is tapped, the row is "Category, 2 Categories"; after Shopping is then tapped, it is "Category, Travel", and Shopping is no longer marked as selected
 
 #### Scenario: ledgers and payers
@@ -8102,17 +8102,17 @@ The mobile app SHALL put on Filters (LEDGER-109.2), below Date and a custom rang
 
 #### Scenario: Paid by Me
 
-- **WHEN** "Paid by Me" is turned on in the expense list's Filters
-- **THEN** the switch is on, and the expense list behind Filters has only the expenses you paid
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" and Brisbane's "Taxi", paid by Casey with Taylor sharing, both dated today, and "Paid by Me" is turned on in the expense list's Filters
+- **THEN** the switch is on, and the expense list behind Filters has only the expenses you paid: there is Coffee run's card, and no Taxi
 
 #### Scenario: each change of the amount
 
-- **WHEN** there are "Coffee run" of 8.75 USD and "Dinner" of 60.00 USD, and "1" and then "10" are typed in Lowest amount
+- **WHEN** there are "Coffee run" of 8.75 USD and "Dinner" of 60.00 USD, both dated today, and "1" and then "10" are typed in Lowest amount
 - **THEN** while the text is "1", the cards of the two expenses are both there; when it is "10", only Dinner's is, and Filters is still open
 
 #### Scenario: full-width digits and a comma
 
-- **WHEN** there are "A" of 12.00 USD and "B" of 13.00 USD, and Lowest amount is "１２，５"
+- **WHEN** there are "A" of 12.00 USD and "B" of 13.00 USD, both dated today, and the expense list's Lowest amount is "１２，５"
 - **THEN** the only card is B's
 
 #### Scenario: not a number
@@ -8200,13 +8200,13 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: tapping the Paid by Me capsule
 
-- **WHEN** while the filter is Paid by Me and Shopping under Category, the "Paid by Me" capsule is tapped, then tapped once more
-- **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
+- **WHEN** the name is "Taylor", the personal "Shoes" of Shopping, Brisbane's "Hat" of Shopping, paid by Casey with Taylor sharing, and the personal "Coffee run" of Food & Dining, all dated today, are added in that order; while the filter is Paid by Me and Shopping under Category, the "Paid by Me" capsule is tapped, then tapped once more
+- **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, from top to bottom Hat, Shoes, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
 
 #### Scenario: removing the last condition
 
-- **WHEN** while the filter is only Paid by Me, the "Paid by Me" capsule is tapped
-- **THEN** the capsule row disappears, and the cards are all the expenses in the period
+- **WHEN** the name is "Taylor", the personal expense "Coffee run" and Brisbane's "Taxi", paid by Casey with Taylor sharing, both dated today, are added in that order; while the filter is only Paid by Me, the "Paid by Me" capsule is tapped
+- **THEN** the capsule row disappears, and the cards are all the expenses in the period, from top to bottom Taxi, Coffee run
 
 #### Scenario: with no cards
 
@@ -8215,7 +8215,7 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: while searching
 
-- **WHEN** "shoes" is searched for while the filter is Shopping under Category
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, and "shoes" is searched for while the filter is Shopping under Category
 - **THEN** this screen has, from top to bottom, the capsule row, the first date line (with the count and the sort button on its right) and the cards
 
 ### Requirement: LEDGER-134.1 (e2e) On iOS, the Category, Ledger, Paid by and Currency capsules are system menus
@@ -8224,32 +8224,32 @@ WHERE iOS, the mobile app SHALL make the Category, Ledger, Paid by and Currency 
 
 #### Scenario: categories
 
-- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
 - **THEN** the menu lists "Food & Dining", "Shopping" and "Travel"; after each of the two taps, the menu is still open, and the option tapped has a checkmark; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
 #### Scenario: deselecting one
 
-- **WHEN** next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped
 - **THEN** the only card is Shoes's, and the capsule's accessibility label is "Category, Shopping"
 
 #### Scenario: ledgers
 
-- **WHEN** after Shopping under Category is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped; after Shopping under Category is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; after it closes, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
 #### Scenario: payers
 
-- **WHEN** on iOS, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
 #### Scenario: changing the payer
 
-- **WHEN** next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped; next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped
 - **THEN** after each of the two taps, the menu is still open; after it closes, the only card is Dinner's, and the capsule's accessibility label is "Paid by, You"
 
 #### Scenario: deselecting the last condition
 
-- **WHEN** next, the "Paid by, You" capsule is tapped, and "You" is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped; next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped; next, the "Paid by, You" capsule is tapped, and "You" is tapped
 - **THEN** the menu closes, the capsule row disappears, the cards of Dinner and Taxi are both there, and the header has "Filters"
 
 #### Scenario: currency
@@ -8268,17 +8268,17 @@ WHERE iOS, WHEN the user taps the Amount capsule, the mobile app SHALL pop up a 
 
 #### Scenario: closing
 
-- **WHEN** next, outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed; next, outside the popup is tapped
 - **THEN** the popup closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
 #### Scenario: highest
 
-- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
 #### Scenario: nothing matching
 
-- **WHEN** the "Amount, 5 – 10" capsule is tapped again, Lowest amount is changed to "100", and then outside the popup is tapped
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 – 10" capsule is tapped again, Lowest amount is changed to "100", and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 100 – 10", and "No Matching Expenses" shows; after "Clear Filters" is tapped, the capsule row disappears, and the cards of Small and Large are both there
 
 #### Scenario: closing after clearing
@@ -8288,7 +8288,7 @@ WHERE iOS, WHEN the user taps the Amount capsule, the mobile app SHALL pop up a 
 
 #### Scenario: a group's screen
 
-- **WHEN** on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount is changed to "30", and then outside the popup is tapped
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount is changed to "30", and then outside the popup is tapped
 - **THEN** the capsule's accessibility label is "Amount, 30 or more", and the only card is Dinner's
 
 ### Requirement: LEDGER-136.2 (e2e android) On Android, the Category, Ledger, Paid by and Currency capsules are Material menus
@@ -8297,17 +8297,17 @@ WHERE Android, the mobile app SHALL make the Category, Ledger, Paid by and Curre
 
 #### Scenario: categories
 
-- **WHEN** on Android, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **WHEN** on Android, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
 - **THEN** the menu pops up below the capsule, listing "Food & Dining", "Shopping" and "Travel", and Filters does not open; after each of the two taps, the menu is still open, and the option tapped is marked as checked; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
 #### Scenario: ledgers
 
-- **WHEN** next, after the two options of Category are both deselected, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then the back button is pressed
+- **WHEN** on Android, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping, 20.00 USD, and "Train" of Travel, 30.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of Food & Dining, dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped; next, after the two options of Category are both deselected, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then the back button is pressed
 - **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; pressing the back button only closes the menu, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
 #### Scenario: payers
 
-- **WHEN** on Android, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **WHEN** on Android, Brisbane has "Dinner" of 60.00 USD, paid by you, and "Taxi" of 25.00 USD, paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
 #### Scenario: deselecting the last condition
@@ -8331,12 +8331,12 @@ WHERE Android, WHEN the user taps the Amount capsule, the mobile app SHALL, with
 
 #### Scenario: closing
 
-- **WHEN** next, outside the sheet is tapped
+- **WHEN** on Android, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed; next, outside the sheet is tapped
 - **THEN** the sheet closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
 #### Scenario: highest
 
-- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the sheet is tapped
+- **WHEN** on Android, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both dated today and split equally between Taylor and Casey; the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the sheet is tapped
 - **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
 #### Scenario: closing after clearing
@@ -8360,18 +8360,18 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: one expense
 
-- **WHEN** then Hat is moved to the trash
+- **WHEN** today is `2026-10-30`, there are today's "Shoes" and "Hat" of Shopping and "Coffee run" of Food & Dining, and "Shopping" is selected under Category in Filters; then Hat is moved to the trash
 - **THEN** the line has "1 item" and the sort button
 
 #### Scenario: after clearing
 
-- **WHEN** "Clear Filters" is tapped in Filters
+- **WHEN** today is `2026-10-30`, there are today's "Shoes" and "Hat" of Shopping and "Coffee run" of Food & Dining, and "Shopping" is selected under Category in Filters; then Hat is moved to the trash, and "Clear Filters" is tapped in Filters
 - **THEN** the first date line has only the date and the sort button
 
 #### Scenario: only those in the period count
 
-- **WHEN** today is `2026-10-30`, there is one Shopping expense each dated `2026-10-01` and `2026-09-30`, the period is October 2026, and "Shopping" is selected under Category
-- **THEN** the line has "1 item"; when the period is changed to the whole period, it has "2 items", and the total above the list is the sum of the two expenses, not the card count
+- **WHEN** today is `2026-10-30`, there is one Shopping expense of 8.75 USD each dated `2026-10-01` and `2026-09-30`, the period is October 2026, and "Shopping" is selected under Category
+- **THEN** the line has "1 item"; when the period is changed to the whole period, it has "2 items", and the total above the list is the sum of the two expenses, "$17.50", not the card count
 
 #### Scenario: a group's screen
 
@@ -8399,7 +8399,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: tapping Clear Filters
 
-- **WHEN** then "Clear Filters" is tapped
+- **WHEN** today is `2026-10-30`, there is today's "Coffee run" of 8.75 USD, and Min is "100"; then "Clear Filters" is tapped
 - **THEN** the message and the capsule row disappear, there is Coffee run's card, and the period row is still "October 2026"
 
 #### Scenario: an earlier period has expenses that pass the filter
@@ -8409,7 +8409,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: tapping Show
 
-- **WHEN** then "Show August 2026" is tapped
+- **WHEN** today is `2026-10-30`, there is only "Lunch" of 8.75 USD, dated `2026-08-15`, the period is October 2026, and Min is "1"; then "Show August 2026" is tapped
 - **THEN** the period row is "August 2026", the capsule row's Amount is still "1 or more", and there is Lunch's card
 
 #### Scenario: the earlier expenses must pass the filter
@@ -8429,8 +8429,8 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: swiping on the message
 
-- **WHEN** today is `2026-10-30`; while the period is October 2026 and "No Matching Expenses" shows, this title is swiped right and then left
-- **THEN** the period is September 2026, then October 2026, with the filter unchanged
+- **WHEN** today is `2026-10-30`; while the period is October 2026, Min is "100", Max is "10" and "No Matching Expenses" shows, this title is swiped right and then left
+- **THEN** the period is September 2026, then October 2026, with the filter unchanged, Min "100" and Max "10"
 
 #### Scenario: the whole period
 
@@ -8439,7 +8439,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", Brisbane has only "Dinner" of 60.00 USD, paid by Taylor and shared by three people, and Min is changed to "100" on Brisbane's screen
+- **WHEN** the name is "Taylor", Brisbane has Taylor, Casey and Blake, and its only expense is "Dinner" of 60.00 USD, paid by Taylor and split equally between the three of them, and Min is changed to "100" on Brisbane's screen
 - **THEN** from top to bottom are the period row "Group Total", the total "—", "You're owed: $40.00", the capsule row and the "No Matching Expenses" message; there is no "No expenses in this group yet."
 
 #### Scenario: no expenses at all
@@ -8468,8 +8468,8 @@ The mobile app SHALL put a button with the accessibility label "Clear Filters" a
 
 #### Scenario: a group's screen
 
-- **WHEN** on Brisbane's screen, Casey is selected under Paid by and the sort order is Highest Amount, and "Clear Filters" is tapped in Filters
-- **THEN** it is "Paid by, Anyone"; the sort order is still Highest Amount, and the expense list's filter is unchanged
+- **WHEN** the expense list's Min is "1"; on Brisbane's screen, Casey is selected under Paid by and the sort order is Highest Amount, and "Clear Filters" is tapped in Filters
+- **THEN** it is "Paid by, Anyone"; the sort order is still Highest Amount, and the expense list's filter is unchanged, Min "1"
 
 ### Requirement: LEDGER-140.2 Remembers each list's filter
 
@@ -8477,13 +8477,13 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 
 #### Scenario: relaunching
 
-- **WHEN** Shopping is selected under the expense list's Category and Min is "10", and the app is relaunched
-- **THEN** the capsule row's Category is "Shopping" and its Amount is "10 or more", the cards are only those of the expenses that pass, and the header has "Filters, on"
+- **WHEN** there are "Hat" of Shopping, 30.00 USD, "Socks" of Shopping, 5.00 USD, and "Coffee run" of Food & Dining, 40.00 USD, all dated today, Shopping is selected under the expense list's Category and Min is "10", and the app is relaunched
+- **THEN** the capsule row's Category is "Shopping" and its Amount is "10 or more", the cards are only those of the expenses that pass, Hat's alone, and the header has "Filters, on"
 
 #### Scenario: cannot be saved
 
-- **WHEN** while the local data cannot be written, "Shopping" is selected under Category in Filters
-- **THEN** "Unable to Save Settings" shows; the expense list has no capsule row, and the cards are the same as before the change; after the app is relaunched, there is no filter either
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today and added in that order, and while the local data cannot be written, "Shopping" is selected under Category in Filters
+- **THEN** "Unable to Save Settings" shows; the expense list has no capsule row, and the cards are the same as before the change, from top to bottom Coffee run, Shoes; after the app is relaunched, there is no filter either
 
 #### Scenario: dates not remembered
 
@@ -8492,7 +8492,7 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 
 #### Scenario: each stored separately
 
-- **WHEN** "Casey" is selected under Paid by on Brisbane's screen
+- **WHEN** there are the groups Brisbane and Tokyo, and "Casey" is selected under Paid by on Brisbane's screen
 - **THEN** neither the expense list nor Tokyo's screen has a filter
 
 #### Scenario: opening a group's screen again
@@ -8503,7 +8503,7 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), and "Casey" is selected under Paid by on Brisbane's screen
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload have not grown in number
 
 #### Scenario: importing
 
@@ -8521,12 +8521,12 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: the category renamed
 
-- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list
 - **THEN** there is no capsule row, and the cards of the two expenses are both there; Category's list has "Groceries" and no "Shopping", and nothing in it is marked as selected
 
 #### Scenario: renamed back
 
-- **WHEN** then Groceries is renamed "Shopping", and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, both dated today, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list; then Groceries is renamed "Shopping", and the user goes back to the expense list
 - **THEN** there is still no filter
 
 #### Scenario: other conditions too
@@ -8541,7 +8541,7 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: another ledger still has a category with the same name
 
-- **WHEN** the name is "Taylor", the category of the personal "Coffee run" and that of Brisbane's "Dinner" are each called Food & Dining, Food & Dining is selected under the expense list's Category, and the personal Food & Dining is renamed "Meals" on Manage Categories
+- **WHEN** the name is "Taylor", the category of the personal "Coffee run" and that of Brisbane's "Dinner", paid by Taylor, are each called Food & Dining, both expenses are dated today, Food & Dining is selected under the expense list's Category, and the personal Food & Dining is renamed "Meals" on Manage Categories
 - **THEN** Category is still "Food & Dining", and the only card is Dinner's
 
 #### Scenario: another ledger has a category with the same name that no expense uses
@@ -8551,33 +8551,33 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: the category permanently deleted
 
-- **WHEN** there are no groups on the phone, the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes' category is changed to Food & Dining on Edit Expense, then Shopping is permanently deleted on Manage Categories, and the user goes back to the expense list
+- **WHEN** there are no groups on the phone, the only Shopping expense is "Shoes", dated today, Shopping is selected under Category, Shoes' category is changed to Food & Dining on Edit Expense, then Shopping is permanently deleted on Manage Categories, and the user goes back to the expense list
 - **THEN** after the category change, the capsule row's Category is still "Shopping"; after the deletion, there is no capsule row, and there is Shoes' card
 
 #### Scenario: the expenses moved to another category
 
-- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shopping's expenses are moved to Other on Manage Categories (CATEGORIES-40.1), and the user goes back to the expense list
+- **WHEN** the only Shopping expense is "Shoes", dated today, Shopping is selected under Category, Shopping's expenses are moved to Other on Manage Categories (CATEGORIES-40.1), and the user goes back to the expense list
 - **THEN** the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after the filter is cleared, Shoes' card shows Other
 
 #### Scenario: the last expense moved to the trash
 
-- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes is moved to the trash, and then "Undo" is tapped on the Undo message
+- **WHEN** the only Shopping expense is "Shoes", dated today, there is also "Coffee run" of Food & Dining, Shopping is selected under Category, Shoes is moved to the trash, and then "Undo" is tapped on the Undo message
 - **THEN** after the move to the trash, the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after Undo is tapped, the only card is Shoes', and Category is still "Shopping"
 
 #### Scenario: editing the last expense
 
-- **WHEN** the only Shopping expense is "Shoes", there is also "Train" of Travel, Shopping and Travel are selected under Category, and on Edit Expense, Shoes' category is changed to Food & Dining and Save is tapped
+- **WHEN** the only Shopping expense is "Shoes", there is also "Train" of Travel, dated today, Shopping and Travel are selected under Category, and on Edit Expense, Shoes' category is changed to Food & Dining and Save is tapped
 - **THEN** the capsule row's Category is still "2 Categories", and the only card is Train's
 
 #### Scenario: one currency left
 
-- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, USD is selected under Currency, Coffee run is moved to the trash, and then "Undo" is tapped on the Undo message
+- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, both dated today, USD is selected under Currency, Coffee run is moved to the trash, and then "Undo" is tapped on the Undo message
 - **THEN** after the move to the trash, the capsule row's Currency is still "USD", and "No Matching Expenses" shows; after Undo is tapped, the only card is Coffee run's
 
 #### Scenario: a member and a group renamed
 
-- **WHEN** Casey is selected under Paid by on Brisbane's screen, and Casey is renamed "Kay"; or Brisbane is selected under the expense list's Ledger, and Brisbane is renamed "Sydney"
-- **THEN** the capsules are "Paid by Kay" and "Sydney" respectively, and the cards are the same as before the rename
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, all dated today, are added in that order; Casey is selected under Paid by on Brisbane's screen, and Casey is renamed "Kay"; or Brisbane is selected under the expense list's Ledger, and Brisbane is renamed "Sydney"
+- **THEN** the capsules are "Paid by Kay" and "Sydney" respectively, and the cards are the same as before the rename: only Taxi's on the group's screen, and from top to bottom Taxi, Dinner on the expense list
 
 #### Scenario: saved filters
 
@@ -8586,7 +8586,7 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: saved filters not changed by the trash
 
-- **WHEN** the only Shopping expense is "Shoes", and the saved filter "Only shopping" is only Shopping under Category; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
+- **WHEN** the only Shopping expense is "Shoes", there is also "Coffee run" of Food & Dining, and the saved filter "Only shopping" is only Shopping under Category; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
 - **THEN** the capsule row's Category is "Shopping", and "No Matching Expenses" shows
 
 #### Scenario: cannot be written after the dropping
@@ -8596,12 +8596,12 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: reading again after space is freed
 
-- **WHEN** then the user goes back; once the local data can be written, Brisbane's screen is opened and the user goes back again, Groceries is renamed back to "Shopping" on Group Categories, and Brisbane's screen is opened again
+- **WHEN** the group Brisbane has "Shoes" of Shopping and "Dinner" of Food & Dining, and Shopping is selected under Category on Brisbane's screen; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened; then the user goes back; once the local data can be written, Brisbane's screen is opened and the user goes back again, Groceries is renamed back to "Shopping" on Group Categories, and Brisbane's screen is opened again
 - **THEN** there is still no filter
 
 #### Scenario: renamed back before reading again
 
-- **WHEN** Brisbane's screen is opened as in "cannot be written after the dropping", and then the user goes back; once the local data can be written, without Brisbane's screen being opened again, Groceries is renamed back to "Shopping" on Group Categories, and then Brisbane's screen is opened
+- **WHEN** the group Brisbane has "Shoes" of Shopping and "Dinner" of Food & Dining, and Shopping is selected under Category on Brisbane's screen; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then the user goes back; once the local data can be written, without Brisbane's screen being opened again, Groceries is renamed back to "Shopping" on Group Categories, and then Brisbane's screen is opened
 - **THEN** the capsule row's Category is "Shopping", and the only card is Shoes'
 
 #### Scenario: saved filters cannot be written
@@ -8620,12 +8620,12 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: blocked by the category
 
-- **WHEN** there is "Shoes" of Shopping, Shopping is selected under Category, and "Lunch" of Food & Dining is added
+- **WHEN** there is "Shoes" of Shopping, dated today, Shopping is selected under Category, and "Lunch" of Food & Dining, also dated today, is added
 - **THEN** after the form closes, there is no capsule row, the header has "Filters", and from top to bottom the cards are Lunch and Shoes
 
 #### Scenario: passing the filter
 
-- **WHEN** Shopping is selected under Category, and "Hat" of Shopping is added
+- **WHEN** there is "Shoes" of Shopping, dated today, Shopping is selected under Category, and "Hat" of Shopping, also dated today, is added
 - **THEN** the capsule row's Category is still "Shopping", and from top to bottom the cards are Hat and Shoes
 
 #### Scenario: blocked by the amount
@@ -8645,17 +8645,17 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: a group's screen that is not open
 
-- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Dinner", paid by Taylor and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey and dated today, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Dinner", paid by Taylor and shared by Taylor and Casey and also dated today, is added on the Expenses tab, and then Brisbane's screen is opened
 - **THEN** Brisbane's screen has no filter, and from top to bottom the cards are Dinner and Taxi
 
 #### Scenario: the filter of a screen that is not open does not block it
 
-- **WHEN** Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Hotel", paid by Casey and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **WHEN** Brisbane has "Taxi", paid by Casey and dated today, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Hotel", paid by Casey and shared by Taylor and Casey and also dated today, is added on the Expenses tab, and then Brisbane's screen is opened
 - **THEN** the capsule row's Paid by is still "Paid by Casey", and from top to bottom the cards are Hotel and Taxi
 
 #### Scenario: a group expense that does not involve you
 
-- **WHEN** Personal is selected under Ledger on the expense list, and "Taxi", paid by Casey and shared only by Blake, is added in Brisbane
+- **WHEN** the name is "Taylor", Personal is selected under Ledger on the expense list, and "Taxi", paid by Casey and shared only by Blake, is added in Brisbane
 - **THEN** the expense list's Ledger is still Personal
 
 #### Scenario: restoring from Trash
@@ -8675,12 +8675,12 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 #### Scenario: received events do not clear it
 
-- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", dated today, with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied
 - **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
 #### Scenario: a received event restores an expense
 
-- **WHEN** next, another phone's event moving Lunch to the trash is applied, and then the event restoring it
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", dated today, with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied; next, another phone's event moving Lunch to the trash is applied, and then the event restoring it
 - **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
 #### Scenario: while searching
@@ -8704,12 +8704,12 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 
 #### Scenario: saving
 
-- **WHEN** the name is changed to " Big shopping ", and "Save" is tapped
+- **WHEN** Shopping is selected under Category, Min is "10", "Save Current Filter…" is tapped on Filters, the name is changed to " Big shopping ", and "Save" is tapped
 - **THEN** SAVED FILTERS on Filters has "Big shopping"; "Save Current Filter…" becomes the disabled "Filter Saved"
 
 #### Scenario: changing a condition again
 
-- **WHEN** next, Min is changed to "20"
+- **WHEN** Shopping is selected under Category, Min is "10", "Save Current Filter…" is tapped on Filters, the name is changed to " Big shopping ", and "Save" is tapped; next, Min is changed to "20"
 - **THEN** the button is again "Save Current Filter…", which can be tapped
 
 #### Scenario: the same value
@@ -8734,13 +8734,13 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 
 #### Scenario: each stored separately
 
-- **WHEN** "Casey paid" is saved on Brisbane's screen
+- **WHEN** there are the groups Brisbane and Tokyo, and "Casey paid" is saved on Brisbane's screen
 - **THEN** neither the expense list's Filters nor the Filters of Tokyo's screen has it
 
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), a filter is saved on Brisbane's screen, and then it is deleted
-- **THEN** the events waiting to upload have not grown in number
+- **THEN** no sync event is written: the events waiting to upload have not grown in number
 
 #### Scenario: Android
 
@@ -8811,17 +8811,17 @@ WHILE the expense list or a group's screen has saved filters, the mobile app SHA
 
 #### Scenario: replacing the earlier conditions
 
-- **WHEN** "Big shopping" is applied while Paid by Me is on and Travel is selected under Category
+- **WHEN** "Big shopping" is Shopping under Category and Min "10", and it is applied while Paid by Me is on and Travel is selected under Category
 - **THEN** Paid by Me is off, and Category has only Shopping
 
 #### Scenario: selected
 
-- **WHEN** after "Big shopping" is applied, Filters is opened, and then Min is changed to "20"
+- **WHEN** "Big shopping" is Shopping under Category and Min "10"; after "Big shopping" is applied, Filters is opened, and then Min is changed to "20"
 - **THEN** when Filters opens, "Apply saved filter Big shopping" is marked as selected; after the change, it is not marked
 
 #### Scenario: deleting
 
-- **WHEN** while the filter is "Big shopping"'s conditions, "Delete saved filter Big shopping" is tapped, and "Delete" is tapped in the alert
+- **WHEN** "Big shopping" is Shopping under Category and Min "10"; while the filter is "Big shopping"'s conditions, "Delete saved filter Big shopping" is tapped, and "Delete" is tapped in the alert
 - **THEN** the alert's title is "Delete “Big shopping”?", and its options are "Cancel" and "Delete"; after the tap, SAVED FILTERS does not have it, and the filter is still Shopping under Category and Min "10"
 
 #### Scenario: Cancel
@@ -8968,7 +8968,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 
 #### Scenario: arrows
 
-- **WHEN** the expense list has a filter
+- **WHEN** the expense list has expenses in JPY and USD, and has a filter
 - **THEN** the capsules of Category, Ledger, Amount and Currency each have a down arrow after their text; Paid by Me's does not
 
 #### Scenario: changing the period
