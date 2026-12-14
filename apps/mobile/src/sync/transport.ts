@@ -46,6 +46,24 @@ export const associatedData = (
     ),
   );
 
+/**
+ * An event's plaintext (SYNC-67.1): its stored content written as JSON. The phone writes
+ * the content so, and this gives the same text again; an import can bring content with
+ * other spacing or a key written twice, which goes up once, with the last value written
+ * (BACKUP-60.1), as every read of it takes.
+ *
+ * Content that is no JSON, which only an import before BACKUP-58.1 can have brought, goes
+ * up as it is stored, so the events of its batch still go up: the phones that receive it
+ * refuse it.
+ */
+export function eventPlaintext(content: string): Uint8Array {
+  try {
+    return utf8ToBytes(JSON.stringify(JSON.parse(content)));
+  } catch {
+    return utf8ToBytes(content);
+  }
+}
+
 /** `events` as an upload carries them, each encrypted under `key` with a nonce of its own (SYNC-67.1). */
 export function encryptEvents(
   groupId: string,
@@ -60,7 +78,7 @@ export function encryptEvents(
       encrypt({
         key,
         nonce: getRandomValues(new Uint8Array(24)),
-        plaintext: utf8ToBytes(content),
+        plaintext: eventPlaintext(content),
         associatedData: associatedData(groupId, id, deviceId, epoch),
       }),
     ),

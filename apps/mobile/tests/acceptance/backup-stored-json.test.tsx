@@ -19,10 +19,13 @@ import type { Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 import { applySyncEvents, shareGroup } from '../../src/sync';
 import {
+  CANNOT_USE_FILE,
   REPLACE,
+  alertsShown,
   chooseFile,
   close,
   copyOf,
+  dataIn,
   edited,
   exportFrom,
   fileWith,
@@ -37,8 +40,10 @@ import {
 } from './backup-app';
 import {
   idIn,
+  rewriteStored,
   rowsIn,
   writeKeysTwice,
+  writtenTwice,
   type Stored,
   type Twice,
 } from './backup-stored-json-app';
@@ -80,7 +85,7 @@ import { repaymentSides } from './sync-repayment-app';
 
 // A record a shared ledger stores is JSON, and JSON can write a key of an object twice. The
 // import judges a stored record as JSON.parse reads it, which takes the last value of such
-// a key (BACKUP-48.3); SQLite's JSON functions take the first. Each test here imports an
+// a key (BACKUP-48.4, BACKUP-60.1); SQLite's JSON functions take the first. Each test here imports an
 // export file in which one stored record writes one key twice, the first value differing
 // from the last, with Import Data and Replace, as backup-shared-ledgers.test.tsx does. The
 // record then is what the import judged, the one with the last value: every screen shows
@@ -506,6 +511,64 @@ test('[BACKUP-14.1] [SYNC-202.1] marks no possible duplicate after an import who
   expect(
     groupCards('Brisbane').flatMap((shown) => linesIn(shown)),
   ).not.toContain(DUPLICATE);
+});
+
+// The import looks at the last value of a key written twice, and so does the phone after it
+// (BACKUP-60.1): an ID outside the rules (BACKUP-48.4) counts only where it is the last.
+
+test('[BACKUP-60.1] asks to replace for a file whose "not a duplicate" record writes the value of its pair twice, the first with the ID bad id and the last naming the two expenses, and marks no possible duplicate after the import', async () => {
+  const file = withKeyTwice(
+    await taylorsFile(),
+    'distinct',
+    PAIR,
+    ['units', 'expenses', 'value'],
+    ['bad id', SUPPER],
+  );
+
+  await importOnNewPhone(file);
+  await openBrisbane();
+
+  expect(duplicatesOn('Brisbane')).toEqual([]);
+  expect(
+    groupCards('Brisbane').flatMap((shown) => linesIn(shown)),
+  ).not.toContain(DUPLICATE);
+});
+
+test('[BACKUP-60.1] writes nothing and says the file cannot be used when a "not a duplicate" record writes the value of its pair twice, the first naming the two expenses and the last with the ID bad id', async () => {
+  const file = copyOf(await taylorsFile());
+  const dinner = idIn(file, 'expenses', "title = 'Dinner'");
+  const written = rewriteStored(file, RECORD, ['distinct', PAIR], (text) => {
+    const record = JSON.parse(text) as {
+      units: { expenses: { value: string[] } };
+    };
+    expect(record.units.expenses.value).toEqual([dinner, SUPPER]);
+    record.units.expenses.value = ['bad id', SUPPER];
+    return writtenTwice(record, [
+      [
+        ['units', 'expenses', 'value'],
+        [dinner, SUPPER],
+      ],
+    ]);
+  });
+  // The edit did what it says: JSON.parse reads the last pair, SQLite's JSON functions the first.
+  expect(
+    (JSON.parse(written) as { units: { expenses: { value: string[] } } }).units
+      .expenses.value,
+  ).toEqual(['bad id', SUPPER]);
+  expect(
+    rowsIn(
+      file,
+      "SELECT record ->> '$.units.expenses.value[0]' AS first FROM sync_records WHERE type = 'distinct'",
+    ),
+  ).toEqual([{ first: dinner }]);
+  await startOn(phone, { now: iso(T + 4 * MINUTE) });
+  const before = dataIn(phone.database);
+
+  await chooseFile(file);
+
+  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+  expect(dataIn(phone.database)).toEqual(before);
 });
 
 test('[BACKUP-14.1] [GROUPS-175.3] counts an expense another phone deleted after an import whose record writes the stamp of its "in the trash" unit twice, the last of another phone', async () => {
