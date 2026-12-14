@@ -29,8 +29,8 @@ WHILE analyzing personal expenses, the domain package SHALL count the full amoun
 
 #### Scenario: someone else's expense
 
-- **WHEN** the same month also has a group expense of 700, shared entirely by participants with no `userId`
-- **THEN** it is not counted, and the month's total does not change
+- **WHEN** the month of the personal space's expense of 1200, the month of the group expense of 10000 and the month of the group expense of 900 each also have a group expense of 700, shared entirely by participants with no `userId`
+- **THEN** it is not counted: the month's total is still 1200, 2000 and 500 respectively
 
 ### Requirement: INSIGHTS-2.1 The group context counts the full amount of the group's expenses
 
@@ -256,7 +256,7 @@ The domain package SHALL decide which chart each currency draws by the chart pre
 #### Scenario: all categories are drawn
 
 - **WHEN** Auto has 1, 5 or 6 categories, Donut has 5, and Bar has 7
-- **THEN** the chart's categories are the same as the currency's categories
+- **THEN** the chart draws 1, 5, 6, 5 and 7 categories respectively, each time every one of the currency's categories
 
 ### Requirement: INSIGHTS-11.1 Merges into Others when a donut chart has more than 5 categories
 
@@ -311,7 +311,7 @@ WHEN the app is opened with the URL `/groups/insights?groupId=<group ID>` or `/s
 
 #### Scenario: the Settings tab
 
-- **WHEN** after Brisbane is archived, the app is opened with `/settings/archived-groups/insights?groupId=` followed by its group ID
+- **WHEN** Brisbane has expenses of 6900 USD, and after Brisbane is archived, the app is opened with `/settings/archived-groups/insights?groupId=` followed by its group ID
 - **THEN** the Settings tab is selected, the Settings tab's stack, from bottom to top, is the "Settings" root screen and "Insights", and the total is "$69.00"
 
 ### Requirement: INSIGHTS-15.1 Shows "Group not found." when the group cannot be found
@@ -330,8 +330,8 @@ IF a group's Insights URL has no group ID, or the ID is not the group ID of any 
 
 #### Scenario: an existing group
 
-- **WHEN** while Brisbane has expenses, the app is opened with the URL of its Insights, and the expenses are not read yet
-- **THEN** "Group not found." does not show; after they are read, Brisbane's total shows
+- **WHEN** while Brisbane has "Dinner" of 6000 USD, the app is opened with `/groups/insights?groupId=` followed by Brisbane's group ID, and the expenses are not read yet
+- **THEN** "Group not found." does not show; after they are read, the total is "$60.00"
 
 ### Requirement: INSIGHTS-16.1 Insights analyzes the stored expenses that are not in the trash
 
@@ -344,33 +344,33 @@ The mobile app SHALL have personal Insights analyze, by INSIGHTS-1.1, all expens
 
 #### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** Brisbane also has "Taxi" of 900 USD, paid by Casey and shared only by Blake
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake
 - **THEN** personal Insights' total is still "$28.75"; Brisbane's Insights' total is "$69.00"
 
 #### Scenario: another group
 
-- **WHEN** Tokyo has "Sushi" of 500 USD, paid and shared by Taylor
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake, and Tokyo's "Sushi" of 500 USD, paid and shared by Taylor
 - **THEN** Brisbane's Insights' total is still "$69.00", Tokyo's is "$5.00", and the personal one's is "$33.75"
 
 #### Scenario: an archived group
 
-- **WHEN** Brisbane is archived while there is no Tokyo
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake; Brisbane is archived while there is no Tokyo
 - **THEN** personal Insights' total is still "$28.75", and Brisbane's Insights is still "$69.00"
 
 #### Scenario: an expense in the trash
 
-- **WHEN** Coffee run is moved to the trash
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Coffee run is moved to the trash
 - **THEN** personal Insights' total is "$20.00"; after Coffee run is restored in Trash, it is "$28.75" again
 
 #### Scenario: an expense changed while Insights is open
 
-- **WHEN** while personal Insights is open, Dinner's amount is changed to "90.00" on Edit Expense and Save is tapped
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and while personal Insights is open, Dinner's amount is changed to "90.00" on Edit Expense and Save is tapped
 - **THEN** back on Insights, the total is "$38.75"
 
 #### Scenario: relaunch
 
-- **WHEN** Insights is opened after the app is relaunched
-- **THEN** the total is the same as before the relaunch
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and personal Insights is opened after the app is relaunched
+- **THEN** the total is "$28.75"
 
 ### Requirement: INSIGHTS-17.1 Personal Insights merges same-named categories of different spaces
 
@@ -383,12 +383,12 @@ WHILE analyzing personal expenses, the mobile app SHALL count categories with th
 
 #### Scenario: the personal space has no category with that name
 
-- **WHEN** Tokyo and Brisbane are created in that order, "flights" is added on Tokyo's Group Categories and "Flights" on Brisbane's, and each of the two has an expense shared by Taylor that uses it
-- **THEN** personal Insights has only one row, "flights" (the name of Tokyo, created earliest, not of Brisbane, whose name comes first, nor "Flights"), and its amount is the sum of the two expenses' shares
+- **WHEN** the name "Taylor" was saved; Tokyo and Brisbane are created in that order, "flights" is added on Tokyo's Group Categories and "Flights" on Brisbane's, Tokyo has an expense of 200 USD in flights and Brisbane one of 300 USD in Flights, each paid by Taylor and shared by Taylor alone
+- **THEN** personal Insights has only one row, "flights" (the name of Tokyo, created earliest, not of Brisbane, whose name comes first, nor "Flights"), and its amount is "$5.00"
 
 #### Scenario: the personal category renamed
 
-- **WHEN** Food & Dining is renamed "Meals" on Manage Categories
+- **WHEN** the name "Taylor" was saved; there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, split between Taylor, Casey and Blake, both expenses are Food & Dining, and Food & Dining is renamed "Meals" on Manage Categories
 - **THEN** personal Insights has two rows, Meals (Coffee run) and Food & Dining (Dinner's share); Brisbane's Insights still has Food & Dining
 
 #### Scenario: an archived category
@@ -408,17 +408,17 @@ WHILE there are no counted expenses, the mobile app SHALL show on Insights only 
 #### Scenario: only expenses in the trash
 
 - **WHEN** the only expense, Coffee run, is in the trash, and personal Insights is opened
-- **THEN** only these two sentences show
+- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show
 
 #### Scenario: a share of 0
 
-- **WHEN** there is only Brisbane's "Taxi", paid by Taylor and shared only by Casey
-- **THEN** personal Insights shows only these two sentences; Brisbane's Insights has Taxi's amount
+- **WHEN** there is only Brisbane's "Taxi" of 900 USD, paid by Taylor and shared only by Casey
+- **THEN** personal Insights shows only "No expenses yet" and "Add an expense to see spending insights."; Brisbane's Insights' total is "$9.00"
 
 #### Scenario: a new group
 
 - **WHEN** Brisbane's Insights is opened after Brisbane is created
-- **THEN** only these two sentences show
+- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show
 
 ### Requirement: INSIGHTS-19.2 Does not show what no expenses look like before the expenses are read
 
@@ -426,13 +426,13 @@ WHILE Insights has not finished reading the stored expenses, the mobile app SHAL
 
 #### Scenario: opening the app
 
-- **WHEN** while Coffee run exists, the app is opened with `/insights`, and the stored expenses are not read yet
-- **THEN** there is no "No expenses yet" or "Add an expense to see spending insights."; after they are read, Coffee run's amount shows
+- **WHEN** while Coffee run of 875 USD exists, the app is opened with `/insights`, and the stored expenses are not read yet
+- **THEN** there is no "No expenses yet" or "Add an expense to see spending insights."; after they are read, the total is "$8.75"
 
 #### Scenario: opening the app with start and end dates
 
-- **WHEN** today is `2026-10-30`, and while today's Coffee run exists, the app is opened with `/insights?from=2026-10-01&to=2026-10-30`, and the stored expenses are not read yet
-- **THEN** there is no "No Expenses in These Dates" or "Choose other dates to see spending insights."; after they are read, Coffee run's amount shows
+- **WHEN** today is `2026-10-30`, and while today's Coffee run of 875 USD exists, the app is opened with `/insights?from=2026-10-01&to=2026-10-30`, and the stored expenses are not read yet
+- **THEN** there is no "No Expenses in These Dates" or "Choose other dates to see spending insights."; after they are read, the total is "$8.75"
 
 ### Requirement: INSIGHTS-20.1 Shows a message when the domain refuses to calculate
 
@@ -454,7 +454,7 @@ WHEN Insights opens and the URL specifies no period (INSIGHTS-45.1), the mobile 
 
 #### Scenario: opening again
 
-- **WHEN** "January 2025" is selected on Insights, then the user goes back and opens Insights again
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, "January 2025" is selected on Insights, then the user goes back and opens Insights again
 - **THEN** the selected period is "March 2025" again
 
 ### Requirement: INSIGHTS-22.3 The total card
@@ -468,7 +468,7 @@ The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" on
 
 #### Scenario: less than the previous period, and the same
 
-- **WHEN** the previous period and the selected period are 1200 USD and 900 USD respectively, or both 1000 USD
+- **WHEN** December 2024 and January 2025, which is selected, have 1200 USD and 900 USD respectively, or 1000 USD each
 - **THEN** the comparisons are "$3.00 less than December 2024, 25.0 percent." and "Same as December 2024." respectively
 
 #### Scenario: the previous period does not have this currency
@@ -508,7 +508,7 @@ The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" on
 
 #### Scenario: a currency that has nothing to do with you
 
-- **WHEN** in the same period, Brisbane also has Taxi of 3000 JPY, paid by Casey and shared only by Blake
+- **WHEN** the name is "Taylor", and in one period Brisbane has Dinner of 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taxi of 3000 JPY, paid by Casey and shared only by Blake; Brisbane's Insights is opened
 - **THEN** under the yen total is "Your share: ¥0"
 
 #### Scenario: personal Insights
@@ -527,7 +527,7 @@ The mobile app SHALL show below the total card, for each currency of the selecte
 
 #### Scenario: screen reader
 
-- **WHEN** the screen reader reads these two rows
+- **WHEN** January 2025 has 600 USD of Food & Dining and 200 USD of Transportation, and the screen reader reads the two category rows
 - **THEN** "USD categories" is a heading, the two rows are read as the buttons "Food & Dining, $6.00, 75.0 percent" and "Transportation, $2.00, 25.0 percent", each with the hint "Shows these expenses", and the dots and "›" are not read
 
 #### Scenario: two currencies
@@ -542,8 +542,8 @@ The mobile app SHALL show below the total card, for each currency of the selecte
 
 #### Scenario: without Others
 
-- **WHEN** the chart type is Donut, and January 2025 has expenses in 7 categories
-- **THEN** 7 categories are listed, with no "Others"
+- **WHEN** the chart type is Donut, and January 2025 has 700 USD of Food & Dining, 600 USD of Transportation, 500 USD of Shopping, 400 USD of Entertainment, 300 USD of Bills & Utilities, 200 USD of Health and 100 USD of Travel
+- **THEN** the rows are, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health and Travel, with no "Others"
 
 #### Scenario: rounding
 
@@ -609,8 +609,8 @@ WHILE Insights has a selected period, the mobile app SHALL put in the header an 
 
 #### Scenario: choosing Donut
 
-- **WHEN** "Donut" is chosen while USD has 7 categories
-- **THEN** USD's chart immediately becomes a donut chart of the 5 categories with the largest amounts plus Others, and Donut has a checkmark
+- **WHEN** "Donut" is chosen while USD has the 7 categories Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health and Travel, with the amounts 700, 600, 500, 400, 300, 200 and 100
+- **THEN** USD's chart immediately becomes a donut chart of Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities and Others, and Donut has a checkmark
 
 #### Scenario: relaunch
 
@@ -628,8 +628,8 @@ IF the chart type cannot be saved in the local data, THEN the mobile app SHALL s
 
 #### Scenario: the write fails
 
-- **WHEN** "Bar" is chosen while the chart type is Auto and the database cannot be written
-- **THEN** this alert shows once, Auto has a checkmark, and the chart is Auto's chart; after the app is relaunched it is still Auto
+- **WHEN** "Bar" is chosen while the chart type is Auto, USD has 2 categories, and the database cannot be written
+- **THEN** "Unable to Save Settings" shows once with the message "Your settings could not be saved. Please try again.", Auto has a checkmark, and the chart is still a donut chart; after the app is relaunched it is still Auto
 
 #### Scenario: trying again
 
@@ -661,12 +661,12 @@ WHEN the user chooses "Year" in month mode, the mobile app SHALL switch to year 
 
 #### Scenario: switching back to month
 
-- **WHEN** then "Month" is chosen
+- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Year" is chosen while January 2025 is selected, and then "Month" is chosen
 - **THEN** Month is marked, and the selected period is "March 2025"
 
 #### Scenario: switching back to month from an earlier year
 
-- **WHEN** "Month" is chosen while year mode has 2024 selected
+- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while year mode has 2024 selected
 - **THEN** the selected period is "November 2024"
 
 #### Scenario: a year comparison
@@ -685,7 +685,7 @@ WHERE iOS, the mobile app SHALL show the Month, Year and Custom radio group as t
 
 #### Scenario: switching to custom
 
-- **WHEN** then "Custom" is tapped on iOS, and then "Month"
+- **WHEN** on iOS, on Insights with expenses this month and last month, while month mode has this month selected, "Custom" is tapped, and then "Month"
 - **THEN** after "Custom" is tapped there is no period name, and the two dates From and To appear; after "Month" is tapped the period name is this month again
 
 ### Requirement: INSIGHTS-31.2 Month, Year and Custom on Android
@@ -703,12 +703,12 @@ WHEN the user taps "Previous period" or "Next period", the mobile app SHALL sele
 
 #### Scenario: skipping months with no expenses
 
-- **WHEN** the expenses' dates are `2024-10-05` and `2025-01-20`, and "Previous period" is tapped while January 2025 is selected
-- **THEN** the selected period is "October 2024", and the total card and the categories are October 2024's; tapping "Next period" makes it "January 2025" again
+- **WHEN** there are 1000 USD of Food & Dining on `2024-10-05` and 2000 USD of Food & Dining on `2025-01-20`, and "Previous period" is tapped while January 2025 is selected
+- **THEN** the selected period is "October 2024", the total is "$10.00", and the only category row is Food & Dining, "$10.00 · 100.0%"; tapping "Next period" makes it "January 2025" again, with the total "$20.00"
 
 #### Scenario: disabled
 
-- **WHEN** January 2025 is selected, and it is the latest period
+- **WHEN** the expenses' dates are `2024-10-05` and `2025-01-20`, so October 2024 is the earliest period and January 2025 the latest, and January 2025 is selected
 - **THEN** "Next period" is disabled and tapping it does nothing, while "Previous period" can be tapped; when October 2024 is selected, "Previous period" is disabled
 
 ### Requirement: INSIGHTS-33.2 (e2e) Swiping on the period name or the content
@@ -717,13 +717,13 @@ WHEN the user swipes right on the period name or the content below it, the mobil
 
 #### Scenario: swiping right, then left
 
-- **WHEN** on iOS, while the latest month is selected, the period name is swiped right and then left
-- **THEN** after the right swipe the previous period is selected and "Next period" can be tapped; after the left swipe it is the latest month again, and "Next period" is disabled
+- **WHEN** on iOS, with expenses this month and last month, while this month, the latest, is selected, the period name is swiped right and then left
+- **THEN** after the right swipe last month is selected and "Next period" can be tapped; after the left swipe it is this month again, and "Next period" is disabled
 
 #### Scenario: swiping on the content
 
-- **WHEN** while the latest month is selected, the total card is swiped right
-- **THEN** the previous period is selected
+- **WHEN** on iOS, with expenses this month and last month, while this month, the latest, is selected, the total card is swiped right
+- **THEN** last month is selected
 
 #### Scenario: swiping left on the latest period
 
@@ -769,12 +769,12 @@ WHERE iOS, WHEN the user taps the period name in month mode, the mobile app SHAL
 
 #### Scenario: changing the year
 
-- **WHEN** with expenses in November 2024, "2024" is chosen in the sheet's Year, and "Done" is tapped
+- **WHEN** on iOS, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and while March 2025 is selected, the period name is tapped, "2024" is chosen in the sheet's Year, and "Done" is tapped
 - **THEN** the selected period is "November 2024"
 
 #### Scenario: cancel
 
-- **WHEN** after "January" is chosen in Month, "Cancel" is tapped
+- **WHEN** on iOS, while March 2025 is selected, the period name is tapped, and after "January" is chosen in Month, "Cancel" is tapped
 - **THEN** the sheet closes, and the selected period is still "March 2025"
 
 ### Requirement: INSIGHTS-37.1 (e2e) The year menu on iOS
@@ -811,12 +811,12 @@ WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a
 
 #### Scenario: viewing another year
 
-- **WHEN** "Year 2024" is tapped
+- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. March 2025" is tapped while March 2025 is selected, and "Year 2024" is tapped
 - **THEN** the dialog stays open, "Year 2024" is selected, and under "MONTH" are "2024" and "November"; the selected period is still "March 2025"
 
 #### Scenario: choosing a month
 
-- **WHEN** "November" is tapped
+- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. March 2025" is tapped while March 2025 is selected, "Year 2024" is tapped, and then "November" is tapped
 - **THEN** the dialog closes, and the selected period is "November 2024"
 
 #### Scenario: only one year
@@ -826,7 +826,7 @@ WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a
 
 #### Scenario: Select Year
 
-- **WHEN** "Choose period. 2025" is tapped while year mode has 2025 selected, and then "2024" is tapped
+- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. 2025" is tapped while year mode has 2025 selected, and then "2024" is tapped
 - **THEN** "Select Year" pops up with, in order, "YEAR", "2025" (checkmark, selected) and "2024"; after the tap the dialog closes, and the selected period is "2024"
 
 #### Scenario: closing
@@ -950,23 +950,23 @@ WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `p
 
 #### Scenario: year
 
-- **WHEN** the app is opened with `/insights?period=2024`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2024`
 - **THEN** Year is marked, and the selected period is "2024"
 
 #### Scenario: the month has no expenses
 
-- **WHEN** the app is opened with `/insights?period=2025-02`; or the app is opened with `/insights?period=2026-10`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-02`; or the app is opened with `/insights?period=2026-10`
 - **THEN** the selected period is, respectively, "March 2025", the latest in the same year, and "March 2025", the latest when the same year has no month periods
 
 #### Scenario: the year has no expenses
 
-- **WHEN** the app is opened with `/insights?period=2023`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2023`
 - **THEN** Year is marked, and the selected period is the latest, "2025"
 
 #### Scenario: a date range
 
-- **WHEN** today is `2026-10-30`, and the app is opened with `/insights?from=2025-01-01&to=2025-01-31`
-- **THEN** Custom is marked, From and To are "Jan 1, 2025" and "Jan 31, 2025", and the total is that of the expense on `2025-01-20`
+- **WHEN** today is `2026-10-30`, there are 100 USD on `2024-12-31`, 200 USD on `2025-01-20` and 300 USD on `2025-03-10`, and the app is opened with `/insights?from=2025-01-01&to=2025-01-31`
+- **THEN** Custom is marked, From and To are "Jan 1, 2025" and "Jan 31, 2025", and the total is "$2.00"
 
 #### Scenario: later than today
 
@@ -975,17 +975,17 @@ WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `p
 
 #### Scenario: the two kinds together
 
-- **WHEN** the app is opened with `/insights?period=2024-12&from=2025-01-01&to=2025-01-31`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2024-12&from=2025-01-01&to=2025-01-31`
 - **THEN** Custom is marked, and From and To are "Jan 1, 2025" and "Jan 31, 2025"
 
 #### Scenario: an invalid period
 
-- **WHEN** the app is opened with `/insights?period=2025-13`, `/insights?period=abc`, `/insights?from=2025-01-01`, or `/insights?from=2025-02-30&to=2025-03-10`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-13`, `/insights?period=abc`, `/insights?from=2025-01-01`, or `/insights?from=2025-02-30&to=2025-03-10`
 - **THEN** each time Month is marked, and the selected period is the latest, "March 2025"
 
 #### Scenario: period is used when the start and end dates are invalid
 
-- **WHEN** the app is opened with `/insights?period=2025-01&from=2025-02-30&to=2025-03-10`, or `/insights?period=2025-01&from=2025-01-05`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-01&from=2025-02-30&to=2025-03-10`, or `/insights?period=2025-01&from=2025-01-05`
 - **THEN** each time Month is marked, and the selected period is "January 2025"
 
 #### Scenario: a group's Insights
@@ -999,8 +999,8 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 #### Scenario: from month to custom
 
-- **WHEN** today is `2026-10-30`, the expenses' dates are `2025-01-20` and `2025-03-10`, and "Custom" is chosen while March 2025 is selected
-- **THEN** Custom is marked, From is "Mar 1, 2025", To is "Mar 31, 2025", the total is that of the expense on `2025-03-10`, and there is no comparison
+- **WHEN** today is `2026-10-30`, there are 100 USD on `2025-01-20` and 200 USD on `2025-03-10`, and "Custom" is chosen while March 2025 is selected
+- **THEN** Custom is marked, From is "Mar 1, 2025", To is "Mar 31, 2025", the total is "$2.00", and there is no comparison
 
 #### Scenario: this month and this year
 
@@ -1009,8 +1009,8 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 #### Scenario: changing the dates
 
-- **WHEN** there are 800 USD on `2025-01-20` and 1200 USD on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
-- **THEN** the total card is, in order, "TOTAL SPENT" and "$20.00", with no comparison; the categories and chart are those of these two expenses
+- **WHEN** the chart type is Auto, there are 800 USD of Food & Dining on `2025-01-20` and 1200 USD of Transportation on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
+- **THEN** the total card is, in order, "TOTAL SPENT" and "$20.00", with no comparison; the category rows are, in order, Transportation "$12.00 · 60.0%" and Food & Dining "$8.00 · 40.0%", and the chart is a donut chart
 
 #### Scenario: no date after today
 
@@ -1019,12 +1019,12 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 #### Scenario: From later than To
 
-- **WHEN** From is set to `2025-03-31` and To to `2025-01-01`
+- **WHEN** there are 800 USD on `2025-01-20` and 1200 USD on `2025-03-10`, and From is set to `2025-03-31` and To to `2025-01-01`
 - **THEN** the total is still "$20.00"
 
 #### Scenario: no expenses in the range
 
-- **WHEN** From is set to `2025-02-01` and To to `2025-02-28`
+- **WHEN** the expenses' dates are `2025-01-20` and `2025-03-10`, and From is set to `2025-02-01` and To to `2025-02-28`
 - **THEN** below From and To there are only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no total card, and the header has no "Chart visualization"; "Period aggregation", From and To are all still there
 
 #### Scenario: no expenses at all
@@ -1049,12 +1049,12 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 #### Scenario: back to month and year
 
-- **WHEN** "Month" is chosen while From is `2025-01-01` and To is `2025-03-31`; or "Year" is chosen
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while From is `2025-01-01` and To is `2025-03-31`; or "Year" is chosen
 - **THEN** the selected period is "March 2025" and "2025" respectively
 
 #### Scenario: the month has no expenses when switching back to month
 
-- **WHEN** "Month" is chosen while From is `2025-01-01` and To is `2025-02-28`
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while From is `2025-01-01` and To is `2025-02-28`
 - **THEN** the selected period is the latest in the same year, "March 2025"
 
 #### Scenario: the range's total exceeds the limit
@@ -1137,7 +1137,7 @@ The mobile app SHALL show three lines at the top of the category expenses screen
 
 #### Scenario: before reading finishes
 
-- **WHEN** the Food & Dining row is tapped, and the category expenses screen has not finished reading the stored expenses
+- **WHEN** January 2025 has two Food & Dining expenses of 600 USD and 250 USD, and 200 USD of Transportation, the Food & Dining row is tapped while January 2025 is selected, and the category expenses screen has not finished reading the stored expenses
 - **THEN** there is no amount or count, and no "0 expenses", and the screen reader cannot read an amount or a count either; after reading, "$8.50" and "2 expenses" show
 
 ### Requirement: INSIGHTS-49.1 The category expenses screen lists the expenses Insights counts in that row
@@ -1151,17 +1151,17 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: a group's Insights shows the full amount
 
-- **WHEN** the Food & Dining row is tapped on Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and the Food & Dining row is tapped while Brisbane's Insights has October 2026 selected
 - **THEN** the top is "October 2026", "$60.00" and "1 expense"; Dinner's card shows, in order, "Dinner", "$60.00", "Food & Dining", "Paid by Casey"
 
 #### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** Brisbane also has "Taxi" of 900 USD in Food & Dining, paid by Casey and shared only by Blake
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has "Taxi" of 900 USD on `2026-10-30` in Food & Dining, paid by Casey and shared only by Blake
 - **THEN** the Food & Dining opened from personal Insights is still "$28.75" and "2 expenses", with no Taxi card; the one opened from Brisbane's Insights is "$69.00" and "2 expenses", with a Taxi card
 
 #### Scenario: you only paid
 
-- **WHEN** Brisbane also has "Snacks" of 1200 USD in Food & Dining, paid by Taylor and shared only by Casey and Blake
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has "Snacks" of 1200 USD in Food & Dining, paid by Taylor and shared only by Casey and Blake
 - **THEN** the Food & Dining opened from personal Insights has no Snacks card, although the expense list has it
 
 #### Scenario: other categories and other periods
@@ -1186,17 +1186,17 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: the list's sort order changed
 
-- **WHEN** there are Coffee run and Dinner, and Brisbane also has Food & Dining's "Lunch" of 3000 USD on `2026-10-30`, added after Dinner, paid by Casey and shared by Taylor and Casey; the sort order of both the expense list and Brisbane's screen is changed to Oldest First, and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has Food & Dining's "Lunch" of 3000 USD on `2026-10-30`, added after Dinner, paid by Casey and shared by Taylor and Casey; the sort order of both the expense list and Brisbane's screen is changed to Oldest First, and then Food & Dining is opened from personal Insights and from Brisbane's Insights
 - **THEN** the expense list is, from top to bottom, Coffee run, Dinner, Lunch, and Brisbane's screen is Dinner, Lunch; the Food & Dining opened from personal Insights is still, from top to bottom, Lunch, Dinner, Coffee run, and the one opened from Brisbane's Insights is still Lunch, Dinner
 
 #### Scenario: the list has a filter
 
-- **WHEN** there are Coffee run and Dinner, the expense list's filter is Ledger's Personal, Brisbane's screen's filter is Amount's Min "100", and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, the expense list's filter is Ledger's Personal, Brisbane's screen's filter is Amount's Min "100", and then Food & Dining is opened from personal Insights and from Brisbane's Insights
 - **THEN** the expense list has only Coffee run, and Brisbane's screen has no cards; the Food & Dining opened from personal Insights is still "$28.75", Dinner and Coffee run, and the one opened from Brisbane's Insights is still "$60.00" and Dinner
 
 #### Scenario: a renamed category
 
-- **WHEN** Coffee run and Dinner are both in October 2026, the personal space's Food & Dining is renamed "Meals" on Manage Categories, and personal Insights has the two rows Meals and Food & Dining
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, the personal space's Food & Dining is renamed "Meals" on Manage Categories, and personal Insights has the two rows Meals and Food & Dining
 - **THEN** tapping the Meals row gives the title "Meals" and only Coffee run's card; tapping the Food & Dining row gives only Dinner's card
 
 #### Scenario: categories whose names differ only in case
@@ -1211,7 +1211,7 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane is archived, the Food & Dining row is tapped on Brisbane's Insights in the Settings tab
+- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 6000 USD on `2026-10-30` in Food & Dining, paid by Casey and split between Taylor, Casey and Blake, and after Brisbane is archived, the Food & Dining row is tapped on Brisbane's Insights in the Settings tab
 - **THEN** Dinner's card shows, in order, "Dinner", "$60.00", "Food & Dining", "Paid by Casey"
 
 #### Scenario: 300 expenses
@@ -1225,28 +1225,28 @@ WHEN the user taps a card on the category expenses screen, the mobile app SHALL 
 
 #### Scenario: personal Insights
 
-- **WHEN** Dinner's card is tapped on the Food & Dining opened from personal Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Dinner's card is tapped on the Food & Dining opened from personal Insights
 - **THEN** Expenses is still selected in the tab bar, the top three of the Expenses tab's stack are "Insights", "Food & Dining" and "Expense", the details screen is Dinner's, the URL is `/expenses/` followed by Dinner's ID, and the header has "Edit" and "Expense actions"
 
 #### Scenario: a group's Insights
 
-- **WHEN** Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights
 - **THEN** Groups is still selected in the tab bar, and the URL is `/groups/expenses/` followed by Dinner's ID
 
 #### Scenario: an archived group's Insights
 
-- **WHEN** after Brisbane is archived, Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights in the Settings tab
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and after Brisbane is archived, Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights in the Settings tab
 - **THEN** Settings is still selected in the tab bar, and the URL is `/settings/archived-groups/expenses/` followed by Dinner's ID; the details screen is read-only by LEDGER-67.2
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** Dinner's card is tapped two times in a row
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and on the Food & Dining opened from personal Insights, Dinner's card is tapped two times in a row
 - **THEN** only one details screen is pushed; going back once returns to Food & Dining
 
 #### Scenario: going back
 
-- **WHEN** the user goes back on the details screen, or presses the back button on Android
-- **THEN** it returns to Food & Dining, with the three lines at the top and the cards all the same as before the tap
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, a card is tapped on the Food & Dining opened from personal Insights, and the user goes back on the details screen, or presses the back button on Android
+- **THEN** it returns to Food & Dining, which still shows, in order, "October 2026", "$28.75", "2 expenses", "Oct 30, 2026", Dinner's card with "Dinner", "$20.00", "Food & Dining" and "Brisbane", "Oct 29, 2026", and Coffee run's card with "Coffee run", "$8.75" and "Food & Dining"
 
 ### Requirement: INSIGHTS-51.1 The category expenses screen is view-only
 
@@ -1259,7 +1259,7 @@ The mobile app SHALL make the category expenses screen view-only: the cards have
 
 #### Scenario: a group's Insights
 
-- **WHEN** Food & Dining is opened from Brisbane's Insights
+- **WHEN** Brisbane has "Dinner" of 6000 USD in Food & Dining, paid by Casey and split between Taylor, Casey and Blake, and Food & Dining is opened from Brisbane's Insights
 - **THEN** Dinner's card has no "Delete expense" accessibility action, the screen has no "Add expense" or sort button, and the header has no search field
 
 ### Requirement: INSIGHTS-52.1 The category expenses screen follows the stored expenses
@@ -1273,27 +1273,27 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 
 #### Scenario: a changed category
 
-- **WHEN** Coffee run's card is tapped, its category is changed to Transportation on Edit Expense, Save is tapped, and then the user goes back
+- **WHEN** the Food & Dining opened from personal Insights has Coffee run of 875 USD and Dinner's share of 2000 USD; Coffee run's card is tapped, its category is changed to Transportation on Edit Expense, Save is tapped, and then the user goes back
 - **THEN** the title is still "Food & Dining", the top is "$20.00" and "1 expense", and there is only Dinner's card
 
 #### Scenario: a date changed to outside the period
 
-- **WHEN** while the period is October 2026, Coffee run's date is changed to `2026-09-15`, Save is tapped, and then the user goes back
+- **WHEN** the Food & Dining opened from personal Insights has Coffee run of 875 USD and Dinner's share of 2000 USD; while the period is October 2026, Coffee run's date is changed to `2026-09-15`, Save is tapped, and then the user goes back
 - **THEN** the period is still "October 2026", and there is only Dinner's card
 
 #### Scenario: moved to the trash from the details screen
 
-- **WHEN** Coffee run's card is tapped, and "Delete" is chosen in the details screen's Expense actions
+- **WHEN** the Food & Dining opened from personal Insights has Coffee run of 875 USD and Dinner's share of 2000 USD; Coffee run's card is tapped, and "Delete" is chosen in the details screen's Expense actions
 - **THEN** after saving, it returns to Food & Dining, not to Insights or the expense list; the top is "$20.00" and "1 expense", there is only Dinner's card, and "Moved to Trash" shows at the bottom of the screen
 
 #### Scenario: tapping Undo
 
-- **WHEN** then "Undo" is tapped
+- **WHEN** the Food & Dining opened from personal Insights has Coffee run of 875 USD and Dinner's share of 2000 USD; after Coffee run was moved to the trash from its details screen and "Moved to Trash" shows, "Undo" is tapped
 - **THEN** Coffee run's card returns to Food & Dining, and the top is "$28.75" and "2 expenses"
 
 #### Scenario: adding in another tab
 
-- **WHEN** the Food & Dining opened from personal Insights is open in the Expenses tab, with Coffee run and Dinner; in the Groups tab, Food & Dining's "Lunch" of 3000 USD is added on Brisbane's screen, paid by Casey and shared by Taylor and Casey, and then the Expenses tab is shown again
+- **WHEN** today is `2026-10-30`, and the Food & Dining opened from personal Insights while October 2026 is selected is open in the Expenses tab, with Coffee run of 875 USD on `2026-10-29` and Dinner's share of 2000 USD on `2026-10-30`; in the Groups tab, Food & Dining's "Lunch" of 3000 USD, dated today, is added on Brisbane's screen, paid by Casey and shared by Taylor and Casey, and then the Expenses tab is shown again
 - **THEN** the top is "October 2026", "$43.75" and "3 expenses", and the cards, from top to bottom, are Lunch, Dinner, Coffee run
 
 #### Scenario: applying another phone's events while it is open
@@ -1308,8 +1308,8 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 
 #### Scenario: back to Insights
 
-- **WHEN** after none is left, the user goes back to Insights
-- **THEN** Insights has only the Transportation row, with no Food & Dining
+- **WHEN** October 2026 has only Food & Dining's Coffee run and Transportation's "Bus" of 200 USD, and after Coffee run was moved to the trash from its details screen on the Food & Dining opened from personal Insights, the user goes back to Insights
+- **THEN** Insights has only the Transportation row, "$2.00 · 100.0%", with no Food & Dining
 
 ### Requirement: INSIGHTS-53.1 (e2e) Changes the period, and does not open the category expenses screen, when a swipe starts on a category's row
 
@@ -1322,8 +1322,8 @@ WHEN the user swipes right or left starting from a category's row, the mobile ap
 
 #### Scenario: a tap
 
-- **WHEN** then the Food & Dining row is tapped
-- **THEN** last month's "Food & Dining" opens
+- **WHEN** on iOS there are Food & Dining's "Coffee run" of 875 USD this month, and Food & Dining's "Old lunch" of 600 USD and Transportation's "Old bus" of 200 USD last month, and after a right swipe from the Food & Dining row has selected last month, the Food & Dining row is tapped
+- **THEN** last month's "Food & Dining" opens, with "$6.00", "1 expense" and Old lunch's card, without Old bus
 
 ### Requirement: INSIGHTS-54.1 (e2e) Does not reveal Delete when a card on the category expenses screen is swiped left
 
@@ -1379,7 +1379,7 @@ WHERE an Android phone, WHEN the user swipes right or left starting from a categ
 
 #### Scenario: swiping right on a category's row
 
-- **WHEN** on an Android phone there are expenses this month and last month, and while this month is selected, a right swipe starts from the Food & Dining row, and then the row is tapped
+- **WHEN** on an Android phone there are Food & Dining expenses this month and last month, and while this month is selected, a right swipe starts from the Food & Dining row, and then the row is tapped
 - **THEN** after the swipe, last month is selected, Insights is still showing, and "Food & Dining" has not opened; after the tap, last month's "Food & Dining" opens
 
 ### Requirement: INSIGHTS-57.1 Totals exceed the limit while the category expenses screen is open
