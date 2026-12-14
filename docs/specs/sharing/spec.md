@@ -1400,17 +1400,17 @@ WHEN someone requests `GET /i/<code>`, the code being a non-empty segment of the
 #### Scenario: various codes
 
 - **WHEN** the code is `a`, 2,000 `a` characters, `abc.png` or `%3Cscript%3Ealert(1)%3C%2Fscript%3E`
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as the previous scenario's; the body contains neither `3q2-7wEjRWeJq83vEjRWeA` nor `alert(1)`
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as those answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA`, the previous scenario's; the body contains neither `3q2-7wEjRWeJq83vEjRWeA` nor `alert(1)`
 
 #### Scenario: with a query
 
 - **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1` or `GET /i/3q2-7wEjRWeJq83vEjRWeA?fbclid=IwAR0abc&utm_source=line` is requested
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as those answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA` without a query
 
 #### Scenario: whatever the device is
 
-- **WHEN** the request's `User-Agent` is Safari on an iPhone, Chrome on Android or LINE's in-app browser, or there is no `User-Agent`; the `Accept-Language` is `zh-TW`, or there is none
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
+- **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA` is requested, and the request's `User-Agent` is Safari on an iPhone, Chrome on Android or LINE's in-app browser, or there is no `User-Agent`; the `Accept-Language` is `zh-TW`, or there is none
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same each time, whatever the `User-Agent` and the `Accept-Language`
 
 ### Requirement: SHARING-63.1 Does not answer with the download page when what follows `/i/` is not exactly one code
 
@@ -1471,7 +1471,7 @@ WHEN a browser shows the download page, the API SHALL have the page's inline scr
 #### Scenario: with a query
 
 - **WHEN** a browser shows the download page at `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** "Open in App" links to the same as in the previous scenario, without the query
+- **THEN** "Open in App" links to `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, the same as in the previous scenario, without the query
 
 #### Scenario: no part after `#`
 
@@ -1519,7 +1519,7 @@ WHEN a messaging app requests an invite link to show a preview, the API SHALL an
 #### Scenario: the programs that fetch previews
 
 - **WHEN** a request `GET /i/3q2-7wEjRWeJq83vEjRWeA` has the `User-Agent` `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`, `WhatsApp/2.23.20.0`, `TelegramBot (like TwitterBot)` or `Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)`
-- **THEN** the body it answers is exactly the same as what a browser gets, and contains neither the requested code nor any information about the group or its members
+- **THEN** the body it answers is exactly the same as the body answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA` without that `User-Agent`, which a browser gets, and contains neither the requested code nor any information about the group or its members
 
 ### Requirement: SHARING-69.1 Answers the verification files and the download page as usual when the database cannot be reached
 
@@ -1541,17 +1541,17 @@ WHEN the user taps an invite link on a phone with the app installed, or scans it
 
 #### Scenario: iPhone, the app in the background
 
-- **WHEN** after the app, on the Settings tab, goes to the background, the same link is tapped
+- **WHEN** after the app, on the Settings tab, goes to the background, the link of an invite another phone created for the group Brisbane in this environment is tapped
 - **THEN** the app comes back to the foreground, and Join Group covers Settings, showing "Brisbane" and its members
 
 #### Scenario: iPhone's camera
 
-- **WHEN** the same link's QR code is scanned with the camera, and the link that pops up in the camera is tapped
+- **WHEN** the QR code of the link of an invite another phone created for the group Brisbane in this environment is scanned with the camera, and the link that pops up in the camera is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: Android
 
-- **WHEN** the same link is tapped in "Messages", or `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<link>'` is run
+- **WHEN** the link of an invite another phone created for the group Brisbane in this environment is tapped in "Messages", or `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<link>'` is run with it
 - **THEN** the app opens, with no browser appearing and no question about which app to open it with; Join Group shows "Brisbane" and its members; `adb shell pm get-app-links com.tomchen.sharedexpensetracker` lists this host as `verified`
 
 #### Scenario: a link copied only partway
@@ -1576,11 +1576,11 @@ WHEN the system hands the app an invite link, whether launching the app with it 
 #### Scenario: the app's own scheme
 
 - **WHEN** while the app is running, the system hands over `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** Join Group opens, with the same content as for the full link; when what is handed over is `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`, the content is "This invite link can't be used. Ask the person who sent it to send it again."
+- **THEN** Join Group opens, with the same content as for the full link, "Connect to the internet to join this group." and "Try Again"; when what is handed over is `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`, the content is "This invite link can't be used. Ask the person who sent it to send it again."
 
 #### Scenario: launching the app with a link
 
-- **WHEN** the app is not running, and the system launches the app with the full link, or with the first link of the previous scenario
+- **WHEN** the app is not running, and the system launches the app with the full link, or with `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
 - **THEN** once the local data is open, Join Group covers the Expenses root screen, the tab bar has Expenses selected, and the content is "Connect to the internet to join this group." and "Try Again"
 
 #### Scenario: links with a different host or with a query
@@ -1658,22 +1658,22 @@ IF the system hands over an invite link again while Join Group is open, THEN the
 
 #### Scenario: the same link again
 
-- **WHEN** the same full link is received again while Join Group is open
-- **THEN** there is only one Join Group, its content unchanged; tapping "Close" once goes back to the original screen
+- **WHEN** the full link is received while the app is on the Settings root screen, and the same full link is received again while Join Group is open
+- **THEN** there is only one Join Group, its content unchanged, still "Connect to the internet to join this group." and "Try Again"; tapping "Close" once goes back to the Settings root screen
 
 #### Scenario: received again after closing
 
 - **WHEN** after Join Group is closed, the half link is received again
-- **THEN** Join Group opens again, with the half link's content
+- **THEN** Join Group opens again, with the half link's content, "This invite link can't be used. Ask the person who sent it to send it again."
 
 #### Scenario: the same link again while the form is filled in partway
 
-- **WHEN** after opening Brisbane's link, changing the name field to "Dana K." and choosing "Casey", the system hands over Brisbane's link again
+- **WHEN** the app was built with the API's URL `https://api.example.test`, the name is "Dana", and the API stores the card of Brisbane, whose members are, in order, Taylor, with a phone, and Casey and Blake, each without a phone; after opening Brisbane's link, `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, changing the name field to "Dana K." and choosing "Casey", the system hands over that link again
 - **THEN** the name field is still "Dana K.", and "Casey" is still chosen; the API has received no extra request that reads the invite
 
 #### Scenario: another group's link while the form is filled in partway
 
-- **WHEN** after opening Brisbane's link and changing the name field to "Dana K.", the system hands over Tokyo's link
+- **WHEN** the app was built with the API's URL `https://api.example.test`, the name is "Dana", and the API stores the cards of Brisbane and of Tokyo, whose one member is Taylor, with a phone; after opening Brisbane's link, `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and changing the name field to "Dana K.", the system hands over Tokyo's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`
 - **THEN** there is only one Join Group, showing Tokyo's form, with the name field "Dana"
 
 ### Requirement: SHARING-74.1 A link that is not an invite link does not open Join Group
@@ -1702,7 +1702,7 @@ IF a link the system hands over starts with `shared-expense-tracker://` but does
 
 #### Scenario: launching the app with a link with an extra slash
 
-- **WHEN** the system launches the app with any one of the three links above
+- **WHEN** the system launches the app with `shared-expense-tracker:///i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `shared-expense-tracker:///i/invite` or `shared-expense-tracker:///i/invite?link=hello`
 - **THEN** Join Group is not opened
 
 ### Requirement: SHARING-75.2 (manual) In a browser that does not open the app on its own, "Open in App" opens the app
@@ -1716,12 +1716,12 @@ WHEN the user, on a phone with the app installed, sees the download page in a br
 
 #### Scenario: LINE (Android)
 
-- **WHEN** the same is done in a LINE chat on Android
+- **WHEN** another phone creates an invite for the group Brisbane in this environment; its link is tapped in a LINE chat on Android, and after LINE's in-app browser shows the download page, "Open in App" is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: Safari's address bar
 
-- **WHEN** the same link is pasted into the address bar of Safari on an iPhone, and after Safari shows the download page, "Open in App" is tapped
+- **WHEN** another phone creates an invite for the group Brisbane in this environment; its link is pasted into the address bar of Safari on an iPhone, and after Safari shows the download page, "Open in App" is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: the app not installed
@@ -1736,7 +1736,7 @@ WHEN someone requests `/.well-known/apple-app-site-association`, `/.well-known/a
 #### Scenario: the two verification files and the download page
 
 - **WHEN** `HEAD /.well-known/apple-app-site-association`, `HEAD /.well-known/assetlinks.json` and `HEAD /i/3q2-7wEjRWeJq83vEjRWeA` are requested, without a signature
-- **THEN** the three each answer 200, with the `Content-Type` the same as with `GET`, and the download page's `Content-Security-Policy` the same as with `GET` too, each with no body
+- **THEN** the three each answer 200, with the `Content-Type` the same as with `GET`, `application/json` for the two verification files and `text/html; charset=utf-8` for the download page, and the download page's `Content-Security-Policy` the same as with `GET` too, each with no body
 
 #### Scenario: a path that is not an invite link's
 
@@ -1764,7 +1764,7 @@ WHEN a member phone sends the request that creates an invite, the code is one th
 
 #### Scenario: the smallest and the largest card
 
-- **WHEN** Taylor's phone creates an invite in Brisbane with a 41-byte card, and an invite in Tokyo with a 65,536-byte card
+- **WHEN** Taylor's phone has created Brisbane and Tokyo, and creates an invite in Brisbane with code A and a 41-byte card, and an invite in Tokyo with code B and a 65,536-byte card
 - **THEN** the two are each created, and the cards read are the same as those uploaded
 
 #### Scenario: a cursor other than 0
@@ -1788,12 +1788,12 @@ WHEN a member phone sends the request that creates an invite, and the code is th
 
 #### Scenario: a smaller cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 3 using code A
+- **WHEN** Brisbane has five events, and the invite with code A stores card Y with cursor 5; Taylor's phone sends card Z with cursor 3 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A still gets card Y
 
 #### Scenario: the same cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 5 using code A
+- **WHEN** Brisbane has five events, and the invite with code A stores card Y with cursor 5; Taylor's phone sends card Z with cursor 5 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Z
 
 #### Scenario: the expiry time is not pushed back
@@ -1803,8 +1803,8 @@ WHEN a member phone sends the request that creates an invite, and the code is th
 
 #### Scenario: arriving together
 
-- **WHEN** Brisbane has no invite, and five requests from Taylor's phone that create an invite with code A arrive together
-- **THEN** the five are each answered that the invite is created, with the same expiry time; afterwards creating one with code B is refused, with the reason invite exists
+- **WHEN** Brisbane has no invite, and five requests from Taylor's phone that create an invite with code A arrive together at T
+- **THEN** the five are each answered that the invite is created, with the same expiry time, 1795588320000; afterwards creating one with code B is refused, with the reason invite exists
 
 ### Requirement: SHARING-79.1 The group already has another valid invite
 
@@ -1812,12 +1812,12 @@ IF the code of the request that creates an invite is one the API has not seen, a
 
 #### Scenario: the second invite
 
-- **WHEN** Brisbane has a valid invite with code A, and the member phone Casey's phone creates an invite with code B
-- **THEN** it is refused, with the reason invite exists (409); reading code B is refused, with the reason no such invite; reading code A gets the same card as before
+- **WHEN** Brisbane has a valid invite with code A and card X, and the member phone Casey's phone creates an invite with code B and card Y
+- **THEN** it is refused, with the reason invite exists (409); reading code B is refused, with the reason no such invite; reading code A gets card X, the same card as before
 
 #### Scenario: a refused code can still be used afterwards
 
-- **WHEN** then Taylor's phone revokes code A, and Casey's phone creates an invite with code B again
+- **WHEN** Brisbane has a valid invite with code A, and the member phone Casey's phone's request that creates an invite with code B has been refused, with the reason invite exists; then Taylor's phone revokes code A, and Casey's phone creates an invite with code B again
 - **THEN** the invite is created
 
 #### Scenario: creating at the same time
@@ -1841,12 +1841,12 @@ IF the code of the request that creates an invite is one the API has seen, but i
 
 #### Scenario: another group's invite
 
-- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone creates an invite in Brisbane with code B
-- **THEN** it is refused, with the reason no such invite; reading code B still gets the card Casey's phone uploaded; afterwards Taylor's phone creates one in Brisbane with code A, and the invite is created
+- **WHEN** Casey's phone has created Tokyo and its invite with code B and card Y; Taylor's phone creates an invite in Brisbane with code B and card X
+- **THEN** it is refused, with the reason no such invite; reading code B still gets card Y, the card Casey's phone uploaded; afterwards Taylor's phone creates one in Brisbane with code A, and the invite is created
 
 #### Scenario: another group's revoked invite
 
-- **WHEN** after Casey's phone revokes Tokyo's invite with code B, Taylor's phone creates an invite in Brisbane with code B
+- **WHEN** Casey's phone has created Tokyo and its invite with code B; after Casey's phone revokes Tokyo's invite with code B, Taylor's phone creates an invite in Brisbane with code B
 - **THEN** it is refused, with the reason no such invite
 
 ### Requirement: SHARING-81.1 An invite is no longer valid after 7 days
@@ -1860,7 +1860,7 @@ WHILE the API's time is before the invite's expiry time, and the invite has not 
 
 #### Scenario: the millisecond of expiry
 
-- **WHEN** at T+604,800,000, Casey's phone reads code A, and Taylor's phone creates an invite with code B
+- **WHEN** the invite with code A is created at T; at T+604,800,000, Casey's phone reads code A, and Taylor's phone creates an invite with code B
 - **THEN** reading code A is refused with the reason no such invite; the invite with code B is created, and its expiry time is 1796193120000
 
 ### Requirement: SHARING-82.1 Revoking an invite
@@ -1874,13 +1874,13 @@ WHEN a member phone sends the request that revokes an invite, the API SHALL make
 
 #### Scenario: revoking again
 
-- **WHEN** then Taylor's phone sends the request that revokes code A again
-- **THEN** the answer is that it is revoked; the invite with code B is unchanged
+- **WHEN** Taylor's phone has created Brisbane's invite with code A, revoked it, and then created an invite with code B and card Y; then Taylor's phone sends the request that revokes code A again
+- **THEN** the answer is that it is revoked; the invite with code B is unchanged, and reading code B gets card Y
 
 #### Scenario: another group's invite
 
-- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone sends the request that revokes Brisbane's code B
-- **THEN** the answer is that it is revoked; reading code B still gets Tokyo's card
+- **WHEN** Casey's phone has created Tokyo and its invite with code B and card Y; Taylor's phone sends the request that revokes Brisbane's code B
+- **THEN** the answer is that it is revoked; reading code B still gets Tokyo's card, card Y
 
 #### Scenario: a code the API has not seen
 
@@ -1898,8 +1898,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: signed by a phone that has never registered
 
-- **WHEN** a phone that has never registered signs the same request and sends it
-- **THEN** it gets the same response
+- **WHEN** Brisbane has an invite with code A and card X, created at T; a phone that has never registered signs a `GET /invites/3q2-7wEjRWeJq83vEjRWeA` and sends it
+- **THEN** it gets the same response as an unsigned request: 200, with `{"expiresAtMs":1795588320000,"card":"<card X in hexadecimal>"}`
 
 #### Scenario: a signed request sent again as it is
 
@@ -1908,8 +1908,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: not counted toward the request count
 
-- **WHEN** at T, Casey's phone has sent 60 signed requests that read code A, and then sends one request that revokes Brisbane's code B
-- **THEN** all 60 get the card; the request that revokes is refused with the reason not a member, not too many requests
+- **WHEN** Brisbane has an invite with code A and card X, created at T; at T, Casey's phone has sent 60 signed requests that read code A, and then sends one request that revokes Brisbane's code B
+- **THEN** all 60 get card X; the request that revokes is refused with the reason not a member, not too many requests
 
 #### Scenario: reading changes nothing
 
@@ -1918,8 +1918,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: carrying a body
 
-- **WHEN** an unsigned request that reads code A declares a body of 1,048,577 bytes, and not one byte is sent
-- **THEN** the status and body it gets are the same as without a body
+- **WHEN** Brisbane has an invite with code A and card X, created at T; an unsigned request that reads code A declares a body of 1,048,577 bytes, and not one byte is sent
+- **THEN** the status and body it gets are the same as without a body: 200 and `{"expiresAtMs":1795588320000,"card":"<card X in hexadecimal>"}`
 
 ### Requirement: SHARING-84.1 No such valid invite
 
@@ -1936,8 +1936,8 @@ IF the group that a request that creates an invite or revokes one goes to does n
 
 #### Scenario: not a member phone
 
-- **WHEN** Brisbane has a valid invite with code A, and Tokyo has not been created yet; Casey's phone, which is not a member phone, sends to each of the two groups: creating an invite with code A, creating an invite with code B, and revoking code A
-- **THEN** all six requests are refused with the reason not a member (403), and the two groups get exactly the same responses; reading code A gets the same card as before
+- **WHEN** Brisbane has a valid invite with code A and card X, and Tokyo has not been created yet; Casey's phone, which is not a member phone, sends to each of the two groups: creating an invite with code A, creating an invite with code B, and revoking code A
+- **THEN** all six requests are refused with the reason not a member (403), and the two groups get exactly the same responses; reading code A gets card X, the same card as before
 
 #### Scenario: after becoming a member phone
 
@@ -1970,8 +1970,8 @@ IF a request of the invite API is malformed, THEN the API SHALL refuse it with t
 
 #### Scenario: revoking with a body
 
-- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends the request that revokes it, with the body `{}`
-- **THEN** it is refused with the reason invalid body; reading code A still gets its card
+- **WHEN** Brisbane has a valid invite with code A and card X, and Taylor's phone sends the request that revokes it, with the body `{}`
+- **THEN** it is refused with the reason invalid body; reading code A still gets its card, card X
 
 #### Scenario: the cursor is greater than the group's latest sequence number
 
@@ -2014,7 +2014,7 @@ IF a request of the invite API has more than one problem that would get it refus
 
 #### Scenario: refused requests count toward the request count
 
-- **WHEN** Casey's phone registers at T, and is not a member phone of Brisbane; the 59 requests that revoke Brisbane's code A that it then sends at T are all refused with the reason not a member, and then it sends one more
+- **WHEN** Casey's phone registers at T, and is not a member phone of Brisbane; the 59 requests that revoke Brisbane's code A that it then sends at T are all refused with the reason not a member, and then it sends one more, also at T
 - **THEN** this one is refused with the reason too many requests, saying to wait 60,000 milliseconds
 
 ### Requirement: SHARING-88.1 About an invite, the API stores only the code, the group, the times, the card and the cursor
@@ -2037,8 +2037,8 @@ IF a signed request goes to `/groups/<group ID>/invites/<code>` with a method ot
 
 #### Scenario: other methods
 
-- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends `GET`, `HEAD`, and `POST` and `PATCH` carrying a body that creates an invite, to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, and sends `HEAD`, `DELETE`, and `PUT` and `POST` carrying a body that creates an invite, to `/invites/3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** all eight requests get not found (404), not any kind of refusal; reading code A still gets its card
+- **WHEN** Brisbane has a valid invite with code A and card X, and Taylor's phone sends `GET`, `HEAD`, and `POST` and `PATCH` carrying a body that creates an invite, to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, and sends `HEAD`, `DELETE`, and `PUT` and `POST` carrying a body that creates an invite, to `/invites/3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** all eight requests get not found (404), not any kind of refusal; reading code A still gets its card, card X
 
 ### Requirement: SHARING-90.1 A group whose Invite with Link has never been tapped does not connect to the server
 
@@ -2065,12 +2065,12 @@ WHEN the user taps "Invite with Link" on Members (GROUPS-106.1), the mobile app 
 
 #### Scenario: no result yet
 
-- **WHEN** the API has not answered the request that creates the group yet
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API has not answered the request that creates the group yet
 - **THEN** Invite's content is only "Creating link…"
 
 #### Scenario: closing
 
-- **WHEN** "Close" is tapped on Invite, or on iOS it is swiped down, or on Android the back button is pressed
+- **WHEN** after "Invite with Link" is tapped on Brisbane's Members, "Close" is tapped on Invite, or on iOS it is swiped down, or on Android the back button is pressed
 - **THEN** Invite closes, and Brisbane's Members shows
 
 #### Scenario: tapping again with no result yet
@@ -2089,8 +2089,8 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 
 #### Scenario: from then on, changes are written as events
 
-- **WHEN** Brisbane is then renamed to "Brissie"
-- **THEN** there is one more event waiting to upload, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are the corrected time at the moment "Invite with Link" was tapped
+- **WHEN** on a phone that has no device identity, "Invite with Link" is tapped on Brisbane's Members when the phone's clock and the API's time are T, and the invite is created; then, when the phone's clock is T+60,000, Brisbane is renamed to "Brissie"
+- **THEN** there is one more event waiting to upload, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are T, the corrected time at the moment "Invite with Link" was tapped
 
 #### Scenario: a group that already has data
 
@@ -2099,8 +2099,8 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 
 #### Scenario: using the corrected time
 
-- **WHEN** the API's time is 10 minutes ahead of the phone's clock, "Invite with Link" is tapped on Brisbane, and after the invite is created, Brisbane is renamed
-- **THEN** in the renaming event, the milliseconds of the version its name is based on are the phone's clock plus 600,000
+- **WHEN** the phone's clock is T and the API's time is T+600,000, 10 minutes ahead of the phone's clock, "Invite with Link" is tapped on Brisbane, and after the invite is created, Brisbane is renamed
+- **THEN** in the renaming event, the milliseconds of the version its name is based on are T+600,000, the phone's clock plus 600,000
 
 #### Scenario: another group
 
@@ -2134,7 +2134,7 @@ WHEN a group is about to become a shared ledger, the mobile app SHALL first have
 #### Scenario: the entry already exists
 
 - **WHEN** the secure store already has `group-key.<Brisbane's group ID>.1`, whose value is `000102…1e1f` in hexadecimal, and Brisbane is not a shared ledger yet; "Invite with Link" is tapped, and the invite is created
-- **THEN** this entry's value is unchanged
+- **THEN** this entry's value is unchanged, still `000102…1e1f` in hexadecimal
 
 #### Scenario: cannot be saved to the secure store
 
@@ -2162,11 +2162,11 @@ WHEN creating an invite, the mobile app SHALL send the request that creates an i
 #### Scenario: Brisbane's card
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and "Invite with Link" is tapped
-- **THEN** the body of the request that creates the invite is `{"cursor":0,"card":"<hexadecimal>"}`; decrypting the card with the card key derived from the secret after `#` in the link and with the associated data above gives `{"name":"Brisbane","members":[{"id":"<Taylor's member ID>","name":"Taylor","hasDevice":true},{"id":"<Casey's member ID>","name":"Casey","hasDevice":false},{"id":"<Blake's member ID>","name":"Blake","hasDevice":false}]}`; the card's 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
+- **THEN** the body of the request that creates the invite is `{"cursor":0,"card":"<hexadecimal>"}`; decrypting the card with the card key derived from the secret after `#` in the link and with the associated data `shared-expense/invite/card/v1`, a newline (`0x0A`) and the link's code, encoded in UTF-8, gives `{"name":"Brisbane","members":[{"id":"<Taylor's member ID>","name":"Taylor","hasDevice":true},{"id":"<Casey's member ID>","name":"Casey","hasDevice":false},{"id":"<Blake's member ID>","name":"Blake","hasDevice":false}]}`; the card's 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
 
 #### Scenario: a former member
 
-- **WHEN** after Blake is removed from Brisbane, "Invite with Link" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Blake is removed from Brisbane, "Invite with Link" is tapped
 - **THEN** the card's `members` has only Taylor and Casey
 
 #### Scenario: your name in the group
@@ -2176,7 +2176,7 @@ WHEN creating an invite, the mobile app SHALL send the request that creates an i
 
 #### Scenario: another phone represents a member with your user ID
 
-- **WHEN** Brisbane's roster record `phone-b` represents Casey, and its user ID is this phone's user ID, so Casey stores no user ID, and Casey's row on Members has no second line (SYNC-251.2, groups' GROUPS-24.5); "Invite with Link" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; Brisbane's roster record `phone-b` represents Casey, and its user ID is this phone's user ID, so Casey stores no user ID, and Casey's row on Members has no second line (SYNC-251.2, groups' GROUPS-24.5); "Invite with Link" is tapped
 - **THEN** on the card, Casey's `hasDevice` is `true`, and Blake's is `false`
 
 ### Requirement: SHARING-96.1 The secret after `#` does not leave the phone
@@ -2236,7 +2236,7 @@ WHEN preparing the invite, and this phone stores a valid invite of this group, t
 
 #### Scenario: no network
 
-- **WHEN** then the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
+- **WHEN** after Brisbane's invite is created, the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
 - **THEN** Invite shows the same link
 
 #### Scenario: two valid invites
@@ -2255,7 +2255,7 @@ WHEN preparing the invite, and this group is a shared ledger, and none of the in
 
 #### Scenario: after expiry
 
-- **WHEN** "Invite with Link" is tapped when the phone's clock is T+604,800,000
+- **WHEN** Brisbane's invite is created at T, and "Invite with Link" is tapped when the phone's clock and the API's time are T+604,800,000
 - **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; there is one more event waiting to upload, the new invite's event
 
 ### Requirement: SHARING-102.1 Revoking an invite
@@ -2269,7 +2269,7 @@ WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an a
 
 #### Scenario: inviting again after revoking
 
-- **WHEN** "Invite with Link" is tapped next
+- **WHEN** after "Revoke Link" and then "Revoke" are tapped on Brisbane's Invite and the API answers that the invite is revoked, "Invite with Link" is tapped next
 - **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link
 
 #### Scenario: tapping Cancel
@@ -2312,12 +2312,12 @@ IF a request gets no response while the invite is being prepared—there is no n
 
 #### Scenario: the response to creating the group is not received
 
-- **WHEN** the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
 - **THEN** first "Connect to the internet to invite people to this group." is shown, and Brisbane is not a shared ledger yet; after the tap, the API receives the request that creates this group again, and Invite shows the invite link
 
 #### Scenario: the response to creating the invite is not received
 
-- **WHEN** the API created the invite, but the response did not reach the phone
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API created the group and then the invite, but the response to creating the invite did not reach the phone
 - **THEN** Invite shows "Connect to the internet to invite people to this group."; Brisbane is already a shared ledger, and renaming it writes an event
 
 #### Scenario: without the API's URL
@@ -2377,8 +2377,8 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: that invite's event is applied afterwards
 
-- **WHEN** next, another phone's event creating an invite is applied, and "Try Again" is tapped
-- **THEN** Invite shows that invite's link, and the API receives no further request that creates an invite
+- **WHEN** Brisbane is a shared ledger, this phone does not store an invite for it, and the API has refused the request that creates an invite, with the reason invite exists; next, another phone's event creating an invite with code B, `AAECAwQFBgcICQoLDA0ODw`, the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time T+604,800,000 is applied, and "Try Again" is tapped
+- **THEN** Invite shows that invite's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and the API receives no further request that creates an invite
 
 #### Scenario: the code has been used
 
@@ -2397,7 +2397,7 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: Invite with Link tapped again afterwards
 
-- **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
+- **WHEN** Brisbane has Casey and the expense Dinner, and the API has refused the request that creates Brisbane, which this phone sent after registering, with the reason too many groups; next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
 - **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
 
 #### Scenario: the too-many-groups refusal is malformed
@@ -2431,7 +2431,7 @@ IF, when preparing the invite, the group is not a shared ledger yet and it has m
 
 #### Scenario: after one is removed
 
-- **WHEN** next, one member is removed, and "Invite with Link" is tapped again
+- **WHEN** Brisbane has you and 20 members and is not a shared ledger yet; after "Invite with Link" is tapped, one member is removed, and "Invite with Link" is tapped again
 - **THEN** Invite shows the invite link, and the card has 20 members
 
 ### Requirement: SHARING-108.1 People cannot be invited when the card is too large
@@ -2445,13 +2445,13 @@ IF preparing the invite has to create an invite (SHARING-92.1, SHARING-101.1), a
 
 #### Scenario: one byte more
 
-- **WHEN** the group name has one more character, and "Invite with Link" is tapped
+- **WHEN** in a group with only you, the group name, all `b` characters, has one more character than the length that makes the card exactly 65,536 bytes, and "Invite with Link" is tapped
 - **THEN** Invite shows "The group and member names are too long to invite people. Shorten them and try again."; the app makes no network request, and the group is not a shared ledger
 
 #### Scenario: a valid invite already exists
 
 - **WHEN** in a shared ledger that stores a valid invite, the group name and member names have since grown so long that the card would be more than 65,536 bytes, and "Invite with Link" is tapped
-- **THEN** Invite shows the stored invite as usual (SHARING-100.1), and not this sentence
+- **THEN** Invite shows the stored invite as usual (SHARING-100.1), and not "The group and member names are too long to invite people. Shorten them and try again."
 
 ### Requirement: SHARING-109.2 Updates the card when the group name or the members change
 
@@ -2464,17 +2464,17 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 
 #### Scenario: members change
 
-- **WHEN** next, Dana is added, Casey is renamed "Casey Lee", and then Blake is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Brisbane's invite is created; next, Dana is added, Casey is renamed "Casey Lee", and then Blake is removed
 - **THEN** the API receives three more requests that create an invite; the card of the last one has Taylor, Casey Lee and Dana, in that order
 
 #### Scenario: applying another phone's event
 
-- **WHEN** another phone's event adding Evan to Brisbane is applied
+- **WHEN** after Brisbane's invite is created, another phone's event adding Evan to Brisbane is applied
 - **THEN** the API receives one more request that creates an invite; the card's last member is Evan, and `hasDevice` is `false`
 
 #### Scenario: renamed with no network
 
-- **WHEN** while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
+- **WHEN** after Brisbane's invite is created, while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
 - **THEN** no alert shows on the rename; after the tap, the API receives one request that creates an invite, whose card's `name` is "Bris"; Invite shows the original link
 
 #### Scenario: the card does not change
@@ -2494,8 +2494,8 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 
 #### Scenario: the card is too large
 
-- **WHEN** after Brisbane's invite is created, the group name is changed to 40,000 characters, then your member name is changed to 40,000 characters, and afterwards the member name is changed back to "Tay"
-- **THEN** after the group name is changed, the API receives the new card; after the member name is changed, the API receives no further request that creates an invite, and no alert shows; after the change back to "Tay", the API receives the new card, which holds the 40,000-character group name and "Tay"
+- **WHEN** after Brisbane's invite is created, the group name is changed to 40,000 `g` characters, then your member name is changed to 40,000 `m` characters, and afterwards the member name is changed back to "Tay"
+- **THEN** after the group name is changed, the API receives the new card, whose `name` is the 40,000 `g` characters; after the member name is changed, the API receives no further request that creates an invite, and no alert shows; after the change back to "Tay", the API receives the new card, which holds the 40,000-character group name and "Tay"
 
 #### Scenario: another phone represents a member with your user ID
 
@@ -2580,7 +2580,7 @@ WHEN a phone sends the request that sends a request, with the code of a valid in
 
 #### Scenario: replaced with other content
 
-- **WHEN** then Casey's phone sends request Q under code A
+- **WHEN** Casey's phone has sent request P under code A; then Casey's phone sends request Q under code A
 - **THEN** the API answers that the request is sent; the database has exactly one copy of request Q, and request P cannot be found in it
 
 #### Scenario: arriving together
@@ -2627,12 +2627,12 @@ IF the request that sends a request comes from a phone that has no request under
 
 #### Scenario: a phone that already has a request sends again
 
-- **WHEN** then one of those 20 phones sends request Q under code A
+- **WHEN** 20 other phones have each sent a request under code A; then one of those 20 phones sends request Q under code A
 - **THEN** the API answers that the request is sent; the database has exactly one copy of request Q
 
 #### Scenario: after one is cancelled
 
-- **WHEN** then another of those 20 phones cancels its request, and Casey's phone sends request P again
+- **WHEN** 20 other phones have each sent a request under code A, and Casey's phone's request P under code A has been refused, with the reason requests full; then one of those 20 phones cancels its request, and Casey's phone sends request P again
 - **THEN** the request is cancelled; request P is sent
 
 #### Scenario: requesting the last place at the same time
@@ -2656,7 +2656,7 @@ WHEN a registered phone sends the request that cancels a request, the API SHALL 
 
 #### Scenario: cancelling again
 
-- **WHEN** then Casey's phone sends the request that cancels a request again
+- **WHEN** Casey's phone has sent request P under code A, another phone has sent request Q, and Casey's phone has cancelled its request; then Casey's phone sends the request that cancels a request again
 - **THEN** the API answers that the request is cancelled; there is still exactly one copy of request Q
 
 #### Scenario: requesting again after cancelling
@@ -2676,7 +2676,7 @@ WHEN a registered phone sends the request that cancels a request, the API SHALL 
 
 #### Scenario: cancelling only after approval
 
-- **WHEN** after Taylor's phone approves Casey (SHARING-173.2), Casey's phone sends the request that cancels a request under code A; later, code A is revoked, or the API's time reaches T+604,800,000, and it sends that request again
+- **WHEN** Casey's phone has sent request P under code A, and S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0; after Taylor's phone approves Casey (SHARING-173.2), sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval` with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<32 random bytes in hexadecimal>","epoch":1,"box":"<200 random bytes in hexadecimal>","events":[{"id":"<an event's event ID>","content":"<its content in hexadecimal>"}]}`, Casey's phone sends the request that cancels a request under code A; later, code A is revoked, or the API's time reaches T+604,800,000, and it sends that request again
 - **THEN** each time it is refused, with the reason already a member; Casey's phone is still a member phone, and when it asks for the result, it still gets approved (SHARING-183.1)
 
 #### Scenario: a member phone cancels under an expired code
@@ -2791,12 +2791,12 @@ IF Join Group opens for a malformed invite link—the link's code is not 16 byte
 #### Scenario: an incomplete secret
 
 - **WHEN** the system hands over Brisbane's link without its last character, with one more `A` at the end, or with its last character replaced by `9`
-- **THEN** each time it is this sentence, and the app has sent no network request
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and the app has sent no network request
 
 #### Scenario: a wrong code
 
 - **WHEN** the system hands over `https://api.example.test/i/abc#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `https://api.example.test/i/#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` or `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA/x#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** each time it is this sentence, and the app has sent no network request
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and the app has sent no network request
 
 #### Scenario: a link carrying a query can be used as usual
 
