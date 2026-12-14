@@ -455,8 +455,8 @@ WHEN New Expense is opened, the mobile app SHALL leave the amount, title and not
 
 #### Scenario: first launch
 
-- **WHEN** New Expense is opened after the first launch
-- **THEN** the amount, title and note are empty, the category is "Food & Dining", and the date is today
+- **WHEN** today is `2026-10-30`, and New Expense is opened after the first launch
+- **THEN** the amount, title and note are empty, the category is "Food & Dining", and the date is `2026-10-30`
 
 #### Scenario: the first category renamed
 
@@ -538,7 +538,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 #### Scenario: opening the list
 
 - **WHEN** after the first launch, "Category, Food & Dining" is tapped on New Expense
-- **THEN** the list is, in order, the nine default categories and "+ Add New Category", with only Food & Dining marked as selected; the dots on the category button and before Food & Dining in the list are `#D81B60`
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized and "+ Add New Category", with only Food & Dining marked as selected; the dots on the category button and before Food & Dining in the list are `#D81B60`
 
 #### Scenario: an added category
 
@@ -548,7 +548,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 #### Scenario: a group's categories
 
 - **WHEN** after "Brisbane" is created, "Flights" is added on its Group Categories and Shopping is renamed "Groceries" there, the list is opened on New Expense
-- **THEN** the list is, in order, the personal space's nine default categories, each name only once; there is no Flights and no Groceries
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, the personal space's nine default categories, each name only once; there is no Flights and no Groceries
 
 #### Scenario: a group selected
 
@@ -562,13 +562,13 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: closing the list
 
-- **WHEN** the list is opened and closed without a choice
+- **WHEN** after the first launch, "Category, Food & Dining" is tapped on New Expense, and the list is closed without a choice
 - **THEN** the form shows again, and the category button is still "Category, Food & Dining"
 
 #### Scenario: an archived category
 
 - **WHEN** after Gym, which an expense uses, is archived, the list is opened on New Expense
-- **THEN** the list is, in order, the nine default categories, with no Gym
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, with no Gym
 
 #### Scenario: the expense's category archived
 
@@ -577,12 +577,12 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: an archived group's expense
 
-- **WHEN** after Brisbane is archived, `/expenses/<Dinner's ID>/edit` is opened, then the list
-- **THEN** the list lists Brisbane's unarchived categories, with no "+ Add New Category"
+- **WHEN** after Brisbane, which has the expense Dinner, is archived, `/expenses/<Dinner's ID>/edit` is opened, then the list
+- **THEN** the list is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other and Uncategorized, Brisbane's unarchived categories, with no "+ Add New Category"
 
 #### Scenario: saving without another choice
 
-- **WHEN** on this expense's Edit Expense, the title is changed to "Spin class" and Save is tapped
+- **WHEN** after Gym is archived, on the Edit Expense of an expense of Gym, the title is changed to "Spin class" and Save is tapped
 - **THEN** the category the expense stores is still Gym's ID, name and color
 
 #### Scenario: archived while the form is open
@@ -592,7 +592,7 @@ WHEN the user taps the category button, the mobile app SHALL open the category l
 
 #### Scenario: moving the expenses away, then archiving
 
-- **WHEN** instead, Move Expenses… is chosen for Gym there and Shopping is tapped, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
+- **WHEN** on the Edit Expense of an expense of Gym, Gym is removed on Manage Categories, opened by the URL `/manage-categories`, with Move Expenses… chosen and Shopping tapped, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
 - **THEN** back on the form, the category button is still "Category, Gym"; the category the expense stores is Gym's ID
 
 ### Requirement: LEDGER-18.1 The latest date is today
@@ -620,12 +620,12 @@ The mobile app SHALL first turn full-width digits, "．" and "，" in the amount
 
 #### Scenario: a comma as the decimal point
 
-- **WHEN** the amount is "12,5"
+- **WHEN** the form's currency is USD and the amount is "12,5"
 - **THEN** it is saved as 1250
 
 #### Scenario: a full-width decimal point and comma
 
-- **WHEN** the amount is "１２．３４" or "１２，５"
+- **WHEN** the form's currency is USD and the amount is "１２．３４" or "１２，５"
 - **THEN** they are saved as 1234 and 1250 respectively
 
 #### Scenario: a thousands separator comma
@@ -649,12 +649,12 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 #### Scenario: a title of only spaces
 
-- **WHEN** the amount is "8.75" and the title is "   "
+- **WHEN** the form's currency is USD, the amount is "8.75" and the title is "   "
 - **THEN** Add is disabled; once the title is changed to "Coffee", Add can be tapped
 
 #### Scenario: invalid amounts
 
-- **WHEN** the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
+- **WHEN** the form's currency is USD, the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
 - **THEN** Add is disabled; when the amount is "9999999999.99", Add can be tapped
 
 #### Scenario: Edit Expense just opened
@@ -664,7 +664,7 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 #### Scenario: changed and changed back
 
-- **WHEN** the title is changed to "Lunch"
+- **WHEN** on the Edit Expense of "Coffee run", the title is changed to "Lunch"
 - **THEN** Save can be tapped; once it is changed back to " Coffee run ", Save is disabled
 
 #### Scenario: a currency without decimals
@@ -683,17 +683,17 @@ WHEN the user taps Add on New Expense with "Split with others" off, the mobile a
 
 #### Scenario: a blank note
 
-- **WHEN** the note is "   "
+- **WHEN** the phone region's currency is USD, and after the amount "8.75", the title "Coffee run" and the note "   " are typed on New Expense, Add is tapped
 - **THEN** the saved expense has no note
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** Add is tapped two times in a row, the second time before saving finishes
+- **WHEN** after the amount "8.75" and the title "Coffee run" are typed on New Expense, Add is tapped two times in a row, the second time before saving finishes
 - **THEN** only one more expense is saved
 
 #### Scenario: turned on, then off
 
-- **WHEN** "Split with others" is turned on and Brisbane selected, then it is turned off, and "8.75" and "Coffee run" are typed and Add is tapped
+- **WHEN** the phone region's currency is USD, "Split with others" is turned on and Brisbane selected, then it is turned off, and "8.75" and "Coffee run" are typed and Add is tapped
 - **THEN** a personal expense is saved, with the personal participant's 875 as its payment and its share
 
 ### Requirement: LEDGER-22.2 Tapping Save saves the changes to a personal expense
@@ -726,7 +726,7 @@ WHEN the form has no changes and the user taps Cancel, swipes the form down to c
 
 #### Scenario: changed and changed back
 
-- **WHEN** on Edit Expense, the title is changed to "Lunch" and back to "Coffee run", then Cancel is tapped
+- **WHEN** on the Edit Expense of "Coffee run", the title is changed to "Lunch" and back to "Coffee run", then Cancel is tapped
 - **THEN** the form closes, with no alert
 
 #### Scenario: swiping down
@@ -750,28 +750,28 @@ IF the form has changes and the user taps Cancel, swipes the form down to close 
 
 #### Scenario: discarding
 
-- **WHEN** the title "Coffee" is typed, then Cancel is tapped, then Discard
+- **WHEN** the title "Coffee" is typed on New Expense, then Cancel is tapped, then Discard
 - **THEN** the form closes, and no expense is saved
 
 #### Scenario: only the category changed
 
 - **WHEN** on New Expense only the category is changed to Shopping, then Cancel is tapped
-- **THEN** this alert shows
+- **THEN** the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 #### Scenario: discarding the changes to an expense
 
-- **WHEN** on Edit Expense the title is changed to "Lunch", then Cancel is tapped, then Discard
+- **WHEN** on the Edit Expense of "Coffee run" the title is changed to "Lunch", then Cancel is tapped, then Discard
 - **THEN** the expense's title is still "Coffee run"
 
 #### Scenario: swiping down
 
 - **WHEN** the form is swiped down on iOS with changes
-- **THEN** the form does not close, and this alert shows
+- **THEN** the form does not close, and the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 #### Scenario: Android's back button
 
 - **WHEN** the back button is pressed on Android with changes
-- **THEN** the form does not close, and this alert shows
+- **THEN** the form does not close, and the alert titled "Discard Changes?" shows, with the message "Your changes will not be saved."
 
 ### Requirement: LEDGER-25.1 Locks the form while saving is in progress
 
@@ -799,27 +799,27 @@ IF an expense cannot be saved to the local data, THEN the mobile app SHALL show 
 #### Scenario: adding fails
 
 - **WHEN** while the database cannot be written, "Coffee run" and "8.75" are typed and Add is tapped
-- **THEN** this alert shows, the form is still open, the title is "Coffee run", and Add can be tapped; after Cancel and then Discard are tapped, no expense is saved
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again.", the form is still open, the title is "Coffee run", and Add can be tapped; after Cancel and then Discard are tapped, no expense is saved
 
 #### Scenario: trying again
 
-- **WHEN** after adding fails, the database recovers and Add is tapped again
+- **WHEN** after "Coffee run" and "8.75" were typed and Add was tapped while the database could not be written, the database recovers and Add is tapped again
 - **THEN** the form closes, and only one expense is saved
 
 #### Scenario: editing fails
 
-- **WHEN** while the database cannot be written, the amount of "Coffee run" is changed to "12.50" and Save is tapped
-- **THEN** this alert shows; after Cancel and then Discard are tapped, the expense is still 875 USD
+- **WHEN** while the database cannot be written, the amount of "Coffee run", an expense of 875 USD, is changed to "12.50" and Save is tapped
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again."; after Cancel and then Discard are tapped, the expense is still 875 USD
 
 #### Scenario: failing partway through writing
 
-- **WHEN** of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
-- **THEN** the stored expenses are the same as before Add or Save was tapped, with no half-saved expense; after recovery, tapping again saves one whole expense
+- **WHEN** the form's currency is USD, and "Coffee run" and "8.75" are typed on New Expense and Add is tapped, or on the Edit Expense of "Coffee run" of 875 USD the amount is changed to "12.50" and Save is tapped; of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
+- **THEN** the stored expenses are the same as before Add or Save was tapped, none before Add and "Coffee run" of 875 USD before Save, with no half-saved expense; after recovery, tapping again saves one whole expense, "Coffee run" of 875 USD for Add and of 1250 USD for Save
 
 #### Scenario: another phone permanently deletes this expense while the form is open
 
 - **WHEN** the Edit Expense of shared ledger Brisbane's Dinner is opened and the title changed to "Supper"; the event of another phone permanently deleting Dinner is applied; Save is tapped. The same holds when Dinner's shares include the former member Blake, with the amount and split disabled from when the form opened (LEDGER-60.6)
-- **THEN** this alert shows, the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
+- **THEN** the alert titled "Unable to Save Expense" shows, with the message "Your expense could not be saved. Please try again.", the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
 
 ### Requirement: LEDGER-27.2 The expenses the local data keeps
 
@@ -827,8 +827,8 @@ The mobile app SHALL keep in the local data each expense's ID, title, amount, cu
 
 #### Scenario: relaunching
 
-- **WHEN** two expenses are added, one of them is edited, and the app is relaunched
-- **THEN** the two expenses are both the same as before the relaunch
+- **WHEN** "Lunch" (12.00 USD, Shopping, `2026-10-29`, the note "With Sam") and "Coffee run" (8.75 USD, Food & Dining, `2026-10-30`, no note) are added, Lunch's amount is changed to "15.00", and the app is relaunched
+- **THEN** the two expenses are both the same as before the relaunch, each with the ID it had: "Coffee run", 875 USD, `2026-10-30`, Food & Dining, with no note, and "Lunch", 1500 USD, `2026-10-29`, Shopping, the note "With Sam", each with the personal participant's full amount as its payment and its share
 
 #### Scenario: the category renamed
 
@@ -837,7 +837,7 @@ The mobile app SHALL keep in the local data each expense's ID, title, amount, cu
 
 #### Scenario: saving again
 
-- **WHEN** after the category is renamed, this expense's title is edited and Save is tapped
+- **WHEN** after an expense of Shopping is saved and Shopping is renamed "Groceries" and changed to `#43A047` on Manage Categories, this expense's title is edited and Save is tapped
 - **THEN** the category name and color the expense stores are "Groceries" and `#43A047`
 
 #### Scenario: a shared ledger's expense
@@ -861,12 +861,12 @@ The mobile app SHALL order the stored expenses by date, newest first; among thos
 
 #### Scenario: editing
 
-- **WHEN** D's title is edited
+- **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's title is edited
 - **THEN** the order is still E, D
 
 #### Scenario: changing the date
 
-- **WHEN** D's date is changed to `2025-01-02`
+- **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's date is changed to `2025-01-02`
 - **THEN** the order is D, E
 
 ### Requirement: LEDGER-29.4 (manual) Today, the region's currency and dates on a phone
@@ -890,8 +890,8 @@ WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's dat
 
 #### Scenario: each of the two platforms uses its own date format
 
-- **WHEN** the language and region of an iPhone and of an Android phone are each set to Traditional Chinese (Australia), and New Expense is opened
-- **THEN** the date fields on the two phones both use English (Australia), each showing today in its platform's medium date format, for example "30 Oct 2026"
+- **WHEN** the language and region of an iPhone and of an Android phone are each set to Traditional Chinese (Australia), today is `2026-10-30`, and New Expense is opened
+- **THEN** the date fields on the two phones both use English (Australia), each showing today in its platform's medium date format, "30 Oct 2026"
 
 #### Scenario: choosing a date
 
@@ -939,7 +939,7 @@ The mobile app SHALL make the date field show the date in the phone region's dat
 
 #### Scenario: another day chosen
 
-- **WHEN** `2024-12-25` is chosen in the date field
+- **WHEN** the phone's first preferred language and region are English (United States), and `2024-12-25` is chosen in the date field
 - **THEN** the date field shows "Dec 25, 2024"
 
 ### Requirement: LEDGER-31.5 The expense list lists, in its sort order, the personal expenses in the period that pass the filter
@@ -953,7 +953,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: the same day
 
-- **WHEN** "E", "F" and "D", all dated `2026-10-01`, are added in that order
+- **WHEN** today is `2026-10-30`, and "E", "F" and "D", all dated `2026-10-01`, are added in that order
 - **THEN** the cards, from top to bottom, are D, F, E
 
 #### Scenario: only those in the period are listed
@@ -983,12 +983,12 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: not passing the filter after an edit
 
-- **WHEN** there is also "Hat" of Shopping, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **WHEN** there are today's "Coffee run" of Food & Dining and "Shoes" and "Hat" of Shopping, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
 - **THEN** after the form closes, the expense list has only Hat's card, and the capsule row's Category is still "Shopping"; after the filter is cleared, there is a card for Shoes
 
 #### Scenario: no expense uses the selected category after an edit
 
-- **WHEN** "Shoes" is the only expense of Shopping, there is also "Coffee run" of Food & Dining, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **WHEN** today's "Shoes" is the only expense of Shopping, there is also today's "Coffee run" of Food & Dining, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
 - **THEN** after the form closes, the capsule row's Category is still "Shopping", there are no cards, and "No Matching Expenses" shows; after the filter is cleared, the cards of Coffee run and Shoes are there
 
 #### Scenario: after adding
@@ -998,7 +998,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 #### Scenario: after editing
 
-- **WHEN** on Edit Expense, the title of "Coffee run" is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **WHEN** the phone's first preferred language and region are English (United States), and on the Edit Expense of "Coffee run", an expense of 875 USD, the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
 - **THEN** after the form closes, the card shows "Lunch" and "$12.50", and there is no "Coffee run"
 
 #### Scenario: relaunching
@@ -1018,27 +1018,27 @@ WHILE the local data has no expenses the expense list can list, the mobile app S
 #### Scenario: first launch
 
 - **WHEN** the app launches for the first time
-- **THEN** the expense list shows this sentence, with no cards
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", with no cards
 
 #### Scenario: adding the first expense
 
 - **WHEN** "Coffee run" is added
-- **THEN** this sentence goes away, and there is only Coffee run's card
+- **THEN** "No expenses to display. Add a personal expense or get involved in a group expense." goes away, and there is only Coffee run's card
 
 #### Scenario: only group expenses that do not involve you
 
 - **WHEN** there is only one expense of Brisbane, paid by Casey and shared only by Blake
-- **THEN** the expense list shows this sentence, with no cards
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", with no cards
 
 #### Scenario: a group expense you share
 
 - **WHEN** there is only one expense of Brisbane, paid by Casey and shared by Casey and Taylor
-- **THEN** there is no such sentence, only its card
+- **THEN** there is no "No expenses to display. Add a personal expense or get involved in a group expense.", only its card
 
 #### Scenario: only expenses of other periods
 
 - **WHEN** today is `2026-10-30`, there are only expenses dated `2026-09-30`, and the period is October 2026
-- **THEN** there is no such sentence; the message shown is LEDGER-116.3's
+- **THEN** there is no "No expenses to display. Add a personal expense or get involved in a group expense."; the title "No Expenses in October 2026" shows, with the button "Show September 2026" below it (LEDGER-116.3)
 
 ### Requirement: LEDGER-33.5 A card's content
 
@@ -1051,7 +1051,7 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: screen reader
 
-- **WHEN** the screen reader reads this card
+- **WHEN** "Coffee run" is added (875 USD, Food & Dining, `2026-10-30`, the note "Morning treat"), and the screen reader reads its card
 - **THEN** it reads one button, with, in order, "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026"
 
 #### Scenario: the category renamed
@@ -1061,12 +1061,12 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: the emoji and the dot
 
-- **WHEN** "Coffee run" of Food & Dining is added
+- **WHEN** "Coffee run" of 875 USD in Food & Dining, dated `2026-10-30`, is added
 - **THEN** on the card, before "Coffee run" is 🍽️ with no background color, and before "Food & Dining" a `#D81B60` dot, and the card has no other `#D81B60`; the screen reader reads only "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026", not the emoji or the dot
 
 #### Scenario: dark appearance
 
-- **WHEN** the app changes from light to dark
+- **WHEN** with "Coffee run" of Food & Dining there, the app changes from light to dark
 - **THEN** the dot is still `#D81B60`, and the emoji still has no background color
 
 #### Scenario: text size
@@ -1086,17 +1086,17 @@ The mobile app SHALL make each card a button, with the category's emoji at the f
 
 #### Scenario: the category archived
 
-- **WHEN** with "Coffee run" of Shopping and "Lunch" of Food & Dining there, Shopping is archived
+- **WHEN** with "Coffee run" of Shopping, 875 USD, dated `2026-10-30`, and "Lunch" of Food & Dining there, Shopping is archived
 - **THEN** Coffee run's card shows, in order, "Coffee run", "$8.75" and "Shopping (Archived)", the screen reader reads these three and "Oct 30, 2026" in order, and the dot is still `#FBC02D`, not faded; the category on Lunch's card is still "Food & Dining"
 
 #### Scenario: renamed and recolored, then archived
 
-- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived
+- **WHEN** after an expense of Shopping is added and Shopping is renamed "Groceries" and changed to `#43A047` on Manage Categories, Groceries is archived
 - **THEN** the category on the card is "Groceries (Archived)", the dot is `#43A047`, and the emoji is 🛒
 
 #### Scenario: restoring
 
-- **WHEN** after Shopping is archived, "Restore Shopping" is tapped on Manage Categories
+- **WHEN** after an expense of Shopping is added and Shopping is archived, "Restore Shopping" is tapped on Manage Categories
 - **THEN** the category on the card is "Shopping", without "(Archived)"
 
 ### Requirement: LEDGER-248.1 (manual) On a real Android phone, a card's emoji grows with the font size
@@ -1106,12 +1106,12 @@ WHERE Android, the mobile app SHALL, on a real phone, have the system enlarge a 
 #### Scenario: the largest font size
 
 - **WHEN** on a phone with Android 14 or later, with "Coffee run" of Food & Dining there, the font size in Settings is turned up from the default to the largest (200%)
-- **THEN** the 🍽️ on the card grows, but stays smaller than two times its size at the default; the 🍽️ is fully visible and does not cover "Coffee run", "$8.75" or "Food & Dining"
+- **THEN** the 🍽️ on the card grows, but stays smaller than 48 dp, two times its 24 dp at the default (LEDGER-33.5); the 🍽️ is fully visible and does not cover "Coffee run", "$8.75" or "Food & Dining"
 
 #### Scenario: the default font size
 
-- **WHEN** the font size is turned back to the default
-- **THEN** the 🍽️ looks as large as on an iPhone at the default text size
+- **WHEN** on a phone with Android 14 or later, with "Coffee run" of Food & Dining there, the font size is turned back from the largest (200%) to the default
+- **THEN** the 🍽️ looks as large as the 24 pt 🍽️ on an iPhone at the default text size (LEDGER-33.5)
 
 ### Requirement: LEDGER-34.2 A card's title takes only one line
 
@@ -1133,7 +1133,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: several currencies
 
-- **WHEN** 30 AUD, 875 USD and 1200 JPY, all dated today, are added in that order
+- **WHEN** today is `2026-10-30`, and 30 AUD, 875 USD and 1200 JPY, all dated today, are added in that order
 - **THEN** the cards, from top to bottom, are the JPY, USD and AUD expenses; the total is one line "A$0.30, ¥1,200, $8.75", and the screen reader reads "View expense insights. Spent in October 2026 A$0.30, ¥1,200, $8.75."
 
 #### Scenario: only those in the period count
@@ -1178,7 +1178,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: this year
 
-- **WHEN** the total is tapped after the period is changed to this year
+- **WHEN** today is `2026-10-30`, and the total is tapped after the period is changed to this year
 - **THEN** Insights is in year mode, and the selected period is "2026"
 
 #### Scenario: the last three months and a custom range
@@ -1203,7 +1203,7 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: after an edit
 
-- **WHEN** the amount of the expense of 875 USD is changed to "12.50"
+- **WHEN** today is `2026-10-30`, the period is October 2026, today's expense of 875 USD is the only expense, and its amount is changed to "12.50"
 - **THEN** when the expense list shows again, the total is "$12.50"
 
 #### Scenario: a sum over the limit for one expense
@@ -1223,17 +1223,17 @@ The mobile app SHALL show the total above the list on the expense list below the
 
 #### Scenario: the whole period with a filter
 
-- **WHEN** next, the period is changed to the whole period
+- **WHEN** today is `2026-10-30`, there are today's 875 USD of Food & Dining and 1250 USD of Shopping, "Shopping" is selected under Category in Filters, and the period is changed to the whole period
 - **THEN** the line is "$12.50", not a count, and the screen reader reads "View expense insights. Spent in All Time $12.50."; after the filter is cleared, it is "2 items"
 
 #### Scenario: no cards after filtering
 
-- **WHEN** the period is the whole period, and the Min of Amount is "100"
+- **WHEN** there is only "Coffee run" of 875 USD, the period is the whole period, and the Min of Amount is "100"
 - **THEN** the line is "—", and the screen reader reads "View expense insights. Nothing spent in All Time."
 
 #### Scenario: a tap with a filter
 
-- **WHEN** today is `2026-10-30`, and "$12.50" is tapped while the period is October 2026 and the filter is Shopping under Category
+- **WHEN** today is `2026-10-30`, there are today's 875 USD of Food & Dining and 1250 USD of Shopping, and "$12.50" is tapped while the period is October 2026 and the filter is Shopping under Category
 - **THEN** the period selected on Insights is "October 2026", and the total is "$21.25"
 
 ### Requirement: LEDGER-36.1 Tapping a card pushes the details screen
@@ -1276,7 +1276,7 @@ The mobile app SHALL show on the details screen, from top to bottom, the expense
 
 #### Scenario: the category renamed
 
-- **WHEN** after Shopping is renamed "Groceries", this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added and Shopping is renamed "Groceries", Coffee run's details screen is opened
 - **THEN** the category is "Groceries"
 
 #### Scenario: the dot
@@ -1286,17 +1286,17 @@ The mobile app SHALL show on the details screen, from top to bottom, the expense
 
 #### Scenario: the category's color changed
 
-- **WHEN** after Shopping is changed to `#43A047`, this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added and Shopping is changed to `#43A047`, Coffee run's details screen is opened
 - **THEN** the dot is `#43A047`
 
 #### Scenario: the category archived
 
-- **WHEN** after Shopping is archived, the details screen of an expense of Shopping is opened
+- **WHEN** after Shopping is archived, the details screen of "Coffee run", an expense of Shopping dated `2024-12-25`, is opened
 - **THEN** it shows, in order, "Dec 25, 2024" and "Shopping (Archived)", and the dot is still `#FBC02D`, not faded
 
 #### Scenario: renamed and recolored, then archived
 
-- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived, then this expense's details screen is opened
+- **WHEN** after "Coffee run" of Shopping is added, Shopping is renamed "Groceries" and changed to `#43A047`, and Groceries is archived, Coffee run's details screen is opened
 - **THEN** the category is "Groceries (Archived)", and the dot is `#43A047`
 
 #### Scenario: archived and restored while the details screen is open
@@ -1320,7 +1320,7 @@ The mobile app SHALL put an edit action named "Edit" on the details screen's hea
 
 #### Scenario: saving the changes
 
-- **WHEN** on Edit Expense, the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **WHEN** after "Edit" is tapped on Coffee run's details screen, on Edit Expense the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
 - **THEN** the form closes and the details screen shows again, showing "Lunch" and "$12.50"
 
 #### Scenario: tapping two times in a row
@@ -1378,12 +1378,12 @@ The mobile app SHALL show amounts on the cards, in the total above the list and 
 
 #### Scenario: the limit amount
 
-- **WHEN** there is an expense of 999,999,999,999 USD
+- **WHEN** the phone's first preferred language and region are English (United States), and there is an expense of 999,999,999,999 USD
 - **THEN** the amount on the card and on the details screen is "$9,999,999,999.99"
 
 #### Scenario: a time zone west of UTC
 
-- **WHEN** the phone's time zone is `America/Los_Angeles`, and an expense dated `2026-10-25` is added
+- **WHEN** the phone's first preferred language and region are English (United States), the phone's time zone is `America/Los_Angeles`, and an expense dated `2026-10-25` is added
 - **THEN** the date above the cards and on the details screen is "Oct 25, 2026", not the day before, "Oct 24, 2026"
 
 ### Requirement: LEDGER-41.3 (manual) Amount and date formats on a phone
@@ -1392,18 +1392,18 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: English (United States)
 
-- **WHEN** the phone's language and region are set to English (United States), and an expense of 8.75 USD is added
-- **THEN** the amount on the card and on the details screen is "$8.75", and the date is today, for example "Oct 30, 2026"; the total above the list is "$8.75"
+- **WHEN** the phone's language and region are set to English (United States), today is `2026-10-30`, and an expense of 8.75 USD is added
+- **THEN** the amount on the card and on the details screen is "$8.75", and the date is "Oct 30, 2026"; the total above the list is "$8.75"
 
 #### Scenario: Traditional Chinese (Taiwan)
 
-- **WHEN** the phone's language and region are set to Traditional Chinese (Taiwan), and an expense of 8.75 TWD is added
-- **THEN** the amount uses English (Taiwan)'s currency format on the platform, for example "$8.75" on iPhone and "NT$8.75" on Android; the date uses English (Taiwan)'s medium date format on the platform, for example "Oct 30, 2026"
+- **WHEN** the phone's language and region are set to Traditional Chinese (Taiwan), today is `2026-10-30`, and an expense of 8.75 TWD is added
+- **THEN** the amount uses English (Taiwan)'s currency format on the platform, "$8.75" on iPhone and "NT$8.75" on Android; the date uses English (Taiwan)'s medium date format on the platform, "Oct 30, 2026"
 
 #### Scenario: the platform has no English format for this region
 
-- **WHEN** with an expense of 8.00 USD, the language and region of an iPhone and an Android phone are set to Vietnamese (Vietnam) or Arabic (Egypt), and the app is opened
-- **THEN** the amounts and dates on the cards, in the date above the cards, on the details screen and in the date field are all in English with Western digits, for example "$8.00" and "Nov 7, 2026", not "8,00 US$" or "٠٧‏/١١‏/٢٠٢٦"
+- **WHEN** today is `2026-11-07`, and with an expense of 8.00 USD dated today, the language and region of an iPhone and an Android phone are set to Vietnamese (Vietnam) or Arabic (Egypt), and the app is opened
+- **THEN** the amounts and dates on the cards, in the date above the cards, on the details screen and in the date field are all in English with Western digits, "$8.00" and "Nov 7, 2026", not "8,00 US$" or "٠٧‏/١١‏/٢٠٢٦"
 
 #### Scenario: the region's default calendar is not the Gregorian calendar
 
@@ -1412,13 +1412,13 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: only the language changed
 
-- **WHEN** with a USD expense, the phone's language is changed from English to Traditional Chinese, the region still Australia, and the app is opened
-- **THEN** the amounts and dates are the same as before
+- **WHEN** with an expense of 8.75 USD dated `2026-10-30`, the phone's language is changed from English to Traditional Chinese, the region still Australia, and the app is opened
+- **THEN** the amount is still "USD 8.75" and the date still "30 Oct 2026", the same as before the change
 
 #### Scenario: the region changed
 
-- **WHEN** with a USD expense, the phone's region is changed from the United States to Australia, and the app is opened
-- **THEN** USD amounts change to English (Australia)'s format, for example "USD 8.75", and dates change to a format like "30 Oct 2026"
+- **WHEN** with an expense of 8.75 USD dated `2026-10-30`, the phone's region is changed from the United States to Australia, and the app is opened
+- **THEN** the USD amount changes from "$8.75" to English (Australia)'s format, "USD 8.75", and the date changes from "Oct 30, 2026" to "30 Oct 2026"
 
 #### Scenario: a time zone east of UTC
 
@@ -1440,7 +1440,7 @@ WHILE the expense list has not finished reading the stored expenses, the mobile 
 
 #### Scenario: opening the app
 
-- **WHEN** the app is opened with Coffee run there, and the expense list has not finished reading the stored expenses
+- **WHEN** today is `2026-10-30`, the app is opened with today's "Coffee run" of 875 USD there, and the expense list has not finished reading the stored expenses
 - **THEN** the expense list has no "No expenses to display. Add a personal expense or get involved in a group expense.", "No Expenses in October 2026" or "—"; once reading finishes, it shows Coffee run's card and the total "$8.75"
 
 ### Requirement: LEDGER-44.2 The list is already up to date when going back from the details screen
