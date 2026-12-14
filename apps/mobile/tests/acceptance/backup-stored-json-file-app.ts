@@ -36,7 +36,7 @@ import { MINUTE, PHONE, at, changed, created, relayed } from './sync-app';
 import { HOUR } from './sync-unapplied-app';
 
 // The export file the tests of a shared ledger's stored texts edit (BACKUP-58.1, BACKUP-59.1,
-// BACKUP-61.1, BACKUP-62.1): a phone's data that holds each of those texts,
+// BACKUP-61.1, BACKUP-62.1, BACKUP-63.1): a phone's data that holds each of those texts,
 // exported by the app itself, with where each text is in the file, and what a test expects
 // of Import Data once it has edited one. The test file puts backup-app in place of the
 // phone's storage, as backup-stored-json-strict.test.tsx does. It is a helper of its own,
@@ -402,6 +402,81 @@ export const textIn = (file: string, { table, column, where }: Stored) => {
   expect(rows).toHaveLength(1);
   return rows[0].text;
 };
+
+/** The JSON the app writes for a list with no filter. */
+const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"min":"","max":"","currency":""}'`;
+
+/**
+ * That file with a row in each table that had none, and text in columns that held none, as
+ * a file edited by hand: Dinner has the note Oat milk, a store, and a split By item whose
+ * item Wine is for one of its people, with the left over shared by that one; Brunch is split
+ * By percentage; Brisbane's list has an order and no filter; Brisbane has an invite and
+ * another whose card is not uploaded yet; the phone has a device identity and two join
+ * requests, one waiting for an answer for a group its invite's card named Tokyo, and one for
+ * Osaka for which a choice has to be made again; and a category has a chosen icon. The
+ * columns that still hold no text are TEXT_COLUMNS_WITH_NO_TEXT.
+ */
+export const withARowInEachTable = (file: string) =>
+  edited(
+    file,
+    `INSERT INTO join_requests (code, secret, groupName, name)
+       VALUES ('3q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Tokyo', 'Taylor');
+     INSERT INTO join_requests (code, secret, groupName, name, memberId, outcome, copyGroupId)
+       VALUES ('6q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Osaka', 'Taylor',
+         'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d', 'choose-again',
+         'e4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
+     INSERT INTO pending_invites (groupId, code, secret)
+       SELECT id, '4q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0' FROM groups WHERE name = 'Brisbane';
+     INSERT INTO group_invites (id, groupId, secret, expiresAtMs, cardHash)
+       SELECT '5q2-7wEjRWeJq83vEjRWeA', id, 'c2VjcmV0', 1900000000000, 'abcd'
+         FROM groups WHERE name = 'Brisbane';
+     INSERT INTO device_identity (singleton, deviceId)
+       VALUES (1, 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
+     INSERT INTO expense_list_orders (spaceId, sortOrder, currentFilter, savedFilters)
+       VALUES ((SELECT id FROM groups WHERE name = 'Brisbane'), 'newest', ${NO_FILTER}, '[]');
+     INSERT OR IGNORE INTO seen_deletions (expenseId)
+       SELECT id FROM expenses WHERE title = 'Dinner';
+     UPDATE expenses SET storeName = 'Starbucks', storeAddress = 'No. 7', note = 'Oat milk',
+       storeStamp = '{"ms":1,"counter":0,"device":"phone-a"}' WHERE title = 'Dinner';
+     UPDATE categories SET icon = 'abc', createdByUserId = (SELECT userId FROM local_identity)
+       WHERE position = (SELECT min(position) FROM categories);
+     UPDATE sync_groups SET ownMemberId = (SELECT id FROM group_members WHERE name = 'Taylor');
+     UPDATE sync_received SET categoryCreator = (SELECT userId FROM local_identity);
+     UPDATE repayments SET addedAfter = (SELECT id FROM expenses WHERE title = 'Dinner');
+     DELETE FROM expense_splits;
+     INSERT INTO expense_splits_by_amount (expenseId, leftOver, way)
+       SELECT id, 'equally', 'item' FROM expenses WHERE title = 'Dinner';
+     INSERT INTO expense_split_items (expenseId, position, name, amountMinor)
+       SELECT id, 1, 'Wine', 3001 FROM expenses WHERE title = 'Dinner';
+     INSERT INTO expense_split_item_people (expenseId, position, participant)
+       SELECT expenseId, 1, participant FROM expense_shares
+         WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Dinner') AND position = 0;
+     INSERT INTO expense_left_over_people (expenseId, participant)
+       SELECT expenseId, participant FROM expense_shares
+         WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Dinner') AND position = 0;
+     INSERT INTO expense_splits (expenseId, way)
+       SELECT id, 'percentage' FROM expenses WHERE title = 'Brunch';
+     INSERT INTO expense_split_percentages (expenseId, participant, percentage)
+       SELECT expenseId, participant, iif(position = 0, 100, 0) FROM expense_shares
+         WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Brunch');
+     INSERT INTO sync_uploaded_events (eventId)
+       SELECT id FROM sync_outbox WHERE ${UNSENT_EVENT.where}`,
+  );
+
+/**
+ * The columns declared TEXT that hold no text in that file, as `table.column`, in the order
+ * of the tables' names and then of their columns: an amount of
+ * a split By amount, which no expense of the file has beside the two splits above, and what
+ * a read-only copy, a move and a snapshot not yet uploaded record for a shared ledger.
+ */
+export const TEXT_COLUMNS_WITH_NO_TEXT = [
+  'expense_split_amounts.expenseId',
+  'expense_split_amounts.participant',
+  'sync_groups.snapshotNeedingUpdate',
+  'sync_groups.readOnly',
+  'sync_groups.transferEvent',
+  'sync_groups.transferId',
+];
 
 // The import
 

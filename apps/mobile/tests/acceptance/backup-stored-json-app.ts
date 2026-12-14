@@ -139,6 +139,50 @@ export function rewriteStored(
   }
 }
 
+/**
+ * Replaces the bytes of the stored text that `values` pick in the database `file` with what
+ * `write` makes of them, as a file edited by hand, and gives the bytes written, read back
+ * from the file, where they are still a text. The bytes need not be UTF-8: SQLite stores
+ * what it is given.
+ */
+export function rewriteBytes(
+  file: string,
+  { table, column, where }: Stored,
+  values: string[],
+  write: (bytes: Buffer) => Uint8Array,
+): Buffer {
+  const database = new DatabaseSync(file);
+  try {
+    const read = () =>
+      database
+        .prepare(
+          `SELECT hex(${column}) AS hex, typeof(${column}) AS type FROM ${table} WHERE ${where}`,
+        )
+        .all(...values) as { hex: string; type: string }[];
+    const stored = read();
+    expect(stored).toHaveLength(1);
+    const written = Buffer.from(write(Buffer.from(stored[0].hex, 'hex')));
+    database
+      .prepare(`UPDATE ${table} SET ${column} = CAST(? AS TEXT) WHERE ${where}`)
+      .run(written, ...values);
+    // By the bytes themselves: the condition may read the text, and no longer pick the row.
+    const after = database
+      .prepare(
+        `SELECT hex(${column}) AS hex, typeof(${column}) AS type FROM ${table}
+          WHERE CAST(${column} AS BLOB) = ?`,
+      )
+      .all(written) as { hex: string; type: string }[];
+    expect(after.length).toBeGreaterThan(0);
+    expect(after[0]).toEqual({
+      hex: written.toString('hex').toUpperCase(),
+      type: 'text',
+    });
+    return Buffer.from(after[0].hex, 'hex');
+  } finally {
+    database.close();
+  }
+}
+
 /** How JSON.parse and the SQLite of the tests, which reads JSON5 as the app's does, read `text`. */
 export function readings(text: string) {
   let json = true;

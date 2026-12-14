@@ -43,7 +43,7 @@ import { MINUTE, PHONE, at, created, relayed } from './sync-app';
 // one stored record, so that it is the only thing in the file that breaks a rule, and each
 // test first reads the edit back from the file.
 //
-// The texts a person types hold no control character (BACKUP-54.1), and a shared ledger's
+// The texts a person types hold no control character (BACKUP-54.2), and a shared ledger's
 // stored records follow what every phone asks of an event and a snapshot: a group's or a
 // member's record has a UUID for its ID (SYNC-467.1), and its texts hold no control
 // character (SYNC-468.1), which is BACKUP-55.1 (issues #372 and #390).
@@ -278,7 +278,7 @@ const hexOf = (text: string) =>
 const sqlText = (text: string) =>
   `(${Array.from(text, (character) => `char(${character.codePointAt(0)})`).join(' || ')})`;
 
-// The texts a person types (BACKUP-54.1)
+// The texts a person types (BACKUP-54.2)
 
 const NUL = '\u0000';
 const LINE_FEED = '\n';
@@ -406,7 +406,7 @@ function withText(file: string, edit: TextEdit, text: string) {
   return copy;
 }
 
-describe('BACKUP-54.1', () => {
+describe('BACKUP-54.2', () => {
   test.each<[string, string]>([
     ['NUL in the middle', `Coffee${NUL} run`],
     ['a line feed at its end', `Coffee run${LINE_FEED}`],
@@ -415,7 +415,7 @@ describe('BACKUP-54.1', () => {
     ['DEL at its end', `Coffee run${DEL}`],
     ['U+0085 at its end', `Coffee run${NEXT_LINE}`],
   ])(
-    "[BACKUP-54.1] writes nothing and says the file cannot be used when a personal expense's title holds %s",
+    "[BACKUP-54.2] writes nothing and says the file cannot be used when a personal expense's title holds %s",
     async (_what, title) => {
       await expectCannotUse(
         withText(await taylorsFile(), titleOf('Coffee run'), title),
@@ -431,7 +431,7 @@ describe('BACKUP-54.1', () => {
     ['NUL', `Oat${NUL} milk`],
     ['U+001B', `Oat milk${ESCAPE}`],
   ])(
-    "[BACKUP-54.1] writes nothing and says the file cannot be used when an expense's note holds %s",
+    "[BACKUP-54.2] writes nothing and says the file cannot be used when an expense's note holds %s",
     async (_what, note) => {
       await expectCannotUse(
         withText(await taylorsFile(), NOTE_OF_COFFEE_RUN, note),
@@ -461,7 +461,7 @@ describe('BACKUP-54.1', () => {
       `Wine${NUL}`,
     ],
   ])(
-    '[BACKUP-54.1] writes nothing and says the file cannot be used when %s',
+    '[BACKUP-54.2] writes nothing and says the file cannot be used when %s',
     async (_what, edit, text) => {
       await expectCannotUse(withText(await taylorsFile(), edit, text));
     },
@@ -493,13 +493,13 @@ describe('BACKUP-54.1', () => {
       `Taylor${LINE_FEED}`,
     ],
   ])(
-    '[BACKUP-54.1] writes nothing and says the file cannot be used when %s',
+    '[BACKUP-54.2] writes nothing and says the file cannot be used when %s',
     async (_what, edit, text) => {
       await expectCannotUse(withText(await taylorsFile(), edit, text));
     },
   );
 
-  test('[BACKUP-54.1] writes nothing and says the file cannot be used when the title of an expense in the Trash holds NUL', async () => {
+  test('[BACKUP-54.2] writes nothing and says the file cannot be used when the title of an expense in the Trash holds NUL', async () => {
     await expectCannotUse(
       withText(
         await taylorsFile(),
@@ -509,7 +509,7 @@ describe('BACKUP-54.1', () => {
     );
   });
 
-  test("[BACKUP-54.1] writes nothing and says the file cannot be used when the stored title of a shared ledger's expense holds NUL and its record does not", async () => {
+  test("[BACKUP-54.2] writes nothing and says the file cannot be used when the stored title of a shared ledger's expense holds NUL and its record does not", async () => {
     const file = await ledgerFile();
     const copy = edited(
       file,
@@ -531,7 +531,7 @@ describe('BACKUP-54.1', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-54.1] writes nothing and says the file cannot be used when the stored name of a read-only copy's member holds a line feed and its record does not", async () => {
+  test("[BACKUP-54.2] writes nothing and says the file cannot be used when the stored name of a read-only copy's member holds a line feed and its record does not", async () => {
     const file = await ledgerFile({ copy: true });
     const copy = edited(
       file,
@@ -552,7 +552,7 @@ describe('BACKUP-54.1', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-54.1] asks to replace when an expense's note is two lines with a line feed between them and a tab in the second", async () => {
+  test("[BACKUP-54.2] asks to replace when an expense's note is two lines with a line feed between them and a tab in the second", async () => {
     await expectReplace(
       withText(
         await taylorsFile(),
@@ -604,7 +604,7 @@ describe('BACKUP-54.1', () => {
       JOIN_REQUEST_NAME,
       'Taylor',
     ],
-  ])('[BACKUP-54.1] asks to replace when %s', async (_what, edit, text) => {
+  ])('[BACKUP-54.2] asks to replace when %s', async (_what, edit, text) => {
     await expectReplace(withText(await taylorsFile(), edit, text));
   });
 });
