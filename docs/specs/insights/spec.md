@@ -29,7 +29,7 @@ WHILE analyzing personal expenses, the domain package SHALL count the full amoun
 
 #### Scenario: someone else's expense
 
-- **WHEN** the month of each of the three expenses above also has a group expense of 700, shared entirely by participants with no `userId`
+- **WHEN** the month of the personal space's expense of 1200, the month of the group expense of 10000 and the month of the group expense of 900 each also have a group expense of 700, shared entirely by participants with no `userId`
 - **THEN** it is not counted: the month's total is still 1200, 2000 and 500 respectively
 
 ### Requirement: INSIGHTS-2.1 The group context counts the full amount of the group's expenses
@@ -344,32 +344,32 @@ The mobile app SHALL have personal Insights analyze, by INSIGHTS-1.1, all expens
 
 #### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane also has "Taxi" of 900 USD, paid by Casey and shared only by Blake
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake
 - **THEN** personal Insights' total is still "$28.75"; Brisbane's Insights' total is "$69.00"
 
 #### Scenario: another group
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake; Tokyo has "Sushi" of 500 USD, paid and shared by Taylor
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake, and Tokyo's "Sushi" of 500 USD, paid and shared by Taylor
 - **THEN** Brisbane's Insights' total is still "$69.00", Tokyo's is "$5.00", and the personal one's is "$33.75"
 
 #### Scenario: an archived group
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake; Brisbane is archived while there is no Tokyo
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD, Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's "Taxi" of 900 USD, paid by Casey and shared only by Blake; Brisbane is archived while there is no Tokyo
 - **THEN** personal Insights' total is still "$28.75", and Brisbane's Insights is still "$69.00"
 
 #### Scenario: an expense in the trash
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Coffee run is moved to the trash
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and Coffee run is moved to the trash
 - **THEN** personal Insights' total is "$20.00"; after Coffee run is restored in Trash, it is "$28.75" again
 
 #### Scenario: an expense changed while Insights is open
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and while personal Insights is open, Dinner's amount is changed to "90.00" on Edit Expense and Save is tapped
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and while personal Insights is open, Dinner's amount is changed to "90.00" on Edit Expense and Save is tapped
 - **THEN** back on Insights, the total is "$38.75"
 
 #### Scenario: relaunch
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and personal Insights is opened after the app is relaunched
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, and personal Insights is opened after the app is relaunched
 - **THEN** the total is "$28.75"
 
 ### Requirement: INSIGHTS-17.1 Personal Insights merges same-named categories of different spaces
@@ -383,12 +383,12 @@ WHILE analyzing personal expenses, the mobile app SHALL count categories with th
 
 #### Scenario: the personal space has no category with that name
 
-- **WHEN** Tokyo and Brisbane are created in that order, "flights" is added on Tokyo's Group Categories and "Flights" on Brisbane's, Tokyo has an expense of 200 USD in flights and Brisbane one of 300 USD in Flights, each paid by Taylor and shared by Taylor alone
+- **WHEN** the name "Taylor" was saved; Tokyo and Brisbane are created in that order, "flights" is added on Tokyo's Group Categories and "Flights" on Brisbane's, Tokyo has an expense of 200 USD in flights and Brisbane one of 300 USD in Flights, each paid by Taylor and shared by Taylor alone
 - **THEN** personal Insights has only one row, "flights" (the name of Tokyo, created earliest, not of Brisbane, whose name comes first, nor "Flights"), and its amount is "$5.00"
 
 #### Scenario: the personal category renamed
 
-- **WHEN** there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, split between Taylor, Casey and Blake, both expenses are Food & Dining, and Food & Dining is renamed "Meals" on Manage Categories
+- **WHEN** the name "Taylor" was saved; there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, split between Taylor, Casey and Blake, both expenses are Food & Dining, and Food & Dining is renamed "Meals" on Manage Categories
 - **THEN** personal Insights has two rows, Meals (Coffee run) and Food & Dining (Dinner's share); Brisbane's Insights still has Food & Dining
 
 #### Scenario: an archived category
@@ -1009,7 +1009,7 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 #### Scenario: changing the dates
 
-- **WHEN** there are 800 USD of Food & Dining on `2025-01-20` and 1200 USD of Transportation on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
+- **WHEN** the chart type is Auto, there are 800 USD of Food & Dining on `2025-01-20` and 1200 USD of Transportation on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
 - **THEN** the total card is, in order, "TOTAL SPENT" and "$20.00", with no comparison; the category rows are, in order, Transportation "$12.00 · 60.0%" and Food & Dining "$8.00 · 40.0%", and the chart is a donut chart
 
 #### Scenario: no date after today
@@ -1156,7 +1156,7 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has "Taxi" of 900 USD in Food & Dining, paid by Casey and shared only by Blake
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has "Taxi" of 900 USD on `2026-10-30` in Food & Dining, paid by Casey and shared only by Blake
 - **THEN** the Food & Dining opened from personal Insights is still "$28.75" and "2 expenses", with no Taxi card; the one opened from Brisbane's Insights is "$69.00" and "2 expenses", with a Taxi card
 
 #### Scenario: you only paid
@@ -1246,7 +1246,7 @@ WHEN the user taps a card on the category expenses screen, the mobile app SHALL 
 #### Scenario: going back
 
 - **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, a card is tapped on the Food & Dining opened from personal Insights, and the user goes back on the details screen, or presses the back button on Android
-- **THEN** it returns to Food & Dining, whose top is still "October 2026", "$28.75" and "2 expenses", above the cards of Dinner and Coffee run
+- **THEN** it returns to Food & Dining, which still shows, in order, "October 2026", "$28.75", "2 expenses", "Oct 30, 2026", Dinner's card with "Dinner", "$20.00", "Food & Dining" and "Brisbane", "Oct 29, 2026", and Coffee run's card with "Coffee run", "$8.75" and "Food & Dining"
 
 ### Requirement: INSIGHTS-51.1 The category expenses screen is view-only
 
@@ -1293,7 +1293,7 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 
 #### Scenario: adding in another tab
 
-- **WHEN** the Food & Dining opened from personal Insights is open in the Expenses tab, with Coffee run of 875 USD and Dinner's share of 2000 USD; in the Groups tab, Food & Dining's "Lunch" of 3000 USD is added on Brisbane's screen, paid by Casey and shared by Taylor and Casey, and then the Expenses tab is shown again
+- **WHEN** today is `2026-10-30`, and the Food & Dining opened from personal Insights while October 2026 is selected is open in the Expenses tab, with Coffee run of 875 USD on `2026-10-29` and Dinner's share of 2000 USD on `2026-10-30`; in the Groups tab, Food & Dining's "Lunch" of 3000 USD, dated today, is added on Brisbane's screen, paid by Casey and shared by Taylor and Casey, and then the Expenses tab is shown again
 - **THEN** the top is "October 2026", "$43.75" and "3 expenses", and the cards, from top to bottom, are Lunch, Dinner, Coffee run
 
 #### Scenario: applying another phone's events while it is open

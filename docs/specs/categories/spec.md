@@ -215,7 +215,7 @@ The mobile app SHALL give the category form a "Cancel" button, a button that is 
 #### Scenario: a color an archived category uses is disabled
 
 - **WHEN** "New Category" is opened after "Gym", which uses `#43A047`, was archived
-- **THEN** the first nine colors and "Color #43A047 already in use" are disabled, and `#00ACC1` is selected
+- **THEN** `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41`, `#757575` and "Color #43A047 already in use" are disabled, and `#00ACC1` is selected
 
 #### Scenario: a color an archived category uses is disabled when editing
 
@@ -996,7 +996,7 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 #### Scenario: scrolling back to the top
 
-- **WHEN** after "Select color #F2858D" was tapped on New Category with the name Cafe Bar, while the keyboard is open, the form is scrolled down
+- **WHEN** after "Cafe" was typed on New Category and "Select color #F2858D" was tapped, while the keyboard is open, the form is scrolled down
 - **THEN** "Category name" and "Color #D81B60 already in use" can both be scrolled back to; one tap on "Select color #43A047" marks it as selected
 
 #### Scenario: dismissing the keyboard

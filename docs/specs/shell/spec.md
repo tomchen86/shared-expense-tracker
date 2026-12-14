@@ -935,7 +935,7 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 #### Scenario: a sheet
 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
-- **THEN** New Expense shows, in order, the title field "Expense title", the amount field, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.2), and the header has "Cancel" and "Add"
+- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.2), and the header has "Cancel" and "Add"
 
 ### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 
@@ -997,7 +997,7 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 #### Scenario: Group Categories' group archived
 
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, the Settings tab is switched back to, and before rereading finishes, Shopping is tapped, "Add category" is tapped, or the screen reader's "Remove" action is done on Shopping
-- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen shows "Archived group. Categories are read-only." (CATEGORIES-43.1)
+- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only: it shows "Archived group. Categories are read-only.", the navigation bar has no "Add category", the screen has no "About categories", and no row has a "Remove" action (CATEGORIES-43.1)
 
 #### Scenario: a category renamed elsewhere
 
@@ -1049,8 +1049,8 @@ WHERE iPhone in portrait, WHEN a bottom sheet opens, the mobile app SHALL decide
 
 #### Scenario: the category form
 
-- **WHEN** at the default text size on iPhone 17, Shopping's Edit Category is opened, with the keyboard dismissed
-- **THEN** on Shopping's Edit Category, and on New Category opened the same way, the name and the 27-color palette are laid out by their content, and the bottom of the sheet has no large blank area added to fill the screen
+- **WHEN** at the default text size on iPhone 17, Shopping's Edit Category or New Category is opened, with the keyboard dismissed
+- **THEN** the name and the 27-color palette are laid out by their content, and the bottom of the sheet has no large blank area added to fill the screen
 
 #### Scenario: larger text
 
@@ -1098,7 +1098,7 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 
 #### Scenario: closing without a grabber
 
-- **WHEN** on iOS 26 with Reduce Transparency off, New Expense, New Group, Rename Member, Members, Edit Category or Filters is pulled down, or the dimmed area outside the sheet is tapped
+- **WHEN** New Expense, New Group, Rename Member, Members, Edit Category or Filters is pulled down, or the dimmed area outside the sheet is tapped
 - **THEN** it closes or asks as that sheet's rules say, the same as with a grabber
 
 #### Scenario: the Undo and archive messages
@@ -1317,7 +1317,7 @@ WHERE iOS, the mobile app SHALL draw a 1 pt wide edge on the outline of the card
 #### Scenario: Reduce Transparency
 
 - **WHEN** on iPhone, Expenses, Groups, Settings and Manage Categories opened from Settings are viewed in the light and dark appearances with "Reduce Transparency" on
-- **THEN** the cards and sections are still opaque, white on a light gray page in the light appearance and dark gray on a black page in the dark appearance, with the same 1 pt edge as when it is not on
+- **THEN** the cards and sections are still opaque: in the light appearance they are white on a light gray page, no line can be seen on a card's top edge, the bottom edge is a thin gray line, and the two sides gradually turn gray from about a third of the way down; in the dark appearance they are dark gray on a black page, and a thin edge goes all the way around, brighter on the top edge than elsewhere, fading down along the two sides, and the same as the rest of the outline at about two thirds of the way down
 
 #### Scenario: Increase Contrast
 

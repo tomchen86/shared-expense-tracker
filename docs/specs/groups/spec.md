@@ -308,7 +308,7 @@ WHEN the app is relaunched, the mobile app SHALL keep every group, the order the
 #### Scenario: relaunching
 
 - **WHEN** after "Brisbane" and "Tokyo" are created in that order, the app is relaunched
-- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo; each of the two groups has the ID it had before the relaunch, its name, and you as its only member
+- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo; each of the two groups has the ID and the name it had before the relaunch, and you as its only member, with the member ID you had in it before the relaunch
 
 ### Requirement: GROUPS-17.2 A group name has no length limit, and can be a duplicate
 
@@ -444,7 +444,7 @@ The mobile app SHALL list, on an unarchived group's Members, each member of the 
 
 #### Scenario: you and members with no phone
 
-- **WHEN** the name is "Taylor", Brisbane has Casey and Blake, and the time Casey last synced is learned while Brisbane's Members is open
+- **WHEN** the name is "Taylor", Brisbane, with Casey and Blake, is a shared ledger whose roster has another phone's entry representing Casey and none representing Blake, and the time Casey last synced is learned while Brisbane's Members is open
 - **THEN** your row is still "Taylor (You)", and Blake's row is still "Blake", both with no second line
 
 ### Requirement: GROUPS-25.4 Tapping a member's row on an unarchived group's Members pops up their menu
@@ -587,7 +587,7 @@ WHEN the user presses Return in Members' name field, and the name is not empty o
 
 #### Scenario: adding the next one straight away
 
-- **WHEN** right after "Blake" was added with Return in Brisbane's name field, "Casey" is typed, and Return is pressed
+- **WHEN** the name is "Taylor", Brisbane's only member is you, and right after "Blake" was added with Return in Brisbane's name field, "Casey" is typed, and Return is pressed
 - **THEN** in order are "Taylor (You)", "Blake", "Casey" and an empty name field
 
 #### Scenario: many members
@@ -1369,8 +1369,8 @@ WHILE a group's screen shows an unarchived group, the mobile app SHALL put a + b
 
 #### Scenario: once it is saved
 
-- **WHEN** on the New Expense opened with "Add expense" on Brisbane's screen, after the payer and the people sharing are chosen, Add is tapped
-- **THEN** the form closes, the tab bar still has Groups selected, Brisbane's screen shows again, and the screen has this expense's card
+- **WHEN** on the New Expense opened with "Add expense" on Brisbane's screen, the title "Dinner" and the amount "100.01" are entered, Casey is chosen as the payer and as the only person sharing, and Add is tapped
+- **THEN** the form closes, the tab bar still has Groups selected, Brisbane's screen shows again, and the screen has Dinner's card
 
 #### Scenario: an archived group
 
@@ -1613,7 +1613,7 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 #### Scenario: a repayment outside the period
 
-- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has Dinner 60.00 USD today, paid by Casey and split equally between the three, Taylor repaying Casey 20.00 USD on `2026-09-30` is recorded, and then the period is changed to this month
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has Dinner 60.00 USD today, paid by Casey and split equally between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD on `2026-09-30` is recorded, and then the period is changed to this month
 - **THEN** your net is "Settled up"
 
 #### Scenario: a deleted repayment
@@ -1676,12 +1676,12 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 
 #### Scenario: in the order they were removed
 
-- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Blake and Casey are removed from Brisbane in that order
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and there are no other expenses; Blake and Casey are removed from Brisbane in that order
 - **THEN** from top to bottom are the three rows "Taylor (You)", "Blake" and "Casey"
 
 #### Scenario: a member added later
 
-- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Riley is added
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and there are no other expenses; Riley is added
 - **THEN** Riley is below Blake, as "Riley" "Settled up" "Paid $0.00 · Share $0.00"; after Riley is removed from Brisbane, Balances has no Riley
 
 #### Scenario: a renamed member
@@ -1998,7 +1998,7 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 #### Scenario: Android
 
 - **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and each time after one card is swiped left to reveal "Archive", the user drags from this card about 120 dp right and about 80 dp down; about 300 dp right and about 220 dp up; about 120 dp right and about 390 dp up; from "Archive" about 90 dp right; and from another card about 390 dp up
-- **THEN** "Archive" closes after each drag; in the second the list does not scroll and this card is still where it was, and in the third and the fifth the list scrolls; "Archive" is not tapped, the group's screen does not open, and the group has not been archived
+- **THEN** "Archive" closes after each drag, and after the first it is also disabled; in the second the list does not scroll and this card is still where it was, and in the third and the fifth the list scrolls; "Archive" is not tapped, the group's screen does not open, and the group has not been archived
 
 ### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left
 
@@ -2016,7 +2016,7 @@ WHEN the user starts a drag from a group's card that does not reveal "Archive", 
 
 #### Scenario: Android
 
-- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and the user drags from one card about 200 dp left and about 150 dp up, and then from one card about 120 dp left and about 390 dp up, not going left past the position of SHELL-69.1
+- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and the user drags from one card about 200 dp left and about 150 dp up; later, while no card reveals "Archive", the user drags from one card about 120 dp left and about 390 dp up; neither drag goes left past the position of SHELL-69.1
 - **THEN** after the first drag this card reveals "Archive", the list does not scroll, and this card is still where it was; after the second the list scrolls, and "Archive" is not revealed
 
 ### Requirement: GROUPS-80.1 (e2e) On iOS 26 or later, dragging horizontally right from a closed card goes back
@@ -2228,7 +2228,7 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 
 #### Scenario: adding the 20th
 
-- **WHEN** Brisbane has 19 members, "Tina" is typed in Members' name field, and Return is pressed
+- **WHEN** the shared ledger Brisbane has 19 members, "Tina" is typed in Members' name field, and Return is pressed
 - **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
 
 #### Scenario: removing one
@@ -2238,7 +2238,7 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 
 #### Scenario: the one added back is the 20th
 
-- **WHEN** Brisbane has 19 members and the former member Member 19, "member 19" is typed in Members' name field and Return is pressed, and then "Add Back" is tapped
+- **WHEN** the shared ledger Brisbane has 19 members and the former member Member 19, "member 19" is typed in Members' name field and Return is pressed, and then "Add Back" is tapped
 - **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
 
 #### Scenario: former members do not count
@@ -2509,7 +2509,7 @@ WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile 
 
 #### Scenario: a repayment recorded
 
-- **WHEN** in the shared ledger Brisbane, which has only Lunch 30.00 USD, paid by Casey and split equally between Taylor and Casey, so that you owe 15.00 USD, Taylor repaying Casey 5.00 USD is recorded, and then "Leave Group" is chosen; or what is recorded is 15.00 USD
+- **WHEN** in the shared ledger Brisbane, where the roster has another phone's entry representing Dana and there is only Lunch 30.00 USD, paid by Casey and split equally between Taylor and Casey, so that you owe 15.00 USD, Taylor repaying Casey 5.00 USD is recorded, and then "Leave Group" is chosen; or what is recorded is 15.00 USD
 - **THEN** for 5.00, the second paragraph of the message is "You owe: $10.00"; for 15.00, the message has only the first paragraph
 
 #### Scenario: no other phone
@@ -2568,7 +2568,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 #### Scenario: the messages shown before are not shown
 
 - **WHEN** before Brisbane became a read-only copy, it was waiting for an app update (SYNC-75.2), and had an expense that needs review and a received request
-- **THEN** its screen has only the read-only copy's banner, with neither "This group has changes from a newer version of the app. Update the app to see them." nor those two buttons
+- **THEN** its screen has only the read-only copy's banner, with neither "This group has changes from a newer version of the app. Update the app to see them." nor the buttons "1 expense needs review" and "1 person wants to join"
 
 #### Scenario: taken over
 
@@ -2765,7 +2765,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 #### Scenario: the clock explanation
 
-- **WHEN** Dinner of 100.01 USD on `2026-10-30`, in Food & Dining, with no note, paid by Casey and split between Blake, Taylor and Casey, is added, its own event is not applied, and Changes Not Applied is opened
+- **WHEN** Dinner of 100.01 USD on `2026-10-30`, in Food & Dining, with no note, paid by Casey and split between Blake, Taylor and Casey, is added, its own event is not applied because of the clock, and Changes Not Applied is opened
 - **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), which is "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
 
 #### Scenario: the explanation for other reasons
@@ -2814,7 +2814,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: the group's name
 
-- **WHEN** Brisbane is renamed "Brissie", its own event is not applied, and Changes Not Applied is opened
+- **WHEN** Brisbane is renamed "Brissie", its own event is not applied because of the clock, and Changes Not Applied is opened
 - **THEN** the block, from top to bottom, is "Group change not applied", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "Group name: Brissie" and "Dismiss"; the large title of the group's screen is "Brisbane"
 
 #### Scenario: members
