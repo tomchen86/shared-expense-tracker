@@ -9027,42 +9027,42 @@ WHILE an expense needs review (sync), the mobile app SHALL show one more line on
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync)
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync)
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced"; the screen reader reads one button: "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Your change was replaced", in order
 
 #### Scenario: the expense list
 
-- **WHEN** in the same situation, the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and the expense list is looked at
 - **THEN** Dinner's card shows, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
 #### Scenario: the category expenses screen
 
-- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
 - **THEN** on the category expenses screen (INSIGHTS-49.1), Dinner's card shows, for the former, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced", and for the latter, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and Dinner's card is looked at on iOS and on Android
 - **THEN** the icon before "Your change was replaced" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android
 
 #### Scenario: an expense that does not need review
 
-- **WHEN** the other phone's event changed only Dinner's title and note; or it changed the amount to 90.00 only after seeing your 120.00; Brisbane also has a Taxi that nobody has changed
+- **WHEN** Brisbane is a shared ledger, and you change Dinner's amount to 120.00; another phone's event changed only Dinner's title and note; or it changed the amount to 90.00 only after seeing your 120.00; Brisbane also has a Taxi that nobody has changed
 - **THEN** none of these cards has "Your change was replaced"
 
 #### Scenario: the current unit the same as yours again
 
-- **WHEN** while Dinner needs review, another event is applied that has seen 90.00 and changes the money unit back to 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); while Dinner needs review, another event is applied that has seen 90.00 and changes the money unit back to 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order
 - **THEN** Dinner's card has no "Your change was replaced"
 
 #### Scenario: the trash
 
-- **WHEN** while Dinner needs review, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync); while Dinner needs review, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
 - **THEN** Dinner's card on Deleted Expenses has no "Your change was replaced"; after it is restored, its card on the expense list has it again
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched while Dinner needs review
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's "Dinner" is in USD, of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync), and the app is relaunched while Dinner needs review
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has "Your change was replaced"
 
 ### Requirement: LEDGER-152.5 The details screen of an expense that needs review lists the current unit and your unit at the very top
@@ -9071,27 +9071,27 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 #### Scenario: different amounts
 
-- **WHEN** the name is "Taylor", and Brisbane's roster has no record of the other phone; you change Dinner's amount to 120.00, then that phone's 90.00 is applied, and Dinner's details screen is opened
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, and its roster has no record of the other phone; Brisbane's Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's amount to 120.00, then that phone's 90.00 is applied, and Dinner's details screen is opened
 - **THEN** from top to bottom are, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "YOURS", "$120.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Keep Current", "Use Mine", and then "Dinner", "$90.00" and the rest of the details screen's content
 
 #### Scenario: the same amount, different payers and shares
 
-- **WHEN** you change Dinner's payer to Taylor (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Casey paying 10001, with shares of Blake 5001 and Casey 5000, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's payer to Taylor (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Casey paying 10001, with shares of Blake 5001 and Casey 5000, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Casey" and "Split between Blake, Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey"
 
 #### Scenario: different currencies
 
-- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 JPY, Casey paying 9000, with shares of Blake 3000, Taylor 3000 and Casey 3000, in that order
+- **WHEN** Dinner is in USD; you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 JPY, Casey paying 9000, with shares of Blake 3000, Taylor 3000 and Casey 3000, in that order
 - **THEN** the full amount under "CURRENT" is "¥9,000", and the one under "YOURS" is "$120.00"
 
 #### Scenario: a member renamed or removed
 
-- **WHEN** after Dinner comes to need review, Casey is renamed "Cass", and Blake is removed from Brisbane
+- **WHEN** the name is "Taylor", and Dinner's current unit and your unit are each paid by Casey and shared by Blake, Taylor and Casey, in that order; after Dinner comes to need review, Casey is renamed "Cass", and Blake is removed from Brisbane
 - **THEN** each of the two units has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: overwritten while the details screen is open
 
-- **WHEN** you change Dinner's amount to 120.00, and another phone's 90.00 is applied while Dinner's details screen is open
+- **WHEN** Dinner is in USD; you change Dinner's amount to 120.00, and another phone's 90.00 is applied while Dinner's details screen is open
 - **THEN** without the screen being reopened, this block is at the very top of the details screen, and the amount below it is "$90.00"
 
 #### Scenario: opened from a group's screen
@@ -9111,32 +9111,32 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 #### Scenario: two payers, differing only in how much each person paid
 
-- **WHEN** you change Dinner's payments to Taylor's 4001 and Casey's 6000, in that order (the amount still 10001), and then another phone's event is applied that has not seen this and changes the payments to Taylor's 6000 and Casey's 4001, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey and split evenly between Blake, Taylor and Casey, in that order; you change Dinner's payments to Taylor's 4001 and Casey's 6000, in that order (the amount still 10001), and then another phone's event is applied that has not seen this and changes the payments to Taylor's 6000 and Casey's 4001, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You) $60.00, Casey $40.01" and "Split between Blake, Taylor (You), Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Blake, Taylor (You), Casey"
 
 #### Scenario: differing only in how much each person shares
 
-- **WHEN** you change Dinner's split to By percentage, Blake 50, Taylor 25, Casey 25 (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Taylor paying 10001, with shares of Blake 3334, Taylor 3334 and Casey 3333, in that order
+- **WHEN** the name is "Taylor", and Dinner, 10001 USD, is paid by Casey; you change Dinner's split to By percentage, Blake 50, Taylor 25, Casey 25 (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Taylor paying 10001, with shares of Blake 3334, Taylor 3334 and Casey 3333, in that order
 - **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey", with no fourth line; under "YOURS" are "$100.01", "Paid by Casey", "Split between Blake $50.01, Taylor (You) $25.00, Casey $25.00" and "Split by percentage"; there is no "Only the details of the split differ."
 
 #### Scenario: differing only in the split
 
-- **WHEN** you change the split of Lunch, 10000 USD split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50
-- **THEN** under "CURRENT" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by amount"; under "YOURS" the first three lines are the same, and the fourth line is "Split by percentage"; there is no "Only the details of the split differ."
+- **WHEN** the name is "Taylor"; you change the split of Lunch, 10000 USD paid by Casey and split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50
+- **THEN** under "CURRENT" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by amount"; under "YOURS" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by percentage"; there is no "Only the details of the split differ."
 
 #### Scenario: differing only in an item's name
 
-- **WHEN** for Dinner, 10001 USD By item, with "Wine" 70.01 only for Taylor and "Steak" 30 only for Casey, you change "Wine" to "Red wine", and then another phone's event is applied that has not seen this and changes "Steak" to "Ribeye", its amount, currency, payments and shares all the same
+- **WHEN** the name is "Taylor"; for Dinner, 10001 USD By item, paid by Casey, with "Wine" 70.01 only for Taylor and "Steak" 30 only for Casey, you change "Wine" to "Red wine", and then another phone's event is applied that has not seen this and changes "Steak" to "Ribeye", its amount, currency, payments and shares all the same
 - **THEN** each of the two units is "$100.01", "Paid by Casey", "Split between Taylor (You) $70.01, Casey $30.00" and "Split by item"; below the "YOURS" unit is "Only the details of the split differ.", and then "Keep Current" and "Use Mine"; HOW IT WAS SPLIT on the details screen below is "Wine" and "Ribeye"
 
 #### Scenario: one unit Equally, one with no split
 
-- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 USD, Casey paying 9000, with shares of Blake 2000, Taylor 3000 and Casey 4000, in that order, carrying no split
-- **THEN** each of the two units has only three lines, with no line saying the split
+- **WHEN** the name is "Taylor"; you change the split of Lunch, in USD, paid by Casey and shared by Taylor and Casey, to Equally and its amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 USD, Casey paying 9000, with shares of Taylor 4000 and Casey 5000, in that order, carrying no split
+- **THEN** each of the two units has only three lines, with no line saying the split: under "CURRENT" are "$90.00", "Paid by Casey" and "Split between Taylor (You) $40.00, Casey $50.00"; under "YOURS" are "$120.00", "Paid by Casey" and "Split between Taylor (You), Casey"
 
 #### Scenario: no longer needing review while the details screen is open
 
-- **WHEN** the same Lunch, differing only in the split, needs review, and its details screen is open; then a later event of the other phone is applied that changes the money unit back to exactly your unit, carrying the split By percentage, 50 and 50
+- **WHEN** the name is "Taylor"; you change the split of Lunch, 10000 USD paid by Casey and split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50; while Lunch needs review and its details screen is open, a later event of the other phone is applied that changes the money unit back to exactly your unit, carrying the split By percentage, 50 and 50
 - **THEN** without the screen being reopened, the mark's block disappears, with no "Keep Current" or "Use Mine"; HOW IT WAS SPLIT on the details screen is "By percentage"
 
 ### Requirement: LEDGER-414.1 The block of an expense that needs review names the member who changed the current unit
@@ -9229,22 +9229,22 @@ WHEN the user taps "Keep Current" on the details screen of an expense that needs
 
 #### Scenario: tapping it
 
-- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen
-- **THEN** the details screen is still open, with "Dinner" and "$90.00" at the very top and no mark's block; after going back, Dinner's cards on the expense list and on Brisbane's screen have no "Your change was replaced", and the card amounts are unchanged
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane's "Dinner", dated today, is split evenly between Blake, Taylor and Casey; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen
+- **THEN** the details screen is still open, with "Dinner" and "$90.00" at the very top and no mark's block; after going back, Dinner's cards on the expense list and on Brisbane's screen have no "Your change was replaced", and the card amounts are unchanged, "$30.00" on the expense list and "$90.00" on Brisbane's screen
 
 #### Scenario: relaunching
 
-- **WHEN** after "Keep Current" is tapped, the app is relaunched
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen, and then the app is relaunched
 - **THEN** neither Dinner's card nor its details screen has the mark
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Keep Current" is tapped while the database cannot be written
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and each of the two buttons can be tapped again; after recovery, tapping again makes the block disappear
 
 #### Scenario: an archived group
 
-- **WHEN** while Dinner needs review, Brisbane is archived, and "Keep Current" is tapped on Dinner's details screen
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), Brisbane is archived, and "Keep Current" is tapped on Dinner's details screen
 - **THEN** the block disappears, and Dinner is still $90.00
 
 ### Requirement: LEDGER-154.1 Tapping Use Mine saves your unit again
@@ -9253,7 +9253,7 @@ WHEN the user taps "Use Mine" on the details screen of an expense that needs rev
 
 #### Scenario: tapping it
 
-- **WHEN** the name is "Taylor"; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Use Mine" is tapped on its details screen
+- **WHEN** the name is "Taylor", and Brisbane's only expense is Dinner; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one, paid by Casey and split evenly between Blake, Taylor and Casey, in that order), "Use Mine" is tapped on its details screen
 - **THEN** the details screen is still open, with no mark's block, showing, in order, "Dinner" and "$120.00", with "Your share" "$40.00", PAID BY "Casey" "$120.00", and SPLIT "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"; after going back, Dinner's card amount on Brisbane's screen is "$120.00", the total is "$120.00", and the card has no "Your change was replaced"
 
 #### Scenario: tapping two times in a row
@@ -9263,22 +9263,22 @@ WHEN the user taps "Use Mine" on the details screen of an expense that needs rev
 
 #### Scenario: the last modified time
 
-- **WHEN** after Dinner comes to need review, Taxi is added in Brisbane when the phone's clock is T+180000, and the sort order of Brisbane's screen is Recently Edited; at T+240000, "Use Mine" is tapped on Dinner's details screen
+- **WHEN** after Brisbane's Dinner comes to need review, Taxi is added in Brisbane when the phone's clock is T+180000, and the sort order of Brisbane's screen is Recently Edited; at T+240000, "Use Mine" is tapped on Dinner's details screen
 - **THEN** before the tap, the cards from top to bottom are Taxi, Dinner; after it, Dinner, Taxi
 
 #### Scenario: a former member in your unit
 
-- **WHEN** after Dinner comes to need review, Blake is removed from Brisbane, and then "Use Mine" is tapped on Dinner's details screen
+- **WHEN** the name is "Taylor", and your unit of Dinner is 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order; after Dinner comes to need review, Blake is removed from Brisbane, and then "Use Mine" is tapped on Dinner's details screen
 - **THEN** your unit is saved, and SPLIT is, in order, "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Use Mine" is tapped while the database cannot be written
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Use Mine" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and the amount is still "$90.00"; after recovery, tapping again makes the amount "$120.00", and the block disappears
 
 #### Scenario: an archived group
 
-- **WHEN** while Dinner needs review, Brisbane is archived, and Dinner's details screen is opened
+- **WHEN** while Brisbane's Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), Brisbane is archived, and Dinner's details screen is opened
 - **THEN** the mark's block is still there, "Use Mine" is disabled, tapping it does nothing, and Dinner is still $90.00; "Keep Current" can be tapped. After Brisbane is restored, "Use Mine" can be tapped
 
 ### Requirement: LEDGER-155.1 (manual) The mark on a phone
@@ -9292,13 +9292,13 @@ The mobile app SHALL make the mark clear to see and readable on a phone: the ico
 
 #### Scenario: the largest text size
 
-- **WHEN** the system text size is set to the largest, and Dinner's card and details screen are looked at
+- **WHEN** Dinner needs review, the system text size is set to the largest, and Dinner's card and details screen are looked at
 - **THEN** "Your change was replaced" on the card shows in full, wrapping; every line in the details screen's block is complete, and "Keep Current" and "Use Mine" are on the screen and can each be tapped
 
 #### Scenario: screen reader
 
-- **WHEN** with VoiceOver or TalkBack on, the user swipes over Dinner's card, and then opens its details screen and swipes item by item
-- **THEN** the card is read as one button, ending with "Your change was replaced"; the details screen reads, in order, "Your change was replaced", the explanation, "CURRENT" and its three lines, "YOURS" and its three lines, and the two buttons "Keep Current" and "Use Mine"
+- **WHEN** Dinner needs review, and with VoiceOver or TalkBack on, the user swipes over Dinner's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Your change was replaced"; the details screen reads, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" and its three lines (the full amount, "Paid by <payer>" and "Split between <people sharing>"), "YOURS" and its three lines (the same three), and the two buttons "Keep Current" and "Use Mine"
 
 ### Requirement: LEDGER-156.1 The card of a possible duplicate has one more line with the mark
 
@@ -9306,42 +9306,42 @@ WHILE an expense is a possible duplicate (sync), the mobile app SHALL show one m
 
 #### Scenario: a group's screen
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after Dinner is added, the first event of another phone's Supper is applied (sync)
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order)
 - **THEN** on Brisbane's screen, Supper's card shows, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate"; the screen reader reads one button: "Supper", "$100.01", "Food & Dining", "Paid by Blake", "Oct 30, 2026" and "Possible duplicate", in order. Dinner's card has no "Possible duplicate"
 
 #### Scenario: the expense list
 
-- **WHEN** in the same situation, the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and the expense list is looked at
 - **THEN** Supper's card shows, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
 #### Scenario: the category expenses screen
 
-- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
 - **THEN** on the category expenses screen (INSIGHTS-49.1), Supper's card shows, for the former, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate", and for the latter, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Supper's card is looked at on iOS and on Android
 - **THEN** the icon before "Possible duplicate" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android; Dinner's card has no icon
 
 #### Scenario: the expense you recorded is the later one
 
-- **WHEN** after Dinner is added, the first event of an earlier Supper is applied
+- **WHEN** Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order)
 - **THEN** Dinner's card has "Possible duplicate", and Supper's card does not
 
 #### Scenario: also needing review
 
-- **WHEN** Dinner is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner, in USD, of Food & Dining, dated `2026-10-30` and paid by Casey, is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Your change was replaced" and "Possible duplicate"; after "Oct 30, 2026", the screen reader reads, in order, "Your change was replaced" and "Possible duplicate"
 
 #### Scenario: the trash
 
-- **WHEN** while Supper is a possible duplicate, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper is a possible duplicate, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
 - **THEN** Supper's card on Deleted Expenses has no "Possible duplicate"; after it is restored, its card on the expense list has it again
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched while Supper is a possible duplicate
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and the app is relaunched while Supper is a possible duplicate
 - **THEN** on the expense list and on Brisbane's screen, Supper's card still has "Possible duplicate"
 
 ### Requirement: LEDGER-157.1 The details screen of a possible duplicate lists the expense it may duplicate at the very top
@@ -9350,43 +9350,43 @@ WHILE an expense is a possible duplicate (sync), the mobile app SHALL show the p
 
 #### Scenario: the block
 
-- **WHEN** the name is "Taylor"; after Dinner is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Supper's details screen is opened
 - **THEN** from top to bottom are, in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE", "Dinner", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "View Other Expense", "Not a Duplicate", "Delete This Expense", then "Supper", "$100.01" and the rest of the details screen's content; "Possible duplicate" is preceded by LEDGER-151.1's icon
 
 #### Scenario: the details screen of the expense it may duplicate
 
-- **WHEN** Dinner's details screen is opened in the same situation
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Dinner's details screen is opened
 - **THEN** there is no such block, and at the very top is "Dinner"
 
 #### Scenario: the expense you recorded is the later one
 
-- **WHEN** after Dinner is added, the first event of an earlier Supper is applied, and Dinner's details screen is opened
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order), and Dinner's details screen is opened
 - **THEN** below the block's "OTHER EXPENSE" are "Supper", "Paid by Blake", "Split between Blake, Taylor (You)"
 
 #### Scenario: the expense it may duplicate changed, or a member renamed
 
-- **WHEN** while Supper's details screen is open, Casey is renamed "Cass", and then another phone's event changing Dinner's title to "Team dinner" is applied
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper's details screen is open, Casey is renamed "Cass", and then another phone's event changing Dinner's title to "Team dinner" is applied
 - **THEN** without the screen being reopened, below "OTHER EXPENSE" are "Team dinner", "Paid by Cass", "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: becoming a possible duplicate while the details screen is open
 
-- **WHEN** after Dinner is added, the first event of another phone's Supper is applied, which is 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and Supper's details screen is opened; then the event `T+150000/0/phone-b` changing Dinner's money unit to 9000 (the other phone's 90.00) is applied
+- **WHEN** after Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, the first event of another phone's Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and Supper's details screen is opened; then the event `T+150000/0/phone-b` changing Dinner's money unit to 9000 USD (the other phone's 90.00) is applied
 - **THEN** at first there is no such block; after the event is applied, it is there without the screen being reopened, with "Dinner" below "OTHER EXPENSE"
 
 #### Scenario: no longer a possible duplicate while the details screen is open
 
-- **WHEN** while Supper's details screen is open, an event saying Dinner and Supper are not duplicates (sync) is applied; or an event permanently deleting Dinner is applied
+- **WHEN** while Supper is a possible duplicate of Dinner and its details screen is open, an event saying Dinner and Supper are not duplicates (sync) is applied; or an event permanently deleting Dinner is applied
 - **THEN** the block disappears, and at the very top is "Supper"
 
 #### Scenario: more than one expense it may duplicate
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, is applied, and Supper's details screen is opened
 - **THEN** there is only one block, with "Dinner" below "OTHER EXPENSE"
 
 #### Scenario: also needing review
 
-- **WHEN** Dinner needs review and is a possible duplicate at the same time (LEDGER-156.1's scenario), and its details screen is opened
-- **THEN** from top to bottom are the "Your change was replaced" block (up to "Use Mine"), the "Possible duplicate" block (up to "Delete This Expense"), then "Dinner"
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner, in USD, of Food & Dining, dated `2026-10-30` and paid by Casey, is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is Brisbane's, dated `2026-10-30` and 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied, and Dinner's details screen is opened
+- **THEN** from top to bottom are the "Your change was replaced" block (in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" and the current unit, "YOURS" and your unit, "Keep Current", "Use Mine"), the "Possible duplicate" block (in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE", "Supper" and its two lines, "View Other Expense", "Not a Duplicate", "Delete This Expense"), then "Dinner"
 
 #### Scenario: the read-only details screen
 
@@ -9399,33 +9399,33 @@ WHEN the user taps "View Other Expense" in the possible duplicate block, the mob
 
 #### Scenario: the Groups tab
 
-- **WHEN** Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen
 - **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane", "Expense" and "Expense", the details screen on top is Dinner's, the URL is `/groups/expenses/` followed by Dinner's ID, there is no possible duplicate block, and the header has "Edit" and "Expense actions"
 
 #### Scenario: the Expenses tab
 
-- **WHEN** Supper's card is tapped on the expense list, and "View Other Expense" is tapped on its details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on the expense list, and "View Other Expense" is tapped on its details screen
 - **THEN** the Expenses tab is still selected, the details screen on top is Dinner's, and the URL is `/expenses/` followed by Dinner's ID
 
 #### Scenario: going back
 
-- **WHEN** the user goes back from Dinner's details screen
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen, and then the user goes back from Dinner's details screen
 - **THEN** Supper's details screen is back, with the block still there; going back again returns to Brisbane's screen
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** "View Other Expense" is tapped two times in a row
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "View Other Expense" is tapped two times in a row on Supper's details screen
 - **THEN** only one details screen is pushed; going back once returns to Supper's details screen
 
 #### Scenario: deleting the expense it may duplicate
 
-- **WHEN** on Dinner's details screen opened this way, "Delete" is chosen from Expense actions
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen; on Dinner's details screen, "Delete" is chosen from Expense actions
 - **THEN** no confirmation shows; Dinner is moved to the trash, it goes back to Supper's details screen, and "Deleted from Brisbane" shows at the bottom of the screen; Supper's details screen has no possible duplicate block, and Supper is still a stored expense, not in the trash
 
 #### Scenario: an archived group
 
-- **WHEN** while Supper is a possible duplicate, Brisbane is archived; Brisbane's screen is opened from Archived Groups, Supper's card is tapped, and "View Other Expense" is tapped
-- **THEN** `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab, and the details screen is read-only, as LEDGER-67.2 says
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, both Brisbane's, Brisbane is archived; Brisbane's screen is opened from Archived Groups, Supper's card is tapped, and "View Other Expense" is tapped
+- **THEN** `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab, and the details screen is read-only, as LEDGER-67.2 says: "Edit" is disabled
 
 ### Requirement: LEDGER-159.1 Tapping Not a Duplicate records that these two expenses are not duplicates
 
@@ -9433,17 +9433,17 @@ WHEN the user taps "Not a Duplicate" on the details screen of a possible duplica
 
 #### Scenario: tapping it
 
-- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen
-- **THEN** the details screen is still open, with "Supper" and "$100.01" at the very top and no possible duplicate block; after going back, Supper's cards on the expense list and on Brisbane's screen have no "Possible duplicate", Dinner's and Supper's cards are still there, and their amounts are unchanged
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; after Brisbane's Dinner, 10001 USD dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added, the first event of another phone's Supper, later than Dinner's, is applied (sync): Supper is Brisbane's, of Food & Dining and dated today, 10001 USD (Blake paying 10001, with shares of Blake 5001 and Taylor 5000, in that order); while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen
+- **THEN** the details screen is still open, with "Supper" and "$100.01" at the very top and no possible duplicate block; after going back, Supper's cards on the expense list and on Brisbane's screen have no "Possible duplicate", Dinner's and Supper's cards are still there, and their amounts are unchanged, "$50.00" for Supper and "$33.34" for Dinner on the expense list
 
 #### Scenario: relaunching
 
-- **WHEN** the app is relaunched after "Not a Duplicate" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen, and then the app is relaunched
 - **THEN** neither Supper's cards nor its details screen has a mark
 
 #### Scenario: another expense it may duplicate remains
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and "Not a Duplicate" is tapped on Supper's details screen; after that, it is tapped again
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, is applied, and "Not a Duplicate" is tapped on Supper's details screen; after that, it is tapped again
 - **THEN** after the first tap, the block is still there, with "Brunch" below "OTHER EXPENSE", and Supper's card still has "Possible duplicate"; after the second, the block disappears
 
 #### Scenario: tapping two times in a row
@@ -9453,17 +9453,17 @@ WHEN the user taps "Not a Duplicate" on the details screen of a possible duplica
 
 #### Scenario: Not a Duplicate first, then Delete This Expense before saving finishes
 
-- **WHEN** "Not a Duplicate" is tapped, and then "Delete This Expense" before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, on Supper's details screen "Not a Duplicate" is tapped, and then "Delete This Expense" before saving finishes
 - **THEN** Supper is not moved to the trash, the details screen is still open, and the block disappears
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Not a Duplicate" is tapped while the database cannot be written
+- **WHEN** while Supper is a possible duplicate and the only expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen while the database cannot be written
 - **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the possible duplicate block, and the three buttons can all be tapped again; after recovery, when it is tapped again, the block disappears
 
 #### Scenario: an archived group
 
-- **WHEN** while Supper is a possible duplicate, Brisbane is archived, and Supper's details screen is opened
+- **WHEN** while Brisbane's Supper is a possible duplicate, Brisbane is archived, and Supper's details screen is opened
 - **THEN** the block is still there, "Not a Duplicate" and "Delete This Expense" are disabled, tapping them does nothing, no event waiting to upload is added, and Supper is still not in the trash; "View Other Expense" can be tapped. After Brisbane is restored, the two can both be tapped
 
 ### Requirement: LEDGER-160.1 Tapping Delete This Expense moves this expense to the trash
@@ -9472,37 +9472,37 @@ WHEN the user taps "Delete This Expense" on the details screen of a possible dup
 
 #### Scenario: tapping it
 
-- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
+- **WHEN** while Brisbane's only expenses are Dinner and Supper, Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
 - **THEN** no confirmation shows; it goes back to Brisbane's screen, the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane", and "Deleted from Brisbane" shows at the bottom of the screen; Brisbane's screen has only Dinner's card, which has no "Possible duplicate", and the screen shows no count of expenses that need review; Brisbane's Deleted Expenses has only Supper
 
 #### Scenario: deleting only this expense
 
-- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper and the event `T+150000/0/phone-c` adding an identical expense Snack are applied, and "Delete This Expense" is tapped on Supper's details screen
+- **WHEN** Brisbane's Dinner, 10001 USD dated `2026-10-30`, is added, then an identical expense Brunch is added, the first event of another phone's Supper, of the same amount and date, and the event `T+150000/0/phone-c` adding an identical expense Snack are applied, and "Delete This Expense" is tapped on Supper's details screen
 - **THEN** only Supper is moved to the trash; Dinner, Brunch and Snack are all still on Brisbane's screen, and Snack still has "Possible duplicate"
 
 #### Scenario: Undo
 
-- **WHEN** "Undo" is tapped after "Delete This Expense" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, "Delete This Expense" is tapped on its details screen, and then "Undo" is tapped
 - **THEN** Supper is back on Brisbane's screen, and its card has "Possible duplicate" again
 
 #### Scenario: tapping two times in a row
 
-- **WHEN** "Delete This Expense" is tapped two times in a row, the second time before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and on its details screen "Delete This Expense" is tapped two times in a row, the second time before saving finishes
 - **THEN** it goes back only once, Supper is moved to the trash only once, and the screen reader reads out "Supper deleted from Brisbane. Undo available." only once
 
 #### Scenario: the event written
 
-- **WHEN** "Delete This Expense" is tapped
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
 - **THEN** there is only one more event waiting to upload: Supper's, carrying only "in the trash" (SYNC-24.1)
 
 #### Scenario: Delete This Expense first, then Not a Duplicate before saving finishes
 
-- **WHEN** "Delete This Expense" is tapped, and then "Not a Duplicate" before saving finishes
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and on its details screen "Delete This Expense" is tapped, and then "Not a Duplicate" before saving finishes
 - **THEN** once it is saved, it goes back to Brisbane's screen, and Supper is in the trash; there is only one more event waiting to upload, the one moving Supper to the trash; no alert shows
 
 #### Scenario: cannot be saved
 
-- **WHEN** "Delete This Expense" is tapped while the database cannot be written
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen while the database cannot be written
 - **THEN** "Unable to Update Trash" and "Your change could not be saved. Please try again." show; the details screen is still open, the possible duplicate block is still there, there is no Undo message, Supper is not in the trash, the events waiting to upload have not grown in number, and the local data is the same as before the tap; after recovery, when it is tapped again, Supper is only then moved to the trash, and it goes back to Brisbane's screen
 
 ### Requirement: LEDGER-161.1 (manual) The possible duplicate mark on a phone
@@ -9516,13 +9516,13 @@ The mobile app SHALL make the possible duplicate mark clear to see and readable 
 
 #### Scenario: the largest text size
 
-- **WHEN** the system text size is set to the largest, and Supper's card and details screen are looked at
+- **WHEN** Supper is a possible duplicate, the system text size is set to the largest, and Supper's card and details screen are looked at
 - **THEN** "Possible duplicate" shows in full on the card, wrapping onto two lines when it does not fit on one line; every line in the details screen's block is complete, and "View Other Expense", "Not a Duplicate" and "Delete This Expense" are all on the screen and can be tapped
 
 #### Scenario: screen reader
 
-- **WHEN** with VoiceOver or TalkBack on, the user swipes over Supper's card, and then opens its details screen and swipes item by item
-- **THEN** the card is read as one button, ending with "Possible duplicate"; the details screen reads, in order, "Possible duplicate", the explanation, "OTHER EXPENSE" and its three lines, and the three buttons
+- **WHEN** Supper is a possible duplicate, and with VoiceOver or TalkBack on, the user swipes over Supper's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Possible duplicate"; the details screen reads, in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE" and its three lines (that expense's title, "Paid by <payer>" and "Split between <people sharing>"), and the three buttons
 
 #### Scenario: having the two kinds of mark
 
@@ -9535,18 +9535,18 @@ WHILE an expense's group is a read-only copy (sync's SYNC-302.1), the mobile app
 
 #### Scenario: the details screen
 
-- **WHEN** after Brisbane becomes a read-only copy, Dinner's details screen is opened
+- **WHEN** after Brisbane becomes a read-only copy, the details screen of Brisbane's Dinner is opened
 - **THEN** below the amount are "Shared history" and "Payments and shares are preserved as read-only history.", after "Group" "Brisbane" are "Status" "Read-only copy", and Edit is disabled; on iOS the "Delete" in Expense actions is disabled, and on Android Expense actions' `more_vert` is disabled
 
 #### Scenario: the card
 
-- **WHEN** Brisbane becomes a read-only copy
+- **WHEN** Brisbane has Dinner, dated today, and Brisbane becomes a read-only copy
 - **THEN** the expense list and Brisbane's screen still have Dinner's card, and on neither does it have a "Delete expense" accessibility action
 
 #### Scenario: an archived read-only copy
 
-- **WHEN** after the read-only copy Brisbane is archived, Dinner's details screen is opened
-- **THEN** "Status" is still "Read-only copy", and that sentence does not include "Restore this group before editing."
+- **WHEN** after the read-only copy Brisbane is archived, the details screen of Brisbane's Dinner is opened
+- **THEN** "Status" is still "Read-only copy", and the sentence below "Shared history" is "Payments and shares are preserved as read-only history.", without "Restore this group before editing."
 
 ### Requirement: LEDGER-221.1 Blocks changing a read-only copy's expense
 
@@ -9554,13 +9554,13 @@ IF the user taps Save on the Edit Expense of a read-only copy's expense, THEN th
 
 #### Scenario: becoming a read-only copy while the form is open
 
-- **WHEN** while Dinner's Edit Expense is open, Brisbane becomes a read-only copy; the title is changed to "Supper", and Save is tapped
-- **THEN** this alert shows, the form is still open, and the title is "Supper"; the stored Dinner is unchanged, and no event waiting to upload is added
+- **WHEN** Dinner is a Brisbane expense; while Dinner's Edit Expense is open, Brisbane becomes a read-only copy; the title is changed to "Supper", and Save is tapped
+- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the form is still open, and the title is "Supper"; the stored Dinner is unchanged, its title still "Dinner", and no event waiting to upload is added
 
 #### Scenario: opening by URL
 
-- **WHEN** after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
-- **THEN** this alert shows; the stored Dinner is unchanged
+- **WHEN** Dinner is a Brisbane expense; after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
+- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the stored Dinner is unchanged
 
 ### Requirement: LEDGER-222.2 A read-only copy cannot be chosen for recording expenses, and its expenses in the trash cannot be restored
 
@@ -9574,7 +9574,7 @@ WHILE a group is a read-only copy, the mobile app SHALL not let it appear on Sel
 #### Scenario: opening New Expense by URL
 
 - **WHEN** New Expense is opened with `/expenses/new?groupId=` followed by the group ID of the read-only copy Tokyo
-- **THEN** the form is the same as when the same URL is opened after Tokyo is archived, with Tokyo not selected
+- **THEN** the form is the same as when the same URL is opened after Tokyo is archived, with Tokyo not selected: New Expense opens with the switch off, and after the switch is turned on, Select Group has no Tokyo
 
 #### Scenario: the trash
 
@@ -9587,13 +9587,13 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: an added expense
 
-- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner is added, its own event is not applied (sync), and Brisbane's Changes Not Applied is opened
-- **THEN** the block, from top to bottom, is "Expense not added", the clock explanation (GROUPS-171.1), "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "No note" and "Dismiss"
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner, 100.01 USD of Food & Dining, dated `2026-10-30`, with no note, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane, its own event is not applied (sync), and Brisbane's Changes Not Applied is opened
+- **THEN** the block, from top to bottom, is "Expense not added", GROUPS-171.1's clock explanation, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "No note" and "Dismiss"
 
 #### Scenario: the amount changed
 
-- **WHEN** there is Lunch; Lunch's amount is changed to "45.00", and its own event is not applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "$45.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Dismiss"
+- **WHEN** the name is "Taylor", and there is Lunch, in USD, paid by Casey and split evenly between Taylor and Casey, in that order; Lunch's amount is changed to "45.00", and its own event is not applied
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch", "YOU ENTERED", "$45.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Dismiss"
 
 #### Scenario: the title and the note changed
 
@@ -9618,11 +9618,11 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 #### Scenario: removing the store
 
 - **WHEN** there is Lunch, for which another phone chose the store Starbucks Taipei 101; on Edit Expense, "No Store" is chosen, Save is tapped, and its own event is not applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "No store" and "Dismiss"
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch", "YOU ENTERED", "No store" and "Dismiss"
 
 #### Scenario: adding an expense with a store
 
-- **WHEN** Dinner is added with the store Night market stall chosen, and its own event is not applied
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner, 100.01 USD of Food & Dining, dated `2026-10-30`, with no note, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with the store Night market stall chosen, and its own event is not applied
 - **THEN** below "YOU ENTERED" are, in order, "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "Night market stall" and "No note"
 
 #### Scenario: moving to the trash and restoring
@@ -9632,37 +9632,37 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 #### Scenario: a member renamed
 
-- **WHEN** after Dinner is added and its own event is not applied, Casey is renamed "Cass", and Changes Not Applied is opened
+- **WHEN** the name is "Taylor"; after Dinner, paid by Casey and shared by Blake, Taylor and Casey, in that order, is added and its own event is not applied, Casey is renamed "Cass", and Changes Not Applied is opened
 - **THEN** the block has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
 #### Scenario: the reason is the currency or the sum
 
 - **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch" and the currency `XYZ`, the other with the title "Late lunch" and the amount 3100 while the shares still sum to 3000
-- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; each explanation is the one for other reasons
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; each explanation is GROUPS-171.1's one for other reasons, "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it."
 
 #### Scenario: the reason is the clock or the device, the money unit having another problem too
 
 - **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch", the currency `XYZ` and a stamp an hour later than its received time, with the reason the clock; the other with the title "Late lunch", the amount 3100 while the shares still sum to 3000, and a stamp with the device ID `phone-b`, with the reason the device
-- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; the former's explanation is the clock one, and the latter's is the one for other reasons
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; the former's explanation is GROUPS-171.1's clock one, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", and the latter's is the one for other reasons, "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it."
 
 #### Scenario: this phone does not have this expense
 
 - **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing only the title of an expense this phone does not have to "Brunch", is applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "YOU ENTERED", "Brunch" and "Dismiss", with no "EXPENSE"
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "YOU ENTERED", "Brunch" and "Dismiss", with no "EXPENSE"
 
 #### Scenario: an event permanently deleting an expense
 
 - **WHEN** there is Lunch; an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting Lunch, is applied
-- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch" and "Dismiss"; Lunch is still on the expense list
+- **THEN** the block, from top to bottom, is "Expense change not applied", GROUPS-171.1's clock explanation, "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", "EXPENSE", "Lunch" and "Dismiss"; Lunch is still on the expense list
 
 #### Scenario: two payers
 
-- **WHEN** there is Lunch; on Edit Expense, the amount is changed to "100.01" and the payers to Taylor and Casey, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", Save is tapped, and its own event is not applied
+- **WHEN** the name is "Taylor", and there is Lunch, in USD, paid by Casey and split evenly between Taylor and Casey, in that order; on Edit Expense, the amount is changed to "100.01" and the payers to Taylor and Casey, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", Save is tapped, and its own event is not applied
 - **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Taylor (You), Casey"
 
 #### Scenario: shares not even
 
-- **WHEN** the change not applied is an event changing Lunch's money unit to 10001 USD, with Casey paying 10001 and the shares, in order, Taylor 7001 and Casey 3000
+- **WHEN** the name is "Taylor", and the change not applied is an event changing Lunch's money unit to 10001 USD, with Casey paying 10001 and the shares, in order, Taylor 7001 and Casey 3000
 - **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Casey" and "Split between Taylor (You) $70.01, Casey $30.00"
 
 ### Requirement: LEDGER-240.1 The cards of an expense not uploaded yet show a clock
@@ -9671,42 +9671,42 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 #### Scenario: a group's screen and the expense list
 
-- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; Dinner is added with no network
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, 100.01 USD of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with no network
 - **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", the clock, "$100.01", "Food & Dining" and "Paid by Casey", and the screen reader reads one button, in order "Dinner", "$100.01", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Not sent yet"; on the expense list, its card shows, in order, "Dinner", the clock, "$33.34", "Food & Dining" and "Brisbane", and the screen reader reads "Not sent yet" after "Oct 30, 2026"
 
 #### Scenario: the icon
 
-- **WHEN** this card is looked at on iOS and on Android
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, 100.01 USD of Food & Dining, dated today, paid by Casey and split evenly between Blake, Taylor and Casey, in that order, is added in Brisbane with no network, and Dinner's card is looked at on iOS and on Android
 - **THEN** the icon between the title and the card amount is `clock` on iOS and `schedule` on Android; what the screen reader reads has no name of the icon in it
 
 #### Scenario: after uploading
 
-- **WHEN** Brisbane's screen is open, Dinner is added, and the API has not answered its upload yet; then the API answers
+- **WHEN** Brisbane is a shared ledger; Brisbane's screen is open, Dinner is added in Brisbane, and the API has not answered its upload yet; then the API answers
 - **THEN** before the answer, Dinner's card has the clock; after the answer, the clock goes away without the screen being reopened, and the screen reader no longer reads "Not sent yet"
 
 #### Scenario: editing
 
-- **WHEN** Dinner has been uploaded, and its card has no clock; its title is changed to "Supper" with no network; then the network comes back, and the app is left in the background and then returned to
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner has been uploaded, and its card has no clock; its title is changed to "Supper" with no network; then the network comes back, and the app is left in the background and then returned to
 - **THEN** after the change, the card has the clock; after the return, it does not
 
 #### Scenario: the trash
 
-- **WHEN** Dinner has been uploaded; with no network, it is moved to the trash, and Brisbane's Deleted Expenses is looked at; then it is restored, and the expense list is looked at
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Brisbane's Dinner, dated today and shared by Taylor, has been uploaded; with no network, it is moved to the trash, and Brisbane's Deleted Expenses is looked at; then it is restored, and the expense list is looked at
 - **THEN** Dinner's card on Deleted Expenses has the clock; after the restore, its card on the expense list has it too
 
 #### Scenario: the category expenses screen
 
-- **WHEN** Dinner is added with no network; the Food & Dining row is tapped on Brisbane's Insights, or the Food & Dining row is tapped on personal Insights
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, of Food & Dining, dated today and shared by Taylor, is added in Brisbane with no network; the Food & Dining row is tapped on Brisbane's Insights, or the Food & Dining row is tapped on personal Insights
 - **THEN** in each case, Dinner's card on the category expenses screen has the clock, and the screen reader reads "Not sent yet"
 
 #### Scenario: together with a mark
 
-- **WHEN** Supper is a possible duplicate (LEDGER-156.1) and has been uploaded; a note is added to it with no network
+- **WHEN** Supper, dated `2026-10-30`, an expense of the shared ledger Brisbane, is a possible duplicate (LEDGER-156.1) and has been uploaded; a note is added to it with no network
 - **THEN** the card has the clock and the "Possible duplicate" line; after "Oct 30, 2026", the screen reader reads, in order, "Not sent yet" and "Possible duplicate"
 
 #### Scenario: another record's events
 
-- **WHEN** Dinner has been uploaded; with no network, Brisbane is renamed "Brissie", and Dana is added on its Members
+- **WHEN** Brisbane is a shared ledger; Brisbane's Dinner has been uploaded; with no network, Brisbane is renamed "Brissie", and Dana is added on its Members
 - **THEN** Dinner's card has no clock
 
 #### Scenario: personal expenses and a group that is not a shared ledger
@@ -9726,7 +9726,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 #### Scenario: relaunching
 
-- **WHEN** Dinner is added with no network, and the app is relaunched
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, dated today and shared by Taylor, is added in Brisbane with no network, and the app is relaunched
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has the clock
 
 ### Requirement: LEDGER-245.1 New Expense's category follows the title
@@ -9735,22 +9735,22 @@ WHILE New Expense's category still follows the title, that is, no category has b
 
 #### Scenario: matching a merchant
 
-- **WHEN** after the first launch, the title "Netflix" is typed on New Expense
+- **WHEN** after the first launch, while the form's currency is USD, the title "Netflix" is typed on New Expense
 - **THEN** the category button is "Category, Entertainment"; after the amount "15.99" is typed and Add is tapped, the expense stores the ID of the personal space's Entertainment
 
 #### Scenario: typing one character at a time
 
-- **WHEN** the title is, in order, "U", "Ub", "Ube", "Uber", "Uber ", "Uber E" and "Uber Eats"
+- **WHEN** on New Expense, the title is, in order, "U", "Ub", "Ube", "Uber", "Uber ", "Uber E" and "Uber Eats"
 - **THEN** the category button is, in order, Food & Dining, Food & Dining, Food & Dining, Transportation, Transportation, Transportation and Food & Dining
 
 #### Scenario: the title changed to one that matches nothing
 
-- **WHEN** after "Netflix" is typed, the title is changed to "Lunch", or cleared
+- **WHEN** on New Expense, after "Netflix" is typed, the title is changed to "Lunch", or cleared
 - **THEN** the category button goes back to "Category, Food & Dining"
 
 #### Scenario: a title that matches nothing
 
-- **WHEN** the title "Parents dinner" is typed
+- **WHEN** the title "Parents dinner" is typed on New Expense
 - **THEN** the category button is still "Category, Food & Dining"
 
 #### Scenario: the default category renamed
@@ -9829,17 +9829,17 @@ WHEN the user chooses a category on New Expense's category list other than the o
 
 #### Scenario: closing the list without choosing
 
-- **WHEN** on Android, the category list is opened and closed without choosing, and then "Netflix" is typed
+- **WHEN** on Android, on New Expense, the category list is opened and closed without choosing, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 #### Scenario: choosing the one already selected
 
-- **WHEN** Food & Dining, already selected on the form, is chosen on the list, and then "Netflix" is typed
+- **WHEN** on New Expense, Food & Dining, already selected on the form, is chosen on the list, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 #### Scenario: canceling while adding a category
 
-- **WHEN** "Gym" is typed from "+ Add New Category", then Cancel is tapped, and then "Netflix" is typed
+- **WHEN** on New Expense, "Gym" is typed from "+ Add New Category", then Cancel is tapped, and then "Netflix" is typed
 - **THEN** the category button is "Category, Entertainment"
 
 ### Requirement: LEDGER-247.1 Tells the screen reader when the category changes with the title
@@ -9853,7 +9853,7 @@ WHEN the category on the form changes to another category because the title chan
 
 #### Scenario: changing back
 
-- **WHEN** next, the title is changed to "Lunch"
+- **WHEN** on New Expense, the title "Netflix" is typed, and then the title is changed to "Lunch"
 - **THEN** the screen reader reads "Category set to Food & Dining"
 
 #### Scenario: the category does not change
@@ -9901,8 +9901,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: stores with the same name
 
-- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with a location), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
-- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address and location
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
+- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and its location latitude 25.052118, longitude 121.544213
 
 #### Scenario: editing an expense counts as using its store too
 
@@ -9916,8 +9916,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: at most 8
 
-- **WHEN** there are expenses with 9 different stores, and New Expense is opened and the Store row tapped
-- **THEN** the menu has only the 8 most recent
+- **WHEN** expenses with 9 different stores, Shop 1 to Shop 9, are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has only the 8 most recent, in order Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, with no Shop 1
 
 #### Scenario: the store on the form
 
@@ -9926,8 +9926,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: the store on the form comes after the 8
 
-- **WHEN** "Sandwich" with the store Corner Deli and 8 expenses each with a different store are added in that order, and then Sandwich's Edit Expense is opened and the Store row tapped
-- **THEN** the first option is Corner Deli, marked as selected, followed by the 8 most recent, then "No Store" and "Search Stores…"
+- **WHEN** "Sandwich" with the store Corner Deli and 8 expenses each with a different store, Shop 1 to Shop 8, are added in that order, and then Sandwich's Edit Expense is opened and the Store row tapped
+- **THEN** the first option is Corner Deli, marked as selected, followed by the 8 most recent, in order Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, then "No Store" and "Search Stores…"
 
 ### Requirement: LEDGER-254.1 Finding a store with Search Stores
 
@@ -9940,12 +9940,12 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 #### Scenario: at most 12
 
-- **WHEN** there are expenses with 13 different stores, and Store is opened
-- **THEN** only the 12 most recent are listed
+- **WHEN** expenses with 13 different stores, Starbucks and then Shop 1 to Shop 12, are added in that order, and Store is opened
+- **THEN** only the 12 most recent are listed, in order Shop 12, Shop 11, Shop 10, Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, with no Starbucks
 
 #### Scenario: choosing a recent store
 
-- **WHEN** the Din Tai Fung row is tapped
+- **WHEN** "Lunch" was added with the store Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961; on New Expense, "Dinner" and "30.00" are typed, Store is opened, and the Din Tai Fung row is tapped
 - **THEN** Store closes; the Store row is "Store, Din Tai Fung", with its address below it; after saving, the expense's store is Din Tai Fung, with its address and location
 
 #### Scenario: Done and the return key
@@ -9974,13 +9974,13 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: the text typed is a listed store name
 
-- **WHEN** there is an expense at Starbucks, and "starbucks" is typed
+- **WHEN** there is an expense at Starbucks, "starbucks" is typed, and the map finds nothing
 - **THEN** only Starbucks is listed, with no "Use “starbucks”"
 
 #### Scenario: using the text typed
 
 - **WHEN** "Night market stall" is typed, and "Use “Night market stall”" is tapped
-- **THEN** it is the same as tapping Done after typing it
+- **THEN** it is the same as tapping Done after typing it: the Store row is "Store, Night market stall", with no address
 
 #### Scenario: choosing a map result
 
@@ -10004,8 +10004,8 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: many matching recent stores
 
-- **WHEN** there are expenses at Starbucks, Star Bakery, Starlight Cafe and Five Stars, and "star" is typed
-- **THEN** the 3 most recent are listed, with "Use “star”" last
+- **WHEN** expenses at Starbucks, Star Bakery, Starlight Cafe and Five Stars are added in that order, "star" is typed, and the map finds nothing
+- **THEN** the 3 most recent are listed, in order Five Stars, Starlight Cafe and Star Bakery, with "Use “star”" last
 
 #### Scenario: matching a store after the 12
 
@@ -10014,13 +10014,13 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 #### Scenario: the map finds many
 
-- **WHEN** the map finds 8 results
-- **THEN** only the first 6 are listed
+- **WHEN** "pizza" is typed in Store, and the map finds 8 results, Pizza 1 to Pizza 8, in that order
+- **THEN** only the first 6 are listed: Pizza 1, Pizza 2, Pizza 3, Pizza 4, Pizza 5 and Pizza 6, in that order
 
 #### Scenario: clearing the text
 
-- **WHEN** after "star" is typed, the field is cleared, or only spaces are left
-- **THEN** it goes back to LEDGER-254.1's recent stores, with no "Use “”", and Done is disabled
+- **WHEN** there is an expense at Starbucks; after "star" is typed and the map finds Starbucks Taipei 101, the field is cleared, or only spaces are left
+- **THEN** it goes back to LEDGER-254.1's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
 
 ### Requirement: LEDGER-256.2 On iOS, the moment the map is searched, where the search is centered, and which search's results are listed
 
@@ -10033,8 +10033,8 @@ WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 second
 
 #### Scenario: only one character
 
-- **WHEN** "S" is typed, and 1 second passes
-- **THEN** there is no search, and there are only "Use “S”" and the matching recent stores
+- **WHEN** there are no expenses, "S" is typed in Store, and 1 second passes
+- **THEN** there is no search, and there are only "Use “S”" and the matching recent stores, here none
 
 #### Scenario: the search's center
 
@@ -10072,7 +10072,7 @@ IF the map search fails, no network included, THEN the mobile app SHALL show no 
 
 #### Scenario: results listed before
 
-- **WHEN** the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
+- **WHEN** there are no expenses; the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
 - **THEN** only "Use “coffee shop”" is listed, without Starbucks Taipei 101
 
 ### Requirement: LEDGER-258.1 Choosing a store asks for no location permission
@@ -10100,7 +10100,7 @@ WHEN the user chooses "No Store" in the Store menu, the mobile app SHALL remove 
 
 #### Scenario: a group expense
 
-- **WHEN** the store Starbucks Taipei 101 of Brisbane's Dinner is removed in the same way
+- **WHEN** Edit Expense of Brisbane's Dinner, whose store is Starbucks Taipei 101, is opened, "No Store" is chosen, and then Save is tapped
 - **THEN** the stored Dinner has no store name, address or location
 
 ### Requirement: LEDGER-260.1 Choosing a store does not change the title or the category
@@ -10120,7 +10120,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 #### Scenario: choosing a store before typing the title
 
 - **WHEN** "Night market stall", with only a store name, is chosen first on New Expense, and then the title "Netflix" is typed
-- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1)
+- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1): "Category, Entertainment"
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
@@ -10128,7 +10128,7 @@ The mobile app SHALL count a store on the form that differs from the one when th
 
 #### Scenario: only the store changed
 
-- **WHEN** Edit Expense of "Coffee" is opened, and only the store Starbucks is chosen
+- **WHEN** Edit Expense of "Coffee", which has no store, is opened, and only the store Starbucks is chosen
 - **THEN** Save can be tapped; tapping Cancel shows "Discard Changes?"; after Discard is tapped, Coffee's details screen has no store
 
 #### Scenario: removing and choosing the same store again
@@ -10152,8 +10152,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: adding
 
-- **WHEN** "Coffee" and "5.00" are typed on New Expense, the map result Starbucks Taipei 101 is chosen, Add is tapped, and then the app is relaunched
-- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Starbucks Taipei 101", with its address under it
+- **WHEN** "Coffee" and "5.00" are typed on New Expense, the map result Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is chosen, Add is tapped, and then the app is relaunched
+- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Starbucks Taipei 101", with its address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it
 
 #### Scenario: a group expense
 
@@ -10162,8 +10162,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: only another field changed
 
-- **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, only the amount is changed to "6.00", and then Save is tapped
-- **THEN** Coffee's store is still Starbucks, and neither its address nor its location has changed
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is opened, only the amount is changed to "6.00", and then Save is tapped
+- **THEN** Coffee's store is still Starbucks Taipei 101, and neither its address nor its location has changed: they are still "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
 #### Scenario: Android
 
@@ -10172,8 +10172,8 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 #### Scenario: only another field changed on Android
 
-- **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with an address and a location), is opened, only the amount is changed, and then Save is tapped
-- **THEN** none of Coffee run's store name, address and location has changed
+- **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), is opened, only the amount is changed to "6.00", and then Save is tapped
+- **THEN** none of Coffee run's store name, address and location has changed: they are still Starbucks Taipei 101, "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
 ### Requirement: LEDGER-263.1 The details screen shows the store
 
@@ -10181,8 +10181,8 @@ WHERE iOS, the mobile app SHALL put the store card under the category's tag on t
 
 #### Scenario: with an address
 
-- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, is opened; its category is Food & Dining, and its note is "Oat milk"
-- **THEN** it shows, in order, "Coffee", "$5.00", the date, "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened; its amount is 5.00 USD, its date is `2026-10-30`, its category is Food & Dining, and its note is "Oat milk"
+- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
 
 #### Scenario: only a store name
 
@@ -10191,13 +10191,13 @@ WHERE iOS, the mobile app SHALL put the store card under the category's tag on t
 
 #### Scenario: a group expense
 
-- **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
 - **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall ›"
 
 #### Scenario: the read-only details screen
 
-- **WHEN** "Coffee", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
+- **WHEN** "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
 
 #### Scenario: no store
 
@@ -10220,17 +10220,17 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 
 #### Scenario: before iOS 18
 
-- **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on Starbucks Taipei 101's details screen
+- **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
 - **THEN** the map is not searched, and `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
 #### Scenario: no network
 
-- **WHEN** the phone has no network, the store is tapped on Starbucks Taipei 101's details screen, and the search for the card fails
+- **WHEN** the phone has no network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails
 - **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, with no alert
 
 #### Scenario: the card does not appear
 
-- **WHEN** the map finds Starbucks Taipei 101 at the store's location, but the system does not show its card
+- **WHEN** the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468); the map finds Starbucks Taipei 101 at the store's location, but the system does not show its card
 - **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
@@ -10239,22 +10239,22 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 
 #### Scenario: adding a group expense with a store
 
-- **WHEN** Brisbane is a shared ledger, and the store Night market stall is chosen when Dinner is added
+- **WHEN** Brisbane is a shared ledger; while Dinner is being added to Brisbane, the store Night market stall is chosen, and then Add is tapped
 - **THEN** the first event written carries seven units, with the store Night market stall; Dinner's details screen has Night market stall
 
 #### Scenario: an expense another member added
 
-- **WHEN** on iOS, the first event of Lunch, added by another phone, is applied, and it carries the store Starbucks Taipei 101, with its address and location
+- **WHEN** on iOS, the first event of Lunch, added by another phone, is applied; Lunch's category is Food & Dining, and the event carries the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and a location
 - **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
 
 #### Scenario: a store another member chose, on Android
 
-- **WHEN** there is Dinner on Android; an event from another phone changing Dinner's store to Starbucks Taipei 101 (with an address and a location) is applied
+- **WHEN** there is Dinner on Android; an event from another phone changing Dinner's store to Starbucks Taipei 101 (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468) is applied
 - **THEN** Dinner's details screen has the store card, with "Store", "Starbucks Taipei 101" and its address, and tapping it opens `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`; Dinner's Edit Expense shows "Store, Starbucks Taipei 101", with its address below
 
 #### Scenario: changing and removing the store on Android
 
-- **WHEN** on Android, on Dinner's Edit Expense, the store is changed to Night market stall, with only a store name, and Save is tapped, then Edit Expense is opened again, "No Store" is chosen and Save is tapped
+- **WHEN** on Android, on the Edit Expense of Dinner, an expense of the shared ledger Brisbane whose store is Starbucks Taipei 101, the store is changed to Night market stall, with only a store name, and Save is tapped, then Edit Expense is opened again, "No Store" is chosen and Save is tapped
 - **THEN** the event written the first time carries only the store, with the value Night market stall; the event written the second time carries only the store, with the value no store
 
 #### Scenario: another member removing the store
@@ -10287,32 +10287,32 @@ WHERE iOS, WHEN the user opens the details screen of an expense whose store has 
 
 #### Scenario: dark, and the appearance changing
 
-- **WHEN** Coffee's details screen is opened while the app's appearance is dark; later the phone switches to light
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened while the app's appearance is dark; later the phone switches to light
 - **THEN** first there is a dark map; until the light map is drawn there is a blank space, with no dark picture; then there is the light map
 
 #### Scenario: an old map coming back late
 
-- **WHEN** Coffee's details screen is opened while the app's appearance is dark, and the phone switches to light before the dark map is drawn; the light map is drawn first, and only after it is the dark one drawn, or does it fail to be drawn
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened while the app's appearance is dark, and the phone switches to light before the dark map is drawn; the light map is drawn first, and only after it is the dark one drawn, or does it fail to be drawn
 - **THEN** it is the light map all along
 
 #### Scenario: the store changed while the details screen is open
 
-- **WHEN** while Coffee's details screen is open and the map has not been drawn yet, the store is changed to Elephant Mountain on Edit Expense and Save is tapped; only after Elephant Mountain's map is drawn is the drawing for Starbucks Taipei 101 done; then the store is changed to Night market stall, with only a store name
+- **WHEN** while the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is open and the map has not been drawn yet, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) on Edit Expense and Save is tapped; only after Elephant Mountain's map is drawn is the drawing for Starbucks Taipei 101 done; then the store is changed to Night market stall, with only a store name
 - **THEN** the map is drawn again for Elephant Mountain's location, and Elephant Mountain's map shows, not replaced by Starbucks Taipei 101's; after the change to Night market stall there is no map
 
 #### Scenario: before it is drawn
 
-- **WHEN** the map is still being drawn
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is opened, and the map is still being drawn
 - **THEN** above the "Store" row is the map's blank space, 160 points high, with no picture; the screen reader reads it as a button "Map of Starbucks Taipei 101, …"
 
 #### Scenario: drawn again each time
 
-- **WHEN** Coffee's details screen is opened, and the map is drawn; after going back to the list, the phone has no network, and the details screen is opened again
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened, and the map is drawn; after going back to the list, the phone has no network, and the details screen is opened again
 - **THEN** the second time, the map is drawn again; until it is drawn there is a blank space, with no picture from the first time; it cannot be drawn, and there is no map (LEDGER-268.1)
 
 #### Scenario: a group expense and the read-only details screen
 
-- **WHEN** the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101, is opened; Coffee is moved to the trash and then opened on Trash
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened; "Coffee", whose store is also Starbucks Taipei 101, is moved to the trash and then opened on Trash
 - **THEN** the two details screens each have the store map of Starbucks Taipei 101
 
 #### Scenario: without a location
@@ -10326,12 +10326,12 @@ IF the store map on the details screen cannot be drawn, no network included, THE
 
 #### Scenario: no network
 
-- **WHEN** the phone has no network, the details screen of Starbucks Taipei 101's "Coffee" is opened, and the map cannot be drawn
+- **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
 - **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101 ›" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.2, LEDGER-264.4)
 
 #### Scenario: taking a long time to draw
 
-- **WHEN** the store name is tapped while Coffee's map has still not been drawn
+- **WHEN** on an iPhone with iOS 18 or later, the store name is tapped while the map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), has still not been drawn, and the map finds Starbucks Taipei 101 at that location
 - **THEN** Starbucks Taipei 101's place card shows as usual
 
 #### Scenario: other buttons
@@ -10350,27 +10350,27 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 
 #### Scenario: the nearest one
 
-- **WHEN** the map finds three Starbucks Taipei 101, 120 meters, 40 meters and 300 meters from the store's location, in that order
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds three Starbucks Taipei 101, 120 meters, 40 meters and 300 meters from the store's location, in that order
 - **THEN** the card of the one 40 meters away shows
 
 #### Scenario: a different name
 
-- **WHEN** the place the map finds at the store's location is called "星巴克 台北101"
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the place the map finds at the store's location is called "星巴克 台北101"
 - **THEN** its card shows
 
 #### Scenario: 150 meters
 
-- **WHEN** the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
 - **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.4)
 
 #### Scenario: tapping the store map
 
-- **WHEN** the store map on Coffee's details screen is tapped
-- **THEN** as when the store name is tapped, Starbucks Taipei 101's card shows
+- **WHEN** the store map on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds Starbucks Taipei 101 at that location
+- **THEN** Starbucks Taipei 101's card shows, as when the store name is tapped: "Starbucks Taipei 101" is searched for once in the area 500 meters on a side centered on latitude 25.033964, longitude 121.564468, and the Maps app is not opened
 
 #### Scenario: a group expense and the read-only details screen
 
-- **WHEN** the store name on the details screen of Brisbane's Dinner is tapped; Coffee is opened on Trash, and its store name is tapped
+- **WHEN** the store name on the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped; "Coffee", whose store is also Starbucks Taipei 101, is opened on Trash, and its store name is tapped; each time the map finds Starbucks Taipei 101 at that location
 - **THEN** Starbucks Taipei 101's card shows each time
 
 #### Scenario: leaving the details screen before the search comes back
@@ -10395,7 +10395,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 
 #### Scenario: leaving the details screen and coming back, with the store unchanged
 
-- **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped to open Edit Expense, and Cancel is tapped to go back to the details screen; then the search comes back, having found Starbucks Taipei 101 at the store's location
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped to open Edit Expense, and Cancel is tapped to go back to the details screen; then the search comes back, having found Starbucks Taipei 101 at the store's location
 - **THEN** its card shows, and the Maps app is not opened: only whether the details screen is the screen on top at the moment the search comes back counts
 
 #### Scenario: the store removed before the search comes back
@@ -10409,27 +10409,27 @@ WHERE iOS, WHILE the user has tapped the store's link or the store map on the de
 
 #### Scenario: the search has not come back yet
 
-- **WHEN** Coffee's store name is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
 - **THEN** the store name and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the store name and the map return to normal
 
 #### Scenario: the search fails or the card does not appear
 
-- **WHEN** Coffee's store name is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
 - **THEN** after the Maps app is opened, the store name and the map return to normal
 
 #### Scenario: Edit Expense is open when the search comes back
 
-- **WHEN** Coffee's store name is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
 - **THEN** back on the details screen, there is no card, and the store name and the map are not faded and not disabled
 
 #### Scenario: the card has not appeared yet
 
-- **WHEN** Coffee's store map is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
+- **WHEN** on an iPhone with iOS 18 or later, the store map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
 - **THEN** the store name and the map are still faded and disabled; after the card appears, they return to normal
 
 #### Scenario: the store has already changed when the search comes back
 
-- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped
+- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped, and the map finds Elephant Mountain at its location
 - **THEN** after the search comes back, "Elephant Mountain ›" and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
 
 ### Requirement: LEDGER-271.1 The screen reader reads the store map
@@ -10438,7 +10438,7 @@ The mobile app SHALL make the screen reader read the store map on the details sc
 
 #### Scenario: with an address
 
-- **WHEN** the screen reader reaches Starbucks Taipei 101's store map
+- **WHEN** on an iPhone with iOS 18 or later, the screen reader reaches the store map of Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, and the map finds Starbucks Taipei 101 at that location
 - **THEN** it is read as the button "Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"; activating it shows Starbucks Taipei 101's card
 
 #### Scenario: without an address
@@ -10490,12 +10490,12 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 #### Scenario: choosing a store
 
-- **WHEN** Din Tai Fung is tapped, then Add
+- **WHEN** on Android, there is "Lunch", whose store is Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961; on New Expense, "Dinner" and "20.00" are typed, "Store, None" is tapped, and in the sheet Din Tai Fung is tapped, then Add
 - **THEN** back on the form, the row is "Store, Din Tai Fung", with its address below it; the saved expense's store has Din Tai Fung's address and location
 
 #### Scenario: the form has a store
 
-- **WHEN** while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
+- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order; on New Expense, while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
 - **THEN** in order are Night market stall, Din Tai Fung marked as selected, "No Store" and "Search Stores…"; tapping "No Store" goes back to the form, with "Store, None"
 
 #### Scenario: removing the stored store
@@ -10529,7 +10529,7 @@ WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-
 
 #### Scenario: typing a store name
 
-- **WHEN** on Android, "Night market stall" is typed on the Store sheet and "Done" tapped, then Add
+- **WHEN** on Android, there are no expenses; on New Expense, "Coffee" and "5.00" are typed, "Night market stall" is typed on the Store sheet and "Done" tapped, then Add
 - **THEN** the saved expense's store has only the store name Night market stall, with no address or location
 
 #### Scenario: replacing a store with a location
@@ -10543,7 +10543,7 @@ WHERE Android, the mobile app SHALL put the store card on the details screen of 
 
 #### Scenario: with an address
 
-- **WHEN** on Android, the details screen of "Coffee run", whose store is Starbucks Taipei 101, is opened
+- **WHEN** on Android, the details screen of "Coffee run", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and whose category is Food & Dining, is opened
 - **THEN** below "Food & Dining" are, in order, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three lines all in the link "Open Starbucks Taipei 101 in Maps"; there is no "›"
 
 #### Scenario: only a store name
@@ -10553,13 +10553,13 @@ WHERE Android, the mobile app SHALL put the store card on the details screen of 
 
 #### Scenario: a group expense
 
-- **WHEN** on Android, the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **WHEN** on Android, the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
 - **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall"
 
 #### Scenario: the read-only details screen
 
-- **WHEN** on Android, "Coffee run", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, and tapping it opens the map app (LEDGER-277.1)
+- **WHEN** on Android, "Coffee run", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three lines all in the link "Open Starbucks Taipei 101 in Maps", and tapping it opens the map app (LEDGER-277.1)
 
 #### Scenario: no store
 
