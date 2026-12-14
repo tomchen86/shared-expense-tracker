@@ -20,7 +20,7 @@ import { OpaqueSection } from '../ui/grouped-section';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
-import { CategoryForm } from './category-form';
+import { CategoryForm, type CategoryFormProps } from './category-form';
 import { CategoryRow } from './category-row';
 import { MoveList } from './move-list';
 import {
@@ -29,13 +29,21 @@ import {
   isUncategorizedCategory,
   listCategories,
   moveAndArchiveCategory,
+  readOpened,
   setCategoryArchived,
   updateCategory,
   type Category,
+  type OpenedCategory,
 } from './repository';
 import { fontSizes } from '../ui/sizes';
 
-type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
+/** The open category form. Edit Category keeps what it opened with. */
+type FormState =
+  | { kind: 'add' }
+  | { kind: 'edit'; category: Category; opened: OpenedCategory };
+
+/** What the category form saves. */
+type SavedCategory = Parameters<CategoryFormProps['onSave']>[0];
 
 export function ManageCategoriesSheet() {
   return <ManageCategoriesScreen asSheet />;
@@ -143,6 +151,29 @@ export function ManageCategoriesScreen({
   }
 
   /**
+   * Opens Edit Category on `listed`, with the name, the color and the icon as they are
+   * stored at that moment. What the list read can be older: an applied event that changes a
+   * category's record and not its row, as one that gives the name or the icon it has a later
+   * stamp does, tells no screen (SYNC-476.1, SYNC-472.3).
+   */
+  function openEdit(listed: Category) {
+    void readOpened(database, listed).then(
+      (opened) =>
+        setFormState({
+          kind: 'edit',
+          category: {
+            ...listed,
+            name: opened.name,
+            color: opened.color,
+            icon: opened.icon,
+          },
+          opened,
+        }),
+      setError,
+    );
+  }
+
+  /**
    * Whether `error` says that a change stored nothing because the group is a read-only copy
    * by now, though the screen had not drawn it as one yet. The screen then reads the group
    * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
@@ -154,7 +185,7 @@ export function ManageCategoriesScreen({
     return true;
   }
 
-  async function handleSave(input: { name: string; color: string }) {
+  async function handleSave(input: SavedCategory) {
     try {
       await save(input);
     } catch (error) {
@@ -164,20 +195,23 @@ export function ManageCategoriesScreen({
     }
   }
 
-  async function save(input: { name: string; color: string }) {
+  async function save(input: SavedCategory) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
-      await updateCategory(database, {
+      // The name, the color and the icon are each saved against what the form opened with
+      // (SYNC-476.1, CATEGORIES-68.2).
+      const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
         color: input.color,
         spaceId: formState.category.spaceId,
+        opened: formState.opened,
+        icon: { selected: input.icon, opened: formState.opened },
       });
+      // As stored: with what another phone gave while the form was open.
       setCategories((current) =>
         current.map((category) =>
-          category.id === editingId
-            ? { ...category, name: input.name, color: input.color }
-            : category,
+          category.id === editingId ? saved : category,
         ),
       );
     } else {
@@ -337,7 +371,7 @@ export function ManageCategoriesScreen({
                     );
                     if (current?.isArchived !== category.isArchived) return;
                     if (current.isArchived) archive(current, false);
-                    else setFormState({ kind: 'edit', category: current });
+                    else openEdit(current);
                   })
           }
           onRemove={() =>

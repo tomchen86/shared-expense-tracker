@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useIsFocused } from 'expo-router';
+import { cleanSyncText } from '@shared-expense/domain';
 import { hasAppleMaps } from '../ui/apple-maps';
 import { GroupedSection } from '../ui/grouped-section';
 import { MenuField } from '../ui/menu-field';
@@ -96,6 +97,21 @@ const named = (name: string): Store => ({
 });
 
 /**
+ * A place the map found for `searched` as the sheet lists and chooses it (LEDGER-255.2):
+ * its name and address without what no event's text may hold, a line feed and a tab too.
+ * An address that leaves nothing is none, and a name that leaves nothing but spaces is the
+ * text searched for, as the module names a place that has no name.
+ */
+function listedPlace(place: MapPlace, searched: string): Store {
+  const name = cleanSyncText(place.name);
+  return {
+    ...place,
+    name: name.trim() ? name : searched,
+    address: (place.address && cleanSyncText(place.address)) || null,
+  };
+}
+
+/**
  * The Store sheet (LEDGER-254.1 to LEDGER-257.1): the stores used recently, and for a text
  * typed, those it names, what Apple Maps finds for it on iOS (LEDGER-275.1), and the text
  * itself as a store.
@@ -132,7 +148,10 @@ export function StoreSheet({
           : { latitude, longitude },
       ).then(
         (found) => {
-          if (current) setPlaces(found.slice(0, 6));
+          if (current)
+            setPlaces(
+              found.slice(0, 6).map((place) => listedPlace(place, text)),
+            );
         },
         () => {
           if (current) setPlaces([]);
@@ -207,7 +226,9 @@ export function StoreSheet({
           returnKeyType="done"
           style={[styles.input, { color: colors.text }]}
           value={typed}
-          onChangeText={(text) => {
+          onChangeText={(pasted) => {
+            // Without what no event's text may hold (SHELL-76.1).
+            const text = cleanSyncText(pasted);
             setTyped(text);
             // Too short to search for: what the map found for a longer text goes.
             if (characters(text.trim()) < 2) setPlaces([]);
@@ -215,7 +236,7 @@ export function StoreSheet({
           // The text the Return came with: on a busy phone the last letters typed have
           // not been drawn yet, as on Members.
           onSubmitEditing={({ nativeEvent }) => {
-            const text = nativeEvent.text.trim();
+            const text = cleanSyncText(nativeEvent.text).trim();
             if (text) onPick(named(text));
             else onCancel();
           }}

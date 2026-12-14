@@ -18,20 +18,22 @@ import {
 import type { LocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { moneyToReview } from '../sync/own-money';
+import { moneyWriter, moneyWriterSql } from '../sync/roster';
 import {
   ReadOnlyCopyError,
-  UNSENT_EVENTS,
   changedUnits,
   expenseSyncValues,
   moneyWithSplit,
   moneyWithoutSplit,
   storedExpenseUnits,
   readSyncRecord,
+  readUnsentRecords,
   sharedGroup,
   writeLocalChange,
   type SharedGroup,
   type UnitBaseline,
 } from '../sync/records';
+import { storedJson } from '../sync/stored-json';
 import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
 import { paysInFull } from './payer-amounts';
@@ -39,6 +41,7 @@ import {
   SPLIT_COLUMNS,
   deleteSplit,
   expenseSplit,
+  heldMoney,
   sameShares,
   splitShares,
   storedSplit,
@@ -155,8 +158,10 @@ interface ExpenseRow extends Omit<
   changedAt: number | null;
   /** This phone's own money change of the expense, once an event has overridden it. */
   overriddenMoney: string | null;
-  /** The split the money unit of such an expense carries. */
-  heldSplit: string | null;
+  /** The record of such an expense as stored: the split its money unit carries, and whose phone wrote it. */
+  heldRecord: string | null;
+  /** What moneyWriter reads of such an expense's group, as moneyWriterSql gives it. */
+  moneyWriters: string | null;
 }
 
 /** The units an expense's sync record holds, each with its stamp. */
@@ -289,7 +294,12 @@ export async function readWay(
       expenseOf(row),
       money === undefined
         ? row
-        : { ...row, splitMoney: money && JSON.stringify(money) },
+        : {
+            ...row,
+            // As a record that holds only that money, or no record.
+            splitRecord:
+              money && JSON.stringify({ units: { money: { value: money } } }),
+          },
     )
   );
 }
@@ -325,9 +335,10 @@ export async function listExpensesWithSplits(
  * in the trash too, by ID: the way the phone stores for each is written as another split
  * than its record's money carries, as the app that did not sync splits left it. Each comes
  * with that money carrying the stored way's split. A stored Equally beside money with no
- * split is the same, and is not read.
- * ponytail: every sync reads each expense of the ledger that stores a way other than
- * Equally, with its record; mark the sent ones in a column if that shows up in a profile.
+ * split is the same, and is not one.
+ * ponytail: every sync reads each expense of the ledger that stores a way, with its record,
+ * and the code reads the record (storedJson); mark the sent ones in a column if that shows
+ * up in a profile.
  */
 export async function listUnsentWays(
   database: SqlExecutor,
@@ -335,19 +346,23 @@ export async function listUnsentWays(
 ): Promise<{ id: string; money: SyncMoney }[]> {
   const rows = await readExpenseRows<SplitColumns>(
     database,
-    `WHERE e.spaceId = ? AND json_type((SELECT record FROM sync_records
-         WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id), '$.units.money') IS NOT NULL
-       AND (e.id IN (SELECT expenseId FROM expense_splits_by_amount)
-         OR EXISTS (SELECT 1 FROM expense_splits s WHERE s.expenseId = e.id
-           AND (s.way <> 'equally' OR json_type((SELECT record FROM sync_records
-             WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id),
-             '$.units.money.value.split') IS NOT NULL)))`,
+    `WHERE e.spaceId = ? AND (e.id IN (SELECT expenseId FROM expense_splits_by_amount)
+       OR e.id IN (SELECT expenseId FROM expense_splits))`,
     [groupId],
     SPLIT_COLUMNS,
   );
+  const holds = (row: SplitColumns, ...path: string[]) =>
+    storedJson(row.splitRecord, 'units', 'money', ...path) !== undefined;
   return rows
+    .filter(
+      (row) =>
+        holds(row) &&
+        (row.splitByAmountWay !== null ||
+          row.splitWay !== 'equally' ||
+          holds(row, 'value', 'split')),
+    )
     .map((row) => {
-      const held = JSON.parse(row.splitMoney!) as SyncMoney;
+      const held = heldMoney(row) as SyncMoney;
       const expense = expenseOf(row);
       const money = moneyWithSplit(
         held,
@@ -379,24 +394,20 @@ export async function listExpensesForCards(
   database: SqlExecutor,
   selection: CardSelection = { where: '', parameters: [] },
 ) {
+  // Not in a build that names no API, and not for a read-only copy.
   const unsent = apiUrl()
-    ? `(e.spaceId, e.id) IN (
-         SELECT o.groupId, json_extract(o.content, '$.id') FROM ${UNSENT_EVENTS} o
-         JOIN sync_groups g ON g.groupId = o.groupId
-         WHERE g.readOnly IS NULL AND json_extract(o.content, '$.type') = 'expense'
-       )`
-    : '0';
-  const rows = await readExpenseRows<
-    { unsent: number } & Partial<SplitColumns>
-  >(
+    ? await readUnsentRecords(database, 'expense')
+    : () => false;
+  const rows = await readExpenseRows<Partial<SplitColumns>>(
     database,
     selection.where,
     selection.parameters,
-    `${unsent} AS unsent,${selection.split ? SPLIT_COLUMNS : ''}`,
+    selection.split ? SPLIT_COLUMNS : '',
     selection.orderBy,
   );
   return rows.map((row) => {
     const expense = expenseOf(row);
+    const changedBy = moneyWriter(row.heldRecord, row.moneyWriters);
     return {
       ...expense,
       ...(selection.split && {
@@ -404,8 +415,9 @@ export async function listExpensesForCards(
       }),
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
-      unsent: row.unsent === 1,
-      ...moneyToReview(expense, row.overriddenMoney, row.heldSplit),
+      unsent: unsent(row.spaceId, row.id),
+      ...moneyToReview(expense, row.overriddenMoney, row.heldRecord),
+      ...(changedBy && { changedBy }),
     };
   });
 }
@@ -422,8 +434,10 @@ function readExpenseRows<More = unknown>(
     `
     SELECT e.*, e.rowid AS addedOrder, c.changedAt, m.money AS overriddenMoney,
       CASE WHEN m.money IS NOT NULL THEN (
-        SELECT json_extract(record, '$.units.money.value.split') FROM sync_records
-        WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) END AS heldSplit, ${more}
+        SELECT record FROM sync_records
+        WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) END AS heldRecord,
+      CASE WHEN m.money IS NOT NULL
+        THEN ${moneyWriterSql('e.spaceId')} END AS moneyWriters, ${more}
       (SELECT json_group_array(json_object('participant', participant, 'amountMinor', amountMinor))
         FROM (SELECT participant, amountMinor FROM expense_payments
           WHERE expenseId = e.id ORDER BY position, rowid)) AS payments,

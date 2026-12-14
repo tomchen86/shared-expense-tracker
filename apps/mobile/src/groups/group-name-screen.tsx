@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
+import { cleanSyncText } from '@shared-expense/domain';
 import { useLocalDatabase } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
@@ -192,8 +193,10 @@ function NameEditor({
               autoCorrect={false}
               autoFocus
               editable={!saving}
-              onChangeText={(value) => {
+              onChangeText={(typed) => {
                 if (!submitting.current) {
+                  // Without what no event's text may hold (SHELL-76.1).
+                  const value = cleanSyncText(typed);
                   typedName.current = value;
                   setName(value);
                   setDuplicate(false);

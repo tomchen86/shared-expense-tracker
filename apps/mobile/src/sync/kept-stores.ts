@@ -13,6 +13,7 @@ import {
   writeStoreEvent,
   type SharedGroup,
 } from './records';
+import { storedJson } from './stored-json';
 
 interface Row {
   id: string;
@@ -31,11 +32,12 @@ type StoreUnit = { value: SyncStore; stamp: SyncStamp };
  * `groupId`, in one transaction, after the download that comes before a sync's upload
  * (SYNC-411.1): each is written as an event, or gives way to the store unit its record
  * holds. Only expenses whose stored store differs from that unit, or that keep a stamp,
- * are read. Then, in the same transaction, the ways that app left unsent are written as
+ * are settled. Then, in the same transaction, the ways that app left unsent are written as
  * events (SYNC-437.1). Rejects, having written nothing, when the local data cannot be
  * written. Resolves with whether it changed anything.
- * ponytail: every sync compares each expense's row with its record in SQL; keep a column
- * of settled expenses if that ever shows up in a profile.
+ * ponytail: every sync reads each expense of the ledger with its record, and the code
+ * compares the two (storedJson: no statement reads what a record holds); keep a column of
+ * settled expenses if that ever shows up in a profile.
  */
 export async function sendKeptStores(
   database: Database,
@@ -50,28 +52,34 @@ export async function sendKeptStores(
       [groupId],
     );
     if (!group) return false;
-    const unit = (field: string) =>
-      `json_extract(s.record, '$.units.store.value.${field}')`;
     const rows = await tx.all<Row>(
       `SELECT e.id, e.storeName, e.storeAddress, e.storeLatitude, e.storeLongitude,
          e.storeStamp, s.record
        FROM expenses e LEFT JOIN sync_records s
          ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
-       WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR CASE
-         WHEN json_type(s.record, '$.units.store') IS NULL THEN e.storeName IS NOT NULL
-         ELSE e.storeName IS NOT ${unit('name')} OR e.storeAddress IS NOT ${unit('address')}
-           OR e.storeLatitude IS NOT ${unit('latitude')}
-           OR e.storeLongitude IS NOT ${unit('longitude')} END)
-       ORDER BY e.id`,
+       WHERE e.spaceId = ? ORDER BY e.id`,
       [groupId],
     );
     let changed = false;
     for (const row of rows) {
-      const held =
-        row.record === null
-          ? undefined
-          : (JSON.parse(row.record) as { units: { store?: StoreUnit } }).units
-              .store;
+      const held = storedJson(row.record, 'units', 'store') as
+        StoreUnit | undefined;
+      // Only an expense that keeps a stamp, or whose stored store differs from that unit's.
+      const unit: Record<string, unknown> = {
+        name: null,
+        address: null,
+        latitude: null,
+        longitude: null,
+        ...(storedJson(row.record, 'units', 'store', 'value') as object),
+      };
+      if (
+        row.storeStamp === null &&
+        row.storeName === unit.name &&
+        row.storeAddress === unit.address &&
+        row.storeLatitude === unit.latitude &&
+        row.storeLongitude === unit.longitude
+      )
+        continue;
       const stored =
         row.storeName === null
           ? null

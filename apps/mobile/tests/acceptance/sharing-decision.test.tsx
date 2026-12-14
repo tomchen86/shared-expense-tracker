@@ -128,6 +128,10 @@ import {
 } from './sync-screens-app';
 import { HOUR, notApplied } from './sync-unapplied-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_B = 'a5e70000-0000-4000-8000-00000000000b';
+const USER_C = 'a5e70000-0000-4000-8000-00000000000c';
+
 // Runs on iOS. Each test starts the whole app with Taylor saved as your name and Brisbane's
 // members Taylor, Casey and Blake, a shared ledger that syncs and holds an invite another
 // member's phone made (sharing-decision-app). Other phones' requests to join are put in
@@ -218,7 +222,7 @@ const anHourPasses = () => secondsPass(60 * 60);
 /** A roster entry another phone wrote: its own device represents `memberId`. */
 const otherPhoneRepresents = (memberId: string) =>
   created('device' as never, OTHER_DEVICE, otherStamp(LATER + 1_000), {
-    member: { memberId, userId: 'user-b', boxKey: someBoxKey() },
+    member: { memberId, userId: USER_B, boxKey: someBoxKey() },
   });
 
 /** A request that revokes an invite (SHARING-82.1). */
@@ -1703,7 +1707,7 @@ describe('SHARING-322.1', () => {
       created('device' as never, SECOND, otherStamp(LATER + 4_000), {
         member: {
           memberId: ids.Casey,
-          userId: 'user-c',
+          userId: USER_C,
           boxKey: someBoxKey(),
         },
       }),

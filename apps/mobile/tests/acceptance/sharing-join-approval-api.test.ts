@@ -172,8 +172,8 @@ async function danaApproved(choice: { name?: string; memberId?: string } = {}) {
   return { ...world, approval };
 }
 
-describe('SHARING-191.2', () => {
-  test("[SHARING-191.2] reads a request made with the invite's secret: the name and the choice", async () => {
+describe('SHARING-191.3', () => {
+  test("[SHARING-191.3] reads a request made with the invite's secret: the name and the choice", async () => {
     const { invite, code, D } = await danaAsked();
 
     expect(await list(invite)).toEqual([
@@ -187,7 +187,7 @@ describe('SHARING-191.2', () => {
     ]);
   });
 
-  test('[SHARING-191.2] reads the member a request picks, trims its name, and ignores other fields', async () => {
+  test('[SHARING-191.3] reads the member a request picks, trims its name, and ignores other fields', async () => {
     const invite = await taylorInvites();
     const dana = await phoneOf('Dana', invite);
     const { Casey } = await memberIds(invite.taylor);
@@ -347,6 +347,71 @@ describe('SHARING-192.1', () => {
 
     expect(await requestOnApi(invite.code, device)).toBeDefined();
   });
+});
+
+describe('SHARING-191.3', () => {
+  // A name another phone sends is not what this app's own form lets through (SHELL-76.1):
+  // approving it would write a member's event that no phone applies (SYNC-468.1).
+  test.each<[string, string]>([
+    ['NUL in it', 'Da\u0000na'],
+    ['a line feed at its end', 'Dana\n'],
+    ['a tab at its start', '\tDana'],
+    ['a carriage return at its end', 'Dana\r'],
+    ['DEL at its end', 'Dana\u007f'],
+    ['U+0085 at its end', 'Dana\u0085'],
+    ['an unpaired high surrogate at its end', 'Dana\ud800'],
+    ['an unpaired low surrogate at its start', '\udc00Dana'],
+  ])(
+    '[SHARING-191.3] [SHARING-192.1] does not list a request whose name has %s, and rejects it',
+    async (_case, name) => {
+      const invite = await taylorInvites();
+      const device = await sends(invite, 'Evan', async (id, phone) =>
+        sealedRequest(invite, id, {
+          name,
+          memberId: null,
+          userId: phone.identity.userId,
+          boxKey: await boxKeyOf(phone),
+        }),
+      );
+      const stored = (await requestOnApi(invite.code, device))!;
+      const from = mark();
+
+      expect(await list(invite)).toEqual([]);
+
+      expect(
+        (await sentBy(invite.taylor, from))
+          .filter(({ method }) => method === 'DELETE')
+          .map(({ path }) => path),
+      ).toEqual([
+        `/groups/${invite.brisbane}/requests/${device}?request=${sha256Of(stored)}`,
+      ]);
+      expect(await requestOnApi(invite.code, device)).toBeUndefined();
+    },
+  );
+
+  test.each<[string, string]>([
+    ['a letter outside ASCII and an emoji', 'Zoë \u{1F35C}'],
+    ['a line separator', 'Dana\u2028K.'],
+  ])(
+    '[SHARING-191.3] lists a request whose name has %s, under that name',
+    async (_case, name) => {
+      const invite = await taylorInvites();
+      const device = await sends(invite, 'Evan', async (id, phone) =>
+        sealedRequest(invite, id, {
+          name,
+          memberId: null,
+          userId: phone.identity.userId,
+          boxKey: await boxKeyOf(phone),
+        }),
+      );
+
+      expect(await list(invite)).toEqual([
+        expect.objectContaining({ deviceId: device, name, memberId: null }),
+      ]);
+
+      expect(await requestOnApi(invite.code, device)).toBeDefined();
+    },
+  );
 });
 
 describe('SHARING-193.1', () => {

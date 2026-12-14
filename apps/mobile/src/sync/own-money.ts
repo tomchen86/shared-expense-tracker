@@ -9,6 +9,7 @@ import {
 } from '@shared-expense/domain';
 import type { Expense } from '../ledger/expenses';
 import type { SqlExecutor } from '../storage';
+import { storedJson } from './stored-json';
 
 // This phone's own money change and the mark that an event or snapshot has overridden
 // it (ADR-0029, ADR-0034). Both stay on this phone. Only a local edit sets its own
@@ -78,7 +79,7 @@ export function markIfOverridden(tx: SqlExecutor, event: SyncEvent) {
 /**
  * Whether the expense is marked as overridden. Its review compares the money unit whole, so
  * an event that changes only the split the unit carries can end the review or change what
- * it shows while the stored expense stays as it is (LEDGER-152.4).
+ * it shows while the stored expense stays as it is (LEDGER-152.5).
  */
 export async function isMarked(tx: SqlExecutor, expenseId: string) {
   const marked = await tx.all(
@@ -153,20 +154,21 @@ export async function forgetOverriddenMoney(
  * `yours`, the money the user entered, when the expense needs review (sync spec): it is
  * marked as overridden, it is out of the trash, and the money it holds now is not the
  * user's; with `held`, the split the money it holds now carries, if any, which the review
- * names (LEDGER-152.4). `overridden` is the own money change of a marked expense as stored,
+ * names (LEDGER-152.5). `overridden` is the own money change of a marked expense as stored,
  * or null.
  */
 export function moneyToReview(
   expense: Expense,
   overridden: string | null,
-  /** The split the expense's money unit carries, as stored, or null: the two are compared with it (SYNC-391.2). */
-  split: string | null,
+  /** The expense's record as stored, or null: the two are compared with the split its money unit carries (SYNC-391.2). */
+  record: string | null,
 ): { yours?: SyncMoney; held?: SyncSplit } {
   if (overridden === null || expense.trashOrder !== undefined) return {};
   const yours = JSON.parse(overridden) as SyncMoney;
   const { amountMinor, currency, payments, shares } = expense;
   const current: SyncMoney = { amountMinor, currency, payments, shares };
-  if (split !== null) current.split = JSON.parse(split) as SyncSplit;
+  const split = storedJson(record, 'units', 'money', 'value', 'split');
+  if (split != null) current.split = split as SyncSplit;
   return sameSyncUnitValue('money', current, yours)
     ? {}
     : { yours, held: current.split };

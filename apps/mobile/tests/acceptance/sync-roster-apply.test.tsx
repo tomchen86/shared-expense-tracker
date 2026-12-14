@@ -18,6 +18,10 @@ import {
   startShared,
 } from './sync-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_B = 'a5e70000-0000-4000-8000-00000000000b';
+const USER_C = 'a5e70000-0000-4000-8000-00000000000c';
+
 // Runs on iOS. Each test starts the app as the group expense tests do, with Taylor saved
 // as your name and Brisbane's members Taylor, Casey and Blake, a shared ledger since
 // 2026-10-30T04:00:00Z with phone-a as this phone's device ID (sync-app). It hands the app
@@ -77,12 +81,12 @@ test('[SYNC-251.2] gives a member the user ID of the phone that represents them,
   const you = (await userIds()).Taylor;
   await showMembers('Brisbane');
 
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
 
   await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
   expect(await userIds()).toEqual({
     Taylor: you,
-    Casey: 'user-b',
+    Casey: USER_B,
     Blake: null,
   });
 });
@@ -94,7 +98,7 @@ test.each(['the member first', 'the roster entry first'])(
     const brisbane = await groupId('Brisbane');
     const events = [
       memberCreated(DANA, 'Dana'),
-      entry('phone-c', DANA, 'user-c'),
+      entry('phone-c', DANA, USER_C),
     ];
 
     await receive(
@@ -102,7 +106,7 @@ test.each(['the member first', 'the roster entry first'])(
       ...(order === 'the member first' ? events : events.reverse()),
     );
 
-    expect((await userIds()).Dana).toBe('user-c');
+    expect((await userIds()).Dana).toBe(USER_C);
   },
 );
 
@@ -113,8 +117,8 @@ test.each(['the earlier entry first', 'the later entry first'])(
     const brisbane = await groupId('Brisbane');
     const { Casey } = await members('Brisbane');
     const events = [
-      entry('phone-b', Casey, 'user-b', at(LATER + 60_000, 0, 'phone-b')),
-      entry('phone-c', Casey, 'user-c', at(LATER + 120_000, 0, 'phone-c')),
+      entry('phone-b', Casey, USER_B, at(LATER + 60_000, 0, 'phone-b')),
+      entry('phone-c', Casey, USER_C, at(LATER + 120_000, 0, 'phone-c')),
     ];
 
     await receive(
@@ -122,7 +126,7 @@ test.each(['the earlier entry first', 'the later entry first'])(
       ...(order === 'the earlier entry first' ? events : events.reverse()),
     );
 
-    expect((await userIds()).Casey).toBe('user-c');
+    expect((await userIds()).Casey).toBe(USER_C);
   },
 );
 
@@ -163,15 +167,15 @@ test.each(['no roster entry of its own', 'a roster entry of its own'])(
 
     await receive(
       brisbane,
-      entry('phone-b', you.id, 'user-b', at(LATER + 60_000, 0, 'phone-b')),
-      entry('phone-c', Casey, 'user-c', at(LATER + 60_000, 0, 'phone-c')),
+      entry('phone-b', you.id, USER_B, at(LATER + 60_000, 0, 'phone-b')),
+      entry('phone-c', Casey, USER_C, at(LATER + 60_000, 0, 'phone-c')),
     );
 
     // Casey's entry shows that both were applied; yours did not make you somebody else.
     await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
     expect(await userIds()).toEqual({
       Taylor: you.userId,
-      Casey: 'user-c',
+      Casey: USER_C,
       Blake: null,
     });
   },
@@ -187,14 +191,14 @@ test('[SYNC-251.2] gives no user ID to a member that another phone names with yo
   await receive(
     brisbane,
     entry('phone-b', Casey, you),
-    entry('phone-c', Blake, 'user-c'),
+    entry('phone-c', Blake, USER_C),
   );
 
   await expectMembers([YOU, 'Casey', 'Blake, Joined', 'Add Member']);
   expect(await userIds()).toEqual({
     Taylor: you,
     Casey: null,
-    Blake: 'user-c',
+    Blake: USER_C,
   });
 });
 
@@ -203,7 +207,7 @@ test('[SYNC-251.2] moves the user ID when a roster entry is changed to name anot
   const brisbane = await groupId('Brisbane');
   const { Casey, Blake } = await members('Brisbane');
   await showMembers('Brisbane');
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
   await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
 
   await receive(
@@ -212,12 +216,12 @@ test('[SYNC-251.2] moves the user ID when a roster entry is changed to name anot
       'device' as SyncEvent['type'],
       'phone-b',
       at(LATER + 60_000, 0, 'phone-b'),
-      { member: { memberId: Blake, userId: 'user-b', boxKey: BOX_KEY } },
+      { member: { memberId: Blake, userId: USER_B, boxKey: BOX_KEY } },
     ),
   );
 
   await expectMembers([YOU, 'Casey', 'Blake, Joined', 'Add Member']);
-  expect(await userIds()).toMatchObject({ Casey: null, Blake: 'user-b' });
+  expect(await userIds()).toMatchObject({ Casey: null, Blake: USER_B });
 });
 
 test('[SYNC-251.2] makes you the member your own roster entry is changed to name, and leaves you as you when it names nobody in the group', async () => {
@@ -254,12 +258,12 @@ test('[SYNC-251.2] still has the user ID after a restart', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   const { Casey } = await members('Brisbane');
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
 
   await restart(app);
   setClock(LATER);
 
-  expect((await userIds()).Casey).toBe('user-b');
+  expect((await userIds()).Casey).toBe(USER_B);
   await showMembers('Brisbane');
   await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
 });
@@ -271,14 +275,14 @@ test('[SYNC-251.2] keeps the roster of each shared ledger to its own members', a
   const { Casey } = await members('Brisbane');
   const { Dana } = await members('Tokyo');
 
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
-  await receive(tokyo, entry('phone-b', Dana, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
+  await receive(tokyo, entry('phone-b', Dana, USER_B));
 
   expect(await userIds('Brisbane')).toMatchObject({
-    Casey: 'user-b',
+    Casey: USER_B,
     Blake: null,
   });
-  expect((await userIds('Tokyo')).Dana).toBe('user-b');
+  expect((await userIds('Tokyo')).Dana).toBe(USER_B);
 });
 
 test.each(['the roster entry first', 'the removal first'])(
@@ -288,7 +292,7 @@ test.each(['the roster entry first', 'the removal first'])(
     const brisbane = await groupId('Brisbane');
     const { Casey } = await members('Brisbane');
     const events = [
-      entry('phone-b', Casey, 'user-b'),
+      entry('phone-b', Casey, USER_B),
       changed('member', Casey, at(LATER + 2_000), { removed: true }),
     ];
     await showMembers('Brisbane');
@@ -310,7 +314,7 @@ test('[GROUPS-24.5] marks a member who has a phone as joined, and nobody else', 
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { Casey } = await members('Brisbane');
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
 
   await showMembers('Brisbane');
 
@@ -321,7 +325,7 @@ test('[GROUPS-25.4] offers Rename and Remove from Group for a member another pho
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { Casey } = await members('Brisbane');
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
   await showMembers('Brisbane');
   await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
 
@@ -385,7 +389,7 @@ test.each(['the removal first', 'the departure first'])(
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { Casey } = await members('Brisbane');
-    await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+    await receive(brisbane, entry('phone-b', Casey, USER_B));
     const events = [
       changed('member', Casey, at(LATER + 2_000), { removed: true }),
       leaves('phone-b'),
@@ -413,8 +417,8 @@ test('[SYNC-36.4] keeps a removed member in the group while another phone still 
 
   await receive(
     brisbane,
-    entry('phone-b', Casey, 'user-b'),
-    entry('phone-c', Casey, 'user-c', at(LATER + 1_500, 0, 'phone-c')),
+    entry('phone-b', Casey, USER_B),
+    entry('phone-c', Casey, USER_C, at(LATER + 1_500, 0, 'phone-c')),
     changed('member', Casey, at(LATER + 2_000), { removed: true }),
     leaves('phone-b'),
   );
@@ -428,7 +432,7 @@ test('[SYNC-36.4] leaves a member in the group whose phone left when nothing rem
   const { Casey } = await members('Brisbane');
   await showMembers('Brisbane');
 
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'), leaves('phone-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B), leaves('phone-b'));
 
   await expectMembers([YOU, 'Casey', 'Blake', 'Add Member']);
   expect((await userIds()).Casey).toBeNull();
@@ -438,7 +442,7 @@ test('[SYNC-251.2] takes the user ID from a member whose roster entry comes to r
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { Casey, Blake } = await members('Brisbane');
-  await receive(brisbane, entry('phone-b', Casey, 'user-b'));
+  await receive(brisbane, entry('phone-b', Casey, USER_B));
   await showMembers('Brisbane');
   await expectMembers([YOU, 'Casey, Joined', 'Blake', 'Add Member']);
 
@@ -450,12 +454,12 @@ test('[SYNC-251.2] takes the user ID from a member whose roster entry comes to r
   await receive(
     brisbane,
     changed('device' as SyncEvent['type'], 'phone-b', at(LATER + 4_000), {
-      member: { memberId: Blake, userId: 'user-b', boxKey: BOX_KEY },
+      member: { memberId: Blake, userId: USER_B, boxKey: BOX_KEY },
     }),
   );
 
   await expectMembers([YOU, 'Casey', 'Blake, Joined', 'Add Member']);
-  expect(await userIds()).toMatchObject({ Casey: null, Blake: 'user-b' });
+  expect(await userIds()).toMatchObject({ Casey: null, Blake: USER_B });
 });
 
 test('[SYNC-251.2] leaves you as you when your own roster entry comes to represent nobody', async () => {

@@ -160,6 +160,9 @@ import {
   uploadedHere,
 } from './sync-unapplied-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_C = 'a5e70000-0000-4000-8000-00000000000c';
+
 // Runs on iOS. Each test starts the app as the other sync tests do (sync-app): Taylor is
 // your name, Brisbane's members are Taylor, Casey and Blake, Brisbane becomes a shared
 // ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and the clock
@@ -1195,7 +1198,7 @@ test('[GROUPS-172.4] names an invite, a "not a duplicate" record and a roster en
     // The entry an approval writes for the phone that asked (SHARING-196.2).
     uploadedHere(
       created('device', 'phone-c', ahead(2), {
-        member: { memberId: Casey, userId: 'user-c', boxKey: 'bc'.repeat(32) },
+        member: { memberId: Casey, userId: USER_C, boxKey: 'bc'.repeat(32) },
       }),
       LATER,
     ),

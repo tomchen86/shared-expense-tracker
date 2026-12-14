@@ -548,7 +548,7 @@ test('[LEDGER-254.1] leaves the store as it was when the Store sheet is swiped d
 
 // Typing in the Store sheet
 
-test('[LEDGER-255.1] lists the stores used recently that the text names, then what the map found, then Use “<text>”', async () => {
+test('[LEDGER-255.2] lists the stores used recently that the text names, then what the map found, then Use “<text>”', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
@@ -565,7 +565,7 @@ test('[LEDGER-255.1] lists the stores used recently that the text names, then wh
   ]);
 });
 
-test('[LEDGER-255.1] lists no Use “<text>” when the text is the name of a store listed', async () => {
+test('[LEDGER-255.2] lists no Use “<text>” when the text is the name of a store listed', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   mapFinds('din tai fung', [DIN_TAI_FUNG]);
@@ -578,7 +578,7 @@ test('[LEDGER-255.1] lists no Use “<text>” when the text is the name of a st
   expect(storeChoices()).toEqual([placeName(DIN_TAI_FUNG)]);
 });
 
-test('[LEDGER-255.1] chooses the text typed with Use “<text>”, as Done does', async () => {
+test('[LEDGER-255.2] chooses the text typed with Use “<text>”, as Done does', async () => {
   await startExpenses();
   await openStoreOnNewExpense();
   await typeInSearch('Night market stall');
@@ -589,7 +589,7 @@ test('[LEDGER-255.1] chooses the text typed with Use “<text>”, as Done does'
   expect(formText(TAIPEI_101_ADDRESS)).toBeNull();
 });
 
-test('[LEDGER-255.1] chooses a place the map found with its name, address and location', async () => {
+test('[LEDGER-255.2] chooses a place the map found with its name, address and location', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Coffee', amount: '5.00' });
@@ -611,7 +611,7 @@ test('[LEDGER-255.1] chooses a place the map found with its name, address and lo
   });
 });
 
-test('[LEDGER-255.1] chooses a place the map found with no address with its name and location', async () => {
+test('[LEDGER-255.2] chooses a place the map found with no address with its name and location', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Hike', amount: '1.00' });
@@ -639,7 +639,7 @@ test('[LEDGER-255.1] chooses a place the map found with no address with its name
   );
 });
 
-test('[LEDGER-255.1] lists at most 3 of the stores used recently that the text names', async () => {
+test('[LEDGER-255.2] lists at most 3 of the stores used recently that the text names', async () => {
   await startExpenses();
   for (const [index, store] of [
     'Starbucks',
@@ -660,7 +660,7 @@ test('[LEDGER-255.1] lists at most 3 of the stores used recently that the text n
   ]);
 });
 
-test('[LEDGER-255.1] finds a store used recently that is not among the 12 listed with no text', async () => {
+test('[LEDGER-255.2] finds a store used recently that is not among the 12 listed with no text', async () => {
   await startExpenses();
   await addExpenseAt('Corner Deli', { title: 'Sandwich' });
   for (let shop = 1; shop <= 12; shop += 1)
@@ -673,7 +673,7 @@ test('[LEDGER-255.1] finds a store used recently that is not among the 12 listed
   expect(storeChoices()).toEqual(['Corner Deli', 'Use “deli”']);
 });
 
-test('[LEDGER-255.1] lists the first 6 places the map found', async () => {
+test('[LEDGER-255.2] lists the first 6 places the map found', async () => {
   await startExpenses();
   const places = Array.from({ length: 8 }, (_, index) => ({
     name: `Pizza ${index + 1}`,
@@ -692,7 +692,7 @@ test('[LEDGER-255.1] lists the first 6 places the map found', async () => {
   ]);
 });
 
-test('[LEDGER-255.1] goes back to the stores used recently, with Done disabled, when the text is cleared', async () => {
+test('[LEDGER-255.2] goes back to the stores used recently, with Done disabled, when the text is cleared', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   mapFinds('star', [STARBUCKS_101]);

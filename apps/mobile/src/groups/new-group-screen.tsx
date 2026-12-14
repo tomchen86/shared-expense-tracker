@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Stack, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
+import { cleanSyncText } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
@@ -108,7 +109,9 @@ export function NewGroupScreen() {
               autoCorrect={false}
               autoFocus
               editable={!saving}
-              onChangeText={(text) => {
+              onChangeText={(typed) => {
+                // Without what no event's text may hold (SHELL-76.1).
+                const text = cleanSyncText(typed);
                 typedName.current = text;
                 setName(text);
               }}

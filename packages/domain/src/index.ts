@@ -12,8 +12,11 @@ export * from './groups/members';
 export {
   checkSyncEvent,
   compareSyncStamps,
+  hasSyncTexts,
+  hasUuidForId,
   isStamp,
   isSyncId,
+  isSyncUuid,
   MAX_SYNC_PLAINTEXT_BYTES,
   mergeSyncEvent,
   moneyRefusal,
@@ -23,6 +26,7 @@ export {
   sameSyncUnitValue,
   syncRecordValues,
   syncUnitIds,
+  syncUnitUuids,
   winningSyncUnit,
   type SyncChange,
   type SyncDeletion,
@@ -45,4 +49,5 @@ export {
   type SyncVerdict,
 } from './sync/sync';
 export * from './sync/snapshot';
+export * from './sync/text';
 export * from './sync/duplicates';

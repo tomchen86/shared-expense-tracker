@@ -1,4 +1,4 @@
-import { DEFAULT_CATEGORIES } from '@shared-expense/domain';
+import { DEFAULT_CATEGORIES, type SyncStamp } from '@shared-expense/domain';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { moveExpensesToCategory } from '../ledger/expenses';
 import {
@@ -6,6 +6,7 @@ import {
   writeLocalChange,
   writeLocalDeletion,
   type SharedGroup,
+  type UnitBaseline,
 } from '../sync/records';
 
 const UNCATEGORIZED_NAME =
@@ -22,7 +23,37 @@ export interface Category {
   createdByUserId?: string;
   /** The space the category belongs to: your personal space ID or a group ID. */
   spaceId: string;
+  /**
+   * The chosen icon (CATEGORIES-68.2), which may be one the app does not offer
+   * (CATEGORIES-65.1). Left out when the category has none.
+   */
+  icon?: string;
 }
+
+/**
+ * What a category form opened with of the icon, or nothing for New Category: the chosen icon
+ * then, and in a shared ledger the stamp the icon unit of the category's record had then,
+ * once it has the unit, which the form's choice is based on (SYNC-472.3).
+ */
+export interface OpenedIcon {
+  icon?: string;
+  iconStamp?: SyncStamp;
+}
+
+/**
+ * What Edit Category opened with of the name and the color: both as they were stored then,
+ * and in a shared ledger the stamps the name and color units of the category's record had
+ * then, once it has them, which a changed name or color is based on (SYNC-476.1).
+ */
+export interface OpenedUnits {
+  name: string;
+  color: string;
+  nameStamp?: SyncStamp;
+  colorStamp?: SyncStamp;
+}
+
+/** What Edit Category opened with. */
+export type OpenedCategory = OpenedUnits & OpenedIcon;
 
 interface CategoryRow {
   id: string;
@@ -33,7 +64,20 @@ interface CategoryRow {
   isArchived: number;
   createdByUserId: string | null;
   spaceId: string;
+  icon: string | null;
 }
+
+const toCategory = (row: CategoryRow): Category => ({
+  id: row.id,
+  name: row.name,
+  color: row.color,
+  isDefault: row.isDefault === 1,
+  isUncategorized: row.isUncategorized === 1,
+  isArchived: row.isArchived === 1,
+  createdByUserId: row.createdByUserId ?? undefined,
+  spaceId: row.spaceId,
+  icon: row.icon ?? undefined,
+});
 
 export function isUncategorizedCategory(
   category: Pick<Category, 'isUncategorized'>,
@@ -106,22 +150,114 @@ export async function listCategories(
     `SELECT * FROM categories${spaceId === undefined ? '' : ' WHERE spaceId = ?'} ORDER BY position ASC`,
     spaceId === undefined ? [] : [spaceId],
   );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    color: row.color,
-    isDefault: row.isDefault === 1,
-    isUncategorized: row.isUncategorized === 1,
-    isArchived: row.isArchived === 1,
-    createdByUserId: row.createdByUserId ?? undefined,
-    spaceId: row.spaceId,
-  }));
+  return rows.map(toCategory);
+}
+
+/** The category `id` as it is stored now. */
+async function storedCategory(transaction: SqlExecutor, id: string) {
+  const [row] = await transaction.all<CategoryRow>(
+    'SELECT * FROM categories WHERE id = ?',
+    [id],
+  );
+  return toCategory(row);
+}
+
+/** The stamp a unit of a stored record has. */
+type Stamped = { stamp?: SyncStamp } | null | undefined;
+
+/**
+ * The stamps of the name, color and icon units in a category's stored record. The record is
+ * read as the import judges it and as the rest of the phone reads one, with `JSON.parse`:
+ * where a key is written twice, that takes the last one and SQLite's JSON functions the
+ * first. A record that is no JSON, or no record of the app's, which only an import can
+ * bring, has no stamp to read.
+ */
+function unitStampsIn(record: string | null) {
+  if (record === null) return {};
+  try {
+    const { units } = JSON.parse(record) as {
+      units: { name: Stamped; color: Stamped; icon: Stamped };
+    };
+    return {
+      nameStamp: units.name?.stamp,
+      colorStamp: units.color?.stamp,
+      iconStamp: units.icon?.stamp,
+    };
+  } catch {
+    return {};
+  }
 }
 
 /**
- * Adds a category to a space. Rejects with ReadOnlyCopyError, having stored nothing, when the
- * space is a group that is a read-only copy at that moment (SYNC-460.1), as every change of a
- * category below does.
+ * What an Edit Category that opens now on the category `listed` opens with: its name, its
+ * color and its chosen icon, and the stamps of those units of its record where its space is
+ * a shared ledger, all as they are stored at this moment (SYNC-476.1, SYNC-472.3). A list of
+ * categories is no source for the stamps: an applied event can change a category's record
+ * and leave its row as it is, and then no screen reads again. A category that is not stored
+ * has the name and the color listed, no icon and no stamp.
+ */
+export async function readOpened(
+  database: SqlExecutor,
+  listed: Pick<Category, 'id' | 'name' | 'color'>,
+): Promise<OpenedCategory> {
+  const [row] = await database.all<{
+    name: string;
+    color: string;
+    icon: string | null;
+    record: string | null;
+  }>(
+    `SELECT COALESCE(c.name, opened.name) AS name, COALESCE(c.color, opened.color) AS color,
+       c.icon, r.record
+     FROM (SELECT ? AS id, ? AS name, ? AS color) opened
+     LEFT JOIN categories c ON c.id = opened.id
+     LEFT JOIN sync_records r ON r.groupId = c.spaceId AND r.type = 'category' AND r.id = c.id`,
+    [listed.id, listed.name, listed.color],
+  );
+  return {
+    name: row.name,
+    color: row.color,
+    icon: row.icon ?? undefined,
+    ...unitStampsIn(row.record),
+  };
+}
+
+/**
+ * Saves the icon a category form selects, null for Automatic, unless it is the one the form
+ * opened with: the chosen icon then stays as it is at that moment, an icon the app does not
+ * offer and one another phone gave meanwhile included (CATEGORIES-68.2). In a shared ledger
+ * the choice is written as an event that holds the icon alone, after any other event of the
+ * same save, on top of the stamp the icon unit had when the form opened, or on none
+ * (SYNC-472.3).
+ */
+async function saveChosenIcon(
+  transaction: SqlExecutor,
+  group: SharedGroup | undefined,
+  id: string,
+  selected: string | null,
+  opened: OpenedIcon,
+) {
+  const before = opened.icon ?? null;
+  if (selected === before) return;
+  await transaction.run('UPDATE categories SET icon = ? WHERE id = ?', [
+    selected,
+    id,
+  ]);
+  if (group)
+    await writeLocalChange(
+      transaction,
+      group,
+      'category',
+      id,
+      { icon: selected },
+      { icon: { value: before, stamp: opened.iconStamp } },
+    );
+}
+
+/**
+ * Adds a category to a space, with `icon` as its chosen icon when one is given
+ * (CATEGORIES-68.2). Rejects with ReadOnlyCopyError, having stored nothing, when the space is
+ * a group that is a read-only copy at that moment (SYNC-460.1), as every change of a category
+ * below does.
  */
 export async function createCategory(
   database: Database,
@@ -130,6 +266,7 @@ export async function createCategory(
     color: string;
     createdByUserId: string;
     spaceId: string;
+    icon?: string | null;
   },
 ): Promise<Category> {
   return database.transaction(async (transaction) => {
@@ -155,16 +292,9 @@ export async function createCategory(
         color: input.color,
         archived: false,
       });
-    return {
-      id,
-      name: input.name,
-      color: input.color,
-      isDefault: false,
-      isUncategorized: false,
-      isArchived: false,
-      createdByUserId: input.createdByUserId,
-      spaceId: input.spaceId,
-    };
+    // The first event holds no icon: a chosen one follows in its own (SYNC-38.3).
+    await saveChosenIcon(transaction, group, id, input.icon ?? null, {});
+    return storedCategory(transaction, id);
   });
 }
 
@@ -298,22 +428,63 @@ export async function moveAndArchiveCategory(
   });
 }
 
+/** The name and color units an Edit Category opened with, for an event to be compared with and based on. */
+const openedUnits = (opened: OpenedUnits): UnitBaseline => ({
+  name: { value: opened.name, stamp: opened.nameStamp },
+  color: { value: opened.color, stamp: opened.colorStamp },
+});
+
+/**
+ * Saves a category's name and color, and resolves with the category as it is stored then.
+ * A category form also gives `opened`, what it opened with of the name and the color. In a
+ * shared ledger the save then writes only the one the user changed from that, the name
+ * compared trimmed and the color whatever its case, on top of the stamp its unit had when
+ * the form opened, or on none; the other stays as it is stored at that moment, with what
+ * another phone gave it meanwhile (SYNC-476.1, CATEGORIES-11.3). Without `opened` the event
+ * holds what differs from the record as it is stored. A category that is not stored, or is
+ * Uncategorized, rejects whatever the save would write.
+ *
+ * A category form gives `icon` too: the icon it selects, null for Automatic, and what it
+ * opened with of the icon, which decides whether the icon is saved (CATEGORIES-68.2).
+ * Without `icon` the chosen icon stays as it is.
+ */
 export async function updateCategory(
   database: Database,
-  input: { id: string; name: string; color: string; spaceId?: string },
-): Promise<void> {
-  await database.transaction(async (transaction) => {
-    const { id, name, color, spaceId } = input;
+  input: {
+    id: string;
+    name: string;
+    color: string;
+    spaceId?: string;
+    opened?: OpenedUnits;
+    icon?: { selected: string | null; opened: OpenedIcon };
+  },
+): Promise<Category> {
+  return database.transaction(async (transaction) => {
+    const { id, name, color, spaceId, opened, icon } = input;
     const group = await sharedGroupForCategory(transaction, id, spaceId);
+    const values: Partial<Pick<Category, 'name' | 'color'>> = { name, color };
+    // What the form left as it opened is not written, in the row or in the event.
+    if (group && opened) {
+      if (name.trim() === opened.name.trim()) delete values.name;
+      if (color.toUpperCase() === opened.color.toUpperCase())
+        delete values.color;
+    }
     const result = await transaction.run(
-      'UPDATE categories SET name = ?, color = ? WHERE id = ? AND isUncategorized = 0',
-      [name, color, id],
+      'UPDATE categories SET name = COALESCE(?, name), color = COALESCE(?, color) WHERE id = ? AND isUncategorized = 0',
+      [values.name ?? null, values.color ?? null, id],
     );
     if (result.changes === 0) throw new Error('Category cannot be updated');
     if (group)
-      await writeLocalChange(transaction, group, 'category', id, {
-        name,
-        color,
-      });
+      await writeLocalChange(
+        transaction,
+        group,
+        'category',
+        id,
+        values,
+        opened && openedUnits(opened),
+      );
+    if (icon)
+      await saveChosenIcon(transaction, group, id, icon.selected, icon.opened);
+    return storedCategory(transaction, id);
   });
 }

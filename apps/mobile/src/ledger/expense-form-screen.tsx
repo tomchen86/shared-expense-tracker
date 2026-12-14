@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { cleanSyncText } from '@shared-expense/domain';
 import { CategoryForm } from '../categories/category-form';
 import { isReadOnlyGroup } from '../groups';
 import { DateField } from '../ui/date-field';
@@ -136,7 +137,8 @@ function ExpenseEditor(props: ExpenseFormProps) {
             placeholderTextColor={colors.placeholder}
             style={[...inputStyle, form.title ? styles.typedTitle : undefined]}
             value={form.title}
-            onChangeText={(value) => change('title', value)}
+            // Without what no event's text may hold (SHELL-76.1).
+            onChangeText={(value) => change('title', cleanSyncText(value))}
           />
           <View style={styles.amountRow}>
             <Text style={[styles.currency, { color: colors.textMuted }]}>
@@ -187,7 +189,8 @@ function ExpenseEditor(props: ExpenseFormProps) {
             placeholderTextColor={colors.placeholder}
             style={[...inputStyle, styles.note]}
             value={form.note}
-            onChangeText={(value) => change('note', value)}
+            // A note keeps its line feeds and tabs (SHELL-76.1).
+            onChangeText={(value) => change('note', cleanSyncText(value, true))}
           />
         </GroupedSection>
         <SplitSection editor={editor} reveal={reveal} />

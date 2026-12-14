@@ -4,6 +4,7 @@ import {
   MAX_SHARED_GROUP_MEMBERS,
   MAX_SYNC_PLAINTEXT_BYTES,
   checkSyncEvent,
+  isSyncText,
   type SyncSnapshot,
   type SyncSnapshotRecord,
 } from '@shared-expense/domain';
@@ -66,6 +67,7 @@ import {
 import { mergeRecordEvent, readSyncRecord } from '../sync/records';
 import { readRoster, type Roster } from '../sync/roster';
 import { makeSnapshot } from '../sync/snapshot-ledger';
+import { storedJson } from '../sync/stored-json';
 import {
   fetchSnapshot,
   uploadSnapshot,
@@ -96,7 +98,7 @@ import {
 // the phone that asked (docs/specs/sharing/spec.md, SHARING-190.2 to 229.1; ADR-0039).
 // Nothing here shows anything: the screens of `groups` and Join Group call these.
 
-/** A join request a member's phone listed and could read (SHARING-191.2). It is kept in memory only. */
+/** A join request a member's phone listed and could read (SHARING-191.3). It is kept in memory only. */
 export interface ReceivedJoinRequest {
   /** The code of the invite it was sent under. */
   code: string;
@@ -106,7 +108,7 @@ export interface ReceivedJoinRequest {
   name: string;
   /** The member the applicant picked, or null for a new member. */
   memberId: string | null;
-  /** Whether the applicant asks to take over the member, who has a phone (SHARING-191.2). */
+  /** Whether the applicant asks to take over the member, who has a phone (SHARING-191.3). */
   takeover?: boolean;
   /**
    * The SHA-256 of the content the API listed, in lowercase hexadecimal. An approval and a
@@ -255,7 +257,7 @@ function sealsFor(publicKey: Uint8Array): boolean {
 
 /**
  * What a listed request holds, opened with the secret of the invite it was sent under
- * (SHARING-191.2): nothing when it does not open or holds no request, and `newer` when
+ * (SHARING-191.3): nothing when it does not open or holds no request, and `newer` when
  * its ciphertext is in a format version this phone does not know.
  */
 function readRequest(
@@ -284,6 +286,9 @@ function readRequest(
   >;
   if (
     typeof name !== 'string' ||
+    // None of the characters no event's text may hold, anywhere in it: an approval would
+    // write a member event under this name, which every phone would refuse (SYNC-468.1).
+    !isSyncText(name) ||
     name.trim() === '' ||
     (memberId !== null && !isGroupId(memberId)) ||
     (takeover !== undefined && (takeover !== true || memberId === null)) ||
@@ -576,8 +581,8 @@ async function prepareApproval(
   const memberId = request.memberId ?? addBack ?? (await createUuid(tx));
   if (request.memberId === null && addBack !== undefined) {
     // Only while he is still a former member: someone may have added him back since.
-    const [former] = await tx.all<{ removedAt: string }>(
-      `SELECT json_extract(r.record, '$.units.removed.stamp') AS removedAt
+    const [former] = await tx.all<{ record: string }>(
+      `SELECT r.record
        FROM group_members m JOIN sync_records r
          ON r.groupId = m.groupId AND r.type = 'member' AND r.id = m.id
        WHERE m.groupId = ? AND m.id = ? AND m.removed = 1`,
@@ -588,7 +593,15 @@ async function prepareApproval(
       type: 'member',
       id: addBack,
       units: {
-        removed: { value: false, base: JSON.parse(former.removedAt) as object },
+        removed: {
+          value: false,
+          base: storedJson(
+            former.record,
+            'units',
+            'removed',
+            'stamp',
+          ) as object,
+        },
       },
     });
   } else if (request.memberId === null)

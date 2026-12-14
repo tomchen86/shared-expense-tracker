@@ -8,6 +8,7 @@ import {
 import {
   at,
   bothOrders,
+  BRISBANE,
   CREATED,
   DINNER,
   judge,
@@ -142,13 +143,13 @@ test.each<[string, string[], string[], string[]]>([
 const snapshotWith = (...records: unknown[]) => ({
   version: 1,
   eventVersion: 1,
-  groupId: 'brisbane',
+  groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
   records: [
     {
       type: 'group',
-      id: 'brisbane',
+      id: BRISBANE,
       units: unitsAt({ name: 'Brisbane' }, CREATED),
       created: CREATED,
       seeded: true,
@@ -208,7 +209,7 @@ test.each<[string, unknown]>([
     ),
   ],
 ])(
-  '[SYNC-98.6] a snapshot with a "not a duplicate" record %s can be imported',
+  '[SYNC-98.7] a snapshot with a "not a duplicate" record %s can be imported',
   (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual({
       status: 'valid',
@@ -238,7 +239,7 @@ test.each<[string, unknown]>([
     { ...heldDistinct(), units: {}, deleted: at(3000, 0, 'phone-b') },
   ],
 ])(
-  '[SYNC-98.6] a snapshot cannot be imported when its "not a duplicate" record %s',
+  '[SYNC-98.7] a snapshot cannot be imported when its "not a duplicate" record %s',
   (_case, record) => {
     // Otherwise the snapshot is refused for holding such a record at all.
     expect(checkSyncSnapshot(snapshotWith(heldDistinct())).status).toBe(

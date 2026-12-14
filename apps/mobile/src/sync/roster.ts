@@ -5,8 +5,10 @@ import {
   type SyncUnits,
 } from '@shared-expense/domain';
 import { isGroupDevicesResponse } from '@shared-expense/domain/api';
+import type { GroupMember } from '../groups';
 import { sendApiRequest } from '../sharing/api-request';
 import type { Database, SqlExecutor } from '../storage';
+import { storedJson } from './stored-json';
 import { GIVE_UP_AFTER_MS, jsonIn } from './transport';
 
 type Entry = { value: SyncUnits['device']['member']; stamp: SyncStamp };
@@ -36,6 +38,32 @@ export async function readRoster(
   );
 }
 
+/**
+ * SQL for what `moneyWriter` reads of the group whose ID the SQL `groupId` gives: the record
+ * of each of its roster entries by device ID, and each of its members by ID, as JSON.
+ */
+export const moneyWriterSql = (groupId: string) =>
+  `json_object(
+     'devices', json((SELECT json_group_object(id, record) FROM sync_records
+       WHERE groupId = ${groupId} AND type = 'device')),
+     'members', json((SELECT json_group_object(id, json_object(
+         'id', id, 'userId', userId, 'name', name))
+       FROM group_members WHERE groupId = ${groupId})))`;
+
+/**
+ * The member whose phone wrote the money unit `record` holds now (LEDGER-414.1,
+ * LEDGER-415.1), with `roster` as `moneyWriterSql` gives it. The phone is the device in the
+ * stamp the record holds for that unit, and its roster entry is the one with that ID,
+ * whatever wrote the entry. Nobody without that entry, when it represents nobody, and when
+ * the group has no member with the ID it names.
+ */
+export function moneyWriter(record: string | null, roster: string | null) {
+  const device = storedJson(record, 'units', 'money', 'stamp', 'device');
+  const entry = storedJson(roster, 'devices', device);
+  const memberId = storedJson(entry, 'units', 'member', 'value', 'memberId');
+  return storedJson(roster, 'members', memberId) as GroupMember | undefined;
+}
+
 export interface MemberPhone {
   deviceId: string;
   memberId: string;
@@ -43,19 +71,25 @@ export interface MemberPhone {
 }
 
 /** The other phones that currently represent someone in the ledger (SYNC-251.2). */
-export function otherMemberPhones(
+export async function otherMemberPhones(
   database: SqlExecutor,
   groupId: string,
 ): Promise<MemberPhone[]> {
-  return database.all<MemberPhone>(
-    `SELECT r.id AS deviceId,
-            json_extract(r.record, '$.units.member.value.memberId') AS memberId,
-            json_extract(r.record, '$.units.member.value.userId') AS userId
+  const entries = await database.all<{ deviceId: string; record: string }>(
+    `SELECT r.id AS deviceId, r.record
      FROM sync_records r JOIN sync_groups s ON s.groupId = r.groupId
-     WHERE r.groupId = ? AND r.type = 'device' AND r.id <> s.device
-       AND json_extract(r.record, '$.units.member.value.memberId') IS NOT NULL`,
+     WHERE r.groupId = ? AND r.type = 'device' AND r.id <> s.device`,
     [groupId],
   );
+  const member = (record: string, field: string) =>
+    storedJson(record, 'units', 'member', 'value', field) as string;
+  return entries
+    .map(({ deviceId, record }) => ({
+      deviceId,
+      memberId: member(record, 'memberId'),
+      userId: member(record, 'userId'),
+    }))
+    .filter(({ memberId }) => memberId != null);
 }
 
 /** The API's answer for this opening of Members. Asking never changes the ledger. */
@@ -111,19 +145,30 @@ export async function applyRoster(
      WHERE s.groupId = ?`,
     [groupId],
   );
-  const members = await tx.all<{
-    id: string;
-    userId: string | null;
-    removed: number;
-    left: number;
-  }>(
-    `SELECT m.id, m.userId, m.removed,
-       json_extract(r.record, '$.units.removed.value') AS left
-     FROM group_members m
-     JOIN sync_records r ON r.groupId = m.groupId AND r.type = 'member' AND r.id = m.id
-     WHERE m.groupId = ?`,
-    [groupId],
-  );
+  const members = (
+    await tx.all<{
+      id: string;
+      userId: string | null;
+      removed: number;
+      record: string;
+    }>(
+      `SELECT m.id, m.userId, m.removed, r.record
+       FROM group_members m
+       JOIN sync_records r ON r.groupId = m.groupId AND r.type = 'member' AND r.id = m.id
+       WHERE m.groupId = ?`,
+      [groupId],
+    )
+  ).map(({ record, ...member }) => {
+    const left = storedJson(record, 'units', 'removed', 'value');
+    // 1 or 0, as the column stores it. A record with no such unit, or one whose value is
+    // no boolean, gives no number, and the column takes none: the write fails. When the
+    // statement read the unit, it failed the same way for no unit and for a null, and
+    // wrote a value that was the number 0 or 1.
+    return {
+      ...member,
+      left: Number([true, false].find((value) => value === left)),
+    };
+  });
   const roster = await readRoster(tx, groupId);
   const own = roster.get(ledger.device)?.value?.memberId;
   const you =
