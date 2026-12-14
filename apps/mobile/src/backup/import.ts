@@ -3,6 +3,7 @@ import {
   currencyDecimals,
   hasSyncTexts,
   hasUuidForId,
+  MAX_SYNC_PLAINTEXT_BYTES,
   isLocalDate,
   isStamp,
   isSyncId,
@@ -25,7 +26,7 @@ import { deleteGroupKeys } from '../sync/read-only-copy';
 import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
 import { countLocalDataReplacement } from '../sync/replacements';
 import { storedJson } from '../sync/stored-json';
-import { readGroupKey } from '../sync/transport';
+import { eventPlaintext, readGroupKey } from '../sync/transport';
 import {
   STORED_REPAYMENT,
   listUnsentRepayments,
@@ -383,7 +384,9 @@ interface StoredText {
  * (BACKUP-59.1), each the last one written (BACKUP-60.1): an event this phone uploads
  * writes both, an ID of SYNC-451.1 and a stamp of SYNC-4.5, so content that is no object
  * fails; a change not applied writes no other ID or stamp, and one it does not write is
- * not judged.
+ * not judged. An event this phone uploads is also no larger, as the phone sends it, than
+ * the API stores (BACKUP-62.1): the bytes of its plaintext are counted, not those of the
+ * text the file stores. A change not applied is never uploaded.
  */
 function isStoredJson({ text, nul, event }: StoredText): boolean {
   if (nul !== 0 || storedJson(text) === undefined) return false;
@@ -392,7 +395,9 @@ function isStoredJson({ text, nul, event }: StoredText): boolean {
     (event === 'unapplied' && value === undefined) || rule(value);
   return (
     follows(storedJson(text, 'id'), isSyncId) &&
-    follows(storedJson(text, 'stamp'), isStamp)
+    follows(storedJson(text, 'stamp'), isStamp) &&
+    (event === 'unapplied' ||
+      eventPlaintext(text).length <= MAX_SYNC_PLAINTEXT_BYTES)
   );
 }
 
@@ -628,8 +633,8 @@ export async function readExportFile(
     const uuids = await file.all<{ id: string }>(OWN_UUIDS);
     check(uuids.every(({ id }) => isGroupId(idOf(id))));
     // Every text a shared ledger stores as JSON is JSON (BACKUP-58.1), and an event of
-    // this phone writes the record ID and the stamp it must (BACKUP-59.1). What reads one
-    // of these texts below reads JSON.
+    // this phone writes the record ID and the stamp it must (BACKUP-59.1) and is one the
+    // API stores (BACKUP-62.1). What reads one of these texts below reads JSON.
     const stored = await file.all<StoredText>(STORED_JSON);
     check(stored.every(isStoredJson));
     // An own money change that lacks a part holds no ID there, and no name of a split's
