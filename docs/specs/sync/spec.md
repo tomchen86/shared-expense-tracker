@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.2 to SYNC-64.1, SYNC-378.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.1). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.1 to SYNC-27.2, SYNC-33.1 to SYNC-35.1, SYNC-38.1, SYNC-410.1, SYNC-411.1), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.3 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.1 to SYNC-44.1).
+Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.3 to SYNC-64.1, SYNC-378.1), how it tells the owner and refuses new groups when the database's usage reaches a threshold (SYNC-461.1 to SYNC-466.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.1). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.1 to SYNC-27.2, SYNC-33.1 to SYNC-35.1, SYNC-38.3, SYNC-410.1, SYNC-411.1), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.3 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.2 to SYNC-44.1).
 
 A record is one piece of synced data in a shared ledger, of eight kinds: expense, category, group, member, invite, "not a duplicate", roster and repayment, identified by its kind and ID. Each record is divided into units (SYNC-5.2, SYNC-6.2, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1), and a merge replaces a unit as a whole. An event is one change: it changes one unit or several units of one record, or permanently deletes that record; a record's first event carries every one of its units, with only an expense's store and a category's icon as exceptions: for an expense with no store, the first event does not carry that unit (SYNC-5.2); a category's icon may be absent from the first event, and a category for which no icon has been chosen or received does not have that unit (SYNC-469.1); this app writes it in an event of its own (SYNC-472.3), records it, when a group becomes a shared ledger, for the categories with a chosen icon (SYNC-473.1), and stores a received icon in the category (SYNC-474.2). Which fields an event has, and their types, are defined in the code of `packages/domain`. Every event carries a format version, and the rules written here are those of format version 1. Moving an expense to the trash or restoring it (ledger) changes the unit "whether it is in the trash"; it is not a permanent deletion.
 
@@ -30,13 +30,13 @@ The possible duplicate mark (SYNC-200.1 to SYNC-204.1, ADR-0035): two expenses a
 
 Changes not applied (SYNC-350.1 to SYNC-352.1, ADR-0043): the events this phone uploaded are those received events whose uploader's device ID is this phone's device ID in this shared ledger; only the uploader's device ID is looked at, not which device the event's stamp names, nor whether this phone still remembers writing it. A record's received result is the result of merging only these: the units and stamps given to it when the group became a shared ledger (SYNC-20.1), the received events that can be applied that this phone has applied (SYNC-28.3), those this phone uploaded included, and this record's content in the snapshots it has imported (SYNC-99.1). A change this phone writes counts in the received result only once its event is downloaded back and judged to be one that can be applied; until then, the merged result of that record is the received result with these events not yet received merged into it. Phones that receive the same events all have the same received result. A change not applied is one of the events this phone uploaded that was judged not applied (SYNC-31.2), which the user has not dismissed yet: the mobile app records it in the local data (SYNC-350.1) and rolls back what it changed to the received result (SYNC-351.1), so that record is the same as on the other phones, and tells the user on the group's screen (groups, ledger), until the user dismisses it (SYNC-352.1). It is kept only on this phone and is not written into events; the mobile app does not send that change again for the user. A change not uploaded yet has no envelope, and judging it never makes it not applied because of the clock or the device (SYNC-9.1, SYNC-65.1), so an event becomes a change not applied only once it is downloaded back; a snapshot carries only the merged result, not the events not applied, and importing a snapshot produces no change not applied. The events sent when a join request is approved, that is, the events of the new member and of the roster record, and the events sent when the group's key is rotated, that is, the events of the member leaving and of the roster record, are all stored in the local data only once they are downloaded back (sharing's SHARING-196.2, SHARING-199.1, SHARING-271.1, SHARING-273.1), so when one of them is not applied, this phone has nothing it changed to roll back, and only records it as a change not applied. When this phone's local data goes back to an earlier state (SYNC-92.2), the changes not applied and the received results go back with it. These scenarios follow the mobile app's scenarios. "there is Lunch" is the first event of `phone-b` adding Lunch having been applied; in these scenarios, its stamp is `T+10000/0/phone-b`, so every unit of Lunch is in the received result. "its own event is not applied" is one event waiting to upload of this phone, with its event ID and content, being given to be applied as a received event, with `phone-a` as the uploader's device ID and a received time an hour earlier than the milliseconds of its stamp, so it is not applied because of the clock; unless stated otherwise, it is the last event this phone wrote. "its own event is received" is the same event given to be applied in the same way, with the milliseconds of its stamp as its received time, so it can be applied.
 
-The event API is the API's three requests that store and relay a shared ledger's events for the phones (ADR-0003, ADR-0016, ADR-0024): creating a group is `PUT /groups/<group ID>`, with no body; uploading is `POST /groups/<group ID>/events`, with a JSON body; downloading is `GET /groups/<group ID>/events?after=<cursor>`. All three are signed requests, which pass sharing's checks on signed requests before the rules here come in. Which fields the upload's body and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-53.1, SYNC-62.3); the API answering that a group is created, answering with the uploaded events' sequence numbers, and returning a page all mean status code 200 and a response that passes SYNC-62.3's judging. A group on the API is what the API records for a shared ledger: the group ID, the member phones, the current key epoch, and the events it stores; the group ID is the ID of that group on the phone, a lowercase version 4 UUID. Member phones are the devices the API records in this group; the phone that created the group is its first member phone, other phones become member phones when a member approves their join request (sharing's SHARING-173.2), and stop being member phones once removed by another member phone or after leaving themselves (SHARING-250.1, SHARING-254.1). The key epoch is the number of the group key the phones encrypt events with (ADR-0015), and the API knows only the number; a new group's is 1, and it moves to the next when a member phone rotates the key (SHARING-250.1). A group needs a key rotation during the time after a member phone has left or been replaced by moving to a new phone, until a member phone that stays rotates the key for it (SHARING-254.1, SHARING-256.1, SHARING-314.2).
+The event API is the API's three requests that store and relay a shared ledger's events for the phones (ADR-0003, ADR-0016, ADR-0024): creating a group is `PUT /groups/<group ID>`, with no body; uploading is `POST /groups/<group ID>/events`, with a JSON body; downloading is `GET /groups/<group ID>/events?after=<cursor>`. All three are signed requests, which pass sharing's checks on signed requests before the rules here come in. Which fields the upload's body and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-53.1, SYNC-62.4); the API answering that a group is created, answering with the uploaded events' sequence numbers, and returning a page all mean status code 200 and a response that passes SYNC-62.4's judging. A group on the API is what the API records for a shared ledger: the group ID, the member phones, the current key epoch, and the events it stores; the group ID is the ID of that group on the phone, a lowercase version 4 UUID. Member phones are the devices the API records in this group; the phone that created the group is its first member phone, other phones become member phones when a member approves their join request (sharing's SHARING-173.2), and stop being member phones once removed by another member phone or after leaving themselves (SHARING-250.1, SHARING-254.1). The key epoch is the number of the group key the phones encrypt events with (ADR-0015), and the API knows only the number; a new group's is 1, and it moves to the next when a member phone rotates the key (SHARING-250.1). A group needs a key rotation during the time after a member phone has left or been replaced by moving to a new phone, until a member phone that stays rotates the key for it (SHARING-254.1, SHARING-256.1, SHARING-314.2).
 
 To the API, an event is an event ID and a content a phone uploads: the event ID is a lowercase version 4 UUID the phone gives (SYNC-21.1); the content is 41 to 65,536 bytes, that is, the event after the phone encrypts it (ADR-0021), which the API does not interpret, written in lowercase hexadecimal in requests and responses; the 41 bytes are the format version, nonce and authentication tag encryption adds beyond any content (SHARING-1.1), so anything shorter cannot be an encrypted event. When the API stores an event, it also records: the uploader's device ID, that is, the device ID of the phone that sent that upload request; the key epoch that request names; the size, that is, the number of bytes of the content; the sequence number, that is, the event's place in this group's order, from 1, one after another; and the received time, that is, the API's time at that upload (sharing). A group's latest sequence number is the greatest of the sequence numbers it has given to events, and 0 while it has given none. The size of the events a group stores is their sizes added up. A cursor is a sequence number, meaning the phone has stored the events up to and including that sequence number, and 0 while it has none yet; a download asks for the events after the cursor. A page is the events one download returns, and whether this group has more events after this page. A phone's progress in a group is the cursor carried by its latest download that got a page, the answer that a snapshot is needed (SYNC-136.2) or the answer to continue from here (SYNC-171.1), and the API's time then.
 
-The event API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: every group's member phones, key epoch, events and progress are exactly as they were before it arrived. The reason is invalid body (the same reason as sharing's, status code 400), not a member (403), too many groups (429, SYNC-378.1), key rotation needed (409, sharing's SHARING-256.1), key epoch (409) or group full (413). A request the event API refuses has already passed sharing's checks, so it still counts toward this device's request count, and its nonce is used up too (SYNC-60.3). The event API has only these three requests: the same path with another method is not a request of the event API (SYNC-63.1).
+The event API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: every group's member phones, key epoch, events and progress are exactly as they were before it arrived. The reason is invalid body (the same reason as sharing's, status code 400), not a member (403), too many groups (429, SYNC-378.1), no new groups (507, SYNC-461.1), key rotation needed (409, sharing's SHARING-256.1), key epoch (409) or group full (413). A request the event API refuses has already passed sharing's checks, so it still counts toward this device's request count, and its nonce is used up too (SYNC-60.4). The event API has only these three requests: the same path with another method is not a request of the event API (SYNC-63.1).
 
-The API's scenarios (SYNC-45.2 to SYNC-64.1, SYNC-378.1) follow sharing's API scenarios: T is `2026-11-18T06:32:00Z`, that is, 1794983520000, not the T of the mobile app's scenarios above; Taylor's phone and Casey's phone each have the device ID sharing gives, and are both registered; unless stated otherwise, the API's time is T. Brisbane is the group ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and Tokyo is `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`; unless stated otherwise, Brisbane has already been created by Taylor's phone and has no events, and Tokyo has not been created yet; but in the scenarios of SYNC-378.1 and SYNC-379.1, SYNC-47.2's "one phone at the limit" and "two phones at the limit", and SYNC-60.3's "the form before too many groups", Brisbane has not been created yet, unless the scenario says otherwise. In these scenarios, a phone "created n groups at a time" means it sent one request that creates a group at that time with each of n new group IDs, and all were created. Events A, B, C and so on each have an event ID of their own; unless stated otherwise, their content is 200 bytes, uploaded under key epoch 1. When a scenario says a phone is a member phone of a group it did not create, the test recorded it as a member phone directly, without the approval request (sharing).
+The API's scenarios (SYNC-45.3 to SYNC-64.1, SYNC-378.1, SYNC-461.1 to SYNC-466.1) follow sharing's API scenarios: T is `2026-11-18T06:32:00Z`, that is, 1794983520000, not the T of the mobile app's scenarios above; Taylor's phone and Casey's phone each have the device ID sharing gives, and are both registered; unless stated otherwise, the API's time is T. Brisbane is the group ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and Tokyo is `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`; unless stated otherwise, Brisbane has already been created by Taylor's phone and has no events, and Tokyo has not been created yet; but in the scenarios of SYNC-378.1 and SYNC-379.1, SYNC-47.3's "one phone at the limit" and "two phones at the limit", and SYNC-60.4's "the form before too many groups", Brisbane has not been created yet, unless the scenario says otherwise. In these scenarios, a phone "created n groups at a time" means it sent one request that creates a group at that time with each of n new group IDs, and all were created. Events A, B, C and so on each have an event ID of their own; unless stated otherwise, their content is 200 bytes, uploaded under key epoch 1. When a scenario says a phone is a member phone of a group it did not create, the test recorded it as a member phone directly, without the approval request (sharing).
 
 The cleanup is the API deleting by itself what it no longer needs to keep (ADR-0033). It is a function of the API that is given only the database and the API's time; on Cloudflare Workers, Cron triggers it (SYNC-145.2), and on Node it is called directly, which is how the tests run it. The cleanup deletes: the events every member phone in each group has (SYNC-134.3) and the events received more than 30 days ago (SYNC-135.1), the snapshots that do not connect to the events (SYNC-147.1) and the snapshots started more than 30 days ago (SYNC-148.1), the cards of expired invites (SYNC-142.1) and the join requests under them (SYNC-151.1), the request records and registration records sharing's checks no longer need (SYNC-143.1, SYNC-144.1), the group creation records a full 24 hours old (SYNC-379.1), the moves that expired without finishing (SYNC-321.2), and the records of moves whose finishing phone is no longer in any of its groups (SYNC-322.2); it also treats a phone that was approved but has downloaded no events for more than 30 days as having left (SYNC-152.1); it deletes nothing else and removes no other phone (SYNC-141.6). A member phone has an event when the API records its progress in this group and that progress's cursor is no smaller than this event's sequence number; a member phone with no progress yet has no events. In a group, the cleanup deletes only from the start: it deletes every event up to and including some sequence number, so the sequence numbers of the events a group stores follow one after another, with no gap. The sequence number a group is cleared to is the greatest sequence number among the events the cleanup has deleted in this group, and 0 while it has deleted none; the events a group stores are those whose sequence number is greater than it, up to the group's latest sequence number. An event the cleanup deletes is no longer in the group: its content does not stay in the database, its size no longer counts in the size of the events the group stores (SYNC-138.1), and its event ID, uploaded again, is an event the group does not have yet (SYNC-139.1). The answer that a snapshot is needed is another kind of answer the API gives a download (SYNC-136.2): status code 410 and a body that passes SYNC-137.1's judging. It is not a refusal of the event API, because the API still records the progress. For how the phone fills in its data after getting it, see SYNC-164.1; for the API answering to continue from here instead when no member phone can make a snapshot, see SYNC-171.1. The handovers an approval leaves (SHARING-185.1) and the key boxes a key rotation leaves (SHARING-260.2) are not deleted by the cleanup because of how long they have been kept: they go with the member phone, and are deleted together only when the cleanup treats that phone as having left (SYNC-152.1).
 
@@ -4256,9 +4256,9 @@ IF the user taps "Use Mine" on an expense or repayment (ledger's LEDGER-154.1, L
 - **WHEN** while the details screen of the repayment that needs review is open, it is moved to the trash, and "Use Mine" is tapped before the details screen is redrawn; or what is open is the details screen of Dinner, which needs review, and Dinner is moved to the trash
 - **THEN** in each case no event is written, the stored money unit is unchanged, and they are still in the trash; after they are restored from the trash, they need review again, the two sides of the block are the same as before, and tapping "Use Mine" saves as usual
 
-### Requirement: SYNC-45.2 Creating a group
+### Requirement: SYNC-45.3 Creating a group
 
-WHEN a phone sends the request that creates a group, this group ID has no group yet, and the request is not refused by SYNC-378.1, the API SHALL record this group: this phone is its only member phone, the key epoch is 1, and there are no events; and answer that the group is created, the response carrying this group ID.
+WHEN a phone sends the request that creates a group, this group ID has no group yet, and the request is not refused by SYNC-378.1 or SYNC-461.1, the API SHALL record this group: this phone is its only member phone, the key epoch is 1, and there are no events; and answer that the group is created, the response carrying this group ID.
 
 #### Scenario: Taylor creates Brisbane
 
@@ -4299,9 +4299,9 @@ WHEN a member phone sends the request that creates its group, the API SHALL only
 - **WHEN** Brisbane has not been created yet, and five requests from Taylor's phone that create it arrive together
 - **THEN** each of the five is answered that the group is created; sending again changes nothing either, and Brisbane's first event's sequence number is 1
 
-### Requirement: SYNC-47.2 The group ID is already another phone's group
+### Requirement: SYNC-47.3 The group ID is already another phone's group
 
-IF the group ID of a request that creates a group already has a group, and the phone sending the request is not its member phone, THEN the API SHALL refuse it with the reason not a member, the existing group staying unchanged. When two phones create a group at the same time with the same group ID, which has no group yet, a phone that has reached SYNC-378.1's limit does not create it, and exactly one of the other phones has it created; a phone that did not create it is refused with the reason not a member, but a phone that has reached the limit, when its request is handled before the group is created, gets the reason too many groups. When the two phones have each reached the limit, the two are each refused with the reason too many groups, and this group ID still has no group.
+IF the group ID of a request that creates a group already has a group, and the phone sending the request is not its member phone, THEN the API SHALL refuse it with the reason not a member, the existing group staying unchanged. When two phones create a group at the same time with the same group ID, which has no group yet, a phone that SYNC-378.1 or SYNC-461.1 refuses does not create it, and exactly one of the other phones has it created; a phone that did not create it is refused with the reason not a member, but a phone that SYNC-378.1 or SYNC-461.1 refuses, when its request is handled before the group is created, gets that requirement's reason: too many groups or no new groups. When the two phones are each refused by these two requirements, the two are each refused, each with that requirement's reason, and this group ID still has no group.
 
 #### Scenario: another phone's group
 
@@ -4323,9 +4323,14 @@ IF the group ID of a request that creates a group already has a group, and the p
 - **WHEN** Taylor's and Casey's phones each created five groups at T, and then send the request that creates Tokyo at the same time
 - **THEN** the two are each refused with the reason too many groups, saying to wait 86,400,000 milliseconds; Tokyo has no group: at T+86,400,000, Casey's phone creates Tokyo, and it is created
 
+#### Scenario: the usage has reached the refusal threshold
+
+- **WHEN** the database's usage is 95% of the limit (SYNC-461.1); for each of five group IDs that have no group yet, Taylor's and Casey's phones send the request that creates it at the same time
+- **THEN** the ten are each refused with the reason no new groups (507); none of these five group IDs has a group: after the plan's limit is changed to 4 times the usage, Casey's phone creates these five, and each is created
+
 ### Requirement: SYNC-378.1 A phone creates at most 5 groups within 24 hours
 
-IF a phone sends the request that creates a group, this group ID has no group yet, and this phone already has 5 group creation records whose recorded time is fewer than 86,400,000 milliseconds (24 hours) before the API's time, THEN the API SHALL refuse it with the reason too many groups (429), not create the group, and carry in the response the number of milliseconds to wait: how long until the earliest of those 5 is 86,400,000 milliseconds old; the response is `{"error":"too-many-groups","retryAfterMs":<milliseconds>}`. A group creation record is the one the API records for the phone sending the request, in the same transaction, when it records a new group as SYNC-45.2 says: its device ID and the API's time then, without the group ID. So only requests that make the API record a new group count: a member phone creating its own group again (SYNC-46.1) records no new group and does not count, nor is it refused because of this; a refused request that creates a group does not count, whatever the reason; what is looked at is the API's time, not the request time. The records do not belong to a group: when this phone later leaves, is removed or is replaced, or the group is deleted (sharing's SHARING-255.1), the records stay, until the cleanup deletes them (SYNC-379.1). The same holds for requests that create groups that arrive together: of a phone's group creation records, no more than 5 are within 86,400,000 milliseconds of one another. This limit only limits creating new groups: how many groups a phone is a member phone of, its uploads and downloads, and other phones creating groups—none of these is affected by it.
+IF a phone sends the request that creates a group, this group ID has no group yet, and this phone already has 5 group creation records whose recorded time is fewer than 86,400,000 milliseconds (24 hours) before the API's time, THEN the API SHALL refuse it with the reason too many groups (429), not create the group, and carry in the response the number of milliseconds to wait: how long until the earliest of those 5 is 86,400,000 milliseconds old; the response is `{"error":"too-many-groups","retryAfterMs":<milliseconds>}`. A group creation record is the one the API records for the phone sending the request, in the same transaction, when it records a new group as SYNC-45.3 says: its device ID and the API's time then, without the group ID. So only requests that make the API record a new group count: a member phone creating its own group again (SYNC-46.1) records no new group and does not count, nor is it refused because of this; a refused request that creates a group does not count, whatever the reason; what is looked at is the API's time, not the request time. The records do not belong to a group: when this phone later leaves, is removed or is replaced, or the group is deleted (sharing's SHARING-255.1), the records stay, until the cleanup deletes them (SYNC-379.1). The same holds for requests that create groups that arrive together: of a phone's group creation records, no more than 5 are within 86,400,000 milliseconds of one another. This limit only limits creating new groups: how many groups a phone is a member phone of, its uploads and downloads, and other phones creating groups—none of these is affected by it.
 
 #### Scenario: the sixth
 
@@ -4390,7 +4395,7 @@ IF a phone sends the request that creates a group, this group ID has no group ye
 #### Scenario: two phones creating the same group ID at the same time
 
 - **WHEN** for each of five group IDs that have no group yet, Taylor's and Casey's phones send the request that creates it at the same time; next, each of the two phones creates new groups one after another until refused; this goes on round after round, each round's API time 86,400,000 milliseconds later than the previous round's
-- **THEN** in every round, the number of groups each phone then creates is exactly 5 minus how many of those five it created: those it did not create do not count (SYNC-47.2); the one after is refused with the reason too many groups, saying to wait 86,400,000 milliseconds
+- **THEN** in every round, the number of groups each phone then creates is exactly 5 minus how many of those five it created: those it did not create do not count (SYNC-47.3); the one after is refused with the reason too many groups, saying to wait 86,400,000 milliseconds
 
 ### Requirement: SYNC-48.1 The group ID is malformed, or the request that creates a group has a body
 
@@ -4765,9 +4770,9 @@ IF a download request's query is not exactly one `after`, its value is not an in
 - **WHEN** while Brisbane has three events, a download from cursor 4 is refused; after that, the fourth event is stored
 - **THEN** downloading from cursor 4 gets a page with no events, and downloading from cursor 3 gets the fourth event
 
-### Requirement: SYNC-60.3 The reason when a request has more than one problem
+### Requirement: SYNC-60.4 The reason when a request has more than one problem
 
-IF a request of the event API has more than one problem that would make it refused, THEN the API SHALL report the earliest reason in this order: sharing's checks on signed requests; invalid body for its form, that is, the form of the group ID, of the body carried when creating a group, of the upload's body and of the download's query, and an extra query carried when creating a group or uploading (SYNC-48.1, SYNC-54.1, SYNC-59.1, SYNC-64.1); not a member (SYNC-47.2, SYNC-49.3); too many groups (SYNC-378.1); invalid body for a cursor greater than the group's latest sequence number (SYNC-59.1); key rotation needed (sharing's SHARING-256.1); key epoch (SYNC-55.1); group full (SYNC-56.1). A request refused for a reason other than sharing's checks has already passed sharing's checks: it counts toward this device's request count (SHARING-37.1), and sent again as it is, it is replayed (SHARING-36.1).
+IF a request of the event API has more than one problem that would make it refused, THEN the API SHALL report the earliest reason in this order: sharing's checks on signed requests; invalid body for its form, that is, the form of the group ID, of the body carried when creating a group, of the upload's body and of the download's query, and an extra query carried when creating a group or uploading (SYNC-48.1, SYNC-54.1, SYNC-59.1, SYNC-64.1); not a member (SYNC-47.3, SYNC-49.3); too many groups (SYNC-378.1); no new groups (SYNC-461.1); invalid body for a cursor greater than the group's latest sequence number (SYNC-59.1); key rotation needed (sharing's SHARING-256.1); key epoch (SYNC-55.1); group full (SYNC-56.1). A request refused for a reason other than sharing's checks has already passed sharing's checks: it counts toward this device's request count (SHARING-37.1), and sent again as it is, it is replayed (SHARING-36.1).
 
 #### Scenario: no signature, or not registered
 
@@ -4838,7 +4843,7 @@ The API SHALL store only these about a group's sync (invites, requests, handover
 - **WHEN** a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
 - **THEN** in the database, only one row carries Brisbane's group ID together with Casey's phone's device ID, and that row has no device ID of the new phone; `NewPhone` cannot be found
 
-### Requirement: SYNC-62.3 Judging the event API's responses and refusals
+### Requirement: SYNC-62.4 Judging the event API's responses and refusals
 
 The domain package SHALL judge whether a value is a given kind of response of the event API, and the mobile app checks the API's responses with these judgings: the response that the group is created, the upload's response, a download's page, and the event API's own refusals. A value is one only when it has exactly the fields and types of that kind of response, and nothing else: the response that the group is created is a group ID; the upload's response is a list of items, each an event ID and its sequence number; a page is a list of events and "whether there are more events after it", each event having an event ID, sequence number, uploader's device ID, key epoch, received time and content, and the events' sequence numbers increasing one after another; a refusal is its reason, which, when the reason is key epoch, also carries the group's current key epoch, when the reason is too many groups, also carries the number of milliseconds to wait, an integer between 1 and 86,400,000 (SYNC-378.1), and when the reason is key rotation needed, also carries the device ID of every current member phone of this group (sharing's SHARING-256.1): 1 to 20 distinct device IDs, in ascending order (compared character by character). Group IDs, event IDs and device IDs are lowercase version 4 UUIDs, sequence numbers and key epochs are integers between 1 and 9,007,199,254,740,991, the received time is an integer between 0 and 9,007,199,254,740,991, the content is 41 to 65,536 bytes written in lowercase hexadecimal, and "whether there are more events after it" is a boolean.
 
@@ -4874,13 +4879,18 @@ The domain package SHALL judge whether a value is a given kind of response of th
 
 #### Scenario: a refusal
 
-- **WHEN** the value is a refusal with the reason not a member, a refusal with the reason group full, a refusal with the reason key epoch carrying key epoch 1 or 9007199254740991, a refusal with the reason key rotation needed carrying one or twenty device IDs in ascending order, or a refusal with the reason too many groups carrying 1, 86390000 or 86400000 as the milliseconds to wait
-- **THEN** each is one; the status codes of the five reasons are 403, 413, 409, 409 and 429 respectively
+- **WHEN** the value is a refusal with the reason not a member, a refusal with the reason group full, a refusal with the reason key epoch carrying key epoch 1 or 9007199254740991, a refusal with the reason key rotation needed carrying one or twenty device IDs in ascending order, a refusal with the reason too many groups carrying 1, 86390000 or 86400000 as the milliseconds to wait, or a refusal with the reason no new groups
+- **THEN** each is one; the status codes of the six reasons are 403, 413, 409, 409, 429 and 507 respectively
 
 #### Scenario: a malformed refusal with the reason too many groups
 
 - **WHEN** a refusal with the reason too many groups carries no milliseconds to wait, or carries 0, -1, 1.5, 86400001 or the text `1000`; or it carries an extra key epoch
 - **THEN** none is one
+
+#### Scenario: a refusal with the reason no new groups carries something extra
+
+- **WHEN** a refusal with the reason no new groups also carries 1 as the milliseconds to wait
+- **THEN** it is not one
 
 #### Scenario: a malformed refusal with the reason key rotation needed
 
@@ -4908,7 +4918,7 @@ IF a signed request goes to `/groups/<group ID>` with a method other than `PUT`,
 
 ### Requirement: SYNC-64.1 Requests that create a group or upload carry no query
 
-IF the URL of a request that creates a group or uploads carries a query, THEN the API SHALL refuse it with the reason invalid body, and neither create the group nor store the events. This is invalid body for its form (SYNC-60.3), so when a phone that is not a member phone sends it, the reason is also invalid body. So a name cannot be put in the URL either.
+IF the URL of a request that creates a group or uploads carries a query, THEN the API SHALL refuse it with the reason invalid body, and neither create the group nor store the events. This is invalid body for its form (SYNC-60.4), so when a phone that is not a member phone sends it, the reason is also invalid body. So a name cannot be put in the URL either.
 
 #### Scenario: a query when creating a group
 
@@ -5074,7 +5084,7 @@ IF the cursor a member phone's download carries is less than the sequence number
 
 ### Requirement: SYNC-137.1 Judging the answer that a snapshot is needed
 
-The domain package SHALL judge whether a value is the body of the answer that a snapshot is needed: a value is one only when it has exactly one item, the reason, and the reason is `snapshot-needed`; the status code of this answer is 410. It is not a refusal of the event API, nor a page: SYNC-62.3's judging accepts it as neither.
+The domain package SHALL judge whether a value is the body of the answer that a snapshot is needed: a value is one only when it has exactly one item, the reason, and the reason is `snapshot-needed`; the status code of this answer is 410. It is not a refusal of the event API, nor a page: SYNC-62.4's judging accepts it as neither.
 
 #### Scenario: is the answer that a snapshot is needed
 
@@ -5088,7 +5098,7 @@ The domain package SHALL judge whether a value is the body of the answer that a 
 
 #### Scenario: not a refusal, nor a page
 
-- **WHEN** `{"error":"snapshot-needed"}` is given to the judging of the event API's refusals and the judging of a page (SYNC-62.3)
+- **WHEN** `{"error":"snapshot-needed"}` is given to the judging of the event API's refusals and the judging of a page (SYNC-62.4)
 - **THEN** it is neither
 
 ### Requirement: SYNC-138.1 The cleanup frees a group's space, and sequence numbers are not given again
@@ -5282,6 +5292,198 @@ WHEN the cleanup runs, the API SHALL delete the registration record of each devi
 - **WHEN** after Casey's phone's registration record is deleted, it registers again at T+3,600,000 with the same public key
 - **THEN** the API answers that it is registered; it is not a new device, and the keyed hash of `203.0.113.7` still cannot be found in the database
 
+### Requirement: SYNC-461.1 When the database's usage reaches the refusal threshold, no new group is created
+
+IF a phone sends the request that creates a group, this group ID has no group yet, the request is not refused for a reason that comes earlier in SYNC-60.4 (SYNC-378.1 included), and the database usage the API measures at that moment reaches the refusal threshold, or the API has no usable usage configuration, THEN the API SHALL refuse it with the reason no new groups (507), the response being `{"error":"no-new-groups"}` and carrying nothing else: it creates no group and records no group creation record, so this request does not count toward SYNC-378.1's 5. The database usage is the size PostgreSQL reports for this database the API uses, in bytes (`pg_database_size`), which the API measures once in this request, before creating the group. The usage configuration is four values the deployed environment gives the API (ADR-0065): the environment's name (text), the plan's limit (bytes, a positive integer), and the tell threshold and the refusal threshold (each an integer percentage from 1 to 100, the tell threshold smaller than the refusal threshold); when one is missing, has the wrong type, or the tell threshold is not smaller than the refusal threshold, there is no usable usage configuration. The usage reaches a threshold when the usage times 100 is not less than the plan's limit times this percentage: with the limit 1,000,000,000 and the refusal threshold 90, 900,000,000 bytes reaches it and 899,999,999 does not. Only creating a new group is refused because of this: when the group ID already has a group, the API does not measure the usage and answers as SYNC-46.1 or SYNC-47.3 says, the same with or without a usable usage configuration; every other request goes on as usual.
+
+#### Scenario: the usage is 95% of the limit
+
+- **WHEN** the plan's limit is set to the database's usage at that moment divided by 0.95, with the refusal threshold 90; Taylor's phone creates Tokyo
+- **THEN** it is refused with the reason no new groups (507), and the response is `{"error":"no-new-groups"}`; Taylor's phone's download of Tokyo is refused with the reason not a member; Taylor's phone uploads A in Brisbane, and it is stored with the sequence number 1; it creates Brisbane again, and the API answers that the group is created
+
+#### Scenario: existing groups go on as usual
+
+- **WHEN** the usage is 95% of the limit; Taylor's phone puts up invite A for Brisbane, Casey's phone sends join request P for invite A, Taylor's phone uploads snapshot S for Casey's phone, and then approves P with S
+- **THEN** each is the same as when the usage is low: the invite is put up, the request is accepted, every chunk of the snapshot is stored, and after the approval Casey's phone is a member phone of Brisbane
+
+#### Scenario: the reasons that come earlier
+
+- **WHEN** the usage is 95% of the limit; Casey's phone creates Taylor's Brisbane; Taylor's phone creates Tokyo, the request carrying the query `?name=Tokyo`
+- **THEN** the former is refused with the reason not a member (403) and the latter with the reason invalid body (400), neither with no new groups
+
+#### Scenario: the usage is 80% of the limit
+
+- **WHEN** the plan's limit is set to the usage divided by 0.8, with the tell threshold 70 and the refusal threshold 90; Taylor's phone creates Tokyo
+- **THEN** it is created
+
+#### Scenario: other thresholds
+
+- **WHEN** the tell threshold is 50 and the refusal threshold 60; Taylor's phone creates Tokyo when the usage is 55% of the limit, and creates another new group when the usage is 65% of the limit
+- **THEN** the former is created, and the latter is refused with the reason no new groups
+
+#### Scenario: refused requests do not count toward the 5
+
+- **WHEN** the usage is 95% of the limit, and Taylor's phone sends five requests that create new groups at T, each of them refused; next the plan's limit is changed to 4 times the usage, and it then creates five groups
+- **THEN** the five are each created
+
+#### Scenario: too many groups comes first
+
+- **WHEN** Taylor's phone created five groups at T; next the usage is 95% of the limit, and it then creates a new group
+- **THEN** it is refused with the reason too many groups (429), not no new groups
+
+#### Scenario: no usage configuration
+
+- **WHEN** the API has no usage configuration, or the tell threshold is 90 and the refusal threshold is also 90, or the plan's limit is 0; Taylor's phone creates Tokyo, then creates Brisbane, of which it is already a member phone
+- **THEN** creating Tokyo is refused each time with the reason no new groups; creating Brisbane is answered each time that the group is created
+
+#### Scenario: exactly at the threshold
+
+- **WHEN** the tell threshold is 50, and the plan's limit is 2 times the database's usage at that moment, and next 2 times plus 1; each time a Cron trigger measures the usage (SYNC-464.1)
+- **THEN** the former reaches 50%, and the owner is told; the latter does not reach it, and the owner is not told
+
+### Requirement: SYNC-462.1 Tells the owner when the usage crosses a threshold, at least once for each crossing
+
+WHEN the database usage the API measures reaches the tell threshold or the refusal threshold, and this threshold is not yet recorded as crossed, the API SHALL record it as crossed, record the usage measured this time and the API's time at that moment, and tell the owner: open a GitHub issue, and in an environment where email is configured (SYNC-466.1) also send an email, with the content SYNC-463.1 gives. The API measures the usage in a request that creates a new group (SYNC-461.1) and on every Cron trigger (SYNC-464.1). The two thresholds are counted separately: when one measurement crosses the two at once, the owner is told of each of the two. When a measurement is below a threshold recorded as crossed, this threshold is recorded as not crossed, and reaching it again later is a new crossing.
+
+For each crossing, each way of telling succeeds at least once, and a way that has succeeded is not sent again. While a way has not succeeded yet and a later measurement is still at or above the threshold, the API tries that way again with the recorded usage and time, provided the last try has failed (for example, GitHub refused or could not be reached), or 600,000 milliseconds (10 minutes) of the API's time have passed since the last try began and it still has no outcome; while fewer than 600,000 milliseconds have passed since the last try began and it has no outcome yet, the API does not try, so requests measured at the same time try only once. When a try's outcome is unknown (for example, the Worker stopped after sending, or GitHub opened the issue but did not answer), the API tries again after 10 minutes: the owner may get two issues or two emails for the same crossing, a repeat rather than a miss. When what the API has to record cannot be written to the database (for example, the database has reached the plan's limit and refuses writes), the API tells all the same, the time being the API's time at this measurement; what was not recorded still counts as not recorded at the next measurement, so the API tells again.
+
+Telling the owner does not affect the answer to the request: the request is answered as SYNC-45.3 or SYNC-461.1 says, without waiting for the telling to finish, and the same when the telling fails or never has an outcome.
+
+#### Scenario: crossing the tell threshold
+
+- **WHEN** the usage is 80% of the limit, with the tell threshold 70 and the refusal threshold 90; Taylor's phone creates Tokyo at T, and creates another group at T+1,000
+- **THEN** the two are each created; the owner gets one issue and one email, saying 70% was crossed at T; after the second request the owner gets nothing more
+
+#### Scenario: crossing two at once
+
+- **WHEN** the usage is 95% of the limit, and Taylor's phone creates Tokyo at T
+- **THEN** it is refused with the reason no new groups; the owner gets two issues and two emails, one of each for 70% and one of each for 90%, each saying it was crossed at T
+
+#### Scenario: other thresholds
+
+- **WHEN** the tell threshold is 50 and the refusal threshold 60; the usage is 55% of the limit, and Taylor's phone creates Tokyo at T
+- **THEN** it is created; the owner gets one issue and one email, saying 50% was crossed at T
+
+#### Scenario: falling and crossing again
+
+- **WHEN** Taylor's phone created a group at T when the usage was 80% of the limit; after the plan's limit is changed to 4 times the usage, it creates one at T+1,000; after the limit is changed back to the usage divided by 0.8, it creates one again at T+2,000
+- **THEN** the three are each created; the owner is told two times that 70% was crossed, one time saying at T and one time saying at T+2,000
+
+#### Scenario: arriving together
+
+- **WHEN** the usage is 80% of the limit, and Taylor's and Casey's phones, each through its own server, each create five groups at the same time
+- **THEN** the ten are each created; the owner gets only one issue and one email
+
+#### Scenario: opening the issue fails
+
+- **WHEN** the usage is 80% of the limit, opening the issue fails, and sending the email succeeds; Taylor's phone creates Tokyo at T, and creates one again at T+1,000, when opening the issue succeeds
+- **THEN** the two are each created; the owner gets one email and one issue, the issue saying 70% was crossed at T
+
+#### Scenario: sending the email fails
+
+- **WHEN** the usage is 80% of the limit, opening the issue succeeds, and sending the email fails; Taylor's phone creates Tokyo at T, and creates one again at T+1,000, when sending the email succeeds
+- **THEN** the two are each created; the owner gets one issue and one email, the email saying 70% was crossed at T
+
+#### Scenario: never an outcome
+
+- **WHEN** the usage is 80% of the limit, opening the issue never has an outcome, and sending the email succeeds; Taylor's phone creates Tokyo at T; after opening the issue is changed to succeed, it creates a new group at T+599,999, and one again at T+600,000
+- **THEN** the three are each created, the first answered without waiting for the issue to be opened; after the request at T+599,999 no issue is opened again, and after the one at T+600,000 one is opened, saying 70% was crossed at T; there is only one email
+
+#### Scenario: not crossed
+
+- **WHEN** the usage is 25% of the limit, with the tell threshold 70; Taylor's phone creates Tokyo
+- **THEN** it is created; the owner is told nothing
+
+### Requirement: SYNC-463.1 The issue says only which threshold was crossed and when, and the email also says the usage
+
+WHEN the API tells the owner that a threshold was crossed (SYNC-462.1), the API SHALL use this content, where `<environment>` is the environment's name in the usage configuration, `<percentage>` is this threshold's integer percentage, `<time>` is the recorded API's time, written in UTC as ISO 8601 to the millisecond (for example `2026-11-18T06:32:00.000Z`), and `<usage>` and `<limit>` are the recorded usage and the plan's limit, written in bytes as decimal integers with no digit grouping:
+
+- The issue's title and the email's subject are each `Database usage on <environment> passed <percentage>% of the plan's limit`.
+- The issue's body is `The <environment> API's database passed <percentage>% of its plan's limit at <time>.`; for the refusal threshold it is followed, after one space, by `The API refuses to create new groups while it stays there. Existing groups keep syncing.`. The issue is public, so apart from these it carries no data of the usage, the limit, groups, devices or users.
+- The email's body is the issue's body, then a newline, then `Usage: <usage> bytes of <limit> bytes.`.
+
+#### Scenario: the tell threshold
+
+- **WHEN** the environment is `production`, the tell threshold is 70, 712345678 bytes are measured at T, and the limit is 1,000,000,000
+- **THEN** the issue's title is `Database usage on production passed 70% of the plan's limit`, and its body is `The production API's database passed 70% of its plan's limit at 2026-11-18T06:32:00.000Z.`; the email's subject is the same as the title, and its body is that sentence, a newline, and `Usage: 712345678 bytes of 1000000000 bytes.`
+
+#### Scenario: the refusal threshold
+
+- **WHEN** the same as above, with the refusal threshold 90 and 912345678 bytes measured at T
+- **THEN** the issue's body is `The production API's database passed 90% of its plan's limit at 2026-11-18T06:32:00.000Z. The API refuses to create new groups while it stays there. Existing groups keep syncing.`, and does not contain `912345678`
+
+### Requirement: SYNC-464.1 On Workers, a Cron trigger also measures the usage, even when the cleanup fails
+
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL measure the database usage once after SYNC-145.2's cleanup and tell the owner as SYNC-462.1 says, this trigger counting as ended only once all of these are done; when the cleanup fails it measures and tells all the same, because when the database has reached the plan's limit deletes fail too, while measuring the usage can still be done. IF the cleanup fails, the usage configuration is not usable, the usage cannot be measured, what has to be recorded cannot be written to the database, or one way of telling fails, THEN this trigger ends with an error after all of these are done, so Cloudflare's log shows that it failed; what the cleanup did is not undone because of this.
+
+#### Scenario: crossing on a Cron trigger
+
+- **WHEN** the usage is 80% of the limit; the test calls the Workers entry file the way Cloudflare triggers Cron, giving it the test's database, the usage configuration, GitHub's token and the email binding
+- **THEN** before the call ends, GitHub receives one request that opens an issue and the binding receives one email, as SYNC-466.1 says; the call ends normally
+
+#### Scenario: GitHub refuses
+
+- **WHEN** the same as above, and GitHub answers 401
+- **THEN** the call ends with an error; the cleanup is done all the same; the next trigger sends the request that opens an issue again, and no email is sent again
+
+#### Scenario: the cleanup fails
+
+- **WHEN** the usage is 80% of the limit, the database refuses the cleanup's deletes, and everything else is as usual; Cron triggers two times
+- **THEN** the first time the owner gets one issue and one email, and the call ends with an error; the second time the owner gets nothing more, and the call still ends with an error
+
+#### Scenario: the database can only be read
+
+- **WHEN** the usage is 95% of the limit, and the database can only be read, not written; Cron triggers two times
+- **THEN** each time the owner gets one issue and one email for 70% and one issue and one email for 90%, and each call ends with an error
+
+#### Scenario: not crossed
+
+- **WHEN** the usage is 25% of the limit
+- **THEN** the owner is told nothing, and the call ends normally
+
+#### Scenario: no usage configuration
+
+- **WHEN** the Worker has no `DATABASE_USAGE`
+- **THEN** the cleanup is done all the same, and the call ends with an error
+
+### Requirement: SYNC-465.1 Staging's and production's limit is 1 GB, telling at 70% and refusing at 90%
+
+The API SHALL use this usage configuration on staging and production: the plan's limit 1,000,000,000 bytes, the tell threshold 70, the refusal threshold 90, and the environment's names `staging` and `production`; the issue is opened in `tomchen86/shared-expense-tracker` and assigned to `tomchen86`. These values are written in the Wrangler configuration of the Worker that runs the Cron trigger, in the configuration of each of the two environments, staging and production; changing these values is changing configuration, not code (ADR-0065). `GITHUB_ISSUES_TOKEN` is a secret these two environments must have when deployed: a deploy fails while the Worker does not have it, rather than the owner finding out that telling does not work only once the usage crosses a threshold.
+
+#### Scenario: the deployed configuration
+
+- **WHEN** `staging` and `production` are read from the Wrangler configuration in `apps/api`, from the configuration in which these two environments have the Cron trigger
+- **THEN** the `DATABASE_USAGE` of each of the two is the limit 1000000000, tell 70 and refuse 90, with the environment's name the same as its own name; `OWNER_NOTICES`'s repository is `tomchen86/shared-expense-tracker` and its assignee is `tomchen86`; the required secrets include `GITHUB_ISSUES_TOKEN`
+
+### Requirement: SYNC-466.1 How the issue and the email are sent on Workers
+
+WHEN the API tells the owner on Workers (SYNC-462.1), whether a request or a Cron trigger measured it, the API SHALL send this way with the Worker's setting `OWNER_NOTICES` (ADR-0065): opening the issue is sending a `POST` to `https://api.github.com/repos/<repository>/issues`, carrying the Worker's secret `GITHUB_ISSUES_TOKEN` as `Authorization: Bearer` and the `User-Agent` GitHub requires, the request's body being JSON with only the issue's title, its body and the assignment to `<assignee>`; it succeeds only when GitHub answers 201, and any other answer is a failure; the email is sent only when the Worker has the email binding `OWNER_EMAIL`, `OWNER_NOTICES` has the sender `emailFrom`, and there is the secret `OWNER_EMAIL_ADDRESS`, the sender being `emailFrom` and the recipient `OWNER_EMAIL_ADDRESS`, and it succeeds only when the binding's `send` throws no error; when any one of the three is missing, no email is sent, and that is not a failure. The usage configuration on Workers is the Worker's setting `DATABASE_USAGE`. When the owner is to be told in a request, the entry file hands the telling to Cloudflare's `waitUntil`: the answer does not wait for it, and the Worker finishes it after the answer.
+
+#### Scenario: opening the issue and sending the email
+
+- **WHEN** the usage is 80% of the limit on a Cron trigger (SYNC-464.1)
+- **THEN** GitHub receives one request that opens an issue: a `POST` to this repository's issues, carrying the token and the `User-Agent`, its body holding only the title, the body and the assignment to `tomchen86`, the title and the body as SYNC-463.1 says; the binding receives one email, the sender and the recipient as configured, the subject and the body as SYNC-463.1 says
+
+#### Scenario: crossing in a request
+
+- **WHEN** the usage is 80% of the limit; the test hands the request in which Taylor's phone creates Tokyo to the Workers entry file the way Cloudflare does, and GitHub does not answer at first
+- **THEN** the entry file answers that the group is created; the work handed to `waitUntil` ends only after GitHub answers, and when it ends GitHub has received one request that opens an issue and the binding has received one email
+
+#### Scenario: GitHub answers 200
+
+- **WHEN** the usage is 80% of the limit on a Cron trigger, and GitHub answers 200
+- **THEN** it is not a success: the call ends with an error, and the next trigger sends the request that opens an issue again
+
+#### Scenario: only sending the email fails
+
+- **WHEN** the usage is 80% of the limit on a Cron trigger, and the binding's `send` throws an error; on the next trigger `send` succeeds
+- **THEN** the first call ends with an error; the second only sends the email, opens no issue again, and the call ends normally
+
+#### Scenario: no email configuration
+
+- **WHEN** the same as above, and the Worker has no email binding, `OWNER_NOTICES` has no `emailFrom`, or the Worker has no `OWNER_EMAIL_ADDRESS`
+- **THEN** each only opens the issue, and the call ends normally
+
 ### Requirement: SYNC-379.1 The cleanup deletes group creation records a full 24 hours old
 
 WHEN the cleanup runs, the API SHALL delete every group creation record (SYNC-378.1) whose recorded time is earlier than the API's time the cleanup uses by 86,400,000 milliseconds or longer; those fewer than 86,400,000 milliseconds old are all kept. A record a full 86,400,000 milliseconds old no longer counts toward the too many groups check, so the result of that check does not differ because of the cleanup.
@@ -5361,7 +5563,7 @@ WHEN the cleanup runs, the API SHALL delete every snapshot whose start time is e
 
 ### Requirement: SYNC-145.2 On Workers, Cron triggers the cleanup
 
-WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL run the cleanup once with this environment's database and the API's time at that moment, that is, the time the entry file is called, not the time Cloudflare scheduled this trigger for; this trigger counts as ended only once the cleanup is done; when the cleanup is not done, this trigger ends with an error, so Cloudflare's log shows that it failed. Only the Workers entry file knows about Cron: the cleanup takes only the database and the time, and does exactly the same as when called directly on Node.
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL run the cleanup once with this environment's database and the API's time at that moment, that is, the time the entry file is called, not the time Cloudflare scheduled this trigger for; this trigger counts as ended only once the cleanup is done; when the cleanup is not done, this trigger ends with an error, so Cloudflare's log shows that it failed. Only the Workers entry file knows about Cron: the cleanup takes only the database and the time, and does exactly the same as when called directly on Node. After the cleanup, this trigger also measures the database's usage (SYNC-464.1).
 
 #### Scenario: a Cron trigger
 
@@ -5556,7 +5758,7 @@ IF the cursor a member phone's download carries is less than the sequence number
 
 ### Requirement: SYNC-172.1 Judging the answer to continue from here
 
-The domain package SHALL judge whether a value is the body of the answer to continue from here: a value is one only when it has exactly two items, the reason and the sequence number, the reason being `continue` and the sequence number an integer between 1 and 9,007,199,254,740,991; the status code of this answer is 410. It is not the answer that a snapshot is needed (SYNC-137.1), not a refusal of the event API, and not a page: neither SYNC-62.3's judging nor SYNC-137.1's accepts it, and this judging does not accept the answer that a snapshot is needed either.
+The domain package SHALL judge whether a value is the body of the answer to continue from here: a value is one only when it has exactly two items, the reason and the sequence number, the reason being `continue` and the sequence number an integer between 1 and 9,007,199,254,740,991; the status code of this answer is 410. It is not the answer that a snapshot is needed (SYNC-137.1), not a refusal of the event API, and not a page: neither SYNC-62.4's judging nor SYNC-137.1's accepts it, and this judging does not accept the answer that a snapshot is needed either.
 
 #### Scenario: is the answer to continue from here
 
@@ -5570,7 +5772,7 @@ The domain package SHALL judge whether a value is the body of the answer to cont
 
 #### Scenario: not the answer that a snapshot is needed, a refusal or a page
 
-- **WHEN** `{"error":"continue","after":5}` is given to the judging of the answer that a snapshot is needed (SYNC-137.1), the judging of the event API's refusals and the judging of a page (SYNC-62.3); `{"error":"snapshot-needed"}` is given to this judging
+- **WHEN** `{"error":"continue","after":5}` is given to the judging of the answer that a snapshot is needed (SYNC-137.1), the judging of the event API's refusals and the judging of a page (SYNC-62.4); `{"error":"snapshot-needed"}` is given to this judging
 - **THEN** none is one
 
 ### Requirement: SYNC-65.1 An event whose stamp's device ID is not the uploading device's is not applied
@@ -5754,7 +5956,7 @@ WHEN the mobile app applies a downloaded page, the mobile app SHALL store the re
 
 ### Requirement: SYNC-71.4 Does not apply a response that is not the page after the cursor
 
-IF the download request gets no response, the API's response is not a page (status code 200 and a body that passes SYNC-62.3's judging), the sequence number of this page's first event is not the one after the cursor, or this page has no events and what its request carried is not the cursor, THEN the mobile app SHALL apply none of the events in this response, not move the cursor, end this sync and not upload; the events waiting to upload are all kept, to be tried again later. When the API's response is a refusal with the reason not a member (SYNC-62.3), this sync likewise stops here and does not upload, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1); when it is a refusal with the reason key rotation needed, this sync stops here, after which the mobile app rotates the group's key and syncs again (sharing's SHARING-275.1). Only when a download at the start of the sync gets the answer that a snapshot is needed or the answer to continue from here does the sync not stop here: the mobile app fills in its data as SYNC-164.1 says, or moves the cursor as SYNC-173.1 says and goes on syncing. What is compared is the cursor in the local data at the moment this page is stored, compared in the same SQLite transaction that stores this page, so nothing is stored wrongly even when the local data has been switched after the request was sent: a page with no events has no sequence number of its own, so what is compared is the cursor its request carried, and an empty page that arrives only after an import has replaced the cursor therefore does not record the last sync time (SYNC-313.1), and this sync does not go on to upload the events waiting to upload in the imported data either.
+IF the download request gets no response, the API's response is not a page (status code 200 and a body that passes SYNC-62.4's judging), the sequence number of this page's first event is not the one after the cursor, or this page has no events and what its request carried is not the cursor, THEN the mobile app SHALL apply none of the events in this response, not move the cursor, end this sync and not upload; the events waiting to upload are all kept, to be tried again later. When the API's response is a refusal with the reason not a member (SYNC-62.4), this sync likewise stops here and does not upload, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1); when it is a refusal with the reason key rotation needed, this sync stops here, after which the mobile app rotates the group's key and syncs again (sharing's SHARING-275.1). Only when a download at the start of the sync gets the answer that a snapshot is needed or the answer to continue from here does the sync not stop here: the mobile app fills in its data as SYNC-164.1 says, or moves the cursor as SYNC-173.1 says and goes on syncing. What is compared is the cursor in the local data at the moment this page is stored, compared in the same SQLite transaction that stores this page, so nothing is stored wrongly even when the local data has been switched after the request was sent: a page with no events has no sequence number of its own, so what is compared is the cursor its request carried, and an empty page that arrives only after an import has replaced the cursor therefore does not record the last sync time (SYNC-313.1), and this sync does not go on to upload the events waiting to upload in the imported data either.
 
 #### Scenario: no network
 
@@ -5784,7 +5986,7 @@ IF the download request gets no response, the API's response is not a page (stat
 #### Scenario: an event of more than 65,536 bytes
 
 - **WHEN** in the body of the API's response, the event with sequence number 1 is the ciphertext of Lunch's first event, and the content of the event with sequence number 2 is 65,537 bytes
-- **THEN** this response is not a page (SYNC-62.3), so none of it is applied: Taylor's phone does not have Lunch, and the next sync's download is still after=0
+- **THEN** this response is not a page (SYNC-62.4), so none of it is applied: Taylor's phone does not have Lunch, and the next sync's download is still after=0
 
 #### Scenario: the local data was switched before the response arrived
 
@@ -6010,7 +6212,7 @@ IF the API refuses an upload with the reason key epoch, THEN the mobile app SHAL
 
 ### Requirement: SYNC-160.2 Downloads again in the same sync after an upload is confirmed
 
-WHEN a sync's upload ends, whether it uploaded everything or stopped partway (SYNC-78.2, SYNC-79.1, SYNC-82.1), and at least one upload in this sync was confirmed by the API (SYNC-77.1), the mobile app SHALL download again before this sync ends: download page by page from the cursor as SYNC-69.2 says, until there is no next page, applying each page as SYNC-70.1 says and storing it together with the cursor, so this phone's cursor covers the events it uploaded in this sync, and the next sync's download carries this cursor; once that download is done, this sync downloads no more and uploads no more events, and only uploading snapshots for the member phones that need a snapshot (SYNC-166.1) remains, after which it ends; changes stored only at this point, those stored while snapshots are uploaded included, wait for the next sync (SYNC-90.1). When no upload in this sync was confirmed, it does not send this download; nor does it when the upload stopped because the API answered not a member: the shared ledger is then already a read-only copy (SYNC-300.1). IF the download after the upload gets no response, or the API's response is not a page, the answer that a snapshot is needed and the answer to continue from here included (SYNC-136.2, SYNC-171.1), THEN the mobile app SHALL not apply this response, not move the cursor, end this sync and not upload snapshots: the uploads already confirmed all count, those events are not uploaded again, and later syncs download from the cursor as usual. When the API's response to the download after the upload is a refusal with the reason not a member (SYNC-62.3), this sync likewise ends here without uploading snapshots, and the uploads already confirmed likewise count, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1).
+WHEN a sync's upload ends, whether it uploaded everything or stopped partway (SYNC-78.2, SYNC-79.1, SYNC-82.1), and at least one upload in this sync was confirmed by the API (SYNC-77.1), the mobile app SHALL download again before this sync ends: download page by page from the cursor as SYNC-69.2 says, until there is no next page, applying each page as SYNC-70.1 says and storing it together with the cursor, so this phone's cursor covers the events it uploaded in this sync, and the next sync's download carries this cursor; once that download is done, this sync downloads no more and uploads no more events, and only uploading snapshots for the member phones that need a snapshot (SYNC-166.1) remains, after which it ends; changes stored only at this point, those stored while snapshots are uploaded included, wait for the next sync (SYNC-90.1). When no upload in this sync was confirmed, it does not send this download; nor does it when the upload stopped because the API answered not a member: the shared ledger is then already a read-only copy (SYNC-300.1). IF the download after the upload gets no response, or the API's response is not a page, the answer that a snapshot is needed and the answer to continue from here included (SYNC-136.2, SYNC-171.1), THEN the mobile app SHALL not apply this response, not move the cursor, end this sync and not upload snapshots: the uploads already confirmed all count, those events are not uploaded again, and later syncs download from the cursor as usual. When the API's response to the download after the upload is a refusal with the reason not a member (SYNC-62.4), this sync likewise ends here without uploading snapshots, and the uploads already confirmed likewise count, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1).
 
 #### Scenario: after an upload
 
@@ -8304,7 +8506,7 @@ WHEN a member phone sends `GET /groups/<group ID>/devices`, the API SHALL answer
 
 ### Requirement: SYNC-311.1 The request that lists member phones is malformed, or is not sent by a member phone
 
-IF the request that lists member phones (SYNC-310.1) is malformed, that is, the group ID is not a lowercase version 4 UUID, or the URL carries a query, THEN the API SHALL refuse it with the reason invalid body; IF the phone sending the request is not a member phone of this group, and the same when there is no such group, THEN the API SHALL refuse it with the reason not a member, the response exactly the same as when the download of a phone that was never a member phone is refused this way (SYNC-49.3): a phone taken over gets the same too, without the header `x-replaced` (sharing's SHARING-305.1). When the two problems are both present, the reason reported is the earliest in this order: sharing's checks on signed requests, invalid body, not a member (SYNC-60.3's order). A refused request returns no member phone's device ID or time.
+IF the request that lists member phones (SYNC-310.1) is malformed, that is, the group ID is not a lowercase version 4 UUID, or the URL carries a query, THEN the API SHALL refuse it with the reason invalid body; IF the phone sending the request is not a member phone of this group, and the same when there is no such group, THEN the API SHALL refuse it with the reason not a member, the response exactly the same as when the download of a phone that was never a member phone is refused this way (SYNC-49.3): a phone taken over gets the same too, without the header `x-replaced` (sharing's SHARING-305.1). When the two problems are both present, the reason reported is the earliest in this order: sharing's checks on signed requests, invalid body, not a member (SYNC-60.4's order). A refused request returns no member phone's device ID or time.
 
 #### Scenario: malformed
 

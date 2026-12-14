@@ -69,7 +69,17 @@ function world({ key = KEY as string | null } = {}) {
         handedOn.push(request.clone());
         return database.fetch(
           request,
-          { HYPERDRIVE: { connectionString: testDatabase.url } },
+          {
+            HYPERDRIVE: { connectionString: testDatabase.url },
+            // A limit no test database comes near: without one the API creates no
+            // group (ADR-0065).
+            DATABASE_USAGE: {
+              environment: 'test',
+              planBytes: 1_000_000_000_000_000,
+              tellAtPercent: 70,
+              refuseAtPercent: 90,
+            },
+          },
           context,
         );
       },

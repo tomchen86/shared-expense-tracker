@@ -38,8 +38,8 @@ import {
 
 useSyncApi();
 
-describe('SYNC-45.2', () => {
-  test('[SYNC-45.2] creates a group whose only member device is the phone that asked', async () => {
+describe('SYNC-45.3', () => {
+  test('[SYNC-45.3] creates a group whose only member device is the phone that asked', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
 
@@ -50,7 +50,7 @@ describe('SYNC-45.2', () => {
     expectGroupRefused(await download(casey, BRISBANE, 0), NOT_A_MEMBER);
   });
 
-  test('[SYNC-45.2] a new group has no events, and its key epoch is 1', async () => {
+  test('[SYNC-45.3] a new group has no events, and its key epoch is 1', async () => {
     const taylor = await registered(TAYLOR);
     expectCreated(await createGroup(taylor, BRISBANE), BRISBANE);
     const first = event();
@@ -62,7 +62,7 @@ describe('SYNC-45.2', () => {
     expectUploaded(underEpoch1, [first], [1]);
   });
 
-  test('[SYNC-45.2] one phone creates two groups, each with its own events', async () => {
+  test('[SYNC-45.3] one phone creates two groups, each with its own events', async () => {
     const taylor = await registered(TAYLOR);
     const inBrisbane = events(2);
 
@@ -81,7 +81,7 @@ describe('SYNC-45.2', () => {
     });
   });
 
-  test('[SYNC-45.2] two phones each create a group, and neither is a member device of the other', async () => {
+  test('[SYNC-45.3] two phones each create a group, and neither is a member device of the other', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
 
@@ -159,8 +159,8 @@ describe('SYNC-46.1', () => {
   });
 });
 
-describe('SYNC-47.2', () => {
-  test('[SYNC-47.2] refuses a phone that creates a group under the ID of a group it is no member device of', async () => {
+describe('SYNC-47.3', () => {
+  test('[SYNC-47.3] refuses a phone that creates a group under the ID of a group it is no member device of', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
     const stored = events(2);
@@ -180,7 +180,7 @@ describe('SYNC-47.2', () => {
     );
   });
 
-  test('[SYNC-47.2] lets one of two phones that create a group under one ID together have it', async () => {
+  test('[SYNC-47.3] lets one of two phones that create a group under one ID together have it', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
 

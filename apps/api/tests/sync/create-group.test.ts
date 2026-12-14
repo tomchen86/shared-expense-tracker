@@ -16,6 +16,8 @@ const TAYLOR = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const CASEY = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 /** The API's time in these creations. */
 const NOW = 1_794_983_520_000;
+/** The database's usage is far below the refusal threshold (SYNC-461.1). */
+const ROOMY = () => Promise.resolve(false);
 
 const database = useTestDatabase();
 
@@ -50,8 +52,8 @@ test('a creation that waits for another of the same group answers by what that o
 
     // The same device once more, and another device. Both wait for the first to end.
     answers = Promise.all([
-      createGroup(database.sql, BRISBANE, TAYLOR, NOW),
-      createGroup(database.sql, BRISBANE, CASEY, NOW),
+      createGroup(database.sql, BRISBANE, TAYLOR, NOW, ROOMY),
+      createGroup(database.sql, BRISBANE, CASEY, NOW, ROOMY),
     ]);
     const mark = () => {
       answered = true;
@@ -89,8 +91,8 @@ test("a device's creations of new groups wait for one another, so two that meet 
   await database.sql.begin(async (holder) => {
     await holder`SELECT pg_advisory_xact_lock(4, ${lockKey(TAYLOR)})`;
     answers = Promise.all([
-      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000),
-      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000),
+      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000, ROOMY),
+      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000, ROOMY),
     ]);
     const mark = () => {
       answered = true;

@@ -10,6 +10,7 @@ import { appLinkRoutes } from './sharing/routes';
 import { signedRequests } from './sharing/signed-requests';
 import type { RoomSide } from './sharing/transfer-room';
 import { transferRoutes } from './sharing/transfer-routes';
+import type { UsageBindings } from './sync/database-usage';
 import type { GroupSeat, RoomOrder } from './sync/group-room';
 import { roomRoutes } from './sync/room-routes';
 import { syncRoutes } from './sync/routes';
@@ -51,6 +52,11 @@ export interface AppEnv {
     appLinks: AppLinks;
     /** The rooms that pass messages between open connections (ADR-0050). */
     rooms: Rooms;
+    /**
+     * What the environment gives to measure the database's usage by, and to tell the
+     * owner with (ADR-0065). Only a request that would create a new group asks for it.
+     */
+    usage: UsageBindings;
     /** The Node request stream, which can be cancelled without closing the socket. */
     readonly incomingBody?: ReadableStream<Uint8Array>;
   };

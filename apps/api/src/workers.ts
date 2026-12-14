@@ -2,15 +2,23 @@ import type { ExecutionContext } from 'hono';
 import { app } from './app';
 import { cleanUp } from './cleanup';
 import { connect, type Sql } from './database/connect';
+import { measureAndTell, reasons } from './sync/database-usage';
 import { ipHashFrom, notedRooms } from './workers-between';
+import { ownerNoticesOf, type NoticeBindings } from './workers-notices';
 
 // The Worker next to the database (ADR-0064): it runs the app, and so every request that
-// asks the database something, and the daily cleanup. Only the Worker in front of it,
-// workers-front.ts, reaches it, through a service binding; it has no address of its own.
+// asks the database something, the daily cleanup, and the measuring of the database's
+// usage (ADR-0065). Only the Worker in front of it, workers-front.ts, reaches it, through
+// a service binding; it has no address of its own.
 
 /** The bindings in wrangler.database.jsonc. */
-interface WorkersEnv {
+interface WorkersEnv extends NoticeBindings {
   HYPERDRIVE: { connectionString: string };
+  /**
+   * The usage configuration (SYNC-461.1): `environment`, `planBytes`, `tellAtPercent`
+   * and `refuseAtPercent`. Without a usable one the API creates no new group.
+   */
+  DATABASE_USAGE?: unknown;
 }
 
 export default {
@@ -33,6 +41,13 @@ export default {
         // key (SHARING-41.1).
         ipHash: () => Promise.resolve(ipHashFrom(request)),
         rooms: noted.rooms,
+        usage: {
+          configuration: env.DATABASE_USAGE,
+          notices: ownerNoticesOf(env),
+          // The answer does not wait for the owner to be told: Cloudflare keeps the
+          // Worker going until that is done (SYNC-466.1).
+          afterAnswer: (work) => context.waitUntil(work),
+        },
       },
       context,
     );
@@ -40,21 +55,38 @@ export default {
   },
   /**
    * What Cloudflare calls when the Worker's Cron trigger fires: runs the cleanup once on
-   * this environment's database, at invocation time (SYNC-145.2). It resolves once the
-   * cleanup has finished.
+   * this environment's database, at invocation time (SYNC-145.2), then measures the
+   * database's usage and tells the owner of a threshold it passed, whether or not the
+   * cleanup succeeded: at the plan's limit its deletes fail, and the measurement, which
+   * only reads, does not (SYNC-464.1). It resolves once all of that has ended, and
+   * rejects then when any of it failed, so that Cloudflare's log shows the failure.
    */
   async scheduled(
     controller: { readonly cron: string; readonly scheduledTime: number },
-    env: Pick<WorkersEnv, 'HYPERDRIVE'>,
+    env: WorkersEnv,
     context: ExecutionContext,
   ): Promise<void> {
     void controller;
     void context;
     const sql = connect(env.HYPERDRIVE.connectionString);
+    const failures: unknown[] = [];
+    const noted = (failure: unknown) => failures.push(failure);
     try {
-      await cleanUp(sql, Date.now());
+      await cleanUp(sql, Date.now()).catch(noted);
+      await measureAndTell(
+        sql,
+        env.DATABASE_USAGE,
+        ownerNoticesOf(env),
+        Date.now(),
+      ).catch(noted);
     } finally {
       await sql.end();
+    }
+    if (failures.length > 0) {
+      throw new AggregateError(
+        failures,
+        `The Cron trigger did not do all it does: ${reasons(failures)}`,
+      );
     }
   },
 };

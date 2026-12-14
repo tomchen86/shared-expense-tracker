@@ -35,7 +35,8 @@ export type InviteResult =
   | 'error'
   | 'members'
   | 'size'
-  | 'groups';
+  | 'groups'
+  | 'closed';
 const preparing = new WeakMap<Database, Map<string, Promise<InviteResult>>>();
 
 class InviteLimit extends Error {
@@ -153,6 +154,7 @@ export function prepareInvite(
           return 'unavailable';
         if (error.reason === 'invite-exists') return 'exists';
         if (error.reason === 'too-many-groups') return 'groups';
+        if (error.reason === 'no-new-groups') return 'closed';
       }
       return 'error';
     })

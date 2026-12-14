@@ -171,13 +171,70 @@ test.each(levels(wrangler))(
   },
 );
 
-test('the entry file of the Worker the phones reach reads the secret wrangler.jsonc requires, and the other needs none', () => {
+test('the entry file of the Worker the phones reach reads the secret wrangler.jsonc requires', () => {
   expect(read('apps/api/src/workers-front.ts')).toContain('env.IP_HASH_KEY');
-  for (const [, level] of levels(database)) {
-    expect(level()).not.toHaveProperty('secrets');
-    expect(level()).not.toHaveProperty('vars');
-  }
 });
+
+// The database's usage (ADR-0065). apps/api/tests/acceptance/sync-database-usage.test.ts
+// holds the numbers of the two environments (SYNC-465.1); this holds the rest of the
+// file to them.
+const USAGE_KEYS = [
+  'environment',
+  'planBytes',
+  'tellAtPercent',
+  'refuseAtPercent',
+];
+
+test.each(levels(database))(
+  "%s of the database's Worker has a usage configuration of its own, without which the API creates no new group",
+  (_, level, environment) => {
+    // Not inherited: each environment has to say so itself, and `wrangler dev` and
+    // `check:rooms local` read the top level's.
+    const usage = level().vars.DATABASE_USAGE;
+    expect(Object.keys(usage)).toEqual(USAGE_KEYS);
+    expect(usage.environment).toBe(environment ?? 'local');
+    expect(Number.isSafeInteger(usage.planBytes)).toBe(true);
+    expect(usage.planBytes).toBeGreaterThan(0);
+    expect(usage.tellAtPercent).toBeGreaterThanOrEqual(1);
+    expect(usage.tellAtPercent).toBeLessThan(usage.refuseAtPercent);
+    expect(usage.refuseAtPercent).toBeLessThanOrEqual(100);
+    expect(read('apps/api/src/workers.ts')).toContain('env.DATABASE_USAGE');
+  },
+);
+
+test.each(environments)(
+  '%s requires the token that opens the issue, so a deploy without it fails, and local development needs none',
+  (environment) => {
+    const level = database.env[environment];
+    // Not inherited: each environment has to say so itself.
+    expect(level.secrets).toEqual({ required: ['GITHUB_ISSUES_TOKEN'] });
+    expect(Object.keys(level.vars).sort()).toEqual([
+      'DATABASE_USAGE',
+      'OWNER_NOTICES',
+    ]);
+    expect(read('apps/api/src/workers-notices.ts')).toContain(
+      'env.GITHUB_ISSUES_TOKEN',
+    );
+    // The top level tells nobody: `wrangler dev` would only warn that it has no token.
+    expect(database).not.toHaveProperty('secrets');
+    expect(Object.keys(database.vars)).toEqual(['DATABASE_USAGE']);
+  },
+);
+
+test.each(levels(database))(
+  "%s of the database's Worker keeps the token and the owner's address out of the file",
+  (_, level) => {
+    // Never a value in this file, which would deploy as plain text in a public
+    // repository. The address is a secret too, and no binding names a destination.
+    for (const secret of ['GITHUB_ISSUES_TOKEN', 'OWNER_EMAIL_ADDRESS']) {
+      expect(Object.keys(level().vars)).not.toContain(secret);
+    }
+    for (const binding of level().send_email ?? []) {
+      expect(binding).not.toHaveProperty('destination_address');
+      expect(binding).not.toHaveProperty('allowed_destination_addresses');
+    }
+  },
+);
 
 test('the deploy workflow offers the environments wrangler.jsonc has', () => {
   expect(/options: \[(.*)\]/.exec(workflow)?.[1].split(', ')).toEqual(
