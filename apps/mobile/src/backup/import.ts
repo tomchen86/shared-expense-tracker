@@ -259,7 +259,7 @@ const OWN_IDS = `
  * The file's IDs that are lowercase version-4 UUIDs, each `inHex`: every group's own and
  * every member's, former ones too, in a group that is no shared ledger, a shared ledger
  * and a read-only copy alike (BACKUP-50.1), and the local identity's user ID (BACKUP-51.1).
- * A shared ledger's group and member records are its stored records' (BACKUP-48.4).
+ * A shared ledger's group and member records are its stored records' (BACKUP-48.5).
  */
 const OWN_UUIDS = `
   SELECT ${inHex('id')} AS id FROM groups
@@ -325,7 +325,22 @@ const OWN_MONEY = `
   SELECT 'repayment', ownMoney FROM repayments WHERE ownMoney IS NOT NULL`;
 
 /** What the shared ledgers' and read-only copies' records hold, with each ID column `inHex`. */
-const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record, created FROM sync_records`;
+const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record FROM sync_records`;
+
+/**
+ * Every stamp kept as a text of its own: the creation stamp beside a record (BACKUP-48.5),
+ * and the stamp of each own money change, of an expense and of a repayment, in a shared
+ * ledger and a read-only copy alike (BACKUP-61.1). A repayment with no own money change
+ * has none. `nul` is as in `STORED_JSON` below: on iOS the text read ends at a NUL, and
+ * can be a stamp where the whole text, which Android reads, is none.
+ */
+const STORED_STAMPS = `
+  SELECT text, instr(text, char(0)) AS nul FROM (
+    SELECT created AS text FROM sync_records
+    UNION ALL
+    SELECT stamp FROM sync_own_money
+    UNION ALL
+    SELECT ownMoneyStamp FROM repayments WHERE ownMoneyStamp IS NOT NULL)`;
 
 /** The received results kept beside those records (SYNC-351.1), with each ID column `inHex`. */
 const RECEIVED_RESULTS = `
@@ -381,13 +396,20 @@ function isStoredJson({ text, nul, event }: StoredText): boolean {
   );
 }
 
+/**
+ * Whether a stamp kept as a text of its own is, the whole of it, the JSON of a stamp
+ * SYNC-4.5 takes, a key written twice read by its last value (BACKUP-48.5, BACKUP-61.1).
+ */
+const isStoredStamp = ({ text, nul }: { text: string; nul: number }) =>
+  nul === 0 && isStamp(storedJson(text));
+
 /** What was found among `values`: one that is absent is not judged. */
 const found = (values: unknown[]) =>
   values.filter((value) => value !== undefined);
 
 /**
  * Whether a stored record, or a received result, holds only what an event and a snapshot
- * may hold (BACKUP-48.4, BACKUP-55.1). Its IDs: the one in its ID column, `inHex`, and the
+ * may hold (BACKUP-48.5, BACKUP-55.1). Its IDs: the one in its ID column, `inHex`, and the
  * one its JSON writes, each an invite code for an invite record (SYNC-80.2) and an ID of
  * SYNC-451.1 for any other, and a UUID besides for a group's or a member's record
  * (SYNC-467.1); and those its units' values hold, read as a record of the type its row
@@ -396,7 +418,8 @@ const found = (values: unknown[]) =>
  * values hold, read both ways alike: none holds a character SYNC-468.1 refuses, and a
  * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.1). Its stamps,
  * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
- * which is kept beside a record and inside a received result. What is no record of the
+ * which a received result holds; the one kept beside a record is a text of its own, which
+ * `isStoredStamp` judges, and is undefined here. What is no record of the
  * app's holds none from where it differs, and no rule here is about it: an ID or a stamp
  * that is absent and a value that is no text are not judged, and a unit that cannot be read
  * leaves the others.
@@ -589,7 +612,6 @@ export async function readExportFile(
     const tables = await file.all<{ query: string }>(OTHER_TYPES);
     const ofOtherTypes = tables.map(({ query }) => query).join(' UNION ALL ');
     check((await file.all(`${ofOtherTypes} LIMIT 1`)).length === 0);
-
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
     // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.2).
@@ -629,20 +651,22 @@ export async function readExportFile(
     const notes = await file.all<{ text: string }>(TYPED_NOTES);
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
-    // (BACKUP-48.4, BACKUP-55.1), a category's icon among the texts (BACKUP-56.1).
+    // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.1).
     const records = await file.all<{
       type: string;
       id: string;
       record: string;
-      created: string;
     }>(STORED_RECORDS);
     check(
-      records.every(({ type, id, record, created }) =>
-        // The creation stamp is kept beside the content, so one that is no JSON is a
-        // stamp no event takes, not content of another shape.
-        syncs(type, id, storedJson(record), storedJson(created) ?? null),
+      records.every(({ type, id, record }) =>
+        syncs(type, id, storedJson(record), undefined),
       ),
     );
+    // The creation stamp is kept beside the content, and an own money change's beside its
+    // unit: one that is no JSON is a stamp no event takes, not content of another shape
+    // (BACKUP-48.5, BACKUP-61.1).
+    const stamps = await file.all<{ text: string; nul: number }>(STORED_STAMPS);
+    check(stamps.every(isStoredStamp));
     const received = await file.all<{
       type: string;
       id: string;
