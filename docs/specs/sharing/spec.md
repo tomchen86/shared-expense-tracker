@@ -83,11 +83,11 @@ WHEN content is encrypted with a key, a nonce and associated data, the domain pa
 #### Scenario: the draft's test vector
 
 - **WHEN** the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.` are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`
-- **THEN** the ciphertext is 155 bytes: `01`, the nonce, the 114 bytes listed in A.3.1 of draft-irtf-cfrg-xchacha-03 (`bd6d179d…8b13b52e`), and last the authentication tag `c0875924c1c7987947deafd8780acf49`
+- **THEN** the ciphertext is 155 bytes: `01`, the nonce, the 114 bytes `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e`, which A.3.1 of draft-irtf-cfrg-xchacha-03 lists, and last the authentication tag `c0875924c1c7987947deafd8780acf49`
 
 #### Scenario: empty content
 
-- **WHEN** 0 bytes of content are encrypted with the same key, nonce and associated data
+- **WHEN** 0 bytes of content are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`
 - **THEN** the ciphertext is 41 bytes: `01`, the nonce and the authentication tag `e4c5191f68fd06d9592f83754480d19d`
 
 #### Scenario: the ciphertext is 41 bytes longer than the content
@@ -97,8 +97,8 @@ WHEN content is encrypted with a key, a nonce and associated data, the domain pa
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the first scenario's key, nonce, associated data and content are each a part from the middle of a larger block of bytes
-- **THEN** the ciphertext is the same as the first scenario's
+- **WHEN** the first scenario's key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, nonce `404142434445464748494a4b4c4d4e4f5051525354555657`, associated data `50515253c0c1c2c3c4c5c6c7` and content, the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`, are each a part from the middle of a larger block of bytes
+- **THEN** the ciphertext is the same as the first scenario's: `01`, the nonce, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`
 
 ### Requirement: SHARING-2.1 A ciphertext can be decrypted with the key and associated data it was encrypted with
 
@@ -106,8 +106,8 @@ WHEN a ciphertext is decrypted with the key and associated data it was encrypted
 
 #### Scenario: the draft's test vector
 
-- **WHEN** that 155-byte ciphertext is decrypted with the key and associated data of SHARING-1.1's first scenario
-- **THEN** the result is those 114 bytes, `Ladies and Gentlemen of the class of '99: …`
+- **WHEN** the 155-byte ciphertext of SHARING-1.1's first scenario, which is `01`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657`, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`, in that order, is decrypted with that scenario's key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f` and associated data `50515253c0c1c2c3c4c5c6c7`
+- **THEN** the result is the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`
 
 #### Scenario: content of various lengths
 
@@ -187,8 +187,8 @@ WHEN content is signed with a signing private key, the domain package SHALL outp
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the private key of RFC 8032's TEST 3 and the two-byte message `af82` are each a part from the middle of a larger block of bytes
-- **THEN** the public key and the signature are the same as the RFC lists
+- **WHEN** the private key of RFC 8032's TEST 3, `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, and the two-byte message `af82` are each a part from the middle of a larger block of bytes
+- **THEN** the public key is `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025` and the signature is `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, the same as the RFC lists
 
 ### Requirement: SHARING-7.1 The box private key's public key
 
@@ -205,33 +205,33 @@ WHEN a sender seals content into a box with its own box private key, the recipie
 
 #### Scenario: Alice seals for Bob
 
-- **WHEN** the sender's private key is SHARING-7.1's Alice's, the recipient's public key is Bob's, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, there is no salt, and the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, there is no salt, and the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 - **THEN** the shared secret is `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, which RFC 7748 6.1 lists, the key is `49e763afbe9c2920c85d73d8f4902a34e2bcb9ccf33df3be706e3907581295b6`, and the box is 73 bytes: `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
 
 #### Scenario: adding a salt
 
-- **WHEN** the same inputs are given, plus the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the salt is `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`
 - **THEN** the key is `02f7d8ed3df11ac7508be233d508b1850cbcd59e7ef5d33583c3ff16c4b8ab1f`, and the box, after `01` and the nonce, is `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 
 #### Scenario: giving no salt equals 32 0x00 bytes
 
-- **WHEN** the same inputs are given, with 32 `0x00` bytes as the salt
-- **THEN** the box is exactly the same as with no salt given
+- **WHEN** the sender's private key is Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` (SHARING-7.1), the recipient's public key is Bob's `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and 32 `0x00` bytes are given as the salt
+- **THEN** the box is exactly the same as with no salt given: `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`
 
 #### Scenario: various contents, contexts and salts
 
-- **WHEN** content of 0, 32 and 1,000 bytes is sealed, the context being empty, 8 bytes or 100 bytes, with a salt or without
-- **THEN** each box equals the result of deriving a key from the shared secret with the info and salt above (SHARING-12.1), then encrypting the content with that key and empty associated data (SHARING-1.1)
+- **WHEN** Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` seals, for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f` and with the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, content of 0 bytes, the 32 bytes `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` and 1,000 bytes that count up from `09` and wrap after `ff`, the context being empty, the 8 bytes `a0a1a2a3a4a5a6a7` or 100 bytes that count up from `21`, with the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f` or without
+- **THEN** each box equals the result of deriving a key (SHARING-12.1) from the shared secret `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, with the info, in order, the ASCII `shared-expense/box/v1`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, Bob's public key and the context, and with that salt, or 32 `0x00` bytes when there is none, then encrypting the content with that key, that nonce and empty associated data (SHARING-1.1)
 
 #### Scenario: the highest bit of the recipient's public key is 1
 
-- **WHEN** the sender's private key is `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d` of RFC 7748 5.2's second vector, the recipient's public key is that vector's `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493` (the highest bit of its last byte is 1), the context, the nonce and the content are the first scenario's, and there is no salt
+- **WHEN** the sender's private key is `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d` of RFC 7748 5.2's second vector, the recipient's public key is that vector's `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493` (the highest bit of its last byte is 1), the context is `a0a1a2a3a4a5a6a7`, the nonce is `000102030405060708090a0b0c0d0e0f1011121314151617`, the content is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and there is no salt
 - **THEN** the shared secret is `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`, which the RFC lists (X25519 ignores that bit), the info holds the 32 bytes as given, the key is `6cb4fc97fadfb1b5789476ffe91b13f642458597b69b87056dea97b61e56d5b4`, and the box, after `01` and the nonce, is `bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the first scenario's private key, public key, context, nonce and content, and the second scenario's salt, are each a part from the middle of a larger block of bytes
-- **THEN** the box is the same as in those two scenarios
+- **WHEN** the first scenario's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a`, public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, context `a0a1a2a3a4a5a6a7`, nonce `000102030405060708090a0b0c0d0e0f1011121314151617` and content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the second scenario's salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`, are each a part from the middle of a larger block of bytes, and a box is sealed without the salt, then with it
+- **THEN** the box is the same as in those two scenarios: without the salt, `01`, the nonce, then `dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`; with the salt, `01`, the nonce, then `61b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 
 ### Requirement: SHARING-9.1 The recipient can open a box
 
@@ -239,13 +239,13 @@ WHEN a recipient opens a box with its own box private key, the sender's box publ
 
 #### Scenario: Bob opens Alice's box
 
-- **WHEN** Bob opens the box of SHARING-8.1's first scenario with Bob's own private key, Alice's public key and the context `a0a1a2a3a4a5a6a7`; and, adding that salt, opens the box of its second scenario
+- **WHEN** Bob opens the box of SHARING-8.1's first scenario, `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, with Bob's own private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and the context `a0a1a2a3a4a5a6a7`; and, adding the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`, opens the box of its second scenario, `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`
 - **THEN** the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` the two times
 
 #### Scenario: giving no salt and 32 0x00 bytes are the same salt
 
-- **WHEN** Bob opens the first scenario's box with 32 `0x00` bytes given as the salt
-- **THEN** it can be opened all the same
+- **WHEN** Bob opens the box of SHARING-8.1's first scenario, `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, sealed with no salt, with Bob's own private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, the context `a0a1a2a3a4a5a6a7`, and 32 `0x00` bytes given as the salt
+- **THEN** it can be opened all the same: the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: various contents, contexts and salts
 
@@ -254,13 +254,13 @@ WHEN a recipient opens a box with its own box private key, the sender's box publ
 
 #### Scenario: RFC 7748 5.2's two vectors
 
-- **WHEN** the recipient's private key is the scalar of a vector of 5.2, the sender's public key is that vector's u, and the box is made as SHARING-8.1 says, with the result the vector lists as the shared secret
-- **THEN** the box of each of the two vectors can be opened; the highest bit of the second vector's u is 1, and its box can be opened all the same
+- **WHEN** the recipient's private key is the scalar of a vector of 5.2, `a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4` or `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d`, the sender's public key is that vector's u, `e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c` or `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493`, and the box is made as SHARING-8.1 says, with the result the vector lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` or `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`, as the shared secret, the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **THEN** the box of each of the two vectors can be opened, and the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`; the highest bit of the second vector's u is 1, and its box can be opened all the same
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** Bob opens the box of SHARING-8.1's second scenario, with the private key, the public key, the context, the salt and the box each a part from the middle of a larger block of bytes
-- **THEN** it can be opened all the same
+- **WHEN** Bob opens the box of SHARING-8.1's second scenario, `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0`, with the private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, the public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, the context `a0a1a2a3a4a5a6a7`, the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f` and the box each a part from the middle of a larger block of bytes
+- **THEN** it can be opened all the same: the result is `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 ### Requirement: SHARING-10.1 A box that cannot be opened
 
@@ -308,7 +308,7 @@ IF the peer's box public key is a low-order point of X25519, that is, its shared
 #### Scenario: the highest bit does not count
 
 - **WHEN** the peer's public key is one of the forms of the seven above with the highest bit of the last byte set to 1: `0000000000000000000000000000000000000000000000000000000000000080`, `0100000000000000000000000000000000000000000000000000000000000080`, `e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b880`, `5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11d7`, `ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`, `edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff` or `eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff`
-- **THEN** the result is the same as in the previous scenario; these fourteen are all the 32-byte values whose shared secret is always 32 `0x00` bytes
+- **THEN** the result is the same as in the previous scenario: sealing a box for it is refused, and for a box made as SHARING-8.1 says with 32 `0x00` bytes as the shared secret and claiming it as the sender, opening that box with Bob naming it as the sender reports that the box cannot be decrypted; these fourteen are all the 32-byte values whose shared secret is always 32 `0x00` bytes
 
 ### Requirement: SHARING-12.1 Derives a key from key material and a purpose
 
@@ -321,7 +321,7 @@ WHEN a key is derived from some key material and a purpose, the domain package S
 
 #### Scenario: a different purpose
 
-- **WHEN** a key is derived from the same string and the purpose `example/request`
+- **WHEN** a key is derived from the string `example-link-secret` and the purpose `example/request`
 - **THEN** it is `31c14db8bd56df80d7e79ff66529f475099cce47e513d4fdad8c6d47ae9ba6f0`
 
 #### Scenario: strings are used as they are
@@ -351,7 +351,7 @@ WHEN a key is derived from some key material and a purpose, the domain package S
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the IKM, salt and info of RFC 5869 A.1 are each a part from the middle of a larger block of bytes
+- **WHEN** the IKM, salt and info of RFC 5869 A.1, which are 22 bytes that are each `0b`, 13 bytes that count up from `00` and 10 bytes that count up from `f0`, are each a part from the middle of a larger block of bytes
 - **THEN** the key is likewise `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`
 
 ### Requirement: SHARING-13.1 Every algorithm passes its standard test vectors
@@ -360,18 +360,18 @@ The domain package SHALL give, for each algorithm's standard test vectors, the r
 
 #### Scenario: XChaCha20-Poly1305
 
-- **WHEN** the plaintext of A.3.1 is encrypted with its key, nonce and associated data, and the result is then decrypted
-- **THEN** after `01` and the nonce, the ciphertext is the ciphertext and authentication tag A.3.1 lists, the tag being `c0875924c1c7987947deafd8780acf49`, and decrypting gives back the original plaintext
+- **WHEN** the plaintext of A.3.1, the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.`, is encrypted with its key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and associated data `50515253c0c1c2c3c4c5c6c7`, and the result is then decrypted
+- **THEN** after `01` and the nonce, the ciphertext is the ciphertext and authentication tag A.3.1 lists, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and `c0875924c1c7987947deafd8780acf49`, and decrypting gives back the original plaintext
 
 #### Scenario: Ed25519
 
-- **WHEN** public keys are computed from the private keys of TEST 1, TEST 2, TEST 3, TEST 1024 and TEST SHA(abc), and each signs its own message
-- **THEN** the public keys and the signatures are the same as the RFC lists, for example TEST 1 signing the 0-byte message gives `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`
+- **WHEN** public keys are computed from the private keys of TEST 1 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`, TEST 2 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`, TEST 3 `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, TEST 1024 `f5e5767cf153319517630f226876b86c8160cc583bc013744c6bf255f5cc0ee5` and TEST SHA(abc) `833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42`, and each signs its own message, in that order 0 bytes, `72`, `af82`, `08b8b2b733424243760fe426a4b54908632110a66c2f6591eabd3345e3e4eb98fa6e264bf09efe12ee50f8f54e9f77b1e355f6c50544e23fb1433ddf73be84d879de7c0046dc4996d9e773f4bc9efe5738829adb26c81b37c93a1b270b20329d658675fc6ea534e0810a4432826bf58c941efb65d57a338bbd2e26640f89ffbc1a858efcb8550ee3a5e1998bd177e93a7363c344fe6b199ee5d02e82d522c4feba15452f80288a821a579116ec6dad2b3b310da903401aa62100ab5d1a36553e06203b33890cc9b832f79ef80560ccb9a39ce767967ed628c6ad573cb116dbefefd75499da96bd68a8a97b928a8bbc103b6621fcde2beca1231d206be6cd9ec7aff6f6c94fcd7204ed3455c68c83f4a41da4af2b74ef5c53f1d8ac70bdcb7ed185ce81bd84359d44254d95629e9855a94a7c1958d1f8ada5d0532ed8a5aa3fb2d17ba70eb6248e594e1a2297acbbb39d502f1a8c6eb6f1ce22b3de1a1f40cc24554119a831a9aad6079cad88425de6bde1a9187ebb6092cf67bf2b13fd65f27088d78b7e883c8759d2c4f5c65adb7553878ad575f9fad878e80a0c9ba63bcbcc2732e69485bbc9c90bfbd62481d9089beccf80cfe2df16a2cf65bd92dd597b0707e0917af48bbb75fed413d238f5555a7a569d80c3414a8d0859dc65a46128bab27af87a71314f318c782b23ebfe808b82b0ce26401d2e22f04d83d1255dc51addd3b75a2b1ae0784504df543af8969be3ea7082ff7fc9888c144da2af58429ec96031dbcad3dad9af0dcbaaaf268cb8fcffead94f3c7ca495e056a9b47acdb751fb73e666c6c655ade8297297d07ad1ba5e43f1bca32301651339e22904cc8c42f58c30c04aafdb038dda0847dd988dcda6f3bfd15c4b4c4525004aa06eeff8ca61783aacec57fb3d1f92b0fe2fd1a85f6724517b65e614ad6808d6f6ee34dff7310fdc82aebfd904b01e1dc54b2927094b2db68d6f903b68401adebf5a7e08d78ff4ef5d63653a65040cf9bfd4aca7984a74d37145986780fc0b16ac451649de6188a7dbdf191f64b5fc5e2ab47b57f7f7276cd419c17a3ca8e1b939ae49e488acba6b965610b5480109c8b17b80e1b7b750dfc7598d5d5011fd2dcc5600a32ef5b52a1ecc820e308aa342721aac0943bf6686b64b2579376504ccc493d97e6aed3fb0f9cd71a43dd497f01f17c0e2cb3797aa2a2f256656168e6c496afc5fb93246f6b1116398a346f1a641f3b041e989f7914f90cc2c7fff357876e506b50d334ba77c225bc307ba537152f3f1610e4eafe595f6d9d90d11faa933a15ef1369546868a7f3a45a96768d40fd9d03412c091c6315cf4fde7cb68606937380db2eaaa707b4c4185c32eddcdd306705e4dc1ffc872eeee475a64dfac86aba41c0618983f8741c5ef68d3a101e8a3b8cac60c905c15fc910840b94c00a0b9d0` and `ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f`
+- **THEN** the public keys and the signatures are the same as the RFC lists: in that order, the public keys `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`, `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`, `278117fc144c72340f67d0f2316e8386ceffbf2b2428c9c51fef7c597f1d426e` and `ec172b93ad5e563bf4932c70e1245034c35467ef2efd4d64ebf819683467e2bf`, and the signatures `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`, `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`, `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, `0aab4c900501b3e24d7cdf4663326a3a87df5e4843b2cbdb67cbf6e460fec350aa5371b1508f9f4528ecea23c436d94b5e8fcd4f681e30a6ac00a9704a188a03` and `dc2a4459e7369633a52b1bf277839a00201009a3efbf3ecb69bea2186c26b58909351fc9ac90b3ecfdfbc7c66431e0303dca179c138ac17ad9bef1177331a704`
 
 #### Scenario: X25519's 5.2
 
-- **WHEN** with the scalar of each of the two single-iteration vectors of 5.2 as the box private key and its u as the peer's public key, a box is sealed, and a box the peer sealed is opened
-- **THEN** the boxes' keys all come from the results the RFC lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` and `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957` (the scenarios of SHARING-8.1 and 9.1)
+- **WHEN** with the scalar of each of the two single-iteration vectors of 5.2, `a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4` and `4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d`, as the box private key and its u, `e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c` and `e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493`, as the peer's public key, a box is sealed, and a box the peer sealed is opened, each box with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
+- **THEN** the boxes' keys all come from the results the RFC lists, `c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552` and `95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957`: the boxes sealed are `01000102030405060708090a0b0c0d0e0f1011121314151617a021ddb343b5ac4627fb81a59dad919a871e69efea840a413b5669546faf50dff21344b607fde4390498f33714dd7c47` and `01000102030405060708090a0b0c0d0e0f1011121314151617bb4113dee6e0799c425c8973f940b5cbe70a567d9b8be2bc19e146faed7377159d1b18097924a880b0cb5a1ae9be208e`, and the boxes the peer sealed, made as SHARING-8.1 says with those results as the shared secrets, open to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: X25519 after one iteration
 
@@ -380,12 +380,12 @@ The domain package SHALL give, for each algorithm's standard test vectors, the r
 
 #### Scenario: X25519's 6.1
 
-- **WHEN** public keys are computed from the two private keys of 6.1, Alice seals a box for Bob, and Bob then opens it
-- **THEN** the public keys are the same as the RFC lists, the box's key comes from the shared secret the RFC lists, `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742` (the first scenario of SHARING-8.1), and Bob can open the box
+- **WHEN** public keys are computed from the two private keys of 6.1, Alice's `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` and Bob's `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb`, Alice seals a box for Bob with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`, no salt and the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and Bob then opens it
+- **THEN** the public keys are the same as the RFC lists, `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, the box's key comes from the shared secret the RFC lists, `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`, so the box is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30` (the first scenario of SHARING-8.1), and Bob opens the box to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`
 
 #### Scenario: HKDF-SHA-256
 
-- **WHEN** keys are derived with the IKM of A.1, A.2 and A.3 as the key material and the info as the purpose, together with each one's salt
+- **WHEN** keys are derived with the IKM of A.1, A.2 and A.3 as the key material and the info as the purpose, together with each one's salt: for A.1, an IKM of 22 bytes that are each `0b`, an info of 10 bytes that count up from `f0` and a salt of 13 bytes that count up from `00`; for A.2, an IKM of 80 bytes that count up from `00`, an info of 80 bytes that count up from `b0` and a salt of 80 bytes that count up from `60`; for A.3, an IKM of 22 bytes that are each `0b`, an info of 0 bytes and a salt of 0 bytes
 - **THEN** the keys are the first 32 bytes of each one's listed OKM: `3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf`, `b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c` and `8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d`
 
 ### Requirement: SHARING-14.1 Keys, private keys, nonces and salts come only from the caller
@@ -399,13 +399,13 @@ The domain package SHALL take as keys, private keys, nonces and salts only the b
 
 #### Scenario: a runtime like Hermes
 
-- **WHEN** the runtime has had no Web Crypto or `Buffer` since before the tools were loaded, importing Node's `crypto` module fails, and each thing above is done again, as well as decrypting and opening a box
-- **THEN** the results are all the same as the scenarios above list, and `Math.random` is not called
+- **WHEN** the runtime has had no Web Crypto or `Buffer` since before the tools were loaded, importing Node's `crypto` module fails, and these are done: the 114 bytes `Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.` are encrypted with the key `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f`, the nonce `404142434445464748494a4b4c4d4e4f5051525354555657` and the associated data `50515253c0c1c2c3c4c5c6c7`; the 155-byte ciphertext of SHARING-1.1's first scenario is decrypted with that key and that associated data; the signing public key of the private key `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb` is computed, and that private key signs the single byte `72`; the box public key of Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` is computed; that private key seals the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`, with the context `a0a1a2a3a4a5a6a7`, the nonce `000102030405060708090a0b0c0d0e0f1011121314151617` and no salt; Bob's private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb` opens the box `01000102030405060708090a0b0c0d0e0f101112131415161761b3d7e611ddb3cf5578d4239d2d9d3e4d2d4e0d843b71ed1e8cad9c7d5b21ebde39f4fe2d8f662086f1a1e393d48aa0` with Alice's public key, that context and the salt `505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f`; and a key is derived from the string `example-link-secret` and the purpose `example/card`
+- **THEN** the results are all the same as the scenarios of SHARING-1.1, 2.1, 6.1, 7.1, 8.1, 9.1 and 12.1, and RFC 8032's TEST 2, list: the ciphertext is `01`, the nonce, `bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e` and the authentication tag `c0875924c1c7987947deafd8780acf49`; decrypting gives those 114 bytes; the signing public key is `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c` and the signature `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`; the box public key is `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`; the box sealed is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`; the box opened gives `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`; and the key is `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`; `Math.random` is not called
 
 #### Scenario: Ed25519 in a runtime like Hermes
 
-- **WHEN** in the same runtime, public keys are computed from the private keys of the five tests of RFC 8032 7.1, and each signs its own message
-- **THEN** the public keys and the signatures are the same as the RFC lists, and Web Crypto's `Ed25519` also verifies these signatures
+- **WHEN** in a runtime that has had no Web Crypto or `Buffer` since before the tools were loaded, and where importing Node's `crypto` module fails, public keys are computed from the private keys of the five tests of RFC 8032 7.1, TEST 1 `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`, TEST 2 `4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb`, TEST 3 `c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7`, TEST 1024 `f5e5767cf153319517630f226876b86c8160cc583bc013744c6bf255f5cc0ee5` and TEST SHA(abc) `833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42`, and each signs its own message, in that order 0 bytes, `72`, `af82`, `08b8b2b733424243760fe426a4b54908632110a66c2f6591eabd3345e3e4eb98fa6e264bf09efe12ee50f8f54e9f77b1e355f6c50544e23fb1433ddf73be84d879de7c0046dc4996d9e773f4bc9efe5738829adb26c81b37c93a1b270b20329d658675fc6ea534e0810a4432826bf58c941efb65d57a338bbd2e26640f89ffbc1a858efcb8550ee3a5e1998bd177e93a7363c344fe6b199ee5d02e82d522c4feba15452f80288a821a579116ec6dad2b3b310da903401aa62100ab5d1a36553e06203b33890cc9b832f79ef80560ccb9a39ce767967ed628c6ad573cb116dbefefd75499da96bd68a8a97b928a8bbc103b6621fcde2beca1231d206be6cd9ec7aff6f6c94fcd7204ed3455c68c83f4a41da4af2b74ef5c53f1d8ac70bdcb7ed185ce81bd84359d44254d95629e9855a94a7c1958d1f8ada5d0532ed8a5aa3fb2d17ba70eb6248e594e1a2297acbbb39d502f1a8c6eb6f1ce22b3de1a1f40cc24554119a831a9aad6079cad88425de6bde1a9187ebb6092cf67bf2b13fd65f27088d78b7e883c8759d2c4f5c65adb7553878ad575f9fad878e80a0c9ba63bcbcc2732e69485bbc9c90bfbd62481d9089beccf80cfe2df16a2cf65bd92dd597b0707e0917af48bbb75fed413d238f5555a7a569d80c3414a8d0859dc65a46128bab27af87a71314f318c782b23ebfe808b82b0ce26401d2e22f04d83d1255dc51addd3b75a2b1ae0784504df543af8969be3ea7082ff7fc9888c144da2af58429ec96031dbcad3dad9af0dcbaaaf268cb8fcffead94f3c7ca495e056a9b47acdb751fb73e666c6c655ade8297297d07ad1ba5e43f1bca32301651339e22904cc8c42f58c30c04aafdb038dda0847dd988dcda6f3bfd15c4b4c4525004aa06eeff8ca61783aacec57fb3d1f92b0fe2fd1a85f6724517b65e614ad6808d6f6ee34dff7310fdc82aebfd904b01e1dc54b2927094b2db68d6f903b68401adebf5a7e08d78ff4ef5d63653a65040cf9bfd4aca7984a74d37145986780fc0b16ac451649de6188a7dbdf191f64b5fc5e2ab47b57f7f7276cd419c17a3ca8e1b939ae49e488acba6b965610b5480109c8b17b80e1b7b750dfc7598d5d5011fd2dcc5600a32ef5b52a1ecc820e308aa342721aac0943bf6686b64b2579376504ccc493d97e6aed3fb0f9cd71a43dd497f01f17c0e2cb3797aa2a2f256656168e6c496afc5fb93246f6b1116398a346f1a641f3b041e989f7914f90cc2c7fff357876e506b50d334ba77c225bc307ba537152f3f1610e4eafe595f6d9d90d11faa933a15ef1369546868a7f3a45a96768d40fd9d03412c091c6315cf4fde7cb68606937380db2eaaa707b4c4185c32eddcdd306705e4dc1ffc872eeee475a64dfac86aba41c0618983f8741c5ef68d3a101e8a3b8cac60c905c15fc910840b94c00a0b9d0` and `ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f`
+- **THEN** the public keys and the signatures are the same as the RFC lists: in that order, the public keys `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`, `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`, `278117fc144c72340f67d0f2316e8386ceffbf2b2428c9c51fef7c597f1d426e` and `ec172b93ad5e563bf4932c70e1245034c35467ef2efd4d64ebf819683467e2bf`, and the signatures `e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b`, `92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00`, `6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a`, `0aab4c900501b3e24d7cdf4663326a3a87df5e4843b2cbdb67cbf6e460fec350aa5371b1508f9f4528ecea23c436d94b5e8fcd4f681e30a6ac00a9704a188a03` and `dc2a4459e7369633a52b1bf277839a00201009a3efbf3ecb69bea2186c26b58909351fc9ac90b3ecfdfbc7c66431e0303dca179c138ac17ad9bef1177331a704`; Web Crypto's `Ed25519` also verifies these signatures
 
 ### Requirement: SHARING-15.1 Keys, private keys, nonces and salts of the wrong length
 
@@ -452,8 +452,8 @@ IF a key, private key, public key, nonce, content, associated data, context, cip
 
 #### Scenario: the salt is undefined
 
-- **WHEN** the salt is `undefined` when sealing a box, opening a box or deriving a key
-- **THEN** it is the same as giving no salt (SHARING-8.1, 9.1, 12.1)
+- **WHEN** the salt is `undefined` when Alice's private key `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a` seals the content `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f` for Bob's public key `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f` with the context `a0a1a2a3a4a5a6a7` and the nonce `000102030405060708090a0b0c0d0e0f1011121314151617`; when Bob's private key `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb` opens the box `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30` with Alice's public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a` and that context; or when a key is derived from the string `example-link-secret` and the purpose `example/card`
+- **THEN** it is the same as giving no salt (SHARING-8.1, 9.1, 12.1): the box sealed is `01000102030405060708090a0b0c0d0e0f1011121314151617dddc128ed1cb022029f654454a4935c7948b28d3f64a09c0a15eb723e2cd6b40430fd540da3c06987c365f1077aafd30`, the box opens to `101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f`, and the key is `a5337fd9990df31b2111febc0f48a24fd4892e5fcb4cdedff0e9213f7176b799`
 
 #### Scenario: decrypting and opening a box do not treat it as cannot be decrypted
 
@@ -491,13 +491,13 @@ WHEN the bytes to sign are assembled for a request, the domain package SHALL ret
 
 #### Scenario: every field is included
 
-- **WHEN** in the first scenario, the method is changed to `PUT`, the path to `/devices?x=1`, one bit of the body hash is changed, the device ID is changed to `7c9e6679-7425-40de-944b-e07fc1f90ae7`, the request time to 1794983520001, or the nonce to `000102030405060708090a0b0c0d0e10`, one at a time
-- **THEN** the bytes are different from the first scenario's each time
+- **WHEN** in the first scenario, whose method is `POST`, path `/devices`, body hash `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, device ID `0f8fad5b-d9cb-469f-a165-70867728950e`, request time 1794983520000 and request nonce `000102030405060708090a0b0c0d0e0f`, the method is changed to `PUT`, the path to `/devices?x=1`, one bit of the body hash is changed, its first byte `69` becoming `e9`, the device ID is changed to `7c9e6679-7425-40de-944b-e07fc1f90ae7`, the request time to 1794983520001, or the nonce to `000102030405060708090a0b0c0d0e10`, one at a time
+- **THEN** the bytes are different each time from the first scenario's 188 bytes, the ASCII of the seven lines `shared-expense/request/v1`, `POST`, `/devices`, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, `0f8fad5b-d9cb-469f-a165-70867728950e`, `1794983520000`, `000102030405060708090a0b0c0d0e0f`, with one `0x0a` between each
 
 #### Scenario: each input is a part of a larger block of bytes
 
-- **WHEN** the body hash of the first scenario is a part from the middle of a larger block of bytes
-- **THEN** the bytes are the same as the first scenario's
+- **WHEN** the body hash of the first scenario, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, is a part from the middle of a larger block of bytes, and the method is `POST`, the path `/devices`, the device ID `0f8fad5b-d9cb-469f-a165-70867728950e`, the request time 1794983520000 and the request nonce `000102030405060708090a0b0c0d0e0f`
+- **THEN** the bytes are the same as the first scenario's: the ASCII of the seven lines `shared-expense/request/v1`, `POST`, `/devices`, `6909fde5637134de28fc345ef65c422aeb3133035e2dcf77fd56b044348bf87b`, `0f8fad5b-d9cb-469f-a165-70867728950e`, `1794983520000`, `000102030405060708090a0b0c0d0e0f`, with one `0x0a` between each
 
 ### Requirement: SHARING-18.1 Malformed fields cannot be assembled into the bytes to sign
 
@@ -597,8 +597,8 @@ The mobile app SHALL use a key derived from the seed as the signing private key:
 
 #### Scenario: another seed
 
-- **WHEN** the seed `expo-crypto` gives is some other 32 bytes
-- **THEN** the public key the registration request carries is computed from that seed in the same way, and differs from the one above
+- **WHEN** the seed `expo-crypto` gives is some other 32 bytes, 32 `0xff` bytes, and the phone sends a request for the first time
+- **THEN** the public key the registration request carries is computed from that seed in the same way, as the public key of the signing private key derived from it with the purpose `shared-expense/device/signing/v1` and no salt, and differs from `6fd0e31e547724487390b224a27934039e75568c032ed392a162b0537e9217f8`
 
 ### Requirement: SHARING-22.1 Registers before sending a request
 
@@ -746,13 +746,13 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: later requests
 
-- **WHEN** the clock offset is 3,600,000, and the phone sends another request when its clock reaches T+60,000
+- **WHEN** a registered phone's clock offset is 3,600,000, the API's time being 3,600,000 milliseconds ahead of the phone's clock, and the phone sends another request when its clock reaches T+60,000
 - **THEN** the API receives it only once, with request time T+3,660,000
 
 #### Scenario: the very first request is off
 
-- **WHEN** a phone that has no device identity is an hour behind the API and sends a request
-- **THEN** the API receives, in this order: the refused registration, the registration with a corrected request time, and the original request with a corrected request time; the caller gets the original request's response
+- **WHEN** a phone that has no device identity is an hour behind the API, its clock being T and the API's time T+3,600,000, and sends a request
+- **THEN** the API receives, in this order: the registration with request time T, which it refuses with the reason clock, the registration with request time T+3,600,000, and the original request with request time T+3,600,000; the caller gets the original request's response
 
 #### Scenario: the retry is refused too
 
@@ -761,13 +761,13 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: the clock is later set right
 
-- **WHEN** a phone whose clock offset is 3,600,000 sets its clock to the same as the API's time, then sends another request
-- **THEN** the first time, the request time is an hour later than the API's time, and the request is refused; the retry passes, and the clock offset becomes 0
+- **WHEN** a phone whose clock offset is 3,600,000 sets its clock to T, the same as the API's time, then sends another request
+- **THEN** the first time, the request time is T+3,600,000, an hour later than the API's time, and the request is refused; the retry, with request time T, passes, and the clock offset becomes 0
 
 #### Scenario: the response does not carry a valid time
 
-- **WHEN** the API refuses with the reason clock, and the API's time in the response is missing, is the text `soon`, is -1 or is 1.5
-- **THEN** the phone does not send again, the clock offset is unchanged, and the caller gets this response
+- **WHEN** a phone's clock offset is 3,600,000, the API refuses its request with the reason clock, and the API's time in the response is missing, is the text `soon`, is -1 or is 1.5
+- **THEN** the phone does not send again, the clock offset is unchanged, still 3,600,000, and the caller gets this response
 
 #### Scenario: after a relaunch
 
@@ -786,8 +786,8 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: no body is asked for again when the retry is refused too
 
-- **WHEN** the retry is again refused with the reason clock
-- **THEN** the phone has asked the caller for a body only once, and the API receives this request only two times
+- **WHEN** the phone's clock is T; a registered phone sends a `POST` to `/example/items` with the body `first`, and also hands over a body to send after the correction, which gives `second`; the API refuses the request with the reason clock, the time in its response being T+3,600,000, and the retry is again refused with the reason clock, the time in this response being T+7,200,000
+- **THEN** the phone has asked the caller for a body only once, and the API receives this request only two times, first with the body `first`, then with the body `second`
 
 #### Scenario: a retry after too many requests keeps the body
 
@@ -801,8 +801,8 @@ IF the API refuses a request the phone sends, with the reason clock, and the res
 
 #### Scenario: asking for the body fails
 
-- **WHEN** the API refuses with the reason clock, and the caller fails when the phone asks it for the body after the correction
-- **THEN** sending a request fails, and the API receives this request only once; the clock offset has already been changed
+- **WHEN** the phone's clock is T and the API's time is T+3,600,000; a registered phone sends a `POST` to `/example/items` with the body `first`, the API refuses it with the reason clock, and the caller fails when the phone asks it for the body after the correction
+- **THEN** sending a request fails, and the API receives this request only once; the clock offset has already been changed, to 3,600,000
 
 ### Requirement: SHARING-28.1 Waits the time the API says when there are too many requests, then sends again
 
@@ -844,7 +844,7 @@ IF the local data has a device ID, and the secure store has no seed for it (for 
 
 #### Scenario: sending a request
 
-- **WHEN** a phone whose authorization has lapsed sends a request
+- **WHEN** a phone whose authorization has lapsed, a registered phone's local data having been copied to it while its secure store is empty, sends a request
 - **THEN** the caller learns that authorization has lapsed; no network request is made, no device ID or seed is asked of `expo-crypto`, the secure store is still empty, and the local data is unchanged
 
 #### Scenario: opening the app and recording personal expenses
@@ -873,7 +873,7 @@ IF the secure store reports an error when it is read, not that there is no such 
 
 #### Scenario: it can be read later
 
-- **WHEN** after the secure store recovers, the phone sends another request
+- **WHEN** a registered phone got an error when reading the secure store, and reading the device identity and sending a request both failed; after the secure store recovers, the phone sends another request
 - **THEN** the API receives only this request, the device ID is the original one, and the signature verifies with the original public key
 
 ### Requirement: SHARING-31.2 Except for public routes, a request is handed to its route only after it passes the checks
@@ -912,7 +912,7 @@ The API SHALL hand to the routes only signed requests that pass the checks, exce
 
 #### Scenario: without a declared body length, the order is the same
 
-- **WHEN** the last five requests above instead declare no body length, and each sends 1,048,577 bytes in chunks, then sends nothing more and does not end
+- **WHEN** five requests have all four fields well-formed: three were signed by Taylor's phone, one with one bit of its signature changed and its request time also an hour early, one with a correct signature and its request time an hour early, and one going to `/no-such-route//x`; two were signed by Casey's phone, which is not registered yet, one going to `/no-such-route`, and one a registration request whose body is not JSON. All five declare no body length, and each sends 1,048,577 bytes in chunks, then sends nothing more and does not end
 - **THEN** all five are refused with the reason too large
 
 #### Scenario: the order for the registration request
@@ -931,7 +931,7 @@ IF a request lacks one of the fields device ID, request time, request nonce or s
 
 #### Scenario: malformed
 
-- **WHEN** the same signed request is sent with the device ID written in uppercase; with the request time written as `01794983520000`, `1794983520000.0`, `+1794983520000`, `1.79498352e12` or `17949835 20000`, with a space in the middle; with the nonce written in uppercase; or with the signature written in uppercase, one character short, or in Base64
+- **WHEN** a `GET /no-such-route` signed by Taylor's phone is sent with the device ID written in uppercase; with the request time written as `01794983520000`, `1794983520000.0`, `+1794983520000`, `1.79498352e12` or `17949835 20000`, with a space in the middle; with the nonce written in uppercase; or with the signature written in uppercase, one character short, or in Base64
 - **THEN** each is refused, with the reason signature; the one sent as it is passes the checks
 
 ### Requirement: SHARING-33.1 A device that has not registered
@@ -954,17 +954,17 @@ IF a request's signature is not the signature of the request received under the 
 
 #### Scenario: the method, path or query altered
 
-- **WHEN** the same signed request is sent with the method changed to `PUT`; with the path changed to `/no-such-route2`; or with the query changed to `?after=42`, removed, or with `&limit=1` added
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with the method changed to `PUT`; with the path changed to `/no-such-route2`; or with the query changed to `?after=42`, removed, or with `&limit=1` added
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: the body altered
 
-- **WHEN** the same signed request is sent with one byte of its body changed, one byte added at the end, the last byte missing, or no body
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with one byte of its body changed, one byte added at the end, the last byte missing, or no body
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: the fields altered
 
-- **WHEN** the same signed request is sent with its request time plus 1, its nonce replaced by another, or one bit of its signature changed
+- **WHEN** the `POST /no-such-route?after=41` that Taylor's phone signed, whose body is the UTF-8 encoding of `{"note":"晚餐"}`, is sent with its request time plus 1, its nonce replaced by another, or one bit of its signature changed
 - **THEN** each is refused, with the reason signature
 
 #### Scenario: a malformed path
@@ -1036,12 +1036,12 @@ IF 60 requests of a device have already passed the checks fewer than 60,000 mill
 
 #### Scenario: after the wait
 
-- **WHEN** it then sends one at T+59,999 and two at T+60,000
+- **WHEN** starting at T, Taylor's phone sends a request every 500 milliseconds, 60 in all, the last one at T+29,500, and all of them pass the checks; it then sends one at T+59,999 and two at T+60,000
 - **THEN** the one at T+59,999 is refused, saying to wait 1 millisecond; the first one at T+60,000 passes the checks, and the second is refused, saying to wait 500 milliseconds
 
 #### Scenario: two devices are counted separately
 
-- **WHEN** 60 requests from Taylor's phone have already passed the checks at T, and Casey's phone sends a request at T
+- **WHEN** Casey's phone is registered too, 60 requests from Taylor's phone have already passed the checks at T, and Casey's phone sends a request at T
 - **THEN** Casey's request passes the checks
 
 #### Scenario: refused requests do not count
@@ -1080,7 +1080,7 @@ WHEN a `POST` to `/devices` is a signed request whose body is an Ed25519 public 
 
 #### Scenario: registrations of the same device arrive together
 
-- **WHEN** Casey's phone is not registered yet, and five registration requests from it, each with a different nonce, arrive together
+- **WHEN** Casey's phone is not registered yet, and five registration requests from it, each with a different nonce, arrive together from `198.51.100.30`, an IP that has registered no new device before
 - **THEN** all five get the answer that it is registered, and the database has stored Casey's public key only once; this IP can then still register 29 new devices, and is refused only when it registers one more
 
 ### Requirement: SHARING-39.1 The registration request's body is invalid
@@ -1132,7 +1132,7 @@ IF 30 new devices have already registered from the same IP fewer than 3,600,000 
 
 #### Scenario: after one hour
 
-- **WHEN** `198.51.100.20` registers a new device at T+3,599,999, and registers again at T+3,600,000
+- **WHEN** `198.51.100.20` registered 30 new devices at T; it registers a new device at T+3,599,999, and registers again at T+3,600,000
 - **THEN** the one at T+3,599,999 is refused; the one at T+3,600,000 is registered
 
 #### Scenario: a device already registered
@@ -1181,8 +1181,8 @@ The API SHALL, for registering and the checks, store about a phone only its devi
 
 #### Scenario: the group creation record carries no group ID
 
-- **WHEN** after registering, Casey's phone creates the Tokyo of sync's API scenarios, then leaves Tokyo; it is Tokyo's only member phone, so Tokyo is deleted (SHARING-255.1); next it creates four new groups, and then one more
-- **THEN** after leaving, Tokyo's group ID cannot be found in the database, whether as text or as its 16 bytes; the four new groups are all created, and the last one is refused with the reason too many groups (SYNC-378.1): the record of creating Tokyo still counts
+- **WHEN** after registering, Casey's phone creates Tokyo, whose group ID is `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`, then leaves Tokyo; it is Tokyo's only member phone, so Tokyo is deleted (SHARING-255.1); next it creates four new groups, and then one more, all at T
+- **THEN** after leaving, `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e` cannot be found in the database, whether as text or as its 16 bytes; the four new groups are all created, and the last one is refused with the reason too many groups, a phone creating at most 5 groups within 24 hours (SYNC-378.1): the record of creating Tokyo still counts
 
 ### Requirement: SHARING-43.1 (manual) Android's backups and device-to-device transfers do not take the seed along
 
@@ -1195,7 +1195,7 @@ WHEN Android's Auto Backup or device-to-device transfer moves the app's data to 
 
 #### Scenario: uninstalled and installed again
 
-- **WHEN** the same Android phone uninstalls the app, then installs it again and restores from the backup
+- **WHEN** an Android phone that has a device identity and has recorded expenses makes a backup, uninstalls the app, then installs it again and restores from this backup
 - **THEN** the expenses and groups are all there, and this phone's authorization has lapsed
 
 ### Requirement: SHARING-44.1 Registers no new device when there is no IP hash key or the IP cannot be obtained
@@ -1229,7 +1229,7 @@ IF the request the caller wants to send has the method `GET` or `HEAD` but carri
 #### Scenario: an empty body
 
 - **WHEN** a registered phone sends a `GET` or `HEAD`, and the body handed to it is 0 bytes, or empty text
-- **THEN** the request is sent as usual, with no body, and the signed body hash is the SHA-256 of 0 bytes
+- **THEN** the request is sent as usual, with no body, and the signed body hash is the SHA-256 of 0 bytes, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 
 ### Requirement: SHARING-46.1 Importing an export file replaces the device identity's record with the file's
 
@@ -1332,12 +1332,12 @@ WHEN a `GET` or `HEAD` request not to a public route carries a body, the API SHA
 
 #### Scenario: no length declared, sent in chunks without ending
 
-- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, do not declare the body length, send 1,024 bytes in chunks, then send no more, and do not end
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route` that Taylor's phone signed, with the signature made over a body of 0 bytes, do not declare the body length, send 1,024 bytes in chunks, then send no more, and do not end
 - **THEN** each passes the checks, and the API answers not found without waiting for it to end
 
 #### Scenario: the body sent to the end
 
-- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route`, signed the same way, carry the 3 bytes `00ff10` as the body, sent to the end with the length declared, or sent in chunks to the end without the length declared
+- **WHEN** a `GET /no-such-route` and a `HEAD /no-such-route` that Taylor's phone signed, with the signature made over a body of 0 bytes, carry the 3 bytes `00ff10` as the body, sent to the end with the length declared, or sent in chunks to the end without the length declared
 - **THEN** each passes the checks
 
 #### Scenario: the signature made over the body
@@ -1361,12 +1361,12 @@ WHEN someone requests `GET /.well-known/apple-app-site-association`, the API SHA
 
 #### Scenario: two iOS apps
 
-- **WHEN** the configured iOS apps are, in order, `ABCDE12345.com.tomchen.sharedexpensetracker` and `FGHIJ67890.com.example.other`
+- **WHEN** the configured iOS apps are, in order, `ABCDE12345.com.tomchen.sharedexpensetracker` and `FGHIJ67890.com.example.other`, and `GET /.well-known/apple-app-site-association` is requested without a signature
 - **THEN** `details` has only one item, whose `appIDs` are these two, in order
 
 #### Scenario: no iOS app configured
 
-- **WHEN** this environment has no iOS app configured
+- **WHEN** this environment has no iOS app configured, and `GET /.well-known/apple-app-site-association` is requested without a signature
 - **THEN** it answers 200, and the body is `{"applinks":{"details":[]}}`
 
 ### Requirement: SHARING-61.1 `assetlinks.json` lists the Android apps that open invite links
@@ -1380,12 +1380,12 @@ WHEN someone requests `GET /.well-known/assetlinks.json`, the API SHALL answer 2
 
 #### Scenario: two Android apps
 
-- **WHEN** the configured Android apps are, in order, `com.tomchen.sharedexpensetracker` (its fingerprint being the first one above) and `com.example.other` (its fingerprint being the second one above)
-- **THEN** the array has these two items, in order, each with its own package name and fingerprint
+- **WHEN** the configured Android apps are, in order, `com.tomchen.sharedexpensetracker`, with the one fingerprint `14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5`, and `com.example.other`, with the one fingerprint `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`, and `GET /.well-known/assetlinks.json` is requested without a signature
+- **THEN** it answers 200, and the array has these two items, in order, each with its own package name and fingerprint: `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.tomchen.sharedexpensetracker","sha256_cert_fingerprints":["14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"]}},{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.example.other","sha256_cert_fingerprints":["FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"]}}]`
 
 #### Scenario: no Android app configured
 
-- **WHEN** this environment has no Android app configured
+- **WHEN** this environment has no Android app configured, and `GET /.well-known/assetlinks.json` is requested without a signature
 - **THEN** it answers 200, and the body is `[]`
 
 ### Requirement: SHARING-62.1 An invite link's path is answered with the download page, the same for every code
@@ -1400,17 +1400,17 @@ WHEN someone requests `GET /i/<code>`, the code being a non-empty segment of the
 #### Scenario: various codes
 
 - **WHEN** the code is `a`, 2,000 `a` characters, `abc.png` or `%3Cscript%3Ealert(1)%3C%2Fscript%3E`
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as the previous scenario's; the body contains neither `3q2-7wEjRWeJq83vEjRWeA` nor `alert(1)`
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as those answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA`, the previous scenario's; the body contains neither `3q2-7wEjRWeJq83vEjRWeA` nor `alert(1)`
 
 #### Scenario: with a query
 
 - **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1` or `GET /i/3q2-7wEjRWeJq83vEjRWeA?fbclid=IwAR0abc&utm_source=line` is requested
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as those answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA` without a query
 
 #### Scenario: whatever the device is
 
-- **WHEN** the request's `User-Agent` is Safari on an iPhone, Chrome on Android or LINE's in-app browser, or there is no `User-Agent`; the `Accept-Language` is `zh-TW`, or there is none
-- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
+- **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA` is requested, and the request's `User-Agent` is Safari on an iPhone, Chrome on Android or LINE's in-app browser, or there is no `User-Agent`; the `Accept-Language` is `zh-TW`, or there is none
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same each time, the same as those answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA` in the first scenario, whatever the `User-Agent` and the `Accept-Language`
 
 ### Requirement: SHARING-63.1 Does not answer with the download page when what follows `/i/` is not exactly one code
 
@@ -1471,7 +1471,7 @@ WHEN a browser shows the download page, the API SHALL have the page's inline scr
 #### Scenario: with a query
 
 - **WHEN** a browser shows the download page at `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** "Open in App" links to the same as in the previous scenario, without the query
+- **THEN** "Open in App" links to `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, the same as in the previous scenario, without the query
 
 #### Scenario: no part after `#`
 
@@ -1519,7 +1519,7 @@ WHEN a messaging app requests an invite link to show a preview, the API SHALL an
 #### Scenario: the programs that fetch previews
 
 - **WHEN** a request `GET /i/3q2-7wEjRWeJq83vEjRWeA` has the `User-Agent` `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`, `WhatsApp/2.23.20.0`, `TelegramBot (like TwitterBot)` or `Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)`
-- **THEN** the body it answers is exactly the same as what a browser gets, and contains neither the requested code nor any information about the group or its members
+- **THEN** the body it answers is exactly the same as the body answered to `GET /i/3q2-7wEjRWeJq83vEjRWeA` without that `User-Agent`, which a browser gets, and contains neither the requested code nor any information about the group or its members
 
 ### Requirement: SHARING-69.1 Answers the verification files and the download page as usual when the database cannot be reached
 
@@ -1541,17 +1541,17 @@ WHEN the user taps an invite link on a phone with the app installed, or scans it
 
 #### Scenario: iPhone, the app in the background
 
-- **WHEN** after the app, on the Settings tab, goes to the background, the same link is tapped
+- **WHEN** after the app, on the Settings tab, goes to the background, the link of an invite another phone has just created for the group Brisbane in this environment is tapped
 - **THEN** the app comes back to the foreground, and Join Group covers Settings, showing "Brisbane" and its members
 
 #### Scenario: iPhone's camera
 
-- **WHEN** the same link's QR code is scanned with the camera, and the link that pops up in the camera is tapped
+- **WHEN** the QR code of the link of an invite another phone has just created for the group Brisbane in this environment is scanned with the camera, and the link that pops up in the camera is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: Android
 
-- **WHEN** the same link is tapped in "Messages", or `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<link>'` is run
+- **WHEN** the link of an invite another phone has just created for the group Brisbane in this environment is tapped in "Messages", or `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<link>'` is run with it
 - **THEN** the app opens, with no browser appearing and no question about which app to open it with; Join Group shows "Brisbane" and its members; `adb shell pm get-app-links com.tomchen.sharedexpensetracker` lists this host as `verified`
 
 #### Scenario: a link copied only partway
@@ -1576,11 +1576,11 @@ WHEN the system hands the app an invite link, whether launching the app with it 
 #### Scenario: the app's own scheme
 
 - **WHEN** while the app is running, the system hands over `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** Join Group opens, with the same content as for the full link; when what is handed over is `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`, the content is "This invite link can't be used. Ask the person who sent it to send it again."
+- **THEN** Join Group opens, with the same content as for the full link, "Connect to the internet to join this group." and "Try Again"; when what is handed over is `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`, the content is "This invite link can't be used. Ask the person who sent it to send it again."
 
 #### Scenario: launching the app with a link
 
-- **WHEN** the app is not running, and the system launches the app with the full link, or with the first link of the previous scenario
+- **WHEN** the app is not running, and the system launches the app with the full link, or with `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
 - **THEN** once the local data is open, Join Group covers the Expenses root screen, the tab bar has Expenses selected, and the content is "Connect to the internet to join this group." and "Try Again"
 
 #### Scenario: links with a different host or with a query
@@ -1658,22 +1658,22 @@ IF the system hands over an invite link again while Join Group is open, THEN the
 
 #### Scenario: the same link again
 
-- **WHEN** the same full link is received again while Join Group is open
-- **THEN** there is only one Join Group, its content unchanged; tapping "Close" once goes back to the original screen
+- **WHEN** the full link is received while the app is on the Settings root screen, and the same full link is received again while Join Group is open
+- **THEN** there is only one Join Group, its content unchanged, still "Connect to the internet to join this group." and "Try Again"; tapping "Close" once goes back to the Settings root screen
 
 #### Scenario: received again after closing
 
 - **WHEN** after Join Group is closed, the half link is received again
-- **THEN** Join Group opens again, with the half link's content
+- **THEN** Join Group opens again, with the half link's content, "This invite link can't be used. Ask the person who sent it to send it again."
 
 #### Scenario: the same link again while the form is filled in partway
 
-- **WHEN** after opening Brisbane's link, changing the name field to "Dana K." and choosing "Casey", the system hands over Brisbane's link again
+- **WHEN** the app was built with the API's URL `https://api.example.test`, the name is "Dana", and the API stores the card of Brisbane, whose members are, in order, Taylor, with a phone, and Casey and Blake, each without a phone; after opening Brisbane's link, `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, changing the name field to "Dana K." and choosing "Casey", the system hands over that link again
 - **THEN** the name field is still "Dana K.", and "Casey" is still chosen; the API has received no extra request that reads the invite
 
 #### Scenario: another group's link while the form is filled in partway
 
-- **WHEN** after opening Brisbane's link and changing the name field to "Dana K.", the system hands over Tokyo's link
+- **WHEN** the app was built with the API's URL `https://api.example.test`, the name is "Dana", and the API stores the cards of Brisbane and of Tokyo, whose one member is Taylor, with a phone; after opening Brisbane's link, `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and changing the name field to "Dana K.", the system hands over Tokyo's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`
 - **THEN** there is only one Join Group, showing Tokyo's form, with the name field "Dana"
 
 ### Requirement: SHARING-74.1 A link that is not an invite link does not open Join Group
@@ -1702,7 +1702,7 @@ IF a link the system hands over starts with `shared-expense-tracker://` but does
 
 #### Scenario: launching the app with a link with an extra slash
 
-- **WHEN** the system launches the app with any one of the three links above
+- **WHEN** the system launches the app with `shared-expense-tracker:///i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `shared-expense-tracker:///i/invite` or `shared-expense-tracker:///i/invite?link=hello`
 - **THEN** Join Group is not opened
 
 ### Requirement: SHARING-75.2 (manual) In a browser that does not open the app on its own, "Open in App" opens the app
@@ -1716,12 +1716,12 @@ WHEN the user, on a phone with the app installed, sees the download page in a br
 
 #### Scenario: LINE (Android)
 
-- **WHEN** the same is done in a LINE chat on Android
+- **WHEN** another phone creates an invite for the group Brisbane in this environment; its link is tapped in a LINE chat on Android, and after LINE's in-app browser shows the download page, "Open in App" is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: Safari's address bar
 
-- **WHEN** the same link is pasted into the address bar of Safari on an iPhone, and after Safari shows the download page, "Open in App" is tapped
+- **WHEN** another phone creates an invite for the group Brisbane in this environment; its link is pasted into the address bar of Safari on an iPhone, and after Safari shows the download page, "Open in App" is tapped
 - **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: the app not installed
@@ -1736,7 +1736,7 @@ WHEN someone requests `/.well-known/apple-app-site-association`, `/.well-known/a
 #### Scenario: the two verification files and the download page
 
 - **WHEN** `HEAD /.well-known/apple-app-site-association`, `HEAD /.well-known/assetlinks.json` and `HEAD /i/3q2-7wEjRWeJq83vEjRWeA` are requested, without a signature
-- **THEN** the three each answer 200, with the `Content-Type` the same as with `GET`, and the download page's `Content-Security-Policy` the same as with `GET` too, each with no body
+- **THEN** the three each answer 200, with the `Content-Type` the same as with `GET`, `application/json` for the two verification files and `text/html; charset=utf-8` for the download page, and the download page's `Content-Security-Policy` the same as with `GET` too, each with no body
 
 #### Scenario: a path that is not an invite link's
 
@@ -1764,7 +1764,7 @@ WHEN a member phone sends the request that creates an invite, the code is one th
 
 #### Scenario: the smallest and the largest card
 
-- **WHEN** Taylor's phone creates an invite in Brisbane with a 41-byte card, and an invite in Tokyo with a 65,536-byte card
+- **WHEN** Taylor's phone has created Brisbane and Tokyo, and creates an invite in Brisbane with code A and a 41-byte card, and an invite in Tokyo with code B and a 65,536-byte card
 - **THEN** the two are each created, and the cards read are the same as those uploaded
 
 #### Scenario: a cursor other than 0
@@ -1788,12 +1788,12 @@ WHEN a member phone sends the request that creates an invite, and the code is th
 
 #### Scenario: a smaller cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 3 using code A
+- **WHEN** Brisbane has five events, and the invite with code A stores card Y with cursor 5; Taylor's phone sends card Z with cursor 3 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A still gets card Y
 
 #### Scenario: the same cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 5 using code A
+- **WHEN** Brisbane has five events, and the invite with code A stores card Y with cursor 5; Taylor's phone sends card Z with cursor 5 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Z
 
 #### Scenario: the expiry time is not pushed back
@@ -1803,8 +1803,8 @@ WHEN a member phone sends the request that creates an invite, and the code is th
 
 #### Scenario: arriving together
 
-- **WHEN** Brisbane has no invite, and five requests from Taylor's phone that create an invite with code A arrive together
-- **THEN** the five are each answered that the invite is created, with the same expiry time; afterwards creating one with code B is refused, with the reason invite exists
+- **WHEN** Brisbane has no invite, and five requests from Taylor's phone that create an invite with code A arrive together at T
+- **THEN** the five are each answered that the invite is created, with the same expiry time, 1795588320000; afterwards creating one with code B is refused, with the reason invite exists
 
 ### Requirement: SHARING-79.1 The group already has another valid invite
 
@@ -1812,12 +1812,12 @@ IF the code of the request that creates an invite is one the API has not seen, a
 
 #### Scenario: the second invite
 
-- **WHEN** Brisbane has a valid invite with code A, and the member phone Casey's phone creates an invite with code B
-- **THEN** it is refused, with the reason invite exists (409); reading code B is refused, with the reason no such invite; reading code A gets the same card as before
+- **WHEN** Brisbane has a valid invite with code A and card X, and the member phone Casey's phone creates an invite with code B and card Y
+- **THEN** it is refused, with the reason invite exists (409); reading code B is refused, with the reason no such invite; reading code A gets card X, the same card as before
 
 #### Scenario: a refused code can still be used afterwards
 
-- **WHEN** then Taylor's phone revokes code A, and Casey's phone creates an invite with code B again
+- **WHEN** Brisbane has a valid invite with code A, and the member phone Casey's phone's request that creates an invite with code B has been refused, with the reason invite exists; then Taylor's phone revokes code A, and Casey's phone creates an invite with code B again
 - **THEN** the invite is created
 
 #### Scenario: creating at the same time
@@ -1841,12 +1841,12 @@ IF the code of the request that creates an invite is one the API has seen, but i
 
 #### Scenario: another group's invite
 
-- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone creates an invite in Brisbane with code B
-- **THEN** it is refused, with the reason no such invite; reading code B still gets the card Casey's phone uploaded; afterwards Taylor's phone creates one in Brisbane with code A, and the invite is created
+- **WHEN** Casey's phone has created Tokyo and its invite with code B and card Y; Taylor's phone creates an invite in Brisbane with code B and card X
+- **THEN** it is refused, with the reason no such invite; reading code B still gets card Y, the card Casey's phone uploaded; afterwards Taylor's phone creates one in Brisbane with code A, and the invite is created
 
 #### Scenario: another group's revoked invite
 
-- **WHEN** after Casey's phone revokes Tokyo's invite with code B, Taylor's phone creates an invite in Brisbane with code B
+- **WHEN** Casey's phone has created Tokyo and its invite with code B; after Casey's phone revokes Tokyo's invite with code B, Taylor's phone creates an invite in Brisbane with code B
 - **THEN** it is refused, with the reason no such invite
 
 ### Requirement: SHARING-81.1 An invite is no longer valid after 7 days
@@ -1860,7 +1860,7 @@ WHILE the API's time is before the invite's expiry time, and the invite has not 
 
 #### Scenario: the millisecond of expiry
 
-- **WHEN** at T+604,800,000, Casey's phone reads code A, and Taylor's phone creates an invite with code B
+- **WHEN** the invite with code A is created at T; at T+604,800,000, Casey's phone reads code A, and Taylor's phone creates an invite with code B
 - **THEN** reading code A is refused with the reason no such invite; the invite with code B is created, and its expiry time is 1796193120000
 
 ### Requirement: SHARING-82.1 Revoking an invite
@@ -1874,13 +1874,13 @@ WHEN a member phone sends the request that revokes an invite, the API SHALL make
 
 #### Scenario: revoking again
 
-- **WHEN** then Taylor's phone sends the request that revokes code A again
-- **THEN** the answer is that it is revoked; the invite with code B is unchanged
+- **WHEN** Taylor's phone has created Brisbane's invite with code A, revoked it, and then created an invite with code B and card Y; then Taylor's phone sends the request that revokes code A again
+- **THEN** the answer is that it is revoked; the invite with code B is unchanged, and reading code B gets card Y
 
 #### Scenario: another group's invite
 
-- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone sends the request that revokes Brisbane's code B
-- **THEN** the answer is that it is revoked; reading code B still gets Tokyo's card
+- **WHEN** Casey's phone has created Tokyo and its invite with code B and card Y; Taylor's phone sends the request that revokes Brisbane's code B
+- **THEN** the answer is that it is revoked; reading code B still gets Tokyo's card, card Y
 
 #### Scenario: a code the API has not seen
 
@@ -1898,8 +1898,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: signed by a phone that has never registered
 
-- **WHEN** a phone that has never registered signs the same request and sends it
-- **THEN** it gets the same response
+- **WHEN** Brisbane has an invite with code A and card X, created at T; a phone that has never registered signs a `GET /invites/3q2-7wEjRWeJq83vEjRWeA` and sends it
+- **THEN** it gets the same response as an unsigned request: 200, with `{"expiresAtMs":1795588320000,"card":"<card X in hexadecimal>"}`
 
 #### Scenario: a signed request sent again as it is
 
@@ -1908,8 +1908,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: not counted toward the request count
 
-- **WHEN** at T, Casey's phone has sent 60 signed requests that read code A, and then sends one request that revokes Brisbane's code B
-- **THEN** all 60 get the card; the request that revokes is refused with the reason not a member, not too many requests
+- **WHEN** Brisbane has an invite with code A and card X, created at T; at T, Casey's phone has sent 60 signed requests that read code A, and then sends one request that revokes Brisbane's code B
+- **THEN** all 60 get card X; the request that revokes is refused with the reason not a member, not too many requests
 
 #### Scenario: reading changes nothing
 
@@ -1918,8 +1918,8 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 
 #### Scenario: carrying a body
 
-- **WHEN** an unsigned request that reads code A declares a body of 1,048,577 bytes, and not one byte is sent
-- **THEN** the status and body it gets are the same as without a body
+- **WHEN** Brisbane has an invite with code A and card X, created at T; an unsigned request that reads code A declares a body of 1,048,577 bytes, and not one byte is sent
+- **THEN** the status and body it gets are the same as without a body: 200 and `{"expiresAtMs":1795588320000,"card":"<card X in hexadecimal>"}`
 
 ### Requirement: SHARING-84.1 No such valid invite
 
@@ -1936,8 +1936,8 @@ IF the group that a request that creates an invite or revokes one goes to does n
 
 #### Scenario: not a member phone
 
-- **WHEN** Brisbane has a valid invite with code A, and Tokyo has not been created yet; Casey's phone, which is not a member phone, sends to each of the two groups: creating an invite with code A, creating an invite with code B, and revoking code A
-- **THEN** all six requests are refused with the reason not a member (403), and the two groups get exactly the same responses; reading code A gets the same card as before
+- **WHEN** Brisbane has a valid invite with code A and card X, and Tokyo has not been created yet; Casey's phone, which is not a member phone, sends to each of the two groups: creating an invite with code A, creating an invite with code B, and revoking code A
+- **THEN** all six requests are refused with the reason not a member (403), and the two groups get exactly the same responses; reading code A gets card X, the same card as before
 
 #### Scenario: after becoming a member phone
 
@@ -1970,8 +1970,8 @@ IF a request of the invite API is malformed, THEN the API SHALL refuse it with t
 
 #### Scenario: revoking with a body
 
-- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends the request that revokes it, with the body `{}`
-- **THEN** it is refused with the reason invalid body; reading code A still gets its card
+- **WHEN** Brisbane has a valid invite with code A and card X, and Taylor's phone sends the request that revokes it, with the body `{}`
+- **THEN** it is refused with the reason invalid body; reading code A still gets its card, card X
 
 #### Scenario: the cursor is greater than the group's latest sequence number
 
@@ -2014,7 +2014,7 @@ IF a request of the invite API has more than one problem that would get it refus
 
 #### Scenario: refused requests count toward the request count
 
-- **WHEN** Casey's phone registers at T, and is not a member phone of Brisbane; the 59 requests that revoke Brisbane's code A that it then sends at T are all refused with the reason not a member, and then it sends one more
+- **WHEN** Casey's phone registers at T, and is not a member phone of Brisbane; the 59 requests that revoke Brisbane's code A that it then sends at T are all refused with the reason not a member, and then it sends one more, also at T
 - **THEN** this one is refused with the reason too many requests, saying to wait 60,000 milliseconds
 
 ### Requirement: SHARING-88.1 About an invite, the API stores only the code, the group, the times, the card and the cursor
@@ -2037,8 +2037,8 @@ IF a signed request goes to `/groups/<group ID>/invites/<code>` with a method ot
 
 #### Scenario: other methods
 
-- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends `GET`, `HEAD`, and `POST` and `PATCH` carrying a body that creates an invite, to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, and sends `HEAD`, `DELETE`, and `PUT` and `POST` carrying a body that creates an invite, to `/invites/3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** all eight requests get not found (404), not any kind of refusal; reading code A still gets its card
+- **WHEN** Brisbane has a valid invite with code A and card X, and Taylor's phone sends `GET`, `HEAD`, and `POST` and `PATCH` carrying a body that creates an invite, to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, and sends `HEAD`, `DELETE`, and `PUT` and `POST` carrying a body that creates an invite, to `/invites/3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** all eight requests get not found (404), not any kind of refusal; reading code A still gets its card, card X
 
 ### Requirement: SHARING-90.1 A group whose Invite with Link has never been tapped does not connect to the server
 
@@ -2065,12 +2065,12 @@ WHEN the user taps "Invite with Link" on Members (GROUPS-106.1), the mobile app 
 
 #### Scenario: no result yet
 
-- **WHEN** the API has not answered the request that creates the group yet
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API has not answered the request that creates the group yet
 - **THEN** Invite's content is only "Creating link…"
 
 #### Scenario: closing
 
-- **WHEN** "Close" is tapped on Invite, or on iOS it is swiped down, or on Android the back button is pressed
+- **WHEN** after "Invite with Link" is tapped on Brisbane's Members, "Close" is tapped on Invite, or on iOS it is swiped down, or on Android the back button is pressed
 - **THEN** Invite closes, and Brisbane's Members shows
 
 #### Scenario: tapping again with no result yet
@@ -2089,8 +2089,8 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 
 #### Scenario: from then on, changes are written as events
 
-- **WHEN** Brisbane is then renamed to "Brissie"
-- **THEN** there is one more event waiting to upload, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are the corrected time at the moment "Invite with Link" was tapped
+- **WHEN** on a phone that has no device identity, "Invite with Link" is tapped on Brisbane's Members when the phone's clock and the API's time are T, and the invite is created; then, when the phone's clock is T+60,000, Brisbane is renamed to "Brissie"
+- **THEN** there is one more event waiting to upload, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are T, the corrected time at the moment "Invite with Link" was tapped
 
 #### Scenario: a group that already has data
 
@@ -2099,8 +2099,8 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 
 #### Scenario: using the corrected time
 
-- **WHEN** the API's time is 10 minutes ahead of the phone's clock, "Invite with Link" is tapped on Brisbane, and after the invite is created, Brisbane is renamed
-- **THEN** in the renaming event, the milliseconds of the version its name is based on are the phone's clock plus 600,000
+- **WHEN** the phone's clock is T and the API's time is T+600,000, 10 minutes ahead of the phone's clock, "Invite with Link" is tapped on Brisbane, and after the invite is created, Brisbane is renamed
+- **THEN** in the renaming event, the milliseconds of the version its name is based on are T+600,000, the phone's clock plus 600,000
 
 #### Scenario: another group
 
@@ -2133,8 +2133,8 @@ WHEN a group is about to become a shared ledger, the mobile app SHALL first have
 
 #### Scenario: the entry already exists
 
-- **WHEN** the secure store already has `group-key.<Brisbane's group ID>.1`, whose value is `000102…1e1f` in hexadecimal, and Brisbane is not a shared ledger yet; "Invite with Link" is tapped, and the invite is created
-- **THEN** this entry's value is unchanged
+- **WHEN** the secure store already has `group-key.<Brisbane's group ID>.1`, whose value is `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` in hexadecimal, and Brisbane is not a shared ledger yet; "Invite with Link" is tapped, and the invite is created
+- **THEN** this entry's value is unchanged, still `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` in hexadecimal
 
 #### Scenario: cannot be saved to the secure store
 
@@ -2162,11 +2162,11 @@ WHEN creating an invite, the mobile app SHALL send the request that creates an i
 #### Scenario: Brisbane's card
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and "Invite with Link" is tapped
-- **THEN** the body of the request that creates the invite is `{"cursor":0,"card":"<hexadecimal>"}`; decrypting the card with the card key derived from the secret after `#` in the link and with the associated data above gives `{"name":"Brisbane","members":[{"id":"<Taylor's member ID>","name":"Taylor","hasDevice":true},{"id":"<Casey's member ID>","name":"Casey","hasDevice":false},{"id":"<Blake's member ID>","name":"Blake","hasDevice":false}]}`; the card's 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
+- **THEN** the body of the request that creates the invite is `{"cursor":0,"card":"<hexadecimal>"}`; decrypting the card with the card key derived from the secret after `#` in the link and with the associated data `shared-expense/invite/card/v1`, a newline (`0x0A`) and the code in the request's path, encoded in UTF-8, gives `{"name":"Brisbane","members":[{"id":"<Taylor's member ID>","name":"Taylor","hasDevice":true},{"id":"<Casey's member ID>","name":"Casey","hasDevice":false},{"id":"<Blake's member ID>","name":"Blake","hasDevice":false}]}`; the card's 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
 
 #### Scenario: a former member
 
-- **WHEN** after Blake is removed from Brisbane, "Invite with Link" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Blake is removed from Brisbane, "Invite with Link" is tapped
 - **THEN** the card's `members` has only Taylor and Casey
 
 #### Scenario: your name in the group
@@ -2176,7 +2176,7 @@ WHEN creating an invite, the mobile app SHALL send the request that creates an i
 
 #### Scenario: another phone represents a member with your user ID
 
-- **WHEN** Brisbane's roster record `phone-b` represents Casey, and its user ID is this phone's user ID, so Casey stores no user ID, and Casey's row on Members has no second line (SYNC-251.2, groups' GROUPS-24.5); "Invite with Link" is tapped
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; Brisbane's roster record `phone-b` represents Casey, and its user ID is this phone's user ID, so Casey stores no user ID, and Casey's row on Members has no second line (SYNC-251.2, groups' GROUPS-24.5); "Invite with Link" is tapped
 - **THEN** on the card, Casey's `hasDevice` is `true`, and Blake's is `false`
 
 ### Requirement: SHARING-96.1 The secret after `#` does not leave the phone
@@ -2236,7 +2236,7 @@ WHEN preparing the invite, and this phone stores a valid invite of this group, t
 
 #### Scenario: no network
 
-- **WHEN** then the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
+- **WHEN** after Brisbane's invite is created, the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
 - **THEN** Invite shows the same link
 
 #### Scenario: two valid invites
@@ -2255,7 +2255,7 @@ WHEN preparing the invite, and this group is a shared ledger, and none of the in
 
 #### Scenario: after expiry
 
-- **WHEN** "Invite with Link" is tapped when the phone's clock is T+604,800,000
+- **WHEN** Brisbane's invite is created at T, and "Invite with Link" is tapped when the phone's clock and the API's time are T+604,800,000
 - **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; there is one more event waiting to upload, the new invite's event
 
 ### Requirement: SHARING-102.1 Revoking an invite
@@ -2269,7 +2269,7 @@ WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an a
 
 #### Scenario: inviting again after revoking
 
-- **WHEN** "Invite with Link" is tapped next
+- **WHEN** after "Revoke Link" and then "Revoke" are tapped on Brisbane's Invite and the API answers that the invite is revoked, "Invite with Link" is tapped next
 - **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link
 
 #### Scenario: tapping Cancel
@@ -2312,12 +2312,12 @@ IF a request gets no response while the invite is being prepared—there is no n
 
 #### Scenario: the response to creating the group is not received
 
-- **WHEN** the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
 - **THEN** first "Connect to the internet to invite people to this group." is shown, and Brisbane is not a shared ledger yet; after the tap, the API receives the request that creates this group again, and Invite shows the invite link
 
 #### Scenario: the response to creating the invite is not received
 
-- **WHEN** the API created the invite, but the response did not reach the phone
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API created the group and then the invite, but the response to creating the invite did not reach the phone
 - **THEN** Invite shows "Connect to the internet to invite people to this group."; Brisbane is already a shared ledger, and renaming it writes an event
 
 #### Scenario: without the API's URL
@@ -2377,8 +2377,8 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: that invite's event is applied afterwards
 
-- **WHEN** next, another phone's event creating an invite is applied, and "Try Again" is tapped
-- **THEN** Invite shows that invite's link, and the API receives no further request that creates an invite
+- **WHEN** Brisbane is a shared ledger, this phone does not store an invite for it, and the API has refused the request that creates an invite, with the reason invite exists; next, another phone's event creating an invite with code B, `AAECAwQFBgcICQoLDA0ODw`, the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time T+604,800,000 is applied, and "Try Again" is tapped
+- **THEN** Invite shows that invite's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and the API receives no further request that creates an invite
 
 #### Scenario: the code has been used
 
@@ -2397,7 +2397,7 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: Invite with Link tapped again afterwards
 
-- **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
+- **WHEN** Brisbane has Casey and the expense Dinner, and the API has refused the request that creates Brisbane, which this phone sent after registering, with the reason too many groups; next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
 - **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
 
 #### Scenario: the too-many-groups refusal is malformed
@@ -2431,7 +2431,7 @@ IF, when preparing the invite, the group is not a shared ledger yet and it has m
 
 #### Scenario: after one is removed
 
-- **WHEN** next, one member is removed, and "Invite with Link" is tapped again
+- **WHEN** Brisbane has you and 20 members and is not a shared ledger yet; after "Invite with Link" is tapped, one member is removed, and "Invite with Link" is tapped again
 - **THEN** Invite shows the invite link, and the card has 20 members
 
 ### Requirement: SHARING-108.1 People cannot be invited when the card is too large
@@ -2445,13 +2445,13 @@ IF preparing the invite has to create an invite (SHARING-92.1, SHARING-101.1), a
 
 #### Scenario: one byte more
 
-- **WHEN** the group name has one more character, and "Invite with Link" is tapped
+- **WHEN** in a group with only you, the group name, all `b` characters, has one more character than the length that makes the card exactly 65,536 bytes, and "Invite with Link" is tapped
 - **THEN** Invite shows "The group and member names are too long to invite people. Shorten them and try again."; the app makes no network request, and the group is not a shared ledger
 
 #### Scenario: a valid invite already exists
 
 - **WHEN** in a shared ledger that stores a valid invite, the group name and member names have since grown so long that the card would be more than 65,536 bytes, and "Invite with Link" is tapped
-- **THEN** Invite shows the stored invite as usual (SHARING-100.1), and not this sentence
+- **THEN** Invite shows the stored invite as usual (SHARING-100.1), and not "The group and member names are too long to invite people. Shorten them and try again."
 
 ### Requirement: SHARING-109.2 Updates the card when the group name or the members change
 
@@ -2464,17 +2464,17 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 
 #### Scenario: members change
 
-- **WHEN** next, Dana is added, Casey is renamed "Casey Lee", and then Blake is removed
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Brisbane's invite is created; next, Dana is added, Casey is renamed "Casey Lee", and then Blake is removed
 - **THEN** the API receives three more requests that create an invite; the card of the last one has Taylor, Casey Lee and Dana, in that order
 
 #### Scenario: applying another phone's event
 
-- **WHEN** another phone's event adding Evan to Brisbane is applied
+- **WHEN** after Brisbane's invite is created, another phone's event adding Evan to Brisbane is applied
 - **THEN** the API receives one more request that creates an invite; the card's last member is Evan, and `hasDevice` is `false`
 
 #### Scenario: renamed with no network
 
-- **WHEN** while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
+- **WHEN** after Brisbane's invite is created, while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
 - **THEN** no alert shows on the rename; after the tap, the API receives one request that creates an invite, whose card's `name` is "Bris"; Invite shows the original link
 
 #### Scenario: the card does not change
@@ -2494,8 +2494,8 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 
 #### Scenario: the card is too large
 
-- **WHEN** after Brisbane's invite is created, the group name is changed to 40,000 characters, then your member name is changed to 40,000 characters, and afterwards the member name is changed back to "Tay"
-- **THEN** after the group name is changed, the API receives the new card; after the member name is changed, the API receives no further request that creates an invite, and no alert shows; after the change back to "Tay", the API receives the new card, which holds the 40,000-character group name and "Tay"
+- **WHEN** after Brisbane's invite is created, the group name is changed to 40,000 `g` characters, then your member name is changed to 40,000 `m` characters, and afterwards the member name is changed back to "Tay"
+- **THEN** after the group name is changed, the API receives the new card, whose `name` is the 40,000 `g` characters; after the member name is changed, the API receives no further request that creates an invite, and no alert shows; after the change back to "Tay", the API receives the new card, which holds the 40,000-character group name and "Tay"
 
 #### Scenario: another phone represents a member with your user ID
 
@@ -2580,7 +2580,7 @@ WHEN a phone sends the request that sends a request, with the code of a valid in
 
 #### Scenario: replaced with other content
 
-- **WHEN** then Casey's phone sends request Q under code A
+- **WHEN** Casey's phone has sent request P under code A; then Casey's phone sends request Q under code A
 - **THEN** the API answers that the request is sent; the database has exactly one copy of request Q, and request P cannot be found in it
 
 #### Scenario: arriving together
@@ -2627,12 +2627,12 @@ IF the request that sends a request comes from a phone that has no request under
 
 #### Scenario: a phone that already has a request sends again
 
-- **WHEN** then one of those 20 phones sends request Q under code A
+- **WHEN** 20 other phones have each sent a request under code A; then one of those 20 phones sends request Q under code A
 - **THEN** the API answers that the request is sent; the database has exactly one copy of request Q
 
 #### Scenario: after one is cancelled
 
-- **WHEN** then another of those 20 phones cancels its request, and Casey's phone sends request P again
+- **WHEN** 20 other phones have each sent a request under code A, and Casey's phone's request P under code A has been refused, with the reason requests full; then one of those 20 phones cancels its request, and Casey's phone sends request P again
 - **THEN** the request is cancelled; request P is sent
 
 #### Scenario: requesting the last place at the same time
@@ -2656,7 +2656,7 @@ WHEN a registered phone sends the request that cancels a request, the API SHALL 
 
 #### Scenario: cancelling again
 
-- **WHEN** then Casey's phone sends the request that cancels a request again
+- **WHEN** Casey's phone has sent request P under code A, another phone has sent request Q, and Casey's phone has cancelled its request; then Casey's phone sends the request that cancels a request again
 - **THEN** the API answers that the request is cancelled; there is still exactly one copy of request Q
 
 #### Scenario: requesting again after cancelling
@@ -2676,7 +2676,7 @@ WHEN a registered phone sends the request that cancels a request, the API SHALL 
 
 #### Scenario: cancelling only after approval
 
-- **WHEN** after Taylor's phone approves Casey (SHARING-173.2), Casey's phone sends the request that cancels a request under code A; later, code A is revoked, or the API's time reaches T+604,800,000, and it sends that request again
+- **WHEN** Casey's phone has sent request P under code A, and S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0; after Taylor's phone approves Casey (SHARING-173.2), sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval` with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<32 random bytes in hexadecimal>","epoch":1,"box":"<200 random bytes in hexadecimal>","events":[{"id":"<an event's event ID>","content":"<its content in hexadecimal>"}]}`, Casey's phone sends the request that cancels a request under code A; later, code A is revoked, or the API's time reaches T+604,800,000, and it sends that request again
 - **THEN** each time it is refused, with the reason already a member; Casey's phone is still a member phone, and when it asks for the result, it still gets approved (SHARING-183.1)
 
 #### Scenario: a member phone cancels under an expired code
@@ -2791,12 +2791,12 @@ IF Join Group opens for a malformed invite link—the link's code is not 16 byte
 #### Scenario: an incomplete secret
 
 - **WHEN** the system hands over Brisbane's link without its last character, with one more `A` at the end, or with its last character replaced by `9`
-- **THEN** each time it is this sentence, and the app has sent no network request
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and the app has sent no network request
 
 #### Scenario: a wrong code
 
 - **WHEN** the system hands over `https://api.example.test/i/abc#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `https://api.example.test/i/#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` or `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA/x#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** each time it is this sentence, and the app has sent no network request
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and the app has sent no network request
 
 #### Scenario: a link carrying a query can be used as usual
 
@@ -2910,23 +2910,23 @@ IF, when the user taps "Send Request", "New Member" is chosen, and the name in t
 
 #### Scenario: choosing that member instead
 
-- **WHEN** then "Casey" is tapped, and then "Send Request"
-- **THEN** this sentence disappears; the request is sent, and the member chosen in the request is Casey
+- **WHEN** on Brisbane's form, the name field is changed to " casey ", with "New Member" chosen, and "Send Request" is tapped, so that "A member with this name already exists." shows; then "Casey" is tapped, and then "Send Request"
+- **THEN** "A member with this name already exists." disappears; the request is sent, and the member chosen in the request is Casey
 
 #### Scenario: the same name as a member with a phone
 
 - **WHEN** on Brisbane's form, the name field is changed to "TAYLOR", and "Send Request" is tapped
-- **THEN** this sentence shows, and nothing is sent
+- **THEN** "A member with this name already exists." shows, and nothing is sent
 
 #### Scenario: changing the name
 
-- **WHEN** after this sentence appears, the name field is changed to "Taylor B."
-- **THEN** this sentence disappears; when "Send Request" is tapped, the request is sent
+- **WHEN** on Brisbane's form, the name field is changed to "TAYLOR", with "New Member" chosen, and "Send Request" is tapped, so that "A member with this name already exists." appears; after it appears, the name field is changed to "Taylor B."
+- **THEN** "A member with this name already exists." disappears; when "Send Request" is tapped, the request is sent
 
 #### Scenario: with a member chosen, the name may be the same as someone else's
 
 - **WHEN** on Brisbane's form, the name field is changed to "Taylor", "Casey" is chosen, and "Send Request" is tapped
-- **THEN** this sentence does not show, and the request is sent
+- **THEN** "A member with this name already exists." does not show, and the request is sent
 
 ### Requirement: SHARING-129.2 Cannot join as a new member when the card has 20 members
 
@@ -2939,7 +2939,7 @@ WHILE the card has 20 or more members, the mobile app SHALL not show the "New Me
 
 #### Scenario: 20 members, the name the same as one of them
 
-- **WHEN** with the same card, a phone whose name is "casey" opens its link
+- **WHEN** the card has 20 members, of whom Casey and Blake have no phone, and a phone whose name is "casey" opens its link
 - **THEN** the one chosen is "Casey", and "Send Request" can be tapped
 
 #### Scenario: 20 members, each with a phone
@@ -2949,13 +2949,13 @@ WHILE the card has 20 or more members, the mobile app SHALL not show the "New Me
 
 #### Scenario: choosing one of 20 members who each have a phone
 
-- **WHEN** then one member's row among them is tapped
-- **THEN** that member's row is chosen, and "Send Request" can be tapped; below that sentence is the sentence of SHARING-320.1 that says that member's phone will lose access
+- **WHEN** each of the 20 members on the card, "Member 1" to "Member 20", has a phone; then one member's row among them, that of "Member 3", is tapped
+- **THEN** that member's row is chosen, and "Send Request" can be tapped; below "This group is full. A shared group can have up to 20 members." is "Another member of this group has to approve your request. When they do, Member 3's current phone will lose access to this group right away." (SHARING-320.1)
 
 #### Scenario: 19 members
 
 - **WHEN** the card has 19 members
-- **THEN** the form has "New Member", and does not have these two sentences
+- **THEN** the form has "New Member", and has neither "A shared group can have up to 20 members. You can join as one of the members above." nor "This group is full. A shared group can have up to 20 members."
 
 ### Requirement: SHARING-130.2 A phone that is already a member opens that group directly
 
@@ -2968,17 +2968,17 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 
 #### Scenario: launching the app with a link
 
-- **WHEN** the system launches the app with this link
+- **WHEN** Taylor's phone has created an invite for Brisbane, and the system launches the app with this invite's link
 - **THEN** once the local data is open, the tab bar has Groups selected, and Brisbane's screen shows, with no Join Group
 
 #### Scenario: an expired invite
 
-- **WHEN** after the phone's clock is T+604,800,000, the system hands over the same link
-- **THEN** Brisbane's screen opens in the same way, and no network request is sent
+- **WHEN** Taylor's phone has created an invite for Brisbane at T; after the phone's clock is T+604,800,000, the system hands over this invite's link
+- **THEN** Join Group is not opened; the tab bar has Groups selected, and Brisbane's screen shows; no network request is sent
 
 #### Scenario: a different secret
 
-- **WHEN** the system hands over a link with the same code and the secret S2
+- **WHEN** Taylor's phone has created an invite for Brisbane, and the system hands over a link with this invite's code and the secret S2
 - **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
 
 #### Scenario: an invite not yet synced
@@ -2993,7 +2993,7 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 
 #### Scenario: an archived group
 
-- **WHEN** Taylor's phone has archived Brisbane, and the system hands over the link of its invite
+- **WHEN** Taylor's phone has created an invite for Brisbane and then archived Brisbane, and the system hands over the link of this invite
 - **THEN** the tab bar has Settings selected, and Brisbane's screen shows, with "Restore Group" on it
 
 #### Scenario: the link after revoking
@@ -3009,7 +3009,7 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 #### Scenario: an invite a read-only copy stores
 
 - **WHEN** the read-only copy Brisbane still stores an invite with code A in the local data; the system hands over its link
-- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, it is as SHARING-132.1 says
+- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
 
 ### Requirement: SHARING-131.2 A link already requested shows that request
 
@@ -3042,12 +3042,12 @@ IF reading the invite is refused, with the reason no such invite or invalid body
 #### Scenario: a wrong secret
 
 - **WHEN** the system hands over a link whose code is A and whose secret is S2
-- **THEN** it is the same sentence, and no data is left on this phone
+- **THEN** Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and no data is left on this phone
 
 #### Scenario: invalid card content
 
 - **WHEN** the card the API stores can be decrypted with S, and its content is `{"name":"Brisbane"}`, `{"name":"Brisbane","members":[]}`, `{"name":"","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"taylor","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":"yes"}]}`, or text that is not JSON
-- **THEN** each time it is the same sentence
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."
 
 #### Scenario: extra fields
 
@@ -3100,7 +3100,7 @@ WHEN the user taps "Send Request" on the form, and it is not stopped by SHARING-
 #### Scenario: a phone that already has a device identity
 
 - **WHEN** a registered phone opens Brisbane's link, and "Send Request" is tapped
-- **THEN** the API receives no registration request; the device ID of the request that sends a request is this phone's original one
+- **THEN** the API receives no registration request; the device ID of the request that sends a request is this phone's original one, the device ID its registration request carried
 
 #### Scenario: no result yet
 
@@ -3173,7 +3173,7 @@ The mobile app SHALL use a key derived from the seed as this phone's box private
 #### Scenario: a known seed
 
 - **WHEN** the seed `expo-crypto` gives is `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`, followed by sending the request
-- **THEN** in the request's plaintext, `boxKey` is `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, that is, the public key of the box private key `e7ae1fd80468c3fe2fb3fd20bbaf65a290e1e910a794db36f1ad02b5442aaa66`; the public key the registration request carries is still SHARING-21.1's
+- **THEN** in the request's plaintext, `boxKey` is `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, that is, the public key of the box private key `e7ae1fd80468c3fe2fb3fd20bbaf65a290e1e910a794db36f1ad02b5442aaa66`; the public key the registration request carries is still SHARING-21.1's, `6fd0e31e547724487390b224a27934039e75568c032ed392a162b0537e9217f8`
 
 #### Scenario: the box private key is kept nowhere else
 
@@ -3209,7 +3209,7 @@ IF the request that sends a request gets no answer from the API, is refused by t
 
 #### Scenario: trying again once online
 
-- **WHEN** then the phone has a network, and "Try Again" is tapped
+- **WHEN** after Brisbane's link is opened, the phone has no network, and "Send Request" is tapped, so the local data stores an unsent request; then the phone has a network, and "Try Again" is tapped
 - **THEN** the API receives the request that sends a request; Join Group shows "Waiting for Approval", and the request in the local data is a sent request
 
 #### Scenario: the response is not received
@@ -3259,7 +3259,7 @@ IF the request that sends a request is refused by the request API, or is refused
 #### Scenario: just approved
 
 - **WHEN** the API accepted the request, but the response did not reach the phone; a member approved it; afterwards "Try Again" is tapped, and the API refuses the request that sends a request, with the reason already a member
-- **THEN** the phone asks for the result, the API answers that it is approved, and the phone joins as SHARING-216.1 says; the request in the local data has not been deleted as a refused one
+- **THEN** the phone asks for the result, the API answers that it is approved, and the phone joins (SHARING-216.1): Brisbane is a shared ledger on this phone, and Join Group closes; the request in the local data has not been deleted as a refused one
 
 #### Scenario: cannot get the result
 
@@ -3293,7 +3293,7 @@ IF, when the user taps "Send Request", the device identity cannot be created (SH
 #### Scenario: a phone whose authorization has lapsed cannot get a new device identity
 
 - **WHEN** a phone whose authorization has lapsed, while its secure store cannot be written to, opens Brisbane's link and taps "Send Request"
-- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; apart from reading the invite, the API receives no request; this phone's authorization has still lapsed, its device ID is the same as before, the local data has no request, and Join Group still shows Brisbane's form
+- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; apart from reading the invite, the API receives no request; this phone's authorization has still lapsed, its device ID is the same as before "Send Request" was tapped, the local data has no request, and Join Group still shows Brisbane's form
 
 #### Scenario: authorization has lapsed when Try Again is tapped
 
@@ -3302,7 +3302,7 @@ IF, when the user taps "Send Request", the device identity cannot be created (SH
 
 #### Scenario: cannot get a new device identity when Try Again is tapped
 
-- **WHEN** in the same situation, the secure store cannot be written to when "Try Again" is tapped
+- **WHEN** "Send Request" was tapped with no network, and Join Group was closed; afterwards, this phone's secure store no longer has its seed; once the phone has a network, Brisbane's link is opened again, and the secure store cannot be written to when "Try Again" is tapped
 - **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; the API receives no request; Join Group still shows "Your request hasn't been sent.", "Try Again" and "Cancel Request", and the request in the local data is still there
 
 ### Requirement: SHARING-142.1 Cancelling a request
@@ -3316,12 +3316,12 @@ WHEN the user taps "Cancel Request" on Join Group, the mobile app SHALL first sh
 
 #### Scenario: opening the link again after cancelling
 
-- **WHEN** then Brisbane's link is opened
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Cancel Request" in the alert, and the API answers that the request is cancelled; then Brisbane's link is opened
 - **THEN** Join Group shows Brisbane's form
 
 #### Scenario: tapping Keep Waiting
 
-- **WHEN** "Keep Waiting" is tapped in the alert
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Keep Waiting" in the alert
 - **THEN** the API receives no request that cancels a request, Join Group still shows "Waiting for Approval", and the request in the local data is still there
 
 #### Scenario: confirming again before there is a result
@@ -3331,7 +3331,7 @@ WHEN the user taps "Cancel Request" on Join Group, the mobile app SHALL first sh
 
 #### Scenario: closing and opening again before there is a result
 
-- **WHEN** while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; only afterwards does the API answer that the request is cancelled
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Cancel Request" in the alert; while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; only afterwards does the API answer that the request is cancelled
 - **THEN** before the answer arrives, Join Group shows "Waiting for Approval" and "Brisbane", and the API receives no extra request that cancels a request; after the answer arrives, Join Group closes, the local data has no request, and the Groups root screen has no request card
 
 #### Scenario: tapping Try Again before there is a result
@@ -3370,7 +3370,7 @@ IF the request that cancels a request gets no answer that the request is cancell
 
 #### Scenario: not succeeding only after the same request is closed and opened again
 
-- **WHEN** while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers with 500
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Cancel Request" in the alert; while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers with 500
 - **THEN** "Unable to Cancel Request" shows, with the message "Something went wrong. Try again later."; Join Group still shows "Waiting for Approval", and the request in the local data is still there
 
 #### Scenario: Join Group has already changed to another link when the result arrives
@@ -3386,7 +3386,7 @@ IF the request that cancels a request gets no answer that the request is cancell
 #### Scenario: cancelling meets an approval
 
 - **WHEN** while Join Group shows "Waiting for Approval", a member approves this request; before this phone has learned of it by asking, "Cancel Request" is tapped, and then "Cancel Request" in the alert
-- **THEN** the API refuses the request that cancels a request, with the reason already a member; no alert shows; the API then receives the request that asks for the result, and answers that it is approved; this phone has fully joined, Join Group closes, and Brisbane's screen shows (SHARING-220.1)
+- **THEN** the API refuses the request that cancels a request, with the reason already a member; no alert shows; the API then receives the request that asks for the result, and answers that it is approved; this phone has fully joined, Brisbane being a shared ledger on it, Join Group closes, and Brisbane's screen shows on the Groups tab (SHARING-220.1)
 
 ### Requirement: SHARING-144.2 Bookkeeping as usual while waiting, and the request is still there after a relaunch
 
@@ -3399,7 +3399,7 @@ WHILE the local data stores a request, the mobile app SHALL let the user add and
 
 #### Scenario: relaunching
 
-- **WHEN** then the app is relaunched, and the request card is tapped on the Groups root screen (GROUPS-108.2)
+- **WHEN** after sending the request, Join Group is closed; then the app is relaunched, and the request card is tapped on the Groups root screen (GROUPS-108.2)
 - **THEN** Join Group shows "Waiting for Approval" and "Brisbane"; the API receives no extra request that sends or cancels a request
 
 #### Scenario: requests for two groups
@@ -3514,13 +3514,13 @@ WHEN a member phone sends an approval request, and it is not refused by SHARING-
 
 #### Scenario: Casey's phone has become a member phone
 
-- **WHEN** then Casey's phone asks whether Brisbane has a snapshot for it, and then downloads Brisbane's events from cursor 0
+- **WHEN** after Taylor's phone approves Casey at T+1,000, Casey's phone asks whether Brisbane has a snapshot for it, and then downloads Brisbane's events from cursor 0
 - **THEN** it gets S; the download gets E: its sequence number is 1, its uploading device ID is Taylor's phone's, its key epoch is 1, and its received time is T+1,000
 
 #### Scenario: the progress is the sequence number the snapshot covers
 
-- **WHEN** Brisbane has three events, S covers sequence number 2, and Taylor's phone approves Casey with cursor 3
-- **THEN** the request is approved, and E's sequence number is 4; in the database, Casey's phone's progress in Brisbane is cursor 2 and the API's time at that moment, so the cleanup does not delete the events with sequence numbers 3 and 4 (SYNC-134.3)
+- **WHEN** Brisbane has three events, S covers sequence number 2, and Taylor's phone approves Casey with cursor 3 at T+1,000
+- **THEN** the request is approved, and E's sequence number is 4; in the database, Casey's phone's progress in Brisbane is cursor 2 and T+1,000, the API's time at that moment, so the cleanup does not delete the events with sequence numbers 3 and 4 (SYNC-134.3)
 
 #### Scenario: an approved phone approves another
 
@@ -3562,7 +3562,7 @@ WHEN several approval or rejection requests for the same request arrive together
 
 #### Scenario: two member phones approve at the same time
 
-- **WHEN** five groups each have Taylor's phone and another member phone, one request, and one complete snapshot for the requesting phone; the two member phones, each carrying this snapshot's snapshot ID and each carrying its own events, approve the same request at the same time
+- **WHEN** five groups each have Taylor's phone and another member phone, no events, one request, and one complete snapshot for the requesting phone; the two member phones, each carrying this snapshot's snapshot ID, cursor 0 and key epoch 1, and each carrying its own one event, approve the same request at the same time
 - **THEN** in each group, exactly one request gets the answer that the request is approved, and the other is refused, with the reason no such request; each group has only one event added, the one the request that succeeded carried; the requesting phone is a member phone in each group
 
 #### Scenario: approving and rejecting at the same time
@@ -3581,7 +3581,7 @@ IF the `cursor` an approval request carries is less than the group's latest sequ
 
 #### Scenario: approving two different requests at the same time
 
-- **WHEN** five groups each have Taylor's phone and another member phone, two requests, and a complete snapshot for each of them; the two member phones each approve one request at the same time, with the same cursor
+- **WHEN** five groups each have Taylor's phone and another member phone, no events, two requests, and a complete snapshot for each of them; the two member phones each approve one request at the same time, with the same cursor, 0, and key epoch 1, and each carrying one event
 - **THEN** in each group, exactly one request gets the answer that the request is approved, and the other is refused, with the reason behind; the request whose approval was refused is still there
 
 ### Requirement: SHARING-177.1 The snapshot an approval points to must be a complete snapshot for that phone
@@ -3745,7 +3745,7 @@ WHEN a registered phone sends the request that asks for the result, the API SHAL
 #### Scenario: the invite expires or is revoked after the approval
 
 - **WHEN** Taylor's phone approves Casey, then revokes code A; or the API's time reaches T+604,800,000; Casey's phone asks for the result of code A
-- **THEN** the API still answers that it is approved, with the same content as in the previous scenario
+- **THEN** the API still answers that it is approved: `{"state":"approved","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>"}`
 
 #### Scenario: the invite no longer valid
 
@@ -3898,7 +3898,7 @@ WHEN listing requests, the mobile app SHALL decrypt each request with the secret
 
 #### Scenario: taking over
 
-- **WHEN** the new phone requests to take over Dana, followed by listing requests
+- **WHEN** Dana's phone has joined Brisbane as the new member Dana, and the new phone requests to take over Dana, the plaintext of its request having the `name` "Dana K.", Dana's member ID as `memberId` and `takeover` `true`; followed by listing requests
 - **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.2)
 
 #### Scenario: a malformed takeover
@@ -3995,7 +3995,7 @@ WHILE a received request is any of the kinds below, the mobile app SHALL not let
 
 #### Scenario: taking over a member another phone represents
 
-- **WHEN** the new phone requests to take over Dana, and that row is tapped
+- **WHEN** Dana's phone has joined Brisbane as the new member Dana, and the new phone requests to take over Dana, the plaintext of its request having the `name` "Dana K."; that row is tapped
 - **THEN** the menu's message is "Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.", and the buttons are "Approve", "Decline" and "Cancel" (GROUPS-132.2)
 
 #### Scenario: taking over you
@@ -4079,7 +4079,7 @@ WHEN sending the approval request, the mobile app SHALL make `events`, in order,
 #### Scenario: the first approval, as a new member
 
 - **WHEN** the phone's clock and the API's time are T+60,000, and Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member
-- **THEN** the approval request has three events, which can be decrypted with Brisbane's group key, in order: a roster record whose ID is this phone's device ID, representing Taylor's member ID, Taylor's user ID and this phone's box public key; a member record whose ID is a new lowercase version 4 UUID, with the name "Dana", not removed from the group; a roster record whose ID is D, representing that new member ID, Dana's user ID and Dana's box public key. The three events have no version they are based on, and their stamps are, in order, `T+60000/0/<this phone's device ID>` and the ones with counter 1 and counter 2
+- **THEN** the approval request has three events, which can be decrypted with Brisbane's group key, in order: a roster record whose ID is this phone's device ID, representing Taylor's member ID, Taylor's user ID and this phone's box public key; a member record whose ID is a new lowercase version 4 UUID, with the name "Dana", not removed from the group; a roster record whose ID is D, representing that new member ID, Dana's user ID and Dana's box public key. The three events have no version they are based on, and their stamps are, in order, `T+60000/0/<this phone's device ID>`, `T+60000/1/<this phone's device ID>` and `T+60000/2/<this phone's device ID>`
 
 #### Scenario: a member chosen
 
@@ -4088,8 +4088,8 @@ WHEN sending the approval request, the mobile app SHALL make `events`, in order,
 
 #### Scenario: adding a former member back
 
-- **WHEN** Casey is a former member of Brisbane; after Taylor's phone has approved others, it approves a request to be a new member whose name is "Casey", and "Add Back" was tapped in the alert (SHARING-288.1)
-- **THEN** the approval request has two events: the event of Casey's member record, with only the unit "whether it is removed from the group", whose value is no, and the version it is based on is the stamp of Casey's removal; the requesting phone's roster record, representing Casey's original member ID. There is no new member record
+- **WHEN** Casey is a former member of Brisbane, removed on Taylor's phone; after Taylor's phone has approved others, it approves a request to be a new member whose name is "Casey", and "Add Back" was tapped in the alert (SHARING-288.1)
+- **THEN** the approval request has two events: the event of Casey's member record, with only the unit "whether it is removed from the group", whose value is no, and the version it is based on is the stamp of Casey's removal, whose device ID is this phone's; the requesting phone's roster record, representing Casey's original member ID. There is no new member record
 
 #### Scenario: this phone is already in the roster
 
@@ -4098,13 +4098,13 @@ WHEN sending the approval request, the mobile app SHALL make `events`, in order,
 
 #### Scenario: the stamps are no longer given to other changes
 
-- **WHEN** the approval request for Dana gets no response; afterwards Brisbane is renamed in the same millisecond
-- **THEN** the renaming event's stamp is later than those of the three events
+- **WHEN** the phone's clock and the API's time are T+60,000, and Taylor's phone approves someone for the first time, approving Dana's request to be a new member; the approval request, with its three events, gets no response; afterwards Brisbane is renamed in the same millisecond
+- **THEN** the renaming event's stamp is later than those of the three events: its milliseconds are T+60,000 too, and its counter is greater than each of theirs
 
 #### Scenario: the latest stamp seen is 9 minutes ahead
 
-- **WHEN** Taylor's phone has approved Dana, and Dana's phone has joined; Dana's phone uploaded two events: one permanently deleting an expense Taylor's phone does not have, and one changing that expense's title, whose stamp is 9 minutes later than the API's time (the same scenario as SYNC-85.1's); after Taylor's phone syncs, it approves another phone's request to be Blake
-- **THEN** the approval request has only one event, whose stamp's milliseconds are the corrected time at that moment plus 1, with counter 0, not the millisecond 9 minutes later; the stamp of that roster record in the snapshot is the same as the event's
+- **WHEN** the phone's clock and the API's time are T+60,000; Taylor's phone has approved Dana, and Dana's phone has joined; Dana's phone uploaded two events: one permanently deleting an expense Taylor's phone does not have, and one changing that expense's title to "Late", whose stamp is 9 minutes later than the API's time; after Taylor's phone syncs, it approves another phone's request to be Blake
+- **THEN** the approval request has only one event, whose stamp is `T+60001/0/<this phone's device ID>`: its milliseconds are the corrected time at that moment plus 1, with counter 0, not the millisecond 9 minutes later; the stamp of that roster record in the snapshot is also `T+60001/0/<this phone's device ID>`
 
 #### Scenario: the latest stamp seen is an hour ahead
 
@@ -4123,7 +4123,7 @@ WHEN uploading a snapshot for the requesting phone while approving, the mobile a
 #### Scenario: the snapshot cannot be uploaded
 
 - **WHEN** the zeroth chunk of the snapshot upload is refused, with the reason snapshots full
-- **THEN** the API receives no approval request; "Unable to Approve" shows (SHARING-200.2)
+- **THEN** the API receives no approval request; "Unable to Approve" shows, with the message "Something went wrong. Try again later." (SHARING-200.2)
 
 ### Requirement: SHARING-198.1 The group key is in a box only the requesting phone can open
 
@@ -4204,7 +4204,7 @@ IF the approval is not done, THEN the mobile app SHALL not change the local data
 
 #### Scenario: syncing again and sending again when behind
 
-- **WHEN** the API refuses the first approval request, with the reason behind, and Brisbane has one more event from another phone at that time
+- **WHEN** Dana requests to be a new member, and "Approve" is tapped in Dana's menu; the API refuses the first approval request, with the reason behind, and Brisbane has one more event from another phone at that time
 - **THEN** no alert shows; the API then receives Brisbane's download and the second approval request, whose `cursor` is 1 above the first's, and whose `snapshotId` and `events` are the same as the first's; after the API answers that it is approved, Dana is a member
 
 #### Scenario: behind every time
@@ -4219,7 +4219,7 @@ IF the approval is not done, THEN the mobile app SHALL not change the local data
 
 #### Scenario: other cases
 
-- **WHEN** Brisbane has events waiting to upload that cannot be uploaded (group full, SYNC-82.1); or the API refuses the approval with the reason key epoch; or it answers 500
+- **WHEN** Dana requests to be a new member, and "Approve" is tapped in Dana's menu; Brisbane has events waiting to upload that cannot be uploaded (group full, SYNC-82.1); or the API refuses the approval with the reason key epoch; or it answers 500
 - **THEN** in each case, "Unable to Approve" shows, with the message "Something went wrong. Try again later."; Dana's row is still there
 
 ### Requirement: SHARING-395.1 When one of an approval's requests is refused with the reason clock, or the clock offset changes after the stamps are taken, redoes the events and the snapshot, and does not send the original body
@@ -4237,17 +4237,17 @@ One approval is redone only once, whether because of a refusal or because the cl
 
 #### Scenario: the approval request is refused with the reason clock
 
-- **WHEN** the same request; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000
 - **THEN** the API receives, in order: the zeroth chunk of the first snapshot; one approval request, whose three events' stamps are `T+60000/0/…` to `T+60000/2/…`, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; the second approval request, whose `request` is the same as the first's, whose `snapshotId` is the second snapshot's, whose `cursor` is the sequence number that snapshot covers, and whose three events' stamps are `T+60000/3/…` to `T+60000/5/…`, the requesting phone's roster record among them representing the member ID of the member record in this request. The API answers that the request is approved; the snapshot for D is the second one. After Dana's phone joins and the two phones each sync, Brisbane's members have only one Dana, and neither of the two phones has any records events not applied leave
 
 #### Scenario: refused with the reason clock again after the redo
 
-- **WHEN** in the first scenario, after the API refuses the zeroth chunk of the first snapshot, the API's time becomes T+3,660,000
-- **THEN** the API receives the zeroth chunks of two snapshots in all, with different snapshot IDs, each refused with the reason clock, and receives no approval request; the approval does not succeed, under SHARING-200.2's other cases; D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload; the next request this phone sends has request time T+3,660,000
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; after the API refuses the zeroth chunk of the first snapshot, the API's time becomes T+3,660,000
+- **THEN** the API receives the zeroth chunks of two snapshots in all, with different snapshot IDs, each refused with the reason clock, and receives no approval request; the approval does not succeed: "Unable to Approve" shows, with the message "Something went wrong. Try again later." (SHARING-200.2's other cases); D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload; the next request this phone sends has request time T+3,660,000
 
 #### Scenario: it can no longer be approved in the redo
 
-- **WHEN** after Dana's phone joins, Evan requests to be Casey, and Taylor's phone approves the request; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; while the API has not answered the zeroth chunk of the snapshot yet, another phone uploads a roster record representing Casey, and on Taylor's phone the app comes back to the foreground and syncs
+- **WHEN** the phone's clock and the API's time are T+60,000; after Taylor's phone approves Dana's request to be a new member and Dana's phone joins, Evan requests to be Casey, and Taylor's phone approves the request; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; while the API has not answered the zeroth chunk of the snapshot yet, another phone uploads a roster record representing Casey, and on Taylor's phone the app comes back to the foreground and syncs
 - **THEN** the API receives only the zeroth chunk of one snapshot, refused with the reason clock, and no approval request; the approval does not succeed, with the reason of the kind "Casey has already joined from another phone. This request can't be approved."; Evan's phone is not a member phone, and the request is still there
 
 #### Scenario: in the redo, the invite has expired by the corrected time
@@ -4257,47 +4257,47 @@ One approval is redone only once, whether because of a refusal or because the cl
 
 #### Scenario: a takeover
 
-- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; after the download of the sync before the approval gets a response, the phone's clock is set 12 minutes ahead
+- **WHEN** the phone's clock and the API's time are T+60,000; Dana's phone has joined Brisbane as the new member Dana, so the roster has two entries, Taylor's phone's and D's; the new phone, another registered phone with device ID N and user ID `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`, requests to take over Dana, the plaintext of its request having the `name` "Dana K.", and Taylor's phone approves the takeover; after the download of the sync before the approval gets a response, the phone's clock is set 12 minutes ahead
 - **THEN** the API receives, in order: the zeroth chunk of one snapshot, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; one request of the takeover API, whose `snapshotId` is the second snapshot's, and the milliseconds of whose two events' stamps are each not later than the API's time by more than 300,000. The API answers that the takeover is done; after the new phone joins and the two phones each sync, the user ID Dana stores is the new phone's, and neither of the two phones has any records events not applied leave
 
 #### Scenario: the chunk sent again after the wait is refused with the reason clock
 
-- **WHEN** in the first scenario, the API answers 503 to the zeroth chunk of the first snapshot
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; the API answers 503 to the zeroth chunk of the first snapshot
 - **THEN** the phone waits 2,000 milliseconds and sends the same chunk again (sync's SYNC-377.1), with request time T+782,000, and the API refuses it with the reason clock; this chunk has no third time: the API next receives the zeroth chunk of another snapshot, with a different snapshot ID and request time T+60,000, and one approval request, whose `snapshotId` is the second snapshot's, and whose three events' stamps are `T+60000/0/…`, `T+60001/0/…` and `T+60002/0/…`. After Dana's phone joins and the two phones each sync, neither of the two phones has any records events not applied leave
 
 #### Scenario: the request of the takeover API is refused with the reason clock
 
-- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, the phone's clock is set 12 minutes ahead
-- **THEN** the API receives, in order: the zeroth chunk of the first snapshot; one request of the takeover API, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; the second request of the takeover API, whose `request` is the same as the first's, whose `snapshotId` is the second snapshot's, whose `epoch` is 2, whose `remove` is Dana's old phone, and whose `boxes` has only the one for Taylor's phone. In the second request, the boxes for Taylor's phone and for the new phone hold the same key, which is not the same as the first request's; its two events can be decrypted with this key, and their stamps differ from the first request's. The API answers that the takeover is done; the group key of epoch 2 that Taylor's phone stores is the second key. After the new phone joins and the two phones each sync, the user ID Dana stores is the new phone's, and neither of the two phones has any records events not applied leave
+- **WHEN** the phone's clock and the API's time are T+60,000; Dana's phone has joined Brisbane as the new member Dana, so the roster has two entries, Taylor's phone's and D's; the new phone, another registered phone with device ID N and user ID `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`, requests to take over Dana, the plaintext of its request having the `name` "Dana K.", and Taylor's phone approves the takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, the phone's clock is set 12 minutes ahead
+- **THEN** the API receives, in order: the zeroth chunk of the first snapshot; one request of the takeover API, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; the second request of the takeover API, whose `request` is the same as the first's, whose `snapshotId` is the second snapshot's, whose `epoch` is 2, whose `remove` is Dana's old phone, and whose `boxes` has only the one for Taylor's phone. In the second request, the boxes for Taylor's phone and for the new phone hold the same key, which is not the same as the first request's; its two events can be decrypted with this key, and their stamps, each with milliseconds T+60,000 and this phone's device ID, are each later than both stamps of the first request's events. The API answers that the takeover is done; the group key of epoch 2 that Taylor's phone stores is the second key. After the new phone joins and the two phones each sync, the user ID Dana stores is the new phone's, and neither of the two phones has any records events not applied leave
 
 #### Scenario: one more phone staying when the takeover is redone
 
-- **WHEN** the same takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, Dana's phone has approved Evan's phone to represent Casey, Taylor's phone has synced it, and then the clock is set 12 minutes ahead
+- **WHEN** the phone's clock and the API's time are T+60,000; Dana's phone has joined Brisbane as the new member Dana, so the roster has two entries, Taylor's phone's and D's; Evan's phone has requested to be Casey; the new phone, another registered phone with device ID N and user ID `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`, requests to take over Dana, the plaintext of its request having the `name` "Dana K.", and Taylor's phone approves the takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, Dana's phone has approved Evan's phone to represent Casey, Taylor's phone has synced it, and then the clock is set 12 minutes ahead
 - **THEN** the first request of the takeover API has in `boxes` only the one for Taylor's phone, and it is refused with the reason clock; the second request of the takeover API has in `boxes` the ones for Taylor's phone and for Evan's phone, and its `remove` is Dana's old phone; Evan's phone can open the box for it, which holds the second request's key. The API answers that the takeover is done
 
 #### Scenario: after the stamps are taken and before the snapshot is uploaded, another request changes the clock offset
 
-- **WHEN** in the first scenario, after Taylor's phone takes the stamps and before it sends the zeroth chunk of the first snapshot, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; after Taylor's phone takes the stamps and before it sends the zeroth chunk of the first snapshot, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
 - **THEN** none of this approval's requests is refused; the API receives only the zeroth chunk of one snapshot and one approval request, each with request time T+60,000, whose three events' stamps are `T+60000/0/…`, `T+60001/0/…` and `T+60002/0/…`, and the stamps of the records of the snapshot for D are the same as theirs. After Dana's phone joins and the two phones each sync, neither of the two phones has any records events not applied leave
 
 #### Scenario: after the snapshot is stored and before the approval is sent, another request changes the clock offset
 
-- **WHEN** Taylor's phone approves Dana's request; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
 - **THEN** the API receives, in order: the zeroth chunk of the first snapshot; the zeroth chunk of another snapshot, with a different snapshot ID; one approval request, whose `snapshotId` is the second snapshot's, and whose three events' stamps are `T+60000/3/…` to `T+60000/5/…`. The approval request carrying the first time's events is not sent; none of this approval's requests is refused. The API answers that the request is approved, and the snapshot for D is the second one
 
 #### Scenario: the clock offset changes again after the redo
 
-- **WHEN** in the previous scenario, after the second snapshot is stored and before the approval request is sent, the phone's clock is set back to T+60,000, another request of this phone that is not one of this approval's requests is again refused with the reason clock, and the clock offset is changed back to 0
-- **THEN** the API receives the zeroth chunks of two snapshots in all, and no approval request; the approval does not succeed, under SHARING-200.2's other cases; D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000; after the second snapshot is stored and before the approval request is sent, the phone's clock is set back to T+60,000, another request of this phone that is not one of this approval's requests is again refused with the reason clock, and the clock offset is changed back to 0
+- **THEN** the API receives the zeroth chunks of two snapshots in all, and no approval request; the approval does not succeed: "Unable to Approve" shows, with the message "Something went wrong. Try again later." (SHARING-200.2's other cases); D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload
 
 #### Scenario: the sync done when it is behind is refused with the reason clock
 
-- **WHEN** the API refuses the first approval request, with the reason behind; at that moment the phone's clock is set to T+780,000
-- **THEN** the download of the following sync is refused with the reason clock, and is sent again after the correction, and the sync succeeds; no alert shows; the API next receives the zeroth chunk of another snapshot, with a different snapshot ID, and the second approval request, whose `snapshotId` is the second snapshot's, whose three events' stamps are newly taken, each later than the first request's, with milliseconds T+60,000, and whose `cursor` is the one recorded in the redo. The API answers that the request is approved, and the snapshot for D is the second one
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; the API refuses the first approval request, with the reason behind; at that moment the phone's clock is set to T+780,000
+- **THEN** the download of the following sync is refused with the reason clock, and is sent again after the correction, and the sync succeeds; no alert shows; the API next receives the zeroth chunk of another snapshot, with a different snapshot ID, and the second approval request, whose `snapshotId` is the second snapshot's, whose three events' stamps are newly taken, `T+60000/3/…` to `T+60000/5/…`, each later than the first request's `T+60000/0/…` to `T+60000/2/…`, and whose `cursor` is the one recorded in the redo, the sequence number the second snapshot covers. The API answers that the request is approved, and the snapshot for D is the second one
 
 #### Scenario: the sync before the approval is refused with the reason clock
 
-- **WHEN** after the phone's clock is set to T+780,000, Taylor's phone approves Dana's request
+- **WHEN** the phone's clock and the API's time are T+60,000; after the phone's clock is set to T+780,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member
 - **THEN** the download of the sync before the approval is refused with the reason clock, and is sent again after the correction; the API receives only the zeroth chunk of one snapshot and one approval request, and the milliseconds of the three events' stamps are T+60,000. The API answers that the request is approved
 
 ### Requirement: SHARING-201.1 Tapping Decline sends the rejection
@@ -4321,8 +4321,8 @@ WHEN the user taps "Decline" in a request's menu, the mobile app SHALL send the 
 
 #### Scenario: a response the phone cannot read
 
-- **WHEN** the API answers 500 to the rejection request
-- **THEN** the message is "Something went wrong. Try again later."; Dana's row is still there
+- **WHEN** "Decline" is tapped in Dana's menu, and the API answers 500 to the rejection request
+- **THEN** "Unable to Decline" shows, with the message "Something went wrong. Try again later."; Dana's row is still there
 
 #### Scenario: the request's content changes after the menu opens
 
@@ -4345,7 +4345,7 @@ WHILE a shared ledger has a request being handled, the mobile app SHALL show "Ap
 
 #### Scenario: the result arrives only after Members is closed
 
-- **WHEN** while the API has not answered the approval request yet, Members is closed; afterwards the API answers that the request is approved, or answers 500
+- **WHEN** "Approve" is tapped in Dana's menu; while the API has not answered the approval request yet, Members is closed; afterwards the API answers that the request is approved, or answers 500
 - **THEN** in neither of the two cases does an alert show; when it is approved, Members opened again has Dana, and Dana's row has "Joined"; when it answers 500, Members opened again still has Dana's row in the requests section
 
 ### Requirement: SHARING-203.1 The request's content and the group key leave the phone only as ciphertext
@@ -4397,7 +4397,7 @@ WHEN the app opens (sync: launching, or coming back from the background to the f
 
 #### Scenario: two requests
 
-- **WHEN** the phone has Brisbane's and Tokyo's requests, and the app is relaunched
+- **WHEN** the phone has Brisbane's request, under code A, and Tokyo's request, under code B, each sent and waiting for approval, and the app is relaunched
 - **THEN** the API receives two requests that ask for the result, with codes A and B respectively
 
 #### Scenario: an unsent request is asked about too
@@ -4460,22 +4460,22 @@ IF, on the card read when asking for the result, the member the request chose is
 
 #### Scenario: sending again after choosing again
 
-- **WHEN** then "Blake" is tapped, and then "Send Request"
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`; the app is relaunched, and the API answers `{"state":"waiting"}`; the request card is tapped; then, on the form for choosing again, "Blake" is tapped, and then "Send Request"
 - **THEN** the API receives the request that sends a request, with the same path as the original; once it is decrypted, the chosen member is Blake's member ID; Join Group shows "Waiting for Approval"
 
 #### Scenario: the new member's name taken
 
-- **WHEN** the sent request is to be a new member, with the name "Dana"; afterwards the card has one more member without a phone, "dana"; that request is opened
+- **WHEN** the sent request is to be a new member, with the name "Dana"; afterwards the card has one more member without a phone, "dana"; the app is relaunched, the API answers `{"state":"waiting"}`, and that request is opened
 - **THEN** Join Group shows the form for choosing again, and the one chosen is the "dana" row (SHARING-126.1)
 
 #### Scenario: the group is full
 
-- **WHEN** the sent request is to be a new member; afterwards the card has 20 members, two of whom have no phone
+- **WHEN** the sent request is to be a new member; afterwards the card has 20 members, two of whom have no phone; the app is relaunched, the API answers `{"state":"waiting"}`, and that request is opened
 - **THEN** the form has no "New Member", and below the members is "A shared group can have up to 20 members. You can join as one of the members above." (SHARING-129.2)
 
 #### Scenario: no card after a relaunch
 
-- **WHEN** the request must choose again; the phone has no network, the app is relaunched, and the request card is tapped; afterwards there is a network, and "Try Again" is tapped
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`; the app is relaunched, and the API answers `{"state":"waiting"}`, so the request must choose again; the phone has no network, the app is relaunched, and the request card is tapped; afterwards there is a network, and "Try Again" is tapped
 - **THEN** first Join Group's content is only "Connect to the internet to join this group." and "Try Again", and the request card is still "Choose again"; after the tap, it is the form for choosing again, with "Choose again. Your earlier choice is no longer available." at the top
 
 #### Scenario: cannot be sent after choosing again
@@ -4485,7 +4485,7 @@ IF, on the card read when asking for the result, the member the request chose is
 
 #### Scenario: fitting again
 
-- **WHEN** the request must choose again; afterwards Casey's `hasDevice` on the card is `false` again, the app is relaunched, and the API answers `{"state":"waiting"}`
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`; the app is relaunched, and the API answers `{"state":"waiting"}`, so the request must choose again; afterwards Casey's `hasDevice` on the card is `false` again, the app is relaunched, and the API answers `{"state":"waiting"}`
 - **THEN** the request card goes back to "Waiting for approval"
 
 #### Scenario: the member to take over no longer has a phone
@@ -4519,13 +4519,13 @@ WHEN the mobile app learns that the request is rejected (SHARING-211.1), the mob
 
 #### Scenario: after it is seen
 
-- **WHEN** the request card is tapped, and then "OK"
+- **WHEN** after sending the request, a member rejects it; the app is relaunched, and the API answers `{"state":"none"}`; the request card is tapped, and then "OK"
 - **THEN** first Join Group has, from top to bottom, "Request Declined", "Brisbane", "A member of this group declined your request." and "OK"; after the tap, Join Group closes, the Groups root screen has no request card, and the local data has no request; the API has received no further request
 
 #### Scenario: learning it while Join Group is open
 
 - **WHEN** while Join Group shows "Waiting for Approval", the answer to asking for the result is `{"state":"none"}`
-- **THEN** Join Group changes to the "Request Declined" lines, with no "Cancel Request"
+- **THEN** Join Group changes to "Request Declined", "Brisbane", "A member of this group declined your request." and "OK", with no "Cancel Request"
 
 #### Scenario: opening the link again
 
@@ -4543,13 +4543,13 @@ WHEN the request that asks for the result is refused, with the reason no such in
 
 #### Scenario: after it is seen
 
-- **WHEN** "OK" is tapped
+- **WHEN** after sending the request, the invite is revoked; the app is relaunched, and the API refuses the request that asks for the result, with the reason no such invite; the request card is tapped, and then "OK"
 - **THEN** Join Group closes, there is no request card, and the local data has no request
 
 #### Scenario: an unsent request
 
 - **WHEN** "Send Request" was tapped with no network; afterwards the invite expires, and once there is a network, that request is opened
-- **THEN** Join Group shows the "Invite No Longer Valid" lines
+- **THEN** Join Group has, from top to bottom, "Invite No Longer Valid", "Brisbane", "This invite has expired or was turned off. Ask a member for a new link." and "OK"
 
 #### Scenario: a request approved but not yet fully joined
 
@@ -4586,12 +4586,12 @@ WHEN the API answers that the request is approved, the mobile app SHALL record t
 
 #### Scenario: wrong content in the box
 
-- **WHEN** the box can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":1,"key":"abc"}]}`, or `{"keys":[{"epoch":2,"key":"<64 hexadecimal characters>"},{"epoch":1,"key":"<64 hexadecimal characters>"}]}`
-- **THEN** in each case, the same as in the previous scenario
+- **WHEN** a member approves Dana's request, and Dana's phone opens that request; the box can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":1,"key":"abc"}]}`, or `{"keys":[{"epoch":2,"key":"<64 hexadecimal characters>"},{"epoch":1,"key":"<64 hexadecimal characters>"}]}`
+- **THEN** in each case, the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
 #### Scenario: an unsupported format version
 
-- **WHEN** the box's first byte is `0x02`
+- **WHEN** a member approves Dana's request, and the box's first byte is `0x02`; Dana's phone opens that request
 - **THEN** Join Group shows "Approved", "Brisbane" and "Update the app to finish joining this group."
 
 ### Requirement: SHARING-217.2 First stores the group keys from the box, then imports the snapshot
@@ -4616,17 +4616,17 @@ WHEN the box is opened, the mobile app SHALL write each group key in it to the e
 #### Scenario: the approval refers to a shared ledger this phone is still in
 
 - **WHEN** Dana's phone has created an invite for its own group Tokyo, Tokyo is a shared ledger, and the secure store has its group key of key epoch 1; it requests to join Brisbane, and when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened, holding another key
-- **THEN** Tokyo's group key of key epoch 1 in the secure store is the same as before, and there is no other group key; the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."
+- **THEN** Tokyo's group key of key epoch 1 in the secure store is the same as before, and there is no other group key; the API has received no request that asks whether there is a snapshot; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
 #### Scenario: the request records a copy, and the approval refers to another group
 
 - **WHEN** Dana's phone has its own copy of Brisbane, which the request records; it also has a group Tokyo that it created itself and that is not a shared ledger; when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened
-- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."; its own copy of Brisbane and Tokyo are each the same as before
+- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"; its own copy of Brisbane and Tokyo are each the same as before
 
 #### Scenario: the approval refers to a group the request does not record
 
 - **WHEN** Dana's phone requests to join Brisbane, and the request records no copy; it also has a group Tokyo that it created itself and that is not a shared ledger; when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened
-- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."; Tokyo is the same as before
+- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"; Tokyo is the same as before
 
 ### Requirement: SHARING-218.1 Confirms the snapshot's roster before importing
 
@@ -4691,7 +4691,7 @@ WHILE a request on the phone is approved but not yet fully joined, the mobile ap
 
 #### Scenario: no network partway through the download
 
-- **WHEN** one request that downloads the snapshot gets no response; afterwards there is a network, and "Try Again" is tapped
+- **WHEN** a member has approved; Dana's phone opens that request, and one request that downloads the snapshot gets no response; afterwards there is a network, and "Try Again" is tapped
 - **THEN** first, Join Group has, from top to bottom, "Approved", "Brisbane", "Connect to the internet to finish joining." and "Try Again", the request card is "Brisbane" and "Approved", and this phone has no group Brisbane; once it is tapped, the API receives the request that asks for the result, and the phone has fully joined
 
 #### Scenario: after a relaunch
@@ -4706,7 +4706,7 @@ WHILE a request on the phone is approved but not yet fully joined, the mobile ap
 
 #### Scenario: the app needs to be updated
 
-- **WHEN** the snapshot's format version is one unsupported by this phone
+- **WHEN** a member has approved, and the snapshot's format version is one unsupported by this phone; Dana's phone opens that request
 - **THEN** Join Group shows "Approved", "Brisbane" and "Update the app to finish joining this group.", with no "Try Again"
 
 ### Requirement: SHARING-222.1 The API says this phone is already a member
@@ -4735,7 +4735,7 @@ WHILE Join Group shows a request on the phone, the mobile app SHALL show it by i
 #### Scenario: from not sent to waiting for approval
 
 - **WHEN** Join Group shows "Your request hasn't been sent."; the answer to asking for the result is `{"state":"waiting"}`
-- **THEN** Join Group changes to the "Waiting for Approval" lines
+- **THEN** Join Group changes to "Waiting for Approval", "Brisbane", "A member of this group has to approve your request. You can keep using the app while you wait." and "Cancel Request"
 
 ### Requirement: SHARING-226.4 Confirming before sending a request when the phone has a copy of this group
 
@@ -4748,28 +4748,28 @@ WHILE Join Group shows an invite's form, and this phone has a copy of this group
 
 #### Scenario: tapping Send Request
 
-- **WHEN** "Send Request" is tapped in this alert
+- **WHEN** this phone has a group Brisbane that is not a shared ledger, whose member Taylor's member ID is the member ID of Taylor on the card; Brisbane's link is opened, "Blake" is tapped, and then "Send Request"; in the "Replace Your Copy?" alert, "Send Request" is tapped
 - **THEN** the API receives the request that sends a request, and Join Group shows "Waiting for Approval"; Brisbane on this phone is exactly as it was before
 
 #### Scenario: tapping Cancel
 
-- **WHEN** "Cancel" is tapped in this alert
+- **WHEN** this phone has a group Brisbane that is not a shared ledger, whose member Taylor's member ID is the member ID of Taylor on the card; Brisbane's link is opened, "Blake" is tapped, and then "Send Request"; in the "Replace Your Copy?" alert, "Cancel" is tapped
 - **THEN** Join Group is still the form, with "Blake" still chosen; the API receives no further requests, and the local data has no request
 
 #### Scenario: only a former member matches
 
-- **WHEN** that group on this phone has removed Blake, and only Blake's member ID on the card is one on this phone; Brisbane's link is opened, and "Send Request" is tapped
-- **THEN** "Replace Your Copy?" likewise shows
+- **WHEN** this phone has a group Brisbane that is not a shared ledger, and has removed Blake from it; only Blake's member ID on the card is one on this phone; Brisbane's link is opened, and "Send Request" is tapped
+- **THEN** "Replace Your Copy?" shows, with the message "This phone has its own copy of Brisbane. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.", and the buttons "Cancel" and "Send Request"
 
 #### Scenario: the read-only copy has changes not sent
 
-- **WHEN** Brisbane is a read-only copy on this phone, with one event waiting to upload; or with three; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **WHEN** Brisbane is a read-only copy on this phone, with one event waiting to upload, the event adding the member Dana; or with three, the events adding the members Dana, Evan and Finn; the link of Brisbane's new invite is opened, and "Send Request" is tapped
 - **THEN** "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 1 change made on this phone was never sent to the group and will be lost." and "If your request is approved, the group's version replaces the read-only copy on this phone. 3 changes made on this phone were never sent to the group and will be lost." respectively
 
 #### Scenario: the read-only copy has a split not yet sent
 
-- **WHEN** the read-only copy Brisbane has no events waiting to upload, this phone stores a By amount split for its Dinner, and the money unit in Dinner's record carries no split; or it also has one event waiting to upload; the link of Brisbane's new invite is opened, and "Send Request" is tapped
-- **THEN** "Replace This Copy?" shows, the latter half of its message being "1 change made on this phone was never sent to the group and will be lost." and "2 changes made on this phone were never sent to the group and will be lost." respectively; the API receives no request that sends a request
+- **WHEN** the read-only copy Brisbane has no events waiting to upload, this phone stores a By amount split for its Dinner, and the money unit in Dinner's record carries no split; or it also has one event waiting to upload, the event adding the member Dana; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 1 change made on this phone was never sent to the group and will be lost." and "If your request is approved, the group's version replaces the read-only copy on this phone. 2 changes made on this phone were never sent to the group and will be lost." respectively; the API receives no request that sends a request
 
 #### Scenario: the read-only copy has no changes not sent
 
@@ -4788,8 +4788,8 @@ WHILE Join Group shows an invite's form, and this phone has a copy of this group
 
 #### Scenario: a repayment never sent, and other changes
 
-- **WHEN** the read-only copy Brisbane has three events waiting to upload: the first event of a repayment never sent, the event adding the member Evan, and the event editing the amount of a repayment already sent; "Send Request" is tapped
-- **THEN** "Replace This Copy?" shows, the end of its message being "2 changes made on this phone were never sent to the group and will be lost."
+- **WHEN** the read-only copy Brisbane has three events waiting to upload: the first event of a repayment never sent, the event adding the member Evan, and the event editing the amount of a repayment already sent; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 2 changes made on this phone were never sent to the group and will be lost."
 
 ### Requirement: SHARING-229.1 (manual) Two real phones: requesting, approving, joining
 
@@ -4798,7 +4798,7 @@ WHEN a real phone requests to join with an invite link, and a member on another 
 #### Scenario: iPhone and Android each as the new phone once
 
 - **WHEN** on two phones with builds installed that connect to the same environment: one taps "Invite with Link" for a group with a few expenses and shares the link; the other taps the link and sends a request; the first opens Members and taps "Approve" in the request's menu; the second switches the app to the background and back; afterwards each of the two adds an expense, and each opens the app again. Separately, this is done again, with the first tapping "Decline" instead
-- **THEN** in the run with approval: the Groups root screen of the second shows that group, with the same expenses as the first's, its own row on Members has "(You)", the new member's row on the first's Members has "Joined", and the expense each added is on the other phone too. In the run with rejection: the second's request card shows "Request declined", tapping it shows the explanation, and once "OK" is tapped the request card disappears, and the phone has no such group
+- **THEN** in the run with approval: the Groups root screen of the second shows that group, with the same expenses as the first's, its own row on Members has "(You)", the new member's row on the first's Members has "Joined", and the expense each added is on the other phone too. In the run with rejection: the second's request card shows "Request declined", tapping it shows "Request Declined", the group name, "A member of this group declined your request." and "OK", and once "OK" is tapped the request card disappears, and the phone has no such group
 
 ### Requirement: SHARING-250.1 A member phone removes other member phones, rotating the key at the same time
 
@@ -4811,12 +4811,12 @@ WHEN a member phone sends a key rotation request, and it is not refused by SHARI
 
 #### Scenario: the event is stored under the new key epoch
 
-- **WHEN** then Casey's phone downloads Brisbane's events from cursor 0
+- **WHEN** after Taylor's phone removes Dana at T+1,000, Casey's phone downloads Brisbane's events from cursor 0
 - **THEN** it gets E: its sequence number is 1, its uploading device ID is Taylor's phone's, its key epoch is 2, and its received time is T+1,000
 
 #### Scenario: later uploads must use the new key epoch
 
-- **WHEN** then Taylor's phone uploads a new event under key epoch 1, and then uploads it under key epoch 2
+- **WHEN** after Taylor's phone removes Dana, E being stored with sequence number 1, Taylor's phone uploads a new event under key epoch 1, and then uploads it under key epoch 2
 - **THEN** the earlier one is refused, with the reason key epoch, the response saying the group's current key epoch is 2; the later one is stored, with sequence number 2
 
 #### Scenario: a phone whose progress is behind can remove too
@@ -4956,7 +4956,7 @@ WHEN the phone that leaves is the group's last member phone, the API SHALL delet
 
 #### Scenario: creating the same group ID again
 
-- **WHEN** then Casey's phone creates Brisbane and uploads an event; then creates an invite using code A
+- **WHEN** Brisbane has only one member phone, Taylor's phone, and has two events and a valid invite with code A; after Taylor's phone leaves, Casey's phone creates Brisbane and uploads an event; then creates an invite using code A
 - **THEN** the group is created, Casey's phone is its only member phone, that event's sequence number is 1, and the key epoch is 1; creating an invite using code A is refused, with the reason no such invite
 
 ### Requirement: SHARING-256.1 A group that needs a key rotation has its key rotated first, and only then accepts uploads, approvals and downloads that have caught up
@@ -4971,7 +4971,7 @@ WHILE a group needs a key rotation, the API SHALL refuse these three kinds of re
 #### Scenario: a download that has caught up
 
 - **WHEN** Brisbane has three events, and Dana's phone leaves; Casey's phone downloads from cursor 3 at T+1,000
-- **THEN** it is refused, with the reason key rotation needed, the response carrying the same two device IDs; in the database, Casey's phone has no progress added because of this request
+- **THEN** it is refused, with the reason key rotation needed, and the response is `{"error":"rotation-needed","devices":["0f8fad5b-d9cb-469f-a165-70867728950e","7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`; in the database, Casey's phone has no progress added because of this request
 
 #### Scenario: a download that has not caught up
 
@@ -4990,8 +4990,8 @@ WHILE a group needs a key rotation, the API SHALL refuse these three kinds of re
 
 #### Scenario: requests as usual
 
-- **WHEN** after Dana's phone leaves, Taylor's phone lists requests, creates an invite with code B, uploads S for Casey's phone and gets keys
-- **THEN** each is answered as usual
+- **WHEN** after Dana's phone leaves, Taylor's phone lists requests, creates an invite with code B, uploads S for Casey's phone and gets keys with `after` 1
+- **THEN** each is answered 200, as when no key rotation is needed: the requests are listed; the invite with code B is created; S is stored; getting keys gets `{"keys":[],"more":false}`
 
 #### Scenario: after the rotation
 
@@ -5019,12 +5019,12 @@ WHEN a phone is removed (SHARING-250.1) or leaves (SHARING-254.1), the API SHALL
 
 #### Scenario: the removed phone has not joined yet
 
-- **WHEN** Dana's phone became a member phone by being approved under code A, and has never downloaded; after Taylor's phone removes Dana, Dana's phone asks for the result of code A
+- **WHEN** Brisbane has a valid invite with code A; Dana's phone became a member phone by being approved under code A, and has never downloaded; after Taylor's phone removes Dana, Dana's phone asks for the result of code A
 - **THEN** the response is `{"state":"none"}`, not that it is approved
 
 #### Scenario: approved again
 
-- **WHEN** after Taylor's phone removes Dana, Dana's phone sends a request under code A, and Casey's phone uploads a complete snapshot for it and approves it; Dana's phone gets keys with `after` 0
+- **WHEN** another phone was a member phone of Brisbane too, and Taylor's phone removed it with a key rotation request whose `epoch` is 2 and whose `boxes` has one for Dana's phone; after Taylor's phone removes Dana, with `epoch` 3, Taylor's phone creates an invite with code A; Dana's phone sends a request under code A, and Casey's phone uploads a complete snapshot for it and approves it, with `cursor` 2 and `epoch` 3; Dana's phone gets keys with `after` 0
 - **THEN** Dana's phone is a member phone; it gets a page with no boxes, and the boxes from before it was removed are not in it
 
 ### Requirement: SHARING-259.1 A member phone gets the key boxes for it
@@ -5038,12 +5038,12 @@ WHEN a member phone sends the request that gets keys, the API SHALL return the k
 
 #### Scenario: asking again
 
-- **WHEN** Casey's phone asks again with `after=1`
-- **THEN** it gets the same response; the database still has exactly one copy of BC
+- **WHEN** after Taylor's phone removes Dana, Casey's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`, and then sends it again
+- **THEN** each time it gets `{"keys":[{"epoch":2,"senderKey":"<K in hexadecimal>","box":"<BC in hexadecimal>"}],"more":false}`; the database still has exactly one copy of BC
 
 #### Scenario: once it is saved
 
-- **WHEN** then Casey's phone asks with `after=2`
+- **WHEN** after Taylor's phone removes Dana, Casey's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=2`
 - **THEN** it gets `{"keys":[],"more":false}`; BC cannot be found in the database, and there is still exactly one copy of BT
 
 #### Scenario: rotated two times
@@ -5246,7 +5246,7 @@ WHEN preparing the key rotation request, the mobile app SHALL make `events`, in 
 #### Scenario: a phone that has already left
 
 - **WHEN** Dana's phone has left, and no phone has rotated the group's key; another phone, E, represents Casey; Taylor's phone rotates the group's key (SHARING-275.1), and the API says the member phones are this phone and E
-- **THEN** the key rotation request's `remove` is empty, and its events are, in order, Dana's member event and roster record D's event
+- **THEN** the key rotation request's `remove` is empty, and its events are, in order, the member Dana's event, changing only "whether it is removed from the group" to yes, and roster record D's event, changing its representation to representing no one
 
 #### Scenario: they have already been removed from the group
 
@@ -5283,22 +5283,22 @@ WHEN the API answers that the key is rotated, the mobile app SHALL store the new
 
 #### Scenario: after removing Dana
 
-- **WHEN** there is Dinner, paid by Dana and shared by three people; Taylor's phone removes Dana, and the API answers that the key is rotated
-- **THEN** the members on Members, from top to bottom, are "Taylor (You)", "Casey" and "Blake"; Dana is a former member, and Dinner's payments and shares are unchanged; the secure store has `group-key.<Brisbane's group ID>.2`; when Brisbane has no invites, the local data has no events waiting to upload
+- **WHEN** Brisbane has no invites, and there is Dinner, paid by Dana and shared by three people; Taylor's phone removes Dana, and the API answers that the key is rotated
+- **THEN** the members on Members, from top to bottom, are "Taylor (You)", "Casey" and "Blake"; Dana is a former member, and Dinner's payments and shares are unchanged; the secure store has `group-key.<Brisbane's group ID>.2`; the local data has no events waiting to upload
 
 #### Scenario: bookkeeping with the new key afterwards
 
-- **WHEN** Lunch is then added, and a sync runs
+- **WHEN** after Taylor's phone removes Dana and the API answers that the key is rotated, to key epoch 2, Lunch is added, and a sync runs
 - **THEN** the upload request's key epoch is 2, and that event can be decrypted with the new group key
 
 #### Scenario: the answer does not arrive
 
-- **WHEN** the API rotates the key, but the response does not reach the phone; the app is relaunched afterwards
-- **THEN** first "Unable to Remove Member" shows (SHARING-274.2), and Members still lists Dana; after the relaunch, this phone gets the box for itself, stores the group key of key epoch 2, and Members does not list Dana anymore
+- **WHEN** Taylor's phone removes Dana; the API rotates the key, to key epoch 2, but the response does not reach the phone; the app is relaunched afterwards
+- **THEN** first "Unable to Remove Member" shows, with the message "Connect to the internet and try again." (SHARING-274.2), and Members still lists Dana; after the relaunch, this phone gets the box for itself, stores the group key of key epoch 2, and Members does not list Dana anymore
 
 #### Scenario: the key cannot be saved
 
-- **WHEN** the API answers that the key is rotated, but the secure store cannot be written to at that moment; once it recovers, the app is relaunched
+- **WHEN** Taylor's phone removes Dana; the API answers that the key is rotated, to key epoch 2, but the secure store cannot be written to at that moment; once it recovers, the app is relaunched
 - **THEN** after the relaunch, the secure store has the group key of key epoch 2, and Members does not list Dana anymore
 
 ### Requirement: SHARING-274.2 Updates and tries again when the member list or the key epoch has changed, and explains when the removal does not succeed
@@ -5312,13 +5312,13 @@ IF the API refuses the key rotation request sent for a removal, THEN the mobile 
 
 #### Scenario: a phone joins after the request is prepared
 
-- **WHEN** the API refuses the first key rotation request, with the reason different member phones, the list having another phone, E, in addition; by then, the events of E's roster record are already on the API
+- **WHEN** Taylor's phone removes Dana; the API refuses the first key rotation request, with the reason different member phones, the list having another phone, E, in addition; by then, the events of E's roster record are already on the API
 - **THEN** no alert shows; the API then receives Brisbane's download and the second key rotation request, whose `boxes` are those for this phone and E; after the API answers that the key is rotated, Members does not list Dana anymore
 
 #### Scenario: the phone to remove is already gone
 
 - **WHEN** Dana's phone leaves after Taylor's phone has synced; Taylor's phone removes Dana, the API refuses the first request, with the reason different member phones, and the list has only this phone
-- **THEN** the second key rotation request's `remove` is empty, its `boxes` has only the one for this phone, and its events are Dana's member event and roster record D's event; after the API answers that the key is rotated, Members does not list Dana anymore
+- **THEN** the second key rotation request's `remove` is empty, its `boxes` has only the one for this phone, and its events are, in order, the member Dana's event, changing only "whether it is removed from the group" to yes, and roster record D's event, changing its representation to representing no one; after the API answers that the key is rotated, Members does not list Dana anymore
 
 #### Scenario: someone else rotated the key first
 
@@ -5332,12 +5332,12 @@ IF the API refuses the key rotation request sent for a removal, THEN the mobile 
 
 #### Scenario: the sync before sending again makes the group a read-only copy
 
-- **WHEN** the API refuses the first key rotation request, with the reason different member phones; by then, the API no longer counts this phone as one of Brisbane's member phones
+- **WHEN** Taylor's phone removes Dana; the API refuses the first key rotation request, with the reason different member phones; by then, the API no longer counts this phone as one of Brisbane's member phones
 - **THEN** the API receives only one key rotation request in all; "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show, with no "Unable to Remove Member"; Dana is still a member of Brisbane
 
 #### Scenario: refused every time
 
-- **WHEN** the API refuses the key rotation request every time, with the reason different member phones
+- **WHEN** Taylor's phone removes Dana; the API refuses the key rotation request every time, with the reason different member phones
 - **THEN** the API receives three key rotation requests in all; afterwards "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."; Members still lists Dana
 
 #### Scenario: a phone staying is not in the roster
@@ -5347,7 +5347,7 @@ IF the API refuses the key rotation request sent for a removal, THEN the mobile 
 
 #### Scenario: other cases
 
-- **WHEN** the API refuses the key rotation request, with the reason group full; or answers 500
+- **WHEN** Taylor's phone removes Dana; the API refuses the key rotation request, with the reason group full; or answers 500
 - **THEN** in each case, "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."; Members still lists Dana, and the secure store has no group key of key epoch 2
 
 #### Scenario: no current group key
@@ -5473,7 +5473,7 @@ WHEN a sync of a shared ledger ends, and its download stopped before an event of
 
 #### Scenario: getting keys again later
 
-- **WHEN** then Brisbane's key is rotated again, and Taylor's phone syncs again
+- **WHEN** while Taylor's phone is offline, Brisbane's key is rotated two times, each of the two times with a box for it, and key epochs 2 and 3 each have events; it syncs, and gets those two boxes with one request that gets keys; then Brisbane's key is rotated again, and Taylor's phone syncs again
 - **THEN** the `after` of the request that gets keys is 3; the two boxes given to it before cannot be found in the database
 
 #### Scenario: the snapshot waited for is of a new key epoch
@@ -5502,8 +5502,8 @@ IF the key epoch of a box it gets is not this phone's key epoch in this shared l
 
 #### Scenario: invalid content
 
-- **WHEN** the box can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":3,"key":"<64 hexadecimal characters>"}]}`, `{"keys":[{"epoch":2,"key":"abc"}]}`, or has two items
-- **THEN** in each case, the result is the same as in the previous scenario
+- **WHEN** this phone's key epoch is 1; in the response to getting keys, the box of key epoch 2 can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":3,"key":"<64 hexadecimal characters>"}]}`, `{"keys":[{"epoch":2,"key":"abc"}]}`, or has two items
+- **THEN** in each case, the secure store has no group key of key epoch 2, and this phone's key epoch is still 1; no alert shows; the next sync sends the request that gets keys again, whose `after` is 1
 
 #### Scenario: epochs that are not consecutive
 
@@ -5531,7 +5531,7 @@ IF this phone's download is stopped before an event (SYNC-73.1), and the key of 
 
 #### Scenario: the right key
 
-- **WHEN** then the box for this phone on the API is replaced by one holding the right key, and it syncs again
+- **WHEN** the download is stopped before an event of key epoch 2; the box for this phone can be opened and its content meets the rules, but the key in it is not the one that encrypted that event, so no group key of key epoch 2 is stored; then the box for this phone on the API is replaced by one holding the right key, and it syncs again
 - **THEN** that event is applied
 
 ### Requirement: SHARING-281.1 When the snapshot's key epoch at joining is newer than the handover's, gets the keys first, then imports
@@ -5550,7 +5550,7 @@ WHEN, on joining (SHARING-217.2), the snapshot for this phone that the API answe
 
 #### Scenario: cannot get them
 
-- **WHEN** the snapshot's key epoch is 2, and the API answers with a page with no boxes
+- **WHEN** Taylor's phone has approved Dana's request; before Dana's phone joins, Taylor's phone removes another phone, and a member phone then uploads a complete snapshot of key epoch 2 for D; Dana's phone opens that request, and the API answers the request that gets keys with a page with no boxes
 - **THEN** this phone has no group Brisbane; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
 ### Requirement: SHARING-282.1 A request approved but not yet fully joined has been rejected when the API says there is no such request
@@ -5578,7 +5578,7 @@ WHEN a sync of a shared ledger ends, and the download at the start of this sync 
 
 #### Scenario: inviting again afterwards
 
-- **WHEN** then "Invite with Link" is tapped on Members
+- **WHEN** Brisbane stores the invite with code A; Taylor's phone removes Dana, and the API answers that the key is rotated; after the sync, the invite with code A is revoked on the API, and the event permanently deleting it is uploaded at the next sync; then "Invite with Link" is tapped on Members
 - **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link; when the phone syncs again afterwards, the API receives no request that revokes the new invite
 
 #### Scenario: removed by another phone
@@ -5593,7 +5593,7 @@ WHEN a sync of a shared ledger ends, and the download at the start of this sync 
 
 #### Scenario: the revocation does not succeed
 
-- **WHEN** the request that revokes the invite gets no response; the phone then syncs again
+- **WHEN** Brisbane stores the invite with code A; Taylor's phone removes Dana, and the API answers that the key is rotated; the request that revokes the invite with code A gets no response; the phone then syncs again
 - **THEN** after the first time, the invite is still there, no extra event is written, and no alert shows; after the second sync, another request that revokes the invite is sent
 
 #### Scenario: Invite is open
@@ -5654,7 +5654,7 @@ WHEN the user taps "Approve" in a request's menu, and that request is to be a ne
 
 #### Scenario: tapping Add Back
 
-- **WHEN** "Add Back" is tapped in this alert, and the API answers that the request is approved
+- **WHEN** Brisbane has Dinner, which Casey paid; Casey's phone has left Brisbane, and Casey is a former member; it requests to be a new member with a new invite, with the name " casey "; Taylor's phone taps that row, and taps "Approve"; in the "Add Casey Back?" alert, "Add Back" is tapped, and the API answers that the request is approved
 - **THEN** Members lists "Casey" and "Joined"; Casey's member ID is the same as before leaving, and the name is "Casey"; Brisbane has no second Casey; the Dinner Casey paid before is still "Paid by Casey"
 
 #### Scenario: tapping Cancel
@@ -5669,12 +5669,12 @@ WHEN the user taps "Approve" in a request's menu, and that request is to be a ne
 
 #### Scenario: a different name
 
-- **WHEN** the request's name is "Casey L"; "Approve" is tapped
+- **WHEN** Casey's phone has left Brisbane, and Casey is a former member; it requests to be a new member with a new invite, with the name "Casey L"; Taylor's phone taps that row, and taps "Approve"
 - **THEN** no alert shows; once the request is approved, Brisbane has one more member, "Casey L", and Casey is still a former member
 
 #### Scenario: someone else has added them back first
 
-- **WHEN** while the alert is open, another phone adds Casey back on Members and uploads it; "Add Back" is tapped in the alert
+- **WHEN** Casey's phone has left Brisbane, and Casey is a former member; it requests to be a new member with a new invite, with the name " casey "; Taylor's phone taps that row, and taps "Approve"; while the "Add Casey Back?" alert is open, another phone adds Casey back on Members and uploads it; "Add Back" is tapped in the alert
 - **THEN** "Unable to Approve" shows, with the message "This group already has a member named Casey. This request can't be approved."; the API receives no approval request
 
 ### Requirement: SHARING-289.6 Once approved, the imported snapshot replaces the copy on this phone
@@ -5688,8 +5688,8 @@ WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and 
 
 #### Scenario: a store not yet sent in the copy
 
-- **WHEN** Casey's phone is removed from Brisbane, and in its read-only copy, Dinner has the store Starbucks Taipei 101 recorded only on this phone, with the kept stamp `T-60000/3/phone-c`, and Lunch has had its store removed, keeping only `T-60000/4/phone-c`; it requests again and is approved, and the snapshot has Dinner and Lunch with the same IDs, Dinner's title having been changed to "Supper" by another phone, and neither of the two having the store unit
-- **THEN** no alert shows when the request is sent; Brisbane is a shared ledger; Supper's store is still Starbucks Taipei 101, with the address and location unchanged, and Lunch still has no store; the sync after joining (SHARING-219.2) writes two events waiting to upload, each carrying only the store: Supper's value is Starbucks Taipei 101, and Lunch's value is no store; the milliseconds and counters of their stamps are `T-60000` and 3, and `T-60000` and 4, and the device is this phone's device ID in Brisbane
+- **WHEN** Casey's phone is removed from Brisbane, and in its read-only copy, Dinner has the store Starbucks Taipei 101 (the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468) recorded only on this phone, with the kept stamp `T-60000/3/phone-c`, and Lunch has had its store removed, keeping only `T-60000/4/phone-c`; it requests again and is approved, and the snapshot has Dinner and Lunch with the same IDs, Dinner's title having been changed to "Supper" by another phone, and neither of the two having the store unit
+- **THEN** no alert shows when the request is sent; Brisbane is a shared ledger; Supper's store is still Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468, and Lunch still has no store; the sync after joining (SHARING-219.2) writes two events waiting to upload, each carrying only the store: Supper's value is Starbucks Taipei 101, and Lunch's value is no store; the milliseconds and counters of their stamps are `T-60000` and 3, and `T-60000` and 4, and the device is this phone's device ID in Brisbane
 
 #### Scenario: a store in the copy that was synced
 
@@ -5698,12 +5698,12 @@ WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and 
 
 #### Scenario: a store in this phone's own copy
 
-- **WHEN** this phone has a Brisbane that is not a shared ledger, with the same group ID as the shared ledger Brisbane, whose Dinner has the store Starbucks Taipei 101; it confirms and then sends the request, and is approved, and the snapshot has Dinner with the same ID, without the store unit
-- **THEN** Dinner's store is still Starbucks Taipei 101, along with the address and location; the sync after joining writes it as an event waiting to upload, with a new stamp
+- **WHEN** this phone has a Brisbane that is not a shared ledger, with the same group ID as the shared ledger Brisbane, whose Dinner has the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468; it confirms and then sends the request, and is approved, and the snapshot has Dinner with the same ID, without the store unit
+- **THEN** Dinner's store is still Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468; the sync after joining writes it as an event waiting to upload, with a new stamp
 
 #### Scenario: a store in this phone's own copy, the snapshot also having a store
 
-- **WHEN** as above, but the store unit of Dinner in the snapshot is Night market stall
+- **WHEN** this phone has a Brisbane that is not a shared ledger, with the same group ID as the shared ledger Brisbane, whose Dinner has the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468; it confirms and then sends the request, and is approved, and the snapshot has Dinner with the same ID, whose store unit is the store name "Night market stall", with the address, latitude and longitude all null
 - **THEN** the sync after joining writes no event for it; Dinner's store is Night market stall, without Starbucks Taipei 101's address and location
 
 #### Scenario: this phone's own copy
@@ -5723,7 +5723,7 @@ WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and 
 
 #### Scenario: cannot be saved
 
-- **WHEN** the database cannot be written to while the snapshot is imported; afterwards it can be written to, and the result is asked for again
+- **WHEN** this phone has its own copy of Brisbane, which the request records, and a member has approved the request; the database cannot be written to while the snapshot is imported; afterwards it can be written to, and the result is asked for again
 - **THEN** after the first time, the copy and the request are still there, the request being approved but not yet fully joined; after the second time, Brisbane is a shared ledger, and the request is gone
 
 ### Requirement: SHARING-300.1 A member phone approves a takeover: removing the old phone, adding the new phone and rotating the key in the same request
@@ -5737,28 +5737,28 @@ WHEN a member phone sends a request of the takeover API, and it is not refused b
 
 #### Scenario: the new phone has become a member phone
 
-- **WHEN** then Casey's phone asks for the result of code A, asks whether Brisbane has a snapshot for it, and then downloads Brisbane's events from cursor 0
+- **WHEN** after Taylor's phone sends "Casey takes over Dana" at T+1,000, Casey's phone asks for the result of code A, asks whether Brisbane has a snapshot for it, and then downloads Brisbane's events from cursor 0
 - **THEN** asking for the result gets `{"state":"approved","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","senderKey":"<K in hexadecimal>","epoch":2,"box":"<B in hexadecimal>"}`; it gets S; the download gets E: its sequence number is 1, its uploading device ID is Taylor's phone's, its key epoch is 2, and its received time is T+1,000
 
 #### Scenario: the old phone loses access at once
 
-- **WHEN** then Dana's phone uploads a new event, and then downloads Brisbane's events from cursor 0
+- **WHEN** after Taylor's phone sends "Casey takes over Dana", E being stored with sequence number 1, Dana's phone uploads a new event, and then downloads Brisbane's events from cursor 0
 - **THEN** the two requests are each refused, with the reason not a member (403); Brisbane still has only one event, E
 
 #### Scenario: later uploads must use the new key epoch
 
-- **WHEN** then Taylor's phone uploads a new event under key epoch 1, and then uploads it under key epoch 2
+- **WHEN** after Taylor's phone sends "Casey takes over Dana", E being stored with sequence number 1, Taylor's phone uploads a new event under key epoch 1, and then uploads it under key epoch 2
 - **THEN** the earlier one is refused, with the reason key epoch, the response saying the group's current key epoch is 2; the later one is stored, with sequence number 2
 
 #### Scenario: the phone staying can get the new key
 
-- **WHEN** Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`; Casey's phone sends the same request
+- **WHEN** after Taylor's phone sends "Casey takes over Dana", Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`; Casey's phone sends the same request
 - **THEN** Taylor's phone gets `{"keys":[{"epoch":2,"senderKey":"<K in hexadecimal>","box":"<BT in hexadecimal>"}],"more":false}`; Casey's phone gets a page with no boxes: its key is in the handover's box
 
 #### Scenario: the progress is the sequence number the snapshot covers
 
-- **WHEN** Brisbane has three events, S covers sequence number 2, and Taylor's phone sends "Casey takes over Dana" with cursor 3
-- **THEN** the takeover is done, and E's sequence number is 4; in the database, Casey's phone's progress in Brisbane is cursor 2 and the API's time at that moment
+- **WHEN** Brisbane has three events, S covers sequence number 2, and Taylor's phone sends "Casey takes over Dana" with cursor 3 at T+1,000
+- **THEN** the takeover is done, and E's sequence number is 4; in the database, Casey's phone's progress in Brisbane is cursor 2 and T+1,000, the API's time at that moment
 
 #### Scenario: removing two at once
 
@@ -5898,7 +5898,7 @@ IF a request of the takeover API has more than one problem that would get it ref
 
 #### Scenario: then, in order, key epoch, no snapshot, group full
 
-- **WHEN** the size of the events Brisbane stores is only 199 bytes short of the limit, and the group's latest sequence number is n. Taylor's phone sends "Casey takes over Dana" with cursor n, its `epoch` being 3, its snapshot ID one that has never been uploaded, and its `events` the 200-byte E; sends it again with `epoch` changed to 2; then again with the snapshot ID changed to that of a complete snapshot covering sequence number n
+- **WHEN** the size of the events Brisbane stores is only 199 bytes short of the limit, and the group's latest sequence number is n. Taylor's phone sends "Casey takes over Dana" with cursor n, its `epoch` being 3, its snapshot ID one that has never been uploaded, and its `events` the 200-byte E; sends it again with `epoch` changed to 2; then again with the snapshot ID changed to that of a complete snapshot from Taylor's phone for Casey's phone, covering sequence number n
 - **THEN** the reasons of the three times are, in order, key epoch, no snapshot and group full; Dana's phone is still a member phone, and the key epoch is still 1
 
 #### Scenario: a refused request uses up the nonce
@@ -5947,7 +5947,7 @@ WHEN a request of the takeover API removes a phone (SHARING-300.1), the API SHAL
 
 #### Scenario: removed again after coming back by taking over
 
-- **WHEN** then Taylor's phone removes Dana's phone with a key rotation request, and Dana's phone downloads Brisbane from cursor 0
+- **WHEN** after "Casey takes over Dana", Dana's phone sends a request under code A, and Taylor's phone uploads a complete snapshot for it and sends a request of the takeover API whose `remove` is Casey's phone, so Dana's phone has come back by taking over Casey's phone; Casey's phone downloads Brisbane, and the response has `x-replaced: takeover`; then Taylor's phone removes Dana's phone with a key rotation request, and Dana's phone downloads Brisbane from cursor 0
 - **THEN** it is refused, with the reason not a member, and the response has no `x-replaced`: the API stopped recording that it had been taken over when it came back by taking over; when Casey's phone downloads again, the response still has `x-replaced: takeover`
 
 #### Scenario: after the group is deleted
@@ -5989,47 +5989,47 @@ WHEN a request of the takeover API for a group arrives together with another req
 
 #### Scenario: two member phones at the same time let two new phones take over the same phone
 
-- **WHEN** five groups each have three member phones and two requests, with a complete snapshot for each requesting phone; in each group, two of the member phones each send, at the same time, a request of the takeover API with the same cursor and `epoch` 2, each for one of the requests, each with `remove` being the third
+- **WHEN** five groups each have three member phones, no events and two requests, with a complete snapshot for each requesting phone; in each group, two of the member phones each send, at the same time, a request of the takeover API with the same cursor, 0, and `epoch` 2, each for one of the requests, each with `remove` being the third and `boxes` having one for each member phone but the third
 - **THEN** in each group, exactly one request gets the answer that the takeover is done, and the other is refused, with the reason behind; each group's key epoch is 2, its member phones are the original two and the phone of the request that succeeded, the request whose takeover was refused is still there, and the events are only those the request that succeeded carried
 
 #### Scenario: a takeover and an approval of the same request at the same time
 
-- **WHEN** five groups each have three member phones, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `remove` is the third, and another at the same time sends the approval request
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `epoch` is 2, whose `remove` is the third and whose `boxes` has one for each member phone but the third, and another at the same time sends the approval request
 - **THEN** each group is one of these two: the takeover is done, the approval is refused, with the reason no such request, the third is not a member phone, and the key epoch is 2; or the request is approved, the takeover is refused, with the reason no such request, the third is still a member phone, and the key epoch is 1. In each of the two, the requesting phone is a member phone and has exactly one handover
 
 #### Scenario: a takeover and an upload by the phone being taken over at the same time
 
-- **WHEN** five groups each have two member phones, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `remove` is the other, and the other at the same time uploads a new event under key epoch 1
+- **WHEN** five groups each have two member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `epoch` is 2, whose `remove` is the other and whose `boxes` has only the one for itself, and the other at the same time uploads a new event under key epoch 1
 - **THEN** each group is one of these two: the takeover is done, the upload is refused, with the reason not a member, and the group's events are only those the takeover carried; or the upload is stored, the takeover is refused, with the reason behind, the other is still a member phone, and the key epoch is still 1
 
 #### Scenario: a takeover and the leave of the phone being taken over at the same time
 
-- **WHEN** five groups each have three member phones, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `remove` is the third, and the third leaves at the same time
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `epoch` is 2, whose `remove` is the third and whose `boxes` has one for each member phone but the third, and the third leaves at the same time
 - **THEN** in each group, the third is not a member phone; either the takeover gets the answer that the takeover is done and the leave is refused, with the reason not a member, or the phone has left and the takeover is refused, with the reason key rotation needed, in which case the request is still there and the requesting phone is not a member phone
 
 #### Scenario: two member phones approve the same takeover request at the same time
 
-- **WHEN** five groups each have three member phones, one request and a complete snapshot for it; in each group, two of the member phones, with the same cursor, the same snapshot and `epoch` 2, each send at the same time a request of the takeover API for that request, each with `remove` being the third
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; in each group, two of the member phones, with the same cursor, 0, the same snapshot and `epoch` 2, each send at the same time a request of the takeover API for that request, each with `remove` being the third and `boxes` having one for each member phone but the third
 - **THEN** in each group, exactly one request gets the answer that the takeover is done, and the other is refused, with the reason no such request; the key epoch is 2, the requesting phone has exactly one handover, and the events are only those the request that succeeded carried
 
 #### Scenario: the phone being taken over sends a takeover at the same time
 
-- **WHEN** five groups each have two member phones and two requests, with a complete snapshot for each requesting phone; the two member phones each send, at the same time, a request of the takeover API with the same cursor and `epoch` 2, each for one of the requests, each with `remove` being the other member phone
+- **WHEN** five groups each have two member phones, no events and two requests, with a complete snapshot for each requesting phone; the two member phones each send, at the same time, a request of the takeover API with the same cursor, 0, and `epoch` 2, each for one of the requests, each with `remove` being the other member phone and `boxes` having only the one for itself
 - **THEN** in each group, exactly one request gets the answer that the takeover is done, and the other is refused, with the reason not a member, the response not carrying `x-replaced` (SHARING-305.1: only uploads and downloads carry it); the member phones are the one that succeeded and the phone of the request its takeover was for
 
 #### Scenario: a takeover and a rejection of the same request at the same time
 
-- **WHEN** five groups each have three member phones, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `remove` is the third, and another at the same time sends the rejection request for that request
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `epoch` is 2, whose `remove` is the third and whose `boxes` has one for each member phone but the third, and another at the same time sends the rejection request for that request
 - **THEN** each group is one of these two: the takeover is done, and the rejection is refused, with the reason no such request; or the request is rejected, the takeover is refused, with the reason no such request, the third is still a member phone, the key epoch is 1, and the requesting phone is not a member phone
 
 #### Scenario: a takeover and a key rotation at the same time
 
-- **WHEN** five groups each have three member phones, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `remove` is the third and whose `epoch` is 2; another at the same time sends a key rotation request whose `remove` is also the third and whose `epoch` is 2
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `remove` is the third, whose `epoch` is 2 and whose `boxes` has one for each member phone but the third; another at the same time sends a key rotation request whose `remove` is also the third, whose `epoch` is 2 and whose `boxes` has one for each member phone but the third, carrying one event
 - **THEN** in each group, the key epoch is 2 and the third is not a member phone, and each group is one of these two: the takeover is done, the key rotation is refused, with the reason different member phones, and the requesting phone is a member phone; or the key is rotated, the takeover is refused, with the reason behind, the request is still there, and the requesting phone is not a member phone
 
 #### Scenario: a takeover and a key rotation that carries no events at the same time
 
-- **WHEN** as above, the key rotation request carrying no events
+- **WHEN** five groups each have three member phones, no events, one request and a complete snapshot for it; one member phone sends a request of the takeover API whose `cursor` is 0, whose `remove` is the third, whose `epoch` is 2 and whose `boxes` has one for each member phone but the third; another at the same time sends a key rotation request whose `remove` is also the third, whose `epoch` is 2 and whose `boxes` has one for each member phone but the third, carrying no events
 - **THEN** each group is one of these two: the takeover is done, and the key rotation is refused, with the reason different member phones; or the key is rotated, the takeover is refused, with the reason different member phones, the response's `devices` being the two that stay, and the request is still there
 
 #### Scenario: the phone being taken over uploads an event the group already has again at the same time
@@ -6039,7 +6039,7 @@ WHEN a request of the takeover API for a group arrives together with another req
 
 #### Scenario: the phone being taken over approves the same request at the same time
 
-- **WHEN** five groups each have two member phones, one request and a complete snapshot for it; the first sends a request of the takeover API whose `remove` is the second, and the second at the same time sends the approval request for that request
+- **WHEN** five groups each have two member phones, no events, one request and a complete snapshot for it; the first sends a request of the takeover API whose `cursor` is 0, whose `epoch` is 2, whose `remove` is the second and whose `boxes` has only the one for itself, and the second at the same time sends the approval request for that request
 - **THEN** each group is one of these two: the takeover is done, the approval is refused, with the reason not a member, and the requesting phone has exactly one handover; or the request is approved, the takeover is refused, with the reason no such request, and the second is still a member phone
 
 ### Requirement: SHARING-320.1 Choosing a member with a phone is taking over, and the request cannot be sent when no other phone can approve it
@@ -6053,7 +6053,7 @@ WHILE the form has a member with a phone chosen, the mobile app SHALL show, in p
 
 #### Scenario: sending a takeover request
 
-- **WHEN** then "Send Request" is tapped
+- **WHEN** Taylor and Casey each have a phone on the card; the "Taylor, Already joined" row is tapped on Brisbane's form, and then "Send Request"
 - **THEN** the API receives the request that sends a request; once it is decrypted, `memberId` is Taylor's member ID and `takeover` is `true`; Join Group shows "Waiting for Approval"
 
 #### Scenario: no other phone can approve
@@ -6063,7 +6063,7 @@ WHILE the form has a member with a phone chosen, the mobile app SHALL show, in p
 
 #### Scenario: choosing back
 
-- **WHEN** then "Casey" is tapped, and then "Send Request"
+- **WHEN** only Taylor has a phone on Brisbane's card; the "Taylor, Already joined" row is tapped on the form, and above "Send Request" is "No other member has joined this group from a phone, so no one can approve this request."; then "Casey" is tapped, and then "Send Request"
 - **THEN** that sentence goes back to "A member of this group has to approve your request."; the request is sent, and the decrypted plaintext has no `takeover` field
 
 #### Scenario: the name is the same name as the member to take over
@@ -6087,7 +6087,7 @@ WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "S
 
 #### Scenario: the request uses the new seed
 
-- **WHEN** that request that sends a request is then decrypted
+- **WHEN** a phone has imported Taylor's phone's export file, so its authorization has lapsed, its device ID is Taylor's phone's, and Brisbane is a read-only copy on it, with no events waiting to upload; it opens the link of Brisbane's new invite and taps "Send Request", getting a new seed and a new device ID, the one `expo-crypto`'s `randomUUID` gives; the `PUT` that sends the request is then decrypted
 - **THEN** the plaintext's `boxKey` is the public key of the box private key derived from the new seed; the device ID in the associated data is the new one
 
 #### Scenario: a shared ledger that is not yet a read-only copy
@@ -6097,7 +6097,7 @@ WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "S
 
 #### Scenario: a sync started during the identity change
 
-- **WHEN** on a phone whose authorization has lapsed, Paris is not yet a read-only copy, and Brisbane is a read-only copy; it opens the link of Brisbane's new invite and taps "Send Request"; while the new seed has not yet been saved to the secure store, the user leaves the app and comes back, and the app starts syncing Paris (SYNC-89.4); afterwards "Cancel" is tapped in the alert
+- **WHEN** on a phone whose authorization has lapsed, Paris is not yet a read-only copy, and Brisbane is a read-only copy with two events waiting to upload, those of the invite it created itself and of the member Dana it added; it opens the link of Brisbane's new invite and taps "Send Request"; while the new seed has not yet been saved to the secure store, the user leaves the app and comes back, and the app starts syncing Paris (SYNC-89.4); afterwards "Cancel" is tapped in the "Replace This Copy?" alert
 - **THEN** this phone's device ID is a new one, not yet registered; Paris is a read-only copy, with the reason authorization lapsed; from the tap on, the API receives no requests
 
 #### Scenario: old requests are deleted
@@ -6113,7 +6113,7 @@ WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "S
 #### Scenario: with a copy, it confirms only after the change
 
 - **WHEN** on a phone whose authorization has lapsed, the read-only copy Brisbane has two events waiting to upload, those of the invite it created itself and of the member Dana it added; it opens the link of Brisbane's new invite and taps "Send Request"; "Cancel" is tapped in the alert
-- **THEN** "Replace This Copy?" shows, with a message saying 2 changes were not sent (SHARING-226.4); after "Cancel" is tapped, the API has received only the request that reads the invite, and the local data has no request; this phone has a device identity, with a new device ID, not yet registered
+- **THEN** "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 2 changes made on this phone were never sent to the group and will be lost." (SHARING-226.4); after "Cancel" is tapped, the API has received only the request that reads the invite, and the local data has no request; this phone has a device identity, with a new device ID, not yet registered
 
 #### Scenario: an old request approved but not yet fully joined
 
@@ -6127,17 +6127,17 @@ WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "S
 
 #### Scenario: the send by the old identity did in fact arrive
 
-- **WHEN** a phone requests to be Casey, who has no phone; the API accepted it, but the response did not reach the phone, so the request is still unsent; afterwards its secure store no longer has the seed; it taps "Try Again" for that request. Taylor's phone lists requests and approves the one with the old device ID; the new one's phone asks for the result, and the user chooses "Casey, Already joined" instead and sends again; Taylor's phone approves it
-- **THEN** Taylor's phone first lists two requests, with the same name and the same chosen member, and different device IDs; after the old one is approved, the message of the new one's menu is "Casey has already joined from another phone. This request can't be approved."; the last approval is a takeover: `remove` is the old device ID, and Brisbane's member phones are the original ones and the new device ID, without the old device ID; this phone has fully joined, it is Casey, and the group key of Brisbane's current key epoch it stores is the same as Taylor's phone's
+- **WHEN** Brisbane's member phones are Taylor's phone and another phone, which joined as the new member Dana; this phone requests to be Casey, who has no phone; the API accepted it, but the response did not reach the phone, so the request is still unsent; afterwards its secure store no longer has the seed; it taps "Try Again" for that request. Taylor's phone lists requests and approves the one with the old device ID; the new one's phone asks for the result, and the user chooses "Casey, Already joined" instead and sends again; Taylor's phone approves it
+- **THEN** Taylor's phone first lists two requests, with the same name and the same chosen member, and different device IDs; after the old one is approved, the message of the new one's menu is "Casey has already joined from another phone. This request can't be approved."; the last approval is a takeover: `remove` is the old device ID, and Brisbane's member phones are Taylor's phone, the phone that joined as Dana and the new device ID, without the old device ID; this phone has fully joined, it is Casey, and the group key of Brisbane's key epoch 2 it stores is the same as Taylor's phone's
 
 #### Scenario: each of the two taking over, the new one approved first
 
-- **WHEN** the request of the old device identity X to take over Dana did in fact reach the API; this phone no longer has the seed and taps "Try Again", and the new device identity N also sends a request to take over Dana; Taylor's phone approves N's, afterwards its request that revokes that invite does not succeed, X's request is still listed, and it then approves X's
+- **WHEN** another phone has joined Brisbane as the new member Dana, under an invite Taylor's phone stores; the request of the old device identity X to take over Dana, sent under that invite, did in fact reach the API; this phone no longer has the seed and taps "Try Again", and the new device identity N also sends a request to take over Dana; Taylor's phone approves N's, afterwards its request that revokes that invite does not succeed, X's request is still listed, and it then approves X's
 - **THEN** N's takeover is done; X's cannot be approved, and no request of the takeover API is sent; N is still the one representing Dana
 
 #### Scenario: the old request's keys cannot be deleted
 
-- **WHEN** this phone's secure store no longer has the seed, and has `join-keys.<code B>` and Tokyo's group key that it lists; at this time the secure store cannot delete entries, but can be written to; it opens Brisbane's link and taps "Send Request"; afterwards the secure store can delete again, and it taps again
+- **WHEN** this phone's secure store no longer has the seed; the local data stores a request with code B, and the secure store has `join-keys.<code B>` and Tokyo's group key of key epoch 1 that it lists; at this time the secure store cannot delete entries, but can be written to; it opens Brisbane's link and taps "Send Request"; afterwards the secure store can delete again, and it taps again
 - **THEN** the first time, "Unable to Send Request" shows, the device ID is the same as before, the request with code B, `join-keys.<code B>` and that key are all still there, the secure store has no extra entries, and the API has received no further requests; the second time, the request is sent, and neither of the two entries is there anymore
 
 #### Scenario: a request the old identity is about to send again
@@ -6156,7 +6156,7 @@ WHEN the user taps "Approve" in the menu of a takeover request, the mobile app S
 
 #### Scenario: before the API answers
 
-- **WHEN** the API has not yet answered the request of the takeover API
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the API has not yet answered the request of the takeover API
 - **THEN** the members on Members are still Taylor, Casey, Blake and Dana, and Dana's row has "Joined"; in the roster, D still represents Dana, and there is no entry for N; the local data has no events waiting to upload, and the secure store has no group key of Brisbane's key epoch 2
 
 #### Scenario: another phone that stays
@@ -6166,7 +6166,7 @@ WHEN the user taps "Approve" in the menu of a takeover request, the mobile app S
 
 #### Scenario: two phones represent the same member
 
-- **WHEN** the roster has the entries of two other phones that each represent Casey; the new phone requests to take over Casey, and this phone approves the takeover
+- **WHEN** Dana's phone has not joined Brisbane, and the roster has the entries of two other phones that each represent Casey; the new phone requests to take over Casey, and this phone approves the takeover
 - **THEN** the `remove` of the request of the takeover API is those two phones, and its `boxes` has only the one for this phone
 
 #### Scenario: uploading the phone's own changes before approving
@@ -6191,7 +6191,7 @@ WHEN preparing the request of the takeover API, the mobile app SHALL make `event
 #### Scenario: two phones represent the same member
 
 - **WHEN** the roster has the entries of two other phones that each represent Casey, and no entry for this phone; the new phone requests to take over Casey, and this phone approves the takeover
-- **THEN** the request of the takeover API has four events: this phone's own roster record, the new phone's roster record, then the events changing those two phones' roster records to represent no one, in ascending order of their device IDs
+- **THEN** the request of the takeover API has four events, in order: this phone's own roster record, representing Taylor's member ID; the new phone's roster record, representing Casey's member ID; then, in ascending order of their device IDs, the events changing those two phones' roster records to represent no one, each carrying the version it is based on, the stamp of that phone's entry in the roster
 
 #### Scenario: a phone that left comes back to take over
 
@@ -6206,7 +6206,7 @@ WHEN preparing the request of the takeover API, the mobile app SHALL make `event
 #### Scenario: this phone is not in the roster yet
 
 - **WHEN** the roster has another phone's entry representing Casey, and no entry for this phone; the new phone requests to take over Casey, and this phone approves the takeover
-- **THEN** the request of the takeover API has three events: the first event of this phone's own roster record comes first, then the new phone's and the other phone's
+- **THEN** the request of the takeover API has three events, in order: the first event of this phone's own roster record, representing Taylor's member ID, with no version it is based on; the new phone's roster record, representing Casey's member ID; the other phone's roster record, changed to represent no one, carrying the version it is based on, the stamp of its entry in the roster
 
 ### Requirement: SHARING-324.1 On a takeover, the new group key is sealed in boxes for the phones staying and the new phone
 
@@ -6220,7 +6220,7 @@ WHEN preparing the request of the takeover API, the mobile app SHALL use 32 byte
 #### Scenario: the phones staying can open it
 
 - **WHEN** another phone, E, represents Casey; Taylor's phone approves the takeover of Dana
-- **THEN** opening the box for E with E's box private key, the request's `senderKey`, the salt derived from Brisbane's group key of key epoch 1, and the context of the four lines `shared-expense/group-key/rotation/v1`, Brisbane's group ID, E and `2` gives `{"keys":[{"epoch":2,"key":"<the new group key>"}]}`, the same key as that of key epoch 2 in `box`; so does the one for this phone itself
+- **THEN** opening the box for E with E's box private key, the request's `senderKey`, the salt derived from Brisbane's group key of key epoch 1, and the context of the four lines `shared-expense/group-key/rotation/v1`, Brisbane's group ID, E and `2` gives `{"keys":[{"epoch":2,"key":"<the new group key>"}]}`, the same key as that of key epoch 2 in `box`; opening the box for this phone itself with this phone's box private key, the same `senderKey` and salt, and that context with this phone's device ID in place of E gives the same content
 
 #### Scenario: the old phone cannot open them
 
@@ -6243,22 +6243,22 @@ WHEN the API answers that the takeover is done, the mobile app SHALL store the n
 
 #### Scenario: invites earlier than the takeover are revoked
 
-- **WHEN** this sync then ends
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the API answers that the takeover is done, and the sync that follows then ends
 - **THEN** the API receives a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/3q2-7wEjRWeJq83vEjRWeA` (SHARING-284.1)
 
 #### Scenario: bookkeeping with the new key afterwards
 
-- **WHEN** Lunch is then added, and a sync runs
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; after the API answers that the takeover is done and Taylor's phone stores the group key of key epoch 2, Lunch is added, and a sync runs
 - **THEN** the upload request's key epoch is 2, and that event can be decrypted with the new group key
 
 #### Scenario: the answer does not arrive
 
-- **WHEN** the takeover is done on the API, but the response does not reach the phone; the app is relaunched afterwards
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the takeover is done on the API, the key epoch becoming 2, but the response does not reach the phone; the app is relaunched afterwards
 - **THEN** first "Unable to Approve" shows, with the message "Connect to the internet and try again." (SHARING-326.1); after the relaunch, this phone gets the box for itself, stores the group key of key epoch 2, and in the roster, N represents Dana
 
 #### Scenario: the key cannot be saved
 
-- **WHEN** the API answers that the takeover is done, but the secure store cannot be written to at that moment; once it recovers, the app is relaunched
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the API answers that the takeover is done, the key epoch becoming 2, but the secure store cannot be written to at that moment; once it recovers, the app is relaunched
 - **THEN** after the relaunch, the secure store has the group key of key epoch 2, and in the roster, N represents Dana
 
 ### Requirement: SHARING-326.1 Explains why when the takeover does not succeed, and the request is still there
@@ -6278,7 +6278,7 @@ IF the takeover is not done, THEN the mobile app SHALL not change the local data
 #### Scenario: waiting for a snapshot, and no network either
 
 - **WHEN** Brisbane is waiting for a snapshot, and afterwards the phone has no network; "Approve" is tapped in the menu of the new phone's request to take over Dana
-- **THEN** "Unable to Approve" shows, with the message being the sentence for waiting for a snapshot, not "Connect to the internet and try again."; that row is still there
+- **THEN** "Unable to Approve" shows, with the message "This phone is still catching up with this group, so it can't approve this request yet. If Dana's old phone is the only other phone in this group, remove Dana from the group and send a new invite link. When they ask to join as a new member named Dana, choose Add Back.", not "Connect to the internet and try again."; that row is still there
 
 #### Scenario: another member has already handled it
 
@@ -6287,7 +6287,7 @@ IF the takeover is not done, THEN the mobile app SHALL not change the local data
 
 #### Scenario: syncing again and sending again when behind
 
-- **WHEN** the API refuses the first request of the takeover API, with the reason behind, and Brisbane has one more event at that time, an expense from another phone
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the API refuses the first request of the takeover API, with the reason behind, and Brisbane has one more event at that time, an expense from another phone
 - **THEN** no alert shows; the API then receives Brisbane's download and the second request of the takeover API, whose `cursor` is 1 above the first's, and whose `snapshotId`, `epoch`, `remove`, `box`, `boxes` and `events` are the same as the first's; after the API answers that the takeover is done, in the roster, N represents Dana
 
 #### Scenario: behind, and the roster has changed too
@@ -6312,7 +6312,7 @@ IF the takeover is not done, THEN the mobile app SHALL not change the local data
 
 #### Scenario: the takeover never gets a response
 
-- **WHEN** "Approve" is tapped in that request's menu, and the API accepts the request of the takeover API but never answers; 50 seconds pass; another 15 seconds pass
+- **WHEN** the row of the new phone's request to take over Dana is there; "Approve" is tapped in its menu, and the API accepts the request of the takeover API but never answers; 50 seconds pass; another 15 seconds pass
 - **THEN** at 50 seconds, that row is "Dana K." and "Approving…"; after another 15 seconds, "Unable to Approve" shows, with the message "Connect to the internet and try again."
 
 #### Scenario: uploading again and sending again when there is no snapshot
@@ -6322,8 +6322,8 @@ IF the takeover is not done, THEN the mobile app SHALL not change the local data
 
 #### Scenario: the takeover is done, but the response does not arrive
 
-- **WHEN** the API has done the takeover, but the response did not reach Taylor's phone; the app is relaunched afterwards
-- **THEN** first "Unable to Approve" shows, with the message "Connect to the internet and try again.", and the roster and the key epoch in the local data are unchanged; the sync after the relaunch gets back the box for this phone (SHARING-278.1), the key epoch is 2, in the roster N represents Dana and Dana's old phone represents no one, and Members does not have that request
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; the API has done the takeover, but the response did not reach Taylor's phone; the app is relaunched afterwards
+- **THEN** first "Unable to Approve" shows, with the message "Connect to the internet and try again.", and in the local data the roster is unchanged, D still representing Dana with no entry for N, and the key epoch is still 1; the sync after the relaunch gets back the box for this phone (SHARING-278.1), the key epoch is 2, in the roster N represents Dana and Dana's old phone represents no one, and Members does not have that request
 
 #### Scenario: after the sync, the invite has already been revoked
 
@@ -6346,7 +6346,7 @@ WHEN a member on a real phone approves another real phone taking over the member
 #### Scenario: iPhone and Android each as the new phone and the old phone
 
 - **WHEN** on three phones with builds installed that connect to the same environment, the first two are already in the same shared ledger with a few expenses: the first creates a new invite on Members and shares the link; the third opens the link, chooses the row of the second's member ("Already joined"), and sends the request; the first opens Members, taps that request, and taps "Approve"; the third switches the app to the background and back; the first and the third each add an expense, and each opens the app again; the second switches the app to the background and back, then tries to add an expense to this group. Afterwards, this is done again with the second and the third swapped
-- **THEN** on the first, the request's row says whom it takes over, and the menu says that member's original phone will lose access right away; after the approval, its Members still has only the original members, and the row of the member taken over still has the second line (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
+- **THEN** on the first, the request's row has "Wants to take over" followed by that member's current name, and the menu's message is "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away." (groups' GROUPS-131.2, GROUPS-132.2); after the approval, its Members still has only the original members, and the row of the member taken over still has its second line, "Joined", "Last synced today" or "Last synced " followed by a date (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
 
 ### Requirement: SHARING-330.1 After a takeover, the new phone is the original member
 
@@ -6359,12 +6359,12 @@ WHEN the phone approved to take over has fully joined (SHARING-216.1 to SHARING-
 
 #### Scenario: bookkeeping on each phone afterwards
 
-- **WHEN** then the new phone adds Lunch in Brisbane, Taylor's phone adds Taxi, and each of the two phones syncs two times
+- **WHEN** after the new phone takes over Dana, approved by Taylor's phone, and joins, the new phone adds Lunch in Brisbane, Taylor's phone adds Taxi, and each of the two phones syncs two times
 - **THEN** each of the two phones has Lunch and Taxi, one of each; the stamp of Lunch's event has the device ID N; on the API, the key epoch of each of those two events is 2
 
 #### Scenario: the old phone
 
-- **WHEN** then Dana's phone relaunches the app, and tries to add an expense in Brisbane
+- **WHEN** after the new phone takes over Dana, approved by Taylor's phone, and joins, the new phone adds Lunch in Brisbane, Taylor's phone adds Taxi, and each of the two phones syncs two times; then Dana's phone relaunches the app, and tries to add an expense in Brisbane
 - **THEN** the API refuses its download, with the reason not a member; Brisbane is a read-only copy, with the banner "Another phone took over your place in this group. This copy is read-only and won't update." (groups' GROUPS-155.5), has neither Lunch nor Taxi, and has no "Add expense"; the secure store has no group key of Brisbane
 
 #### Scenario: the new phone that imported the old phone's export file
@@ -6375,7 +6375,7 @@ WHEN the phone approved to take over has fully joined (SHARING-216.1 to SHARING-
 #### Scenario: the old phone takes over again and is back
 
 - **WHEN** after the new phone takes over Dana, Dana's phone, with a new invite Taylor's phone creates, chooses the "Dana, Already joined" row and sends a request; Taylor's phone approves the takeover; each of the three phones opens the app once
-- **THEN** on Dana's phone, Brisbane is a shared ledger again, and Members has "Dana (You)"; on the new phone it becomes a read-only copy, whose banner is the sentence for being taken over; Taylor's phone's Members still has four members, and the only entry in the roster that represents Dana is D
+- **THEN** on Dana's phone, Brisbane is a shared ledger again, and Members has "Dana (You)"; on the new phone it becomes a read-only copy, whose banner is "Another phone took over your place in this group. This copy is read-only and won't update." (groups' GROUPS-155.5); Taylor's phone's Members still has four members, and the only entry in the roster that represents Dana is D
 
 ### Requirement: SHARING-363.1 The pairing code is `semove1-`, the move ID and the new phone's box public key
 
@@ -6388,8 +6388,8 @@ WHEN a pairing code is written from a move ID and a box public key, the domain p
 
 #### Scenario: read back, with extra whitespace from pasting
 
-- **WHEN** reading the pairing code above; or that code with one extra space and one extra newline at each end; or that code with an extra newline after the 40th character
-- **THEN** each is a pairing code, the move ID being `ab` repeated 32 times, and the public key those 32 bytes
+- **WHEN** reading the pairing code `semove1-abababababababababababababababababababababababababababababababab-0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20`; or that code with one extra space and one extra newline at each end; or that code with an extra newline after the 40th character
+- **THEN** each is a pairing code, the move ID being `ab` repeated 32 times, and the public key `0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20`
 
 #### Scenario: not a pairing code
 
@@ -6441,7 +6441,7 @@ WHEN the old phone's box private key, the new phone's box public key, a move ID,
 
 #### Scenario: the new phone opens it
 
-- **WHEN** the new phone opens that box with its private key, the old phone's public key `7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13`, the same move ID and `482915`
+- **WHEN** the new phone opens the box `0133333333333333333333333333333333333333333333333319579c675ded5f2050f6543e9f1bd55d63df934733acef1bd01cad5b8b3bdf30b1723fc4351f5273487b060a32c76b12` with its box private key, 32 `0x22` bytes, the old phone's public key `7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13`, the move ID `ab` repeated 32 times, and the verification code `482915`
 - **THEN** it gets 32 `0x44` bytes
 
 #### Scenario: cannot be opened
@@ -6499,7 +6499,7 @@ The domain package SHALL judge whether a value is a given kind of request body o
 
 #### Scenario: the body of the finish request
 
-- **WHEN** the value is `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<event ID>","content":"<content in hexadecimal>"}]}]}`
+- **WHEN** the value is `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f","content":"<content in hexadecimal>"}]}]}`, the content being `ab` repeated 200 times
 - **THEN** it is the body of the finish request
 
 #### Scenario: not the body of the finish request
@@ -6509,8 +6509,8 @@ The domain package SHALL judge whether a value is a given kind of request body o
 
 #### Scenario: responses
 
-- **WHEN** the value is `{"expiresAtMs":1794984120000}`; or `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<event ID>","sequence":1}]}]}`
-- **THEN** they are, respectively, a response that the move has started or is approved, and a response that the move is done; none of `{"expiresAtMs":-1}`, `{"expiresAtMs":"1"}`, `{"expiresAtMs":1,"index":0}`, `{}` and `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<event ID>"}]}]}` is one
+- **WHEN** the value is `{"expiresAtMs":1794984120000}`; or `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f","sequence":1}]}]}`
+- **THEN** they are, respectively, a response that the move has started or is approved, and a response that the move is done; none of `{"expiresAtMs":-1}`, `{"expiresAtMs":"1"}`, `{"expiresAtMs":1,"index":0}`, `{}` and `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"}]}]}` is one
 
 #### Scenario: refusals and status codes
 
@@ -6582,17 +6582,17 @@ WHEN a registered phone sends an approval request for a move another phone start
 #### Scenario: the group is left alone
 
 - **WHEN** after Dana approves X, Dana's phone uploads a new event, then downloads Brisbane from cursor 0
-- **THEN** each goes as usual; Brisbane's member phones are still Taylor's phone, Casey's phone and Dana's phone, and no key rotation is needed
+- **THEN** the upload is stored, with sequence number 1, and the download gets that event, saying there are no events after it; Brisbane's member phones are still Taylor's phone, Casey's phone and Dana's phone, and no key rotation is needed
 
 #### Scenario: sending again
 
 - **WHEN** after Dana approves X, Dana's phone sends the same request again at T+800
-- **THEN** the response is the same as the first time's
+- **THEN** the response is `{"expiresAtMs":<T+500+3,600,000>}`, the same as the first time's
 
 #### Scenario: sending again after the group changes
 
 - **WHEN** after Dana approves X, Taylor's phone removes Casey's phone with a key rotation request, and the key epoch becomes 2; Dana's phone sends the same request again at T+800
-- **THEN** the response is the same as the first time's, not move stale
+- **THEN** the response is `{"expiresAtMs":<T+500+3,600,000>}`, the same as the first time's, not move stale
 
 #### Scenario: sent again, but different
 
@@ -6625,12 +6625,12 @@ IF an approval request is to record an approval (SHARING-368.1), and the group I
 
 #### Scenario: a group left out or added
 
-- **WHEN** Dana's phone is also a member phone of Tokyo, and the approval it sends lists only Brisbane; or Dana's phone is a member phone of Brisbane only, and it also lists Tokyo, which Casey's phone created, or a group not created yet
+- **WHEN** the new phone starts X; Dana's phone is also a member phone of Tokyo, and the approval of X it sends lists only Brisbane; or Dana's phone is a member phone of Brisbane only, and its approval of X also lists Tokyo, which Casey's phone created, or a group not created yet
 - **THEN** each is refused, with the reason move stale (409), and the response is `{"error":"transfer-stale"}`; in the database, X is not approved
 
 #### Scenario: key epoch or cursor not matching
 
-- **WHEN** Brisbane's key epoch is 2, and Dana's phone lists 1; or Brisbane has no events, and the `cursor` it lists is 1
+- **WHEN** the new phone starts X; Brisbane's key epoch is 2, and the approval of X that Dana's phone sends lists key epoch 1 for it; or Brisbane has no events, and the `cursor` that approval lists is 1
 - **THEN** each is refused, with the reason move stale
 
 #### Scenario: the group needs a key rotation
@@ -6767,7 +6767,7 @@ WHILE the two sides of a move's room are each connected, the API SHALL send ever
 
 #### Scenario: not interpreted
 
-- **WHEN** Dana's phone sends the text message `not json`, and a binary message of 41 bytes of `0x00`
+- **WHEN** the new phone and Dana's phone are each connected to X; Dana's phone sends the text message `not json`, and a binary message of 41 bytes of `0x00`
 - **THEN** the new phone receives each as it is
 
 #### Scenario: one side closes
@@ -6796,37 +6796,37 @@ The API SHALL let only one binary message from the sending side wait for the rec
 
 #### Scenario: sending the next chunk without waiting for the confirmation
 
-- **WHEN** Dana's phone sends two binary messages in a row, and the new phone sends nothing
+- **WHEN** the two sides are each connected to X; Dana's phone sends two 300-byte binary messages in a row, and the new phone sends nothing
 - **THEN** the new phone receives only the first one; the two connections are closed
 
 #### Scenario: anything the receiving side sends counts
 
-- **WHEN** Dana's phone sends a binary message, the new phone sends the text message `x`, and Dana's phone then sends another binary message
+- **WHEN** the two sides are each connected to X; Dana's phone sends a 300-byte binary message, the new phone sends the text message `x`, and Dana's phone then sends another 300-byte binary message
 - **THEN** the new phone receives two binary messages
 
 #### Scenario: the size boundaries
 
-- **WHEN** Dana's phone sends a 1,024-byte text message; or a 41-byte binary message; or a 262,144-byte binary message
+- **WHEN** the two sides are each connected to X; Dana's phone sends a 1,024-byte text message; or a 41-byte binary message; or a 262,144-byte binary message
 - **THEN** the new phone receives each one, and the connections are still open
 
 #### Scenario: too large or too small
 
-- **WHEN** Dana's phone sends a 1,025-byte text message; or a 40-byte binary message; or a 262,145-byte binary message
+- **WHEN** the two sides are each connected to X; Dana's phone sends a 1,025-byte text message; or a 40-byte binary message; or a 262,145-byte binary message
 - **THEN** in each case, the new phone does not receive that message; the two connections are closed
 
 #### Scenario: the receiving side sends a binary message
 
-- **WHEN** the new phone sends a 100-byte binary message
+- **WHEN** the two sides are each connected to X; the new phone sends a 100-byte binary message
 - **THEN** Dana's phone does not receive it; the two connections are closed
 
 #### Scenario: the 301st message
 
-- **WHEN** Dana's phone has sent 300 text messages `x`, then sends the 301st
+- **WHEN** the two sides are each connected to X; Dana's phone has sent 300 text messages `x`, then sends the 301st
 - **THEN** the new phone receives 300 of them; the two connections are closed
 
 #### Scenario: the same for the receiving side
 
-- **WHEN** the new phone sends a 1,025-byte text message; or the new phone has sent 300 text messages `x`, then sends the 301st
+- **WHEN** the two sides are each connected to X; the new phone sends a 1,025-byte text message; or the new phone has sent 300 text messages `x`, then sends the 301st
 - **THEN** in each case, Dana's phone does not receive that message; the two connections are closed
 
 ### Requirement: SHARING-314.2 Finishing a move: replacing the old phone with the new phone in the same request
@@ -6840,28 +6840,28 @@ WHEN the phone that started a move sends the finish request, and it is not refus
 
 #### Scenario: the new phone's download gets the event, and its upload waits for a key rotation
 
-- **WHEN** then the new phone downloads Brisbane from cursor 0, and then uploads a new event
+- **WHEN** after the new phone finishes X at T+1,000, E being stored with sequence number 1, the new phone downloads Brisbane from cursor 0, and then uploads a new event
 - **THEN** the download gets E: its sequence number is 1, its uploading device ID is the new phone's, its key epoch is 1, and its received time is T+1,000; the upload is refused, with the reason key rotation needed, the response listing Taylor's phone, Casey's phone and the new phone
 
 #### Scenario: the old phone loses access at once
 
-- **WHEN** then Dana's phone uploads a new event, and then downloads Brisbane from cursor 0
+- **WHEN** after the new phone finishes X, Dana's phone uploads a new event, and then downloads Brisbane from cursor 0
 - **THEN** the two requests are each refused, with the reason not a member (403)
 
 #### Scenario: as usual after a key rotation
 
-- **WHEN** then the new phone sends a key rotation request with `epoch` 2, an empty `remove`, and `boxes` for Taylor's phone, Casey's phone and the new phone; and then uploads a new event under key epoch 2
+- **WHEN** after the new phone finishes X, E being stored with sequence number 1, the new phone sends a key rotation request with `epoch` 2, an empty `remove`, no events, and `boxes` for Taylor's phone, Casey's phone and the new phone; and then uploads a new event under key epoch 2
 - **THEN** the key is rotated; the event is stored, with sequence number 2
 
 #### Scenario: the progress is the cursor at the approval
 
 - **WHEN** Brisbane has three events; the new phone starts X, and Dana's phone approves X with `cursor` 2; the new phone finishes X
-- **THEN** E's sequence number is 4; in the database, the new phone's progress in Brisbane is cursor 2 and the API's time at that moment, and there is no progress of Dana's phone
+- **THEN** E's sequence number is 4; in the database, the new phone's progress in Brisbane is cursor 2 and T+1,000, the API's time at that moment, and there is no progress of Dana's phone
 
 #### Scenario: two groups
 
-- **WHEN** Dana's phone is also a member phone of Tokyo, and its approval lists two groups; the new phone sends the finish request with `groups` listing, in order, Tokyo's event F and Brisbane's event E
-- **THEN** the move is done, the response giving, in order, the sequence numbers of Tokyo's F and Brisbane's E; the new phone is a member phone of the two groups, Dana's phone is a member phone of neither, and the two groups each need a key rotation
+- **WHEN** Dana's phone is also a member phone of Tokyo, which it created, with no events and key epoch 1; the new phone starts X, and Dana's phone's approval lists two groups, Brisbane's `{"epoch":1,"cursor":0}` and Tokyo's `{"epoch":1,"cursor":0}`; the new phone sends the finish request at T+1,000 with `groups` listing, in order, Tokyo's event F and Brisbane's event E
+- **THEN** the move is done, the response giving, in order, Tokyo's F with sequence number 1 and Brisbane's E with sequence number 1; the new phone is a member phone of the two groups, Dana's phone is a member phone of neither, and the two groups each need a key rotation
 
 #### Scenario: the snapshot and box the old phone leaves behind
 
@@ -6886,7 +6886,7 @@ WHEN the phone that started a move sends the finish request, and it is not refus
 #### Scenario: the old phone carries on as usual elsewhere
 
 - **WHEN** after the new phone finishes X, Dana's phone creates a new group and uploads an event
-- **THEN** each goes on as usual: its device identity has not changed
+- **THEN** the group is created, and the event is stored, with sequence number 1, as usual: its device identity has not changed
 
 ### Requirement: SHARING-315.2 A refused finish request changes nothing
 
@@ -6909,7 +6909,7 @@ IF any of the following cases applies to the finish request, THEN the API SHALL 
 
 #### Scenario: one group is full, and the other is not touched either
 
-- **WHEN** Dana's phone's approval lists Brisbane and Tokyo, and the size of the events Tokyo stores is 100 bytes short of the limit; the new phone sends the finish request
+- **WHEN** Dana's phone's approval lists Brisbane and Tokyo, and the size of the events Tokyo stores is 100 bytes short of the limit; the new phone sends the finish request, with one 200-byte event for Brisbane and one 200-byte event for Tokyo
 - **THEN** it is refused, with the reason group full; Brisbane's events are not stored, and the member phones of the two groups have not changed
 
 #### Scenario: finishing after being refused
@@ -6924,12 +6924,12 @@ WHEN the phone that finished a move sends the finish request for it again, with 
 #### Scenario: the response did not arrive
 
 - **WHEN** the new phone finishes X; it sends the same request again at T+2,000
-- **THEN** the response is exactly the same as the first time's; Brisbane still has only one event, E
+- **THEN** the response is `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E's event ID>","sequence":1}]}]}`, exactly the same as the first time's; Brisbane still has only one event, E
 
 #### Scenario: sending again after a key rotation and an hour
 
 - **WHEN** after finishing X, the new phone rotates Brisbane's key; it sends the same request again at T+2H
-- **THEN** the response is the same as the first time's, not move expired, nor move stale; Brisbane's key epoch is still 2, and it needs no key rotation
+- **THEN** the response is `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E's event ID>","sequence":1}]}]}`, the same as the first time's, not move expired, nor move stale; Brisbane's key epoch is still 2, and it needs no key rotation
 
 #### Scenario: carrying other events
 
@@ -6967,12 +6967,12 @@ WHEN a finish request replaces a phone (SHARING-314.2), the API SHALL, from that
 
 #### Scenario: moving back
 
-- **WHEN** after the new phone finishes X and rotates Brisbane's key, Dana's phone starts another move Y, the new phone approves Y, and Dana's phone finishes Y; after that, the two phones each download Brisbane from cursor 0
+- **WHEN** after the new phone finishes X and rotates Brisbane's key, to key epoch 2, with a key rotation request that carries no events, Dana's phone starts another move Y, the new phone approves Y, with Brisbane's item `{"epoch":2,"cursor":1}`, and Dana's phone finishes Y; after that, the two phones each download Brisbane from cursor 0
 - **THEN** the new phone is refused, the response having `x-replaced: transfer`; Dana's phone gets a page
 
 #### Scenario: taken over after being replaced by moving to a new phone
 
-- **WHEN** after the new phone finishes X and rotates Brisbane's key, Dana's phone is approved to join Brisbane, and is later removed by a request of the takeover API; it downloads Brisbane from cursor 0
+- **WHEN** after the new phone finishes X and rotates Brisbane's key, Taylor's phone creates an invite with code A, Dana's phone is approved to join Brisbane under it, and is later removed by a request of the takeover API; it downloads Brisbane from cursor 0
 - **THEN** the response's `x-replaced` is `takeover`
 
 ### Requirement: SHARING-319.2 A malformed request of the move API, and the reason when a request has more than one problem
@@ -7083,7 +7083,7 @@ WHEN a finish request arrives together with other requests—the same request se
 
 #### Scenario: a finish and a key rotation at the same time
 
-- **WHEN** after Dana approves X, the new phone sends the finish request for X, and Taylor's phone at the same time sends a key rotation request that removes Casey's phone
+- **WHEN** after Dana approves X, the new phone sends the finish request for X, and Taylor's phone at the same time sends a key rotation request that removes Casey's phone, with `epoch` 2, `boxes` for Taylor's phone and Dana's phone, and no events
 - **THEN** one of these two results: the move is done, and the key rotation is refused, with the reason different member phones; or the key is rotated, and finishing the move is refused, with the reason move stale, and Dana's phone is still a member phone
 
 #### Scenario: a finish and the old phone approving another move at the same time
@@ -7108,12 +7108,12 @@ WHEN the user taps "Move to a New Phone" on the Settings root screen (shell's SH
 #### Scenario: a phone in a shared ledger
 
 - **WHEN** Dana's phone taps "Move to a New Phone"
-- **THEN** the screen's title is "Move to a New Phone", and from top to bottom are the two descriptions, "Scan QR Code", the paragraph starting with "Can't scan?", the text field with the accessibility label "Code from New Phone" and "Continue"; there is no "Show QR Code"; the API has received no request, and the system has not been asked for camera permission
+- **THEN** the screen's title is "Move to a New Phone", and from top to bottom are "Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.", "On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.", "Scan QR Code", "Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.", the text field with the accessibility label "Code from New Phone" and "Continue"; there is no "Show QR Code"; the API has received no request, and the system has not been asked for camera permission
 
 #### Scenario: a phone that has just installed the app
 
 - **WHEN** the new phone taps "Move to a New Phone"
-- **THEN** from top to bottom are the two descriptions, "Show QR Code" and the last description; there is no "Scan QR Code", text field or "Continue"; this phone still has no device identity
+- **THEN** from top to bottom are "Move everything from your old phone to this one, including your place in your shared groups.", "Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.", "Show QR Code" and "This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one."; there is no "Scan QR Code", text field or "Continue"; this phone still has no device identity
 
 #### Scenario: only read-only copies and groups that are not shared ledgers
 
@@ -7132,7 +7132,7 @@ WHEN the user taps "Show QR Code", and this phone is not stopped by SHARING-362.
 #### Scenario: showing
 
 - **WHEN** the new phone taps "Show QR Code"
-- **THEN** the API receives, in order, the registration, `PUT /transfers/<move ID>` (with no body) and the upgrade request `GET /transfers/<the same move ID>/socket`, the latter two signed under the new phone's device ID; the screen from top to bottom is the QR code, the description, "Share Code", the paragraph starting with "If the old phone can't scan" and "Cancel"; the QR code's content is `semove1-<that move ID>-<the box public key derived from this phone's seed>`
+- **THEN** the API receives, in order, the registration, `PUT /transfers/<move ID>` (with no body) and the upgrade request `GET /transfers/<the same move ID>/socket`, the latter two signed under the new phone's device ID; the screen from top to bottom is the QR code, "On your old phone, go to Settings > Move to a New Phone and scan this code.", "Share Code", "If the old phone can't scan, share the code to it and paste it there." and "Cancel"; the QR code's content is `semove1-<that move ID>-<the box public key derived from this phone's seed>`
 
 #### Scenario: a phone that already has a device identity
 
@@ -7147,7 +7147,7 @@ WHEN the user taps "Show QR Code", and this phone is not stopped by SHARING-362.
 #### Scenario: without the API's URL
 
 - **WHEN** the app was built without the API's URL, and "Show QR Code" is tapped
-- **THEN** the same alert shows; this phone still has no device identity
+- **THEN** "Unable to Show QR Code" shows, with the message "Connect to the internet and try again."; this phone still has no device identity
 
 #### Scenario: the room cannot be connected to
 
@@ -7180,12 +7180,12 @@ WHILE the new phone shows the QR code or the verification code (SHARING-378.1), 
 
 #### Scenario: ten minutes
 
-- **WHEN** the new phone has shown the QR code at T; the phone's clock reaches T+599,999, then T+600,000
+- **WHEN** the new phone has shown the QR code at T, the API answering `{"expiresAtMs":<T+600,000>}`, and the clock offset is 0; the phone's clock reaches T+599,999, then T+600,000
 - **THEN** at the former moment, the QR code is still there; at the latter, the connection closes, "QR Code Expired" shows, with the message "Show a new QR code to try again.", and the screen is the new phone's side
 
 #### Scenario: expiring while the verification code shows
 
-- **WHEN** the new phone shows the verification code, and the peer has not yet sent `key`; the phone's clock reaches T+600,000
+- **WHEN** the new phone has shown the QR code at T, the API answering `{"expiresAtMs":<T+600,000>}`, and the clock offset is 0; it shows the verification code, and the peer has not yet sent `key`; the phone's clock reaches T+600,000
 - **THEN** the peer receives `{"type":"stop"}`, and the connection closes; "QR Code Expired" shows
 
 #### Scenario: after sending ready
@@ -7214,7 +7214,7 @@ WHEN the user taps "Scan QR Code", the mobile app SHALL, when the system has not
 #### Scenario: the first tap
 
 - **WHEN** the system has not yet decided on camera permission; Dana's phone taps "Scan QR Code", and the user allows it
-- **THEN** the system is asked once; a screen titled "Scan QR Code" covers the screen, with the camera view, the sentence and "Cancel"; the API has received no request
+- **THEN** the system is asked once; a screen titled "Scan QR Code" covers the screen, with the camera view, "Point the camera at the QR code on your new phone." and "Cancel"; the API has received no request
 
 #### Scenario: allowed before
 
@@ -7234,7 +7234,7 @@ WHEN the user taps "Scan QR Code", the mobile app SHALL, when the system has not
 #### Scenario: another QR code scanned
 
 - **WHEN** the scanner reads a QR code whose content is an invite link; or one whose content is `hello`
-- **THEN** the scanner is still open, with "This isn't a QR code from Move to a New Phone." added below the sentence; the API has received no request. Then it reads P: the scanner closes, and the move starts as usual
+- **THEN** the scanner is still open, with "This isn't a QR code from Move to a New Phone." added below "Point the camera at the QR code on your new phone."; the API has received no request. Then it reads P: the scanner closes, and the move starts as usual
 
 #### Scenario: tapping Cancel
 
@@ -7292,7 +7292,7 @@ WHEN the old phone reads a pairing code, that is, by scanning it (SHARING-376.1)
 #### Scenario: without the API's URL
 
 - **WHEN** the app was built without the API's URL, and it reads P
-- **THEN** the same alert shows
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."
 
 #### Scenario: the sync that follows gets no response
 
@@ -7316,7 +7316,7 @@ WHEN the old phone reads a pairing code, that is, by scanning it (SHARING-376.1)
 
 #### Scenario: after another member moves to a new phone
 
-- **WHEN** Dana has moved to a new phone, and the new phone has rotated Brisbane's key; Taylor's phone has not synced since then, and reads the pairing code of another new phone
+- **WHEN** Dana has moved to a new phone, and the new phone has rotated Brisbane's key, to key epoch 2, with a key rotation request that has a box for Taylor's phone and carries one event, roster record D changed to represent no one (SHARING-354.2); Taylor's phone, a member phone of Brisbane that has only the group key of key epoch 1, has not synced since then, and reads the pairing code of another new phone
 - **THEN** Taylor's phone's download stops before an event of key epoch 2; it gets the group key of key epoch 2, syncs again, and only then connects to the room
 
 #### Scenario: finding during the sync that it has been removed
@@ -7383,12 +7383,12 @@ WHEN the new phone is showing the QR code, and the first message the peer sends 
 
 #### Scenario: the first set of bytes cannot be used
 
-- **WHEN** `expo-crypto` first gives `ffffffff`, then `075bcd15`
+- **WHEN** the new phone is showing the QR code; the peer connects and sends `{"type":"hello","boxKey":"<64 hexadecimal characters>"}`; `expo-crypto` first gives `ffffffff`, then `075bcd15`
 - **THEN** the verification code on the screen is `456 789`
 
 #### Scenario: starting with 0
 
-- **WHEN** the 4 bytes `expo-crypto` gives are `000f4240`
+- **WHEN** the new phone is showing the QR code; the peer connects and sends `{"type":"hello","boxKey":"<64 hexadecimal characters>"}`; the 4 bytes `expo-crypto` gives are `000f4240`
 - **THEN** the verification code on the screen is `000 000`
 
 #### Scenario: not sent out
@@ -7407,12 +7407,12 @@ WHEN the user taps "Move to New Phone", the mobile app SHALL seal the bundle key
 
 #### Scenario: the verification code is wrong
 
-- **WHEN** `111111` is typed, and "Move to New Phone" is tapped; the peer answers `{"type":"wrong-code"}`
+- **WHEN** Dana's phone is all set; `111111` is typed, and "Move to New Phone" is tapped; the peer answers `{"type":"wrong-code"}`
 - **THEN** "Incorrect Code" shows, with the message "That code doesn't match the one on your new phone. Check it and try again."; once it is closed, the field is empty, and a code can be typed again; the API receives no approval request
 
 #### Scenario: typing again
 
-- **WHEN** then `482915` is typed, and "Move to New Phone" is tapped
+- **WHEN** Dana's phone is all set; `111111` is typed, "Move to New Phone" is tapped, and the peer answers the box sealed with `111111` with `{"type":"wrong-code"}`; after "Incorrect Code" is closed, `482915` is typed, and "Move to New Phone" is tapped
 - **THEN** the peer receives the second `key`; its box can be opened with `482915`, and the 32 bytes in it are the same as those the first box holds when opened with `111111`; the nonces of the two boxes differ
 
 #### Scenario: not in requests
@@ -7431,17 +7431,17 @@ WHEN the new phone is showing the verification code, and the peer sends `key`, t
 
 #### Scenario: a wrong verification code
 
-- **WHEN** the peer sends a box sealed with `654321`; then one sealed with `123456`
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends a box sealed with `654321`; then one sealed with `123456`
 - **THEN** the peer first receives `{"type":"wrong-code"}`, and the screen still shows `123 456`; then it receives `{"type":"ready"}`
 
 #### Scenario: a box for another move ID
 
-- **WHEN** the peer sends a box sealed with `123456` and another move ID
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends a box sealed with `123456` and another move ID
 - **THEN** the peer receives `{"type":"wrong-code"}`
 
 #### Scenario: the fifth time
 
-- **WHEN** the peer sends five boxes in a row that cannot be opened
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends five boxes in a row that cannot be opened
 - **THEN** the peer receives four `{"type":"wrong-code"}` and one `{"type":"stop"}`, and the connection closes; on the new phone, "Unable to Move Data" shows, with the message "The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.", and the screen is the new phone's side
 
 ### Requirement: SHARING-381.1 Once the peer answers ready, sends the approval request first, then start and each chunk
@@ -7455,17 +7455,17 @@ WHEN the peer answers `ready`, the mobile app SHALL send the approval request (S
 
 #### Scenario: several chunks
 
-- **WHEN** there are 900 expenses on the phone, and the bundle is larger than one piece
+- **WHEN** there are 900 expenses on Dana's phone, and the bundle is larger than one piece; it reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`
 - **THEN** the `count` the peer receives is the number of pieces; it receives the next chunk only after it has answered a chunk with `ack`, each chunk once; every chunk's content except the last one's is 262,144 bytes; decrypted and joined together, the chunks are that bundle; every chunk's nonce differs
 
 #### Scenario: no next chunk without an ack
 
-- **WHEN** the bundle has three chunks, and the peer does not answer with `ack` after receiving the zeroth chunk
+- **WHEN** the bundle has three chunks; Dana's phone reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`; the peer does not answer with `ack` after receiving the zeroth chunk
 - **THEN** the peer has not received the first chunk
 
 #### Scenario: several keys
 
-- **WHEN** Brisbane's key has been rotated once, and the secure store has its group keys of key epochs 1 and 2; Dana's phone also has a read-only copy, Tokyo
+- **WHEN** Brisbane's key has been rotated once, and the secure store has its group keys of key epochs 1 and 2; Dana's phone also has a read-only copy, Tokyo; it reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`
 - **THEN** the bundle holds Brisbane's two keys and none of Tokyo's; `groups` has only Brisbane, and `epoch` is 2
 
 #### Scenario: approved first, then sent
@@ -7480,7 +7480,7 @@ WHEN the peer answers `ready`, the mobile app SHALL send the approval request (S
 
 #### Scenario: what is not in requests
 
-- **WHEN** Dana's phone is all moved
+- **WHEN** Dana's phone has the personal expense Coffee, and is all moved
 - **THEN** none of the bundle key, the seed, the group keys and "Coffee" can be found in the URL, headers or body of any request it sends, whether as raw bytes, hexadecimal or Base64
 
 ### Requirement: SHARING-344.2 When the old phone cannot move the data, it tells the peer and explains
@@ -7514,8 +7514,8 @@ IF any of the following cases arises after the old phone has connected to the ro
 
 #### Scenario: it can still move afterwards
 
-- **WHEN** it then reads another pairing code, and goes through to the end as usual
-- **THEN** as usual: this phone is still in Brisbane
+- **WHEN** a move has stopped: after the peer answered `ready`, the API answered the approval request with no such move; Dana's phone then reads another pairing code, and goes through to the end as usual
+- **THEN** the peer receives every chunk of the bundle: this phone is still in Brisbane
 
 ### Requirement: SHARING-348.2 After receiving start, the new phone receives, decrypts and confirms the chunks one by one
 
@@ -7534,7 +7534,7 @@ WHEN the new phone, after sending `ready`, receives `start`, the mobile app SHAL
 #### Scenario: the connection closes after every chunk is received
 
 - **WHEN** the connection closes after the confirmation shows; the user taps "Replace"
-- **THEN** there is no alert; the data is replaced as SHARING-352.2 says, and the finish request is sent as SHARING-354.2 says
+- **THEN** there is no alert; the local data is replaced with what Dana's phone sent, Brisbane and Coffee (SHARING-352.2), and the API receives `POST /transfers/<X>/finish` (SHARING-354.2)
 
 #### Scenario: the peer sends more messages after every chunk is received
 
@@ -7553,22 +7553,22 @@ IF any of the following cases arises on the new phone before it has received eve
 #### Scenario: out of order
 
 - **WHEN** while the new phone is showing the verification code, the peer sends its second `hello`; or sends `start`; or after the new phone has sent `ready`, the peer sends a binary message without sending `start`
-- **THEN** each is the same alert; the local data has not changed
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."; the local data has not changed
 
 #### Scenario: cannot be decrypted, or not a bundle
 
-- **WHEN** the zeroth chunk is replaced with another 300 bytes; or the contents of two chunks are swapped; or the first of the decrypted bytes is `0x02`
+- **WHEN** the zeroth chunk is replaced with another 300 bytes; or the bundle has three chunks, and the contents of the zeroth and the first are swapped; or the first of the decrypted bytes is `0x02`
 - **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."
 
 #### Scenario: the export file cannot be used
 
 - **WHEN** the export file in the bundle is not an SQLite database; or it has an extra table the app does not have
-- **THEN** in each case, it is the sentence beginning "The data from your old phone can't be used."; no confirmation shows
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."; no confirmation shows
 
 #### Scenario: a key missing
 
 - **WHEN** the bundle's export file records Brisbane's key epoch as 2, and the bundle has only the group key of key epoch 1
-- **THEN** it is the sentence beginning "The data from your old phone can't be used."
+- **THEN** "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."
 
 #### Scenario: the old phone's app is newer
 
@@ -7610,7 +7610,7 @@ WHEN the bundle has been fully received and can be used (SHARING-349.2), and thi
 
 #### Scenario: Dana's data
 
-- **WHEN** Dana's phone sends the data, its export file having 1 group and 1 expense not in the trash
+- **WHEN** Dana's phone sends the data, its export file written at `2026-11-18T06:32:00Z` and having 1 group and 1 expense not in the trash; the new phone's first preferred language and region are English (United States), and the device is in Taipei
 - **THEN** "Replace All Data?" shows, with the message "The data on your old phone is from Nov 18, 2026 at 2:32 PM and has 1 group and 1 expense. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.", and the options Cancel and the destructive Replace; the local data has not changed yet
 
 #### Scenario: tapping Cancel
@@ -7634,18 +7634,18 @@ WHEN the user taps "Replace" in the confirmation, and this phone is not stopped 
 
 #### Scenario: cannot be saved to the secure store
 
-- **WHEN** the secure store cannot save anything; "Replace" is tapped
+- **WHEN** the new phone had the personal expense Tea; Dana's phone sends the data, and the secure store cannot save anything; "Replace" is tapped
 - **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data still has Tea, and no Coffee; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
 #### Scenario: only the second key cannot be saved
 
 - **WHEN** the bundle has Brisbane's group keys of key epochs 1 and 2, and the secure store can save the first one, but fails when saving the second one; "Replace" is tapped
-- **THEN** the same alert shows; the local data has not changed; the secure store has no group key of Brisbane
+- **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data has not changed; the secure store has no group key of Brisbane
 
 #### Scenario: fails partway through writing
 
 - **WHEN** the transaction replacing the data fails at the third statement
-- **THEN** the same alert shows; the local data is the same as before the tap; the secure store has no group key of Brisbane; the API has not received the finish request
+- **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data is the same as before the tap; the secure store has no group key of Brisbane; the API has not received the finish request
 
 #### Scenario: a read-only copy and a request in the export file
 
@@ -7670,8 +7670,8 @@ If it were not stopped, after the replacement the shared ledgers this phone was 
 
 #### Scenario: joined only after the confirmation shows
 
-- **WHEN** after sending the request in the same way, it shows the QR code; Dana's phone sends the data, and after "Replace All Data?" shows, a member phone of Brisbane approves it, and it joins Brisbane; "Replace" is then tapped
-- **THEN** the same "Leave Shared Groups First" shows; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`
+- **WHEN** the shared ledger in Dana's phone's data is Osaka; the new phone sends a request to join Brisbane, and while waiting for approval, taps "Show QR Code"; Dana's phone sends the data, and after "Replace All Data?" shows, a member phone of Brisbane approves the request, and the new phone joins Brisbane; "Replace" is then tapped
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again."; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
 #### Scenario: several shared ledgers
 
@@ -7704,8 +7704,8 @@ WHEN the transaction replacing the data writes the events the finish request car
 
 #### Scenario: this phone was in this group before
 
-- **WHEN** N's entry in the export file's roster represents no one
-- **THEN** roster record N's event carries the version it is based on, which is the stamp at which it was changed to represent no one
+- **WHEN** N's entry in the export file's roster represents no one, changed to that by another phone at the stamp `T-40000/0/7c9e6679-7425-40de-944b-e07fc1f90ae7`
+- **THEN** roster record N's event carries the version it is based on, `T-40000/0/7c9e6679-7425-40de-944b-e07fc1f90ae7`, the stamp at which it was changed to represent no one
 
 ### Requirement: SHARING-354.2 After replacing the data, sends the finish request, tells the old phone once the move is done, and the shared ledgers sync as usual
 
@@ -7714,11 +7714,11 @@ WHEN the transaction that replaces the data completes, the mobile app SHALL send
 #### Scenario: finishing
 
 - **WHEN** Dana's phone sends the data, and the new phone has tapped "Replace"
-- **THEN** the API receives `POST /transfers/<X>/finish`, signed by the new phone, whose body has only `groups`, in which there is only Brisbane, whose one event can be decrypted with Brisbane's group key of key epoch 1 and is the one of SHARING-353.1; once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and has no events waiting to upload; the peer receives `{"type":"done"}`, and the connection closes; the Expenses tab is selected, Coffee is on the list, and there is no alert
+- **THEN** the API receives `POST /transfers/<X>/finish`, signed by the new phone, whose body has only `groups`, in which there is only Brisbane, whose one event can be decrypted with Brisbane's group key of key epoch 1 and is the event of the new phone's roster record, representing Dana's member ID (SHARING-353.1); once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and has no events waiting to upload; the peer receives `{"type":"done"}`, and the connection closes; the Expenses tab is selected, Coffee is on the list, and there is no alert
 
 #### Scenario: syncing and rotating the key once the move is done
 
-- **WHEN** in the sync that follows, the API answers for Brisbane that a key rotation is needed
+- **WHEN** Dana's phone sends the data, the new phone has tapped "Replace", and the API answers that the move is done; in the sync that follows, the API answers for Brisbane that a key rotation is needed
 - **THEN** the new phone sends a key rotation request with `epoch` 2 and an empty `remove`, carrying one event: roster record D changed to represent no one; once the key is rotated, the secure store has Brisbane's group key of key epoch 2
 
 #### Scenario: an expense added while waiting is not in the request
@@ -7742,8 +7742,8 @@ WHILE a shared ledger is waiting for the move to finish, the mobile app SHALL se
 
 #### Scenario: finishing by itself after a relaunch
 
-- **WHEN** then there is a network, and the app is relaunched
-- **THEN** the API receives the finish request, with the same body as in SHARING-354.2; only once the move is done does the API receive Brisbane's download
+- **WHEN** the new phone has tapped "Replace", the data is replaced, and the finish request cannot be sent, so Brisbane is waiting for the move to finish; then there is a network, and the app is relaunched
+- **THEN** the API receives `POST /transfers/<X>/finish`, whose body has only `groups`, in which there is only Brisbane, with its one event, the event of the new phone's roster record that was waiting to upload (SHARING-353.1); only once the move is done does the API receive Brisbane's download
 
 #### Scenario: bookkeeping while waiting
 
@@ -7787,12 +7787,12 @@ IF the finish request is refused, with the reason no such move, move expired, mo
 #### Scenario: stale
 
 - **WHEN** the new phone taps "Replace"; the API answers the finish request with move stale
-- **THEN** Brisbane is a read-only copy, with the banner "You're no longer a member of this group. This copy is read-only and won't update.", and its roster event is still an event waiting to upload; the local data no longer keeps the move ID; Coffee is on the list; "Shared Groups Weren't Moved" shows, with that message
+- **THEN** Brisbane is a read-only copy, with the banner "You're no longer a member of this group. This copy is read-only and won't update.", and its roster event is still an event waiting to upload; the local data no longer keeps the move ID; Coffee is on the list; "Shared Groups Weren't Moved" shows, with the message "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone."
 
 #### Scenario: each reason
 
-- **WHEN** the API answers no such move; move expired; already a member; group full; or invalid body
-- **THEN** in each case, Brisbane becomes a read-only copy, and the same alert shows
+- **WHEN** the new phone taps "Replace"; the API answers the finish request with no such move; move expired; already a member; group full; or invalid body
+- **THEN** in each case, Brisbane becomes a read-only copy, and "Shared Groups Weren't Moved" shows, with the message "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone."
 
 #### Scenario: online only an hour later
 
@@ -7801,7 +7801,7 @@ IF the finish request is refused, with the reason no such move, move expired, mo
 
 #### Scenario: moving again afterwards
 
-- **WHEN** then "Move to a New Phone" is tapped
+- **WHEN** the new phone taps "Replace", the API answers the finish request with move stale, and Brisbane becomes a read-only copy; then "Move to a New Phone" is tapped
 - **THEN** it is the new phone's side, with "Show QR Code"
 
 ### Requirement: SHARING-357.2 When there are shared ledgers waiting for the move to finish, Move to a New Phone explains this and can try again
@@ -7815,12 +7815,12 @@ WHILE this phone has shared ledgers waiting for the move to finish, the mobile a
 
 #### Scenario: trying again succeeds
 
-- **WHEN** there is a network, and "Try Again" is tapped
+- **WHEN** Brisbane is waiting for the move to finish, and "Move to a New Phone" is tapped; there is a network, and "Try Again" is tapped
 - **THEN** the API receives the finish request; once the move is done, the screen becomes the old phone's side: this phone is in Brisbane
 
 #### Scenario: still no network when trying again
 
-- **WHEN** there is no network, and "Try Again" is tapped
+- **WHEN** Brisbane is waiting for the move to finish, and "Move to a New Phone" is tapped; there is no network, and "Try Again" is tapped
 - **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the screen does not change
 
 #### Scenario: learning only on trying again that authorization has lapsed
@@ -7879,17 +7879,17 @@ IF the start request, the approval request or the finish request has still got n
 #### Scenario: the peer does not answer
 
 - **WHEN** Dana's phone has sent `key`, and the peer never answers; or it has sent the zeroth chunk, and the peer never answers with an `ack`
-- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, "Unable to Move Data" shows, with the message "The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again." (SHARING-384.1)
 
 #### Scenario: the old phone does not send start
 
 - **WHEN** the new phone has shown the QR code, and the `expiresAtMs` of the response to the start request is E; it sends `ready` at T+30,000, and the peer never sends `start`
-- **THEN** at E+59,999 the screen is still "Waiting for your old phone…", with no alert, and the connection is still open; at E+60,000, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at E+59,999 the screen is still "Waiting for your old phone…", with no alert, and the connection is still open; at E+60,000, "Unable to Move Data" shows, with the message "The connection was lost. Your data was not changed. Show a new QR code and try again." (SHARING-384.1)
 
 #### Scenario: the old phone stops sending partway
 
 - **WHEN** the new phone receives `start`, and the peer never sends the zeroth chunk; or it has sent the zeroth chunk's `ack`, and the peer never sends the first chunk
-- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, "Unable to Move Data" shows, with the message "The connection was lost. Your data was not changed. Show a new QR code and try again." (SHARING-384.1)
 
 #### Scenario: while waiting for the user
 
@@ -7912,8 +7912,8 @@ WHEN, after every chunk of the old phone has been confirmed, the peer sends `don
 
 #### Scenario: the sync gets no response
 
-- **WHEN** the peer sends `done`, and then Brisbane's download gets no response
-- **THEN** "Move Complete" still shows; Brisbane is not a read-only copy yet, and becomes one only when the next sync gets that answer
+- **WHEN** every chunk of Dana's phone has been confirmed; on the API, the new phone has finished the move; the peer sends `{"type":"done"}`, and then Brisbane's download gets no response
+- **THEN** "Move Complete" still shows; Brisbane is not a read-only copy yet, and becomes one only when the next sync's download is answered not a member, with `x-replaced: transfer`
 
 #### Scenario: not actually replaced on the API yet
 
@@ -8027,27 +8027,27 @@ WHEN the new phone has finished moving (SHARING-373.1 to SHARING-354.2), and eve
 
 #### Scenario: the new phone is Dana
 
-- **WHEN** there is Supper, which Dana paid 80.00 USD for, shared by Taylor, Casey, Blake and Dana; Dana's phone moves to the new phone; the new phone and Taylor's phone each sync
+- **WHEN** Brisbane's members are, in order, Taylor, Casey, Blake and Dana, and its member phones are Taylor's phone and Dana's phone; Dana's phone has the personal expense Coffee; there is Supper, which Dana paid 80.00 USD for, shared by Taylor, Casey, Blake and Dana; Dana's phone moves to the new phone; the new phone and Taylor's phone each sync
 - **THEN** on the new phone, Brisbane's members are, in order, Taylor, Casey, Blake and Dana, Members has "Dana (You)", and there is no former member; Brisbane's data is exactly the same on the two phones: Supper is still paid by Dana, and each person's paid, share and net have not changed; in the roster, only the new phone represents Dana; on the API, Brisbane's key epoch is 2, and its member phones are Taylor's phone and the new phone; the new phone has Coffee
 
 #### Scenario: bookkeeping by others after the export file is written
 
-- **WHEN** after Dana's phone sends out the data and before the new phone taps "Replace", Taylor's phone adds Taxi and syncs; then the new phone finishes moving, and syncs again
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after Dana's phone sends out the data and before the new phone taps "Replace", Taylor's phone adds Taxi and syncs; then the new phone finishes moving, and syncs again
 - **THEN** the new phone has Taxi
 
 #### Scenario: bookkeeping on each phone afterwards
 
-- **WHEN** then the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after Dana's phone moves to the new phone, and the new phone and Taylor's phone each sync, Brisbane's key epoch being 2, the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times
 - **THEN** each of the two phones has Lunch and Tram, one of each; the device ID of the stamp of Lunch's event is the new phone's; on the API, the key epoch of each of those two events is 2
 
 #### Scenario: the old phone
 
-- **WHEN** then Dana's phone relaunches the app, and tries to add an expense in Brisbane
+- **WHEN** Taylor's phone is a member phone of Brisbane too, and Dana's phone has the personal expense Coffee; after Dana's phone moves to the new phone, the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times; then Dana's phone relaunches the app, and tries to add an expense in Brisbane
 - **THEN** the API refuses its download, with the reason not a member, and the response carries `x-replaced: transfer`; Brisbane is a read-only copy, with the banner "You moved this group to another phone. This copy is read-only and won't update." (groups' GROUPS-155.5), has neither Lunch nor Tram, and has no "Add expense"; the secure store has no group key of Brisbane; Coffee is still there, and personal expenses can be added as usual
 
 #### Scenario: another member phone rotates the key first
 
-- **WHEN** after the new phone finishes moving and before it syncs, Taylor's phone syncs first
+- **WHEN** Taylor's phone is a member phone of Brisbane too; after the new phone finishes moving and before it syncs, Taylor's phone syncs first
 - **THEN** Taylor's phone downloads the event of the new phone's roster record and rotates the group's key, with `boxes` for itself and the new phone, carrying the event that changes roster record D to represent no one; then the new phone syncs, its download stops before that event, it gets the group key of key epoch 2 as SHARING-278.1 says, and the data on the two phones is exactly the same
 
 #### Scenario: a group with only one member phone
@@ -8070,12 +8070,12 @@ WHEN the user taps "Show QR Code", and this phone's authorization has lapsed (SH
 
 #### Scenario: then moved
 
-- **WHEN** then Dana's phone sends the data, "Replace" is tapped, and the API answers that the move is done
+- **WHEN** a phone has imported the export file of Dana's phone, so its authorization has lapsed, and Brisbane on it is a read-only copy, with the reason authorization lapsed; "Show QR Code" is tapped, and it gets a new device identity, registering a new device ID; then Dana's phone sends the data, "Replace" is tapped, and the API answers that the move is done
 - **THEN** Brisbane is a shared ledger, not a read-only copy, and the device ID this phone uses in it is the new one
 
 #### Scenario: a new device identity cannot be got
 
-- **WHEN** the secure store of that phone whose authorization has lapsed cannot save anything; "Show QR Code" is tapped
+- **WHEN** a phone has imported the export file of Dana's phone, so its authorization has lapsed, and Brisbane on it is a read-only copy, with the reason authorization lapsed; its secure store cannot save anything; "Show QR Code" is tapped
 - **THEN** "Unable to Show QR Code" shows, with the message "Something went wrong. Try again."; the API receives neither a registration nor a start request; the device ID does not change, and Brisbane is still a read-only copy, with the reason authorization lapsed
 
 ### Requirement: SHARING-390.2 A phone with a request connects to that group's room
@@ -8322,12 +8322,12 @@ WHILE the app is in the foreground, the mobile app SHALL keep one requesting pho
 #### Scenario: rejected while the waiting screen is open
 
 - **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone rejects it; the room notifies that requests changed; afterwards an hour passes
-- **THEN** fewer than 1 second later, Join Group changes to the "Request Declined" page (SHARING-213.1); the connection is closed by the phone, and it does not connect again in that hour
+- **THEN** fewer than 1 second later, Join Group changes to "Request Declined", "Brisbane", "A member of this group declined your request." and "OK" (SHARING-213.1); the connection is closed by the phone, and it does not connect again in that hour
 
 #### Scenario: the invite revoked
 
 - **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone revokes the invite; the room notifies that requests changed
-- **THEN** fewer than 1 second later, Join Group changes to the "Invite No Longer Valid" page (SHARING-214.1); the connection is closed by the phone
+- **THEN** fewer than 1 second later, Join Group changes to "Invite No Longer Valid", "Brisbane", "This invite has expired or was turned off. Ask a member for a new link." and "OK" (SHARING-214.1); the connection is closed by the phone
 
 #### Scenario: still waiting
 
