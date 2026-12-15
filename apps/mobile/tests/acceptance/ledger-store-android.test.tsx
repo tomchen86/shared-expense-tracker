@@ -262,7 +262,7 @@ function isInside(inner: HostView, outer: HostView) {
   return false;
 }
 
-/** Presses Din Tai Fung's row in the open Store menu, which is read by its name alone while no other row has its name (LEDGER-274.4). */
+/** Presses Din Tai Fung's row in the open Store menu, which is read by its name alone while no other row has its name (LEDGER-274.5). */
 async function pressDinTaiFung() {
   expect(androidStoreMenuRows().map(([name]) => name)).toContain(
     DIN_TAI_FUNG.name,
@@ -329,7 +329,7 @@ test('[LEDGER-273.1] shows the name alone, with no address, for a store typed in
 
 // The Store menu
 
-test('[LEDGER-274.4] opens a sheet titled Store with Cancel from the Store row, listing the stores used recently, then Search Stores…, on Android', async () => {
+test('[LEDGER-274.5] opens a sheet titled Store with Cancel from the Store row, listing the stores used recently, then Search Stores…, on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
 
@@ -343,7 +343,7 @@ test('[LEDGER-274.4] opens a sheet titled Store with Cancel from the Store row, 
   ]);
 });
 
-test('[LEDGER-274.4] [LEDGER-253.5] shows the gray address under the names of two branches of one name in the Store menu, and the name alone of another store that has an address, on Android', async () => {
+test('[LEDGER-274.5] [LEDGER-253.6] shows the gray address under the names of two branches of one name in the Store menu, and the name alone of another store that has an address, on Android', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const colors = (await renderHook(() => useThemeColors())).result.current;
   await startWithLunchAndTwoBranches();
@@ -373,7 +373,7 @@ test('[LEDGER-274.4] [LEDGER-253.5] shows the gray address under the names of tw
   expect(inOneRow(name, address)).toBe(false);
 });
 
-test('[LEDGER-274.4] keeps the address of a branch in the Store menu to one line, cut at its end, on Android', async () => {
+test('[LEDGER-274.5] keeps the address of a branch in the Store menu to two lines, cut at its end, on Android', async () => {
   await startWithLunchAndTwoBranches();
   await openNewExpense();
 
@@ -385,13 +385,13 @@ test('[LEDGER-274.4] keeps the address of a branch in the Store menu to one line
       branch.address,
     ]);
     const { props } = androidStoreMenuRowTextViews(row)[1];
-    expect(props.numberOfLines).toBe(1);
+    expect(props.numberOfLines).toBe(2);
     // A Text cuts at its end unless it says otherwise.
     expect(['tail', undefined]).toContain(props.ellipsizeMode);
   }
 });
 
-test('[LEDGER-274.4] [LEDGER-253.5] lists two branches of one name apart in the Store menu, marks only the one on the form, and saves the one pressed, on Android', async () => {
+test('[LEDGER-274.5] [LEDGER-253.6] lists two branches of one name apart in the Store menu, marks only the one on the form, and saves the one pressed, on Android', async () => {
   const first = await startExpenses();
   await addExpense({ title: 'Coffee' });
   await addExpense({ title: 'Latte' });
@@ -418,7 +418,7 @@ test('[LEDGER-274.4] [LEDGER-253.5] lists two branches of one name apart in the 
   });
 });
 
-test('[LEDGER-274.4] [LEDGER-253.5] lists a store typed in apart from a store of that name from an iPhone, and marks only the one on the form, on Android', async () => {
+test('[LEDGER-274.5] [LEDGER-253.6] lists a store typed in apart from a store of that name from an iPhone, and marks only the one on the form, on Android', async () => {
   const first = await startExpenses();
   await addExpense({ title: 'Coffee' });
   await putStores(first, { Coffee: STARBUCKS_XINYI });
@@ -435,7 +435,7 @@ test('[LEDGER-274.4] [LEDGER-253.5] lists a store typed in apart from a store of
   ]);
 });
 
-test('[LEDGER-274.4] chooses a store used recently in the Store menu, with its address and location, and closes it on Android', async () => {
+test('[LEDGER-274.5] chooses a store used recently in the Store menu, with its address and location, and closes it on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
   await fillForm({ title: 'Dinner', amount: '20.00' });
@@ -456,7 +456,7 @@ test('[LEDGER-274.4] chooses a store used recently in the Store menu, with its a
   });
 });
 
-test("[LEDGER-274.4] [LEDGER-259.1] marks the form's store and offers No Store, which takes it off, on Android", async () => {
+test("[LEDGER-274.5] [LEDGER-259.1] marks the form's store and offers No Store, which takes it off, on Android", async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
   await openAndroidStoreMenu();
@@ -475,7 +475,7 @@ test("[LEDGER-274.4] [LEDGER-259.1] marks the form's store and offers No Store, 
   expect(formText(DIN_TAI_FUNG.address!)).toBeNull();
 });
 
-test('[LEDGER-274.4] [LEDGER-259.1] takes the stored store off an expense with No Store and Save on Android', async () => {
+test('[LEDGER-274.5] [LEDGER-259.1] takes the stored store off an expense with No Store and Save on Android', async () => {
   const id = await startWithCoffeeAtStarbucks();
   await openEditExpense(id);
   await openAndroidStoreMenu();
@@ -492,7 +492,7 @@ test('[LEDGER-274.4] [LEDGER-259.1] takes the stored store off an expense with N
   });
 });
 
-test('[LEDGER-274.4] keeps the store when the Store menu is cancelled or closed with Back on Android', async () => {
+test('[LEDGER-274.5] keeps the store when the Store menu is cancelled or closed with Back on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
   await openAndroidStoreMenu();
@@ -508,7 +508,7 @@ test('[LEDGER-274.4] keeps the store when the Store menu is cancelled or closed 
   expect(storeRowName()).toBe('Store, Din Tai Fung');
 });
 
-test('[LEDGER-274.4] closes the Store menu and opens the Store sheet with its search field from Search Stores… on Android', async () => {
+test('[LEDGER-274.5] closes the Store menu and opens the Store sheet with its search field from Search Stores… on Android', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -521,7 +521,7 @@ test('[LEDGER-274.4] closes the Store menu and opens the Store sheet with its se
 
 // Back reaches the Store sheet once the keyboard is down; the press that only hides
 // the keyboard never reaches the app, so a test can't send it.
-test('[LEDGER-274.4] keeps the store when Back reaches the Store sheet on Android', async () => {
+test('[LEDGER-274.5] keeps the store when Back reaches the Store sheet on Android', async () => {
   const id = await startWithCoffeeAtStarbucks();
   await openEditExpense(id);
   await openAndroidStoreSearch();
