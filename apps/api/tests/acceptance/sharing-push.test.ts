@@ -183,6 +183,18 @@ async function tokyoInvitesFrom(phone: Phone) {
   expect((await putInvite(phone, TOKYO, CODE_B, card())).status).toBe(200);
 }
 
+/** An hour ago, Taylor and Dana each had a token, and one push gave Taylor ticket-1 and Dana ticket-2. */
+async function twoTickets() {
+  setTime(Date.now() - HOUR);
+  const [taylor, , dana] = await threeInBrisbaneInviting();
+  await hasToken(taylor, TAYLOR_TOKEN);
+  await hasToken(dana, DANA_TOKEN);
+  await pushedBy(() => someoneAsks());
+  expect(await timesStored('ticket-1')).toBe(1);
+  expect(await timesStored('ticket-2')).toBe(1);
+  return { taylor, dana };
+}
+
 describe('SHARING-397.1', () => {
   test('[SHARING-397.1] takes a push token from a registered device that is in no group, and pushes to it from then on', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
@@ -251,6 +263,16 @@ describe('SHARING-397.1', () => {
     expect(idsAsked()).toEqual([]);
     setTime(Date.now());
     expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test("[SHARING-397.1] a token another device hands ends the tickets of the device that had it, and no other device's: their receipts are still asked about", async () => {
+    await twoTickets();
+    const other = await registered(NEW_PHONE);
+
+    await hasToken(other, TAYLOR_TOKEN);
+    await cronFires();
+
+    expect(idsAsked()).toEqual(['ticket-2']);
   });
 });
 
@@ -993,6 +1015,25 @@ describe('SHARING-406.1', () => {
     setTime(Date.now());
     expect(await stillPushedTo(NEWER)).toBe(true);
   });
+
+  test("[SHARING-406.1] a ticket that says one device is not registered ends that device's tickets, and no other device's: their receipts are still asked about", async () => {
+    await twoTickets();
+    expoAnswers((request) =>
+      request.url.endsWith('/send')
+        ? {
+            status: 200,
+            body: { data: [NOT_REGISTERED, { status: 'ok', id: 'ticket-9' }] },
+          }
+        : undefined,
+    );
+
+    await pushedBy(() => someoneAsks());
+    expoAnswersAsUsual();
+
+    expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
+    await cronFires();
+    expect(idsAsked()).toEqual(['ticket-2', 'ticket-9']);
+  });
 });
 
 // The Workers entry file's `scheduled` handler, called as Cloudflare calls it when the
@@ -1144,6 +1185,15 @@ describe('SHARING-407.1', () => {
     expect(await stillPushedTo(NEWER)).toBe(true);
   });
 
+  test("[SHARING-397.1] [SHARING-400.1] a device that hands another token ends its own tickets, and no other device's: their receipts are still asked about", async () => {
+    const { taylor } = await twoTickets();
+
+    await hasToken(taylor, NEWER);
+    await cronFires();
+
+    expect(idsAsked()).toEqual(['ticket-2']);
+  });
+
   test('[SHARING-407.1] a receipt read after the device handed another token deletes nothing: the ticket was no longer kept by then', async () => {
     setTime(Date.now() - HOUR);
     const [taylor] = await brisbaneInvitesCasey();
@@ -1186,6 +1236,18 @@ describe('SHARING-407.1', () => {
     expect(idsAsked(from)).toEqual([]);
     setTime(Date.now());
     expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test("[SHARING-407.1] a receipt that deletes one device's token ends that device's tickets, and no other device's: one with no receipt yet is asked about at the next trigger", async () => {
+    await twoTickets();
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+
+    await cronFires();
+
+    expect(await timesStored('ticket-2')).toBe(1);
+    const from = receiptChecks().length;
+    await cronFires();
+    expect(idsAsked(from)).toEqual(['ticket-2']);
   });
 
   test('[SHARING-407.1] asks about more than 1,000 tickets in requests of at most 1,000, each ticket once', async () => {
@@ -1516,6 +1578,24 @@ describe('SHARING-409.1', () => {
     expect(await timesStored('ticket-1')).toBe(0);
     await cronFires();
     expect(receiptChecks()).toEqual([]);
+  });
+
+  test("[SHARING-409.1] finishing a move ends the old phone's tickets, and no other device's: their receipts are still asked about", async () => {
+    const { dana } = await twoTickets();
+    const fresh = await registered(NEW_PHONE);
+    const X = newId();
+    const opened = now();
+    expectOpened(await open(fresh, X), opened);
+    setTime(opened + 500);
+    expectMoveApproved(await approveMove(dana, X, [brisbane()]), opened + 500);
+    setTime(opened + 1_000);
+    const sent = finishOf(BRISBANE);
+
+    expectFinished(await finish(fresh, X, sent), sent, [[1]]);
+
+    expect(await timesStored('ticket-2')).toBe(0);
+    await cronFires();
+    expect(idsAsked()).toEqual(['ticket-1']);
   });
 
   test('[SHARING-409.1] a refused finish deletes nothing', async () => {
