@@ -9969,6 +9969,11 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 - **WHEN** expenses with the stores Shop 1 to Shop 7, each with only a store name, then "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then New Expense is opened and the Store row tapped
 - **THEN** the menu has 8 stores, in order "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, and then "Search Stores…", with no Shop 1
 
+#### Scenario: a store whose name only a store after the first 8 has
+
+- **WHEN** "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104"), then expenses with the stores Shop 1 to Shop 7, each with only a store name, and then "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, as the other Starbucks is the ninth recent store and not in the menu, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, and "Search Stores…"
+
 #### Scenario: the store on the form
 
 - **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, and the Store row tapped
@@ -9988,6 +9993,16 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 - **WHEN** "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106") and "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") are added in that order; on New Expense, Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") is chosen from the map's results on the Store sheet, and then the Store row is tapped
 - **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, marked as selected; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, not marked; "Din Tai Fung" with nothing under it; "No Store"; and "Search Stores…"
+
+#### Scenario: the store on the form, listed first, has an address and a name no other option has
+
+- **WHEN** "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106") is added; on New Expense, Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") is chosen from the map's results on the Store sheet, and then the Store row is tapped
+- **THEN** the Store row has "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it, and the menu is, in order, "Starbucks" with nothing under it, marked as selected; "Din Tai Fung" with nothing under it; "No Store"; and "Search Stores…"
+
+#### Scenario: a store named "No Store"
+
+- **WHEN** "Snack" is added with a store from the map named "No Store", with the address "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106", and then Snack's Edit Expense is opened and the Store row tapped
+- **THEN** the Store row has "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106" below it, and the menu is, in order, the store "No Store" with nothing under it, marked as selected; the option "No Store", which is not a store's option, not marked; and "Search Stores…"
 
 #### Scenario: the store on the form comes after the 8
 
@@ -10382,7 +10397,7 @@ WHILE the user chooses a store and opens the map on an iPhone, the mobile app SH
 
 #### Scenario: eight stores with different names in the menu
 
-- **WHEN** on an iPhone, at the default text size, eight expenses are saved at eight stores of the map with different names, each with an address, and then New Expense is opened and the Store row tapped
+- **WHEN** on an iPhone, at the default text size, eight expenses are saved at eight stores of the map with different names, each name short enough to fit on one line of the menu, each with an address, and then New Expense is opened and the Store row tapped
 - **THEN** the system menu lists the eight store names, each alone, with no address under any of them, and "Search Stores…" shows below them without scrolling the menu
 
 ### Requirement: LEDGER-267.1 The store map on the details screen
@@ -10688,7 +10703,7 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 
 ### Requirement: LEDGER-274.4 On Android, the Store menu is a sheet
 
-WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.5; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.5 says that the option shows its address, the address in gray below the name, not beside it, on one line, cut at its end with "…" when it does not fit; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <address>" when it shows the address, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.5 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.5; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.5 says that the option shows its address, the address as LEDGER-253.5 says, in gray below the name, not beside it; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <address>" when it shows the address, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.5 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
 #### Scenario: opening
 

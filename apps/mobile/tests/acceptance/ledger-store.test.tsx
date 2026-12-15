@@ -642,6 +642,26 @@ test('[LEDGER-253.5] counts each branch of one name toward the 8 stores of the S
   ]);
 });
 
+test('[LEDGER-253.5] shows no address under a store whose name only a store after the first 8 has', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  for (let shop = 1; shop <= 7; shop += 1)
+    await addExpenseAt(`Shop ${shop}`, { title: `Spend ${shop}` });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, false],
+    ...Array.from({ length: 7 }, (_, index) => [
+      `Shop ${7 - index}`,
+      null,
+      false,
+    ]),
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
 test("[LEDGER-253.5] marks only the branch that is the form's store among branches of one name, and the other once it is chosen", async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
@@ -699,6 +719,43 @@ test("[LEDGER-253.5] shows the address of the form's store, listed first, and of
     ['Starbucks', STARBUCKS_NANJING.address, true],
     ['Starbucks', STARBUCKS_XINYI.address, false],
     ['Din Tai Fung', null, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test("[LEDGER-253.5] shows no address under the form's store, listed first, when it has an address and no other option has its name", async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  await openNewExpense();
+
+  await chooseStore(STARBUCKS_XINYI);
+
+  expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, true],
+    ['Din Tai Fung', null, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.5] shows no address under a store named No Store that has an address, next to the option No Store', async () => {
+  const place: MapPlace = {
+    name: NO_STORE,
+    address:
+      "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106",
+    latitude: 25.0416,
+    longitude: 121.5508,
+  };
+  await startExpenses();
+  await addExpenseAt(place, { title: 'Snack' });
+
+  await openEditExpense(await idOf('Snack'));
+
+  expect(formText(place.address!)).not.toBeNull();
+  expect(storeMenuRows()).toEqual([
+    [NO_STORE, null, true],
     [NO_STORE, null, false],
     [SEARCH_STORES, null, false],
   ]);
