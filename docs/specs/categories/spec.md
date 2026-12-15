@@ -243,7 +243,7 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 
 ### Requirement: CATEGORIES-11.3 Add or Save saves the category
 
-WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
+WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves the name and color as sync's SYNC-476.1 says.
 
 #### Scenario: add
 
@@ -445,7 +445,7 @@ WHILE a category is being saved, the mobile app SHALL disable Cancel, and Add or
 
 ### Requirement: CATEGORIES-19.1 Failing to create the default categories is treated as local data that cannot be opened
 
-IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app SHALL do as when the local data cannot be opened (SHELL-4.1): show "Unable to Load Local Data" and "Your data was not changed.", show none of the app's screens, and leave the local data as it was before it was opened, keeping none of the default categories.
+IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app SHALL do as when the local data cannot be opened (SHELL-4.1), and keep none of the default categories.
 
 #### Scenario: categories cannot be written at first launch
 
