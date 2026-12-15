@@ -2741,7 +2741,7 @@ IF a request of the request API has more than one problem that would get it refu
 
 ### Requirement: SHARING-120.1 About a request, the API stores only the code, the device ID, the time and the content
 
-The API SHALL store about a request only: the invite's code, the requesting phone's device ID, the time it was received and the request's content; it stores none of the content refused requests carry, content that has been replaced, the content of cancelled requests, or the requests' other headers. The link's secret and the keys derived from it are in no request, so the API does not have them and cannot decrypt the request's content.
+The API SHALL store about a request only: the invite's code, the requesting phone's device ID, the time it was received and the request's content; it stores none of the content refused requests carry, content that has been replaced, the content of cancelled requests, or the requests' other headers. The link's secret and the keys derived from it are in no request, so the API does not have them and cannot decrypt the request's content. The tickets of the pushes a request causes follow SHARING-400.1.
 
 #### Scenario: the database after sending
 
@@ -3790,7 +3790,7 @@ WHEN the approved phone downloads that group's events and gets a page (SYNC-58.1
 
 ### Requirement: SHARING-186.1 About approving and rejecting, the API stores only the handover
 
-The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores nothing. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1).
+The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores nothing. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1). The ticket of the push an approval or a rejection causes follows SHARING-400.1.
 
 #### Scenario: the database after approving
 
@@ -8460,7 +8460,7 @@ The API SHALL store about pushes only these: for a device, the push token it han
 #### Scenario: the database after a push
 
 - **WHEN** Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]`; Casey's phone sends request P under code A, and Expo answers the message with the ticket ID `ticket-1`
-- **THEN** `ExponentPushToken[TaylorTaylorTaylorTayl]` and `ticket-1` can each be found in the database exactly once; `Join Request`, `Someone wants to join your shared group.` and `join-request` cannot be found
+- **THEN** `ExponentPushToken[TaylorTaylorTaylorTayl]` and `ticket-1` can each be found in the database exactly once; `Join Request`, `Someone wants to join your shared group.` and `expo-test-access-token` cannot be found
 
 #### Scenario: a refused token
 
@@ -8818,7 +8818,7 @@ WHEN the user taps a notification whose data is `{"kind":"join-request","groupId
 
 ### Requirement: SHARING-417.1 Tapping a notification of an approval or a rejection opens that request
 
-WHEN the user taps a notification whose data is `{"kind":"join-approved","code":"<code>"}` or `{"kind":"join-declined","code":"<code>"}`, and the local data has a request with that code, the mobile app SHALL open Join Group showing that request, as tapping its request card does (groups' GROUPS-108.2), once the local data is open: it asks for the result (SHARING-210.2) and shows what it learns (SHARING-225.1), joining and opening the group when it is approved (SHARING-216.1 to SHARING-220.1), and explaining when it is rejected (SHARING-213.1). What it shows is what asking finds, not what the notification's kind says. When Join Group is already open, it follows SHARING-73.2: it changes to this request when it shows another link, and does not change when it shows this one. A tap that launches the app or brings it back from the background is the app opening, as SHARING-416.1 says. IF the local data has no request with that code, THEN the mobile app SHALL open that group's screen as SHARING-130.2 says when it stores an invite with that code for a shared ledger that is not a read-only copy, and open no screen otherwise; no alert shows.
+WHEN the user taps a notification whose data is `{"kind":"join-approved","code":"<code>"}` or `{"kind":"join-declined","code":"<code>"}`, and the local data has a request with that code, the mobile app SHALL open Join Group showing that request, as tapping its request card does (groups' GROUPS-108.2), once the local data is open: it asks for the result (SHARING-210.2) and shows what it learns (SHARING-225.1), joining and opening the group when it is approved (SHARING-216.1 to SHARING-220.1), and explaining when it is rejected (SHARING-213.1). What it shows is what asking finds, not what the notification's kind says. When Join Group is already open, it follows SHARING-73.2: it changes to this request when it shows another link, and does not change when it shows this one. A tap that launches the app or brings it back from the background is the app opening, as SHARING-416.1 says. IF the local data has no request with that code — the phone has joined meanwhile, the user has seen that the request ended, or the request was never this phone's — THEN the mobile app SHALL open no screen because of the tap, and show no alert: the group's card, when the phone has joined, is on the Groups root screen.
 
 #### Scenario: approved
 
@@ -8837,13 +8837,13 @@ WHEN the user taps a notification whose data is `{"kind":"join-approved","code":
 
 #### Scenario: no such request
 
-- **WHEN** Dana's phone has no request with code `AAECAwQFBgcICQoLDA0ODw` and stores no invite with it, and the user taps a notification whose data is `{"kind":"join-declined","code":"AAECAwQFBgcICQoLDA0ODw"}`
+- **WHEN** Dana's phone has no request with code `AAECAwQFBgcICQoLDA0ODw`, and the user taps a notification whose data is `{"kind":"join-declined","code":"AAECAwQFBgcICQoLDA0ODw"}`
 - **THEN** Join Group does not open, the screen is the one shown before the tap, and no alert shows
 
 #### Scenario: already joined
 
-- **WHEN** Dana's phone joined Brisbane through code A when the app was opened earlier, and the user later taps the notification whose data is `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`, the phone storing Brisbane's invite with that code
-- **THEN** Brisbane's screen opens
+- **WHEN** Dana's phone has joined Brisbane through code A, and the Expenses tab is selected; the user taps the notification whose data is `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}` once more
+- **THEN** Join Group does not open, the Expenses tab stays selected, and no alert shows
 
 ### Requirement: SHARING-418.1 Tapping a notification with other data only opens the app
 

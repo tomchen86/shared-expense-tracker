@@ -1,0 +1,192 @@
+import { act } from '@testing-library/react-native';
+import type { PushPermission, PushPresentation } from '../../src/sharing/push';
+import { apiAnswers, requestsReceived, type Received } from './sharing-app';
+import { settle } from './shell-appearance-app';
+
+// The push tests stand in for the one file through which the app reaches the system's
+// notifications (src/sharing/push.ts, ADR-0059): a test file mocks that file with
+// `pushStandIn`. The stand-in is the system: it holds what the user allowed, shows the
+// prompt, hands out the installation's push token, and tells the app of a push and of a
+// tap. What it holds outlives a restart of the app, as the system's does.
+
+export const DANA_TOKEN = 'ExponentPushToken[DanaDanaDanaDanaDanaDa]';
+export const TAYLOR_TOKEN = 'ExponentPushToken[TaylorTaylorTaylorTayl]';
+
+/** How the user answers the system's prompt; `later` leaves it showing. */
+export type PromptAnswer = 'Allow' | "Don't Allow" | 'later';
+
+const system = {
+  permission: 'undetermined' as PushPermission,
+  answer: 'Allow' as PromptAnswer,
+  /** The prompts shown so far. */
+  prompts: 0,
+  /** Ends the prompt that is showing, when one is. */
+  showing: undefined as ((answer: PushPermission) => void) | undefined,
+  token: DANA_TOKEN,
+  tokenFails: false,
+  tokenReads: 0,
+  tapListeners: new Set<(data: unknown) => void>(),
+  /** Taps no listener has been told of yet: the one that launches the app. */
+  waitingTaps: [] as unknown[],
+  deciders: new Set<(data: unknown) => PushPresentation>(),
+};
+
+/**
+ * Before a test: the system has not asked the user yet, the user will answer "Allow",
+ * and the installation's push token is `token`. With `permission` the system already
+ * has an answer.
+ */
+export function resetPush({
+  permission = 'undetermined' as PushPermission,
+  token = DANA_TOKEN,
+} = {}) {
+  // A prompt the test before left showing ends with that test's app: nobody allowed.
+  system.showing?.('denied');
+  system.permission = permission;
+  system.answer = 'Allow';
+  system.prompts = 0;
+  system.showing = undefined;
+  system.token = token;
+  system.tokenFails = false;
+  system.tokenReads = 0;
+  system.tapListeners.clear();
+  system.waitingTaps = [];
+  system.deciders.clear();
+}
+
+/**
+ * From now on the API behind `fetch` takes a push token: it answers `PUT /push-token`
+ * with 200 and `{}` once the request has passed its checks (SHARING-397.1). For a test's
+ * world, after `resetWorld`.
+ */
+export function apiTakesPushTokens() {
+  apiAnswers('PUT', '/push-token', 200, '{}');
+}
+
+/** What a test file gives `jest.mock('../../src/sharing/push', …)`. */
+export const pushStandIn = {
+  readPushPermission: async (): Promise<PushPermission> => system.permission,
+  askPushPermission: (): Promise<PushPermission> => {
+    // The system shows its prompt once: afterwards it only says what it has.
+    if (system.permission !== 'undetermined') {
+      return Promise.resolve(system.permission);
+    }
+    system.prompts += 1;
+    if (system.answer !== 'later') {
+      system.permission = system.answer === 'Allow' ? 'allowed' : 'denied';
+      return Promise.resolve(system.permission);
+    }
+    return new Promise<PushPermission>((resolve) => {
+      system.showing = (answer) => {
+        system.showing = undefined;
+        system.permission = answer;
+        resolve(answer);
+      };
+    });
+  },
+  readPushToken: async (): Promise<string> => {
+    system.tokenReads += 1;
+    if (system.tokenFails) throw new Error('Expo could not be reached');
+    return system.token;
+  },
+  onPushTap: (listener: (data: unknown) => void): (() => void) => {
+    system.tapListeners.add(listener);
+    for (const data of system.waitingTaps.splice(0)) listener(data);
+    return () => {
+      system.tapListeners.delete(listener);
+    };
+  },
+  presentPushesAs: (
+    decide: (data: unknown) => PushPresentation,
+  ): (() => void) => {
+    system.deciders.add(decide);
+    return () => {
+      system.deciders.delete(decide);
+    };
+  },
+};
+
+/** From now on the user answers the system's prompt so. */
+export function userWillAnswer(answer: PromptAnswer) {
+  system.answer = answer;
+}
+
+/** The user answers the prompt that is showing. */
+export async function userAnswers(answer: 'Allow' | "Don't Allow") {
+  const { showing } = system;
+  if (!showing) throw new Error('No prompt is showing');
+  await act(async () => {
+    showing(answer === 'Allow' ? 'allowed' : 'denied');
+  });
+  await settle();
+}
+
+/** The user changes the answer in the system's settings, or the system has one of its own. */
+export function systemSays(permission: PushPermission) {
+  system.permission = permission;
+}
+
+/** How many times the system's prompt has been shown. */
+export const promptsShown = () => system.prompts;
+
+/** Whether the system's prompt is showing, unanswered. */
+export const promptIsShowing = () => system.showing !== undefined;
+
+/** How many times the app has read the push token. */
+export const tokenReads = () => system.tokenReads;
+
+/** From now on the installation's push token is `token`. */
+export function tokenBecomes(token: string) {
+  system.token = token;
+}
+
+/** From now on the push token cannot be read, or can again. */
+export function tokenCannotBeRead(fails = true) {
+  system.tokenFails = fails;
+}
+
+/**
+ * The user taps a notification whose data is `data`. While the app is not running, or
+ * listens for no tap yet, the tap waits for it, as the one that launches the app does.
+ */
+export async function tapsNotification(data: unknown) {
+  if (system.tapListeners.size === 0) {
+    system.waitingTaps.push(data);
+    return;
+  }
+  await act(async () => {
+    for (const listener of [...system.tapListeners]) listener(data);
+  });
+  await settle();
+}
+
+/**
+ * A push with `data` arrives while the app is open. Resolves with what the app tells the
+ * system to do with it: `shown`, as the system does by itself, when the app says nothing.
+ */
+export function pushArrives(data: unknown): PushPresentation {
+  const decisions = [...system.deciders].map((decide) => decide(data));
+  if (decisions.length === 0) return 'shown';
+  return decisions.every((decision) => decision === 'hidden')
+    ? 'hidden'
+    : 'shown';
+}
+
+// What the API received
+
+const isHandOver = ({ method, path }: { method: string; path: string }) =>
+  method === 'PUT' && path === '/push-token';
+
+/** A function for `keepAnswersBack` and the like: the requests that hand the push token. */
+export const handingTheToken = isHandOver;
+
+/** The requests that hand the push token which the API has received, in order. */
+export const handOvers = (): Received[] =>
+  requestsReceived().filter(isHandOver);
+
+/** The push tokens the app has handed the API, in order. */
+export const tokensHanded = () =>
+  handOvers().map(({ body }) => Buffer.from(body).toString('utf8'));
+
+/** The body of the request that hands `token`. */
+export const handOverOf = (token: string) => JSON.stringify({ token });
