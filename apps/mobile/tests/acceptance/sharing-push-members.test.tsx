@@ -175,9 +175,12 @@ describe('SHARING-412.1', () => {
     ]);
   });
 
-  test('[SHARING-412.1] a phone whose only shared ledger has become a read-only copy reads no push token when the app opens, though the token changed', async () => {
+  test('[SHARING-412.1] a phone whose groups are a read-only copy and a group that is no shared ledger reads no push token when the app opens, though the token changed', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
-    const { brisbane } = await startWithInvite();
+    const { brisbane } = await startWithInvite({
+      Brisbane: ['Casey', 'Blake'],
+      Tokyo: [],
+    });
     await waitFor(() => expect(handOvers()).toHaveLength(1));
     await act(async () => {
       await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');

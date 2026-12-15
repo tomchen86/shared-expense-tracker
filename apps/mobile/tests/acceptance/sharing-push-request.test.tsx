@@ -11,7 +11,6 @@ import {
   goOnline,
   registeredKeyOf,
   removeSecureStoreEntry,
-  secureStoreEntries,
   verifies,
 } from './sharing-app';
 import {
@@ -35,6 +34,7 @@ import {
   brisbaneInvites,
   eachTestGetsAJoiningPhone,
   hasSignedFields,
+  isSending,
   joinLines,
   openLink,
   pressInJoin,
@@ -49,6 +49,7 @@ import {
 } from './sharing-join-app';
 import {
   DECLINED,
+  NOT_SENT_CARD,
   WAITING_CARD,
   asked,
   closeJoin,
@@ -186,9 +187,20 @@ async function relaunch(app: { unmount: () => Promise<void> }) {
   return again;
 }
 
-/** The secure store loses this phone's seed: its authorization has lapsed (SHARING-29.1). */
+/**
+ * The secure store loses this phone's seed, and nothing else it holds: its authorization
+ * has lapsed (SHARING-29.1).
+ */
 function loseTheSeed() {
-  for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
+  removeSecureStoreEntry(`device-seed.${phoneDevice()}`);
+}
+
+/** Waits until Groups shows Brisbane's request with `line` under its name. */
+async function expectBrisbanesCard(line: string) {
+  await tapTab('Groups');
+  await waitFor(() =>
+    expect(linesIn(requestCard('Brisbane')!)).toEqual(['Brisbane', line]),
+  );
 }
 
 describe('SHARING-410.1', () => {
@@ -250,6 +262,29 @@ describe('SHARING-410.1', () => {
     await send();
 
     expect(afterRefusal).toBe(0);
+    expect(promptsShown()).toBe(1);
+  });
+
+  test('[SHARING-410.1] does not ask when an opening finds that the API took a request the phone holds as not sent, and asks when the next request is sent', async () => {
+    brisbaneInvites();
+    tokyoInvites();
+    await startAs();
+    await openLink(BRISBANE_LINK);
+    apiLosesNextAnswer(isSending);
+    await send();
+    await closeJoin();
+    const whenNotSent = promptsShown();
+    await expectBrisbanesCard(NOT_SENT_CARD);
+
+    await comesBack();
+
+    await expectBrisbanesCard(WAITING_CARD);
+    expect(await handOversAtRest()).toBe(0);
+    expect(whenNotSent).toBe(0);
+    expect(promptsShown()).toBe(0);
+    // A positive control: a request the API answers as sent asks.
+    await openLink(TOKYO_LINK);
+    await send();
     expect(promptsShown()).toBe(1);
   });
 
@@ -416,6 +451,33 @@ describe('SHARING-412.1', () => {
     brisbaneInvites();
     await requested();
     await expectHandOvers(1);
+  });
+
+  test('[SHARING-412.1] a phone whose only request is not sent reads no push token when the app opens, and hands a changed token once it has a request that waits', async () => {
+    resetPush({ permission: 'allowed', token: DANA_TOKEN });
+    brisbaneInvites();
+    tokyoInvites();
+    await startAs();
+    await openLink(BRISBANE_LINK);
+    goOffline();
+    await send();
+    expect(joinLines()).toContain(NOT_SENT);
+    await closeJoin();
+    const read = tokenReads();
+    goOnline();
+
+    await comesBack();
+
+    expect(await handOversAtRest()).toBe(0);
+    expect(tokenReads()).toBe(read);
+    // A positive control: with a request that waits, an opening hands a new token.
+    await openLink(TOKYO_LINK);
+    await send();
+    await expectHandOvers(1);
+    await closeJoin();
+    tokenBecomes(DANA_TOKEN_2);
+    await comesBack();
+    await expectHandOvers(2);
   });
 
   test('[SHARING-412.1] reads no push token when the app opens while notifications are not allowed', async () => {
