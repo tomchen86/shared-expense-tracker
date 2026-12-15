@@ -67,6 +67,7 @@ import {
   colorOnDetails,
   detailStore,
   detailStoreAsRead,
+  detailStoreIconFollows,
   detailStoreIcons,
   detailStoreTexts,
   expectStoreSheetClosed,
@@ -1418,6 +1419,7 @@ test('[LEDGER-263.2] draws the store name in the secondary text color, with chev
     { name: 'chevron.right', color: colors.textMuted },
   ]);
   expect(colorOnDetails('Starbucks Taipei 101')).toEqual(colors.textMuted);
+  expect(detailStoreIconFollows('Starbucks Taipei 101')).toBe(true);
   expect(colorOnDetails('Store')).toEqual(colors.text);
   expect(colorOnDetails(TAIPEI_101_ADDRESS)).toEqual(colors.textMuted);
 });

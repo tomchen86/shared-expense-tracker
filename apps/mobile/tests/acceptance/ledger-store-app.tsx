@@ -12,6 +12,7 @@ import {
   expectFormClosed,
   fillForm,
   formScreen,
+  inTreeOrder,
   menuField,
   menuOptions,
   nameOf,
@@ -439,6 +440,15 @@ export const detailStoreIcons = (on?: HostView) =>
     name,
     color,
   }));
+
+/** Whether the store's link on the details draws the text `shown` and then, after it, its one icon. */
+export function detailStoreIconFollows(shown: string, on?: HostView) {
+  const link = detailStoreOrThrow(on);
+  const [icon] = iconsIn(link, 'ios');
+  return (
+    icon !== undefined && inTreeOrder(within(link).getByText(shown), icon.view)
+  );
+}
 
 /** The color the text `shown` is drawn in on the open details, or on `on`. */
 export function colorOnDetails(shown: string, on: HostView = detailScreen()) {
