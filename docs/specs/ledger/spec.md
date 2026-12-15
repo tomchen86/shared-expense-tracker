@@ -10413,11 +10413,6 @@ IF the store map on the details screen cannot be drawn, no network included, THE
 - **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
 - **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.3, LEDGER-264.5)
 
-#### Scenario: a picture with no streets in it
-
-- **WHEN** iOS reports a network that reaches nothing, the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and what Apple Maps gives for the map is a picture with no streets in it, only the map's background color
-- **THEN** the map counts as one that cannot be drawn: there is no map and no space 160 points high; in order there are "Store", "Starbucks Taipei 101" and the address
-
 #### Scenario: taking a long time to draw
 
 - **WHEN** on an iPhone with iOS 18 or later, the store name is tapped while the map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), has still not been drawn, and the map finds Starbucks Taipei 101 at that location
@@ -10625,7 +10620,7 @@ WHILE the user opens, on an iPhone, the details screen of an expense whose store
 #### Scenario: a network that reaches nothing
 
 - **WHEN** on an iPhone with iOS 18 or later, in airplane mode, Wi-Fi is turned back on and joined to a network with no internet behind it, the app is opened again, the details screen of that expense is opened, and the store name is tapped
-- **THEN** the store card never shows a frame filled with a color and no streets; the Store row fades, and 3 seconds after the tap the Maps app opens at that branch, once; back in the app, the Store row is not faded
+- **THEN** the store card never shows a frame filled with a color and no streets: when what Apple Maps gives for the map is a picture with no streets in it, only the map's background color, the map counts as one that cannot be drawn (LEDGER-268.1), and the card has no map and no space 160 points high, only the Store row and the address; the Store row fades, and 3 seconds after the tap the Maps app opens at that branch, once; back in the app, the Store row is not faded
 
 #### Scenario: before iOS 18
 
