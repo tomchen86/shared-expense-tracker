@@ -255,8 +255,8 @@ export const storeMenuNames = () => storeMenu().map(([name]) => name);
 
 /**
  * The Store menu, top to bottom, as [name, the address under the name or null, selected];
- * its last row is the action. An option's second line is the `detail` the form gives the
- * ui/ MenuField for it.
+ * its last row is the action. The address under an option's name is the `detail` the form
+ * gives the ui/ MenuField for it.
  */
 export function storeMenuRows() {
   const { options, selected, action } = storeRowOrThrow().props;
