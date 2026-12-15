@@ -61,6 +61,7 @@ import {
   mapPictureShown,
   mapSearches,
   mapShows,
+  networkChecks,
   openDetailsWithMap,
   openedUrls,
   phoneHasNetwork,
@@ -969,13 +970,18 @@ describe('LEDGER-418.1', () => {
     phoneHasNoNetwork();
     await openDetails('Coffee');
     const searches = searchesFromNow();
+    const asked = networkChecks();
     await tapDetailStore();
     expect(openedUrls()).toEqual([AT_101]);
     expect(searches()).toEqual([]);
+    expect(networkChecks()).toBeGreaterThan(asked);
+    const askedAgain = networkChecks();
 
     phoneHasNetwork();
     await tapDetailStore();
 
+    // The second press asked anew: it did not go by the first press's answer.
+    expect(networkChecks()).toBeGreaterThan(askedAgain);
     expect(searches()).toEqual([SEARCH_FOR_101]);
     expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
     expect(openedUrls()).toEqual([AT_101]);

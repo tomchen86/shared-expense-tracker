@@ -104,6 +104,9 @@ export function phoneHasNetwork() {
   map.online = true;
 }
 
+/** How many times the app has asked whether the phone has a network. */
+export const networkChecks = () => map.networkChecks;
+
 /** The phone runs an iOS before 18, which cannot show the card of a place. */
 export function phoneShowsNoPlaceCards() {
   map.showsPlaces = false;
