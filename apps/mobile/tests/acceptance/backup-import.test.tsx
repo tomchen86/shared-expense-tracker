@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
 import { listGroups, renameGroup } from '../../src/groups';
@@ -52,6 +53,7 @@ import {
   writeSamsData,
   type Phone,
 } from './backup-app';
+import { rowsIn } from './backup-stored-json-app';
 import { openGroup } from './group-details-app';
 import {
   OLDER,
@@ -620,6 +622,144 @@ test('[BACKUP-24.1] writes nothing for a file from an older version that has a t
   await settle();
   expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
   expectNothingChanged(app, before);
+});
+
+// The tables and indexes SQLite names itself
+
+/** What `file`'s schema holds under a name that begins `sqlite_`, each as its type and name. */
+const ownNames = (file: string, like = '%') =>
+  rowsIn<{ entry: string }>(
+    file,
+    `SELECT type || ' ' || name AS entry FROM sqlite_master
+      WHERE name LIKE 'sqlite!_${like}' ESCAPE '!' ORDER BY name`,
+  ).map(({ entry }) => entry);
+
+/**
+ * A copy of `file` in which `made`, a table or an index that `sql` makes, has the name
+ * `name`: SQLite keeps the names that begin `sqlite_` for itself and makes none on request,
+ * so the schema is edited as a hand that writes the file's schema table edits it.
+ */
+function renamedInTheSchema(
+  file: string,
+  sql: string,
+  made: string,
+  name: string,
+) {
+  const copy = copyOf(file);
+  const database = new DatabaseSync(copy, { defensive: false });
+  try {
+    database.exec(sql);
+    database.exec('PRAGMA writable_schema = ON');
+    database
+      .prepare(
+        `UPDATE sqlite_master SET name = ?1, sql = replace(sql, ?2, ?1),
+           tbl_name = iif(type = 'table', ?1, tbl_name) WHERE name = ?2`,
+      )
+      .run(name, made);
+    database.exec('PRAGMA writable_schema = RESET');
+  } finally {
+    database.close();
+  }
+  return copy;
+}
+
+/**
+ * Taylor's export file with what SQLite names itself and the app's migrations do not make:
+ * each edit with the names it leaves in the file. `ANALYZE` in the tests' SQLite writes
+ * `sqlite_stat1` and `sqlite_stat4`; the SQLite the app ships writes the first alone.
+ */
+const SQLITES_OWN: [string, (file: string) => string, string[]][] = [
+  [
+    'the two tables ANALYZE adds, sqlite_stat1 and sqlite_stat4',
+    (file) => edited(file, 'ANALYZE'),
+    ['table sqlite_stat1', 'table sqlite_stat4'],
+  ],
+  [
+    'sqlite_stat1 alone',
+    (file) => edited(file, 'ANALYZE; DROP TABLE sqlite_stat4'),
+    ['table sqlite_stat1'],
+  ],
+  [
+    'sqlite_stat4 alone',
+    (file) => edited(file, 'ANALYZE; DROP TABLE sqlite_stat1'),
+    ['table sqlite_stat4'],
+  ],
+  [
+    'a table named sqlite_stat3, as an earlier SQLite wrote',
+    (file) =>
+      renamedInTheSchema(
+        file,
+        'CREATE TABLE stat3 (tbl, idx, neq, nlt, ndlt, sample)',
+        'stat3',
+        'sqlite_stat3',
+      ),
+    ['table sqlite_stat3'],
+  ],
+  [
+    'a table named sqlite_notes',
+    (file) =>
+      renamedInTheSchema(
+        file,
+        'CREATE TABLE notes (id TEXT)',
+        'notes',
+        'sqlite_notes',
+      ),
+    ['table sqlite_notes'],
+  ],
+  [
+    'one more index, named sqlite_autoindex_expenses_9',
+    (file) =>
+      renamedInTheSchema(
+        file,
+        'CREATE INDEX expenses_by_title ON expenses (title)',
+        'expenses_by_title',
+        'sqlite_autoindex_expenses_9',
+      ),
+    ['index sqlite_autoindex_expenses_9'],
+  ],
+];
+
+test.each(SQLITES_OWN)(
+  '[BACKUP-24.1] writes nothing and says the file cannot be used for an export file with %s',
+  async (_what, withIt, names) => {
+    const { file } = await taylorsExport();
+    const altered = withIt(file);
+    // The file holds them beside what the app's own file has, is sound, and is otherwise
+    // as the app exported it.
+    const exported = ownNames(file);
+    expect(
+      ownNames(altered).filter((entry) => !exported.includes(entry)),
+    ).toEqual(names);
+    expect(ownNames(altered)).toHaveLength(exported.length + names.length);
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    expect(dataIn(altered)).toEqual(dataIn(file));
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+
+    await chooseFile(altered);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
+
+test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
+  const { file } = await taylorsExport();
+  // An index for each primary key and UNIQUE of the migrations' tables, and nothing else.
+  expect(ownNames(file).length).toBeGreaterThan(20);
+  expect(ownNames(file)).toEqual(ownNames(file, 'autoindex!_%'));
+  expect(ownNames(file).every((entry) => entry.startsWith('index '))).toBe(
+    true,
+  );
+  await startWithSamsData();
+
+  await chooseFile(file);
+
+  expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
 
 const DINNER = "(SELECT id FROM expenses WHERE title = 'Dinner')";
