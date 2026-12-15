@@ -471,7 +471,7 @@ test('[LEDGER-253.4] lists stores of one name and location apart when their addr
   expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_101));
 });
 
-test('[LEDGER-253.4] lists stores with only a name apart when their names differ only in the case of their letters', async () => {
+test('[LEDGER-253.4] lists stores with only a name apart when their names differ only in the case of their letters, and chooses the one pressed', async () => {
   await startExpenses();
   await addExpenseAt('Starbucks', { title: 'Coffee' });
   await addExpenseAt('STARBUCKS', { title: 'Tea' });
@@ -485,6 +485,7 @@ test('[LEDGER-253.4] lists stores with only a name apart when their names differ
 
   await chooseStoreOption(1);
 
+  expect(storeRowValue()).toBe('Starbucks');
   expect(storeMenuRows().slice(0, 2)).toEqual([
     ['STARBUCKS', null, false],
     ['Starbucks', null, true],

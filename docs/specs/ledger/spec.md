@@ -9931,8 +9931,8 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 #### Scenario: names that differ only in the case of their letters
 
-- **WHEN** "Coffee" with a store that has only the store name "Starbucks" and "Tea" with a store that has only the store name "STARBUCKS" are added in that order; on New Expense, the Store row is tapped, the second option is chosen, and the Store row tapped again
-- **THEN** the menu is, in order, "STARBUCKS", "Starbucks" and "Search Stores…", each store with nothing under it; after the choice, the Store row is "Store, Starbucks", and of the two only "Starbucks" is marked as selected
+- **WHEN** "Coffee" with a store that has only the store name "Starbucks" and "Tea" with a store that has only the store name "STARBUCKS" are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the second option is chosen, the Store row is tapped again, and Add is tapped
+- **THEN** the menu is, in order, "STARBUCKS", "Starbucks" and "Search Stores…", each store with nothing under it; after the choice, the Store row is "Store, Starbucks", and when it is tapped again, of the two only "Starbucks" is marked as selected; Mocha's stored store has only the store name "Starbucks", with no address and no location
 
 #### Scenario: editing an expense counts as using its store too
 
