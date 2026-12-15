@@ -260,6 +260,14 @@ function isInside(inner: HostView, outer: HostView) {
   return false;
 }
 
+/** Presses Din Tai Fung's row in the open Store menu, which is read with its address (LEDGER-274.2). */
+async function pressDinTaiFung() {
+  expect(androidStoreMenuRows().map(([name]) => name)).toContain(
+    placeName(DIN_TAI_FUNG),
+  );
+  await pressInAndroidStoreMenu(placeName(DIN_TAI_FUNG));
+}
+
 const mutedColor = async () =>
   (await renderHook(() => useThemeColors())).result.current.textMuted;
 
@@ -387,7 +395,7 @@ test('[LEDGER-274.2] chooses a store used recently in the Store menu, with its a
   await fillForm({ title: 'Dinner', amount: '20.00' });
   await openAndroidStoreMenu();
 
-  await pressInAndroidStoreMenu(placeName(DIN_TAI_FUNG));
+  await pressDinTaiFung();
 
   expect(androidStoreMenu()).toBeUndefined();
   expect(storeRowName()).toBe('Store, Din Tai Fung');
@@ -406,7 +414,7 @@ test("[LEDGER-274.2] [LEDGER-259.1] marks the form's store and offers No Store, 
   await startWithLunchAndSnack();
   await openNewExpense();
   await openAndroidStoreMenu();
-  await pressInAndroidStoreMenu(placeName(DIN_TAI_FUNG));
+  await pressDinTaiFung();
 
   await openAndroidStoreMenu();
 
@@ -442,7 +450,7 @@ test('[LEDGER-274.2] keeps the store when the Store menu is cancelled or closed 
   await startWithLunchAndSnack();
   await openNewExpense();
   await openAndroidStoreMenu();
-  await pressInAndroidStoreMenu(placeName(DIN_TAI_FUNG));
+  await pressDinTaiFung();
 
   await openAndroidStoreMenu();
   await pressInAndroidStoreMenu('Cancel');
