@@ -447,6 +447,55 @@ test('[LEDGER-253.4] lists stores of one name and address apart when their locat
   expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_XINYI));
 });
 
+test('[LEDGER-253.4] lists stores of one name and location apart when their addresses differ, and chooses the one pressed with its address', async () => {
+  const readdressed = {
+    ...STARBUCKS_101,
+    address: 'No. 45, City Hall Rd, Xinyi District, Taipei',
+  };
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+  await addExpenseAt(readdressed, { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks Taipei 101', readdressed.address, false],
+    ['Starbucks Taipei 101', TAIPEI_101_ADDRESS, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+  await press('Add');
+  await expectFormClosed();
+
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_101));
+});
+
+test('[LEDGER-253.4] lists stores with only a name apart when their names differ only in the case of their letters', async () => {
+  await startExpenses();
+  await addExpenseAt('Starbucks', { title: 'Coffee' });
+  await addExpenseAt('STARBUCKS', { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['STARBUCKS', null, false],
+    ['Starbucks', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+
+  expect(storeMenuRows().slice(0, 2)).toEqual([
+    ['STARBUCKS', null, false],
+    ['Starbucks', null, true],
+  ]);
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Mocha')).toEqual({
+    ...NO_STORE_COLUMNS,
+    storeName: 'Starbucks',
+  });
+});
+
 test('[LEDGER-253.4] counts a change to an expense as a use of its store', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
