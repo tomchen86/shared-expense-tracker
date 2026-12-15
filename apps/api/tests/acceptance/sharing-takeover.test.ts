@@ -1318,8 +1318,8 @@ describe('SYNC-49.3', () => {
   });
 });
 
-describe('SHARING-306.1', () => {
-  test('[SHARING-306.1] stores the boxes, the sender’s key and the events of a takeover, and neither the request it approved nor another header', async () => {
+describe('SHARING-306.2', () => {
+  test('[SHARING-306.2] stores the boxes, the sender’s key and the events of a takeover, and neither the request it approved nor another header', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, P } = world;
     const takeover = caseyForDana(world);
@@ -1347,7 +1347,7 @@ describe('SHARING-306.1', () => {
     expect(await timesStored('Dana-Kim')).toBe(0);
   });
 
-  test('[SHARING-306.1] [SYNC-61.6] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
+  test('[SHARING-306.2] [SYNC-61.6] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     await reach(dana, 0);
@@ -1373,7 +1373,7 @@ describe('SHARING-306.1', () => {
     ]);
   });
 
-  test('[SHARING-306.1] stores nothing a refused takeover carried, and marks no device as replaced', async () => {
+  test('[SHARING-306.2] stores nothing a refused takeover carried, and marks no device as replaced', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana, P, S } = world;
     const wrongEpochTakeover = caseyForDana(world, { epoch: 3 });

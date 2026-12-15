@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import worker from '../../src/workers';
 import {
   CASEY,
@@ -13,6 +15,7 @@ import {
   sql,
   timesStored,
   useSharingApi,
+  type Answer,
   type Phone,
 } from './sharing-api';
 import {
@@ -24,6 +27,7 @@ import {
   expectRejected,
   reject,
   BEHIND,
+  NO_REQUEST,
 } from './sharing-decisions-api';
 import {
   CODE_A,
@@ -38,6 +42,8 @@ import {
   expectRevoked,
   joinRequest,
   putInvite,
+  requestBody,
+  requestPath,
   revokeInvite,
   sendRequest,
   withEvents,
@@ -115,6 +121,25 @@ useExpo();
 useSharingApi({ expoAccessToken: ACCESS_TOKEN });
 
 const HOUR = 3_600_000;
+const NEWER = 'ExponentPushToken[Taylor2Taylor2Taylor2T]';
+
+/** An answer of Expo that waits until the test lets it go, and is then its usual one. */
+function expoHoldsItsAnswer() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let arrived = () => {};
+  const received = new Promise<void>((resolve) => {
+    arrived = resolve;
+  });
+  expoAnswers(async () => {
+    arrived();
+    await held;
+    return undefined;
+  });
+  return { release, received };
+}
 
 /** Another registered phone that sends a new request under `code`. */
 async function someoneAsks(code: string = CODE_A): Promise<Phone> {
@@ -204,6 +229,23 @@ describe('SHARING-397.1', () => {
     expect((await pushedBy(() => someoneAsks())).map(({ to }) => to)).toEqual([
       DANA_TOKEN,
     ]);
+  });
+
+  test('[SHARING-397.1] no longer keeps the tickets of a device whose token another device handed: their receipts delete no token it hands later', async () => {
+    setTime(Date.now() - HOUR);
+    const [taylor, , dana] = await threeInBrisbaneInviting();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await pushedBy(() => someoneAsks());
+    expect(await timesStored('ticket-1')).toBe(1);
+
+    await hasToken(dana, TAYLOR_TOKEN);
+    await hasToken(taylor, NEWER);
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+    await cronFires();
+
+    expect(idsAsked()).toEqual([]);
+    setTime(Date.now());
+    expect(await stillPushedTo(NEWER)).toBe(true);
   });
 });
 
@@ -406,11 +448,16 @@ describe('SHARING-401.1', () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     const dana = await registered(DANA);
     const third = await registered();
+    // The device that became a member last has the device ID that sorts first.
+    const early = await registered('00a1b2c3-d4e5-4f60-8a7b-9c0d1e2f3a4b');
+    const earlyToken = 'ExponentPushToken[EarlyEarlyEarlyEarlyEa]';
     await addMember(BRISBANE, dana);
     await addMember(BRISBANE, third);
+    await addMember(BRISBANE, early);
     // Dana's first: the order is that of the device IDs, not of the hand-overs.
     await hasToken(dana, DANA_TOKEN);
     await hasToken(taylor, TAYLOR_TOKEN);
+    await hasToken(early, earlyToken);
     await hasToken(casey, CASEY_TOKEN);
 
     expectRequestAnswered(
@@ -421,6 +468,7 @@ describe('SHARING-401.1', () => {
 
     expect(sends()).toHaveLength(1);
     expect(messagesOf(sends()[0]!)).toEqual([
+      joinRequestMessage(earlyToken, BRISBANE),
       joinRequestMessage(TAYLOR_TOKEN, BRISBANE),
       joinRequestMessage(DANA_TOKEN, BRISBANE),
     ]);
@@ -476,7 +524,7 @@ describe('SHARING-401.1', () => {
     expect(expoRequests()).toEqual([]);
   });
 
-  test('[SHARING-401.1] a refused request, a revoked invite and an expired one push nothing', async () => {
+  test('[SHARING-401.1] a refused request and a revoked invite push nothing', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await hasToken(casey, CASEY_TOKEN);
@@ -579,7 +627,7 @@ describe('SHARING-402.1', () => {
     expect(expoRequests()).toEqual([]);
   });
 
-  test('[SHARING-402.1] a refused approval, a cancellation and a revoked invite push nothing to a phone that asked', async () => {
+  test('[SHARING-402.1] a refused approval, a refused rejection, a cancellation and a revoked invite push nothing to a phone that asked', async () => {
     const { taylor, casey, P, S } = await caseyAsked({ sequence: 0 });
     await hasToken(casey, CASEY_TOKEN);
     await withEvents(taylor, BRISBANE, 3);
@@ -587,6 +635,11 @@ describe('SHARING-402.1', () => {
     expectDecisionRefused(
       await approve(taylor, BRISBANE, casey, approvalOf(P, S)),
       BEHIND,
+    );
+    // A rejection that names another content than the request's.
+    expectDecisionRefused(
+      await reject(taylor, BRISBANE, casey, joinRequest()),
+      NO_REQUEST,
     );
     const other = await someoneAsks();
     await hasToken(other, DANA_TOKEN);
@@ -835,7 +888,6 @@ describe('SHARING-406.1', () => {
 
   test('[SHARING-406.1] keeps the token a device handed after the message was sent, when the ticket says the old one is not registered', async () => {
     const [taylor] = await brisbaneInvitesCasey();
-    const newer = 'ExponentPushToken[Taylor2Taylor2Taylor2T]';
     await hasToken(taylor, TAYLOR_TOKEN);
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -848,12 +900,52 @@ describe('SHARING-406.1', () => {
 
     await someoneAsks();
     await expoReceived(1);
-    await hasToken(taylor, newer);
+    await hasToken(taylor, NEWER);
     release();
     await quiet();
     expoAnswersAsUsual();
 
-    expect(await stillPushedTo(newer)).toBe(true);
+    expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test('[SHARING-406.1] does not keep the ticket of a message Expo accepted when the device handed another token before Expo answered', async () => {
+    setTime(Date.now() - HOUR);
+    const [taylor] = await brisbaneInvitesCasey();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    const { release } = expoHoldsItsAnswer();
+
+    await someoneAsks();
+    await expoReceived(1);
+    await hasToken(taylor, NEWER);
+    release();
+    await quiet();
+    expoAnswersAsUsual();
+    // The receipt of the message to the old token.
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+    await cronFires();
+
+    expect(idsAsked()).toEqual([]);
+    setTime(Date.now());
+    expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test('[SHARING-406.1] no longer keeps the other tickets of a device whose token a ticket says is not registered: their receipts delete no token it hands later', async () => {
+    setTime(Date.now() - HOUR);
+    const [taylor] = await brisbaneInvitesCasey();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await pushedBy(() => someoneAsks());
+    expect(await timesStored('ticket-1')).toBe(1);
+    expoAnswers(() => ({ status: 200, body: { data: [NOT_REGISTERED] } }));
+    await pushedBy(() => someoneAsks());
+    expoAnswersAsUsual();
+
+    await hasToken(taylor, NEWER);
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+    await cronFires();
+
+    expect(idsAsked()).toEqual([]);
+    setTime(Date.now());
+    expect(await stillPushedTo(NEWER)).toBe(true);
   });
 });
 
@@ -876,6 +968,28 @@ function cronFires(
     { waitUntil: () => {}, passThroughOnException: () => {}, props: {} },
   );
 }
+
+/** The bindings of the Worker next to the database, on the test's database. */
+const workerBindings = () =>
+  ({
+    HYPERDRIVE: { connectionString: databaseUrl() },
+    DATABASE_USAGE: ROOMY_USAGE,
+    EXPO_ACCESS_TOKEN: ACCESS_TOKEN,
+  }) as unknown as Parameters<typeof worker.fetch>[1];
+
+/** What Cloudflare hands a handler beside the request: here, a record of `waitUntil`. */
+function contextRecording(waitedFor: Promise<unknown>[]) {
+  return {
+    waitUntil: (promise: Promise<unknown>) => {
+      waitedFor.push(promise);
+    },
+    passThroughOnException: () => {},
+    props: {},
+  };
+}
+
+const aWhile = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The ticket IDs the receipt checks since `from` asked Expo about, sorted. */
 const idsAsked = (from = 0) =>
@@ -971,10 +1085,9 @@ describe('SHARING-407.1', () => {
   test('[SHARING-407.1] a receipt for the token a device had before does not delete the one it has now', async () => {
     setTime(Date.now() - HOUR);
     const [taylor] = await brisbaneInvitesCasey();
-    const newer = 'ExponentPushToken[Taylor2Taylor2Taylor2T]';
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
-    await hasToken(taylor, newer);
+    await hasToken(taylor, NEWER);
     expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
 
     await cronFires();
@@ -982,7 +1095,28 @@ describe('SHARING-407.1', () => {
     // The ticket went with the token it was for (SHARING-400.1).
     expect(idsAsked()).toEqual([]);
     setTime(Date.now());
-    expect(await stillPushedTo(newer)).toBe(true);
+    expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test('[SHARING-407.1] a receipt read after the device handed another token deletes nothing: the ticket was no longer kept by then', async () => {
+    setTime(Date.now() - HOUR);
+    const [taylor] = await brisbaneInvitesCasey();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await pushedBy(() => someoneAsks());
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+    const { release, received } = expoHoldsItsAnswer();
+
+    const check = cronFires();
+    // Expo has the check's request, and has not answered it yet.
+    await received;
+    await hasToken(taylor, NEWER);
+    release();
+    await check;
+    expoAnswersAsUsual();
+
+    expect(idsAsked()).toEqual(['ticket-1']);
+    setTime(Date.now());
+    expect(await stillPushedTo(NEWER)).toBe(true);
   });
 
   test('[SHARING-407.1] asks about more than 1,000 tickets in requests of at most 1,000, each ticket once', async () => {
@@ -1027,6 +1161,37 @@ describe('SHARING-407.1', () => {
   });
 });
 
+/** Everything an error says: its own text, its cause's, and that of the errors it gathers. */
+function saidBy(error: unknown): string {
+  if (!(error instanceof Error)) {
+    try {
+      return `${String(error)}\n${JSON.stringify(error)}`;
+    } catch {
+      return String(error);
+    }
+  }
+  const gathered = error instanceof AggregateError ? error.errors : [];
+  return [
+    error.name,
+    error.message,
+    error.stack ?? '',
+    JSON.stringify(Object.entries(error)),
+    ...[error.cause, ...gathered]
+      .filter((each) => each !== undefined)
+      .map(saidBy),
+  ].join('\n');
+}
+
+/** The trigger ends with an error, and nothing the error says holds the Expo access token (SHARING-405.1). */
+async function expectFailedWithoutTheToken(ending: Promise<unknown>) {
+  const failure = await ending.then(
+    () => undefined,
+    (error: unknown) => ({ error }),
+  );
+  expect(failure).toBeDefined();
+  expect(saidBy(failure!.error)).not.toContain(ACCESS_TOKEN);
+}
+
 describe('SHARING-408.1', () => {
   /** A push an hour ago to Taylor's token, with the ticket `ticket-1`. */
   async function anHourAgo() {
@@ -1045,13 +1210,13 @@ describe('SHARING-408.1', () => {
     ['no data', { status: 200, body: {} }],
     ['nothing it can reach', 'unreachable'],
   ] as const)(
-    '[SHARING-408.1] ends with an error when Expo answers the check with %s, keeps the ticket and the token, and asks again at the next trigger',
+    '[SHARING-408.1] [SHARING-405.1] ends with an error that does not hold the access token when Expo answers the check with %s, keeps the ticket and the token, and asks again at the next trigger',
     async (_, expoAnswer) => {
       await anHourAgo();
       expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
       expoAnswers(() => expoAnswer);
 
-      await expect(cronFires()).rejects.toThrow();
+      await expectFailedWithoutTheToken(cronFires());
 
       expect(await timesStored('ticket-1')).toBe(1);
       expect(await timesStored(TAYLOR_TOKEN)).toBe(1);
@@ -1068,7 +1233,7 @@ describe('SHARING-408.1', () => {
     expoAnswers(() => 'hang');
     const started = Date.now();
 
-    await expect(cronFires()).rejects.toThrow();
+    await expectFailedWithoutTheToken(cronFires());
 
     const [check] = receiptChecks();
     expect(check!.givenUpAt).toBeDefined();
@@ -1105,7 +1270,7 @@ describe('SHARING-408.1', () => {
     await pushedBy(() => someoneAsks());
     expoAnswers(() => ({ status: 503, body: {} }));
 
-    await expect(cronFires()).rejects.toThrow();
+    await expectFailedWithoutTheToken(cronFires());
 
     expect(await timesStored('ticket-1')).toBe(0);
     expect(await timesStored(TAYLOR_TOKEN)).toBe(1);
@@ -1124,7 +1289,7 @@ describe('SHARING-408.1', () => {
       CREATE TRIGGER refuse_deletes BEFORE DELETE ON device_requests
         FOR EACH STATEMENT EXECUTE FUNCTION refuse_deletes()`);
 
-    await expect(cronFires()).rejects.toThrow();
+    await expectFailedWithoutTheToken(cronFires());
 
     expect(idsAsked()).toEqual(['ticket-1']);
     expect(await timesStored('ticket-1')).toBe(0);
@@ -1141,7 +1306,7 @@ describe('SHARING-408.1', () => {
       SELECT count(*)::int AS before FROM device_requests
       WHERE device_id = ${old.deviceId}`;
 
-    await expect(cronFires()).rejects.toThrow();
+    await expectFailedWithoutTheToken(cronFires());
 
     const [{ after }] = await sql()<{ after: number }[]>`
       SELECT count(*)::int AS after FROM device_requests
@@ -1149,6 +1314,85 @@ describe('SHARING-408.1', () => {
     expect(before).toBeGreaterThan(0);
     expect(after).toBeLessThan(before);
   });
+});
+
+/** A Wrangler configuration as JSON: its comments are whole lines, and it has trailing commas. */
+function readConfig(file: string) {
+  const json = readFileSync(path.join(__dirname, '../..', file), 'utf8')
+    .split('\n')
+    .filter((line) => !/^\s*\/\//u.test(line))
+    .join('\n')
+    .replace(/,(\s*[}\]])/gu, '$1');
+  return JSON.parse(json) as {
+    env?: Record<string, { secrets?: { required?: string[] } }>;
+  };
+}
+
+describe('the Workers entry file', () => {
+  test('[SHARING-404.1] [SHARING-405.1] answers a request to join while Expo has not answered, and sends the push in the work it hands to waitUntil, with the Expo access token of its bindings', async () => {
+    setTime(Date.now());
+    const [taylor, casey] = await brisbaneInvitesCasey();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    const { release } = expoHoldsItsAnswer();
+    const signed = signedBy(casey, {
+      method: 'PUT',
+      path: requestPath(CODE_A),
+      body: requestBody(joinRequest()),
+      timestampMs: Date.now(),
+    });
+    const waitedFor: Promise<unknown>[] = [];
+
+    const answered = Promise.resolve(
+      worker.fetch(
+        new Request(`https://api.example.test${signed.path}`, {
+          method: signed.method,
+          headers: signed.headers,
+          body: signed.body,
+        }),
+        workerBindings(),
+        contextRecording(waitedFor),
+      ),
+    ).then(async (response): Promise<Answer> => ({
+      status: response.status,
+      body: await response.json(),
+    }));
+    const answer = await Promise.race([
+      answered,
+      aWhile(3_000).then(() => 'no answer while Expo has not answered'),
+    ]);
+
+    try {
+      expectRequestAnswered(answer as Answer, CODE_A);
+      await expoReceived(1);
+      expect(waitedFor.length).toBeGreaterThan(0);
+      let done = false;
+      const sending = Promise.all(waitedFor).then(() => {
+        done = true;
+      });
+      await aWhile(300);
+      expect(done).toBe(false);
+      expect(sends()).toHaveLength(1);
+      expect(sends()[0]!.headers.authorization).toBe(`Bearer ${ACCESS_TOKEN}`);
+      expect(pushed()).toEqual([joinRequestMessage(TAYLOR_TOKEN, BRISBANE)]);
+      release();
+      await sending;
+      // The work Cloudflare waited for took Expo's answer: the ticket is kept.
+      expect(await timesStored('ticket-1')).toBe(1);
+    } finally {
+      release();
+      await answered.catch(() => {});
+    }
+  });
+
+  test.each(['staging', 'production'])(
+    '[SHARING-405.1] a deploy of the Worker next to the database to %s needs the secret EXPO_ACCESS_TOKEN',
+    (environment) => {
+      const level = readConfig('wrangler.database.jsonc').env?.[environment];
+
+      expect(level).toBeDefined();
+      expect(level!.secrets?.required ?? []).toContain('EXPO_ACCESS_TOKEN');
+    },
+  );
 });
 
 describe('SHARING-409.1', () => {

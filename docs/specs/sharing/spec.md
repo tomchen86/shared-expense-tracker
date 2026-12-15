@@ -74,7 +74,7 @@ The mobile app moving to a new phone (SHARING-340.2 to 362.3, SHARING-373.1 to 3
 
 The request doorbell (SHARING-390.2 to 393.2, ADR-0050, ADR-0052): for a group's room, doorbell connections, member phones' connections, notifications, `ping` and `pong`, see sync (SYNC-360.2 to SYNC-374.1). A requesting phone's connection is the doorbell connection to a group's room of a phone that has a request under that group's valid invite (SHARING-390.2): it lets a phone waiting for approval learn the result at once while the app is open. The request notification is `{"type":"requests"}`, which the room sends to member phones' connections when this group's requests change, and to the requesting phone's connection when its request has a result, its invite is revoked or the card changes (SHARING-391.1); it does not say which request it is or what it became: the phones ask with the requests that list requests and ask for the result, as before (SHARING-392.1, SHARING-393.2). The API's scenarios (SHARING-390.2, 391.1) follow the takeover API's scenarios: Brisbane has a valid invite with code A, Casey's phone has sent request P under code A and is not a member phone, Taylor's phone and Dana's phone are member phones, and S is a complete snapshot from Taylor's phone for Casey's phone. "Connecting to code A's room" is sending the upgrade request `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket`; "connected" is it having got 101 with the connection still open; a member phone being "connected" is it being connected to Brisbane's room (sync's SYNC-360.2). The mobile app's scenarios: the members' side (SHARING-392.1) follows the scenarios of the mobile app approving or rejecting: unless stated otherwise, this phone is Taylor's phone, Brisbane's doorbell connection is established, and the app is on the Expenses root screen; the requesting side (SHARING-393.2) follows the scenarios of the mobile app learning the result and joining: this phone is Dana's phone, after "sending the request" Join Group shows "Waiting for Approval", and that request's doorbell connection is established. "The room notifies that requests changed" is that connection receiving `{"type":"requests"}`.
 
-Push notifications for requests to join (SHARING-397.1 to 419.1, ADR-0068): while the app is closed or in the background, a notification tells a member's phone that someone asked to join, and tells the requesting phone that its request was approved or rejected; while the app is open, the doorbell does that (SHARING-390.2 to 393.2), and a push shows nothing. In these requirements a push is a message the API sends through Expo's push service, which hands it to Apple's or Google's, and "Expo" is that service; a notification is what the system shows for a push, never the doorbell's request notification. A push token is the Expo push token of one installation of the app, a text of the form `ExponentPushToken[…]`; the phone hands it to the API with `PUT /push-token`, a signed request with a JSON body of one field, `token` (SHARING-397.1 to 399.1). A ticket is what Expo answers for a message it accepted, and a receipt is what Expo says later became of that message (SHARING-406.1, SHARING-407.1). A push's texts are general: the API knows no name, amount or group name, so none can be in them. Notifications are allowed when the system says this app may show them; the app has no switch of its own, and a user who wants none turns them off in the system's settings. Nothing here starts a sync or a request on a timer: a phone that gets no push learns of a request or its result when the app opens, as before (SHARING-190.2, SHARING-210.2). The API's scenarios (SHARING-397.1 to 409.1) follow the approval API's scenarios, and those of the move API for SHARING-409.1: unless stated otherwise the API is served with the Expo access token `expo-test-access-token`; Expo is a stand-in that records each request it receives and answers each message with a ticket whose `status` is `ok` and whose `id` is `ticket-1`, `ticket-2` and so on in the order it received the messages; a phone that "has a push token" has handed one, Taylor's phone `ExponentPushToken[TaylorTaylorTaylorTayl]`, Casey's `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and Dana's `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; and "Expo receives" counts what has reached it once the API has done everything the request caused. The mobile app's scenarios: the requesting side follows the scenarios of the mobile app requesting to join and learning the result (this phone is Dana's phone), and the members' side those of the mobile app approving or rejecting (this phone is Taylor's phone); unless stated otherwise the system says the user has not yet been asked, the user answers a prompt "Allow", this installation's push token is `ExponentPushToken[DanaDanaDanaDanaDanaDa]` on Dana's phone and `ExponentPushToken[TaylorTaylorTaylorTayl]` on Taylor's, and the API answers `PUT /push-token` with 200 and `{}`.
+Push notifications for requests to join (SHARING-397.1 to 419.1, ADR-0068): while the app is closed or in the background, a notification tells a member's phone that someone asked to join, and tells the requesting phone that its request was approved or rejected; while the app is open, the doorbell does that (SHARING-390.2 to 393.2), and a push shows nothing. In these requirements a push is a message the API sends through Expo's push service, which hands it to Apple's or Google's, and "Expo" is that service; a notification is what the system shows for a push, never the doorbell's request notification. A push token is the Expo push token of one installation of the app, a text of the form `ExponentPushToken[…]`; the phone hands it to the API with `PUT /push-token`, a signed request with a JSON body of one field, `token` (SHARING-397.1 to 399.1). A ticket is what Expo answers for a message it accepted, and a receipt is what Expo says later became of that message (SHARING-406.1, SHARING-407.1). A push's texts are general: the API knows no name, amount or group name, so none can be in them. Notifications are allowed when the system says this app may show them; the app has no switch of its own, and a user who wants none turns them off in the system's settings. Nothing here starts a sync or a request on a timer: a phone that gets no push learns of a request or its result when the app opens, as before (SHARING-190.2, SHARING-210.2). The API's scenarios (SHARING-397.1 to 409.1) follow the approval API's scenarios, and those of the move API for SHARING-409.1: unless stated otherwise the API is served with the Expo access token `expo-test-access-token`; Expo is a stand-in that records each request it receives and answers each message with a ticket whose `status` is `ok` and whose `id` is `ticket-1`, `ticket-2` and so on in the order it received the messages; a phone that "has a push token" has handed one, Taylor's phone `ExponentPushToken[TaylorTaylorTaylorTayl]`, Casey's `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and Dana's `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; and "Expo receives" counts what has reached it once the API has done everything the request caused. The mobile app's scenarios: the requesting side follows the scenarios of the mobile app requesting to join and learning the result (this phone is Dana's phone), and the members' side those of the mobile app approving or rejecting (this phone is Taylor's phone); unless stated otherwise the system says the user has not yet been asked, the user answers a prompt "Allow", this installation's push token is `ExponentPushToken[DanaDanaDanaDanaDanaDa]` on Dana's phone and `ExponentPushToken[TaylorTaylorTaylorTayl]` on Taylor's, and the API answers `PUT /push-token` with 200 and `{}`. In the scenarios of every other requirement, in this spec and in the other specs, the system says notifications are not allowed, the user having answered already, unless stated otherwise: those scenarios have no prompt and no `PUT /push-token`.
 
 ## Requirements
 
@@ -3788,9 +3788,9 @@ WHEN the approved phone downloads that group's events and gets a page (SYNC-58.1
 - **WHEN** Brisbane has one event, and the sequence number S covers is 1; Taylor's phone approves Casey with cursor 1, then downloads to cursor 2; the cleanup runs, that event is deleted, and the sequence number the group is cleared to is 1; Casey's phone downloads Brisbane's events from cursor 0
 - **THEN** it gets the answer that a snapshot is needed (SYNC-136.2); the database still has exactly one copy of B, and Casey's phone, asking for the result, still gets the answer that it is approved
 
-### Requirement: SHARING-186.1 About approving and rejecting, the API stores only the handover
+### Requirement: SHARING-186.2 About approving and rejecting, the API stores only the handover
 
-The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores nothing. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1). The ticket of the push an approval or a rejection causes follows SHARING-400.1.
+The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores only the ticket of the push the rejection causes, which holds nothing of the request (SHARING-400.1); an approval's push has such a ticket too. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1).
 
 #### Scenario: the database after approving
 
@@ -5957,9 +5957,9 @@ WHEN a request of the takeover API removes a phone (SHARING-300.1), the API SHAL
 - **WHEN** after "Casey takes over Dana", Casey's phone and Taylor's phone leave in that order, and Brisbane is deleted; Dana's phone downloads Brisbane from cursor 0. Afterwards another phone creates a group with the same group ID, and Dana's phone downloads again
 - **THEN** each of the two times it is refused, with the reason not a member, and neither response has `x-replaced`
 
-### Requirement: SHARING-306.1 About taking over, the API additionally stores only which phone was taken over
+### Requirement: SHARING-306.2 About taking over, the API additionally stores only which phone was taken over
 
-The API SHALL store about a takeover only what SHARING-300.1 says: the events the request carries, the group's current member phones and key epoch, the new member phone's progress, the handover's code, the two device IDs, the sender's box public key, the key epoch and the box (SHARING-186.1), each key box's recipient device ID, key epoch, sender's box public key and box (SHARING-263.1), and the group ID and device ID of each phone taken over; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the boxes, public keys and events a refused takeover carries, or the request's other headers; the progress of a removed phone, and the snapshots, boxes and handovers for it, are not kept. The record of a phone taken over says neither which phone took it over nor when. The new group key, the values used to compute the salt and the invite's secret are in no request, so the API cannot open any box; which phone represents which member is written only in the encrypted events.
+The API SHALL store about a takeover only what SHARING-300.1 says: the events the request carries, the group's current member phones and key epoch, the new member phone's progress, the handover's code, the two device IDs, the sender's box public key, the key epoch and the box (SHARING-186.2), each key box's recipient device ID, key epoch, sender's box public key and box (SHARING-263.1), the group ID and device ID of each phone taken over, and the ticket of the push the approval causes (SHARING-400.1); it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the boxes, public keys and events a refused takeover carries, or the request's other headers; the progress of a removed phone, and the snapshots, boxes and handovers for it, are not kept. The record of a phone taken over says neither which phone took it over nor when. The new group key, the values used to compute the salt and the invite's secret are in no request, so the API cannot open any box; which phone represents which member is written only in the encrypted events.
 
 #### Scenario: the database after a takeover
 
@@ -8422,13 +8422,18 @@ WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SH
 
 #### Scenario: a new token replaces the old one
 
-- **WHEN** Casey's phone hands `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, then `ExponentPushToken[Casey2Casey2Casey2Case]`; afterwards Taylor's phone approves request P
+- **WHEN** Casey's phone hands `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, then `ExponentPushToken[Casey2Casey2Casey2Case]`; afterwards Taylor's phone rejects request P
 - **THEN** both are answered 200; one push is sent, to `ExponentPushToken[Casey2Casey2Casey2Case]`, and `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` cannot be found in the database
 
 #### Scenario: the same token from another device
 
 - **WHEN** Taylor's phone and Dana's phone are Brisbane's member phones; Taylor's phone hands `ExponentPushToken[TaylorTaylorTaylorTayl]`, and then Dana's phone hands the same token; afterwards another phone sends a request under code A
 - **THEN** one message is sent, to `ExponentPushToken[TaylorTaylorTaylorTayl]`: the token is stored once, for Dana's phone
+
+#### Scenario: the tickets of the device that had the token
+
+- **WHEN** a push to Taylor's phone at `ExponentPushToken[TaylorTaylorTaylorTayl]` has the ticket `ticket-1`; Dana's phone hands that same token, and Taylor's phone then hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; the Cron trigger fires, and Expo's receipt for `ticket-1` says the device is not registered
+- **THEN** the check asks Expo about no ticket, and Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`: a later request under code A is pushed to it
 
 ### Requirement: SHARING-398.1 A request that hands a push token is malformed
 
@@ -8437,7 +8442,7 @@ IF a signed `PUT` to `/push-token` has a query, or its body is not JSON that is 
 #### Scenario: bodies that are refused
 
 - **WHEN** Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends `PUT /push-token` with each of these bodies: none; `{}`; `{"token":null}`; `{"token":""}`; `{"token":"CaseyCaseyCaseyCaseyCa"}`; `{"token":"ExponentPushToken[]"}`; `{"token":"ExponentPushToken[a b]"}`; `{"token":"ExponentPushToken[a]b]"}`; `{"token":"ExponentPushToken[<201 times a>]"}`; `{"token":"ExponentPushToken[CaseyCaseyCaseyCaseyCa] "}`; `{"token":"ExponentPushToken[Casey2Casey2Casey2Case]","platform":"ios"}`; `["ExponentPushToken[Casey2Casey2Casey2Case]"]`; and `PUT /push-token?x=1` with a well-formed body
-- **THEN** each is refused with 400 and `{"error":"request"}`; when Taylor's phone then approves request P, the push goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
+- **THEN** each is refused with 400 and `{"error":"request"}`; when Taylor's phone then rejects request P, the push goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
 #### Scenario: the longest token
 
@@ -8451,7 +8456,7 @@ IF a signed request goes to `/push-token` with a method other than `PUT`, THEN t
 #### Scenario: other methods
 
 - **WHEN** Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` to `/push-token`, each signed
-- **THEN** each is answered 404; when Taylor's phone then approves request P, the push goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
+- **THEN** each is answered 404; when Taylor's phone then rejects request P, the push goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
 ### Requirement: SHARING-400.1 About pushes, the API stores only a device's push token and the tickets of the pushes Expo accepted
 
@@ -8472,19 +8477,24 @@ The API SHALL store about pushes only these: for a device, the push token it han
 - **WHEN** Dana's phone is a member phone of Brisbane and of Tokyo, each of which has a valid invite, and has handed `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; Taylor's phone removes Dana's phone from Brisbane (SHARING-250.1); afterwards another phone sends a request under Brisbane's invite, and one under Tokyo's
 - **THEN** the request for Brisbane sends no message to `ExponentPushToken[DanaDanaDanaDanaDanaDa]`, and the request for Tokyo sends it one
 
-#### Scenario: leaving, a takeover and the cleanup keep the token
+#### Scenario: leaving and a takeover keep the token
 
-- **WHEN** Dana's phone, with the same token, a member phone of Brisbane and of Tokyo, is no longer a member phone of Brisbane because it left (SHARING-254.1), or because a takeover replaced it (SHARING-300.1), or because the cleanup treated it as having left (sync's SYNC-152.1); afterwards another phone sends a request under Tokyo's invite
+- **WHEN** Dana's phone, with the same token, a member phone of Brisbane and of Tokyo, is no longer a member phone of Brisbane because it left (SHARING-254.1), or because a takeover replaced it (SHARING-300.1); afterwards another phone sends a request under Tokyo's invite
 - **THEN** in each case that request sends one message to `ExponentPushToken[DanaDanaDanaDanaDanaDa]`
+
+#### Scenario: the cleanup keeps the token
+
+- **WHEN** Casey's phone has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and is approved into Brisbane; it downloads nothing for over 30 days, and the cleanup treats it as having left (sync's SYNC-152.1); afterwards it creates Tokyo and Tokyo's invite, and another phone sends a request under that invite
+- **THEN** that request sends one message to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
 ### Requirement: SHARING-401.1 A request to join is pushed to the group's member phones
 
 WHEN a request of a group is stored, or has its content replaced by different content (SHARING-112.1, SHARING-113.1), the API SHALL send one message to each device that is a member phone of that group at that moment and has a push token (SHARING-397.1), as SHARING-403.1 and SHARING-404.1 say, all of them in one request to Expo, in ascending order of device ID. Each message is exactly these fields: `to`, that device's push token; `title`, `Join Request`; `body`, `Someone wants to join your shared group.`; `sound`, `default`; `priority`, `high`; `ttl`, 604800, the seconds an invite is valid (SHARING-81.1); `channelId`, `join-requests`; `threadId`, the group ID; and `data`, `{"kind":"join-request","groupId":"<group ID>"}`. It carries no name, amount, group name, code, device ID or count: the API has none of the first three. Each request sends its own messages: two requests to one group send two, never one that stands for both, and none replaces another. When no member phone has a push token, nothing is sent to Expo. A member phone without a push token is sent nothing, and neither is the requesting phone: a device that is a member phone cannot request (SHARING-115.1). A request sent again with the same content, a cancelled request, a refused request, and a revoked or expired invite send no push.
 
-#### Scenario: three member phones, two with a token
+#### Scenario: four member phones, three with a token
 
-- **WHEN** Taylor's phone, Dana's phone and another phone are Brisbane's member phones; Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]` and Dana's phone `ExponentPushToken[DanaDanaDanaDanaDanaDa]`, and the third has handed none; Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends request P under code A
-- **THEN** Expo receives one request with two messages, in ascending order of the two device IDs: Taylor's is `{"to":"ExponentPushToken[TaylorTaylorTaylorTayl]","title":"Join Request","body":"Someone wants to join your shared group.","sound":"default","priority":"high","ttl":604800,"channelId":"join-requests","threadId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","data":{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}}`, and Dana's differs only in `to`; no message goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
+- **WHEN** Taylor's phone, Dana's phone and two other phones are Brisbane's member phones; Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]` and Dana's phone `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; the third has handed none; the fourth, which became a member phone last and whose device ID `00a1b2c3-d4e5-4f60-8a7b-9c0d1e2f3a4b` sorts before the others', has handed `ExponentPushToken[EarlyEarlyEarlyEarlyEa]`; Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends request P under code A
+- **THEN** Expo receives one request with three messages, in ascending order of the three device IDs, the fourth phone's first, then Taylor's, then Dana's: Taylor's is `{"to":"ExponentPushToken[TaylorTaylorTaylorTayl]","title":"Join Request","body":"Someone wants to join your shared group.","sound":"default","priority":"high","ttl":604800,"channelId":"join-requests","threadId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","data":{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}}`, and the other two differ only in `to`; no message goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
 #### Scenario: two requests a second apart
 
@@ -8532,7 +8542,7 @@ WHEN a request is approved by the approval request (SHARING-173.2) or by a reque
 
 #### Scenario: cancelled, revoked, refused
 
-- **WHEN** Casey's phone has a push token and no member phone has; Taylor's phone approves with cursor 0 while Brisbane has three events, and is refused; then Casey's phone cancels request P; or Taylor's phone revokes code A
+- **WHEN** Casey's phone has a push token and no member phone has; Taylor's phone approves with cursor 0 while Brisbane has three events, and is refused; it rejects naming the SHA-256 of other content than P, and is refused; then Casey's phone cancels request P; or Taylor's phone revokes code A
 - **THEN** Expo receives no request
 
 ### Requirement: SHARING-403.1 A push is one request to Expo's push service, with the environment's Expo access token
@@ -8568,18 +8578,33 @@ WHEN a request causes a push (SHARING-401.1, SHARING-402.1), the API SHALL send 
 - **WHEN** Casey's phone has a push token, Expo answers nothing, and Taylor's phone approves request P; or rejects it
 - **THEN** Taylor's phone gets the answer SHARING-173.2 or SHARING-172.1 says while the request to Expo is still unanswered
 
+#### Scenario: on Workers
+
+- **WHEN** Taylor's phone has a push token; Casey's phone's request P goes to the Workers entry file, whose bindings have `EXPO_ACCESS_TOKEN` `expo-test-access-token`; and Expo does not answer yet
+- **THEN** the entry file answers 200 and `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`, and has handed Cloudflare's `waitUntil` work that is not done; Expo has received one request, whose `Authorization` is `Bearer expo-test-access-token`; once Expo answers with the ticket `ticket-1`, that work is done, and `ticket-1` is in the database
+
 ### Requirement: SHARING-405.1 An environment without an Expo access token sends no push
 
-WHERE the environment gives the API no Expo access token, the API SHALL send nothing to Expo, and take push tokens as SHARING-397.1 says all the same. The Expo access token is the one Expo's push service requires of every request once the project has turned on its enhanced push security (ADR-0068). On Workers it is the secret `EXPO_ACCESS_TOKEN` of the Worker next to the database, which a deployed environment must have; on Node it is given to the entry file when the server starts.
+WHERE the environment gives the API no Expo access token, the API SHALL send nothing to Expo, and take push tokens as SHARING-397.1 says all the same. The Expo access token is the one Expo's push service requires of every request once the project has turned on its enhanced push security (ADR-0068). On Workers it is the secret `EXPO_ACCESS_TOKEN` of the Worker next to the database, which a deployed environment must have: that Worker's Wrangler configuration lists it among the secrets a deploy to staging and to production requires, so a deploy fails while the Worker does not have it; on Node it is given to the entry file when the server starts. The Expo access token is in no answer the API gives, and in no error a Cron trigger ends with (SHARING-408.1): what Cloudflare's log shows of a failed check does not hold it.
 
 #### Scenario: no access token
 
 - **WHEN** the API is served without an Expo access token; Taylor's phone hands `ExponentPushToken[TaylorTaylorTaylorTayl]`, and Casey's phone sends request P; then the API is served on the same database with the access token `expo-test-access-token`, and another phone sends request Q under code A
 - **THEN** the hand-over is answered 200, and Expo receives no request for P; for Q, Expo receives one message, to `ExponentPushToken[TaylorTaylorTaylorTayl]`
 
+#### Scenario: the error of a failed check
+
+- **WHEN** the database keeps a ticket; the Cron trigger fires with the access token `expo-test-access-token`, and Expo answers the check with 503, or 401, or a body it cannot read, or nothing, or cannot be reached
+- **THEN** in each case the error the trigger ends with, with its cause and every error it gathers, nowhere contains `expo-test-access-token`
+
+#### Scenario: the configuration
+
+- **WHEN** `wrangler.database.jsonc` is read
+- **THEN** `secrets.required` of its staging environment and of its production environment each list `EXPO_ACCESS_TOKEN`
+
 ### Requirement: SHARING-406.1 A push token Expo says is not registered is deleted at once, and an accepted message's ticket is kept
 
-WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an array of as many tickets as there were messages, the API SHALL take the tickets in the order of the messages: for a ticket whose `status` is `ok` and whose `id` is a string of 1 to 100 characters, store the ticket (SHARING-400.1); for a ticket whose `status` is `error` and whose `details.error` is `DeviceNotRegistered`, delete that device's push token, provided it is still the one the message was sent to; for any other ticket, store and delete nothing. A device whose push token was deleted is sent no push until it hands one again (SHARING-397.1).
+WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an array of as many tickets as there were messages, the API SHALL take the tickets in the order of the messages: for a ticket whose `status` is `ok` and whose `id` is a string of 1 to 100 characters, store the ticket (SHARING-400.1), provided that device's push token is still the one the message was sent to; for a ticket whose `status` is `error` and whose `details.error` is `DeviceNotRegistered`, delete that device's push token, provided it is still the one the message was sent to, and with it no longer keep that device's tickets; for any other ticket, store and delete nothing. A device whose push token was deleted is sent no push until it hands one again (SHARING-397.1).
 
 #### Scenario: one token is not registered
 
@@ -8596,9 +8621,19 @@ WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an arr
 - **WHEN** Taylor's phone has the push token `ExponentPushToken[TaylorTaylorTaylorTayl]`; Casey's phone sends request P; before Expo answers, Taylor's phone hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; then Expo answers that the message's token is not registered
 - **THEN** Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`, and a later request under code A is pushed to it
 
+#### Scenario: an accepted message whose token changed meanwhile
+
+- **WHEN** Taylor's phone has the push token `ExponentPushToken[TaylorTaylorTaylorTayl]`; another phone sends a request under code A; before Expo answers, Taylor's phone hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; then Expo answers the message with the ticket `ticket-1`; the Cron trigger fires, and Expo's receipt for `ticket-1` says the device is not registered
+- **THEN** the check asks Expo about no ticket, and Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`
+
+#### Scenario: the other tickets of a token that is not registered
+
+- **WHEN** a push to Taylor's phone at `ExponentPushToken[TaylorTaylorTaylorTayl]` has the ticket `ticket-1`; Expo answers a later message to that token that the device is not registered; Taylor's phone then hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; the Cron trigger fires, and Expo's receipt for `ticket-1` says the device is not registered
+- **THEN** the check asks Expo about no ticket, and Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`
+
 ### Requirement: SHARING-407.1 On Workers, the Cron trigger checks the receipts of the tickets it keeps
 
-WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device, provided it still keeps that ticket when it reads the receipt: a ticket whose device handed another push token, or lost its push token, while the request to Expo was unanswered is no longer kept (SHARING-400.1), and its receipt deletes nothing; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
 
 #### Scenario: a receipt says the device is not registered
 
@@ -8607,8 +8642,13 @@ WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SH
 
 #### Scenario: no receipt yet
 
-- **WHEN** a push at T has the ticket `ticket-1`; the Cron trigger fires at T+600,000, and Expo answers `{"data":{}}`; it fires again at T+86,400,000, with the same answer; and again at T+86,400,001
-- **THEN** after the first and the second, `ticket-1` is still in the database, and each of the three checks asked for it; after the third it is not, and the device still has its push token
+- **WHEN** a push to Taylor's token 23 hours ago has the ticket `ticket-1`; the Cron trigger fires two times, and Expo answers each check `{"data":{}}`; then a push to the same token, made with the API's time 25 hours ago, has the ticket `ticket-2`, and the trigger fires a third time, with the same answer
+- **THEN** each of the first two checks asked for `ticket-1`, and the third for `ticket-1` and `ticket-2`; after the third, `ticket-1` is still in the database and `ticket-2` is not, and Taylor's phone still has its push token
+
+#### Scenario: a new token while the check is unanswered
+
+- **WHEN** a push to Taylor's phone at `ExponentPushToken[TaylorTaylorTaylorTayl]` has the ticket `ticket-1`; the Cron trigger fires; while Expo has not yet answered the check's request, Taylor's phone hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; then Expo answers that `ticket-1`'s device is not registered
+- **THEN** Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`: a later request under code A is pushed to it
 
 #### Scenario: other receipt errors
 
@@ -8655,7 +8695,7 @@ WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transac
 
 ### Requirement: SHARING-410.1 Asks to allow notifications when the first request is sent, when Invite first shows an invite, and after a move, never earlier
 
-WHEN one of these three happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.1), whether just created (SHARING-97.1) or already stored (SHARING-100.1); or the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, and the app goes back to how it is after loading (SHARING-354.2), with the prompt over it. It asks at no other time: not when the app launches, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when an invite cannot be prepared (SHARING-106.3), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
+WHEN one of these three happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.1), whether just created (SHARING-97.1) or already stored (SHARING-100.1); or the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, and the app goes back to how it is after loading (SHARING-354.2), with the prompt over it. It asks at no other time: not when the app launches, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when the question an opening of the app asks finds that the API has an unsent request after all (SHARING-211.1), when an invite cannot be prepared (SHARING-106.3), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
 
 #### Scenario: nothing before Send Request
 
@@ -8689,7 +8729,7 @@ WHEN one of these three happens while the system says the user has not yet been 
 
 #### Scenario: an invite that cannot be prepared
 
-- **WHEN** Taylor's phone, never asked, taps "Invite with Link" with no network, and Invite shows "Connect to the internet to invite people."
+- **WHEN** Taylor's phone, never asked, taps "Invite with Link" with no network, and Invite shows "Connect to the internet to invite people to this group."
 - **THEN** no prompt shows
 
 #### Scenario: after a move
@@ -8750,10 +8790,30 @@ WHEN the app opens (SHARING-210.2: launching, or coming back from the background
 - **WHEN** the user answered the prompt "Don't Allow" after the request was sent; later the user allows notifications in the system's settings, and comes back to the app
 - **THEN** the API receives one `PUT /push-token`; no prompt shows
 
+#### Scenario: a member phone with no request
+
+- **WHEN** notifications are allowed on Taylor's phone, which has Brisbane as a shared ledger, no request, and no hand-over the API confirmed; the app is launched; later the system gives the installation `ExponentPushToken[Taylor2Taylor2Taylor2T]`, and the app comes back from the background
+- **THEN** the API receives one `PUT /push-token` with `ExponentPushToken[TaylorTaylorTaylorTayl]` at the launch, and one with `ExponentPushToken[Taylor2Taylor2Taylor2T]` when the app comes back
+
+#### Scenario: a new device identity
+
+- **WHEN** Dana's phone handed `ExponentPushToken[DanaDanaDanaDanaDanaDa]` when its request for Brisbane was sent, and the API answered 200; the user turns notifications off in the system's settings; the phone's authorization lapses, and its request for Tokyo, sent under a new device identity (SHARING-321.1), hands nothing; the user allows notifications again, and comes back to the app; and comes back once more
+- **THEN** the API receives one `PUT /push-token` the first time, with the same token and the new device ID, and none the second time
+
+#### Scenario: authorization has lapsed
+
+- **WHEN** Dana's phone has handed its token and has a request waiting for approval; the system gives the installation `ExponentPushToken[Dana2Dana2Dana2Dana2Da]`, and this phone's identity is gone from the secure store; the app is relaunched, and later comes back from the background
+- **THEN** the push token is not read, and the API receives no `PUT /push-token`
+
+#### Scenario: only a read-only copy
+
+- **WHEN** Taylor's phone, with notifications allowed, has handed its token; Brisbane, its only shared ledger, becomes a read-only copy; the system gives the installation `ExponentPushToken[Taylor2Taylor2Taylor2T]`, and the app comes back from the background
+- **THEN** the push token is not read, and the API receives no `PUT /push-token`
+
 #### Scenario: a phone that shares nothing
 
-- **WHEN** notifications are allowed, and a phone with no shared ledger and no request is launched
-- **THEN** the push token is not read, and the phone sends no request at all
+- **WHEN** notifications are allowed, and a phone with no shared ledger and no request is launched; or a phone whose only group, Brisbane, is not a shared ledger comes back from the background
+- **THEN** the push token is not read, and the phone sends no request at all; once that phone has invited to Brisbane, a new token is handed the next time the app comes back
 
 #### Scenario: not allowed
 
@@ -8768,6 +8828,11 @@ IF the push token cannot be read, or the request that hands it gets no response,
 
 - **WHEN** Dana's phone's request is sent, the user answers the prompt "Allow", and the API never answers `PUT /push-token`; 59,999 milliseconds pass, then 1 more
 - **THEN** Join Group shows "Waiting for Approval" throughout, and no alert shows; at 60,000 milliseconds the request has been given up, and the phone sends no second one
+
+#### Scenario: an answer after 50 seconds
+
+- **WHEN** the API answers that `PUT /push-token` with 200 only 50,000 milliseconds after it was sent; the app is relaunched
+- **THEN** the hand-over counts as confirmed: the API receives no second `PUT /push-token`
 
 #### Scenario: refused, or the token cannot be read
 
@@ -8792,6 +8857,11 @@ WHILE the app is in the foreground, the mobile app SHALL have the system show no
 - **WHEN** the app is in the foreground, and a push arrives whose data is `{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"join-declined","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"something-newer"}` or nothing
 - **THEN** for each the app tells the system to show nothing, and the API receives no request because of it
 
+#### Scenario: a phone that went through none of the three moments
+
+- **WHEN** Taylor's phone, where notifications are not allowed, launches the app, opens no Invite and sends no request; a push arrives whose data is `{"kind":"join-request","groupId":"<Brisbane's group ID>"}`
+- **THEN** the app tells the system to show nothing
+
 ### Requirement: SHARING-416.1 Tapping a notification of a request to join opens that group's Members
 
 WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.2). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.1, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. Taps on several notifications of one group each do the same, and Members is open once. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
@@ -8813,12 +8883,12 @@ WHEN the user taps a notification whose data is `{"kind":"join-request","groupId
 
 #### Scenario: a group this phone cannot answer for
 
-- **WHEN** the notification's `groupId` is of a group this phone does not have; or of Brisbane after it was archived; or of Brisbane after this phone left it, when it is a read-only copy
+- **WHEN** the notification's `groupId` is of a group this phone does not have; or of Brisbane after it was archived; or of Brisbane after this phone left it, when it is a read-only copy; or of Tokyo, a group of this phone that is not a shared ledger
 - **THEN** the screen the app shows is the one it showed before the tap, and no alert shows
 
 ### Requirement: SHARING-417.1 Tapping a notification of an approval or a rejection opens that request
 
-WHEN the user taps a notification whose data is `{"kind":"join-approved","code":"<code>"}` or `{"kind":"join-declined","code":"<code>"}`, and the local data has a request with that code, the mobile app SHALL open Join Group showing that request, as tapping its request card does (groups' GROUPS-108.2), once the local data is open: it asks for the result (SHARING-210.2) and shows what it learns (SHARING-225.1), joining and opening the group when it is approved (SHARING-216.1 to SHARING-220.1), and explaining when it is rejected (SHARING-213.1). What it shows is what asking finds, not what the notification's kind says. When Join Group is already open, it follows SHARING-73.2: it changes to this request when it shows another link, and does not change when it shows this one. A tap that launches the app or brings it back from the background is the app opening, as SHARING-416.1 says. IF the local data has no request with that code — the phone has joined meanwhile, the user has seen that the request ended, or the request was never this phone's — THEN the mobile app SHALL open no screen because of the tap, and show no alert: the group's card, when the phone has joined, is on the Groups root screen.
+WHEN the user taps a notification whose data is `{"kind":"join-approved","code":"<code>"}` or `{"kind":"join-declined","code":"<code>"}`, and the local data has a request with that code, the mobile app SHALL open Join Group showing that request, as tapping its request card does (groups' GROUPS-108.2), once the local data is open: it asks for the result (SHARING-210.2) and shows what it learns (SHARING-225.1), joining and opening the group when it is approved (SHARING-216.1 to SHARING-220.1), and explaining when it is rejected (SHARING-213.1). What it shows is what asking finds, not what the notification's kind says. When Join Group is already open, it follows SHARING-73.2: it changes to this request when it shows another link, and does not change when it shows this one. A tap that launches the app or brings it back from the background is the app opening, as SHARING-416.1 says. A tap that launches the app reads the request before the question that opening asks (SHARING-210.2) can end it, so Join Group opens on a request that this very opening learns was rejected. IF the local data has no request with that code — the phone has joined meanwhile, the phone has learned that the request ended, by any question before the tap, whether or not the user saw it, or the request was never this phone's — THEN the mobile app SHALL open no screen because of the tap, and show no alert: the group's card, when the phone has joined, is on the Groups root screen.
 
 #### Scenario: approved
 
@@ -8834,6 +8904,11 @@ WHEN the user taps a notification whose data is `{"kind":"join-approved","code":
 
 - **WHEN** the request is still waiting for approval, and the user taps a notification whose data is `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`
 - **THEN** Join Group shows "Waiting for Approval"
+
+#### Scenario: Join Group already shows the request
+
+- **WHEN** Join Group shows "Waiting for Approval" for Dana's phone's request for Brisbane, and the user taps a notification whose data is `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`
+- **THEN** Join Group still shows "Waiting for Approval", the invite is not read again, and closing Join Group once shows the screen it covered
 
 #### Scenario: no such request
 
@@ -8854,9 +8929,14 @@ IF the user taps a notification whose data is none of those of SHARING-416.1 and
 - **WHEN** the user taps a notification whose data is `{"kind":"new-expense","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-request"}`, `{"kind":"join-request","groupId":"../settings"}`, `{"kind":"join-approved","code":"x/y"}`, `"join-request"` or nothing
 - **THEN** each time, the screen is the one shown before the tap, Join Group is not open, and no alert shows
 
+#### Scenario: another kind for a group this phone has
+
+- **WHEN** Taylor's phone, which has Brisbane as a shared ledger, is on the Expenses root screen, and the user taps a notification whose data is `{"kind":"new-expense","groupId":"<Brisbane's group ID>"}`
+- **THEN** Members does not open, the Expenses tab stays selected, and no alert shows
+
 ### Requirement: SHARING-419.1 (manual) On real phones: the prompt, the notification and the tap
 
-WHEN a member's phone and a requesting phone, each a real iPhone or Android phone with the app from a build that can receive pushes, go through a request and its approval, the mobile app and the system SHALL show what SHARING-401.1, SHARING-402.1, SHARING-410.1 and SHARING-415.1 to SHARING-417.1 say: the system's prompt at the first request sent and the first invite shown; with the app in the background or closed, a notification with the title and the body of its kind and the default sound, and no badge on the app's icon; on iOS, the notifications of one group stacked together in Notification Center and each still there, and those of another group in a stack of their own; on Android, each notification shown by itself, and the app's notifications bundled together by the system once there are several, whatever group they are for; on Android, a notification category named "Join Requests" in the system's settings for the app, whose notifications make a sound and pop on screen, present from the moment the app asks; with the app in the foreground, no banner, sound or entry in the list; and a tap, from the background and from a closed app, that opens the group's Members or the request. At the system's largest text size the title and the body are whole on the lock screen and in the list. Android does not stack by group because the system shows these notifications without running the app, and Expo's documentation says of `threadId`: "It does not apply when FCM automatically displays the notification while the app is in the background" (https://docs.expo.dev/push-notifications/sending-notifications/).
+WHEN a member's phone and a requesting phone, each a real iPhone or Android phone with the app from a build that can receive pushes, go through a request and its approval, the mobile app and the system SHALL show what SHARING-401.1, SHARING-402.1, SHARING-410.1 and SHARING-415.1 to SHARING-417.1 say: the system's prompt at the first request sent and the first invite shown; with the app in the background or closed, a notification with the title and the body of its kind and the default sound, and no badge on the app's icon; on iOS, the notifications of one group stacked together in Notification Center and each still there, and those of another group in a stack of their own; on Android, each notification shown by itself, and the app's notifications bundled together by the system once there are several, whatever group they are for; on Android, a notification category named "Join Requests" in the system's settings for the app, whose notifications make a sound and pop on screen, present before the app first asks or first hands its push token, whichever comes first, so also on Android before version 13, where the app never asks; with the app in the foreground, no banner, sound or entry in the list; and a tap, from the background and from a closed app, that opens the group's Members or the request. At the system's largest text size the title and the body are whole on the lock screen and in the list. Android does not stack by group because the system shows these notifications without running the app, and Expo's documentation says of `threadId`: "It does not apply when FCM automatically displays the notification while the app is in the background" (https://docs.expo.dev/push-notifications/sending-notifications/).
 
 #### Scenario: a request, on the member's phone
 
@@ -8867,6 +8947,11 @@ WHEN a member's phone and a requesting phone, each a real iPhone or Android phon
 
 - **WHEN** Dana's Android phone, on Android 13 or later, sends its first request, and the user allows notifications; the app is put in the background, and Taylor approves
 - **THEN** the system's prompt showed after "Waiting for Approval" did; a notification titled "Request Approved" with the body "You've joined the shared group." arrives in the category "Join Requests"; tapping it opens the app, which joins and shows Brisbane's screen
+
+#### Scenario: Android 12
+
+- **WHEN** Dana's Android phone, on Android 12, sends its first request; the app is put in the background, and Taylor approves
+- **THEN** no prompt showed; the category "Join Requests" is in the system's settings for the app from when the request was sent; the notification titled "Request Approved" arrives in it, with the default sound
 
 #### Scenario: the app is open
 

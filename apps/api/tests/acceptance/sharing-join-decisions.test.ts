@@ -1420,8 +1420,8 @@ describe('SHARING-185.1', () => {
   });
 });
 
-describe('SHARING-186.1', () => {
-  test('[SHARING-186.1] keeps the box, the sender key and the events of an approval once each, and neither the request nor its hash nor other headers', async () => {
+describe('SHARING-186.2', () => {
+  test('[SHARING-186.2] keeps the box, the sender key and the events of an approval once each, and neither the request nor its hash nor other headers', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     const approval = approvalOf(P, S);
 
@@ -1441,7 +1441,7 @@ describe('SHARING-186.1', () => {
     expect(await timesStored('Casey-Lee')).toBe(0);
   });
 
-  test('[SHARING-186.1] keeps nothing of an approval it refuses', async () => {
+  test('[SHARING-186.2] keeps nothing of an approval it refuses', async () => {
     const { taylor, casey, P, S } = await caseyAsked({ events: 3 });
     const behind = approvalOf(P, S, { cursor: 0 });
     const noSnapshot = approvalOf(P, { id: randomUUID() }, { cursor: 3 });
@@ -1462,7 +1462,7 @@ describe('SHARING-186.1', () => {
     }
   });
 
-  test('[SHARING-186.1] keeps nothing of a rejection', async () => {
+  test('[SHARING-186.2] keeps nothing of a rejection of a phone that has no push token', async () => {
     const { taylor, casey, P } = await caseyAsked({ sequence: false });
     const before = await databaseContents();
     const request = signedBy(taylor, {
