@@ -10574,6 +10574,11 @@ IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,0
 - **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, Edit is tapped 1 second later to open Edit Expense, and the search for the card has not come back 3 seconds after the tap; 1 second later Cancel is tapped
 - **THEN** the Maps app is not opened, at 3 seconds or later; back on the details screen, there is no card, and the Store row and the map are not faded and not disabled
 
+#### Scenario: the store was changed before the 3 seconds are over
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back; 1 second after the tap Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is on top again before 3 seconds after the tap; the search comes back 4 seconds after the tap, having found Starbucks Taipei 101 at its location
+- **THEN** 3 seconds after the tap nothing is opened, neither the Maps app nor a card, and Elephant Mountain's Store row and map are not faded and not disabled; when the search comes back, no card shows and the Maps app is not opened
+
 #### Scenario: a tap after the 3 seconds
 
 - **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back, so the Maps app is opened after 3 seconds; 10 seconds after the first tap, the store name is tapped again; the first tap's search comes back 11 seconds after the first tap, and the second tap's search 12 seconds after it, each having found Starbucks Taipei 101 at that location

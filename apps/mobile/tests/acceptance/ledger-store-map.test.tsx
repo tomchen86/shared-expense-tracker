@@ -1131,6 +1131,26 @@ describe('LEDGER-419.1', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
+  test('[LEDGER-419.1] [LEDGER-270.3] opens nothing at 3 seconds when the store was changed on Edit Expense and the details are back on top, with the new store not faded, and nothing when the search then answers', async () => {
+    const { pressing, search, at } = await pressWithSearchHeld();
+    await at(1_000);
+    await editStoreTo(ELEPHANT_MOUNTAIN);
+    expect(detailStoreAsRead().name).toBe('Open Elephant Mountain in Maps');
+
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    await at(4_000);
+    await answerSearch(search, [STARBUCKS_101]);
+    await pressing.done;
+    await at(10_000);
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
   test('[LEDGER-419.1] [LEDGER-270.3] lets a press after the 3 seconds search again, whose card shows, while the first search answering in between shows none and leaves the row faded', async () => {
     const { pressing, searches, search, at } = await pressWithSearchHeld();
     await at(3_000);
