@@ -445,7 +445,7 @@ WHILE a category is being saved, the mobile app SHALL disable Cancel, and Add or
 
 ### Requirement: CATEGORIES-19.1 Failing to create the default categories is treated as local data that cannot be opened
 
-IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app SHALL do as when the local data cannot be opened (SHELL-4.1): show "Unable to Load Local Data" and "Your data was not changed.", show none of the app's screens, and leave the local data as it was before it was opened, keeping none of the default categories.
+IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app SHALL do as when the local data cannot be opened (SHELL-4.1), and keep none of the default categories.
 
 #### Scenario: categories cannot be written at first launch
 
