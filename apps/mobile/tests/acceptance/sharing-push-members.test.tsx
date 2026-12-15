@@ -20,9 +20,16 @@ import {
   withdraws,
 } from './sharing-decision-app';
 import {
+  TAYLOR_TOKEN,
   apiTakesPushTokens,
+  handOverOf,
+  handOvers,
+  pushArrives,
   resetPush,
   tapsNotification,
+  tokenBecomes,
+  tokenReads,
+  tokensHanded,
 } from './sharing-push-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
@@ -32,14 +39,15 @@ import {
   tab,
   tapTab,
 } from './shell-tabs-app';
-import { YOU, appDatabase, eachTestGetsAPhone } from './sync-app';
+import { YOU, appDatabase, eachTestGetsAPhone, groupId } from './sync-app';
 import { startEventApi } from './sync-screens-app';
 
 // Runs on iOS. Each test starts the whole app on Taylor's phone as
 // sharing-decision.test.tsx does: Brisbane is a shared ledger that syncs and holds an
 // invite another member's phone made, and other phones' requests to join are put in the
 // API. The user taps a notification through the stand-in of sharing-push-app; the system
-// says notifications are not allowed, so that the app hands no push token here.
+// says notifications are not allowed, so that the app hands no push token, except in the
+// tests that say it allows them.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -108,6 +116,7 @@ afterEach(async () => {
   expect(wrong).toEqual([]);
 });
 
+const TAYLOR_TOKEN_2 = 'ExponentPushToken[Taylor2Taylor2Taylor2T]';
 const DANA_ROW = `Dana, ${NEW_MEMBER}`;
 const MEMBERS = [YOU, 'Casey', 'Blake', 'Add Member'];
 
@@ -148,6 +157,52 @@ async function heardThenBackOnExpenses(brisbane: string) {
   await goBackFrom('Brisbane');
   await tapTab('Expenses');
 }
+
+describe('SHARING-412.1', () => {
+  test('[SHARING-412.1] a member phone that has no request hands its token when the app opens with notifications allowed, and again once the token has changed', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+
+    await startWithInvite();
+
+    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    tokenBecomes(TAYLOR_TOKEN_2);
+    await goesToBackground();
+    await comesToForeground();
+    await waitFor(() => expect(handOvers()).toHaveLength(2));
+    expect(tokensHanded()).toEqual([
+      handOverOf(TAYLOR_TOKEN),
+      handOverOf(TAYLOR_TOKEN_2),
+    ]);
+  });
+
+  test('[SHARING-412.1] a phone whose only shared ledger has become a read-only copy reads no push token when the app opens, though the token changed', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    const { brisbane } = await startWithInvite();
+    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
+    });
+    await settle();
+    tokenBecomes(TAYLOR_TOKEN_2);
+    const read = tokenReads();
+
+    await goesToBackground();
+    await comesToForeground();
+    await settle();
+
+    expect(handOvers()).toHaveLength(1);
+    expect(tokenReads()).toBe(read);
+  });
+});
+
+describe('SHARING-415.1', () => {
+  test('[SHARING-415.1] has the system show nothing for a push that arrives on a member phone that went through none of the three moments since it launched', async () => {
+    const { brisbane } = await startWithInvite();
+    await settle();
+
+    expect(pushArrives(joinRequestTap(brisbane))).toBe('hidden');
+  });
+});
 
 describe('SHARING-416.1', () => {
   test("[SHARING-416.1] a tap that brings the app back from the background opens the group's Members with the request, and the ledger syncs as on any opening, no more", async () => {
@@ -288,6 +343,36 @@ describe('SHARING-416.1', () => {
     await settle();
 
     await tapsNotification(joinRequestTap(brisbane));
+    await settle();
+
+    expect(isOpen('Members')).toBe(false);
+    expect(selectedTab()).toBe('Expenses');
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[SHARING-416.1] opens no screen for a group of this phone that is not a shared ledger', async () => {
+    const { brisbane } = await startWithInvite({
+      Brisbane: ['Casey', 'Blake'],
+      Tokyo: [],
+    });
+    const tokyo = await groupId('Tokyo');
+    await heardThenBackOnExpenses(brisbane);
+
+    await tapsNotification(joinRequestTap(tokyo));
+    await settle();
+
+    expect(isOpen('Members')).toBe(false);
+    expect(selectedTab()).toBe('Expenses');
+    expect(alertsShown()).toEqual([]);
+  });
+});
+
+describe('SHARING-418.1', () => {
+  test('[SHARING-418.1] a tap on a notification of another kind opens no screen, though it names a group whose Members a request to join opens', async () => {
+    const { brisbane } = await startWithInvite();
+    await heardThenBackOnExpenses(brisbane);
+
+    await tapsNotification({ kind: 'new-expense', groupId: brisbane });
     await settle();
 
     expect(isOpen('Members')).toBe(false);

@@ -26,11 +26,13 @@ import {
   promptIsShowing,
   promptsShown,
   resetPush,
+  tokenBecomes,
   tokenReads,
   tokensHanded,
   userAnswers,
   userWillAnswer,
 } from './sharing-push-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
 import { showMembers } from './sync-app';
 
@@ -190,5 +192,27 @@ describe('SHARING-411.1', () => {
       handOverOf(TAYLOR_TOKEN),
     ]);
     expect(promptsShown()).toBe(0);
+  });
+});
+
+describe('SHARING-412.1', () => {
+  test('[SHARING-412.1] a phone whose groups are no shared ledgers reads no push token when the app opens, and one that has invited hands a changed token', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startAt(BRISBANE);
+
+    await goesToBackground();
+    await comesToForeground();
+    await settle();
+
+    expect(tokenReads()).toBe(0);
+    expect(handOvers()).toEqual([]);
+    // A positive control: once Brisbane is a shared ledger, an opening hands a new token.
+    await invited('Brisbane');
+    await expectHandOvers(1);
+    await closeInvite();
+    tokenBecomes('ExponentPushToken[Taylor2Taylor2Taylor2T]');
+    await goesToBackground();
+    await comesToForeground();
+    await expectHandOvers(2);
   });
 });

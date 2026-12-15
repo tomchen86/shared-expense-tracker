@@ -21,13 +21,18 @@ export function readPushPermission(): Promise<PushPermission> {
 
 /**
  * Shows the system's prompt, and resolves with the user's answer. On Android the
- * notification category of SHARING-419.1 exists before the prompt shows.
+ * notification category of SHARING-419.1 exists before the prompt shows, when this is called before `readPushToken`.
  */
 export function askPushPermission(): Promise<PushPermission> {
   return notYet();
 }
 
-/** This installation's Expo push token. Rejects when it cannot be read. */
+/**
+ * This installation's Expo push token. Rejects when it cannot be read. On Android the
+ * notification category of SHARING-419.1 exists before the token is read: Android before
+ * version 13 allows notifications without a prompt, so the app hands its token there
+ * without ever asking (SHARING-410.1, SHARING-411.1).
+ */
 export function readPushToken(): Promise<string> {
   return notYet();
 }

@@ -10,6 +10,8 @@ import {
   goOffline,
   goOnline,
   registeredKeyOf,
+  removeSecureStoreEntry,
+  secureStoreEntries,
   verifies,
 } from './sharing-app';
 import {
@@ -36,6 +38,7 @@ import {
   joinLines,
   openLink,
   pressInJoin,
+  reads,
   requestCard,
   requested,
   rowsWith,
@@ -181,6 +184,11 @@ async function relaunch(app: { unmount: () => Promise<void> }) {
   setClock(T);
   await settle();
   return again;
+}
+
+/** The secure store loses this phone's seed: its authorization has lapsed (SHARING-29.1). */
+function loseTheSeed() {
+  for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
 }
 
 describe('SHARING-410.1', () => {
@@ -427,9 +435,60 @@ describe('SHARING-412.1', () => {
     await comesBack();
     await expectHandOvers(1);
   });
+
+  test('[SHARING-412.1] hands the token it handed before when the app opens with a new device identity, under that identity, and only once', async () => {
+    tokyoInvites();
+    await waiting();
+    const first = phoneDevice();
+    // No hand-over when the request under the new identity is sent: not allowed then.
+    systemSays('denied');
+    loseTheSeed();
+    await openLink(TOKYO_LINK);
+    await send();
+    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    await closeJoin();
+    expect(await handOversAtRest()).toBe(1);
+
+    systemSays('allowed');
+    await comesBack();
+
+    await expectHandOvers(2);
+    expect(phoneDevice()).not.toBe(first);
+    expect(handOvers()[1].deviceId).toBe(phoneDevice());
+    expect(tokensHanded()[1]).toBe(handOverOf(DANA_TOKEN));
+    await comesBack();
+    expect(await handOversAtRest()).toBe(2);
+  });
+
+  test('[SHARING-412.1] reads no push token when the app opens after its authorization has lapsed, though the token changed', async () => {
+    const app = await waiting();
+    tokenBecomes(DANA_TOKEN_2);
+    loseTheSeed();
+    const read = tokenReads();
+
+    await relaunch(app);
+    await comesBack();
+
+    expect(await handOversAtRest()).toBe(1);
+    expect(tokenReads()).toBe(read);
+  });
 });
 
 describe('SHARING-413.1', () => {
+  test('[SHARING-413.1] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
+    const answer = keepAnswersBack(handingTheToken);
+    const app = await sent();
+    await expectHandOvers(1);
+
+    await secondsPass(50);
+    await answer();
+    await settle();
+    await closeJoin();
+    await relaunch(app);
+
+    expect(await handOversAtRest()).toBe(1);
+  });
+
   test('[SHARING-413.1] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
@@ -609,6 +668,21 @@ describe('SHARING-417.1', () => {
     await tapsNotification(APPROVED_TAP);
 
     await waitFor(() => expect(joinLines()).toEqual(WAITING_FOR_BRISBANE));
+  });
+
+  test('[SHARING-417.1] with Join Group open on the request of the notification, does not change it, read the invite again or open a second one', async () => {
+    await sent();
+    await expectHandOvers(1);
+    const read = reads().length;
+
+    await tapsNotification(APPROVED_TAP);
+    await settle();
+
+    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expect(reads()).toHaveLength(read);
+    // One Join Group: closing it once goes back to what it covered.
+    await closeJoin();
+    expect(isOpen(TITLE)).toBe(false);
   });
 
   test('[SHARING-417.1] opens no screen for a code this phone has no request of, and still opens the request it has', async () => {
