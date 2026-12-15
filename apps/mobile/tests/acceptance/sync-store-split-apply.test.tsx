@@ -305,7 +305,7 @@ test('[SYNC-390.3] [LEDGER-265.2] stores the store of an expense another phone a
   const shown = [
     'Food & Dining',
     'Store',
-    'Starbucks Taipei 101 ›',
+    'Starbucks Taipei 101',
     STARBUCKS.address,
     'YOUR POSITION',
   ];

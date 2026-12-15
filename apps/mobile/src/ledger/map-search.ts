@@ -60,6 +60,8 @@ const native = requireOptionalNativeModule<{
   ): Promise<string>;
   /** Missing from a build whose native module is older than this JavaScript. */
   canShowPlaces?(): boolean;
+  /** Missing from such a build too. */
+  hasNetwork?(): Promise<boolean>;
   showPlace(latitude: number, longitude: number): Promise<void>;
 }>('MapSearch');
 
@@ -77,7 +79,8 @@ export interface MapPicture {
 
 /**
  * Draws the map around a place, with a pin at the place, and resolves with the picture's URI.
- * Rejects when the map cannot be drawn, as with no network (LEDGER-268.1).
+ * Rejects when the map cannot be drawn, as with no network, or when what Apple Maps gives
+ * is a picture with no map in it (LEDGER-268.1, LEDGER-272.2).
  */
 export async function drawMap(picture: MapPicture): Promise<string> {
   if (!native) throw new Error('This phone cannot draw the map');
@@ -85,13 +88,23 @@ export async function drawMap(picture: MapPicture): Promise<string> {
   return native.draw(latitude, longitude, meters, width, height, dark);
 }
 
-/** Whether this phone can show Apple Maps' card of a place over the app: iOS 18 and later (LEDGER-269.2). */
+/**
+ * Whether the phone has a network now: false when iOS reports no connection the app can use,
+ * neither Wi-Fi nor cellular data, as in airplane mode with Wi-Fi off; true on a connection
+ * that reaches nothing (LEDGER-418.1). It may fail, or not answer for a long time: LEDGER-419.1
+ * says what the app does then. The acceptance tests stand in for it (map-stand-in).
+ * A build whose native module cannot say answers true, as an app that never asked.
+ */
+export const hasNetwork = async (): Promise<boolean> =>
+  (await native?.hasNetwork?.()) ?? true;
+
+/** Whether this phone can show Apple Maps' card of a place over the app: iOS 18 and later (LEDGER-269.3). */
 export const canShowMapPlaces = (): boolean =>
   native?.canShowPlaces?.() ?? false;
 
 /**
  * Shows Apple Maps' card of `place`, a place the last searchMapPlaces found, over the app, and
- * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.4).
+ * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.5).
  */
 export async function showMapPlace({
   latitude,

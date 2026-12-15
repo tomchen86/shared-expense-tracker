@@ -13,7 +13,8 @@ import { initializeDatabase } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 
 // The Store sheet's search follows the field's text, spaces included, and Return takes the
-// text it came with; the recent stores come out of the database one per name.
+// text it came with; the recent stores come out of the database each once, branches of one
+// name apart.
 
 const mockSearches: { text: string; answer: (places: Store[]) => void }[] = [];
 
@@ -95,7 +96,7 @@ test('Return takes the text it came with, not the text drawn last', async () => 
   expect(onPick).toHaveBeenCalledTimes(1);
 });
 
-test('recent stores: one per name with its first location, and the centre of the first located expense', async () => {
+test('recent stores: each store once where it was last used, stores of one name apart, and the centre of the first located expense', async () => {
   jest.useRealTimers();
   const database = openNodeDatabase(':memory:');
   const identity = await initializeDatabase(
@@ -117,11 +118,13 @@ test('recent stores: one per name with its first location, and the centre of the
   });
   // Oldest first: the last one saved is the most recently edited.
   const saved = [
+    at('Cafe', 2),
     at('Cafe', 1),
     at('Cafe', 2),
     at('Bakery', null),
     at('Market', 3),
     at('Cafe', null),
+    at('Bakery', null),
   ];
   for (const [index, store] of saved.entries())
     await savePersonalExpense(database, identity, {
@@ -134,7 +137,13 @@ test('recent stores: one per name with its first location, and the centre of the
     });
 
   expect(await listRecentStores(database)).toEqual({
-    stores: [at('Cafe', 2), at('Market', 3), at('Bakery', null)],
+    stores: [
+      at('Bakery', null),
+      at('Cafe', null),
+      at('Market', 3),
+      at('Cafe', 2),
+      at('Cafe', 1),
+    ],
     center: { latitude: 3, longitude: 3 },
   });
   await database.close();

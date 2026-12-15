@@ -6350,7 +6350,7 @@ WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the S
 
 ### Requirement: LEDGER-400.2 (manual) After a group is selected, payers are added or the split changes, the form moves down and reveals the rows and fields added below
 
-WHEN the user makes a choice in a list of New Expense or Edit Expense that adds rows or fields to the form below that list's row, the mobile app SHALL, after the list closes, move the form down, bringing the added part into the visible area. These choices, each one's row and the added part are: selecting a group in Select Group while the form has no group yet, where the row is "Group" and the added part is the three rows below it, "Paid by", "Split between" and "Split" (LEDGER-47.5); Who Paid? closing with more payers' amount fields (LEDGER-249.1) than when it opened, that is, the payers going from one or fewer to two or more, or there being two or more to begin with and more at closing than at opening, where the row is "Paid by" and the added part is every field and sentence below it and above "Split between"; changing the split to By percentage, By amount or By item in the Split list, where the row is "Split" and the added part is every field, button and sentence below it and above the RESULT section (LEDGER-286.3), that is, the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), or the items and "Add Item" (LEDGER-300.1), and, for By amount and By item, the Left over row and the "Between" or the Left over percentage fields below it (LEDGER-293.2 to LEDGER-296.2); changing to a split other than In proportion in the Left Over list, where the row is the Left over row and the added part is the "Between" or the Left over percentage fields below it. On iOS, when the sheet is not yet at the full available height, it first grows with the content as SHELL-66.2 says; when it still cannot hold the content once at the full available height, or on Android, the form scrolls up. When the form scrolls up, it scrolls until the bottom of the added part is exactly at the bottom of the visible area, and no further; but the row always stays in the visible area: the form scrolls at most until the row is below the header, at the top of the visible area, and when the added part is taller than that, the user scrolls to the part below that does not fit. When the added part is already visible in full, the form does not move. When the user drags the form after the list closes and before the form starts moving, the form does not move by itself this time: it follows the finger and stops where the user dragged it, and the user scrolls to the part of the added part that is still not visible. The visible area does not include the keyboard: when the keyboard is open, it is the part above the keyboard. On iOS, when the field being typed in is still on the form after the list closes, the cursor and the keyboard stay (LEDGER-100.3), and the form moves down all the same, even when that field scrolls out of the visible area because of it; when the field being typed in is no longer on the form when the list closes (that payer was removed in Who Paid?, or the split changed), the keyboard is dismissed (LEDGER-100.3, LEDGER-297.1), and the form moves by the visible area after the keyboard is dismissed; on Android, when the keyboard is not open after the list closes, the form moves by the visible area without the keyboard. Selecting the group already selected in Select Group or changing to another group (the three rows are already on the form, and changing the group only leaves fewer fields below them, LEDGER-50.5), Who Paid? closing with no more payers' amount fields than when it opened (a payer removed, one selected and then removed, or the payers going from none to one), changing to Equally in the Split list, changing to In proportion in the Left Over list (no field is added below the Left over row), selecting the split already selected in the Split list or the Left Over list, closing a list without selecting, and Split Between, Shared Between, Who Shares It?, "Add Item" and "Remove item" all follow LEDGER-87.7, not this requirement; turning on "Split with others" adds only the "Group" row, and does not follow this requirement either; on Android, selecting a group in the Select Group that opens with the switch (LEDGER-46.2) is the first choice above, and follows this requirement. This requirement is about where the visible area is on the actual screen, so it is checked by hand.
+WHEN the user makes a choice in a list of New Expense or Edit Expense that adds rows or fields to the form below that list's row, the mobile app SHALL, after the list closes, move the form down, bringing the added part into the visible area. These choices, each one's row and the added part are: selecting a group in Select Group while the form has no group yet, where the row is "Group" and the added part is the three rows below it, "Paid by", "Split between" and "Split" (LEDGER-47.5); Who Paid? closing with more payers' amount fields (LEDGER-249.1) than when it opened, that is, the payers going from one or fewer to two or more, or there being two or more to begin with and more at closing than at opening, where the row is "Paid by" and the added part is every field and sentence below it and above "Split between"; changing the split to By percentage, By amount or By item in the Split list, where the row is "Split" and the added part is every field, button and sentence below it and above the RESULT section (LEDGER-286.3), that is, the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), or the items and "Add Item" (LEDGER-300.1), and, for By amount and By item, the Left over row and the "Between" or the Left over percentage fields below it (LEDGER-293.2 to LEDGER-296.2); changing to a split other than In proportion in the Left Over list, where the row is the Left over row and the added part is the "Between" or the Left over percentage fields below it. On iOS, when the sheet is not yet at the full available height, it first grows with the content as SHELL-66.3 says; when it still cannot hold the content once at the full available height, or on Android, the form scrolls up. When the form scrolls up, it scrolls until the bottom of the added part is exactly at the bottom of the visible area, and no further; but the row always stays in the visible area: the form scrolls at most until the row is below the header, at the top of the visible area, and when the added part is taller than that, the user scrolls to the part below that does not fit. When the added part is already visible in full, the form does not move. When the user drags the form after the list closes and before the form starts moving, the form does not move by itself this time: it follows the finger and stops where the user dragged it, and the user scrolls to the part of the added part that is still not visible. The visible area does not include the keyboard: when the keyboard is open, it is the part above the keyboard. On iOS, when the field being typed in is still on the form after the list closes, the cursor and the keyboard stay (LEDGER-100.3), and the form moves down all the same, even when that field scrolls out of the visible area because of it; when the field being typed in is no longer on the form when the list closes (that payer was removed in Who Paid?, or the split changed), the keyboard is dismissed (LEDGER-100.3, LEDGER-297.1), and the form moves by the visible area after the keyboard is dismissed; on Android, when the keyboard is not open after the list closes, the form moves by the visible area without the keyboard. Selecting the group already selected in Select Group or changing to another group (the three rows are already on the form, and changing the group only leaves fewer fields below them, LEDGER-50.5), Who Paid? closing with no more payers' amount fields than when it opened (a payer removed, one selected and then removed, or the payers going from none to one), changing to Equally in the Split list, changing to In proportion in the Left Over list (no field is added below the Left over row), selecting the split already selected in the Split list or the Left Over list, closing a list without selecting, and Split Between, Shared Between, Who Shares It?, "Add Item" and "Remove item" all follow LEDGER-87.7, not this requirement; turning on "Split with others" adds only the "Group" row, and does not follow this requirement either; on Android, selecting a group in the Select Group that opens with the switch (LEDGER-46.2) is the first choice above, and follows this requirement. This requirement is about where the visible area is on the actual screen, so it is checked by hand.
 
 #### Scenario: By percentage selected
 
@@ -9885,9 +9885,9 @@ A store is where an expense was spent: a store name, and optionally an address a
 - **WHEN** the store has only the store name "Night market stall"
 - **THEN** this row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-253.3 The Store menu lists the recent stores
+### Requirement: LEDGER-253.6 The Store menu lists the recent stores, branches of one name apart
 
-WHEN the user taps the Store row, the mobile app SHALL open its menu, a system menu on iOS and a sheet on Android (LEDGER-274.1), with, from top to bottom: the store on the form, only when the form has a store and the first 8 of the recent stores the menu lists have none with the same name; the first 8 of the recent stores; "No Store" when the form has a store; and last "Search Stores…". A store's option shows the store name, and the one with the same name as the store on the form is marked as selected. The recent stores are the stores of the expenses this phone stores that are not in the trash, personal expenses and each group's expenses all counting: these expenses are put in Recently Edited order (LEDGER-121.1), stores with exactly the same store name count as one store, which appears only once, at the place where that store name first appears; its address and location are those of the first expense with this store name whose store has a location, or, when none has a location, those of the first expense with this store name. Choosing a recent store chooses it, with its address and location, as the store on the form, also when it is the one with the same name marked as selected (LEDGER-261.1); choosing the first option, that is, the store on the form, which is there only when the first 8 have none with the same name, leaves the store unchanged.
+WHEN the user taps the Store row, the mobile app SHALL open its menu, a system menu on iOS and a sheet on Android (LEDGER-274.5), with, from top to bottom: the store on the form, only when the form has a store and none of the first 8 recent stores is the same store; the first 8 of the recent stores; "No Store" when the form has a store; and last "Search Stores…". A store's option shows the store name alone, unless another store's option in the same menu, the store on the form when it is listed first included, has the same store name letter for letter: then the option also shows the store's address, when it has one, under the name, wrapping onto more lines when it does not fit on one, as the system menu lays it out on iOS and on at most two lines on Android (LEDGER-274.5); "No Store" and "Search Stores…" are not stores' options. The option that is the same store as the store on the form is marked as selected, and no other option is. Two stores are the same store when they do not differ as LEDGER-261.1 says: their store name, address and location are all the same, the store name letter for letter, so that "Starbucks" and "STARBUCKS" are two stores, and a store with no address, or with no location, is the same only as one that has none either. The recent stores are the stores of the expenses this phone stores that are not in the trash, personal expenses and each group's expenses all counting: these expenses are put in Recently Edited order (LEDGER-121.1), and each store is listed once, at the place where it first appears; stores with the same store name and a different address or location, such as two branches of one chain, or a store with only a store name next to a store from the map with that store name, are different stores, each an option of its own. Choosing a recent store chooses it, with its address and location, as the store on the form; choosing the option marked as selected leaves the store on the form unchanged.
 
 #### Scenario: recent stores
 
@@ -9899,10 +9899,55 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 - **WHEN** Night market stall is chosen when Brisbane's Dinner is added, and then New Expense is opened for a personal expense and the Store row tapped
 - **THEN** the menu has Night market stall
 
-#### Scenario: stores with the same name
+#### Scenario: two branches with the same name
 
-- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
-- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and its location latitude 25.052118, longitude 121.544213
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524) and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213) are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the second option is chosen, and Add is tapped
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"; after the choice, the Store row is "Store, Starbucks", with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it; Mocha's stored store is Starbucks, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524
+
+#### Scenario: stores with different names, each with an address
+
+- **WHEN** expenses with 8 stores from the map, Shop 1 to Shop 8, each with an address, "No. 1, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" to "No. 8, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", are added in that order, and then New Expense is opened and the Store row tapped; later "Refill" is added with another store from the map named Shop 3, with the address "No. 30, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104", and New Expense is opened and the Store row tapped again
+- **THEN** the first time the menu is, in order, Shop 8 to Shop 1, each with nothing under it, and "Search Stores…"; the second time it is "Shop 3" with "No. 30, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, Shop 8, Shop 7, Shop 6, Shop 5 and Shop 4, each with nothing under it, "Shop 3" with "No. 3, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, Shop 2 with nothing under it, and "Search Stores…"
+
+#### Scenario: two branches among other stores
+
+- **WHEN** "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106"), "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, "Din Tai Fung" with nothing under it, and "Search Stores…"
+
+#### Scenario: one branch used two times
+
+- **WHEN** "Coffee" and "Tea" are added in that order, each with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524), and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, one "Starbucks" with nothing under it, as no other option has its name, and "Search Stores…"
+
+#### Scenario: a store with only a store name next to a store from the map with that name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524) and "Tea" with a store that has only the store name "Starbucks" are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the first option is chosen, and Add is tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"; after the choice, the Store row is "Store, Starbucks", with no address below it; Mocha's stored store has only the store name "Starbucks", with no address and no location
+
+#### Scenario: the same name and address, one with no location
+
+- **WHEN** this phone stores "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Tea", edited later, whose store is Starbucks with the same address and no location; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the first option is chosen, and Add is tapped
+- **THEN** the menu has two "Starbucks", each with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and then "Search Stores…"; Mocha's stored store is Starbucks, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and no location
+
+#### Scenario: the same name and address at another location
+
+- **WHEN** "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Latte", whose store is Starbucks with the same address and the location latitude 25.0329, longitude 121.5687, are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has two "Starbucks", each with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, the first Latte's and the second Coffee's, and then "Search Stores…"
+
+#### Scenario: the same name and location with another address
+
+- **WHEN** "Coffee", whose store is Starbucks Taipei 101 with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, and "Tea", whose store is Starbucks Taipei 101 with the address "No. 45, City Hall Rd, Xinyi District, Taipei" and the same location, are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the second option is chosen, and Add is tapped
+- **THEN** the menu is, in order, "Starbucks Taipei 101" with "No. 45, City Hall Rd, Xinyi District, Taipei" under it, "Starbucks Taipei 101" with "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"; Mocha's stored store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468
+
+#### Scenario: names that differ only in the case of their letters
+
+- **WHEN** "Coffee" with a store that has only the store name "Starbucks" and "Tea" with a store that has only the store name "STARBUCKS" are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the second option is chosen, the Store row is tapped again, and Add is tapped
+- **THEN** the menu is, in order, "STARBUCKS", "Starbucks" and "Search Stores…", each store with nothing under it; after the choice, the Store row is "Store, Starbucks", and when it is tapped again, of the two only "Starbucks" is marked as selected; Mocha's stored store has only the store name "Starbucks", with no address and no location
+
+#### Scenario: names that differ only in the case of their letters, each with an address
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Tea" with a store from the map named "STARBUCKS", with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104", are added in that order, and then New Expense is opened and the Store row tapped; later "Latte" is added with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104"), and New Expense is opened and the Store row tapped again
+- **THEN** the first time the menu is, in order, "STARBUCKS" and "Starbucks", each with nothing under it, and "Search Stores…"; the second time it is "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "STARBUCKS" with nothing under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"
 
 #### Scenario: editing an expense counts as using its store too
 
@@ -9919,10 +9964,45 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 - **WHEN** expenses with 9 different stores, Shop 1 to Shop 9, are added in that order, and then New Expense is opened and the Store row tapped
 - **THEN** the menu has only the 8 most recent, in order Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, with no Shop 1
 
+#### Scenario: branches count toward the 8
+
+- **WHEN** expenses with the stores Shop 1 to Shop 7, each with only a store name, then "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has 8 stores, in order "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, and then "Search Stores…", with no Shop 1
+
+#### Scenario: a store whose name only a store after the first 8 has
+
+- **WHEN** "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104"), then expenses with the stores Shop 1 to Shop 7, each with only a store name, and then "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, as the other Starbucks is the ninth recent store and not in the menu, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, and "Search Stores…"
+
 #### Scenario: the store on the form
 
 - **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, and the Store row tapped
 - **THEN** Starbucks is marked as selected, and the second-to-last option is "No Store"; when the store on the form is "Night market stall", which the recent stores do not have, it is the first option, marked as selected
+
+#### Scenario: the store on the form among branches
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then Coffee's Edit Expense is opened and the Store row tapped; then the first option is chosen and the Store row tapped again
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, not marked; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, marked as selected; "No Store"; and "Search Stores…"; after the first option is chosen, the Store row has "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" below it, the first option is the one marked as selected, and the second is not marked
+
+#### Scenario: the store on the form has a recent store's name and is another store
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") is added; on New Expense, "Starbucks" is typed on the Store sheet and Done is tapped, and then the Store row is tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, marked as selected; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, not marked; "No Store"; and "Search Stores…"; choosing the first option leaves the Store row "Store, Starbucks", with no address below it
+
+#### Scenario: the store on the form, listed first, and a recent store with its name both have an address
+
+- **WHEN** "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106") and "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") are added in that order; on New Expense, Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") is chosen from the map's results on the Store sheet, and then the Store row is tapped
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, marked as selected; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, not marked; "Din Tai Fung" with nothing under it; "No Store"; and "Search Stores…"
+
+#### Scenario: the store on the form, listed first, has an address and a name no other option has
+
+- **WHEN** "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106") is added; on New Expense, Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") is chosen from the map's results on the Store sheet, and then the Store row is tapped
+- **THEN** the Store row has "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it, and the menu is, in order, "Starbucks" with nothing under it, marked as selected; "Din Tai Fung" with nothing under it; "No Store"; and "Search Stores…"
+
+#### Scenario: a store named "No Store"
+
+- **WHEN** "Snack" is added with a store from the map named "No Store", with the address "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106", and then Snack's Edit Expense is opened and the Store row tapped
+- **THEN** the Store row has "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106" below it, and the menu is, in order, the store "No Store" with nothing under it, marked as selected; the option "No Store", which is not a store's option, not marked; and "Search Stores…"
 
 #### Scenario: the store on the form comes after the 8
 
@@ -9931,7 +10011,7 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 ### Requirement: LEDGER-254.1 Finding a store with Search Stores
 
-WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.3) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
+WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.6) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
 
 #### Scenario: opening Store
 
@@ -9942,6 +10022,11 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 - **WHEN** expenses with 13 different stores, Starbucks and then Shop 1 to Shop 12, are added in that order, and Store is opened
 - **THEN** only the 12 most recent are listed, in order Shop 12, Shop 11, Shop 10, Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, with no Starbucks
+
+#### Scenario: two branches with the same name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and Store is opened; the second row is tapped
+- **THEN** the rows are, in order, "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the two recent stores of LEDGER-253.6; after the tap, the Store row is "Store, Starbucks", with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it
 
 #### Scenario: choosing a recent store
 
@@ -9965,7 +10050,7 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 ### Requirement: LEDGER-255.2 While text is typed, lists the matching recent stores, the map search results and the text typed
 
-WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.3 among all the recent stores, not only among the first 12; the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
+WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.6 among all the recent stores, not only among the first 12; the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
 
 #### Scenario: typing text
 
@@ -9976,6 +10061,11 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 - **WHEN** there is an expense at Starbucks, "starbucks" is typed, and the map finds nothing
 - **THEN** only Starbucks is listed, with no "Use “starbucks”"
+
+#### Scenario: matching two branches with the same name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") and "Tea" with a store that has only the store name "Starbucks" are added in that order, "starbucks" is typed in Store, and the map finds nothing
+- **THEN** the rows are, in order, "Starbucks", "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three recent stores of LEDGER-253.6 with this name, with no "Use “starbucks”"
 
 #### Scenario: using the text typed
 
@@ -10024,7 +10114,7 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 ### Requirement: LEDGER-256.2 On iOS, the moment the map is searched, where the search is centered, and which search's results are listed
 
-WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 seconds and has at least 2 characters once trimmed, the mobile app SHALL search Apple Maps for places with the trimmed text, once: the search is centered on the store's location of the first expense not in the trash, in LEDGER-253.3's Recently Edited order, whose store has a location, and is given no center when there is no such expense. A search's results are listed only when the field's text has not changed again since the search was sent; until the next results to be listed come back, the results listed last are still listed; when the text has fewer than 2 characters once trimmed, no map results are listed.
+WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 seconds and has at least 2 characters once trimmed, the mobile app SHALL search Apple Maps for places with the trimmed text, once: the search is centered on the store's location of the first expense not in the trash, in LEDGER-253.6's Recently Edited order, whose store has a location, and is given no center when there is no such expense. A search's results are listed only when the field's text has not changed again since the search was sent; until the next results to be listed come back, the results listed last are still listed; when the text has fewer than 2 characters once trimmed, no map results are listed.
 
 #### Scenario: no search while typing
 
@@ -10074,6 +10164,25 @@ IF the map search fails, no network included, THEN the mobile app SHALL show no 
 
 - **WHEN** there are no expenses; the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
 - **THEN** only "Use “coffee shop”" is listed, without Starbucks Taipei 101
+
+### Requirement: LEDGER-420.1 (manual) On iOS, the Store sheet opens at the full available height and keeps it
+
+WHERE iOS, WHEN the Store sheet (LEDGER-254.1) opens, the mobile app SHALL open it at the full available height, without first being shorter, as the Location search of iOS Calendar does, and keep it at that height until it closes: the sheet's height does not change when recent stores, map results and "Use “<text>”" are listed or removed (LEDGER-255.2, LEDGER-256.2, LEDGER-257.1), when the text is cleared, or whether or not the keyboard shows. The rows that do not fit above the keyboard are reached by scrolling the list, and the header, with "Cancel" and "Done", does not scroll away.
+
+#### Scenario: opening with nothing to list
+
+- **WHEN** at the default text size on iPhone 17, after the first launch, with no expenses, New Expense is opened, the Store row is tapped and "Search Stores…" is chosen
+- **THEN** the Store sheet rises to the full available height in one move, never shorter on the way; the keyboard is up, "Search stores" is at the top with nothing listed under it, and "Cancel" and "Done" are in the header
+
+#### Scenario: results come and go
+
+- **WHEN** at the default text size on iPhone 17, there are expenses at 12 stores; Store is opened, which lists the 12; "star" is typed, and the map lists 6 results; one more letter is typed that the map finds nothing for; the text is cleared; the list is scrolled up and down
+- **THEN** at each step the top of the sheet stays where it was when the sheet opened: the sheet neither grows nor shrinks; the rows under the keyboard come into view when the list is scrolled, and "Cancel" and "Done" stay in the header
+
+#### Scenario: largest text
+
+- **WHEN** the text is set to the system's largest accessibility text size, and Store is opened with expenses at 3 stores
+- **THEN** the sheet is at the full available height from the start, and the 3 rows can be scrolled above the keyboard
 
 ### Requirement: LEDGER-258.1 Choosing a store asks for no location permission
 
@@ -10138,7 +10247,7 @@ The mobile app SHALL count a store on the form that differs from the one when th
 
 #### Scenario: only the location differs
 
-- **WHEN** the stores of "Coffee" and of "Latte", edited later, are each Starbucks, with the same address and different locations; Edit Expense of Coffee is opened, and Starbucks is chosen from the menu
+- **WHEN** the stores of "Coffee" and of "Latte", edited later, are each Starbucks, with the same address and different locations; Edit Expense of Coffee is opened, and the first Starbucks in the menu, Latte's, is chosen
 - **THEN** the store on the form changes to Latte's location, and Save can be tapped
 
 #### Scenario: while saving
@@ -10175,38 +10284,43 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 - **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), is opened, only the amount is changed to "6.00", and then Save is tapped
 - **THEN** none of Coffee run's store name, address and location has changed: they are still Starbucks Taipei 101, "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
-### Requirement: LEDGER-263.1 The details screen shows the store
+### Requirement: LEDGER-263.2 The details screen shows the store as a row with a chevron
 
-WHERE iOS, the mobile app SHALL put the store card under the category's tag on the details screen of an expense that has a store: a row with "Store" on the left and "<store name> ›" in the accent color on the right, and, when there is an address, the address in gray under this row; "<store name> ›" is a link, which the screen reader reads as "Open <store name> in Maps". A group expense's details screen is the same, with the card between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2) have it too, and the link can be tapped there all the same. The details screen of an expense with no store has no such card.
+WHERE iOS, the mobile app SHALL put the store card under the category's tag on the details screen of an expense that has a store: a row with "Store" on the left, in the normal text color, and, on the right, the store name in the secondary text color, the gray the address is in, followed by the system's `chevron.right` symbol in that color, as a row of iOS Settings that shows a value; and, when there is an address, the address in gray under this row. The store name has no "›" written after it and is not in the accent color. The whole row is one link, which the screen reader reads as "Open <store name> in Maps": a tap anywhere on the row, on "Store" as on the store name, is a tap on the store (LEDGER-264.5, LEDGER-269.3); the address is not part of the link. A group expense's details screen is the same, with the card between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2) have it too, and the row can be tapped there all the same. The details screen of an expense with no store has no such card.
 
 #### Scenario: with an address
 
 - **WHEN** the phone's first preferred language and region are English (United States), and the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened; its amount is 5.00 USD, its date is `2026-10-30`, its category is Food & Dining, and its note is "Oat milk"
-- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
+- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Store" is in the normal text color; "Starbucks Taipei 101" is in the secondary text color, with `chevron.right` after it, not before it, in the same color, and there is no "›"; the row with "Store" and "Starbucks Taipei 101" is the link "Open Starbucks Taipei 101 in Maps", and the address is not in it
+
+#### Scenario: tapping Store
+
+- **WHEN** on an iPhone with iOS 18 or later, "Store", on the left of the row, is tapped on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the map finds Starbucks Taipei 101 at that location; or "Store" is tapped on the details screen of an expense whose store has only the store name "Ben & Jerry's"
+- **THEN** for Coffee, Starbucks Taipei 101's place card shows, as when the store name is tapped; for Ben & Jerry's, `https://maps.apple.com/?q=Ben%20%26%20Jerry's` is opened
 
 #### Scenario: only a store name
 
 - **WHEN** the details screen of an expense whose store has only the store name "Night market stall" is opened
-- **THEN** under the category's tag are "Store" and "Night market stall ›", with no address
+- **THEN** under the category's tag are "Store" and "Night market stall", with `chevron.right` after it and no address
 
 #### Scenario: a group expense
 
 - **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
-- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall ›"
+- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall"
 
 #### Scenario: the read-only details screen
 
 - **WHEN** "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the row can be tapped all the same (LEDGER-264.5, LEDGER-269.3)
 
 #### Scenario: no store
 
 - **WHEN** the details screen of an expense with no store is opened
 - **THEN** there is no store card, and no "Store"
 
-### Requirement: LEDGER-264.4 Opening the Maps app on iOS when no place card is shown
+### Requirement: LEDGER-264.5 Opening the Maps app on iOS when no place card is shown
 
-WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) on the details screen, and this time no place card is shown (LEDGER-269.2), the mobile app SHALL open an Apple Maps URL once: when the store has a location, `https://maps.apple.com/?q=<store name>&ll=<latitude>,<longitude>`, which goes to that location; when it has none, `https://maps.apple.com/?q=<store name>`, which searches for the store name. The store name is encoded by the rules of URLs, and the latitude and longitude are the stored numbers. No place card is shown when the store has no location, or this iPhone cannot show place cards (before iOS 18), and in these two cases the map is not searched and the URL is opened right away; or when the store has a location, and the search for the card fails (no network included), the places it finds are all more than 150 meters from the store's location, or the system does not show the card. When the search for the card comes back, if the details screen is no longer the screen on top, or the store this expense has stored is no longer the one it was at the tap, nothing is done, as LEDGER-269.2 says, and the URL is not opened either: the same holds when the search fails or the places found are all too far. For tapping the store on the details screen on Android, see LEDGER-277.1.
+WHERE iOS, WHEN the user taps the Store row (LEDGER-263.2) or the store map (LEDGER-267.1) on the details screen, and this time no place card is shown (LEDGER-269.3), the mobile app SHALL open an Apple Maps URL once: when the store has a location, `https://maps.apple.com/?q=<store name>&ll=<latitude>,<longitude>`, which goes to that location; when it has none, `https://maps.apple.com/?q=<store name>`, which searches for the store name. The store name is encoded by the rules of URLs, and the latitude and longitude are the stored numbers. No place card is shown when the store has no location, or this iPhone cannot show place cards (before iOS 18), and in these two cases the map is not searched and the URL is opened right away; when the phone has no network (LEDGER-418.1); or when the store has a location, and the search for the card fails, has not come back 3 seconds after the tap (LEDGER-419.1), or finds no place near enough (LEDGER-269.3), or the system does not show the card. When the search for the card comes back, if the details screen is no longer the screen on top, or the store this expense has stored is no longer the one it was at the tap, nothing is done, as LEDGER-269.3 says, and the URL is not opened either: the same holds when the search fails or the places found are all too far. For tapping the store on the details screen on Android, see LEDGER-277.1.
 
 #### Scenario: with a location
 
@@ -10223,10 +10337,10 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 - **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
 - **THEN** the map is not searched, and `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
-#### Scenario: no network
+#### Scenario: the search fails
 
-- **WHEN** the phone has no network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails
-- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, with no alert
+- **WHEN** the phone has a network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails 1 second after the tap
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened once, 1 second after the tap, with no alert
 
 #### Scenario: the card does not appear
 
@@ -10235,7 +10349,7 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.1, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.3) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.6) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
 #### Scenario: adding a group expense with a store
 
@@ -10245,7 +10359,7 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 #### Scenario: an expense another member added
 
 - **WHEN** on iOS, the first event of Lunch, added by another phone, is applied; Lunch's category is Food & Dining, and the event carries the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and a location
-- **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
+- **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
 
 #### Scenario: a store another member chose, on Android
 
@@ -10267,18 +10381,33 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 - **WHEN** Brisbane is a shared ledger; the store Starbucks Taipei 101 is chosen when the personal expense "Coffee" is added, and later changed to Night market stall
 - **THEN** no event is written in either of the two times
 
-### Requirement: LEDGER-266.2 (manual) Choosing a store and opening the map on a phone
+### Requirement: LEDGER-266.5 (manual) Choosing a store and opening the map on a phone
 
-WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.4 say: the Store menu is a system menu, the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network, the store's link on the details screen fades while held down, and tapping it shows that store's place card on iOS 18 or later (LEDGER-269.2), and opens the Maps app at that store on earlier iOS versions (LEDGER-264.4).
+WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.5 say: the Store menu is a system menu, in which a store's option shows its address under its name only when another store's option has the same store name, and then wrapping onto more lines, as the system lays it out, when it does not fit on one (LEDGER-253.6), two branches with one store name are two options, and only the one on the form has the menu's mark; the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network; on the details screen the Store row shows the store name in gray with the system's chevron after it, like a row of iOS Settings that shows a value, with nothing in the accent color, the row fades while held down anywhere on it, and tapping it shows that store's place card on iOS 18 or later (LEDGER-269.3), and opens the Maps app at that store on earlier iOS versions (LEDGER-264.5).
 
 #### Scenario: all in one go
 
-- **WHEN** on an iPhone that has never given the app location permission, the Store row is tapped on New Expense and "Search Stores…" is chosen, a nearby chain store is typed, one of the map results is chosen and the expense is saved, then the details screen is opened and the store's link is held down and let go; the network is turned off and a store is searched for again
-- **THEN** the search has results, and there is no location permission alert; the link fades while held down; on iOS 18 or later the place card of that branch shows, and on earlier iOS the Maps app opens at that branch; when the Store row is tapped again, the menu has that store; without a network there are no map results and no alert, and "Use “…”" can be chosen as usual
+- **WHEN** on an iPhone that has never given the app location permission, the Store row is tapped on New Expense and "Search Stores…" is chosen, a nearby chain store is typed, one of the map results is chosen and the expense is saved, then the details screen is opened and the Store row is held down on "Store" and let go; the network is turned off and a store is searched for again
+- **THEN** the search has results, and there is no location permission alert; the Store row shows "Store" and, on the right, the store name in gray followed by a gray chevron, with no blue text and no "›" character; the whole row fades while held down; on iOS 18 or later the place card of that branch shows, and on earlier iOS the Maps app opens at that branch; when the Store row is tapped again, the menu has that store; without a network there are no map results and no alert, and "Use “…”" can be chosen as usual
+
+#### Scenario: two branches in the menu
+
+- **WHEN** on an iPhone, at the default text size and at the system's largest accessibility text size, two expenses are saved at two branches of one chain that the map lists with the same name and different addresses, at least one of the addresses too long for one line of the menu at the default text size, a third with that name typed in and "Done", and two more at two stores of the map with names of their own, each with an address, and then Edit Expense of the first is opened and the Store row tapped
+- **THEN** the system menu lists that name three times: one with nothing under it, and two each with its own address under the name, the address that does not fit on one line wrapping onto more lines at both text sizes, as the system menu lays it out; the two stores with names of their own each show the store name alone; only the first expense's branch has the menu's mark; choosing the other branch puts that branch's address under the Store row; at the largest text size the menu scrolls when it is taller than the screen, and "Search Stores…" is reached by scrolling it
+
+#### Scenario: eight stores with different names in the menu
+
+- **WHEN** on an iPhone, at the default text size, eight expenses are saved at eight stores of the map with different names, each name short enough to fit on one line of the menu, each with an address, and then New Expense is opened and the Store row tapped
+- **THEN** the system menu lists the eight store names, each alone, with no address under any of them, and "Search Stores…" shows below them without scrolling the menu
+
+#### Scenario: two branches in the menu with the keyboard up
+
+- **WHEN** on an iPhone, at the default text size, the recent stores are the two branches of the scenario above and six stores with names of their own, New Expense is opened, the Title field is tapped so that the keyboard shows, and the Store row is tapped
+- **THEN** the system menu opens in the space the keyboard leaves, each branch with its address under its name, wrapped as above, and the six other stores each with the store name alone; when the menu does not fit in that space it scrolls, and "Search Stores…" is reached by scrolling it
 
 ### Requirement: LEDGER-267.1 The store map on the details screen
 
-WHERE iOS, WHEN the user opens the details screen of an expense whose store has a location, the mobile app SHALL put a store map in the store card, above the "Store" row: as wide as the card, 160 points high, centered on the store's location, with a square 300 meters on a side all in the picture (at least 300 meters visible up and down, and left and right), and a pin at the store's location; when the appearance the app applies (SHELL-26.1, SHELL-29.1, SHELL-30.1) is light, it is a light map, when it is dark, a dark map, and when the appearance changes, the map is replaced by the other kind. Each time the details screen opens, the map is drawn again by Apple Maps, and the map is not stored on the phone; until it is drawn, the map is a blank space of the same size, not showing a picture drawn before; this blank space is the map: the screen reader reads it all the same (LEDGER-271.1), tapping it is the same as tapping the map (LEDGER-269.2, LEDGER-264.4), and it fades and is disabled in the same way (LEDGER-270.2). The details screen shows only a map drawn for the store's current location, the app's current appearance and the map's current width: when, while the details screen is open, the store is changed on Edit Expense to another store with a location, the map is drawn again for the new location; when it is changed to a store with no location, or the store is removed, the map is removed; an answer that a map was drawn or could not be drawn is ignored when the location, appearance or width it was drawn for is no longer the current one, and it neither replaces nor removes the map on the details screen. Personal expenses, group expenses and the read-only details screen (LEDGER-263.1) are all the same; when the store has no location, there is no map, and none is drawn.
+WHERE iOS, WHEN the user opens the details screen of an expense whose store has a location, the mobile app SHALL put a store map in the store card, above the "Store" row: as wide as the card, 160 points high, centered on the store's location, with a square 300 meters on a side all in the picture (at least 300 meters visible up and down, and left and right), and a pin at the store's location; when the appearance the app applies (SHELL-26.1, SHELL-29.1, SHELL-30.1) is light, it is a light map, when it is dark, a dark map, and when the appearance changes, the map is replaced by the other kind. Each time the details screen opens, the map is drawn again by Apple Maps, and the map is not stored on the phone; until it is drawn, the map is a blank space of the same size, not showing a picture drawn before; this blank space is the map: the screen reader reads it all the same (LEDGER-271.1), tapping it is the same as tapping the map (LEDGER-269.3, LEDGER-264.5), and it fades and is disabled in the same way (LEDGER-270.3). The details screen shows only a map drawn for the store's current location, the app's current appearance and the map's current width: when, while the details screen is open, the store is changed on Edit Expense to another store with a location, the map is drawn again for the new location; when it is changed to a store with no location, or the store is removed, the map is removed; an answer that a map was drawn or could not be drawn is ignored when the location, appearance or width it was drawn for is no longer the current one, and it neither replaces nor removes the map on the details screen. Personal expenses, group expenses and the read-only details screen (LEDGER-263.2) are all the same; when the store has no location, there is no map, and none is drawn.
 
 #### Scenario: light
 
@@ -10322,12 +10451,12 @@ WHERE iOS, WHEN the user opens the details screen of an expense whose store has 
 
 ### Requirement: LEDGER-268.1 The store shows as usual when the store map cannot be drawn
 
-IF the store map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space 160 points high in the card, and the store card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the store name's link and the other buttons on the details screen can be tapped as usual.
+IF the store map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space 160 points high in the card, and the store card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the Store row and the other buttons on the details screen can be tapped as usual.
 
 #### Scenario: no network
 
 - **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
-- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101 ›" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.2, LEDGER-264.4)
+- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.3, LEDGER-264.5)
 
 #### Scenario: taking a long time to draw
 
@@ -10339,9 +10468,9 @@ IF the store map on the details screen cannot be drawn, no network included, THE
 - **WHEN** while Coffee's map has still not been drawn, or it cannot be drawn, Edit on the details screen is tapped
 - **THEN** Coffee's Edit Expense opens
 
-### Requirement: LEDGER-269.2 Tapping the store or the store map shows the place card
+### Requirement: LEDGER-269.3 Tapping the store or the store map shows the place card
 
-WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the user taps the link of a store with a location, or the store map, on the details screen, the mobile app SHALL search Apple Maps for places by the store name once, asking the map to look in the area 500 meters on a side centered on the store's location: this area is only a hint to the map, which may also give places outside it; 150 meters is the limit. Among the places found, it takes the nearest one within 150 meters (inclusive) of the store's location, without comparing its name with the store name, and shows in the app, over the details screen, the card Apple Maps provides for this place, with the opening hours, phone number and directions all on the card; closing the card goes back to the details screen. The distance is the distance on the ground between the two locations. Personal expenses, group expenses and the read-only details screen are all the same. When no such place is found, or the card does not appear, the Maps app is opened as LEDGER-264.4 says. When the search comes back, if the details screen is no longer the screen on top, for example after going back to the list or opening Edit Expense, this tap does nothing: it shows no card, and does not open the Maps app. When the search comes back, if the store the expense has stored is no longer the one at the time of the tap, that is, any one of its store name, address or location differs, or it no longer has a store, this tap also does nothing, whether the search found a place, found none or failed: for example, after the tap the store is changed on Edit Expense and saved and the user goes back to the details screen, and only then does the search for the tapped store come back, or an applied event changed the store (sync's SYNC-390.3); the details screen shows the current store, and the original store's card cannot be shown over it, nor the Maps app opened for the original store.
+WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the user taps the Store row (LEDGER-263.2) of a store with a location, or the store map, on the details screen, and the phone has a network (LEDGER-418.1), the mobile app SHALL search Apple Maps for places by the store name once, asking the map to look in the area 500 meters on a side centered on the store's location: this area is only a hint to the map, which may also give places outside it; 150 meters is the limit. Among the places found, it takes the nearest one within 150 meters (inclusive) of the store's location, without comparing its name with the store name, and shows in the app, over the details screen, the card Apple Maps provides for this place, with the opening hours, phone number and directions all on the card; closing the card goes back to the details screen. The distance is the distance on the ground between the two locations. Personal expenses, group expenses and the read-only details screen are all the same. When no such place is found, or the card does not appear, the Maps app is opened as LEDGER-264.5 says. A search that has not come back 3 seconds after the tap is no longer waited for, and what it answers later shows no card (LEDGER-419.1). When the search comes back, if the details screen is no longer the screen on top, for example after going back to the list or opening Edit Expense, this tap does nothing: it shows no card, and does not open the Maps app. When the search comes back, if the store the expense has stored is no longer the one at the time of the tap, that is, any one of its store name, address or location differs, or it no longer has a store, this tap also does nothing, whether the search found a place, found none or failed: for example, after the tap the store is changed on Edit Expense and saved and the user goes back to the details screen, and only then does the search for the tapped store come back, or an applied event changed the store (sync's SYNC-390.3); the details screen shows the current store, and the original store's card cannot be shown over it, nor the Maps app opened for the original store.
 
 #### Scenario: finding that store
 
@@ -10361,7 +10490,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 #### Scenario: 150 meters
 
 - **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
-- **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.4)
+- **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.5)
 
 #### Scenario: tapping the store map
 
@@ -10381,7 +10510,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 #### Scenario: the store changed before the search comes back
 
 - **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped, the store is changed to Elephant Mountain, which has a location, and saved, and the user goes back to the details screen; then the search for Starbucks Taipei 101 comes back, having found a place at its location, or found no place within 150 meters, or it fails
-- **THEN** in none of the three cases does a card show or the Maps app open; the details screen shows "Elephant Mountain ›"
+- **THEN** in none of the three cases does a card show or the Maps app open; the details screen shows "Elephant Mountain"
 
 #### Scenario: changing to a store with the same name and a different location
 
@@ -10403,38 +10532,126 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 - **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped, the store is removed and saved, and the user goes back to the details screen; then the search comes back
 - **THEN** no card shows, and the Maps app is not opened
 
-### Requirement: LEDGER-270.2 The store fades while the place card is being looked for
+### Requirement: LEDGER-270.3 The store fades while the place card is being looked for
 
-WHERE iOS, WHILE the user has tapped the store's link or the store map on the details screen, and the place card has not appeared yet and the app has not yet asked to open the Maps app either, the mobile app SHALL make the store name's link and the store map fade and be disabled, with the screen reader reading them as disabled: tapping the link or the map again does nothing, searching no more and opening neither the card nor the Maps app again; once the card appears, or once the app has asked to open the Maps app, or, when this tap does nothing because, when the search came back, the details screen was no longer the screen on top, or the stored store was no longer the one tapped (LEDGER-269.2), once the search comes back, the two return to normal, and when the store has changed, what returns to normal is the current store's link and store map, and tapping again looks for the current store: the same holds when the search fails, when no place within 150 meters is found and when the system does not show the card, whether or not the Maps app actually opens. Only the store name's link and the store map fade; "Store" and the address do not change.
+WHERE iOS, WHILE the user has tapped the Store row (LEDGER-263.2) or the store map on the details screen, and the place card has not appeared yet and the app has not yet asked to open the Maps app either, the mobile app SHALL make the Store row and the store map fade and be disabled, with the screen reader reading them as disabled: tapping the row or the map again does nothing, searching no more and opening neither the card nor the Maps app again; once the card appears, or once the app has asked to open the Maps app, or, when this tap does nothing because the details screen was no longer the screen on top, or the stored store was no longer the one tapped (LEDGER-269.3), once the search comes back or LEDGER-419.1's 3 seconds are over, whichever is first, the two return to normal, and when the store has changed, what returns to normal is the current store's row and store map, and tapping again looks for the current store: the same holds when the search fails, when no place near enough is found (LEDGER-269.3) and when the system does not show the card, whether or not the Maps app actually opens. The whole Store row fades, "Store", the store name and the chevron; the address does not change.
 
 #### Scenario: the search has not come back yet
 
-- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
-- **THEN** the store name and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the store name and the map return to normal
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name, "Store" and the store map are tapped again
+- **THEN** the Store row and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the Store row and the map return to normal
+
+#### Scenario: the whole row fades, the address does not
+
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is tapped, and the search for the card has not come back yet
+- **THEN** "Store", "Starbucks Taipei 101" and the chevron are faded, and so is the map; "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" is not faded
 
 #### Scenario: the search fails or the card does not appear
 
 - **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
-- **THEN** after the Maps app is opened, the store name and the map return to normal
+- **THEN** after the Maps app is opened, the Store row and the map return to normal
 
 #### Scenario: Edit Expense is open when the search comes back
 
 - **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
-- **THEN** back on the details screen, there is no card, and the store name and the map are not faded and not disabled
+- **THEN** back on the details screen, there is no card, and the Store row and the map are not faded and not disabled
 
 #### Scenario: the card has not appeared yet
 
 - **WHEN** on an iPhone with iOS 18 or later, the store map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
-- **THEN** the store name and the map are still faded and disabled; after the card appears, they return to normal
+- **THEN** the Store row and the map are still faded and disabled; after the card appears, they return to normal
 
 #### Scenario: the store has already changed when the search comes back
 
-- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped, and the map finds Elephant Mountain at its location
-- **THEN** after the search comes back, "Elephant Mountain ›" and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
+- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain" is tapped, and the map finds Elephant Mountain at its location
+- **THEN** after the search comes back, Elephant Mountain's Store row and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
+
+### Requirement: LEDGER-418.1 With no network, tapping the store opens the Maps app at once
+
+WHERE this phone can show Apple Maps' place cards (iOS 18 or later), IF the phone has no network when the user taps the Store row (LEDGER-263.2) of a store with a location, or the store map, on the details screen, THEN the mobile app SHALL open the Maps app at once, with LEDGER-264.5's URL, once: it does not search the map and shows no place card, no alert shows, and the Store row and the store map are not left faded (LEDGER-270.3). The phone has no network when iOS reports, at the moment of the tap, no network connection the app can use, neither Wi-Fi nor cellular data, as in airplane mode with Wi-Fi off. A connection that reaches nothing, such as a Wi-Fi network with no internet behind it, is a network: the map is searched (LEDGER-269.3), and LEDGER-419.1 limits the wait. Each tap goes by the network at its own moment. Personal expenses, group expenses and the read-only details screen are all the same.
+
+#### Scenario: airplane mode
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and the store name is tapped on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once; the map is not searched, no card shows and there is no alert; the Store row and the map are not faded and not disabled
+
+#### Scenario: the store map
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), the store map, still the blank space of a map not drawn yet (LEDGER-267.1), is tapped
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once, and the map is not searched
+
+#### Scenario: the network is back at the next tap
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped; then the phone has a network again, the store name is tapped again, and the map finds Starbucks Taipei 101 at that location
+- **THEN** the first tap opens `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` without searching; the second searches for "Starbucks Taipei 101" once and shows its card, and the Maps app is not opened again
+
+#### Scenario: the read-only details screen
+
+- **WHEN** on an iPhone with iOS 18 or later, "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is moved to the trash and opened on Trash; the phone has no network, and the store name is tapped
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once, and the map is not searched
+
+### Requirement: LEDGER-419.1 The search for the place card is waited for 3 seconds at most
+
+IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,000 milliseconds) after the tap, THEN the mobile app SHALL stop waiting for it and do, at that moment, what it does when the search fails: it opens the Maps app once (LEDGER-264.5), or does nothing when the details screen is no longer the screen on top or the stored store is no longer the one tapped (LEDGER-269.3), and the Store row and the store map return to normal (LEDGER-270.3). What that search answers later is ignored: it shows no place card, does not open the Maps app again, and changes nothing for a later tap, neither its search, its fade nor its card. A search that comes back before the 3 seconds are over is handled as LEDGER-269.3 says, however long its card then takes to appear. The 3 seconds, counted from the tap, cover the check for a network (LEDGER-418.1) too: when iOS has not said, 3 seconds after the tap, whether the phone has a network, the app does the same at that moment, having searched nothing, and what iOS says later is ignored as a late search is; a check for a network that fails counts as a network, and the map is searched.
+
+#### Scenario: an answer after 2.9 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card comes back 2,900 milliseconds after the tap, having found Starbucks Taipei 101 at that location; 1 second more passes
+- **THEN** Starbucks Taipei 101's card shows, and the Maps app is not opened, at 3 seconds or later
+
+#### Scenario: no answer
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card does not come back
+- **THEN** 2,999 milliseconds after the tap, the Store row and the map are still faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, and the Store row and the map are back to normal
+
+#### Scenario: an answer after 3.1 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card comes back 3,100 milliseconds after the tap, having found Starbucks Taipei 101 at that location, or having failed
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened 3,000 milliseconds after the tap; when the search comes back, no card shows, and the Maps app is not opened a second time
+
+#### Scenario: the search fails before 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card fails 1,000 milliseconds after the tap; 5 seconds more pass
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened once, 1,000 milliseconds after the tap, and not again at 3 seconds
+
+#### Scenario: the card takes long to appear
+
+- **WHEN** Coffee's store map is tapped, the search comes back 1,000 milliseconds after the tap, having found Starbucks Taipei 101 at that location, and the card appears 4,000 milliseconds after the tap
+- **THEN** the card shows, and the Maps app is not opened; until the card appears, the Store row and the map are faded and disabled
+
+#### Scenario: Edit Expense is open after 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, Edit is tapped 1 second later to open Edit Expense, and the search for the card has not come back 3 seconds after the tap; 1 second later Cancel is tapped
+- **THEN** the Maps app is not opened, at 3 seconds or later; back on the details screen, there is no card, and the Store row and the map are not faded and not disabled
+
+#### Scenario: the store was changed before the 3 seconds are over
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back; 1 second after the tap Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is on top again before 3 seconds after the tap; the search comes back 4 seconds after the tap, having found Starbucks Taipei 101 at its location
+- **THEN** 3 seconds after the tap nothing is opened, neither the Maps app nor a card, and Elephant Mountain's Store row and map are not faded and not disabled; when the search comes back, no card shows and the Maps app is not opened
+
+#### Scenario: iOS does not say whether there is a network
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and iOS has not said whether the phone has a network; 4 seconds after the tap it says that there is one, or that there is none
+- **THEN** 2,999 milliseconds after the tap, the Store row and the map are faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, the map has not been searched, and the Store row and the map are back to normal; when iOS answers, whichever it says, the map is not searched, no card shows, the Maps app is not opened again, and the Store row and the map stay normal
+
+#### Scenario: iOS says that there is a network after 2 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, iOS says that the phone has a network 2,000 milliseconds after the tap, and the search for the card, started then, does not come back
+- **THEN** until iOS answers, the map is not searched; 2,999 milliseconds after the tap, the Store row and the map are faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, not 3,000 milliseconds after iOS answered, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, and the Store row and the map are back to normal; nothing more is opened later, and no card shows
+
+#### Scenario: the check for a network fails
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, asking iOS whether the phone has a network fails, and the map finds Starbucks Taipei 101 at that location
+- **THEN** the map is searched for "Starbucks Taipei 101", and its card shows; the Maps app is not opened, and there is no alert
+
+#### Scenario: a tap after the 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back, so the Maps app is opened after 3 seconds; 10 seconds after the first tap, the store name is tapped again; the first tap's search comes back 11 seconds after the first tap, and the second tap's search 12 seconds after it, each having found Starbucks Taipei 101 at that location
+- **THEN** when the first search comes back, no card shows, and the Store row and the map stay faded and disabled; when the second comes back, Starbucks Taipei 101's card shows, once; the Maps app was opened only the one time
 
 ### Requirement: LEDGER-271.1 The screen reader reads the store map
 
-The mobile app SHALL make the screen reader read the store map on the details screen as a button with the accessibility label "Map of <store name>, <address>", or "Map of <store name>" when the store has no address, also while the map has not been drawn yet; activating it is the same as tapping the store map (LEDGER-269.2, LEDGER-264.4).
+The mobile app SHALL make the screen reader read the store map on the details screen as a button with the accessibility label "Map of <store name>, <address>", or "Map of <store name>" when the store has no address, also while the map has not been drawn yet; activating it is the same as tapping the store map (LEDGER-269.3, LEDGER-264.5).
 
 #### Scenario: with an address
 
@@ -10446,18 +10663,28 @@ The mobile app SHALL make the screen reader read the store map on the details sc
 - **WHEN** the screen reader reaches the store map of the map result Elephant Mountain (with no address)
 - **THEN** it is read as the button "Map of Elephant Mountain"
 
-### Requirement: LEDGER-272.1 (manual) The store map and the place card on a phone
+### Requirement: LEDGER-272.2 (manual) The store map and the place card on a phone
 
-WHILE the user opens, on an iPhone, the details screen of an expense whose store has a location, the mobile app SHALL work as LEDGER-264.4 and LEDGER-267.1 to LEDGER-271.1 say: the store map draws the streets near the store, with the pin at the store's location, and is a dark map in the dark appearance; on iOS 18 or later, tapping the store name or the map makes the store name and the map fade briefly, then shows this branch's place card, with its opening hours, phone number and directions, shows no location permission alert, and goes back to the details screen once closed; with no network there is no map, and tapping the store name opens the Maps app; VoiceOver reads the map's store name and address, and tapping it two times shows the place card.
+WHILE the user opens, on an iPhone, the details screen of an expense whose store has a location, the mobile app SHALL work as LEDGER-264.5, LEDGER-267.1 to LEDGER-271.1, LEDGER-418.1 and LEDGER-419.1 say: the store map draws the streets near the store, with the pin at the store's location, and is a dark map in the dark appearance; on iOS 18 or later, tapping the store name or the map makes the Store row and the map fade briefly, then shows this branch's place card, with its opening hours, phone number and directions, shows no location permission alert, and goes back to the details screen once closed; with no network there is no map, and never the map's frame filled with a color and no streets, also when the details screen is opened again after its map was drawn with a network, and tapping the store name opens the Maps app at once, with no wait; on a network that reaches nothing there is no frame with no streets in it either, and tapping the store name opens the Maps app 3 seconds later at the latest, sooner when the search fails before then (LEDGER-264.5, LEDGER-419.1); VoiceOver reads the map's store name and address, and tapping it two times shows the place card.
 
 #### Scenario: all in one go
 
-- **WHEN** on an iPhone with iOS 18 or later, the details screen of an expense whose store is a nearby branch from the map results is opened, and the map is looked at in the light, then the dark appearance; the store name is tapped and the card closed, then the map is tapped and the card closed again; with VoiceOver on, focus is moved to the map and it is tapped two times; after the network is turned off, the details screen is opened again and the store name tapped
-- **THEN** the map's pin is at that branch's location, and the map is dark in the dark appearance; each of the two times shows that branch's place card, with its opening hours, phone number and directions, with no location permission alert, and goes back to the details screen once closed; VoiceOver reads "Map of", the store name and the address, and tapping it two times shows the card; with no network there is no map and no alert, and tapping the store name opens the Maps app at that branch
+- **WHEN** on an iPhone with iOS 18 or later, the details screen of an expense whose store is a nearby branch from the map results is opened, and the map is looked at in the light, then the dark appearance; the store name is tapped and the card closed, then the map is tapped and the card closed again; with VoiceOver on, focus is moved to the map and it is tapped two times
+- **THEN** the map's pin is at that branch's location, and the map is dark in the dark appearance; each of the two times shows that branch's place card, with its opening hours, phone number and directions, with no location permission alert, and goes back to the details screen once closed; VoiceOver reads "Map of", the store name and the address, and tapping it two times shows the card
+
+#### Scenario: airplane mode
+
+- **WHEN** on an iPhone with iOS 18 or later, not connected to a computer by a cable and with no VPN, the details screen of an expense whose store is a nearby branch is opened with a network, and its map is drawn; the user goes back to the list, turns on airplane mode, with Wi-Fi off in Control Center, and opens the details screen again; the store name is tapped
+- **THEN** the second time, the store card has no map: no picture, and no frame 160 points high filled with a color; there is no alert; the tap on the store name opens the Maps app at once, with no fade that can be seen to last, at that branch, with the store name on the pin
+
+#### Scenario: a network that reaches nothing
+
+- **WHEN** on an iPhone with iOS 18 or later, in airplane mode, Wi-Fi is turned back on and joined to a network with no internet behind it, the app is opened again, the details screen of that expense is opened, and the store name is tapped
+- **THEN** the store card never shows a frame filled with a color and no streets: when what Apple Maps gives for the map is a picture with no streets in it, only the map's background color, the map counts as one that cannot be drawn (LEDGER-268.1), and the card has no map and no space 160 points high, only the Store row and the address; the Store row fades, and the Maps app opens at that branch, once, 3 seconds after the tap at the latest, sooner when the search for the card fails before then (LEDGER-264.5, LEDGER-419.1); back in the app, the Store row is not faded
 
 #### Scenario: before iOS 18
 
-- **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.4's tests are read, and the place in the code that decides whether this phone can show the place card
+- **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.5's tests are read, and the place in the code that decides whether this phone can show the place card
 - **THEN** before iOS 18, it is decided that the phone cannot show the place card, and tapping the store name or the store map searches nothing and opens the Maps app at that branch; the store map is drawn as usual
 
 ### Requirement: LEDGER-273.1 On Android, the expense form's Store row
@@ -10479,14 +10706,14 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 - **WHEN** on Android, "Night market stall", which has only a store name, is chosen on New Expense
 - **THEN** the row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-274.1 On Android, the Store menu is a sheet
+### Requirement: LEDGER-274.5 On Android, the Store menu is a sheet
 
-WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.3; tapping a store or "No Store" changes the store on the form as LEDGER-253.3 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.6; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.6 says that the option shows its address, the address in gray below the name, not beside it, on at most two lines, cut at its end with "…" when it does not fit in two; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <address>" when it shows the address, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.6 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
 #### Scenario: opening
 
-- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order, then New Expense is opened and "Store, None" tapped
-- **THEN** the sheet is titled "Store", with "Cancel" in the header; in order are Night market stall, Din Tai Fung and "Search Stores…", with no "No Store"
+- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106", and "Snack", whose store is Night market stall, with only a store name, are added in that order, then New Expense is opened and "Store, None" tapped
+- **THEN** the sheet is titled "Store", with "Cancel" in the header; in order are the rows "Night market stall", "Din Tai Fung", which shows the store name alone and no address, as no other row has its name, and "Search Stores…", with no "No Store"
 
 #### Scenario: choosing a store
 
@@ -10497,6 +10724,16 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 - **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order; on New Expense, while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
 - **THEN** in order are Night market stall, Din Tai Fung marked as selected, "No Store" and "Search Stores…"; tapping "No Store" goes back to the form, with "Store, None"
+
+#### Scenario: two branches with the same name on Android
+
+- **WHEN** on Android, this phone stores "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Latte", edited later, whose store is Starbucks with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213; Coffee's Edit Expense is opened and "Store, Starbucks" tapped; then the first row is tapped, and Save
+- **THEN** in order are the rows "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104", not marked, "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", marked as selected, each with its address in gray below the store name on at most two lines, "No Store" and "Search Stores…"; after the tap, the row on the form has "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" below it; the stored Coffee's store is Starbucks, with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213
+
+#### Scenario: two branches among other stores on Android
+
+- **WHEN** on Android, this phone stores "Lunch", whose store is Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106", "Coffee", edited later, whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and "Latte", edited last, whose store is Starbucks with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104"; New Expense is opened and "Store, None" tapped
+- **THEN** in order are the rows "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104", "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "Din Tai Fung" and "Search Stores…"; each Starbucks row shows "Starbucks" and, in gray below it, its address on at most two lines; the Din Tai Fung row shows only "Din Tai Fung"
 
 #### Scenario: removing the stored store
 
@@ -10539,7 +10776,7 @@ WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-
 
 ### Requirement: LEDGER-276.1 On Android, the details screen shows the store
 
-WHERE Android, the mobile app SHALL put the store card on the details screen of an expense with a store, in the same place as LEDGER-263.1's: below the category's tag, and for a group expense between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses have it too. The card, from top to bottom, is "Store" in gray, the store name in the normal text color, and the address in gray when the store has an address, with no "›", like a place row in Android's built-in apps; the whole card is a link, which the screen reader reads as "Open <store name> in Maps", and it can be tapped on the read-only details screen too. The details screen of an expense with no store has no such card.
+WHERE Android, the mobile app SHALL put the store card on the details screen of an expense with a store, in the same place as LEDGER-263.2's: below the category's tag, and for a group expense between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses have it too. The card, from top to bottom, is "Store" in gray, the store name in the normal text color, and the address in gray when the store has an address, with no "›", like a place row in Android's built-in apps; the whole card is a link, which the screen reader reads as "Open <store name> in Maps", and it can be tapped on the read-only details screen too. The details screen of an expense with no store has no such card.
 
 #### Scenario: with an address
 

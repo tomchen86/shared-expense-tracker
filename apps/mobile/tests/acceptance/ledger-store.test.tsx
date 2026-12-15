@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { fireEvent, renderHook } from '@testing-library/react-native';
+import { fireEvent, renderHook, within } from '@testing-library/react-native';
 import {
   DISCARD_CHANGES,
   addExpense,
@@ -62,9 +62,14 @@ import {
   cancelStoreSheet,
   chooseInStoreMenu,
   chooseStore,
+  chooseStoreOption,
   colorInForm,
+  colorOnDetails,
   detailStore,
   detailStoreAsRead,
+  detailStoreIconFollows,
+  detailStoreIcons,
+  detailStoreTexts,
   expectStoreSheetClosed,
   formText,
   isDoneDisabled,
@@ -74,6 +79,7 @@ import {
   mapSearches,
   openStoreSheet,
   openedUrls,
+  placeCards,
   placeName,
   phoneShowsNoPlaceCards,
   pressDetailStore,
@@ -85,16 +91,19 @@ import {
   storeChoices,
   storeMenu,
   storeMenuNames,
+  storeMenuRows,
   storeRow,
   storeRowValue,
   storeSearchField,
   storeSheet,
   swipeStoreSheetDown,
+  tapDetailText,
   typeInSearch,
   wait,
   watchOpenedUrls,
 } from './ledger-store-app';
 import { useThemeColors } from '../../src/ui/theme';
+import type { MapPlace } from '../../src/ledger/map-search';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS. Each test starts the app on a phone database file of its own, in
@@ -171,6 +180,42 @@ function storeColumnsOf(title: string) {
   } finally {
     database.close();
   }
+}
+
+/** The store columns of a place, as the phone database keeps them. */
+const columnsOf = (place: {
+  name: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}) => ({
+  storeName: place.name,
+  storeAddress: place.address,
+  storeLatitude: place.latitude,
+  storeLongitude: place.longitude,
+});
+
+/**
+ * Closes the app, gives the expense titled `title` the store `place` in the phone database,
+ * as an import brings one the map never gave, and starts the app again.
+ */
+async function putStore(
+  app: { unmount: () => Promise<void> },
+  title: string,
+  place: Parameters<typeof columnsOf>[0],
+) {
+  await app.unmount();
+  const database = new DatabaseSync(file);
+  try {
+    database
+      .prepare(
+        'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ? WHERE title = ?',
+      )
+      .run(place.name, place.address, place.latitude, place.longitude, title);
+  } finally {
+    database.close();
+  }
+  return startExpenses();
 }
 
 const NO_STORE_COLUMNS = {
@@ -269,7 +314,7 @@ test('[LEDGER-252.2] shows the name alone, with no address, for a store that has
 
 // The Store menu
 
-test('[LEDGER-253.3] lists the stores used recently in the Store menu, most recently changed first, each once, then Search Stores…', async () => {
+test('[LEDGER-253.6] lists the stores used recently in the Store menu, most recently changed first, each once, then Search Stores…', async () => {
   await startExpenses();
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
@@ -286,7 +331,7 @@ test('[LEDGER-253.3] lists the stores used recently in the Store menu, most rece
   ]);
 });
 
-test("[LEDGER-253.3] counts a group expense's store among the stores used recently of a personal expense", async () => {
+test("[LEDGER-253.6] counts a group expense's store among the stores used recently of a personal expense", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
 
@@ -295,29 +340,248 @@ test("[LEDGER-253.3] counts a group expense's store among the stores used recent
   expect(storeMenuNames()).toEqual(['Night market stall', SEARCH_STORES]);
 });
 
-test('[LEDGER-253.3] lists stores with one name once, with the location of the first of them that has one', async () => {
+test('[LEDGER-253.6] lists two branches of one name apart, each with its address under the name, and chooses the one pressed with its address and location', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+
+  expect(storeRowValue()).toBe('Starbucks');
+  expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
+  expect(storeMenuRows().slice(0, 2)).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, true],
+  ]);
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_XINYI));
+});
+
+test('[LEDGER-253.6] shows no address under 8 stores with different names, each with an address, and the addresses of the two that share a name once a branch of one is used', async () => {
+  const shop = (number: number): MapPlace => ({
+    name: `Shop ${number}`,
+    address: `No. ${number}, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110`,
+    latitude: 25.03 + number / 1_000,
+    longitude: 121.56,
+  });
+  const branch: MapPlace = {
+    name: 'Shop 3',
+    address:
+      'No. 30, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104',
+    latitude: 25.052,
+    longitude: 121.544,
+  };
+  await startExpenses();
+  for (let number = 1; number <= 8; number += 1)
+    await addExpenseAt(shop(number), { title: `Spend ${number}` });
+  await openNewExpense();
+  expect(storeMenuRows()).toEqual([
+    ...Array.from({ length: 8 }, (_, index) => [
+      `Shop ${8 - index}`,
+      null,
+      false,
+    ]),
+    [SEARCH_STORES, null, false],
+  ]);
+  await press('Cancel');
+  await expectFormClosed();
+
+  await addExpenseAt(branch, { title: 'Refill' });
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Shop 3', branch.address, false],
+    ...[8, 7, 6, 5, 4].map((number) => [`Shop ${number}`, null, false]),
+    ['Shop 3', shop(3).address, false],
+    ['Shop 2', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] shows the addresses of two branches of one name, and the name alone of another store that has an address', async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    ['Din Tai Fung', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] lists one branch used by two expenses once, with no address under it', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Tea' });
+
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] lists a store with only a name apart from a store of the map with that name, with nothing under it, and chooses it with no address or location', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt('Starbucks', { title: 'Tea' });
   await openNewExpense();
   await fillForm({ title: 'Mocha', amount: '6.00' });
-  expect(storeMenuNames()).toEqual(['Starbucks', SEARCH_STORES]);
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [SEARCH_STORES, null, false],
+  ]);
 
-  await chooseInStoreMenu('Starbucks');
+  await chooseStoreOption(0);
 
-  expect(formText(STARBUCKS_NANJING.address!)).not.toBeNull();
+  expect(storeRowValue()).toBe('Starbucks');
+  expect(formText(STARBUCKS_XINYI.address!)).toBeNull();
   await press('Add');
   await expectFormClosed();
-  await openDetails('Mocha');
-  // Where the phone shows no place cards, the link opens Maps at the stored location.
-  phoneShowsNoPlaceCards();
-  expect(await pressDetailStore()).toBe(
-    `${MAPS}?q=Starbucks&ll=25.052118,121.544213`,
-  );
+  expect(storeColumnsOf('Mocha')).toEqual({
+    storeName: 'Starbucks',
+    storeAddress: null,
+    storeLatitude: null,
+    storeLongitude: null,
+  });
 });
 
-test('[LEDGER-253.3] counts a change to an expense as a use of its store', async () => {
+test('[LEDGER-253.6] lists stores of one name and address apart when only one has a location, and chooses the one pressed without a location', async () => {
+  const unplaced = { ...STARBUCKS_XINYI, latitude: null, longitude: null };
+  const app = await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpense({ title: 'Tea' });
+  await putStore(app, 'Tea', unplaced);
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(0);
+
+  expect(storeMenuRows().slice(0, 2)).toEqual([
+    ['Starbucks', STARBUCKS_XINYI.address, true],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+  ]);
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(unplaced));
+});
+
+test('[LEDGER-253.6] lists stores of one name and address apart when their locations differ, the one used last first', async () => {
+  const moved = { ...STARBUCKS_XINYI, latitude: 25.0329, longitude: 121.5687 };
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(moved, { title: 'Latte' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+  await press('Add');
+  await expectFormClosed();
+
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_XINYI));
+});
+
+test('[LEDGER-253.6] lists stores of one name and location apart when their addresses differ, and chooses the one pressed with its address', async () => {
+  const readdressed = {
+    ...STARBUCKS_101,
+    address: 'No. 45, City Hall Rd, Xinyi District, Taipei',
+  };
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+  await addExpenseAt(readdressed, { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks Taipei 101', readdressed.address, false],
+    ['Starbucks Taipei 101', TAIPEI_101_ADDRESS, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+  await press('Add');
+  await expectFormClosed();
+
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_101));
+});
+
+test('[LEDGER-253.6] lists stores with only a name apart when their names differ only in the case of their letters, and chooses the one pressed', async () => {
+  await startExpenses();
+  await addExpenseAt('Starbucks', { title: 'Coffee' });
+  await addExpenseAt('STARBUCKS', { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  expect(storeMenuRows()).toEqual([
+    ['STARBUCKS', null, false],
+    ['Starbucks', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(1);
+
+  expect(storeRowValue()).toBe('Starbucks');
+  expect(storeMenuRows().slice(0, 2)).toEqual([
+    ['STARBUCKS', null, false],
+    ['Starbucks', null, true],
+  ]);
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Mocha')).toEqual({
+    ...NO_STORE_COLUMNS,
+    storeName: 'Starbucks',
+  });
+});
+
+test('[LEDGER-253.6] shows no address under stores whose names differ only in the case of their letters, each with an address, and the addresses of the two that share a name letter for letter', async () => {
+  const shouted: MapPlace = { ...STARBUCKS_NANJING, name: 'STARBUCKS' };
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(shouted, { title: 'Tea' });
+  await openNewExpense();
+  expect(storeMenuRows()).toEqual([
+    ['STARBUCKS', null, false],
+    ['Starbucks', null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+  await press('Cancel');
+  await expectFormClosed();
+
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['STARBUCKS', null, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] counts a change to an expense as a use of its store', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
@@ -333,7 +597,7 @@ test('[LEDGER-253.3] counts a change to an expense as a use of its store', async
   ]);
 });
 
-test('[LEDGER-253.3] leaves out the store of an expense in the trash', async () => {
+test('[LEDGER-253.6] leaves out the store of an expense in the trash', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
@@ -344,7 +608,7 @@ test('[LEDGER-253.3] leaves out the store of an expense in the trash', async () 
   expect(storeMenuNames()).toEqual(['Din Tai Fung', SEARCH_STORES]);
 });
 
-test('[LEDGER-253.3] lists at most 8 stores in the Store menu', async () => {
+test('[LEDGER-253.6] lists at most 8 stores in the Store menu', async () => {
   await startExpenses();
   for (let shop = 1; shop <= 9; shop += 1)
     await addExpenseAt(`Shop ${shop}`, { title: `Spend ${shop}` });
@@ -357,7 +621,147 @@ test('[LEDGER-253.3] lists at most 8 stores in the Store menu', async () => {
   ]);
 });
 
-test("[LEDGER-253.3] marks the form's store, lists it first when no store used recently has its name, and offers No Store", async () => {
+test('[LEDGER-253.6] counts each branch of one name toward the 8 stores of the Store menu', async () => {
+  await startExpenses();
+  for (let shop = 1; shop <= 7; shop += 1)
+    await addExpenseAt(`Shop ${shop}`, { title: `Spend ${shop}` });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    ...Array.from({ length: 6 }, (_, index) => [
+      `Shop ${7 - index}`,
+      null,
+      false,
+    ]),
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] shows no address under a store whose name only a store after the first 8 has', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  for (let shop = 1; shop <= 7; shop += 1)
+    await addExpenseAt(`Shop ${shop}`, { title: `Spend ${shop}` });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, false],
+    ...Array.from({ length: 7 }, (_, index) => [
+      `Shop ${7 - index}`,
+      null,
+      false,
+    ]),
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test("[LEDGER-253.6] marks only the branch that is the form's store among branches of one name, and the other once it is chosen", async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  await openEditExpense(await idOf('Coffee'));
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, false],
+    ['Starbucks', STARBUCKS_XINYI.address, true],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(0);
+
+  expect(formText(STARBUCKS_NANJING.address!)).not.toBeNull();
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, true],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+  expect(formButton('Save').disabled).toBe(false);
+  await chooseStoreOption(1);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test("[LEDGER-253.6] lists the form's store first, marked, when a store used recently has its name and is another store, and leaves it as it is when chosen", async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await openNewExpense();
+  await chooseStore('Starbucks');
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, true],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(0);
+
+  expect(storeRowValue()).toBe('Starbucks');
+  expect(formText(STARBUCKS_XINYI.address!)).toBeNull();
+  expect(storeMenuRows()[0]).toEqual(['Starbucks', null, true]);
+});
+
+test("[LEDGER-253.6] shows the address of the form's store, listed first, and of the store used recently that has its name, and the name alone of another store", async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await openNewExpense();
+
+  await chooseStore(STARBUCKS_NANJING);
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', STARBUCKS_NANJING.address, true],
+    ['Starbucks', STARBUCKS_XINYI.address, false],
+    ['Din Tai Fung', null, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test("[LEDGER-253.6] shows no address under the form's store, listed first, when it has an address and no other option has its name", async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  await openNewExpense();
+
+  await chooseStore(STARBUCKS_XINYI);
+
+  expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, true],
+    ['Din Tai Fung', null, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test('[LEDGER-253.6] shows no address under a store named No Store that has an address, next to the option No Store', async () => {
+  const place: MapPlace = {
+    name: NO_STORE,
+    address:
+      "No. 12, Section 4, Zhongxiao East Road, Da'an District, Taipei City, Taiwan 106",
+    latitude: 25.0416,
+    longitude: 121.5508,
+  };
+  await startExpenses();
+  await addExpenseAt(place, { title: 'Snack' });
+
+  await openEditExpense(await idOf('Snack'));
+
+  expect(formText(place.address!)).not.toBeNull();
+  expect(storeMenuRows()).toEqual([
+    [NO_STORE, null, true],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+});
+
+test("[LEDGER-253.6] marks the form's store, lists it first when no store used recently has its name, and offers No Store", async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await openEditExpense(await idOf('Coffee'));
@@ -378,7 +782,7 @@ test("[LEDGER-253.3] marks the form's store, lists it first when no store used r
   expect(storeRowValue()).toBe('Night market stall');
 });
 
-test("[LEDGER-253.3] lists the form's store first when the stores used recently have its name only after the first 8", async () => {
+test("[LEDGER-253.6] lists the form's store first when the stores used recently have its name only after the first 8", async () => {
   await startExpenses();
   await addExpenseAt('Corner Deli', { title: 'Sandwich' });
   for (let shop = 1; shop <= 8; shop += 1)
@@ -428,6 +832,26 @@ test('[LEDGER-254.1] lists the first 12 stores used recently, each with its addr
   expect(storeChoices()).toEqual(
     Array.from({ length: 12 }, (_, index) => `Shop ${12 - index}`),
   );
+});
+
+test('[LEDGER-254.1] [LEDGER-253.6] lists two branches of one name as two rows of the Store sheet, and chooses the one pressed', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  await openNewExpense();
+  await fillForm({ title: 'Mocha', amount: '6.00' });
+  await openStoreSheet();
+  expect(storeChoices()).toEqual([
+    placeName(STARBUCKS_NANJING),
+    placeName(STARBUCKS_XINYI),
+  ]);
+
+  await pressStoreChoice(placeName(STARBUCKS_XINYI));
+
+  expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_XINYI));
 });
 
 test('[LEDGER-254.1] chooses a store used recently with its address and its location', async () => {
@@ -576,6 +1000,22 @@ test('[LEDGER-255.2] lists no Use “<text>” when the text is the name of a st
   await typeInSearch('din tai fung');
 
   expect(storeChoices()).toEqual([placeName(DIN_TAI_FUNG)]);
+});
+
+test('[LEDGER-255.2] [LEDGER-253.6] lists each store used recently that the text names, branches of one name apart, with no Use “<text>”', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
+  await addExpenseAt('Starbucks', { title: 'Tea' });
+  await openStoreOnNewExpense();
+
+  await typeInSearch('starbucks');
+
+  expect(storeChoices()).toEqual([
+    'Starbucks',
+    placeName(STARBUCKS_NANJING),
+    placeName(STARBUCKS_XINYI),
+  ]);
 });
 
 test('[LEDGER-255.2] chooses the text typed with Use “<text>”, as Done does', async () => {
@@ -1027,7 +1467,8 @@ test('[LEDGER-261.1] enables Save when the store chosen differs only in its loca
   await addExpenseAt(moved, { title: 'Latte' });
   await openEditExpense(await idOf('Coffee'));
 
-  await chooseInStoreMenu('Starbucks');
+  // The first Starbucks is Latte's, the one used last.
+  await chooseStoreOption(0);
 
   expect(formButton('Save').disabled).toBe(false);
   await press('Save');
@@ -1093,7 +1534,7 @@ test('[LEDGER-262.2] keeps the store, with its address and location, when only a
 
 // The details
 
-test('[LEDGER-263.1] shows the store in a card under the category tag on the details, with a link read as Open <name> in Maps', async () => {
+test('[LEDGER-263.2] shows the store in a card under the category tag on the details, in a row read as the link Open <name> in Maps', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, {
     title: 'Coffee',
@@ -1109,7 +1550,7 @@ test('[LEDGER-263.1] shows the store in a card under the category tag on the det
     'Oct 30, 2026',
     'Food & Dining',
     'Store',
-    'Starbucks Taipei 101 ›',
+    'Starbucks Taipei 101',
     TAIPEI_101_ADDRESS,
     'NOTE',
     'Oat milk',
@@ -1119,20 +1560,73 @@ test('[LEDGER-263.1] shows the store in a card under the category tag on the det
     name: 'Open Starbucks Taipei 101 in Maps',
     role: 'link',
   });
+  // The whole row is the link, without the address; the name has no › of its own.
+  expect(detailStoreTexts()).toEqual(['Store', 'Starbucks Taipei 101']);
+  expect(within(detailStore()!).queryByText(TAIPEI_101_ADDRESS)).toBeNull();
 });
 
-test('[LEDGER-263.1] shows only the name of a store that has only a name', async () => {
+test('[LEDGER-263.2] draws the store name in the secondary text color, with chevron.right after it in that color', async () => {
+  // Before the app starts: a hook's render becomes what `screen` queries.
+  const colors = (await renderHook(() => useThemeColors())).result.current;
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+
+  await openDetails('Coffee');
+
+  expect(detailStoreIcons()).toEqual([
+    { name: 'chevron.right', color: colors.textMuted },
+  ]);
+  expect(colorOnDetails('Starbucks Taipei 101')).toEqual(colors.textMuted);
+  expect(detailStoreIconFollows('Starbucks Taipei 101')).toBe(true);
+  expect(colorOnDetails('Store')).toEqual(colors.text);
+  expect(colorOnDetails(TAIPEI_101_ADDRESS)).toEqual(colors.textMuted);
+});
+
+test('[LEDGER-263.2] [LEDGER-269.3] shows the card of a store with a location from a press on Store, at the left of the row', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+  await openDetails('Coffee');
+  const searched = mapSearches().length;
+
+  await tapDetailText('Store');
+
+  expect(mapSearches().slice(searched)).toEqual([
+    {
+      text: 'Starbucks Taipei 101',
+      center: { latitude: 25.033964, longitude: 121.564468 },
+      meters: 500,
+    },
+  ]);
+  expect(placeCards()).toEqual([
+    expect.objectContaining({ name: 'Starbucks Taipei 101' }),
+  ]);
+  expect(openedUrls()).toEqual([]);
+});
+
+test('[LEDGER-263.2] [LEDGER-264.5] opens Maps for a store with no location from a press on Store, at the left of the row', async () => {
+  await startExpenses();
+  await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
+  await openDetails('Ice cream');
+
+  await tapDetailText('Store');
+
+  expect(openedUrls()).toEqual([`${MAPS}?q=Ben%20%26%20Jerry's`]);
+});
+
+test('[LEDGER-263.2] shows only the name of a store that has only a name', async () => {
   await startExpenses();
   await addExpenseAt('Night market stall', { title: 'Snack' });
 
   await openDetails('Snack');
 
-  const expected = ['Snack', 'Food & Dining', 'Store', 'Night market stall ›'];
+  const expected = ['Snack', 'Food & Dining', 'Store', 'Night market stall'];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);
+  expect(detailStoreIcons().map(({ name }) => name)).toEqual(['chevron.right']);
 });
 
-test('[LEDGER-263.1] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
+test('[LEDGER-263.2] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
 
@@ -1142,13 +1636,14 @@ test('[LEDGER-263.1] shows the store of a group expense between the category tag
     'Dinner',
     'Food & Dining',
     'Store',
-    'Night market stall ›',
+    'Night market stall',
     'YOUR POSITION',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
+  expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);
 });
 
-test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
+test('[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1161,12 +1656,13 @@ test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on 
   expect(detailStoreAsRead(trashed).name).toBe(
     'Open Starbucks Taipei 101 in Maps',
   );
+  expect(detailStoreTexts(trashed)).toEqual(['Store', 'Starbucks Taipei 101']);
   expect(await pressDetailStore(trashed)).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
 });
 
-test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
+test("[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   mapFinds(STARBUCKS_101.name, []);
@@ -1184,7 +1680,7 @@ test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on 
   );
 });
 
-test('[LEDGER-263.1] shows no store on the details of an expense without one', async () => {
+test('[LEDGER-263.2] shows no store on the details of an expense without one', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee' });
 
@@ -1196,7 +1692,7 @@ test('[LEDGER-263.1] shows no store on the details of an expense without one', a
 
 // Opening Maps
 
-test('[LEDGER-264.4] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
+test('[LEDGER-264.5] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1210,7 +1706,7 @@ test('[LEDGER-264.4] opens Maps at the location of a store that has one when Map
   expect(openedUrls()).toEqual([url]);
 });
 
-test('[LEDGER-264.4] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
+test('[LEDGER-264.5] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
   await startExpenses();
   await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
   await openDetails('Ice cream');
