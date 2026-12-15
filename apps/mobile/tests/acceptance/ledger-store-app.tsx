@@ -225,6 +225,37 @@ export function storeMenu() {
 /** The names in the Store menu, top to bottom. */
 export const storeMenuNames = () => storeMenu().map(([name]) => name);
 
+/**
+ * The Store menu, top to bottom, as [name, the address under the name or null, selected];
+ * its last row is the action. An option's second line is the `detail` the form gives the
+ * ui/ MenuField for it.
+ */
+export function storeMenuRows() {
+  const { options, selected, action } = storeRowOrThrow().props;
+  return [
+    ...options.map(
+      (option) =>
+        [
+          option.name,
+          option.detail ? option.detail : null,
+          selected.includes(option.id),
+        ] as const,
+    ),
+    ...(action ? [[action.label, null, false] as const] : []),
+  ];
+}
+
+/** Chooses the option number `index` (from 0) of the Store menu, as the menu does. */
+export async function chooseStoreOption(index: number) {
+  const { props } = storeRowOrThrow();
+  if (props.disabled) throw new Error('The Store menu is disabled');
+  const option = props.options[index];
+  if (option === undefined)
+    throw new Error(`The Store menu has no option ${index + 1}`);
+  await act(async () => props.onSelect(option.id));
+  await settle();
+}
+
 /** Chooses `name` in the Store menu: a store, No Store, or Search Stores…. */
 export async function chooseInStoreMenu(name: string) {
   const { props } = storeRowOrThrow();
@@ -649,6 +680,33 @@ export async function openAndroidStoreMenu() {
 /** The Store menu's rows on Android, top to bottom, as [name, selected]. */
 export const androidStoreMenuRows = () =>
   rowsOf(sheetOrThrow(androidStoreMenu(), 'Store menu'));
+
+/** The button number `index` (from 0) under the bar of the Store menu on Android. */
+function androidStoreMenuRow(index: number) {
+  const menu = sheetOrThrow(androidStoreMenu(), 'Store menu');
+  const row = within(menu)
+    .queryAllByRole('button')
+    .filter((button) => !BAR_BUTTONS.includes(nameOf(button)))[index];
+  if (row === undefined)
+    throw new Error(`The Store menu has no row ${index + 1}`);
+  return row;
+}
+
+/** The texts the row number `index` (from 0) of the Store menu on Android draws, top to bottom, each with its color. */
+export const androidStoreMenuRowTexts = (index: number) =>
+  androidStoreMenuRow(index)
+    .queryAll((view) => String(view.type) === 'Text')
+    .map((text) => ({
+      text: nameOf(text),
+      color: StyleSheet.flatten(text.props.style)?.color,
+    }));
+
+/** Presses the row number `index` (from 0) of the Store menu on Android, and waits for the menu to close. */
+export async function pressAndroidStoreMenuRow(index: number) {
+  await fireEvent.press(androidStoreMenuRow(index));
+  await waitFor(() => expect(androidStoreMenu()).toBeUndefined());
+  await settle();
+}
 
 /** Presses the button named `name` in the Store menu on Android, and waits for the menu to close. */
 export async function pressInAndroidStoreMenu(name: string) {

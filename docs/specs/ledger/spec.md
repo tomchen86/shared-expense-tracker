@@ -9885,9 +9885,9 @@ A store is where an expense was spent: a store name, and optionally an address a
 - **WHEN** the store has only the store name "Night market stall"
 - **THEN** this row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-253.3 The Store menu lists the recent stores
+### Requirement: LEDGER-253.4 The Store menu lists the recent stores, branches of one name apart
 
-WHEN the user taps the Store row, the mobile app SHALL open its menu, a system menu on iOS and a sheet on Android (LEDGER-274.1), with, from top to bottom: the store on the form, only when the form has a store and the first 8 of the recent stores the menu lists have none with the same name; the first 8 of the recent stores; "No Store" when the form has a store; and last "Search Stores…". A store's option shows the store name, and the one with the same name as the store on the form is marked as selected. The recent stores are the stores of the expenses this phone stores that are not in the trash, personal expenses and each group's expenses all counting: these expenses are put in Recently Edited order (LEDGER-121.1), stores with exactly the same store name count as one store, which appears only once, at the place where that store name first appears; its address and location are those of the first expense with this store name whose store has a location, or, when none has a location, those of the first expense with this store name. Choosing a recent store chooses it, with its address and location, as the store on the form, also when it is the one with the same name marked as selected (LEDGER-261.1); choosing the first option, that is, the store on the form, which is there only when the first 8 have none with the same name, leaves the store unchanged.
+WHEN the user taps the Store row, the mobile app SHALL open its menu, a system menu on iOS and a sheet on Android (LEDGER-274.2), with, from top to bottom: the store on the form, only when the form has a store and none of the first 8 recent stores is the same store; the first 8 of the recent stores; "No Store" when the form has a store; and last "Search Stores…". A store's option shows the store name and, when the store has an address, the address under the name; the option that is the same store as the store on the form is marked as selected, and no other option is. Two stores are the same store when they do not differ as LEDGER-261.1 says: their store name, address and location are all the same, and a store with no address, or with no location, is the same only as one that has none either. The recent stores are the stores of the expenses this phone stores that are not in the trash, personal expenses and each group's expenses all counting: these expenses are put in Recently Edited order (LEDGER-121.1), and each store is listed once, at the place where it first appears; stores with the same store name and a different address or location, such as two branches of one chain, or a store with only a store name next to a store from the map with that store name, are different stores, each an option of its own. Choosing a recent store chooses it, with its address and location, as the store on the form; choosing the option marked as selected leaves the store on the form unchanged.
 
 #### Scenario: recent stores
 
@@ -9899,10 +9899,30 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 - **WHEN** Night market stall is chosen when Brisbane's Dinner is added, and then New Expense is opened for a personal expense and the Store row tapped
 - **THEN** the menu has Night market stall
 
-#### Scenario: stores with the same name
+#### Scenario: two branches with the same name
 
-- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
-- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and its location latitude 25.052118, longitude 121.544213
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524) and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213) are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the second option is chosen, and Add is tapped
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"; after the choice, the Store row is "Store, Starbucks", with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it; Mocha's stored store is Starbucks, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524
+
+#### Scenario: one branch used two times
+
+- **WHEN** "Coffee" and "Tea" are added in that order, each with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524), and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, one "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"
+
+#### Scenario: a store with only a store name next to a store from the map with that name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524) and "Tea" with a store that has only the store name "Starbucks" are added in that order; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the first option is chosen, and Add is tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and "Search Stores…"; after the choice, the Store row is "Store, Starbucks", with no address below it; Mocha's stored store has only the store name "Starbucks", with no address and no location
+
+#### Scenario: the same name and address, one with no location
+
+- **WHEN** this phone stores "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Tea", edited later, whose store is Starbucks with the same address and no location; on New Expense, the form's currency is USD, "Mocha" and "6.00" are typed, the Store row is tapped, the first option is chosen, and Add is tapped
+- **THEN** the menu has two "Starbucks", each with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, and then "Search Stores…"; Mocha's stored store is Starbucks, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and no location
+
+#### Scenario: the same name and address at another location
+
+- **WHEN** "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Latte", whose store is Starbucks with the same address and the location latitude 25.0329, longitude 121.5687, are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has two "Starbucks", each with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, the first Latte's and the second Coffee's, and then "Search Stores…"
 
 #### Scenario: editing an expense counts as using its store too
 
@@ -9919,10 +9939,25 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 - **WHEN** expenses with 9 different stores, Shop 1 to Shop 9, are added in that order, and then New Expense is opened and the Store row tapped
 - **THEN** the menu has only the 8 most recent, in order Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, with no Shop 1
 
+#### Scenario: branches count toward the 8
+
+- **WHEN** expenses with the stores Shop 1 to Shop 7, each with only a store name, then "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu has 8 stores, in order "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3 and Shop 2, and then "Search Stores…", with no Shop 1
+
 #### Scenario: the store on the form
 
 - **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, and the Store row tapped
 - **THEN** Starbucks is marked as selected, and the second-to-last option is "No Store"; when the store on the form is "Night market stall", which the recent stores do not have, it is the first option, marked as selected
+
+#### Scenario: the store on the form among branches
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and then Coffee's Edit Expense is opened and the Store row tapped; then the first option is chosen and the Store row tapped again
+- **THEN** the menu is, in order, "Starbucks" with "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" under it, not marked; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, marked as selected; "No Store"; and "Search Stores…"; after the first option is chosen, the Store row has "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" below it, the first option is the one marked as selected, and the second is not marked
+
+#### Scenario: the store on the form has a recent store's name and is another store
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") is added; on New Expense, "Starbucks" is typed on the Store sheet and Done is tapped, and then the Store row is tapped
+- **THEN** the menu is, in order, "Starbucks" with nothing under it, marked as selected; "Starbucks" with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" under it, not marked; "No Store"; and "Search Stores…"; choosing the first option leaves the Store row "Store, Starbucks", with no address below it
 
 #### Scenario: the store on the form comes after the 8
 
@@ -9931,7 +9966,7 @@ WHEN the user taps the Store row, the mobile app SHALL open its menu, a system m
 
 ### Requirement: LEDGER-254.1 Finding a store with Search Stores
 
-WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.3) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
+WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.4) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
 
 #### Scenario: opening Store
 
@@ -9942,6 +9977,11 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 - **WHEN** expenses with 13 different stores, Starbucks and then Shop 1 to Shop 12, are added in that order, and Store is opened
 - **THEN** only the 12 most recent are listed, in order Shop 12, Shop 11, Shop 10, Shop 9, Shop 8, Shop 7, Shop 6, Shop 5, Shop 4, Shop 3, Shop 2 and Shop 1, with no Starbucks
+
+#### Scenario: two branches with the same name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110") and "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") are added in that order, and Store is opened; the second row is tapped
+- **THEN** the rows are, in order, "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the two recent stores of LEDGER-253.4; after the tap, the Store row is "Store, Starbucks", with "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" below it
 
 #### Scenario: choosing a recent store
 
@@ -9965,7 +10005,7 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 ### Requirement: LEDGER-255.2 While text is typed, lists the matching recent stores, the map search results and the text typed
 
-WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.3 among all the recent stores, not only among the first 12; the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
+WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.4 among all the recent stores, not only among the first 12; the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
 
 #### Scenario: typing text
 
@@ -9976,6 +10016,11 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 - **WHEN** there is an expense at Starbucks, "starbucks" is typed, and the map finds nothing
 - **THEN** only Starbucks is listed, with no "Use “starbucks”"
+
+#### Scenario: matching two branches with the same name
+
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"), "Latte" with the store Starbucks on Nanjing East Road (with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104") and "Tea" with a store that has only the store name "Starbucks" are added in that order, "starbucks" is typed in Store, and the map finds nothing
+- **THEN** the rows are, in order, "Starbucks", "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three recent stores of LEDGER-253.4 with this name, with no "Use “starbucks”"
 
 #### Scenario: using the text typed
 
@@ -10024,7 +10069,7 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 
 ### Requirement: LEDGER-256.2 On iOS, the moment the map is searched, where the search is centered, and which search's results are listed
 
-WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 seconds and has at least 2 characters once trimmed, the mobile app SHALL search Apple Maps for places with the trimmed text, once: the search is centered on the store's location of the first expense not in the trash, in LEDGER-253.3's Recently Edited order, whose store has a location, and is given no center when there is no such expense. A search's results are listed only when the field's text has not changed again since the search was sent; until the next results to be listed come back, the results listed last are still listed; when the text has fewer than 2 characters once trimmed, no map results are listed.
+WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 seconds and has at least 2 characters once trimmed, the mobile app SHALL search Apple Maps for places with the trimmed text, once: the search is centered on the store's location of the first expense not in the trash, in LEDGER-253.4's Recently Edited order, whose store has a location, and is given no center when there is no such expense. A search's results are listed only when the field's text has not changed again since the search was sent; until the next results to be listed come back, the results listed last are still listed; when the text has fewer than 2 characters once trimmed, no map results are listed.
 
 #### Scenario: no search while typing
 
@@ -10138,7 +10183,7 @@ The mobile app SHALL count a store on the form that differs from the one when th
 
 #### Scenario: only the location differs
 
-- **WHEN** the stores of "Coffee" and of "Latte", edited later, are each Starbucks, with the same address and different locations; Edit Expense of Coffee is opened, and Starbucks is chosen from the menu
+- **WHEN** the stores of "Coffee" and of "Latte", edited later, are each Starbucks, with the same address and different locations; Edit Expense of Coffee is opened, and the first Starbucks in the menu, Latte's, is chosen
 - **THEN** the store on the form changes to Latte's location, and Save can be tapped
 
 #### Scenario: while saving
@@ -10235,7 +10280,7 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.1, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.3) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.1, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.4) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
 #### Scenario: adding a group expense with a store
 
@@ -10479,14 +10524,14 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 - **WHEN** on Android, "Night market stall", which has only a store name, is chosen on New Expense
 - **THEN** the row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-274.1 On Android, the Store menu is a sheet
+### Requirement: LEDGER-274.2 On Android, the Store menu is a sheet
 
-WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.3; tapping a store or "No Store" changes the store on the form as LEDGER-253.3 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.4; a store's row shows the store name, with the address in gray below it when the store has an address, and has the accessibility label "<store name>" or "<store name>, <address>", as a row of the Store sheet has (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.4 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
 #### Scenario: opening
 
-- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order, then New Expense is opened and "Store, None" tapped
-- **THEN** the sheet is titled "Store", with "Cancel" in the header; in order are Night market stall, Din Tai Fung and "Search Stores…", with no "No Store"
+- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106", and "Snack", whose store is Night market stall, with only a store name, are added in that order, then New Expense is opened and "Store, None" tapped
+- **THEN** the sheet is titled "Store", with "Cancel" in the header; in order are the rows "Night market stall", "Din Tai Fung, No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106", with the address in gray below the store name, and "Search Stores…", with no "No Store"
 
 #### Scenario: choosing a store
 
@@ -10497,6 +10542,11 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 - **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order; on New Expense, while the store on the form is Din Tai Fung, "Store, Din Tai Fung" is tapped
 - **THEN** in order are Night market stall, Din Tai Fung marked as selected, "No Store" and "Search Stores…"; tapping "No Store" goes back to the form, with "Store, None"
+
+#### Scenario: two branches with the same name on Android
+
+- **WHEN** on Android, this phone stores "Coffee", whose store is Starbucks with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.032726, longitude 121.568524, and "Latte", edited later, whose store is Starbucks with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213; Coffee's Edit Expense is opened and "Store, Starbucks" tapped; then the first row is tapped, and Save
+- **THEN** in order are the rows "Starbucks, No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104", not marked, "Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", marked as selected, "No Store" and "Search Stores…"; after the tap, the row on the form has "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" below it; the stored Coffee's store is Starbucks, with the address "No. 133, Section 3, Nanjing East Road, Zhongshan District, Taipei City, Taiwan 104" and the location latitude 25.052118, longitude 121.544213
 
 #### Scenario: removing the stored store
 
