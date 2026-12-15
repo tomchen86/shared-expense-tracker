@@ -21,13 +21,14 @@ import {
   pressInMenu,
   type ExpenseInput,
 } from './ledger-expense-app';
-import { detailScreen, openDetails } from './ledger-expense-list-app';
+import { detailScreen, linesIn, openDetails } from './ledger-expense-list-app';
 import {
   barAction,
   barTitled,
   pressOnBar,
   swipeDown,
 } from './group-details-app';
+import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 
 // The store of an expense (LEDGER-252.2 to LEDGER-265.2). The Store row is a system
@@ -36,8 +37,9 @@ import { settle } from './shell-appearance-app';
 // Store sheet's search field is a text field in the sheet's content, not a system
 // search bar. The tests stand in for Apple Maps through ledger/map-search, the one
 // file the app reaches the map through (map-stand-in): its searches, the pictures of
-// the map on the details and the cards of places. They stand in for the Maps app
-// through React Native's Linking.openURL, whose URLs they record.
+// the map on the details, the cards of places, and whether the phone has a network.
+// They stand in for the Maps app through React Native's Linking.openURL, whose URLs
+// they record.
 
 type HostView = ReturnType<typeof formScreen>;
 
@@ -89,6 +91,16 @@ export async function answerDrawing(index: number, answer: 'drawn' | Error) {
     else drawing.resolve(pictureUri(drawing.picture));
   });
   await settle();
+}
+
+/** The phone has no network from now on, as in airplane mode with Wi-Fi off (LEDGER-418.1). */
+export function phoneHasNoNetwork() {
+  map.online = false;
+}
+
+/** The phone has a network again. */
+export function phoneHasNetwork() {
+  map.online = true;
 }
 
 /** The phone runs an iOS before 18, which cannot show the card of a place. */
@@ -417,6 +429,35 @@ export function detailStoreAsRead(on?: HostView) {
   };
 }
 
+/** The texts the store's link on the details draws, in order: what a press on the link covers. */
+export const detailStoreTexts = (on?: HostView) =>
+  linesIn(detailStoreOrThrow(on));
+
+/** The icons the store's link on the details draws on iOS, each with its color. */
+export const detailStoreIcons = (on?: HostView) =>
+  iconsIn(detailStoreOrThrow(on), 'ios').map(({ name, color }) => ({
+    name,
+    color,
+  }));
+
+/** The color the text `shown` is drawn in on the open details, or on `on`. */
+export function colorOnDetails(shown: string, on: HostView = detailScreen()) {
+  const text = within(on).getByText(shown);
+  return StyleSheet.flatten(text.props.style)?.color;
+}
+
+/**
+ * Presses the text `shown` on the open details, or on `on`, as a finger on that text does:
+ * the press goes to what around the text takes presses, and nowhere when nothing does.
+ */
+export async function tapDetailText(
+  shown: string,
+  on: HostView = detailScreen(),
+) {
+  await fireEvent.press(within(on).getByText(shown));
+  await settle();
+}
+
 /** Presses the store's link on the open details, or on `on`, whatever it then opens. */
 export async function tapDetailStore(on?: HostView) {
   await fireEvent.press(detailStoreOrThrow(on));
@@ -522,6 +563,12 @@ async function startPress(view: HostView) {
 /** Presses the store's link on the open details, or on `on`, without waiting for what it then waits on (startPress). */
 export const startTapDetailStore = (on?: HostView) =>
   startPress(detailStoreOrThrow(on));
+
+/** Presses the text `shown` on the open details, or on `on`, without waiting for what the press then waits on (startPress). */
+export const startTapDetailText = (
+  shown: string,
+  on: HostView = detailScreen(),
+) => startPress(within(on).getByText(shown));
 
 /** Presses the map on the open details, or on `on`, without waiting for what it then waits on (startPress). */
 export const startPressDetailMap = (on?: HostView) =>

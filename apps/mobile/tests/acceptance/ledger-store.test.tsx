@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { fireEvent, renderHook } from '@testing-library/react-native';
+import { fireEvent, renderHook, within } from '@testing-library/react-native';
 import {
   DISCARD_CHANGES,
   addExpense,
@@ -64,8 +64,11 @@ import {
   chooseStore,
   chooseStoreOption,
   colorInForm,
+  colorOnDetails,
   detailStore,
   detailStoreAsRead,
+  detailStoreIcons,
+  detailStoreTexts,
   expectStoreSheetClosed,
   formText,
   isDoneDisabled,
@@ -75,6 +78,7 @@ import {
   mapSearches,
   openStoreSheet,
   openedUrls,
+  placeCards,
   placeName,
   phoneShowsNoPlaceCards,
   pressDetailStore,
@@ -92,6 +96,7 @@ import {
   storeSearchField,
   storeSheet,
   swipeStoreSheetDown,
+  tapDetailText,
   typeInSearch,
   wait,
   watchOpenedUrls,
@@ -1321,7 +1326,7 @@ test('[LEDGER-262.2] keeps the store, with its address and location, when only a
 
 // The details
 
-test('[LEDGER-263.1] shows the store in a card under the category tag on the details, with a link read as Open <name> in Maps', async () => {
+test('[LEDGER-263.2] shows the store in a card under the category tag on the details, in a row read as the link Open <name> in Maps', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, {
     title: 'Coffee',
@@ -1337,7 +1342,7 @@ test('[LEDGER-263.1] shows the store in a card under the category tag on the det
     'Oct 30, 2026',
     'Food & Dining',
     'Store',
-    'Starbucks Taipei 101 ›',
+    'Starbucks Taipei 101',
     TAIPEI_101_ADDRESS,
     'NOTE',
     'Oat milk',
@@ -1347,20 +1352,72 @@ test('[LEDGER-263.1] shows the store in a card under the category tag on the det
     name: 'Open Starbucks Taipei 101 in Maps',
     role: 'link',
   });
+  // The whole row is the link, without the address; the name has no › of its own.
+  expect(detailStoreTexts()).toEqual(['Store', 'Starbucks Taipei 101']);
+  expect(within(detailStore()!).queryByText(TAIPEI_101_ADDRESS)).toBeNull();
 });
 
-test('[LEDGER-263.1] shows only the name of a store that has only a name', async () => {
+test('[LEDGER-263.2] draws the store name in the secondary text color, with chevron.right after it in that color', async () => {
+  // Before the app starts: a hook's render becomes what `screen` queries.
+  const colors = (await renderHook(() => useThemeColors())).result.current;
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+
+  await openDetails('Coffee');
+
+  expect(detailStoreIcons()).toEqual([
+    { name: 'chevron.right', color: colors.textMuted },
+  ]);
+  expect(colorOnDetails('Starbucks Taipei 101')).toEqual(colors.textMuted);
+  expect(colorOnDetails('Store')).toEqual(colors.text);
+  expect(colorOnDetails(TAIPEI_101_ADDRESS)).toEqual(colors.textMuted);
+});
+
+test('[LEDGER-263.2] [LEDGER-269.3] shows the card of a store with a location from a press on Store, at the left of the row', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
+  await openDetails('Coffee');
+  const searched = mapSearches().length;
+
+  await tapDetailText('Store');
+
+  expect(mapSearches().slice(searched)).toEqual([
+    {
+      text: 'Starbucks Taipei 101',
+      center: { latitude: 25.033964, longitude: 121.564468 },
+      meters: 500,
+    },
+  ]);
+  expect(placeCards()).toEqual([
+    expect.objectContaining({ name: 'Starbucks Taipei 101' }),
+  ]);
+  expect(openedUrls()).toEqual([]);
+});
+
+test('[LEDGER-263.2] [LEDGER-264.5] opens Maps for a store with no location from a press on Store, at the left of the row', async () => {
+  await startExpenses();
+  await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
+  await openDetails('Ice cream');
+
+  await tapDetailText('Store');
+
+  expect(openedUrls()).toEqual([`${MAPS}?q=Ben%20%26%20Jerry's`]);
+});
+
+test('[LEDGER-263.2] shows only the name of a store that has only a name', async () => {
   await startExpenses();
   await addExpenseAt('Night market stall', { title: 'Snack' });
 
   await openDetails('Snack');
 
-  const expected = ['Snack', 'Food & Dining', 'Store', 'Night market stall ›'];
+  const expected = ['Snack', 'Food & Dining', 'Store', 'Night market stall'];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);
+  expect(detailStoreIcons().map(({ name }) => name)).toEqual(['chevron.right']);
 });
 
-test('[LEDGER-263.1] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
+test('[LEDGER-263.2] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
 
@@ -1370,13 +1427,14 @@ test('[LEDGER-263.1] shows the store of a group expense between the category tag
     'Dinner',
     'Food & Dining',
     'Store',
-    'Night market stall ›',
+    'Night market stall',
     'YOUR POSITION',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
+  expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);
 });
 
-test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
+test('[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1389,12 +1447,13 @@ test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on 
   expect(detailStoreAsRead(trashed).name).toBe(
     'Open Starbucks Taipei 101 in Maps',
   );
+  expect(detailStoreTexts(trashed)).toEqual(['Store', 'Starbucks Taipei 101']);
   expect(await pressDetailStore(trashed)).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
 });
 
-test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
+test("[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   mapFinds(STARBUCKS_101.name, []);
@@ -1412,7 +1471,7 @@ test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on 
   );
 });
 
-test('[LEDGER-263.1] shows no store on the details of an expense without one', async () => {
+test('[LEDGER-263.2] shows no store on the details of an expense without one', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee' });
 
@@ -1424,7 +1483,7 @@ test('[LEDGER-263.1] shows no store on the details of an expense without one', a
 
 // Opening Maps
 
-test('[LEDGER-264.4] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
+test('[LEDGER-264.5] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1438,7 +1497,7 @@ test('[LEDGER-264.4] opens Maps at the location of a store that has one when Map
   expect(openedUrls()).toEqual([url]);
 });
 
-test('[LEDGER-264.4] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
+test('[LEDGER-264.5] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
   await startExpenses();
   await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
   await openDetails('Ice cream');

@@ -12,7 +12,8 @@ import type {
 // and ledger-store-app says how the map answers and reads what the app asked of it. Each call
 // is recorded and answered as set: a search with the places set for its text, none unless set;
 // a picture drawn, a card shown; or each failed, or held until the test answers it. The phone
-// can show the cards of places unless a test says otherwise.
+// can show the cards of places and has a network unless a test says otherwise; each time the
+// app asks whether it has one is counted.
 
 export type Held = 'held';
 
@@ -45,6 +46,8 @@ export const map = {
   showings: [] as Showing[],
   shows: 'shown' as 'shown' | Error | Held,
   showsPlaces: true,
+  online: true,
+  networkChecks: 0,
 };
 
 export function resetMapStandIn() {
@@ -56,6 +59,8 @@ export function resetMapStandIn() {
   map.showings = [];
   map.shows = 'shown';
   map.showsPlaces = true;
+  map.online = true;
+  map.networkChecks = 0;
 }
 
 /** The URI of the picture the stand-in draws for `picture`. */
@@ -86,6 +91,11 @@ export function drawMap(picture: MapPicture): Promise<string> {
 }
 
 export const canShowMapPlaces = () => map.showsPlaces;
+
+export function hasNetwork(): Promise<boolean> {
+  map.networkChecks += 1;
+  return Promise.resolve(map.online);
+}
 
 export function showMapPlace(place: MapPlace): Promise<void> {
   return new Promise((resolve, reject) => {

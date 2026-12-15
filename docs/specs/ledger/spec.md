@@ -10220,38 +10220,43 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 - **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), is opened, only the amount is changed to "6.00", and then Save is tapped
 - **THEN** none of Coffee run's store name, address and location has changed: they are still Starbucks Taipei 101, "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and latitude 25.033964, longitude 121.564468
 
-### Requirement: LEDGER-263.1 The details screen shows the store
+### Requirement: LEDGER-263.2 The details screen shows the store as a row with a chevron
 
-WHERE iOS, the mobile app SHALL put the store card under the category's tag on the details screen of an expense that has a store: a row with "Store" on the left and "<store name> ›" in the accent color on the right, and, when there is an address, the address in gray under this row; "<store name> ›" is a link, which the screen reader reads as "Open <store name> in Maps". A group expense's details screen is the same, with the card between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2) have it too, and the link can be tapped there all the same. The details screen of an expense with no store has no such card.
+WHERE iOS, the mobile app SHALL put the store card under the category's tag on the details screen of an expense that has a store: a row with "Store" on the left and, on the right, the store name in the secondary text color, the gray the address is in, followed by the system's `chevron.right` symbol in that color, as a row of iOS Settings that shows a value; and, when there is an address, the address in gray under this row. The store name has no "›" written after it and is not in the accent color. The whole row is one link, which the screen reader reads as "Open <store name> in Maps": a tap anywhere on the row, on "Store" as on the store name, is a tap on the store (LEDGER-264.5, LEDGER-269.3); the address is not part of the link. A group expense's details screen is the same, with the card between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2) have it too, and the row can be tapped there all the same. The details screen of an expense with no store has no such card.
 
 #### Scenario: with an address
 
 - **WHEN** the phone's first preferred language and region are English (United States), and the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened; its amount is 5.00 USD, its date is `2026-10-30`, its category is Food & Dining, and its note is "Oat milk"
-- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
+- **THEN** it shows, in order, "Coffee", "$5.00", "Oct 30, 2026", "Food & Dining", "Store", "Starbucks Taipei 101", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101" is in the secondary text color, with `chevron.right` after it in the same color, and there is no "›"; the row with "Store" and "Starbucks Taipei 101" is the link "Open Starbucks Taipei 101 in Maps", and the address is not in it
+
+#### Scenario: tapping Store
+
+- **WHEN** on an iPhone with iOS 18 or later, "Store", on the left of the row, is tapped on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the map finds Starbucks Taipei 101 at that location; or "Store" is tapped on the details screen of an expense whose store has only the store name "Ben & Jerry's"
+- **THEN** for Coffee, Starbucks Taipei 101's place card shows, as when the store name is tapped; for Ben & Jerry's, `https://maps.apple.com/?q=Ben%20%26%20Jerry's` is opened
 
 #### Scenario: only a store name
 
 - **WHEN** the details screen of an expense whose store has only the store name "Night market stall" is opened
-- **THEN** under the category's tag are "Store" and "Night market stall ›", with no address
+- **THEN** under the category's tag are "Store" and "Night market stall", with `chevron.right` after it and no address
 
 #### Scenario: a group expense
 
 - **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall and whose category is Food & Dining, is opened
-- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall ›"
+- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall"
 
 #### Scenario: the read-only details screen
 
 - **WHEN** "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is moved to the trash and opened on Trash
-- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
+- **THEN** the read-only details screen has the same card, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and the row can be tapped all the same (LEDGER-264.5, LEDGER-269.3)
 
 #### Scenario: no store
 
 - **WHEN** the details screen of an expense with no store is opened
 - **THEN** there is no store card, and no "Store"
 
-### Requirement: LEDGER-264.4 Opening the Maps app on iOS when no place card is shown
+### Requirement: LEDGER-264.5 Opening the Maps app on iOS when no place card is shown
 
-WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) on the details screen, and this time no place card is shown (LEDGER-269.2), the mobile app SHALL open an Apple Maps URL once: when the store has a location, `https://maps.apple.com/?q=<store name>&ll=<latitude>,<longitude>`, which goes to that location; when it has none, `https://maps.apple.com/?q=<store name>`, which searches for the store name. The store name is encoded by the rules of URLs, and the latitude and longitude are the stored numbers. No place card is shown when the store has no location, or this iPhone cannot show place cards (before iOS 18), and in these two cases the map is not searched and the URL is opened right away; or when the store has a location, and the search for the card fails (no network included), the places it finds are all more than 150 meters from the store's location, or the system does not show the card. When the search for the card comes back, if the details screen is no longer the screen on top, or the store this expense has stored is no longer the one it was at the tap, nothing is done, as LEDGER-269.2 says, and the URL is not opened either: the same holds when the search fails or the places found are all too far. For tapping the store on the details screen on Android, see LEDGER-277.1.
+WHERE iOS, WHEN the user taps the Store row (LEDGER-263.2) or the store map (LEDGER-267.1) on the details screen, and this time no place card is shown (LEDGER-269.3), the mobile app SHALL open an Apple Maps URL once: when the store has a location, `https://maps.apple.com/?q=<store name>&ll=<latitude>,<longitude>`, which goes to that location; when it has none, `https://maps.apple.com/?q=<store name>`, which searches for the store name. The store name is encoded by the rules of URLs, and the latitude and longitude are the stored numbers. No place card is shown when the store has no location, or this iPhone cannot show place cards (before iOS 18), and in these two cases the map is not searched and the URL is opened right away; when the phone has no network (LEDGER-418.1); or when the store has a location, and the search for the card fails, has not come back 3 seconds after the tap (LEDGER-419.1), or finds no place near enough (LEDGER-269.3), or the system does not show the card. When the search for the card comes back, if the details screen is no longer the screen on top, or the store this expense has stored is no longer the one it was at the tap, nothing is done, as LEDGER-269.3 says, and the URL is not opened either: the same holds when the search fails or the places found are all too far. For tapping the store on the details screen on Android, see LEDGER-277.1.
 
 #### Scenario: with a location
 
@@ -10268,10 +10273,10 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 - **WHEN** on an iPhone with iOS 17, the store or the store map is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
 - **THEN** the map is not searched, and `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
-#### Scenario: no network
+#### Scenario: the search fails
 
-- **WHEN** the phone has no network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails
-- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, with no alert
+- **WHEN** the phone has a network, the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the search for the card fails 1 second after the tap
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened once, 1 second after the tap, with no alert
 
 #### Scenario: the card does not appear
 
@@ -10280,7 +10285,7 @@ WHERE iOS, WHEN the user taps the store's link or the store map (LEDGER-267.1) o
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.1, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.4) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.4) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
 #### Scenario: adding a group expense with a store
 
@@ -10290,7 +10295,7 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 #### Scenario: an expense another member added
 
 - **WHEN** on iOS, the first event of Lunch, added by another phone, is applied; Lunch's category is Food & Dining, and the event carries the store Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and a location
-- **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
+- **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
 
 #### Scenario: a store another member chose, on Android
 
@@ -10314,7 +10319,7 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 
 ### Requirement: LEDGER-266.2 (manual) Choosing a store and opening the map on a phone
 
-WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.4 say: the Store menu is a system menu, the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network, the store's link on the details screen fades while held down, and tapping it shows that store's place card on iOS 18 or later (LEDGER-269.2), and opens the Maps app at that store on earlier iOS versions (LEDGER-264.4).
+WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.5 say: the Store menu is a system menu, the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network, the store's link on the details screen fades while held down, and tapping it shows that store's place card on iOS 18 or later (LEDGER-269.3), and opens the Maps app at that store on earlier iOS versions (LEDGER-264.5).
 
 #### Scenario: all in one go
 
@@ -10323,7 +10328,7 @@ WHILE the user chooses a store and opens the map on an iPhone, the mobile app SH
 
 ### Requirement: LEDGER-267.1 The store map on the details screen
 
-WHERE iOS, WHEN the user opens the details screen of an expense whose store has a location, the mobile app SHALL put a store map in the store card, above the "Store" row: as wide as the card, 160 points high, centered on the store's location, with a square 300 meters on a side all in the picture (at least 300 meters visible up and down, and left and right), and a pin at the store's location; when the appearance the app applies (SHELL-26.1, SHELL-29.1, SHELL-30.1) is light, it is a light map, when it is dark, a dark map, and when the appearance changes, the map is replaced by the other kind. Each time the details screen opens, the map is drawn again by Apple Maps, and the map is not stored on the phone; until it is drawn, the map is a blank space of the same size, not showing a picture drawn before; this blank space is the map: the screen reader reads it all the same (LEDGER-271.1), tapping it is the same as tapping the map (LEDGER-269.2, LEDGER-264.4), and it fades and is disabled in the same way (LEDGER-270.2). The details screen shows only a map drawn for the store's current location, the app's current appearance and the map's current width: when, while the details screen is open, the store is changed on Edit Expense to another store with a location, the map is drawn again for the new location; when it is changed to a store with no location, or the store is removed, the map is removed; an answer that a map was drawn or could not be drawn is ignored when the location, appearance or width it was drawn for is no longer the current one, and it neither replaces nor removes the map on the details screen. Personal expenses, group expenses and the read-only details screen (LEDGER-263.1) are all the same; when the store has no location, there is no map, and none is drawn.
+WHERE iOS, WHEN the user opens the details screen of an expense whose store has a location, the mobile app SHALL put a store map in the store card, above the "Store" row: as wide as the card, 160 points high, centered on the store's location, with a square 300 meters on a side all in the picture (at least 300 meters visible up and down, and left and right), and a pin at the store's location; when the appearance the app applies (SHELL-26.1, SHELL-29.1, SHELL-30.1) is light, it is a light map, when it is dark, a dark map, and when the appearance changes, the map is replaced by the other kind. Each time the details screen opens, the map is drawn again by Apple Maps, and the map is not stored on the phone; until it is drawn, the map is a blank space of the same size, not showing a picture drawn before; this blank space is the map: the screen reader reads it all the same (LEDGER-271.1), tapping it is the same as tapping the map (LEDGER-269.3, LEDGER-264.5), and it fades and is disabled in the same way (LEDGER-270.3). The details screen shows only a map drawn for the store's current location, the app's current appearance and the map's current width: when, while the details screen is open, the store is changed on Edit Expense to another store with a location, the map is drawn again for the new location; when it is changed to a store with no location, or the store is removed, the map is removed; an answer that a map was drawn or could not be drawn is ignored when the location, appearance or width it was drawn for is no longer the current one, and it neither replaces nor removes the map on the details screen. Personal expenses, group expenses and the read-only details screen (LEDGER-263.2) are all the same; when the store has no location, there is no map, and none is drawn.
 
 #### Scenario: light
 
@@ -10367,12 +10372,12 @@ WHERE iOS, WHEN the user opens the details screen of an expense whose store has 
 
 ### Requirement: LEDGER-268.1 The store shows as usual when the store map cannot be drawn
 
-IF the store map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space 160 points high in the card, and the store card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the store name's link and the other buttons on the details screen can be tapped as usual.
+IF the store map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space 160 points high in the card, and the store card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the Store row and the other buttons on the details screen can be tapped as usual.
 
 #### Scenario: no network
 
 - **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
-- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101 ›" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.2, LEDGER-264.4)
+- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.3, LEDGER-264.5)
 
 #### Scenario: taking a long time to draw
 
@@ -10384,9 +10389,9 @@ IF the store map on the details screen cannot be drawn, no network included, THE
 - **WHEN** while Coffee's map has still not been drawn, or it cannot be drawn, Edit on the details screen is tapped
 - **THEN** Coffee's Edit Expense opens
 
-### Requirement: LEDGER-269.2 Tapping the store or the store map shows the place card
+### Requirement: LEDGER-269.3 Tapping the store or the store map shows the place card
 
-WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the user taps the link of a store with a location, or the store map, on the details screen, the mobile app SHALL search Apple Maps for places by the store name once, asking the map to look in the area 500 meters on a side centered on the store's location: this area is only a hint to the map, which may also give places outside it; 150 meters is the limit. Among the places found, it takes the nearest one within 150 meters (inclusive) of the store's location, without comparing its name with the store name, and shows in the app, over the details screen, the card Apple Maps provides for this place, with the opening hours, phone number and directions all on the card; closing the card goes back to the details screen. The distance is the distance on the ground between the two locations. Personal expenses, group expenses and the read-only details screen are all the same. When no such place is found, or the card does not appear, the Maps app is opened as LEDGER-264.4 says. When the search comes back, if the details screen is no longer the screen on top, for example after going back to the list or opening Edit Expense, this tap does nothing: it shows no card, and does not open the Maps app. When the search comes back, if the store the expense has stored is no longer the one at the time of the tap, that is, any one of its store name, address or location differs, or it no longer has a store, this tap also does nothing, whether the search found a place, found none or failed: for example, after the tap the store is changed on Edit Expense and saved and the user goes back to the details screen, and only then does the search for the tapped store come back, or an applied event changed the store (sync's SYNC-390.3); the details screen shows the current store, and the original store's card cannot be shown over it, nor the Maps app opened for the original store.
+WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the user taps the Store row (LEDGER-263.2) of a store with a location, or the store map, on the details screen, and the phone has a network (LEDGER-418.1), the mobile app SHALL search Apple Maps for places by the store name once, asking the map to look in the area 500 meters on a side centered on the store's location: this area is only a hint to the map, which may also give places outside it; 150 meters is the limit. Among the places found, it takes the nearest one within 150 meters (inclusive) of the store's location, without comparing its name with the store name, and shows in the app, over the details screen, the card Apple Maps provides for this place, with the opening hours, phone number and directions all on the card; closing the card goes back to the details screen. The distance is the distance on the ground between the two locations. Personal expenses, group expenses and the read-only details screen are all the same. When no such place is found, or the card does not appear, the Maps app is opened as LEDGER-264.5 says. A search that has not come back 3 seconds after the tap is no longer waited for, and what it answers later shows no card (LEDGER-419.1). When the search comes back, if the details screen is no longer the screen on top, for example after going back to the list or opening Edit Expense, this tap does nothing: it shows no card, and does not open the Maps app. When the search comes back, if the store the expense has stored is no longer the one at the time of the tap, that is, any one of its store name, address or location differs, or it no longer has a store, this tap also does nothing, whether the search found a place, found none or failed: for example, after the tap the store is changed on Edit Expense and saved and the user goes back to the details screen, and only then does the search for the tapped store come back, or an applied event changed the store (sync's SYNC-390.3); the details screen shows the current store, and the original store's card cannot be shown over it, nor the Maps app opened for the original store.
 
 #### Scenario: finding that store
 
@@ -10406,7 +10411,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 #### Scenario: 150 meters
 
 - **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
-- **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.4)
+- **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.5)
 
 #### Scenario: tapping the store map
 
@@ -10426,7 +10431,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 #### Scenario: the store changed before the search comes back
 
 - **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped, the store is changed to Elephant Mountain, which has a location, and saved, and the user goes back to the details screen; then the search for Starbucks Taipei 101 comes back, having found a place at its location, or found no place within 150 meters, or it fails
-- **THEN** in none of the three cases does a card show or the Maps app open; the details screen shows "Elephant Mountain ›"
+- **THEN** in none of the three cases does a card show or the Maps app open; the details screen shows "Elephant Mountain"
 
 #### Scenario: changing to a store with the same name and a different location
 
@@ -10448,38 +10453,106 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the us
 - **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped, the store is removed and saved, and the user goes back to the details screen; then the search comes back
 - **THEN** no card shows, and the Maps app is not opened
 
-### Requirement: LEDGER-270.2 The store fades while the place card is being looked for
+### Requirement: LEDGER-270.3 The store fades while the place card is being looked for
 
-WHERE iOS, WHILE the user has tapped the store's link or the store map on the details screen, and the place card has not appeared yet and the app has not yet asked to open the Maps app either, the mobile app SHALL make the store name's link and the store map fade and be disabled, with the screen reader reading them as disabled: tapping the link or the map again does nothing, searching no more and opening neither the card nor the Maps app again; once the card appears, or once the app has asked to open the Maps app, or, when this tap does nothing because, when the search came back, the details screen was no longer the screen on top, or the stored store was no longer the one tapped (LEDGER-269.2), once the search comes back, the two return to normal, and when the store has changed, what returns to normal is the current store's link and store map, and tapping again looks for the current store: the same holds when the search fails, when no place within 150 meters is found and when the system does not show the card, whether or not the Maps app actually opens. Only the store name's link and the store map fade; "Store" and the address do not change.
+WHERE iOS, WHILE the user has tapped the Store row (LEDGER-263.2) or the store map on the details screen, and the place card has not appeared yet and the app has not yet asked to open the Maps app either, the mobile app SHALL make the Store row and the store map fade and be disabled, with the screen reader reading them as disabled: tapping the row or the map again does nothing, searching no more and opening neither the card nor the Maps app again; once the card appears, or once the app has asked to open the Maps app, or, when this tap does nothing because the details screen was no longer the screen on top, or the stored store was no longer the one tapped (LEDGER-269.3), once the search comes back or LEDGER-419.1's 3 seconds are over, whichever is first, the two return to normal, and when the store has changed, what returns to normal is the current store's row and store map, and tapping again looks for the current store: the same holds when the search fails, when no place near enough is found (LEDGER-269.3) and when the system does not show the card, whether or not the Maps app actually opens. The whole Store row fades, "Store", the store name and the chevron; the address does not change.
 
 #### Scenario: the search has not come back yet
 
-- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name and the store map are tapped again
-- **THEN** the store name and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the store name and the map return to normal
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, the search for the card has not come back yet, and the store name, "Store" and the store map are tapped again
+- **THEN** the Store row and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the Store row and the map return to normal
+
+#### Scenario: the whole row fades, the address does not
+
+- **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468, is tapped, and the search for the card has not come back yet
+- **THEN** "Store", "Starbucks Taipei 101" and the chevron are faded, and so is the map; "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" is not faded
 
 #### Scenario: the search fails or the card does not appear
 
 - **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
-- **THEN** after the Maps app is opened, the store name and the map return to normal
+- **THEN** after the Maps app is opened, the Store row and the map return to normal
 
 #### Scenario: Edit Expense is open when the search comes back
 
 - **WHEN** on an iPhone with iOS 18 or later, the store name of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
-- **THEN** back on the details screen, there is no card, and the store name and the map are not faded and not disabled
+- **THEN** back on the details screen, there is no card, and the Store row and the map are not faded and not disabled
 
 #### Scenario: the card has not appeared yet
 
 - **WHEN** on an iPhone with iOS 18 or later, the store map of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
-- **THEN** the store name and the map are still faded and disabled; after the card appears, they return to normal
+- **THEN** the Store row and the map are still faded and disabled; after the card appears, they return to normal
 
 #### Scenario: the store has already changed when the search comes back
 
-- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped, and the map finds Elephant Mountain at its location
-- **THEN** after the search comes back, "Elephant Mountain ›" and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
+- **WHEN** on an iPhone with iOS 18 or later, Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain" is tapped, and the map finds Elephant Mountain at its location
+- **THEN** after the search comes back, Elephant Mountain's Store row and its store map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
+
+### Requirement: LEDGER-418.1 With no network, tapping the store opens the Maps app at once
+
+WHERE this phone can show Apple Maps' place cards (iOS 18 or later), IF the phone has no network when the user taps the Store row (LEDGER-263.2) of a store with a location, or the store map, on the details screen, THEN the mobile app SHALL open the Maps app at once, with LEDGER-264.5's URL, once: it does not search the map and shows no place card, no alert shows, and the Store row and the store map are not left faded (LEDGER-270.3). The phone has no network when iOS reports, at the moment of the tap, no network connection the app can use, neither Wi-Fi nor cellular data, as in airplane mode with Wi-Fi off. A connection that reaches nothing, such as a Wi-Fi network with no internet behind it, is a network: the map is searched (LEDGER-269.3), and LEDGER-419.1 limits the wait. Each tap goes by the network at its own moment. Personal expenses, group expenses and the read-only details screen are all the same.
+
+#### Scenario: airplane mode
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and the store name is tapped on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468)
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once; the map is not searched, no card shows and there is no alert; the Store row and the map are not faded and not disabled
+
+#### Scenario: the store map
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and on the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), the store map, still the blank space of a map not drawn yet (LEDGER-267.1), is tapped
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once, and the map is not searched
+
+#### Scenario: the network is back at the next tap
+
+- **WHEN** on an iPhone with iOS 18 or later, the phone has no network, and Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped; then the phone has a network again, the store name is tapped again, and the map finds Starbucks Taipei 101 at that location
+- **THEN** the first tap opens `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` without searching; the second searches for "Starbucks Taipei 101" once and shows its card, and the Maps app is not opened again
+
+#### Scenario: the read-only details screen
+
+- **WHEN** on an iPhone with iOS 18 or later, "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is moved to the trash and opened on Trash; the phone has no network, and the store name is tapped
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened at once, once, and the map is not searched
+
+### Requirement: LEDGER-419.1 The search for the place card is waited for 3 seconds at most
+
+IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,000 milliseconds) after the tap, THEN the mobile app SHALL stop waiting for it and do, at that moment, what it does when the search fails: it opens the Maps app once (LEDGER-264.5), or does nothing when the details screen is no longer the screen on top or the stored store is no longer the one tapped (LEDGER-269.3), and the Store row and the store map return to normal (LEDGER-270.3). What that search answers later is ignored: it shows no place card, does not open the Maps app again, and changes nothing for a later tap, neither its search, its fade nor its card. A search that comes back before the 3 seconds are over is handled as LEDGER-269.3 says, however long its card then takes to appear.
+
+#### Scenario: an answer after 2.9 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card comes back 2,900 milliseconds after the tap, having found Starbucks Taipei 101 at that location; 1 second more passes
+- **THEN** Starbucks Taipei 101's card shows, and the Maps app is not opened, at 3 seconds or later
+
+#### Scenario: no answer
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card does not come back
+- **THEN** 2,999 milliseconds after the tap, the Store row and the map are still faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, and the Store row and the map are back to normal
+
+#### Scenario: an answer after 3.1 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card comes back 3,100 milliseconds after the tap, having found Starbucks Taipei 101 at that location, or having failed
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened 3,000 milliseconds after the tap; when the search comes back, no card shows, and the Maps app is not opened a second time
+
+#### Scenario: the search fails before 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and the search for the card fails 1,000 milliseconds after the tap; 5 seconds more pass
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened once, 1,000 milliseconds after the tap, and not again at 3 seconds
+
+#### Scenario: the card takes long to appear
+
+- **WHEN** Coffee's store map is tapped, the search comes back 1,000 milliseconds after the tap, having found Starbucks Taipei 101 at that location, and the card appears 4,000 milliseconds after the tap
+- **THEN** the card shows, and the Maps app is not opened; until the card appears, the Store row and the map are faded and disabled
+
+#### Scenario: Edit Expense is open after 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, Edit is tapped 1 second later to open Edit Expense, and the search for the card has not come back 3 seconds after the tap; 1 second later Cancel is tapped
+- **THEN** the Maps app is not opened, at 3 seconds or later; back on the details screen, there is no card, and the Store row and the map are not faded and not disabled
+
+#### Scenario: a tap after the 3 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back, so the Maps app is opened after 3 seconds; 10 seconds after the first tap, the store name is tapped again; the first tap's search comes back 11 seconds after the first tap, and the second tap's search 12 seconds after it, each having found Starbucks Taipei 101 at that location
+- **THEN** when the first search comes back, no card shows, and the Store row and the map stay faded and disabled; when the second comes back, Starbucks Taipei 101's card shows, once; the Maps app was opened only the one time
 
 ### Requirement: LEDGER-271.1 The screen reader reads the store map
 
-The mobile app SHALL make the screen reader read the store map on the details screen as a button with the accessibility label "Map of <store name>, <address>", or "Map of <store name>" when the store has no address, also while the map has not been drawn yet; activating it is the same as tapping the store map (LEDGER-269.2, LEDGER-264.4).
+The mobile app SHALL make the screen reader read the store map on the details screen as a button with the accessibility label "Map of <store name>, <address>", or "Map of <store name>" when the store has no address, also while the map has not been drawn yet; activating it is the same as tapping the store map (LEDGER-269.3, LEDGER-264.5).
 
 #### Scenario: with an address
 
@@ -10493,7 +10566,7 @@ The mobile app SHALL make the screen reader read the store map on the details sc
 
 ### Requirement: LEDGER-272.1 (manual) The store map and the place card on a phone
 
-WHILE the user opens, on an iPhone, the details screen of an expense whose store has a location, the mobile app SHALL work as LEDGER-264.4 and LEDGER-267.1 to LEDGER-271.1 say: the store map draws the streets near the store, with the pin at the store's location, and is a dark map in the dark appearance; on iOS 18 or later, tapping the store name or the map makes the store name and the map fade briefly, then shows this branch's place card, with its opening hours, phone number and directions, shows no location permission alert, and goes back to the details screen once closed; with no network there is no map, and tapping the store name opens the Maps app; VoiceOver reads the map's store name and address, and tapping it two times shows the place card.
+WHILE the user opens, on an iPhone, the details screen of an expense whose store has a location, the mobile app SHALL work as LEDGER-264.5 and LEDGER-267.1 to LEDGER-271.1 say: the store map draws the streets near the store, with the pin at the store's location, and is a dark map in the dark appearance; on iOS 18 or later, tapping the store name or the map makes the store name and the map fade briefly, then shows this branch's place card, with its opening hours, phone number and directions, shows no location permission alert, and goes back to the details screen once closed; with no network there is no map, and tapping the store name opens the Maps app; VoiceOver reads the map's store name and address, and tapping it two times shows the place card.
 
 #### Scenario: all in one go
 
@@ -10502,7 +10575,7 @@ WHILE the user opens, on an iPhone, the details screen of an expense whose store
 
 #### Scenario: before iOS 18
 
-- **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.4's tests are read, and the place in the code that decides whether this phone can show the place card
+- **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.5's tests are read, and the place in the code that decides whether this phone can show the place card
 - **THEN** before iOS 18, it is decided that the phone cannot show the place card, and tapping the store name or the store map searches nothing and opens the Maps app at that branch; the store map is drawn as usual
 
 ### Requirement: LEDGER-273.1 On Android, the expense form's Store row
@@ -10589,7 +10662,7 @@ WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-
 
 ### Requirement: LEDGER-276.1 On Android, the details screen shows the store
 
-WHERE Android, the mobile app SHALL put the store card on the details screen of an expense with a store, in the same place as LEDGER-263.1's: below the category's tag, and for a group expense between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses have it too. The card, from top to bottom, is "Store" in gray, the store name in the normal text color, and the address in gray when the store has an address, with no "›", like a place row in Android's built-in apps; the whole card is a link, which the screen reader reads as "Open <store name> in Maps", and it can be tapped on the read-only details screen too. The details screen of an expense with no store has no such card.
+WHERE Android, the mobile app SHALL put the store card on the details screen of an expense with a store, in the same place as LEDGER-263.2's: below the category's tag, and for a group expense between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses have it too. The card, from top to bottom, is "Store" in gray, the store name in the normal text color, and the address in gray when the store has an address, with no "›", like a place row in Android's built-in apps; the whole card is a link, which the screen reader reads as "Open <store name> in Maps", and it can be tapped on the read-only details screen too. The details screen of an expense with no store has no such card.
 
 #### Scenario: with an address
 
