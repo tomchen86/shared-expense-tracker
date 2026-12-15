@@ -1188,6 +1188,29 @@ describe('LEDGER-419.1', () => {
     },
   );
 
+  test('[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, not later, when the phone says that it has a network 2,000 ms after the press and the search then never answers', async () => {
+    networkAnswers('held');
+    const { searches, at } = await pressWithSearchHeld();
+    await at(2_000);
+    expect(searches()).toEqual([]);
+    await answerNetworkCheck(0, true);
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+
+    await at(2_999);
+    expect(openedUrls()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    expect(placeCards()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    await at(60_000);
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toHaveLength(1);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
   test('[LEDGER-419.1] [LEDGER-269.3] searches the map and shows the card of the place when asking whether the phone has a network fails', async () => {
     networkAnswers(new Error('The network could not be read'));
     await startExpenses();

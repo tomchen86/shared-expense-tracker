@@ -10589,6 +10589,11 @@ IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,0
 - **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and iOS has not said whether the phone has a network; 4 seconds after the tap it says that there is one, or that there is none
 - **THEN** 2,999 milliseconds after the tap, the Store row and the map are faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, the map has not been searched, and the Store row and the map are back to normal; when iOS answers, whichever it says, the map is not searched, no card shows, the Maps app is not opened again, and the Store row and the map stay normal
 
+#### Scenario: iOS says that there is a network after 2 seconds
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, iOS says that the phone has a network 2,000 milliseconds after the tap, and the search for the card, started then, does not come back
+- **THEN** until iOS answers, the map is not searched; 2,999 milliseconds after the tap, the Store row and the map are faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, not 3,000 milliseconds after iOS answered, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, and the Store row and the map are back to normal; nothing more is opened later, and no card shows
+
 #### Scenario: the check for a network fails
 
 - **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, asking iOS whether the phone has a network fails, and the map finds Starbucks Taipei 101 at that location
