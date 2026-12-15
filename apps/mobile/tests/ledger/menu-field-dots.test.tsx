@@ -43,7 +43,21 @@ test('finds the image of a color in any case', async () => {
   expect(images()).toEqual(['file:///D81B60.png']);
 });
 
-test('gives an option with a second line a label of two texts, and one without a single text', async () => {
+// A system menu draws the second text of an item's label under the first, but not in a Picker's
+// option: a menu with a second line is made of toggles (menu-field.ios.tsx).
+const toggles = () =>
+  screen.container.queryAll(
+    (view) =>
+      typeof view.props.isOn === 'boolean' &&
+      typeof view.props.onIsOnChange === 'function' &&
+      view.parent?.props.onIsOnChange !== view.props.onIsOnChange,
+  );
+const textsOf = (view: ReturnType<typeof toggles>[number]) =>
+  view
+    .queryAll((inner) => typeof inner.props.text === 'string')
+    .map((inner) => inner.props.text);
+
+async function showStores(selected: string[], onSelect = jest.fn()) {
   await render(
     <MenuField
       title="Store"
@@ -51,32 +65,48 @@ test('gives an option with a second line a label of two texts, and one without a
       value="None"
       options={[
         { id: 'a', name: 'Starbucks', detail: 'No. 68, Xinyi Road' },
-        { id: 'b', name: 'Night market stall' },
+        { id: 'b', name: 'Starbucks', detail: 'No. 7, Zhongshan Road' },
+        { id: 'c', name: 'Night market stall' },
       ]}
-      selected={[]}
-      onSelect={() => {}}
+      selected={selected}
+      onSelect={onSelect}
     />,
   );
+  return onSelect;
+}
 
-  // What each option hands the system menu: its texts, in order, inside the view tagged with
-  // its ID. A menu draws a label's second text under its first.
-  const texts = (id: string) => {
-    const [option] = screen.container.queryAll(
-      (view) =>
-        Array.isArray(view.props.modifiers) &&
-        view.props.modifiers.some(
-          (modifier: { $type?: string; tag?: unknown }) =>
-            modifier.$type === 'tag' && modifier.tag === id,
-        ),
-    );
-    return option
-      .queryAll((view) => typeof view.props.text === 'string', {
-        includeSelf: true,
-      })
-      .map((view) => view.props.text);
-  };
-  expect(texts('a')).toEqual(['Starbucks', 'No. 68, Xinyi Road']);
-  expect(texts('b')).toEqual(['Night market stall']);
+test('gives an option with a second line two texts, and one without a single text', async () => {
+  await showStores(['b']);
+
+  expect(toggles().map(textsOf)).toEqual([
+    ['Starbucks', 'No. 68, Xinyi Road'],
+    ['Starbucks', 'No. 7, Zhongshan Road'],
+    ['Night market stall'],
+  ]);
+  expect(toggles().map((view) => view.props.isOn)).toEqual([
+    false,
+    true,
+    false,
+  ]);
+});
+
+test('chooses the option pressed in a menu with second lines, and nothing on the one already chosen', async () => {
+  const onSelect = await showStores(['b']);
+  const press = (index: number, isOn: boolean) =>
+    toggles()[index].props.onIsOnChange({ nativeEvent: { isOn } });
+
+  press(1, false);
+  expect(onSelect).not.toHaveBeenCalled();
+
+  press(0, true);
+  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(onSelect).toHaveBeenCalledWith('a');
+});
+
+test('keeps a menu with no second line a picker of single texts', async () => {
+  await showOptions([undefined, undefined]);
+
+  expect(toggles()).toEqual([]);
 });
 
 test('puts none before an option with no color, or one outside the palette', async () => {

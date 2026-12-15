@@ -159,7 +159,25 @@ export function MenuOverlay({
       modifiers={onClose ? [onDisappear(onClose)] : undefined}
     />
   ));
-  const picker = (
+  // A system menu draws the second text of an item's label under the first, smaller and in
+  // gray, but not in a Picker's option, which shows the first alone (iOS 26.5). So a menu
+  // with a second line under an option is made of toggles, one on at most: a press on one
+  // that is off chooses it, and the menu closes.
+  const marks = options.map((option) => (
+    <Toggle
+      key={option.id}
+      isOn={selected[0] === option.id}
+      onIsOnChange={(isOn) => {
+        if (isOn) onSelect(option.id);
+      }}
+    >
+      <Text>{option.name}</Text>
+      {option.detail ? <Text>{option.detail}</Text> : null}
+    </Toggle>
+  ));
+  const picker = options.some((option) => option.detail) ? (
+    marks
+  ) : (
     <Picker<string>
       label={title ? '' : label}
       selection={selected[0] ?? ''}
@@ -214,19 +232,10 @@ export function MenuOverlay({
   );
 }
 
-function PickerOption({ id, name, detail, color }: MenuFieldOption) {
+function PickerOption({ id, name, color }: MenuFieldOption) {
   const image = color && CATEGORY_DOT_IMAGES[color.toUpperCase()];
   if (image) return <DotOption id={id} name={name} image={image} />;
-  // A system menu draws the second text of an item's label under the first, smaller and in
-  // gray, as a subtitle. Two texts in one Text would be one line: they are a Label's title.
-  return detail ? (
-    <Label modifiers={[tag(id)]}>
-      <Text>{name}</Text>
-      <Text>{detail}</Text>
-    </Label>
-  ) : (
-    <Text modifiers={[tag(id)]}>{name}</Text>
-  );
+  return <Text modifiers={[tag(id)]}>{name}</Text>;
 }
 
 /** An option with a dot in front of it: a menu ignores a symbol's color, but keeps an image's. */
