@@ -9,6 +9,10 @@ public class MapSearchModule: Module {
   /// The places the last search found: a card shows one of them, as Maps found it, so that it
   /// has the place's hours and phone, which a place made from a name and a point lacks.
   private var found: [MKMapItem] = []
+  /// How many searches have started. Only the latest one started sets `found`: a search the app
+  /// stopped waiting for still answers, and must not replace the places a later tap's card is
+  /// looked up in (LEDGER-419.1). Read and written on the main actor, as `found` is.
+  private var searches = 0
   /// Closes a card when the person is done with it; the card holds it only weakly.
   private var cardCloser: NSObject?
 
@@ -29,8 +33,14 @@ public class MapSearchModule: Module {
           longitudinalMeters: meters ?? 30000
         )
       }
+      let search = await MainActor.run { () -> Int in
+        self.searches += 1
+        return self.searches
+      }
       let items = try await MKLocalSearch(request: request).start().mapItems
-      await MainActor.run { self.found = items }
+      await MainActor.run {
+        if search == self.searches { self.found = items }
+      }
       return items.map { item in
         [
           "name": item.name ?? text,
