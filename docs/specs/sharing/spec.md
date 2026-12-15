@@ -3804,8 +3804,13 @@ The API SHALL store about an approval only what SHARING-173.2 says: the events t
 
 #### Scenario: the database after rejecting
 
-- **WHEN** Taylor's phone rejects Casey
+- **WHEN** Casey's phone has no push token, and Taylor's phone rejects Casey
 - **THEN** apart from this request's record, the database has no new value; request P cannot be found
+
+#### Scenario: the database after rejecting a phone that has a push token
+
+- **WHEN** Casey's phone has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`; Taylor's phone rejects Casey, and Expo answers the message with the ticket ID `ticket-1`
+- **THEN** the database has two new rows: this request's record, and one that holds `ticket-1`, Casey's device ID and one time, and no other value; request P cannot be found
 
 ### Requirement: SHARING-187.1 The same path with another method is not a request of the approval API
 
@@ -8633,7 +8638,7 @@ WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an arr
 
 ### Requirement: SHARING-407.1 On Workers, the Cron trigger checks the receipts of the tickets it keeps
 
-WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device, provided it still keeps that ticket when it reads the receipt: a ticket whose device handed another push token, or lost its push token, while the request to Expo was unanswered is no longer kept (SHARING-400.1), and its receipt deletes nothing; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device, and with it no longer keeps that device's other tickets, provided it still keeps that ticket when it reads the receipt: a ticket whose device handed another push token, or lost its push token, while the request to Expo was unanswered is no longer kept (SHARING-400.1), and its receipt deletes nothing; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
 
 #### Scenario: a receipt says the device is not registered
 
@@ -8642,8 +8647,13 @@ WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SH
 
 #### Scenario: no receipt yet
 
-- **WHEN** a push to Taylor's token 23 hours ago has the ticket `ticket-1`; the Cron trigger fires two times, and Expo answers each check `{"data":{}}`; then a push to the same token, made with the API's time 25 hours ago, has the ticket `ticket-2`, and the trigger fires a third time, with the same answer
+- **WHEN** a push to Taylor's token 86,340,000 milliseconds ago, a minute short of 24 hours, has the ticket `ticket-1`; the Cron trigger fires two times within that minute, and Expo answers each check `{"data":{}}`; then a push to the same token, made with the API's time 86,460,000 milliseconds ago, a minute over 24 hours, has the ticket `ticket-2`, and the trigger fires a third time, with the same answer
 - **THEN** each of the first two checks asked for `ticket-1`, and the third for `ticket-1` and `ticket-2`; after the third, `ticket-1` is still in the database and `ticket-2` is not, and Taylor's phone still has its push token
+
+#### Scenario: the other tickets of a device a receipt says is not registered
+
+- **WHEN** two pushes to Taylor's phone at `ExponentPushToken[TaylorTaylorTaylorTayl]` have the tickets `ticket-1` and `ticket-2`; the Cron trigger fires, and Expo answers `{"data":{"ticket-1":{"status":"error","message":"…","details":{"error":"DeviceNotRegistered"}}}}`, with no receipt for `ticket-2`; Taylor's phone then hands `ExponentPushToken[Taylor2Taylor2Taylor2T]`; the trigger fires again, and Expo's receipt for `ticket-2` says the device is not registered
+- **THEN** after the first check neither `ExponentPushToken[TaylorTaylorTaylorTayl]` nor `ticket-2` is in the database; the second check asks Expo about no ticket, and Taylor's phone still has `ExponentPushToken[Taylor2Taylor2Taylor2T]`
 
 #### Scenario: a new token while the check is unanswered
 

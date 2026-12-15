@@ -5,7 +5,9 @@ import {
   CASEY,
   ROOMY_USAGE,
   T,
+  databaseContents,
   databaseUrl,
+  fieldOf,
   now,
   registered,
   send,
@@ -22,9 +24,11 @@ import {
   approvalOf,
   approve,
   caseyAsked,
+  decisionPath,
   expectApproved,
   expectDecisionRefused,
   expectRejected,
+  naming,
   reject,
   BEHIND,
   NO_REQUEST,
@@ -120,6 +124,7 @@ import { DAY, THIRTY_DAYS, cleanUpAt } from './sync-cleanup-api';
 useExpo();
 useSharingApi({ expoAccessToken: ACCESS_TOKEN });
 
+const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const NEWER = 'ExponentPushToken[Taylor2Taylor2Taylor2T]';
 
@@ -361,6 +366,47 @@ describe('SHARING-400.1', () => {
     ]) {
       expect(await timesStored(text)).toBe(0);
     }
+  });
+
+  test("[SHARING-400.1] [SHARING-186.2] a rejection of a phone that has a push token adds this request's record and one ticket, which holds its ID, the device ID and one time", async () => {
+    const { taylor, casey, P } = await caseyAsked({ sequence: false });
+    await hasToken(casey, CASEY_TOKEN);
+    await quiet();
+    const had = new Set(Object.values(await databaseContents()).flat());
+    const request = signedBy(taylor, {
+      method: 'DELETE',
+      path: `${decisionPath(BRISBANE, casey)}${naming(P)}`,
+    });
+
+    const messages = await pushedBy(async () =>
+      expectRejected(await send(request), casey),
+    );
+
+    expect(messages).toEqual([declinedMessage(CASEY_TOKEN, CODE_A)]);
+    const added = Object.values(await databaseContents())
+      .flat()
+      .filter((row) => !had.has(row));
+    const tickets = added.filter((row) => row.includes('ticket-1'));
+    const others = added.filter((row) => !row.includes('ticket-1'));
+    // The other row is the record of the request the API accepted.
+    expect(others).toHaveLength(1);
+    expect(others[0]).toContain(fieldOf(request, 'nonce'));
+    expect(tickets).toHaveLength(1);
+    const held = Object.values(JSON.parse(tickets[0]!) as object)
+      .filter((value) => value !== null)
+      .map(String);
+    // The device ID as text, or as its 16 bytes.
+    const deviceIds = [
+      casey.deviceId,
+      `bytes:${casey.deviceId.replaceAll('-', '')}`,
+    ];
+    expect(held).toHaveLength(3);
+    expect(held.filter((value) => value === 'ticket-1')).toHaveLength(1);
+    expect(held.filter((value) => deviceIds.includes(value))).toHaveLength(1);
+    expect(held.filter((value) => /^(bigint:)?\d+$/u.test(value))).toHaveLength(
+      1,
+    );
+    expect(await timesStored(P)).toBe(0);
   });
 
   test('[SHARING-400.1] stores nothing of a hand-over it refused, nor the other headers of one it took', async () => {
@@ -1034,7 +1080,7 @@ describe('SHARING-407.1', () => {
   });
 
   test('[SHARING-407.1] keeps a ticket that has no receipt yet and asks again at the next trigger, until the ticket is over 24 hours old', async () => {
-    setTime(Date.now() - 23 * HOUR);
+    setTime(Date.now() - (24 * HOUR - MINUTE));
     const [taylor] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
@@ -1042,11 +1088,11 @@ describe('SHARING-407.1', () => {
     await cronFires();
     await cronFires();
 
-    // 23 hours old: asked about each time, and still kept.
+    // A minute short of 24 hours old: asked about each time, and still kept.
     expect(idsAsked()).toEqual(['ticket-1', 'ticket-1']);
     expect(await timesStored('ticket-1')).toBe(1);
-    // The same push, had it been made over 24 hours ago.
-    setTime(Date.now() - 25 * HOUR);
+    // The same push, had it been made a minute over 24 hours ago.
+    setTime(Date.now() - (24 * HOUR + MINUTE));
     await pushedBy(() => someoneAsks());
     const from = receiptChecks().length;
     await cronFires();
@@ -1115,6 +1161,29 @@ describe('SHARING-407.1', () => {
     expoAnswersAsUsual();
 
     expect(idsAsked()).toEqual(['ticket-1']);
+    setTime(Date.now());
+    expect(await stillPushedTo(NEWER)).toBe(true);
+  });
+
+  test('[SHARING-407.1] a receipt that deletes a token ends the other tickets of that device: one with no receipt yet deletes nothing later', async () => {
+    setTime(Date.now() - HOUR);
+    const [taylor] = await brisbaneInvitesCasey();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await pushedBy(() => someoneAsks());
+    await pushedBy(() => someoneAsks());
+    // ticket-2 has no receipt yet.
+    expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+
+    await cronFires();
+
+    expect(idsAsked()).toEqual(['ticket-1', 'ticket-2']);
+    expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
+    expect(await timesStored('ticket-2')).toBe(0);
+    await hasToken(taylor, NEWER);
+    const from = receiptChecks().length;
+    expoHasReceipts({ 'ticket-2': NOT_REGISTERED });
+    await cronFires();
+    expect(idsAsked(from)).toEqual([]);
     setTime(Date.now());
     expect(await stillPushedTo(NEWER)).toBe(true);
   });
