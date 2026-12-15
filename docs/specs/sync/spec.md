@@ -1855,7 +1855,7 @@ IF one of the events a change is to write is more than 65,536 bytes in size, THE
 #### Scenario: an expense with items, with a very long note
 
 - **WHEN** for Dinner, whose split is By item with one item "Wine" 30, and whose note is 70,000 "a", Add is tapped
-- **THEN** the sentence that shows is "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.", as for a very long item name
+- **THEN** the sentence that shows is "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again."
 
 #### Scenario: By item but with no item that can be stored
 
