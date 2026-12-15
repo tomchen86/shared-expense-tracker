@@ -44,6 +44,7 @@ import {
   TAIPEI_101_ADDRESS,
   addExpenseAt,
   answerDrawing,
+  answerNetworkCheck,
   answerSearch,
   answerShowing,
   chooseStore,
@@ -61,6 +62,7 @@ import {
   mapPictureShown,
   mapSearches,
   mapShows,
+  networkAnswers,
   networkChecks,
   openDetailsWithMap,
   openedUrls,
@@ -1155,6 +1157,47 @@ describe('LEDGER-419.1', () => {
     expect(openedUrls()).toEqual([]);
     expect(placeCards()).toEqual([]);
     expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, without searching, when the phone has not said by then whether it has a network, and nothing when it then says so', async () => {
+    networkAnswers('held');
+    const { pressing, searches, at } = await pressWithSearchHeld();
+
+    await at(2_999);
+    expect(openedUrls()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    expect(searches()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    await at(4_000);
+    await answerNetworkCheck(0, true);
+    await pressing.done;
+    await at(10_000);
+    expect(searches()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-269.3] searches the map and shows the card of the place when asking whether the phone has a network fails', async () => {
+    networkAnswers(new Error('The network could not be read'));
+    await startExpenses();
+    await addCoffee();
+    await openDetails('Coffee');
+    const searches = searchesFromNow();
+    const asked = networkChecks();
+
+    await tapDetailStore();
+
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+    expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
+    expect(openedUrls()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    // The app did ask, and was told nothing.
+    expect(networkChecks()).toBeGreaterThan(asked);
   });
 
   test('[LEDGER-419.1] [LEDGER-270.3] lets a press after the 3 seconds search again, whose card shows, while the first search answering in between shows none and leaves the row faded', async () => {

@@ -104,6 +104,18 @@ export function phoneHasNetwork() {
   map.online = true;
 }
 
+/** Has the phone answer whether it has a network at once, as at the start, fail to, or not until `answerNetworkCheck`. */
+export function networkAnswers(answer: 'answered' | Error | 'held') {
+  map.checks = answer;
+}
+
+/** Answers the held check for a network number `index` (from 0): the phone has one, or none. */
+export async function answerNetworkCheck(index: number, online: boolean) {
+  const check = map.heldChecks[index];
+  await act(async () => check.resolve(online));
+  await settle();
+}
+
 /** How many times the app has asked whether the phone has a network. */
 export const networkChecks = () => map.networkChecks;
 

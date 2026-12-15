@@ -10547,7 +10547,7 @@ WHERE this phone can show Apple Maps' place cards (iOS 18 or later), IF the phon
 
 ### Requirement: LEDGER-419.1 The search for the place card is waited for 3 seconds at most
 
-IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,000 milliseconds) after the tap, THEN the mobile app SHALL stop waiting for it and do, at that moment, what it does when the search fails: it opens the Maps app once (LEDGER-264.5), or does nothing when the details screen is no longer the screen on top or the stored store is no longer the one tapped (LEDGER-269.3), and the Store row and the store map return to normal (LEDGER-270.3). What that search answers later is ignored: it shows no place card, does not open the Maps app again, and changes nothing for a later tap, neither its search, its fade nor its card. A search that comes back before the 3 seconds are over is handled as LEDGER-269.3 says, however long its card then takes to appear.
+IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,000 milliseconds) after the tap, THEN the mobile app SHALL stop waiting for it and do, at that moment, what it does when the search fails: it opens the Maps app once (LEDGER-264.5), or does nothing when the details screen is no longer the screen on top or the stored store is no longer the one tapped (LEDGER-269.3), and the Store row and the store map return to normal (LEDGER-270.3). What that search answers later is ignored: it shows no place card, does not open the Maps app again, and changes nothing for a later tap, neither its search, its fade nor its card. A search that comes back before the 3 seconds are over is handled as LEDGER-269.3 says, however long its card then takes to appear. The 3 seconds, counted from the tap, cover the check for a network (LEDGER-418.1) too: when iOS has not said, 3 seconds after the tap, whether the phone has a network, the app does the same at that moment, having searched nothing, and what iOS says later is ignored as a late search is; a check for a network that fails counts as a network, and the map is searched.
 
 #### Scenario: an answer after 2.9 seconds
 
@@ -10583,6 +10583,16 @@ IF the search for the place card (LEDGER-269.3) has not come back 3 seconds (3,0
 
 - **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and its search does not come back; 1 second after the tap Edit is tapped, the store is changed to Elephant Mountain (latitude 25.027222, longitude 121.576944) and saved, and the details screen is on top again before 3 seconds after the tap; the search comes back 4 seconds after the tap, having found Starbucks Taipei 101 at its location
 - **THEN** 3 seconds after the tap nothing is opened, neither the Maps app nor a card, and Elephant Mountain's Store row and map are not faded and not disabled; when the search comes back, no card shows and the Maps app is not opened
+
+#### Scenario: iOS does not say whether there is a network
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, and iOS has not said whether the phone has a network; 4 seconds after the tap it says that there is one
+- **THEN** 2,999 milliseconds after the tap, the Store row and the map are faded and disabled, and nothing has been opened; 3,000 milliseconds after the tap, `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, once, the map has not been searched, and the Store row and the map are back to normal; when iOS answers, the map is not searched, no card shows, and the Maps app is not opened again
+
+#### Scenario: the check for a network fails
+
+- **WHEN** Coffee's store name Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped, asking iOS whether the phone has a network fails, and the map finds Starbucks Taipei 101 at that location
+- **THEN** the map is searched for "Starbucks Taipei 101", and its card shows; the Maps app is not opened, and there is no alert
 
 #### Scenario: a tap after the 3 seconds
 

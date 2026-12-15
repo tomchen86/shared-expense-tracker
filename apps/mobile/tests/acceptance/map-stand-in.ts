@@ -13,7 +13,8 @@ import type {
 // is recorded and answered as set: a search with the places set for its text, none unless set;
 // a picture drawn, a card shown; or each failed, or held until the test answers it. The phone
 // can show the cards of places and has a network unless a test says otherwise; each time the
-// app asks whether it has one is counted.
+// app asks whether it has one is counted, and answered at once, with a failure, or held until
+// the test answers it.
 
 export type Held = 'held';
 
@@ -47,7 +48,9 @@ export const map = {
   shows: 'shown' as 'shown' | Error | Held,
   showsPlaces: true,
   online: true,
+  checks: 'answered' as 'answered' | Error | Held,
   networkChecks: 0,
+  heldChecks: [] as Pending<boolean>[],
 };
 
 export function resetMapStandIn() {
@@ -60,7 +63,9 @@ export function resetMapStandIn() {
   map.shows = 'shown';
   map.showsPlaces = true;
   map.online = true;
+  map.checks = 'answered';
   map.networkChecks = 0;
+  map.heldChecks = [];
 }
 
 /** The URI of the picture the stand-in draws for `picture`. */
@@ -94,7 +99,11 @@ export const canShowMapPlaces = () => map.showsPlaces;
 
 export function hasNetwork(): Promise<boolean> {
   map.networkChecks += 1;
-  return Promise.resolve(map.online);
+  if (map.checks === 'answered') return Promise.resolve(map.online);
+  if (map.checks instanceof Error) return Promise.reject(map.checks);
+  return new Promise((resolve, reject) => {
+    map.heldChecks.push({ resolve, reject });
+  });
 }
 
 export function showMapPlace(place: MapPlace): Promise<void> {

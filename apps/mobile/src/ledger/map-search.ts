@@ -88,7 +88,8 @@ export async function drawMap(picture: MapPicture): Promise<string> {
 /**
  * Whether the phone has a network now: false when iOS reports no connection the app can use,
  * neither Wi-Fi nor cellular data, as in airplane mode with Wi-Fi off; true on a connection
- * that reaches nothing (LEDGER-418.1). The acceptance tests stand in for it (map-stand-in).
+ * that reaches nothing (LEDGER-418.1). It may fail, or not answer for a long time: LEDGER-419.1
+ * says what the app does then. The acceptance tests stand in for it (map-stand-in).
  * Not built yet: it answers true, as an app that never asked.
  */
 export const hasNetwork = (): Promise<boolean> => Promise.resolve(true);
