@@ -234,14 +234,10 @@ describe('LEDGER-267.1', () => {
     expect(mapHeight()).toBe(160);
     const details = within(detailScreen());
     const label = details.getByText('Store');
-    expect(
-      inTreeOrder(
-        details.getByText('Food & Dining'),
-        detailMap()!,
-        label,
-        detailStore()!,
-      ),
-    ).toBe(true);
+    const category = details.getByText('Food & Dining');
+    // The Store row is the link, with Store in it (LEDGER-263.2): the map is above both.
+    expect(inTreeOrder(category, detailMap()!, label)).toBe(true);
+    expect(inTreeOrder(category, detailMap()!, detailStore()!)).toBe(true);
     const card = around(detailMap()!, label);
     expect(within(card).queryByText('Food & Dining')).toBeNull();
     expect(within(card).getByText(TAIPEI_101_ADDRESS)).toBeTruthy();
