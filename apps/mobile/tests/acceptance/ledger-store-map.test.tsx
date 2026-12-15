@@ -1159,28 +1159,34 @@ describe('LEDGER-419.1', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
-  test('[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, without searching, when the phone has not said by then whether it has a network, and nothing when it then says so', async () => {
-    networkAnswers('held');
-    const { pressing, searches, at } = await pressWithSearchHeld();
+  test.each([
+    ['that it has one', true],
+    ['that it has none', false],
+  ])(
+    '[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, without searching, when the phone has not said by then whether it has a network, and nothing when it then says %s',
+    async (_said, online) => {
+      networkAnswers('held');
+      const { pressing, searches, at } = await pressWithSearchHeld();
 
-    await at(2_999);
-    expect(openedUrls()).toEqual([]);
-    expect(detailStoreLook()).toEqual(FADED);
-    await at(3_000);
+      await at(2_999);
+      expect(openedUrls()).toEqual([]);
+      expect(detailStoreLook()).toEqual(FADED);
+      await at(3_000);
 
-    expect(openedUrls()).toEqual([AT_101]);
-    expect(detailStoreLook()).toEqual(NOT_FADED);
-    expect(searches()).toEqual([]);
-    expect(alerts.shown()).toEqual([]);
-    await at(4_000);
-    await answerNetworkCheck(0, true);
-    await pressing.done;
-    await at(10_000);
-    expect(searches()).toEqual([]);
-    expect(placeCards()).toEqual([]);
-    expect(openedUrls()).toEqual([AT_101]);
-    expect(detailStoreLook()).toEqual(NOT_FADED);
-  });
+      expect(openedUrls()).toEqual([AT_101]);
+      expect(detailStoreLook()).toEqual(NOT_FADED);
+      expect(searches()).toEqual([]);
+      expect(alerts.shown()).toEqual([]);
+      await at(4_000);
+      await answerNetworkCheck(0, online);
+      await pressing.done;
+      await at(10_000);
+      expect(searches()).toEqual([]);
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([AT_101]);
+      expect(detailStoreLook()).toEqual(NOT_FADED);
+    },
+  );
 
   test('[LEDGER-419.1] [LEDGER-269.3] searches the map and shows the card of the place when asking whether the phone has a network fails', async () => {
     networkAnswers(new Error('The network could not be read'));
