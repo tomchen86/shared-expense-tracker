@@ -243,7 +243,7 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 
 ### Requirement: CATEGORIES-11.3 Add or Save saves the category
 
-WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
+WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves the name and color as sync's SYNC-476.1 says.
 
 #### Scenario: add
 

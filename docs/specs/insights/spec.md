@@ -751,7 +751,7 @@ WHILE in month or year mode and this mode has only one period, the mobile app SH
 
 ### Requirement: INSIGHTS-35.1 The period picker
 
-WHEN the user taps the period name, the mobile app SHALL open the period picker, listing only the periods of the current kind, that is, the months or years with counted expenses; choosing a period in the period picker selects it. For each platform's period picker, see INSIGHTS-36.2 to INSIGHTS-39.1.
+WHEN the user taps the period name, the mobile app SHALL open the period picker, listing only the periods of the current kind (INSIGHTS-4.1); choosing a period in the period picker selects it. For each platform's period picker, see INSIGHTS-36.2 to INSIGHTS-39.1.
 
 #### Scenario: only months with expenses are listed
 
