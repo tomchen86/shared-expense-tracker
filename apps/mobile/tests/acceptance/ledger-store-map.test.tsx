@@ -792,6 +792,21 @@ describe('LEDGER-264.5', () => {
     expect(alerts.shown()).toEqual([]);
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
+
+  test('[LEDGER-264.5] opens Maps for a store with no location when the phone has no network, searching nothing', async () => {
+    await startExpenses();
+    await addExpenseAt('Night market stall', { title: 'Snack' });
+    phoneHasNoNetwork();
+    await openDetails('Snack');
+    const searches = searchesFromNow();
+
+    await tapDetailStore();
+
+    expect(openedUrls()).toEqual([
+      'https://maps.apple.com/?q=Night%20market%20stall',
+    ]);
+    expect(searches()).toEqual([]);
+  });
 });
 
 // While the card is on its way
@@ -980,21 +995,6 @@ describe('LEDGER-418.1', () => {
     await tapDetailStore(trashed);
 
     expect(openedUrls()).toEqual([AT_101]);
-    expect(searches()).toEqual([]);
-  });
-
-  test('[LEDGER-264.5] opens Maps for a store with no location when the phone has no network, searching nothing', async () => {
-    await startExpenses();
-    await addExpenseAt('Night market stall', { title: 'Snack' });
-    phoneHasNoNetwork();
-    await openDetails('Snack');
-    const searches = searchesFromNow();
-
-    await tapDetailStore();
-
-    expect(openedUrls()).toEqual([
-      'https://maps.apple.com/?q=Night%20market%20stall',
-    ]);
     expect(searches()).toEqual([]);
   });
 });
