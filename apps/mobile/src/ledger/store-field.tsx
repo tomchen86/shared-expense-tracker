@@ -45,11 +45,11 @@ const optionId = ({ name, address, latitude, longitude }: Store) =>
 
 /**
  * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
- * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.5). A
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.6). A
  * store's option shows its name alone, unless another store's option in the menu has the
  * same name letter for letter: then its address is under its name, to tell the two apart.
  * Only the option that is the form's store is marked. The menu is a system menu on iOS and
- * a sheet on Android (LEDGER-274.4).
+ * a sheet on Android (LEDGER-274.5).
  */
 export function StoreField({
   editor: {

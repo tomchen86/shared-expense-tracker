@@ -136,7 +136,7 @@ function OptionRow({
           <Text style={[styles.text, { color: colors.text }]}>{name}</Text>
           {detail && (
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[styles.detail, { color: colors.textMuted }]}
             >
               {detail}
@@ -168,7 +168,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   option: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  // The name, and under it the option's second line, such as a store's address.
+  // The name, and under it the option's detail, such as a store's address, on at most two
+  // lines.
   names: { flexShrink: 1, gap: 2 },
   detail: { fontSize: fontSizes.footnote },
   valueText: { flexShrink: 1, fontSize: fontSizes.body },

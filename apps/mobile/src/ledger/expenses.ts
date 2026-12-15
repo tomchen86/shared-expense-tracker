@@ -486,7 +486,7 @@ function expenseOf(row: ExpenseRow): Expense {
  * The stores of the expenses that are not in the trash, personal ones and every group's, in
  * Recently Edited order (LEDGER-121.1), each store once, where it first appears: branches of
  * one name, and a store typed in next to one of that name from the map, are stores of their
- * own (LEDGER-253.5, LEDGER-261.1). `center` is the location of the first expense whose
+ * own (LEDGER-253.6, LEDGER-261.1). `center` is the location of the first expense whose
  * store has one (LEDGER-256.2).
  */
 export async function listRecentStores(database: SqlExecutor) {
