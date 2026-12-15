@@ -196,10 +196,12 @@ export interface Answer {
  * through the Node entry file (ADR-0007), with the API's time at T and requests coming
  * from HOME. With `ownClientIp: false` the server is left to find each request's address
  * itself, and `ipHashKey` replaces the key of the keyed hash, or with `null` takes it away.
+ * With `expoAccessToken` the API is served with that Expo access token (SHARING-405.1).
  */
 export function useSharingApi({
   ownClientIp = true,
   ipHashKey = HASH_KEY as string | null,
+  expoAccessToken = undefined as string | undefined,
 } = {}) {
   beforeEach(async () => {
     world.now = T;
@@ -216,6 +218,7 @@ export function useSharingApi({
       now: () => world.now,
       ...(ipHashKey === null ? {} : { ipHashKey }),
       ...(ownClientIp ? { clientIp: () => world.ip } : {}),
+      ...(expoAccessToken === undefined ? {} : { expoAccessToken }),
     };
     world.server = await startServer({ ...serverOptions, ...usageOptions() });
   });
@@ -239,6 +242,20 @@ export async function serveWithUsage(usage: DatabaseUsage | undefined) {
   world.usage = usage;
   await world.server?.close();
   world.server = await startServer({ ...serverOptions!, ...usageOptions() });
+}
+
+/**
+ * Serves the API again on the test's database, as a deploy with another secret would:
+ * from now on with `token` as its Expo access token, or none for `undefined`
+ * (SHARING-405.1). What the database records stays.
+ */
+export async function serveWithExpoAccessToken(token: string | undefined) {
+  const next = { ...serverOptions! };
+  if (token === undefined) delete next.expoAccessToken;
+  else next.expoAccessToken = token;
+  serverOptions = next;
+  await world.server?.close();
+  world.server = await startServer({ ...serverOptions, ...usageOptions() });
 }
 
 /** From now on, opening an issue or sending an email fails, or succeeds again. */

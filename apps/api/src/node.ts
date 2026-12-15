@@ -58,6 +58,11 @@ export interface NodeServerOptions {
    * every try to tell fails, and is made again at the next measurement.
    */
   ownerNotices?: OwnerNotices;
+  /**
+   * The access token Expo's push service requires of every request (SHARING-405.1).
+   * Without one the API sends no push.
+   */
+  expoAccessToken?: string;
 }
 
 /** The request of a WebSocket upgrade, which the server hands over before any body. */
