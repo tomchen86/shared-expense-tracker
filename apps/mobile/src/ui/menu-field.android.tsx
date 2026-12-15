@@ -136,7 +136,7 @@ function OptionRow({
           <Text style={[styles.text, { color: colors.text }]}>{name}</Text>
           {detail && (
             <Text
-              numberOfLines={2}
+              numberOfLines={1}
               style={[styles.detail, { color: colors.textMuted }]}
             >
               {detail}

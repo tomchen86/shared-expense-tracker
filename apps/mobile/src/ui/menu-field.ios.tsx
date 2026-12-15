@@ -162,7 +162,8 @@ export function MenuOverlay({
   // A system menu draws the second text of an item's label under the first, smaller and in
   // gray, but not in a Picker's option, which shows the first alone (iOS 26.5). So a menu
   // with a second line under an option is made of toggles, one on at most: a press on one
-  // that is off chooses it, and the menu closes.
+  // that is off chooses it, and the menu closes. The menu wraps a long second line, whatever
+  // line limit the text is given (iOS 26.5).
   const marks = options.map((option) => (
     <Toggle
       key={option.id}
@@ -175,7 +176,8 @@ export function MenuOverlay({
       {option.detail ? <Text>{option.detail}</Text> : null}
     </Toggle>
   ));
-  const picker = options.some((option) => option.detail) ? (
+  const detailed = options.some((option) => option.detail);
+  const picker = detailed ? (
     marks
   ) : (
     <Picker<string>
@@ -221,7 +223,9 @@ export function MenuOverlay({
           )
         ) : options.length === 0 && empty ? (
           <Button label={empty} modifiers={[disabledModifier(true)]} />
-        ) : title ? (
+        ) : title || detailed ? (
+          // An inline picker draws the divider between it and what follows; toggles draw none
+          // unless a section holds them.
           <Section title={title}>{picker}</Section>
         ) : (
           picker

@@ -44,10 +44,12 @@ const optionId = ({ name, address, latitude, longitude }: Store) =>
   JSON.stringify([name, address, latitude, longitude]);
 
 /**
- * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, each
- * with its address under its name, No Store, and Search Stores…, which the form answers with
- * the Store sheet (LEDGER-253.4). Only the option that is the form's store is marked. The
- * menu is a system menu on iOS and a sheet on Android (LEDGER-274.2).
+ * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.5). A
+ * store's option shows its name alone, unless another store's option in the menu has the
+ * same name letter for letter: then its address is under its name, to tell the two apart.
+ * Only the option that is the form's store is marked. The menu is a system menu on iOS and
+ * a sheet on Android (LEDGER-274.4).
  */
 export function StoreField({
   editor: {
@@ -79,7 +81,12 @@ export function StoreField({
           ...listed.map((item) => ({
             id: optionId(item),
             name: item.name,
-            detail: item.address ?? undefined,
+            detail:
+              (listed.some(
+                (other) => other !== item && other.name === item.name,
+              ) &&
+                item.address) ||
+              undefined,
           })),
           ...(store ? [{ id: NONE, name: 'No Store' }] : []),
         ]}
