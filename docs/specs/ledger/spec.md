@@ -10614,7 +10614,7 @@ WHILE the user opens, on an iPhone, the details screen of an expense whose store
 
 #### Scenario: airplane mode
 
-- **WHEN** on an iPhone with iOS 18 or later, not connected to a computer by a cable and with no VPN, the details screen of an expense whose store is a nearby branch is opened with a network, and its map is drawn; the user goes back to the list, turns on airplane mode, with Wi-Fi off in Control Center, and opens the details screen again; the store name is tapped, and then the place where the map would be
+- **WHEN** on an iPhone with iOS 18 or later, not connected to a computer by a cable and with no VPN, the details screen of an expense whose store is a nearby branch is opened with a network, and its map is drawn; the user goes back to the list, turns on airplane mode, with Wi-Fi off in Control Center, and opens the details screen again; the store name is tapped
 - **THEN** the second time, the store card has no map: no picture, and no frame 160 points high filled with a color; there is no alert; the tap on the store name opens the Maps app at once, with no fade that can be seen to last, at that branch, with the store name on the pin
 
 #### Scenario: a network that reaches nothing
