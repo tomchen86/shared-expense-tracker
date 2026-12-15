@@ -1059,7 +1059,7 @@ The domain package SHALL let an expense's money unit carry a split, or not carry
 #### Scenario: rows
 
 - **WHEN** the way is By item, the rest is split evenly among everyone, and a row's amount is -1, 0.5 or 1000000000000; the people it is for include `dana`, who is not a person sharing; `blake` appears two times in the same row; or its name is an empty string or the number 7
-- **THEN** none is applied; the reason is the structure; when the name is one space, it can be applied
+- **THEN** none is applied; the reason is the structure; when the row's amount is 1, it is for everyone and its name is one space, it can be applied
 
 #### Scenario: how the rest is split
 
@@ -1166,7 +1166,7 @@ WHEN one event moves a repayment to the trash and another event changes its date
 
 #### Scenario: restored afterwards
 
-- **WHEN** after one event at `2000/0/phone-a` moves Blake's repayment to the trash and another at `3000/0/phone-b` changes the date to `2025-03-21`, an event at `3000/1/phone-b` changing the amount to 6000 and then the event at `4000/0/phone-a` restoring it are merged
+- **WHEN** after one event at `2000/0/phone-a` moves Blake's repayment to the trash and another at `3000/0/phone-b` changes the date to `2025-03-21`, whichever is merged first, an event at `3000/1/phone-b` changing the amount to 6000 and then the event at `4000/0/phone-a` restoring it are merged
 - **THEN** the repayment is not in the trash, the money unit is 6000 USD and the date is `2025-03-21`
 
 #### Scenario: one phone restores, another deletes again
@@ -1395,7 +1395,7 @@ IF the value of a category's icon unit in an event is neither null nor a piece o
 
 #### Scenario: a snapshot
 
-- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.7), whose records are only the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), except that it also has a category Hotels carrying four units, name, color, whether it is archived, and icon 🏨; or Hotels' icon is null; or is 🦖; or Hotels has only one unit, the icon
+- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.7), whose records are only the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), except that it also has a category Hotels carrying four units, the name, the color `#00ACC1`, not archived, and the icon 🏨; or Hotels' icon is null; or is 🦖; or Hotels has only one unit, the icon
 - **THEN** each can be imported; it cannot be imported when Hotels' icon is the empty string, the number 7, or 🏨 followed by NUL; it also cannot be imported when, with no Hotels, the group's record carries an icon unit, or the snapshot also has the record of member Blake (ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, name "Blake", not removed from the group) carrying an icon unit
 
 ### Requirement: SYNC-470.1 A category's icon and its other units are merged separately
@@ -2039,7 +2039,7 @@ IF the ID of the expense, category or member a received event refers to is, in t
 
 #### Scenario: a personal expense and another group's expense
 
-- **WHEN** there are the personal expense Coffee run and Tokyo's Sushi, added in that order with the same date, and these are applied in Brisbane: an event carrying six units whose ID is Coffee run's ID; an event changing Sushi's title, an event permanently deleting Sushi, and an event carrying six units whose ID is Sushi's ID; and last, the first event of Taxi (2500 USD, Casey paying, only Blake sharing)
+- **WHEN** there are the personal expense Coffee run and Tokyo's Sushi (paid by Dana, shared by you), added in that order with the same date, and these are applied in Brisbane: an event carrying six units whose ID is Coffee run's ID; an event changing Sushi's title, an event permanently deleting Sushi, and an event carrying six units whose ID is Sushi's ID; and last, the first event of Taxi (2500 USD, Casey paying, only Blake sharing)
 - **THEN** Coffee run and Sushi are each the same as before, and the expense list is, from top to bottom, Sushi, Coffee run; Brisbane's screen has only Taxi's card
 
 #### Scenario: another group
@@ -2394,7 +2394,7 @@ WHILE the merged category of a shared ledger's expense is not one of this group'
 
 #### Scenario: a category the group never had
 
-- **WHEN** after this phone deletes Brisbane's Other and Lunch's first event, whose category is Other, is applied, an event is applied that changes Lunch's category to an ID this group does not have, with the name "Hotels"
+- **WHEN** this phone deletes Brisbane's Other, and afterwards Lunch's first event, whose category is Other, is applied; after that, an event is applied that changes Lunch's category to an ID this group does not have, with the name "Hotels"
 - **THEN** Lunch's category is still Brisbane's Uncategorized
 
 #### Scenario: the category arrives later than the expense
@@ -2418,7 +2418,7 @@ The mobile app SHALL order a shared ledger's categories by their creation stamps
 
 #### Scenario: renaming, recoloring, archiving and restoring
 
-- **WHEN** after this phone adds Flights at T+60000 (`T+60000/0/phone-a`) and the events `T+60000/0/phone-b` adding Hotels and `T+60000/0/phone-0` adding Zoo are applied, the events `T+65000/0/phone-b` renaming Zoo to "Animals" and recoloring it, `T+66000/0/phone-b` archiving Flights, and `T+67000/0/phone-b` restoring Flights are applied
+- **WHEN** after this phone adds Flights at T+60000 (`T+60000/0/phone-a`) and then the events `T+60000/0/phone-b` adding Hotels and `T+60000/0/phone-0` adding Zoo are applied, the events `T+65000/0/phone-b` renaming Zoo to "Animals" and recoloring it, `T+66000/0/phone-b` archiving Flights, and then `T+67000/0/phone-b` restoring Flights are applied
 - **THEN** after the nine default categories come, in order, Animals, Flights, Hotels
 
 ### Requirement: SYNC-472.3 The chosen icon is written as an event carrying only the icon unit
@@ -2778,7 +2778,7 @@ WHEN the user chooses Use Mine for an expense that needs review (LEDGER-154.1), 
 
 #### Scenario: the phone that wrote the current unit
 
-- **WHEN** `phone-b` compares the event `T+120000/1/phone-a` that Use Mine wrote, whose money unit is 12000 USD, based on the version `T+120000/0/phone-b`, with its own money change (the 9000 at `T+120000/0/phone-b`)
+- **WHEN** `phone-b` compares the event `T+120000/1/phone-a` that Use Mine wrote, whose money unit is 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, based on the version `T+120000/0/phone-b`, with its own money change (the 9000 at `T+120000/0/phone-b`)
 - **THEN** its own money change is not overwritten
 
 #### Scenario: other units unchanged
@@ -3062,7 +3062,7 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 
 #### Scenario: a later change follows the received result
 
-- **WHEN** there is Lunch; this phone changes the title to "Brunch" (`T+60000/0/phone-a`), after which an event of `phone-b` changing the title to "Late lunch" at `T+30000/0/phone-b` is applied; its own event is not applied, and then the title is changed to "Noodles"
+- **WHEN** there is Lunch; this phone changes the title to "Brunch" (`T+60000/0/phone-a`), after which an event of `phone-b` changing the title to "Late lunch" at `T+30000/0/phone-b` is applied, and the title is still "Brunch"; its own event is not applied, and then the title is changed to "Noodles"
 - **THEN** this event's stamp is `T+60000/1/phone-a`, and the version it is based on is `T+30000/0/phone-b`: the latest stamp the phone has seen has not gone back
 
 #### Scenario: a later change of its own
@@ -3347,7 +3347,7 @@ WHEN the mobile app applies an event carrying an expense's store unit (SYNC-28.3
 
 #### Scenario: receiving a store with the same name and a different address or location
 
-- **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; Dinner's record does not have the store unit, the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event `T+120000/0/phone-b` changes the store to a Starbucks with the same name and a different address; or to a Starbucks with the same name and the same address and a different location
+- **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; Dinner's record does not have the store unit, the stored Dinner's store is Starbucks, along with the address and location, it does not keep a stamp, and the applied event `T+120000/0/phone-b` changes the store to a Starbucks with the same name and a different address, "No. 45, Shifu Road, Xinyi District, Taipei City"; or to a Starbucks with the same name and the same address and a different location, latitude 25.04 and longitude 121.567
 - **THEN** in this phone's snapshot, Dinner's store is the event's value, with the stamp `T+120000/0/phone-b`; the stored Dinner's store is replaced with it, along with the address and location, and the last modified time is T+120000; the cards, from top to bottom, are Dinner, Taxi
 
 #### Scenario: Edit Expense and the recent stores
@@ -3720,7 +3720,7 @@ These scenarios follow the mobile app's scenarios. "amounts for each person stor
 
 #### Scenario: another phone receives it
 
-- **WHEN** another phone applies the event `T+300000/0/phone-a`, whose money unit is 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, carrying a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed
+- **WHEN** another phone applies Dinner's event `T+300000/0/phone-a`, which carries only the money unit: 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, carrying a split with the way By amount, three rows, in order, 3334 for Blake, 3334 for Taylor and 3333 for Casey, and the rest split evenly with no one listed
 - **THEN** on that phone, Dinner's Edit Expense is "Split, By amount", with the three fields, in order, "33.34", "33.34" and "33.33"
 
 #### Scenario: written only once
@@ -4840,7 +4840,7 @@ The API SHALL store only these about a group's sync (invites, requests, handover
 
 #### Scenario: a phone replaced by moving to a new phone
 
-- **WHEN** Casey's phone is a member phone of Brisbane, and a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
+- **WHEN** Casey's phone was a member phone of Brisbane, and a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
 - **THEN** in the database, only one row carries Brisbane's group ID together with Casey's phone's device ID, and that row has no device ID of the new phone; `NewPhone` cannot be found
 
 ### Requirement: SYNC-62.4 Judging the event API's responses and refusals
@@ -6277,7 +6277,7 @@ WHEN a sync's upload ends, whether it uploaded everything or stopped partway (SY
 #### Scenario: no sync for 31 days after an upload
 
 - **WHEN** Taylor's phone adds Dinner and then syncs; for 31 days after that, neither of the two phones syncs, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted Dinner's event (SYNC-135.1); Taylor's phone syncs again, and then Casey's phone syncs
-- **THEN** its download is after=1, and gets a page (200), not the answer that a snapshot is needed; Casey's phone has never synced, and its download (after=0) gets the answer that a snapshot is needed
+- **THEN** Taylor's phone's download is after=1, and gets a page (200), not the answer that a snapshot is needed; Casey's phone had never synced before, and its download (after=0) gets the answer that a snapshot is needed
 
 ### Requirement: SYNC-161.1 Events the API has confirmed are kept until the cursor covers them
 
@@ -6538,7 +6538,7 @@ WHILE the stamp of an event waiting to upload has been checked, the mobile app S
 
 #### Scenario: after relaunching
 
-- **WHEN** the API's time is T+60000, and Taylor's phone's clock is 4 minutes fast (T+300000); it stores Dinner while the phone's clock is T+540000 (`T+540000/0/A`), and syncs after the clock goes back to T+300000, the stamp being 240,000 milliseconds ahead at the check; the upload request gets no response. Afterwards the phone's clock is set right to T+60000, the app is relaunched, and it syncs again
+- **WHEN** the API's time is T+60000, and Taylor's phone's clock is 4 minutes fast (T+300000); it stores Dinner while the phone's clock is T+540000 (`T+540000/0/A`), and syncs after the clock goes back to T+300000, the stamp being 240,000 milliseconds ahead at the check; the upload request does not reach the API. Afterwards the phone's clock is set right to T+60000, the app is relaunched, and it syncs again
 - **THEN** the stamp of the event the second sync uploads is still `T+540000/0/A`
 
 ### Requirement: SYNC-87.1 When an upload is refused with the reason clock, checks again before sending it again
@@ -6791,7 +6791,7 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 
 #### Scenario: a snapshot that can be imported
 
-- **WHEN** the snapshot's two format versions are both 1, the group ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, the sequence number it covers is 0 or 9007199254740991, the records are the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), and the category ID of Uncategorized is `cat-none`; or there are also Dinner, the member Blake (ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, name "Blake", removed from the group), the expense Taxi with only one unit, title, the expense Fuel with only a tombstone, and the category Hotels with only a tombstone; or there is in addition the invite `3q2-7wEjRWeJq83vEjRWeA`, whose link's value is the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time 1795588320000, or the expiry time 0; or there is in addition the roster record `phone-b`, the value it represents being Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`; or the same records in another order; in each, every unit's stamp and every record's creation stamp is `1000/0/phone-a`, and the record already existed when the group became a shared ledger, except that Taxi's title is "Taxi" at `2000/0/phone-a`, which is also Taxi's creation stamp, Fuel's tombstone is `3000/0/phone-b`, Hotels' tombstone is `3000/1/phone-b`, the stamp of the invite's link is `2000/0/phone-a`, which is also the invite's creation stamp, and Taxi, Fuel, Hotels, the invite and the roster record did not exist when the group became a shared ledger
+- **WHEN** the snapshot's two format versions are both 1, the group ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, the sequence number it covers is 0 or 9007199254740991, the records are the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), and the category ID of Uncategorized is `cat-none`; or there are also Dinner, the member Blake (ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, name "Blake", removed from the group), the expense Taxi with only one unit, title, the expense Fuel with only a tombstone, and the category Hotels with only a tombstone; or there is in addition the invite `3q2-7wEjRWeJq83vEjRWeA`, whose link's value is the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time 1795588320000, or the expiry time 0; or there is in addition the roster record `phone-b`, the value it represents being Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`; or the same records in another order; in each, every unit's stamp and every record's creation stamp is `1000/0/phone-a`, and the record already existed when the group became a shared ledger, except that Taxi's title is "Taxi" at `2000/0/phone-a`, which is also Taxi's creation stamp, Fuel's tombstone is `3000/0/phone-b`, Hotels' tombstone is `3000/1/phone-b`, the stamp of the invite's link is `2000/0/phone-a`, which is also the invite's creation stamp, and Taxi, Fuel, Hotels, the invite and the roster record are not records that already existed when the group became a shared ledger
 - **THEN** each can be imported
 
 #### Scenario: an unsupported format version
@@ -6822,7 +6822,7 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 #### Scenario: the records' kinds and IDs, and duplicates
 
 - **WHEN** in a snapshot whose other records are the group and the category `cat-none`, Dinner's record's kind is `settlement`, or its ID is the empty string; or Dinner appears two times, with the same content or different content
-- **THEN** none can be imported; when the snapshot has Dinner and a category (name "Fuel", `#1E88E5`, not archived) whose ID is also `dinner`, an expense and a category having the same ID, it can be imported
+- **THEN** none can be imported; when the snapshot has Dinner and a category (name "Fuel", `#1E88E5`, not archived) whose ID is also `dinner`, a record that already existed when the group became a shared ledger, with every unit's stamp and its creation stamp `1000/0/phone-a`, an expense and a category having the same ID, it can be imported
 
 #### Scenario: units and tombstones
 
@@ -6846,7 +6846,7 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 
 #### Scenario: a "not a duplicate" record
 
-- **WHEN** a snapshot whose other records are the group and the category `cat-none` has Dinner, an expense `taxi` with Dinner's six units, and a "not a duplicate" record `pair-1`, whose "the two expenses" has the value `dinner` and `taxi`, with the stamp `2000/0/phone-a`, which is also the record's creation stamp, the record not having existed when the group became a shared ledger; or, instead of those two expenses, it has the expense `fuel` with only the tombstone `3000/0/phone-b`, and the ones `pair-1` names are `fuel` and `ghost`, one with only a tombstone in the snapshot, the other not in the snapshot
+- **WHEN** a snapshot whose other records are the group and the category `cat-none` has Dinner, a record that already existed when the group became a shared ledger, with every unit's stamp and its creation stamp `1000/0/phone-a`; an expense `taxi` with Dinner's six units and the same stamps, not a record that already existed when the group became a shared ledger; and a "not a duplicate" record `pair-1`, whose "the two expenses" has the value `dinner` and `taxi`, with the stamp `2000/0/phone-a`, which is also the record's creation stamp, also not a record that already existed when the group became a shared ledger; or, instead of those two expenses, it has the expense `fuel` with only the tombstone `3000/0/phone-b` and the creation stamp `1000/0/phone-a`, not a record that already existed when the group became a shared ledger, and the ones `pair-1` names are `fuel` and `ghost`, one with only a tombstone in the snapshot, the other not in the snapshot
 - **THEN** each can be imported
 
 #### Scenario: "not a duplicate" records that break the rules
@@ -6856,12 +6856,12 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 
 #### Scenario: roster records
 
-- **WHEN** in a snapshot whose other records are the group and the category `cat-none`, the roster record `phone-b`, the value it represents being Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, has its ID changed to `phone b`; its box public key is one character short, or is uppercase; its member ID is the empty string; the value it represents carries an extra item; it also carries the unit "name"; or it has only a tombstone, and no units
+- **WHEN** in a snapshot whose other records are the group and the category `cat-none`, the roster record `phone-b`, with its unit's stamp and its creation stamp `1000/0/phone-a`, not a record that already existed when the group became a shared ledger, the value it represents being Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, has its ID changed to `phone b`; its box public key is one character short, or is uppercase; its member ID is the empty string; the value it represents carries an extra item; it also carries the unit "name"; or it has only a tombstone, and no units
 - **THEN** none can be imported; with none of these changes, the member ID it represents being that of Blake, a member not in the snapshot, it can be imported
 
 #### Scenario: a repayment
 
-- **WHEN** a snapshot whose other records are the group and the category `cat-none` also has Blake's repayment, with all three units, each with the stamp `1000/0/phone-b`, which is also its creation stamp, the repayment not having existed when the group became a shared ledger; or it has only one unit, the date; or it has only a tombstone, `2000/0/phone-a`; or its payer is `ghost`, a member not in the snapshot
+- **WHEN** a snapshot whose other records are the group and the category `cat-none` also has Blake's repayment, with all three units, each with the stamp `1000/0/phone-b`, which is also its creation stamp, not a record that already existed when the group became a shared ledger; or it has only one unit, the date; or it has only a tombstone, `2000/0/phone-a`; or its payer is `ghost`, a member not in the snapshot
 - **THEN** each can be imported
 
 #### Scenario: repayments that break the rules
@@ -6871,7 +6871,7 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 
 #### Scenario: stores and splits
 
-- **WHEN** in a snapshot whose other records are the group and the category `cat-none`, Dinner, with every unit's stamp and its creation stamp `1000/0/phone-a`, having existed when the group became a shared ledger, also carries the store Starbucks; or the store's value is no store; or, in place of Dinner, Taxi has only one unit, the store Night market stall, with the same stamps; or Dinner's money unit carries Dinner's items
+- **WHEN** in a snapshot whose other records are the group and the category `cat-none`, Dinner, a record that already existed when the group became a shared ledger, with every unit's stamp and its creation stamp `1000/0/phone-a`, also carries the store Starbucks; or the store's value is no store; or, in place of Dinner, Taxi, also a record that already existed when the group became a shared ledger, has only one unit, the store Night market stall, with the same stamps; or Dinner's money unit carries Dinner's items
 - **THEN** each can be imported
 
 #### Scenario: stores and splits that break the rules
@@ -7177,7 +7177,7 @@ IF the size of the chunk a request uploading a chunk would store, added to the s
 
 #### Scenario: after it is full
 
-- **WHEN** the snapshots Brisbane stores are exactly 16,777,216 bytes, all 64 chunks of S and the 41-byte zeroth chunk of S2; Taylor's phone uploads S's fifth chunk again with other content; uploads an event in Brisbane; creates Tokyo, and uploads the zeroth chunk of a snapshot in Tokyo, of 262,144 bytes
+- **WHEN** the snapshots Brisbane stores are exactly 16,777,216 bytes, all 64 chunks of S and the 41-byte zeroth chunk of S2, which is for Taylor's phone itself; Taylor's phone uploads S's fifth chunk again with other content; uploads an event in Brisbane; creates Tokyo, and uploads the zeroth chunk of a snapshot in Tokyo, of 262,144 bytes
 - **THEN** the three requests are each answered as usual: the one uploading again gets the answer that it is stored, the event is stored, and Tokyo's chunk is stored
 
 #### Scenario: the one replaced does not count
@@ -7187,7 +7187,7 @@ IF the size of the chunk a request uploading a chunk would store, added to the s
 
 #### Scenario: space after a deletion
 
-- **WHEN** the snapshots Brisbane stores are exactly 16,777,216 bytes, all 64 chunks of S, which is for Casey's phone, and the 41-byte zeroth chunk of S3, which has 2 chunks in all; Casey's phone downloads Brisbane's events from cursor 0, and S is deleted (SYNC-111.1); Taylor's phone uploads S3's first chunk, of 41 bytes
+- **WHEN** the snapshots Brisbane stores are exactly 16,777,216 bytes, all 64 chunks of S, which is for Casey's phone, and the 41-byte zeroth chunk of S3, which is for Taylor's phone itself and has 2 chunks in all; Casey's phone downloads Brisbane's events from cursor 0, and S is deleted (SYNC-111.1); Taylor's phone uploads S3's first chunk, of 41 bytes
 - **THEN** it gets the answer that it is stored
 
 ### Requirement: SYNC-108.2 Only the recipient member phone gets a complete snapshot when it asks
@@ -7846,7 +7846,7 @@ WHEN the phone importing a snapshot already has this shared ledger, the mobile a
 
 #### Scenario: the snapshot replaced this expense's split
 
-- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; an event at T+180000 changes Dinner's money unit to one with the same amount, currency, payments and shares, carrying Dinner's items besides; Taylor's phone applies it, then uploads a snapshot for Casey's phone, and Casey's phone imports it
+- **WHEN** Taylor's phone and Casey's phone each have Dinner, with the last modified time T; an event at T+180000 changes Dinner's money unit to one with the same amount, currency, payments and shares, carrying Dinner's items besides; Taylor's phone applies it, and Casey's phone has not applied it yet; Taylor's phone then uploads a snapshot for Casey's phone, and Casey's phone imports it
 - **THEN** on each of the two phones, Dinner's last modified time is T+180000, and Edit Expense is "Split, By item"
 
 ### Requirement: SYNC-128.3 Records in a snapshot whose IDs belong to another space are not imported
@@ -8452,12 +8452,12 @@ WHEN a group becomes a read-only copy, the mobile app SHALL, besides the keys SY
 
 #### Scenario: an entry that cannot be read
 
-- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes it; when it syncs, the secure store cannot read the entry `group-key.<Brisbane's group ID>.2`
+- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes Dana's phone; when Dana's phone syncs, the secure store cannot read the entry `group-key.<Brisbane's group ID>.2`
 - **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store does not have `group-key.<Brisbane's group ID>.1`, and `group-key.<Brisbane's group ID>.2` and `group-key.<Brisbane's group ID>.3` are each still there
 
 #### Scenario: an entry that cannot be deleted
 
-- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes it; when it syncs, the secure store can read every entry, except that it cannot delete `group-key.<Brisbane's group ID>.2`
+- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is switched back to that copy, and the secure store also has the group key of key epoch 3; before it syncs again, Taylor's phone removes Dana's phone; when Dana's phone syncs, the secure store can read every entry, except that it cannot delete `group-key.<Brisbane's group ID>.2`
 - **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store still has `group-key.<Brisbane's group ID>.2`, and has neither `group-key.<Brisbane's group ID>.1` nor `group-key.<Brisbane's group ID>.3`
 
 ### Requirement: SYNC-310.1 A member phone lists the last sync time of each member phone of the group
@@ -8715,7 +8715,7 @@ The mobile app SHALL show at most one of the three sentences of SYNC-314.1, SYNC
 #### Scenario: all is well
 
 - **WHEN** Brisbane is a shared ledger, and its sync got a page; Brisbane's screen is opened, then Dinner is added, and the API has not answered this sync's download yet
-- **THEN** at each of the two moments the screen has no messages: none of the three sentences, nor "This group has changes from a newer version of the app. Update the app to see them." (SYNC-75.2), nor "This group has reached its storage limit. New changes stay on this phone until there is room." (SYNC-83.2)
+- **THEN** at each of the two moments the screen has no messages: none of the three sentences ("This group is out of date. It will catch up after another member opens the app.", the sentence starting with "Last synced" and "Connect to the internet to sync this group. New changes stay on this phone until then."), nor "This group has changes from a newer version of the app. Update the app to see them." (SYNC-75.2), nor "This group has reached its storage limit. New changes stay on this phone until there is room." (SYNC-83.2)
 
 #### Scenario: with the two sentences about waiting for an app update and the group being full
 
@@ -8735,12 +8735,12 @@ The mobile app SHALL show at most one of the three sentences of SYNC-314.1, SYNC
 #### Scenario: after becoming a read-only copy
 
 - **WHEN** Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."; then the API answers its download with not a member, and it comes back to the app
-- **THEN** Brisbane's screen has the read-only copy's banner, "You're no longer a member of this group. This copy is read-only and won't update." (GROUPS-155.5), and none of the three sentences
+- **THEN** Brisbane's screen has the read-only copy's banner, "You're no longer a member of this group. This copy is read-only and won't update." (GROUPS-155.5), and none of the three sentences ("This group is out of date. It will catch up after another member opens the app.", the sentence starting with "Last synced" and "Connect to the internet to sync this group. New changes stay on this phone until then.")
 
 #### Scenario: a group that is not a shared ledger
 
 - **WHEN** Tokyo is not a shared ledger; Sushi is added in Tokyo with no network, and the app is left in the background and then returned to
-- **THEN** Tokyo's screen has none of the three sentences, "This group is out of date. It will catch up after another member opens the app.", the sentence starting with "Last synced" and "Connect to the internet to sync this group. New changes stay on this phone until then.", and the app sends no network request
+- **THEN** Tokyo's screen has none of the three sentences ("This group is out of date. It will catch up after another member opens the app.", the sentence starting with "Last synced" and "Connect to the internet to sync this group. New changes stay on this phone until then."), and the app sends no network request
 
 ### Requirement: SYNC-318.1 Syncs once when a shared ledger's screen is pulled down
 
@@ -8803,7 +8803,7 @@ The mobile app SHALL make the sync status clear to see and smooth to use on the 
 #### Scenario: the largest text size and screen readers
 
 - **WHEN** the system text size is set to the largest, and an expense is added with airplane mode on; then the group's screen is swiped through with VoiceOver or TalkBack on
-- **THEN** "Connect to the internet to sync this group. New changes stay on this phone until then." wraps and shows in full, and on the card the title, the clock and the amount do not overlap; the screen reader reads that sentence, reads the card as one button, and reads "Not sent yet" after the date
+- **THEN** "Connect to the internet to sync this group. New changes stay on this phone until then." wraps and shows in full, and on the card the title, the clock and the amount do not overlap; the screen reader reads "Connect to the internet to sync this group. New changes stay on this phone until then.", reads the card as one button, and reads "Not sent yet" after the date
 
 ### Requirement: SYNC-320.1 Asks for the time the member phones last synced when Members opens
 
@@ -8969,7 +8969,7 @@ This rule covers downloads and uploads. When, at the moment of the replacement, 
 
 #### Scenario: the next round uses the new data
 
-- **WHEN** after Taylor's phone imports its own earlier export file while a download of Brisbane has no response yet, and that download's response then arrives, saying not a member, Taylor's phone relaunches the app
+- **WHEN** after Taylor's phone imports its own earlier export file, in which Brisbane is a shared ledger and not a read-only copy, while a download of Brisbane has no response yet, and that download's response then arrives, saying not a member, Taylor's phone relaunches the app
 - **THEN** the API receives a download of Brisbane, whose cursor is the export file's
 
 ### Requirement: SYNC-360.2 A member phone connects to the group's room
@@ -9185,7 +9185,7 @@ WHEN a member phone leaves and the group still has other member phones (sharing'
 
 #### Scenario: already waiting
 
-- **WHEN** Casey's phone has fallen behind; Taylor's phone, Casey's phone and Dana's phone are connected to Brisbane's room; Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed, and someone requests; then Casey's phone downloads from cursor 2 again, and again gets the answer that a snapshot is needed; it asks whether there is a snapshot and is refused with the reason no snapshot; then someone requests again
+- **WHEN** Casey's phone has fallen behind; Taylor's phone, Casey's phone and Dana's phone are connected to Brisbane's room; Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed; then someone requests; then Casey's phone downloads from cursor 2 again, and again gets the answer that a snapshot is needed; it asks whether there is a snapshot and is refused with the reason no snapshot; then someone requests again
 - **THEN** what Taylor's phone's connection receives after the ledger notification is only two request notifications
 
 #### Scenario: asking again after more than 30 days

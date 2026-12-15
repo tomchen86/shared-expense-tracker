@@ -236,8 +236,8 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: a change not sent yet
 
-- **WHEN** after exporting, Taylor's phone renames Brisbane to "Brissie", and this event has not been uploaded yet; the phone's own export file from just now is picked
-- **THEN** the message is the original paragraph, a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; after exporting at T+60000, it renames Brisbane to "Brissie", and this event has not been uploaded yet; the phone's own export file from just now is picked
+- **THEN** the message is "This file was exported on Nov 18, 2026 at 2:33 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone.", a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
 
 #### Scenario: three changes not sent yet
 
@@ -251,12 +251,12 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: those of a read-only copy do not count
 
-- **WHEN** Brisbane is a read-only copy with one event waiting to upload, which changes the group's name; the export file of Taylor's data is picked
+- **WHEN** the phone is English (United States), and the device is in Taipei; Brisbane is a read-only copy with one event waiting to upload, which changes the group's name; Taylor's data exported at `2026-11-18T06:32:00Z` is picked
 - **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: a repayment never sent in a read-only copy
 
-- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked
+- **WHEN** while it has no network, Taylor's phone, English (United States) with the device in Taipei, records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; Taylor's data exported at `2026-11-18T06:32:00Z`, which does not have this repayment, is picked
 - **THEN** the message is "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone.", a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost.", with no sentence "To send it first" after it
 
 #### Scenario: a repayment changed or deleted still counts as one
@@ -281,7 +281,7 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: only some units sent, the record still missing units
 
-- **WHEN** while Brisbane is still a shared ledger and stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, its amount is changed to 25.00, and the event changing the amount is uploaded; the date and whether it is in the trash have not yet been written as events when Brisbane becomes a read-only copy, with no events waiting to upload; the export file of Taylor's data, which does not have this repayment, is picked
+- **WHEN** while Brisbane is still a shared ledger and stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, its amount is changed to 25.00, and the event changing the amount is uploaded; the record has only the money unit, and the date and whether it is in the trash have not yet been written as events when Brisbane becomes a read-only copy, with no events waiting to upload; the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: only some units sent, the record with all three units
@@ -291,13 +291,13 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: a repayment the group already has does not count
 
-- **WHEN** while Brisbane is still a shared ledger, Taylor's phone records in it 20.00 USD repaid by Taylor to Casey, and the event recording it is uploaded; then its amount is changed to 25.00, and this event has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked
+- **WHEN** while Brisbane is still a shared ledger, Taylor's phone, English (United States) with the device in Taipei, records in it 20.00 USD repaid by Taylor to Casey, and the event recording it is uploaded; then its amount is changed to 25.00, and this event has not been uploaded yet when Brisbane becomes a read-only copy; Taylor's data exported at `2026-11-18T06:32:00Z`, which does not have this repayment, is picked
 - **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: the export file also stores that repayment
 
-- **WHEN** the read-only copy Brisbane on Taylor's phone stores that 20.00 USD repayment never sent, and an export is made at this point; the phone's own export file from just now is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; while it has no network, it records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; an export is made at this point, at T+360000; the phone's own export file from just now is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:38 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: that repayment changed after the export
 
@@ -321,8 +321,8 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: a repayment with no events yet in a shared ledger, also stored in the export file
 
-- **WHEN** with the repayment with no record above, an export is made at this point; the phone's own export file from just now is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; Brisbane, a shared ledger it is in, stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, and an export is made at this point, at T+120000; the phone's own export file from just now is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:34 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: tapping Replace after seeing it
 
@@ -414,8 +414,8 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in one t
 
 #### Scenario: between iPhone and Android
 
-- **WHEN** an Android phone imports a ledger an iPhone exported, in which Coffee run's store is Starbucks Taipei 101 (with an address and a location); or a phone imports a ledger an Android phone exported, in which Snack's store is Night market stall, with only a name
-- **THEN** after the import, Coffee run's store name, address and location are all the same as at the export, and the details screen on Android shows it (ledger's LEDGER-276.1); Snack's store has only the name Night market stall
+- **WHEN** an Android phone imports a ledger an iPhone exported, in which Coffee run's store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468; or a phone imports a ledger an Android phone exported, in which Snack's store is Night market stall, with only a name
+- **THEN** after the import, Coffee run's store name is "Starbucks Taipei 101", its address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468, as at the export; on Android, its details screen has the store link that the screen reader reads as "Open Starbucks Taipei 101 in Maps", and tapping it opens `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)` (ledger's LEDGER-276.1); Snack's store has only the name Night market stall
 
 ### Requirement: BACKUP-27.1 An import does not let the latest stamp the phone has seen go back
 
@@ -424,7 +424,7 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in the s
 #### Scenario: importing the phone's own earlier export file
 
 - **WHEN** Taylor's phone exports at the corrected time T+60000; afterwards it applies Lunch's first event, whose stamp is `T+360000/0/phone-b`, then renames Brisbane to "Brissie", an event whose stamp is `T+360000/1/phone-a`; then it imports its own export file from just now, and at the corrected time T+120000 renames Brisbane to "Sydney"
-- **THEN** this event's stamp is `T+360000/2/phone-a`, not `T+120000/0/phone-a`; the version its name is based on is the export file's, whose milliseconds are T; it is the only event waiting to upload
+- **THEN** this event's stamp is `T+360000/2/phone-a`, not `T+120000/0/phone-a`; the version its name is based on is the export file's, whose milliseconds are T and whose device is `phone-a`; it is the only event waiting to upload
 
 #### Scenario: the export file's is later
 
@@ -480,7 +480,7 @@ If it were not stopped, after the import the local data would not have that shar
 #### Scenario: an export file from the last time in the group
 
 - **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards it leaves and is let back in, the key epoch it now records for Brisbane is 2, and the secure store has the group key of key epoch 2 but not that of key epoch 1; that export file is picked
-- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane; the local data is exactly the same as before
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before
 
 #### Scenario: an export file from before a key rotation, with the keys all still there
 
@@ -1384,7 +1384,7 @@ IF the ID of any category in the export file is not an ID as sync's SYNC-451.1 d
 
 #### Scenario: IDs within the rules
 
-- **WHEN** the same changes, except that the ID is `!~` or a UUID; or Brisbane is a shared ledger or a read-only copy, and the ID of its extra category Fuel is `!~`
+- **WHEN** the export file is Taylor's data, and Brisbane has an extra category Fuel, or an extra archived category Fuel, whose ID is `!~` or a UUID; or the ID of the archived Tokyo's Uncategorized was changed to `!~` or a UUID; or the file has an extra personal category Fuel whose ID is `!~` or a UUID, and Brisbane's Dinner has it as its category; or Brisbane is a shared ledger or a read-only copy, and the ID of its extra category Fuel is `!~`
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-50.1 An export file in which a group's or a member's ID is not a UUID is not written to the local data
@@ -1490,7 +1490,7 @@ IF a column of any table in the export file stores a value not of its declared t
 
 #### Scenario: values that follow the rules after SQLite converts them
 
-- **WHEN** the export file is Taylor's data, and Coffee run's title was changed to the number 123, which SQLite stores as the text "123"; or Coffee run's note is the text "Oat milk"; or the counter of sync's clock was changed to the text of its value, which SQLite stores as an integer
+- **WHEN** the export file is Taylor's data, and Coffee run's title was changed to the number 123, which SQLite stores as the text "123"; or Coffee run's note is the text "Oat milk"; or the export file is the data of Taylor's phone, Brisbane is a shared ledger, and the counter of sync's clock was changed to the text of its value, which SQLite stores as an integer
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-54.2 An export file whose names, titles or notes carry control characters is not written to the local data
