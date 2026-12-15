@@ -43,6 +43,42 @@ test('finds the image of a color in any case', async () => {
   expect(images()).toEqual(['file:///D81B60.png']);
 });
 
+test('gives an option with a second line a label of two texts, and one without a single text', async () => {
+  await render(
+    <MenuField
+      title="Store"
+      label="Store"
+      value="None"
+      options={[
+        { id: 'a', name: 'Starbucks', detail: 'No. 68, Xinyi Road' },
+        { id: 'b', name: 'Night market stall' },
+      ]}
+      selected={[]}
+      onSelect={() => {}}
+    />,
+  );
+
+  // What each option hands the system menu: its texts, in order, inside the view tagged with
+  // its ID. A menu draws a label's second text under its first.
+  const texts = (id: string) => {
+    const [option] = screen.container.queryAll(
+      (view) =>
+        Array.isArray(view.props.modifiers) &&
+        view.props.modifiers.some(
+          (modifier: { $type?: string; tag?: unknown }) =>
+            modifier.$type === 'tag' && modifier.tag === id,
+        ),
+    );
+    return option
+      .queryAll((view) => typeof view.props.text === 'string', {
+        includeSelf: true,
+      })
+      .map((view) => view.props.text);
+  };
+  expect(texts('a')).toEqual(['Starbucks', 'No. 68, Xinyi Road']);
+  expect(texts('b')).toEqual(['Night market stall']);
+});
+
 test('puts none before an option with no color, or one outside the palette', async () => {
   await showOptions([undefined, '#123456']);
 

@@ -80,7 +80,7 @@ export interface LoadedForm {
    * they were (LEDGER-412.1).
    */
   everyMember: ListedMember[];
-  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.3). */
+  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.4). */
   recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;

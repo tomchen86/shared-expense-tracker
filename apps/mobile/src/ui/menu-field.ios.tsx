@@ -214,10 +214,16 @@ export function MenuOverlay({
   );
 }
 
-function PickerOption({ id, name, color }: MenuFieldOption) {
+function PickerOption({ id, name, detail, color }: MenuFieldOption) {
   const image = color && CATEGORY_DOT_IMAGES[color.toUpperCase()];
-  return image ? (
-    <DotOption id={id} name={name} image={image} />
+  if (image) return <DotOption id={id} name={name} image={image} />;
+  // A system menu draws the second text of an item's label under the first, smaller and in
+  // gray, as a subtitle. Two texts in one Text would be one line: they are a Label's title.
+  return detail ? (
+    <Label modifiers={[tag(id)]}>
+      <Text>{name}</Text>
+      <Text>{detail}</Text>
+    </Label>
   ) : (
     <Text modifiers={[tag(id)]}>{name}</Text>
   );

@@ -116,6 +116,7 @@ function SheetField({
 
 function OptionRow({
   name,
+  detail,
   color,
   selected,
   onPress,
@@ -124,14 +125,24 @@ function OptionRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={name}
+      accessibilityLabel={detail ? `${name}, ${detail}` : name}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={styles.row}
     >
       <View style={styles.option}>
         {color && <View style={[styles.dot, { backgroundColor: color }]} />}
-        <Text style={[styles.valueText, { color: colors.text }]}>{name}</Text>
+        <View style={styles.names}>
+          <Text style={[styles.text, { color: colors.text }]}>{name}</Text>
+          {detail && (
+            <Text
+              numberOfLines={2}
+              style={[styles.detail, { color: colors.textMuted }]}
+            >
+              {detail}
+            </Text>
+          )}
+        </View>
       </View>
       {selected && <Text style={{ color: colors.accent }}>✓</Text>}
     </Pressable>
@@ -157,6 +168,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   option: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // The name, and under it the option's second line, such as a store's address.
+  names: { flexShrink: 1, gap: 2 },
+  detail: { fontSize: fontSizes.footnote },
   valueText: { flexShrink: 1, fontSize: fontSizes.body },
   dot: circle(12),
 });
