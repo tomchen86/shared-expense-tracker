@@ -137,12 +137,12 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 #### Scenario: no space on the phone
 
 - **WHEN** "Export Data" is tapped while the phone has no space to write temporary files
-- **THEN** this alert shows, the share sheet does not open, no temporary files are left on the phone, and the local data is the same as before the tap
+- **THEN** "Unable to Export Data" shows with "Your data could not be exported. Please try again.", the share sheet does not open, no temporary files are left on the phone, and the local data is the same as before the tap
 
 #### Scenario: the share sheet cannot be opened
 
 - **WHEN** the export file is written, but the share sheet cannot be opened
-- **THEN** this alert shows, and no temporary files are left on the phone
+- **THEN** "Unable to Export Data" shows with "Your data could not be exported. Please try again.", and no temporary files are left on the phone
 
 #### Scenario: trying again
 
@@ -198,16 +198,16 @@ IF, after the user taps "Import Data", the file picker cannot open, or it cannot
 #### Scenario: cannot open
 
 - **WHEN** "Import Data" is tapped, and the file picker cannot open
-- **THEN** this alert shows; the local data is the same as before the tap, the Settings root screen stays, and "Export Data" and "Import Data" can be tapped again
+- **THEN** "Unable to Import Data" shows with "Your data could not be imported. Your data was not changed."; the local data is the same as before the tap, the Settings root screen stays, and "Export Data" and "Import Data" can be tapped again
 
 #### Scenario: cannot hand over a copy
 
 - **WHEN** "Import Data" is tapped and the export file of Taylor's data is picked, but the file picker cannot hand over a copy of it, for example because the phone has no space for the copy
-- **THEN** this alert shows, there is no confirmation, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "Your data could not be imported. Your data was not changed.", there is no confirmation, and the local data does not change
 
 #### Scenario: trying again
 
-- **WHEN** after the file picker is back to normal, "Import Data" is tapped again and the same export file is picked
+- **WHEN** after the file picker is back to normal, "Import Data" is tapped again and the export file of Taylor's data is picked
 - **THEN** "Replace All Data?" shows
 
 ### Requirement: BACKUP-11.3 Shows a summary and asks for confirmation before writing
@@ -221,27 +221,27 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: the phone's language is not English
 
-- **WHEN** the phone's first preferred language and region is Traditional Chinese (Australia), the device is in Taipei, and the same export file is picked
+- **WHEN** the phone's first preferred language and region is Traditional Chinese (Australia), the device is in Taipei, and Taylor's data exported at `2026-11-18T06:32:00Z` is picked
 - **THEN** the export time in the message is "18 Nov 2026 at 2:32 pm"
 
 #### Scenario: the phone reports no region
 
-- **WHEN** the phone's first preferred language is Japanese, with no region, the device is in Taipei, and the same export file is picked
+- **WHEN** the phone's first preferred language is Japanese, with no region, the device is in Taipei, and Taylor's data exported at `2026-11-18T06:32:00Z` is picked
 - **THEN** the export time in the message is "Nov 18, 2026 at 2:32 PM", not the Japanese form
 
 #### Scenario: the device in another time zone
 
-- **WHEN** the phone is English (United States), the device is in Los Angeles, and the same export file is picked
+- **WHEN** the phone is English (United States), the device is in Los Angeles, and Taylor's data exported at `2026-11-18T06:32:00Z` is picked
 - **THEN** the export time in the message is "Nov 17, 2026 at 10:32 PM"
 
 #### Scenario: a change not sent yet
 
-- **WHEN** after exporting, Taylor's phone renames Brisbane to "Brissie", and this event has not been uploaded yet; the phone's own export file from just now is picked
-- **THEN** the message is the original paragraph, a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; after exporting at T+60000, it renames Brisbane to "Brissie", and this event has not been uploaded yet; the phone's own export file from just now is picked
+- **THEN** the message is "This file was exported on Nov 18, 2026 at 2:33 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone.", a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
 
 #### Scenario: three changes not sent yet
 
-- **WHEN** after exporting, the group is renamed three times, and none of the three events has been uploaded yet; the phone's own export file from just now is picked
+- **WHEN** after exporting, Taylor's phone renames Brisbane three times, and none of the three events has been uploaded yet; the phone's own export file from just now is picked
 - **THEN** the second paragraph is "3 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again."
 
 #### Scenario: those also in the export file do not count
@@ -251,53 +251,53 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: those of a read-only copy do not count
 
-- **WHEN** Brisbane is a read-only copy with one event waiting to upload, which changes the group's name; the export file of Taylor's data is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** the phone is English (United States), and the device is in Taipei; Brisbane is a read-only copy with one event waiting to upload, which changes the group's name; Taylor's data exported at `2026-11-18T06:32:00Z` is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: a repayment never sent in a read-only copy
 
-- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked
-- **THEN** the message is the original paragraph, a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost.", with no sentence "To send it first" after it
+- **WHEN** while it has no network, Taylor's phone, English (United States) with the device in Taipei, records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; Taylor's data exported at `2026-11-18T06:32:00Z`, which does not have this repayment, is picked
+- **THEN** the message is "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone.", a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost.", with no sentence "To send it first" after it
 
 #### Scenario: a repayment changed or deleted still counts as one
 
-- **WHEN** as above, but after that repayment is recorded its amount is changed to 25.00, and another repayment of 5.00 USD from Blake to Taylor is recorded and then deleted, and none of the four events has been uploaded yet; the same export file is picked
+- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey; after that repayment is recorded its amount is changed to 25.00, and another repayment of 5.00 USD from Blake to Taylor is recorded and then deleted, and none of the four events has been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which has neither repayment, is picked
 - **THEN** the second paragraph is "2 changes in your shared groups haven't been sent yet and will be lost."
 
 #### Scenario: a repayment with every unit changed
 
-- **WHEN** the same 20.00 USD repayment as above, after it is recorded, has its amount changed to 25.00, then its date changed to November 15, and is then deleted, and none of the four events has been uploaded yet: the three units were all last written by the events changing them, which all follow the event recording it, and no unit is still the one the recording event wrote; Brisbane then becomes a read-only copy, and the same export file is picked
+- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey; after it is recorded, the repayment has its amount changed to 25.00, then its date changed to November 15, and is then deleted, and none of the four events has been uploaded yet: the three units were all last written by the events changing them, which all follow the event recording it, and no unit is still the one the recording event wrote; Brisbane then becomes a read-only copy, and the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: a repayment with neither a record nor events
 
-- **WHEN** the read-only copy Brisbane stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, like one left by an app that did not yet sync repayments; the same export file is picked
+- **WHEN** the read-only copy Brisbane stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, like one left by an app that did not yet sync repayments; the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: a record with only a unit an event waiting to upload wrote
 
-- **WHEN** while Brisbane is still a shared ledger and stores that repayment with no record, its amount is changed to 25.00; this event has not been uploaded yet, and the record has only the money unit, when Brisbane becomes a read-only copy; the same export file is picked
+- **WHEN** while Brisbane is still a shared ledger and stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, its amount is changed to 25.00; this event has not been uploaded yet, and the record has only the money unit, when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: only some units sent, the record still missing units
 
-- **WHEN** as above, but the event changing the amount was uploaded, and the date and whether it is in the trash have not yet been written as events when Brisbane becomes a read-only copy, with no events waiting to upload; the same export file is picked
+- **WHEN** while Brisbane is still a shared ledger and stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, its amount is changed to 25.00, and the event changing the amount is uploaded; the record has only the money unit, and the date and whether it is in the trash have not yet been written as events when Brisbane becomes a read-only copy, with no events waiting to upload; the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: only some units sent, the record with all three units
 
-- **WHEN** as above, but before Brisbane becomes a read-only copy its date is also changed to November 15 and the repayment is then deleted, and these two events have not been uploaded yet: the record has all three units, and the group has only the money unit; the same export file is picked
+- **WHEN** while Brisbane is still a shared ledger and stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, its amount is changed to 25.00, and the event changing the amount is uploaded; before Brisbane becomes a read-only copy its date is also changed to November 15 and the repayment is then deleted, and these two events have not been uploaded yet: the record has all three units, and the group has only the money unit; the export file of Taylor's data, which does not have this repayment, is picked
 - **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
 #### Scenario: a repayment the group already has does not count
 
-- **WHEN** while Brisbane is still a shared ledger, the event recording that 20.00 USD repayment is uploaded; then its amount is changed to 25.00, and this event has not been uploaded yet when Brisbane becomes a read-only copy; the same export file is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** while Brisbane is still a shared ledger, Taylor's phone, English (United States) with the device in Taipei, records in it 20.00 USD repaid by Taylor to Casey, and the event recording it is uploaded; then its amount is changed to 25.00, and this event has not been uploaded yet when Brisbane becomes a read-only copy; Taylor's data exported at `2026-11-18T06:32:00Z`, which does not have this repayment, is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: the export file also stores that repayment
 
-- **WHEN** the read-only copy Brisbane on Taylor's phone stores that 20.00 USD repayment never sent, and an export is made at this point; the phone's own export file from just now is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; while it has no network, it records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; an export is made at this point, at T+360000; the phone's own export file from just now is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:38 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: that repayment changed after the export
 
@@ -321,17 +321,17 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 
 #### Scenario: a repayment with no events yet in a shared ledger, also stored in the export file
 
-- **WHEN** with the repayment with no record above, an export is made at this point; the phone's own export file from just now is picked
-- **THEN** the message has only the original paragraph
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; Brisbane, a shared ledger it is in, stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, and an export is made at this point, at T+120000; the phone's own export file from just now is picked
+- **THEN** the message has only "This file was exported on Nov 18, 2026 at 2:34 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone."
 
 #### Scenario: tapping Replace after seeing it
 
-- **WHEN** after the confirmation in the scenario of a repayment never sent in a read-only copy shows, "Replace" is tapped
+- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked, and after the confirmation shows, "Replace" is tapped
 - **THEN** the local data is the export file's contents, without that repayment (BACKUP-13.3)
 
 #### Scenario: tapping Cancel after seeing it
 
-- **WHEN** after the same confirmation shows, "Cancel" is tapped
+- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked, and after the confirmation shows, "Cancel" is tapped
 - **THEN** that repayment is still there, with its contents and whether it is in the trash unchanged, the event recording it is still among the events waiting to upload, and Brisbane is still a read-only copy (BACKUP-12.1)
 
 #### Scenario: one group and one expense
@@ -389,7 +389,7 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in one t
 
 #### Scenario: importing the phone's own export file after reinstalling
 
-- **WHEN** Taylor's phone has reinstalled the app, the local data is new, and its seed and Brisbane's group key are still in the secure store; it imports the export file above, then renames Brissie
+- **WHEN** Taylor's phone has reinstalled the app, the local data is new, and its seed and Brisbane's group key are still in the secure store; it imports the export file it made after renaming Brisbane to "Brissie" and applying Lunch's first event and an event whose title is an empty string, which is therefore not applied, and then renames Brissie
 - **THEN** after the import, this phone's events waiting to upload and the records events not applied leave are all the same as at the export; the event the renaming writes belongs to Brisbane's group ID, its stamp's device ID is `phone-a`, and the version its name is based on is the stamp of the event renaming to "Brissie"
 
 #### Scenario: a read-only copy in the export file
@@ -414,8 +414,8 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in one t
 
 #### Scenario: between iPhone and Android
 
-- **WHEN** an Android phone imports a ledger an iPhone exported, in which Coffee run's store is Starbucks Taipei 101 (with an address and a location); or a phone imports a ledger an Android phone exported, in which Snack's store is Night market stall, with only a name
-- **THEN** after the import, Coffee run's store name, address and location are all the same as at the export, and the details screen on Android shows it (ledger's LEDGER-276.1); Snack's store has only the name Night market stall
+- **WHEN** an Android phone imports a ledger an iPhone exported, in which Coffee run's store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468; or a phone imports a ledger an Android phone exported, in which Snack's store is Night market stall, with only a name
+- **THEN** after the import, Coffee run's store name is "Starbucks Taipei 101", its address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964 and longitude 121.564468, as at the export; on Android, its details screen has the store link that the screen reader reads as "Open Starbucks Taipei 101 in Maps", and tapping it opens `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)` (ledger's LEDGER-276.1); Snack's store has only the name Night market stall
 
 ### Requirement: BACKUP-27.1 An import does not let the latest stamp the phone has seen go back
 
@@ -424,7 +424,7 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in the s
 #### Scenario: importing the phone's own earlier export file
 
 - **WHEN** Taylor's phone exports at the corrected time T+60000; afterwards it applies Lunch's first event, whose stamp is `T+360000/0/phone-b`, then renames Brisbane to "Brissie", an event whose stamp is `T+360000/1/phone-a`; then it imports its own export file from just now, and at the corrected time T+120000 renames Brisbane to "Sydney"
-- **THEN** this event's stamp is `T+360000/2/phone-a`, not `T+120000/0/phone-a`; the version its name is based on is the export file's, whose milliseconds are T; it is the only event waiting to upload
+- **THEN** this event's stamp is `T+360000/2/phone-a`, not `T+120000/0/phone-a`; the version its name is based on is the export file's, whose milliseconds are T and whose device is `phone-a`; it is the only event waiting to upload
 
 #### Scenario: the export file's is later
 
@@ -455,17 +455,17 @@ If it were not stopped, after the import the local data would not have that shar
 #### Scenario: another phone's export file
 
 - **WHEN** a phone has its own shared ledger Osaka, with the device ID `phone-s`; the export file of Taylor's phone, which has no Osaka, is picked
-- **THEN** "Leave Shared Groups First" shows, and its message is about Osaka
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Osaka, and this file would remove that group from it. Leave the group first, then import the file again."
 
 #### Scenario: the same group, another phone
 
 - **WHEN** Casey's phone is in Brisbane, with the device ID `phone-b`; the export file of Taylor's phone, in which Brisbane is a shared ledger with the device ID `phone-a`, is picked
-- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and this file would remove that group from it. Leave the group first, then import the file again."
 
 #### Scenario: it is a read-only copy in the export file
 
 - **WHEN** Taylor's phone exports when Brisbane has become a read-only copy, and afterwards the phone is in Brisbane again; that export file is picked
-- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and this file would remove that group from it. Leave the group first, then import the file again."
 
 #### Scenario: several groups
 
@@ -480,7 +480,7 @@ If it were not stopped, after the import the local data would not have that shar
 #### Scenario: an export file from the last time in the group
 
 - **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards it leaves and is let back in, the key epoch it now records for Brisbane is 2, and the secure store has the group key of key epoch 2 but not that of key epoch 1; that export file is picked
-- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane; the local data is exactly the same as before
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before
 
 #### Scenario: an export file from before a key rotation, with the keys all still there
 
@@ -527,7 +527,7 @@ WHEN an import finishes, the mobile app SHALL, without relaunching, go back to h
 
 #### Scenario: local identity
 
-- **WHEN** the import finishes
+- **WHEN** on a phone whose name is "Sam", the export file of Taylor's data is imported from Settings, and the import finishes
 - **THEN** the places in the app that read the local identity get the export file's three IDs and the name "Taylor" at once, and the chart type is Bar
 
 #### Scenario: appearance
@@ -547,37 +547,37 @@ IF the file the user picked cannot be used, THEN the mobile app SHALL write no d
 #### Scenario: not a database
 
 - **WHEN** an empty file, a plain text file or a photo is picked
-- **THEN** this alert shows, the local data is the same as before the file was picked, and there is no confirmation
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", the local data is the same as before the file was picked, and there is no confirmation
 
 #### Scenario: only the first half
 
 - **WHEN** an export file with only its first half left is picked
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: damaged in the middle
 
 - **WHEN** an export file with a run of bytes in the middle overwritten is picked
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: another database
 
 - **WHEN** a SQLite database file another program made is picked, or a database file whose migration records differ from the app's
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: no export time
 
 - **WHEN** a local database file copied straight off the phone is picked, whose migration records are the same as the app's but which has no export time; or an export file whose export time was deleted
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an export time that is not a moment
 
 - **WHEN** an export file is picked whose recorded export time was changed to a value that is not a moment, for example the text "not a time"
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: development build
 
 - **WHEN** on a development build, a database file whose migration records do not match is picked
-- **THEN** this alert shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-24.1 The export file may have only the expected tables and indexes
 
@@ -586,27 +586,27 @@ IF the database file the user picked has anything besides the tables and indexes
 #### Scenario: an extra trigger
 
 - **WHEN** an export file is picked whose data and migration records are fine, but which has an extra trigger that deletes all categories when expenses is written to
-- **THEN** "Unable to Import Data" shows, there is no confirmation, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", there is no confirmation, and the local data does not change
 
 #### Scenario: a view
 
 - **WHEN** an export file with an extra view is picked; or an export file in which a table was replaced by a view of the same name
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an extra table or index
 
 - **WHEN** an export file with an extra table `notes` is picked; or an export file with an extra index on expenses
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a table's definition differs
 
 - **WHEN** an export file is picked whose expenses lacks the `note` column, or has an extra column; or whose groups no longer has the constraint that `archived` can only be 0 or 1
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an export file older than the app
 
 - **WHEN** an export file whose version is older than the app and that has an extra trigger is picked
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-16.7 An export file whose contents break the rules is not written to the local data
 
@@ -615,32 +615,32 @@ IF the export file's contents break the rules, THEN the mobile app SHALL write n
 #### Scenario: shares not adding up to the amount
 
 - **WHEN** in the export file, Dinner's amount is 10001, and its shares were changed to 3334, 3333 and 3333
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: payments not adding up to the amount
 
 - **WHEN** in the export file, Dinner's amount is 10001, and Casey's payment was changed to 10002
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: no shares
 
 - **WHEN** in the export file, Coffee run's shares were all deleted
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an unsupported currency
 
 - **WHEN** in the export file, Coffee run's currency was changed to `XYZ`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an invalid date
 
 - **WHEN** in the export file, Coffee run's date was changed to `2025-02-30`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a store that breaks the rules
 
 - **WHEN** in the export file, Coffee run's store name was changed to empty; or its store has only an address and no store name; or the store name is "Starbucks" and the address is empty; or it has only the latitude 25.033964 and no longitude; or the latitude is 91 and the longitude 121.564468; or the latitude is 25.033964 and the longitude −181; or the latitude is "north"
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a store within the rules
 
@@ -650,22 +650,22 @@ IF the export file's contents break the rules, THEN the mobile app SHALL write n
 #### Scenario: breaking the database's constraints
 
 - **WHEN** in the export file, Coffee run's amount was changed to 0; or its category was changed to a category that does not exist; or a member belongs to a group that does not exist
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: no local identity
 
 - **WHEN** the local identity in the export file was deleted
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a space that does not exist
 
 - **WHEN** in the export file, the space Coffee run belongs to was changed to an ID that is neither the personal space nor any group; or the space the personal space's category Shopping belongs to was changed to such an ID
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a person paying or sharing who is not in that space
 
 - **WHEN** the export file is Taylor's data, with no shared ledgers in it, and Dinner's payment is recorded under an ID that is not a Brisbane member; or the share of the personal expense Coffee run is recorded under Casey's member ID
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a former member
 
@@ -685,12 +685,12 @@ IF the export file's contents break the rules, THEN the mobile app SHALL write n
 #### Scenario: a shared ledger's expense must still follow the other rules
 
 - **WHEN** in the export file where Dana paid, Lunch's shares were changed to 1500 and 1400; or Lunch's currency was changed to `XYZ`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a group that is not a shared ledger, and personal expenses, in the same export file
 
 - **WHEN** in the export file, Brisbane is a shared ledger and Tokyo is not; the payment of Tokyo's expense Sushi is recorded under an ID that is not a Tokyo member; or the share of the personal expense Coffee run is recorded under that ID
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: expenses split by percentage, with a former member, and with 0
 
@@ -699,13 +699,13 @@ IF the export file's contents break the rules, THEN the mobile app SHALL write n
 
 #### Scenario: percentages not adding up to 100
 
-- **WHEN** in the export file, the percentages that the By percentage Lunch stores were changed to 70 and 20; or Casey's percentage was changed to be recorded under an ID that is not of a person sharing it
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane has Lunch 100.01 USD, paid by Casey and saved as By percentage, Taylor 70 and Casey 30; the percentages it stores were changed to 70 and 20; or Casey's percentage was changed to be recorded under the ID of Blake, who is not a person sharing it
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a list's filters written as JSON5
 
 - **WHEN** the export file is the data of Taylor's phone of BACKUP-58.1's scenario "each text", and in it, Brisbane's list has a current filter written with no quotation marks around its keys; or saved filters written `[1,]`: neither is JSON, and the SQLite the app ships reads both as JSON5
-- **THEN** in each case, the table's CHECK does not hold, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, the table's CHECK does not hold, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a list's filter written as JSON
 
@@ -724,42 +724,42 @@ IF an expense in the export file has By amount as its saved split (ledger's LEDG
 #### Scenario: a share amount recorded under someone not sharing
 
 - **WHEN** in the export file, for Lunch 100.01 USD, paid by Taylor, split between Taylor and Casey and saved as By amount, Taylor 20, Taylor's share was removed and Casey's share changed to 10001
-- **THEN** when the file still has the 20 recorded under Taylor, "Unable to Import Data" shows, and the local data does not change; when that 20 is gone from the file along with Taylor's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount"
+- **THEN** when the file still has the 20 recorded under Taylor, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when that 20 is gone from the file along with Taylor's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount"
 
 #### Scenario: share amounts adding up to more than the expense's amount
 
 - **WHEN** in the export file, for Lunch 100.01 USD, saved as By amount, Taylor 70.01 and Casey 30, the amount was changed to 5000, the payment to 5000, and the shares to 2500 and 2500
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a person sharing with no Left over percentage
 
 - **WHEN** in the export file, Lunch, split between Taylor and Casey and saved as By amount, Taylor 20, with the Left over By percentage, 60 and 40, has an extra share of 0 recorded under Blake
-- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows, and the local data does not change; when the extra share comes with its own percentage of 0, the file does not break the rules, and after the import Lunch's details screen has, under "Left over $80.01" and "By percentage", Taylor (You) "60%", Casey "40%" and Blake "0%"
+- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when the extra share comes with its own percentage of 0, the file does not break the rules, and after the import Lunch's details screen has, under "Left over $80.01" and "By percentage", Taylor (You) "60%", Casey "40%" and Blake "0%"
 
 #### Scenario: Left over percentages not adding up to 100
 
 - **WHEN** in the export file, for Lunch, split between Taylor and Casey and saved as By amount, Taylor 20, with the Left over By percentage, 60 and 40, Casey's Left over percentage was changed to 50
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a person sharing whose Left over percentage was removed or is empty
 
 - **WHEN** in the export file, for Lunch, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, with the Left over By percentage, 60, 40 and empty, the 0 saved for Blake was removed, and the rest still add up to 100; or the 0 saved for Blake was changed to empty
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: the same expense also has another split saved
 
 - **WHEN** in the export file, Lunch, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, had the saved split Equally added
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a Left over percentage recorded under someone not sharing
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, with the Left over By percentage, 60, 40 and empty, Blake's share of 0 was removed
-- **THEN** when the file still has a percentage recorded under Blake, "Unable to Import Data" shows, and the local data does not change; when it is gone from the file along with Blake's share, the file does not break the rules, and after the import Lunch's details screen has only Taylor (You) "60%" and Casey "40%" under "Left over $80.01" and "By percentage"
+- **THEN** when the file still has a percentage recorded under Blake, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when it is gone from the file along with Blake's share, the file does not break the rules, and after the import Lunch's details screen has only Taylor (You) "60%" and Casey "40%" under "Left over $80.01" and "By percentage"
 
 #### Scenario: someone sharing the Left over who does not share the expense
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By amount with no share amounts and the Left over shared by Casey alone, Casey's share was removed and Taylor's share changed to 10001
-- **THEN** when the file still saves Casey as sharing the Left over, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount", with no "Between"
+- **THEN** when the file still saves Casey as sharing the Left over, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount", with no "Between"
 
 #### Scenario: shares not calculated from the split
 
@@ -769,7 +769,7 @@ IF an expense in the export file has By amount as its saved split (ledger's LEDG
 #### Scenario: the saved people sharing the Left over are every person sharing
 
 - **WHEN** in the export file, for Lunch, split between Taylor, Casey and Blake and saved as By amount with no share amounts and the Left over shared equally by Casey and Blake, Taylor's share of 0 was removed
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-44.2 An export file whose By item split breaks the rules is not written to the local data
 
@@ -783,27 +783,27 @@ IF an expense in the export file has By item as its saved split (ledger's LEDGER
 #### Scenario: item amounts adding up to more than the expense's amount
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor and Casey and saved as By item, "Wine" 70.01 and "Steak" 30, the amount was changed to 5000, the payment to 5000, and the shares to 2500 and 2500
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an item for someone not sharing
 
 - **WHEN** in the export file, for Lunch 100.01 USD, paid by Taylor, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Casey only, Casey's share was removed and Taylor's share changed to 7668
-- **THEN** when "Wine" is still saved as for Casey in the file, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, "Wine" has no one saved for it, which means it is for everyone, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Everyone", "$30.01", "Left over $70.00" and "Shared equally"
+- **THEN** when "Wine" is still saved as for Casey in the file, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when this entry is gone from the file along with Casey's share, "Wine" has no one saved for it, which means it is for everyone, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Everyone", "$30.01", "Left over $70.00" and "Shared equally"
 
 #### Scenario: the Left over shared by someone not sharing
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item with no items and the Left over shared by Casey alone, Casey's share was removed and Taylor's share changed to 10001
-- **THEN** when the file still saves Casey among the people sharing the Left over, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has "Left over $100.01" and "Shared equally" under "By item"
+- **THEN** when the file still saves Casey among the people sharing the Left over, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has "Left over $100.01" and "Shared equally" under "By item"
 
 #### Scenario: a person sharing with no Left over percentage
 
 - **WHEN** in the export file, Lunch 100.01 USD, split between Taylor and Casey and saved as By item, "Wine" 20 for Taylor only, with the Left over By percentage, Taylor 60 and Casey 40, has an extra share of 0 for Blake
-- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows, and the local data does not change; when Blake's percentage is saved as 0 along with the share, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Taylor (You)", "$20.00", "Left over $80.01", "By percentage", "Taylor (You)", "60%", "Casey", "40%", "Blake" and "0%"
+- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when Blake's percentage is saved as 0 along with the share, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Taylor (You)", "$20.00", "Left over $80.01", "By percentage", "Taylor (You)", "60%", "Casey", "40%", "Blake" and "0%"
 
 #### Scenario: the people an item is saved as for are every person sharing
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, with one item of 100.01 for Casey and Blake, Taylor's share of 0 was removed
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: 100 items
 
@@ -813,12 +813,12 @@ IF an expense in the export file has By item as its saved split (ledger's LEDGER
 #### Scenario: a name of only spaces
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Casey, "Wine" was changed to three spaces, a tab or a full-width space
-- **THEN** in all three cases, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in all three cases, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a By amount expense with items saved
 
 - **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Casey, the saved split was changed to By amount
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: shares not calculated from the split
 
@@ -832,91 +832,91 @@ IF, among the records a shared ledger in the export file stores (sync, ADR-0025)
 #### Scenario: a record's ID
 
 - **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record the same as Lunch's, except that its ID is Lunch's ID followed by NUL and then `x`; or its ID is Lunch's ID followed by a space and then `x`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an ID in a unit's value
 
-- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and in its payments and shares Casey's member ID is followed by NUL and then `x`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record the same as Lunch's, except that its ID is `b0000000-0000-4000-8000-0000000000aa`, and in its payments and shares Casey's member ID is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an ID in a received result
 
-- **WHEN** in the export file, Lunch's record follows the rules, and a received result is stored beside it; in that result, Casey's member ID in the payments and shares is followed by NUL and then `x`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; Lunch's record follows the rules, and a received result is stored beside it; in that result, Casey's member ID in the payments and shares is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: only the ID column outside the rules
 
-- **WHEN** the extra record's content is the same as Lunch's record, except that its ID is written as `b0000000-0000-4000-8000-0000000000aa`; its ID column is this ID followed by NUL and then `x`, or followed by a space, or followed by DEL (U+007F)
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record whose content is the same as Lunch's record, except that its ID is written as `b0000000-0000-4000-8000-0000000000aa`; its ID column is this ID followed by NUL and then `x`, or followed by a space, or followed by DEL (U+007F)
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an ID stored as bytes
 
-- **WHEN** the extra record's ID column stores the bytes of the text `b0000000-0000-4000-8000-0000000000aa`, and the ID the content writes is the same text
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record the same as Lunch's, except that its ID column stores the bytes of the text `b0000000-0000-4000-8000-0000000000aa`, and the ID the content writes is the same text
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: two record kinds
 
-- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, the kind stored beside the ID column is category, and the content is an expense in whose payments and shares Casey's member ID is followed by NUL and then `x`; or the other way round, the kind stored beside the ID column is expense, the kind the content writes is category, and the rest is the same as that expense
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record whose ID is `b0000000-0000-4000-8000-0000000000aa`, the kind stored beside the ID column is category, and the content is an expense in whose payments and shares Casey's member ID is followed by NUL and then `x`; or the other way round, the kind stored beside the ID column is expense, the kind the content writes is category, and the rest is the same as that expense
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a read-only copy
 
 - **WHEN** in the export file, Brisbane is a read-only copy with Lunch, added by another phone; the file has an extra record with the ID `b0000000-0000-4000-8000-0000000000aa`, in whose payments and shares Casey's member ID is followed by NUL and then `x`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: the record ID a received result writes
 
-- **WHEN** the ID column of the received result stored beside Lunch is Lunch's ID, and its content is the same as Lunch's record, except that the record ID it writes is Lunch's ID followed by NUL and then `x`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the ID column of the received result stored beside Lunch is Lunch's ID, and its content is the same as Lunch's record, except that the record ID it writes is Lunch's ID followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a unit's stamp
 
 - **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; in Lunch's record, the device ID of the title's stamp was changed to `phone a`; or the milliseconds were changed to the text `soon`; or the counter was changed to 1.5
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: creation and deletion stamps
 
-- **WHEN** in that export file, the device ID of the creation stamp recorded beside Lunch's record was changed to `phone a`; or the file has an extra permanently deleted expense record with the ID `b0000000-0000-4000-8000-0000000000aa`, whose tombstone's stamp has the device ID `phone a`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the device ID of the creation stamp recorded beside Lunch's record was changed to `phone a`; or the file has an extra permanently deleted expense record with the ID `b0000000-0000-4000-8000-0000000000aa`, whose tombstone's stamp has the device ID `phone a`
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a creation stamp that cannot be read
 
-- **WHEN** in that export file, the creation stamp recorded beside Lunch's record was changed to the text `soon`; or only its first 10 characters were kept; or the quotation marks around its key `ms` were removed, which JSON5 allows and JSON does not
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change: the creation stamp is recorded beside the record, not in the record's content, and one that cannot be read is a stamp outside the rules
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the creation stamp recorded beside Lunch's record was changed to the text `soon`; or only its first 10 characters were kept; or the quotation marks around its key `ms` were removed, which JSON5 allows and JSON does not
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change: the creation stamp is recorded beside the record, not in the record's content, and one that cannot be read is a stamp outside the rules
 
 #### Scenario: a creation stamp followed by NUL
 
 - **WHEN** the export file is the data of Taylor's phone of BACKUP-58.1's scenario "each text"; the creation stamp recorded beside Dinner's record, which the app wrote as the JSON of a stamp of `phone-a`, is followed by NUL; or by NUL and then `x`; and the file is picked on an iPhone, which reads that text up to the NUL, or on an Android phone, which reads all of it
-- **THEN** in each case, on either phone, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, on either phone, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a stamp in a received result
 
-- **WHEN** the received result stored beside Lunch is the same as Lunch's record, except that the device ID of the title's stamp is `phone a`; or except that the device ID of its creation stamp is `phone a`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the received result stored beside Lunch is the same as Lunch's record, except that the device ID of the title's stamp is `phone a`; or except that the device ID of its creation stamp is `phone a`
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an invite record's ID
 
-- **WHEN** that export file has an extra invite record whose link value follows SYNC-80.2, and its ID column and the ID its content writes are both `!~`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file has an extra invite record whose link value follows SYNC-80.2, and its ID column and the ID its content writes are both `!~`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a stamp and an invite within the rules
 
-- **WHEN** in that export file, the device ID of the title's stamp in Lunch's record was changed to `!~`; or the tombstone of the extra permanently deleted expense record follows the rules; or the ID of the extra invite record is `3q2-7wEjRWeJq83vEjRWeA`
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the device ID of the title's stamp in Lunch's record was changed to `!~`; or the file has an extra permanently deleted expense record with the ID `b0000000-0000-4000-8000-0000000000aa`, whose tombstone follows the rules; or the file has an extra invite record whose link value follows SYNC-80.2, with the ID `3q2-7wEjRWeJq83vEjRWeA`
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 #### Scenario: a record of the wrong shape
 
-- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record, except that the value of the category unit is the text `bad`; or its content has no ID; or its content is the JSON `null`; or it has an extra unit whose value is null
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record whose ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record, except that the value of the category unit is the text `bad`; or its content has no ID; or its content is the JSON `null`; or it has an extra unit whose value is null
 - **THEN** none of these breaks this requirement, and what shows is "Replace All Data?"
 
 #### Scenario: a unit whose IDs cannot be read
 
-- **WHEN** the extra record also has a unit whose value is null, and in its payments and shares Casey's member ID is followed by NUL and then `x`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record whose ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record, except that it also has a unit whose value is null, and in its payments and shares Casey's member ID is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: IDs within the rules
 
-- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record; or the received result stored beside Lunch is the same as Lunch's record; or Brisbane is a read-only copy with that same extra record
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record whose ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record; or the received result stored beside Lunch is the same as Lunch's record; or Brisbane is a read-only copy with that same extra record
 - **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-58.1 An export file in which a text a shared ledger stores as JSON is not JSON is not written to the local data
@@ -1165,22 +1165,22 @@ IF the file the user picked is a SQLite database file that is not damaged, and i
 #### Scenario: a newer export file that breaks a foreign key
 
 - **WHEN** a newer export file is picked, in which a member belongs to a group that does not exist
-- **THEN** this alert shows, not "This file is damaged or was not exported by this app."; the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.", not "This file is damaged or was not exported by this app."; the local data does not change
 
 #### Scenario: an export file from a newer app
 
 - **WHEN** an export file is picked that was exported by an app that ran one more migration and so has one more table
-- **THEN** this alert shows, not "This file is damaged or was not exported by this app."; there is no confirmation, and the local data is the same as before the file was picked
+- **THEN** "Unable to Import Data" shows with "This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.", not "This file is damaged or was not exported by this app."; there is no confirmation, and the local data is the same as before the file was picked
 
 #### Scenario: a damaged newer export file
 
 - **WHEN** a newer export file with only its first half left is picked
-- **THEN** what shows is BACKUP-15.1's alert, and the local data does not change
+- **THEN** what shows is "Unable to Import Data" with "This file is damaged or was not exported by this app. Your data was not changed." (BACKUP-15.1), and the local data does not change
 
 #### Scenario: development build
 
-- **WHEN** on a development build, the same export file is picked
-- **THEN** this alert shows, and the local data does not change
+- **WHEN** on a development build, an export file is picked that was exported by an app that ran one more migration and so has one more table
+- **THEN** "Unable to Import Data" shows with "This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-18.1 An export file older than the app is imported after an upgrade
 
@@ -1214,12 +1214,12 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 #### Scenario: breaking the rules after the upgrade
 
 - **WHEN** an export file older than the app is picked, in which Dinner's shares do not add up to its amount
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a migration cannot finish
 
 - **WHEN** an export file older than the app is picked that already has a column named `chartType`, so the migration that adds the chart type cannot finish
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-30.1 The export file carries the repayments, and after an import the repayments and net balances are unchanged
 
@@ -1232,12 +1232,12 @@ The mobile app SHALL make the export file carry every repayment of every group (
 
 #### Scenario: the summary
 
-- **WHEN** this export file is picked
+- **WHEN** the export file of Taylor's data with a repayment is picked
 - **THEN** the confirmation's message says "has 2 groups and 3 expenses": the repayment is not counted in the expense count
 
 #### Scenario: another repayment already on the phone
 
-- **WHEN** after the export, Taylor's phone also records a repayment of 5.00 USD from Casey to Taylor, then picks its own export file from just now and taps "Replace"
+- **WHEN** after Taylor's phone, which has Taylor's data with a repayment, exports, it also records a repayment of 5.00 USD from Casey to Taylor, then picks its own export file from just now and taps "Replace"
 - **THEN** Brisbane's only repayment is the one from the export, and your net balance goes back to "You owe: $13.34"
 
 #### Scenario: no repayments in the export file
@@ -1252,22 +1252,22 @@ IF a repayment in the export file breaks the rules, THEN the mobile app SHALL wr
 #### Scenario: an amount that is not positive or too large
 
 - **WHEN** the export file is Taylor's data with a repayment, and the repayment's amount was changed to 0; or to −2000; or to 1000000000000; or to 12.5, which is not an integer
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: the same payer and receiver
 
 - **WHEN** in the export file, the repayment's receiver was changed to Taylor's member ID, the same as the payer
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: not a member of that group
 
 - **WHEN** the export file has no shared ledgers, and the repayment's receiver was changed to an ID that is not a Brisbane member; or to the personal participant's ID; or it is the payer that was changed
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a member of another group
 
 - **WHEN** the export file has no shared ledgers, and the receiver of Brisbane's repayment was changed to Taylor's member ID in Tokyo
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a former member
 
@@ -1277,17 +1277,17 @@ IF a repayment in the export file breaks the rules, THEN the mobile app SHALL wr
 #### Scenario: a space that is not a group
 
 - **WHEN** in the export file, the space the repayment belongs to was changed to the personal space's ID; or to an ID that is not any group
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an unsupported currency
 
 - **WHEN** in the export file, the repayment's currency was changed to `XYZ`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an invalid date
 
 - **WHEN** in the export file, the repayment's date was changed to `2025-02-30`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an archived group
 
@@ -1302,7 +1302,7 @@ IF a repayment in the export file breaks the rules, THEN the mobile app SHALL wr
 #### Scenario: a shared ledger's repayment must still follow the other rules
 
 - **WHEN** in that export file, the repayment's receiver was changed to be the same as the payer; or the amount was changed to 0
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 
 ### Requirement: BACKUP-45.2 An export file in which a shared ledger's repayment has a payer or receiver outside the rules for IDs is not written to the local data
@@ -1312,21 +1312,21 @@ IF the payer or the receiver of a shared ledger's repayment in the export file i
 #### Scenario: an empty ID
 
 - **WHEN** in the export file, Brisbane is a shared ledger, and its repayment's receiver was changed to empty text; or it is the payer that was changed
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: not text
 
 - **WHEN** in that export file, the repayment's receiver was changed to a value that is not text (a run of bytes)
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: characters other than visible ASCII characters
 
 - **WHEN** in that export file, the repayment's receiver was changed to Casey's member ID followed by NUL and then `x`, or followed by DEL (U+007F); or the payer was changed to Taylor's member ID followed by a space; or the receiver was changed to `cäsey`; or the receiver was changed to the bytes of the text of Casey's member ID, each byte a visible ASCII character
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a very long ID
 
-- **WHEN** in that export file, the repayment's receiver was changed to 70,000 "a" characters; or to `!~`
+- **WHEN** in the export file, Brisbane is a shared ledger, and its repayment's receiver was changed to 70,000 "a" characters; or to `!~`
 - **THEN** neither breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-46.2 An export file in which an expense's or a repayment's own ID is outside the rules for IDs is not written to the local data
@@ -1336,27 +1336,27 @@ IF the own ID of an expense or a repayment in the export file is not an ID as sy
 #### Scenario: a repayment's ID empty
 
 - **WHEN** the export file is Taylor's data with a repayment, and the repayment's own ID was changed to empty text; or in the export file, Brisbane is a shared ledger, and its repayment's own ID was changed to empty text
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an expense's ID empty
 
 - **WHEN** the export file is Taylor's data, and the personal expense Coffee run's own ID was changed to empty text, with its payments and shares pointing at the empty ID along with it; or it is Brisbane's Dinner that was changed; or in the export file Brisbane is a shared ledger, and it is its Dinner that was changed
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: not text
 
 - **WHEN** in those export files, the repayment's own ID was changed to a value that is not text (a run of bytes); or it is the own ID of Coffee run or of the shared ledger's Dinner that was changed, with its payments and shares changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: those in the trash
 
 - **WHEN** the export file is Taylor's data with a repayment, the repayment is in the trash, and its own ID was changed to empty text; or it is the personal expense Lunch in the trash that was changed, with its payments and shares changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: characters other than visible ASCII characters
 
 - **WHEN** in those export files, Coffee run's own ID was changed to `coffee` followed by NUL and then `x`, with its payments and shares changed along with it; or it is the Dinner of Brisbane, not a shared ledger, that was changed, to `din ner`; or the shared ledger's Dinner, to `dînner`; or the repayment of a group that is not a shared ledger, to `payback` followed by DEL (U+007F); or the shared ledger's repayment, to `payback` followed by NUL and then `x`; or the repayment in the trash, to `pay back`; or Coffee run's own ID was changed to the bytes of the text `coffee`, each byte a visible ASCII character, with its payments and shares changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a very long ID
 
@@ -1370,21 +1370,21 @@ IF the ID of any category in the export file is not an ID as sync's SYNC-451.1 d
 #### Scenario: a category's ID
 
 - **WHEN** the export file is Taylor's data, and Brisbane has an extra category Fuel whose ID is `cat-fuel` followed by NUL and then `x`; or the extra one is the archived category Fuel; or the ID of the archived Tokyo's Uncategorized was changed to `cat-nöne`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a category ID stored as bytes
 
 - **WHEN** in that export file, Brisbane has an extra category Fuel whose ID is the bytes of the text `cat-fuel`, each byte a visible ASCII character
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a category of another space
 
 - **WHEN** that export file has an extra personal category Fuel whose ID is `cat-fuel` followed by NUL and then `x`, and Brisbane's Dinner has it as its category; or Brisbane is a shared ledger with an extra category Fuel, whose ID is `cat-fuel` followed by NUL and then `x`; or Brisbane is a read-only copy with the same extra category
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: IDs within the rules
 
-- **WHEN** the same changes, except that the ID is `!~` or a UUID; or Brisbane is a shared ledger or a read-only copy, and the ID of its extra category Fuel is `!~`
+- **WHEN** the export file is Taylor's data, and Brisbane has an extra category Fuel, or an extra archived category Fuel, whose ID is `!~` or a UUID; or the ID of the archived Tokyo's Uncategorized was changed to `!~` or a UUID; or the file has an extra personal category Fuel whose ID is `!~` or a UUID, and Brisbane's Dinner has it as its category; or Brisbane is a shared ledger or a read-only copy, and the ID of its extra category Fuel is `!~`
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-50.1 An export file in which a group's or a member's ID is not a UUID is not written to the local data
@@ -1394,22 +1394,22 @@ IF a group's own ID or a member's ID in the export file is not text stored as a 
 #### Scenario: a member's ID
 
 - **WHEN** the export file is Taylor's data, and Brisbane has an extra member Dana, whose ID is `dana` followed by NUL and then `x`; or empty text; or `dana`; or `!~`; or the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or the version 1 `9b2f6c1e-8d47-1f3a-b1c5-2e7d90a4f6b8`; or `9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8`, with the wrong variant; or `9b2f6c1e8d474f3ab1c52e7d90a4f6b8`, with no hyphens; or `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` followed by a newline; or `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, with an extra `x` in front; or the extra one is the former member Dana, with the ID `da na`, or `!~`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a UUID stored as bytes
 
 - **WHEN** in that export file, Dana's ID is the bytes of the text `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or the archived Tokyo's ID is the bytes of this text, with its members and categories changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a group's ID
 
 - **WHEN** in that export file, the archived Tokyo's ID was changed to `tokyo` followed by DEL (U+007F), or to `!~`, with its members and categories changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: shared ledgers and read-only copies
 
 - **WHEN** in the export file, Brisbane is a shared ledger with an extra member Dana, whose ID is `!~`, and Dana has no member record; or Brisbane is a read-only copy with the same extra Dana; or the shared ledger Brisbane's ID was changed to `!~`, with every group ID pointing at it changed along with it
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: IDs within the rules
 
@@ -1423,11 +1423,11 @@ IF the local identity's user ID in the export file is not text stored as a lower
 #### Scenario: user ID
 
 - **WHEN** the export file is Taylor's data, and the local identity's user ID was changed to `!~`; or `user-taylor`; or empty text; or the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, with an extra `x` in front; or the bytes of the text of Taylor's original user ID. Every place that records the original user ID is changed along with it: the member representing Taylor in each group, and the categories Taylor created
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a user ID within the rules
 
-- **WHEN** the same changes, except that the user ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`
+- **WHEN** the export file is Taylor's data, and the local identity's user ID was changed to `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, every place that records the original user ID being changed along with it
 - **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-52.3 An export file in which an ID that group expenses and shared ledgers' events take from the local data is outside the rules for IDs is not written to the local data
@@ -1437,36 +1437,36 @@ IF any one of the IDs below in the export file is not an ID as sync's SYNC-451.1
 #### Scenario: payments and shares
 
 - **WHEN** the export file is the data of Taylor's phone, Brisbane is a shared ledger, and it has Dinner, recorded before it became a shared ledger: paid by Casey, split between Taylor, Casey and Blake; Casey's ID in Dinner's payments and shares was all changed to Casey's member ID followed by NUL and then `x`; or only the payer was changed to empty text; or only Casey's share was changed to `cäsey`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: in the trash, and in a read-only copy
 
-- **WHEN** the same changes, except that Dinner is in the trash; or Brisbane is a read-only copy
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** the export file is the data of Taylor's phone, Brisbane is a shared ledger, and it has Dinner, recorded before it became a shared ledger: paid by Casey, split between Taylor, Casey and Blake; Casey's ID in Dinner's payments and shares was all changed to Casey's member ID followed by NUL and then `x`, or only the payer was changed to empty text, or only Casey's share was changed to `cäsey`; and besides, Dinner is in the trash; or Brisbane is a read-only copy
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: the people in a saved split
 
 - **WHEN** in that export file, Dinner's saved split was changed to By percentage, Taylor 34, Casey 33 and Blake 33, and Casey's ID in the payments, shares and percentages was all changed to `casey` followed by a space; or Dinner's saved split was changed to By amount, with the Left over In proportion, and with one more person sharing the Left over saved, whose ID is `da na`, not a person sharing Dinner
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: own money changes
 
 - **WHEN** that export file also has a repayment of 20.00 USD from Taylor to Casey, recorded on New Repayment; in the own money change this phone records for this repayment, the receiver was changed to Casey's member ID followed by NUL and then `x`; or an own money change for Dinner is also recorded, whose content is the money unit of Dinner's record, except that Casey's ID is followed by NUL and then `x`; or whose content is the money unit of Dinner's record, with the payments and shares within the rules, also carrying an Equally split whose person sharing is `da na`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: device ID
 
-- **WHEN** in that export file, the device ID this phone uses in Brisbane was changed to `phone a`; or to empty text
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** the export file is the data of Taylor's phone, Brisbane is a shared ledger, and the device ID this phone uses in Brisbane was changed to `phone a`; or to empty text
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: the split of a group that is not a shared ledger
 
 - **WHEN** the export file is Taylor's data, and Brisbane is not a shared ledger; Dinner's saved split was changed to By amount, with the Left over In proportion, and with one more person sharing the Left over saved, whose ID is `da na`, not a person sharing Dinner; or Dinner's saved split is Equally, and a percentage left by an earlier By percentage, recorded under `da na`, is also saved
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; with the same changes, except that the ID is `!~`, what shows is "Replace All Data?"
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; with the same changes, except that the ID is `!~`, what shows is "Replace All Data?"
 
 #### Scenario: IDs within the rules
 
-- **WHEN** in that export file, Casey's ID in Dinner's payments and shares was all changed to `!~`, and Brisbane has no member with this ID; or the content of the own money change for Dinner is the JSON `{}`; or the device ID this phone uses in Brisbane is `phone-a`
+- **WHEN** the export file is the data of Taylor's phone, Brisbane is a shared ledger, and it has Dinner, recorded before it became a shared ledger: paid by Casey, split between Taylor, Casey and Blake; Casey's ID in Dinner's payments and shares was all changed to `!~`, and Brisbane has no member with this ID; or the content of the own money change for Dinner is the JSON `{}`; or the device ID this phone uses in Brisbane is `phone-a`
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-53.2 An export file in which a column stores a value not of its declared type is not written to the local data
@@ -1476,21 +1476,21 @@ IF a column of any table in the export file stores a value not of its declared t
 #### Scenario: an expense's title
 
 - **WHEN** the export file is Taylor's data, and Coffee run's title was changed to the bytes of the text "Coffee run"
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: other text columns
 
 - **WHEN** in that export file, Coffee run's note was changed to the bytes of the text "Oat milk"; or Brisbane's name, Casey's name or the category Gym's name was changed to the bytes of the same text; or the export file is the data of Taylor's phone, Brisbane is a shared ledger, and Dinner's record was changed to the bytes of the same JSON; or in any text column of any table that has data, every row was changed to the bytes of its value
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: number columns
 
 - **WHEN** in that export file, the milliseconds of sync's clock were changed to the text `soon`; or Brisbane's key epoch was changed to 1.5; or the order of Lunch in the trash was changed to a run of bytes; or in any integer or real column of any table that has data, every row was changed to the text of its value followed by a space and then `soon`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: values that follow the rules after SQLite converts them
 
-- **WHEN** in that export file, Coffee run's title was changed to the number 123, which SQLite stores as the text "123"; or Coffee run's note is the text "Oat milk"; or the counter of sync's clock was changed to the text of its value, which SQLite stores as an integer
+- **WHEN** the export file is Taylor's data, and Coffee run's title was changed to the number 123, which SQLite stores as the text "123"; or Coffee run's note is the text "Oat milk"; or the export file is the data of Taylor's phone, Brisbane is a shared ledger, and the counter of sync's clock was changed to the text of its value, which SQLite stores as an integer
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-54.2 An export file whose names, titles or notes carry control characters is not written to the local data
@@ -1500,41 +1500,41 @@ IF any piece of the following text in the export file carries control characters
 #### Scenario: an expense's title
 
 - **WHEN** the export file is Taylor's data, and the personal expense Coffee run's title was changed to `Coffee` followed by NUL (U+0000) and then ` run`; or `Coffee run` followed by a newline; or by a tab; or by a carriage return (U+000D); or by DEL (U+007F); or by U+0085
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a note
 
 - **WHEN** in that export file, Coffee run's note was changed to `Oat milk` followed by a carriage return and a newline and then `No sugar`; or to one carrying NUL; or to one carrying U+001B
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an expense's other text
 
 - **WHEN** in that export file, Coffee run's category name at saving was changed to `Food` followed by NUL; or its store name was changed to `Star` followed by a tab and then `bucks`; or its store name is "Starbucks" and the address was changed to two lines with a newline between them; or the name of the first item of the By item Dinner was changed to `Wine` followed by NUL
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: categories, groups, members and your name
 
 - **WHEN** in that export file, the category Gym's name was changed to `Gy` followed by a newline and then `m`; or Brisbane's name was changed to `Bris` followed by NUL and then `bane`; or the archived Tokyo's name carries a tab; or Casey's name was changed to `Casey` followed by DEL; or the former member Blake's name carries NUL; or the local identity's name was changed to `Taylor` followed by U+0085
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a join request's name
 
-- **WHEN** that export file has an extra join request for which a choice has to be made again, with the stored name `Taylor` followed by NUL; or `Taylor` followed by a newline
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when the name is "Taylor", what shows is "Replace All Data?"
+- **WHEN** the export file is Taylor's data, with an extra join request for which a choice has to be made again, with the stored name `Taylor` followed by NUL; or `Taylor` followed by a newline
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when the name is "Taylor", what shows is "Replace All Data?"
 
 #### Scenario: the trash, shared ledgers and read-only copies
 
 - **WHEN** in that export file, the title of the expense in the trash carries NUL; or in the export file Brisbane is a shared ledger, and Dinner's stored title carries NUL, with its record unchanged; or Brisbane is a read-only copy, and Casey's stored name carries a newline, with Casey's record unchanged
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: newlines and tabs in a note
 
-- **WHEN** in that export file, Coffee run's note is `Oat milk` followed by a newline and then `No sugar`, followed by a tab and then `please`
+- **WHEN** the export file is Taylor's data, and Coffee run's note is `Oat milk` followed by a newline and then `No sugar`, followed by a tab and then `please`
 - **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
 #### Scenario: other characters
 
-- **WHEN** in that export file, Coffee run's title is "晚餐 🍜"; or `Coffee` followed by a line separator (U+2028) and then `run`; or Casey's name is "Zoë" followed by a no-break space (U+00A0) and then "K."
+- **WHEN** the export file is Taylor's data, and Coffee run's title is "晚餐 🍜"; or `Coffee` followed by a line separator (U+2028) and then `run`; or Casey's name is "Zoë" followed by a no-break space (U+00A0) and then "K."
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-55.1 An export file in which, in the records a shared ledger stores, a group's or member's ID, or the member ID or user ID a roster represents, is not a UUID, or text carries control characters is not written to the local data
@@ -1544,51 +1544,51 @@ IF, among the records a shared ledger in the export file stores (sync, ADR-0025)
 #### Scenario: a member record's ID
 
 - **WHEN** in the export file, Brisbane is a shared ledger; the file also has an extra member record whose content is the same as Casey's record, except that the ID column and the ID the content writes are both `dana`; or both `!~`; or both the uppercase `D4A1B2C3-0E5F-4A6B-9C7D-8E9F0A1B2C3D`; or both the version 1 `d4a1b2c3-0e5f-1a6b-9c7d-8e9f0a1b2c3d`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: only the ID column, or only the ID the content writes
 
-- **WHEN** the extra member record's ID column is `dana`, and the ID its content writes is `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the other way round
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger; the file also has an extra member record whose content is the same as Casey's record, except that its ID column is `dana`, and the ID its content writes is `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the other way round
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: a group record's ID
 
-- **WHEN** the file has an extra record of the kind group, named "Tokyo", with the ID `tokyo`
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger; the file has an extra record of the kind group, named "Tokyo", with the ID `tokyo`
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: two record kinds
 
-- **WHEN** the extra record's ID is `dana`, the kind stored beside the ID column is category, and the kind the content writes is member; or the other way round, the kind stored beside it is member, and the content is a category whose ID is written as `dana`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger; the file has an extra record whose ID is `dana`, the kind stored beside the ID column is category, and the kind the content writes is member; or the other way round, the kind stored beside it is member, and the content is a category whose ID is written as `dana`
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: text in records
 
 - **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; in Lunch's record, the title was changed to `Lun` followed by NUL and then `ch`, with the stored expense unchanged; or the title was changed to `Lunch` followed by an unpaired U+D800; or its note was changed to one carrying a carriage return; or its category name at saving was changed to `Food` followed by NUL; or its store was changed to have only the store name `Star` followed by a tab and then `bucks`; or the store name is "Starbucks" and the address was changed to `No. 7` followed by a newline and then `Xinyi Road`; or its money unit was changed to carry a By item split whose first row's name is `Wine` followed by NUL; or the name in Casey's record was changed to `Casey` followed by a newline; or the name in the group's record carries U+0085; or the name in the category Fuel's record carries a tab
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: roster records
 
-- **WHEN** in the file, Brisbane has an extra roster record `phone-b`, representing Casey's member ID and the user ID `user-b`; or representing the member ID `casey` and a user ID that is a UUID; or the roster record follows the rules, and in the received result stored beside it, the user ID is `user-b`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when it represents Casey's member ID and a user ID that is a UUID, what shows is "Replace All Data?"
+- **WHEN** in the export file, Brisbane is a shared ledger, and has an extra roster record `phone-b`, representing Casey's member ID and the user ID `user-b`; or representing the member ID `casey` and a user ID that is a UUID; or the roster record follows the rules, and in the received result stored beside it, the user ID is `user-b`
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change; when it represents Casey's member ID and a user ID that is a UUID, what shows is "Replace All Data?"
 
 #### Scenario: received results and read-only copies
 
-- **WHEN** Lunch's record follows the rules, and in the received result stored beside it, the title carries NUL; or Brisbane is a read-only copy, and the title in Lunch's record carries NUL; or Brisbane is a read-only copy with that extra member record whose ID is `dana`
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; Lunch's record follows the rules, and in the received result stored beside it, the title carries NUL; or Brisbane is a read-only copy, and the title in Lunch's record carries NUL; or Brisbane is a read-only copy with an extra member record whose content is the same as Casey's record, except that the ID column and the ID the content writes are both `dana`
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: own money changes
 
 - **WHEN** in the export file, Brisbane is a shared ledger, and this phone records an own money change for Dinner, whose split is By item; the name of the first row of that change's split was changed to `Wine` followed by NUL
-- **THEN** "Unable to Import Data" shows, and the local data does not change
+- **THEN** "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: records within the rules
 
-- **WHEN** the extra member record's ID column and the ID its content writes are both `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the note in Lunch's record is two lines with a newline between them; or its title is "晚餐 🍜"; or there is an extra expense record whose ID is `!~`, with the rest the same as Lunch's record
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file has an extra member record whose content is the same as Casey's record, except that its ID column and the ID its content writes are both `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the note in Lunch's record is two lines with a newline between them; or its title is "晚餐 🍜"; or there is an extra expense record whose ID is `!~`, with the rest the same as Lunch's record
 - **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
 #### Scenario: a record of the wrong shape
 
-- **WHEN** there is an extra expense record whose ID is `b0000000-0000-4000-8000-0000000000aa`, the rest the same as Lunch's record, except that the value of the title unit is the number 7
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; there is an extra expense record whose ID is `b0000000-0000-4000-8000-0000000000aa`, the rest the same as Lunch's record, except that the value of the title unit is the number 7
 - **THEN** this does not break this requirement, and what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-56.2 An export file in which a category's chosen icon breaks the rules is not written to the local data
@@ -1665,7 +1665,7 @@ The mobile app SHALL make the export file carry whether each repayment is in the
 
 #### Scenario: restoring after the import
 
-- **WHEN** next, on the new phone, that row is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **WHEN** after a new phone imports the export file of Taylor's data with a repayment, exported after this repayment was deleted, the row "You paid Casey" is opened on Brisbane's Deleted Expenses on the new phone, and "Restore" is tapped
 - **THEN** Brisbane's screen has the row "You paid Casey", and your net balance is "You owe: $13.34"
 
 #### Scenario: the place on Deleted Expenses
@@ -1681,7 +1681,7 @@ The mobile app SHALL make the export file carry whether each repayment is in the
 #### Scenario: a repayment in the trash that breaks the rules
 
 - **WHEN** in the export file, that repayment is in the trash, and Brisbane is not a shared ledger; its amount was changed to 0, or its payer was changed to an ID that is not a Brisbane member, or its currency was changed to "XYZ"
-- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+- **THEN** in each case, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 ### Requirement: BACKUP-19.1 Imports as usual with no network
 
@@ -1699,11 +1699,11 @@ IF writing fails after "Replace" is tapped, THEN the mobile app SHALL keep the l
 #### Scenario: failing partway through writing
 
 - **WHEN** the phone has the name "Sam" and the personal expense Bus, the export file of Taylor's data is picked and "Replace" is tapped, and writing fails at the start, partway through or at the last step
-- **THEN** this alert shows; the local data is exactly the same as before the import, the Settings root screen still stays, and the name field is still "Sam"
+- **THEN** "Unable to Import Data" shows with "Your data could not be imported. Your data was not changed."; the local data is exactly the same as before the import, the Settings root screen still stays, and the name field is still "Sam"
 
 #### Scenario: trying again
 
-- **WHEN** after writing fails the phone is back to normal, and the same export file is picked again and "Replace" is tapped
+- **WHEN** after writing fails the phone is back to normal, and the export file of Taylor's data is picked again and "Replace" is tapped
 - **THEN** the local data is exactly the same as Taylor's phone at the export
 
 ### Requirement: BACKUP-21.1 Deletes the temporary files after an import ends
@@ -1755,7 +1755,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the user save the 
 
 #### Scenario: Android
 
-- **WHEN** the same is done on an Android phone, saving the export file from the share sheet to a cloud drive or the phone's files; the app's data is cleared, "Import Data" is tapped, and the file from just now is picked and "Replace" is tapped
+- **WHEN** on an Android phone, personal and group expenses are recorded, a group is archived, an expense is moved to the trash, and the name and appearance are changed, "Export Data" is tapped, and the export file is saved from the share sheet to a cloud drive or the phone's files; the app's data is cleared, "Import Data" is tapped, and the file from just now is picked and "Replace" is tapped
 - **THEN** every screen is the same as at the export
 
 #### Scenario: switching platforms
