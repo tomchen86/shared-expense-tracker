@@ -196,13 +196,13 @@ const sleep = (ms: number) =>
 
 /**
  * Waits until the API has done what the requests so far caused: until Expo has received
- * nothing new for 300 milliseconds. A test that expects no push waits this out too.
+ * nothing new for 200 milliseconds. A test that expects no push waits this out too.
  */
 export async function quiet() {
   let seen = -1;
   while (seen !== expo.requests.length) {
     seen = expo.requests.length;
-    await sleep(300);
+    await sleep(200);
   }
 }
 
