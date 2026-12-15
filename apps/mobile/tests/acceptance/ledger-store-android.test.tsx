@@ -28,6 +28,7 @@ import {
 import {
   detailLines,
   expectDetails,
+  inOneRow,
   openDetails,
   shownInOrder,
 } from './ledger-expense-list-app';
@@ -50,6 +51,7 @@ import {
   androidBarButtons,
   androidStoreChoices,
   androidStoreMenu,
+  androidStoreMenuRowTextViews,
   androidStoreMenuRowTexts,
   androidStoreMenuRows,
   androidStoreRow,
@@ -343,6 +345,9 @@ test('[LEDGER-274.2] shows the gray address under the name of a store that has o
     { text: 'Din Tai Fung', color: colors.text },
     { text: DIN_TAI_FUNG.address, color: colors.textMuted },
   ]);
+  // Under the name, not beside it.
+  const [name, address] = androidStoreMenuRowTextViews(1);
+  expect(inOneRow(name, address)).toBe(false);
 });
 
 test('[LEDGER-274.2] [LEDGER-253.4] lists two branches of one name apart in the Store menu, marks only the one on the form, and saves the one pressed, on Android', async () => {

@@ -739,14 +739,16 @@ function androidStoreMenuRow(index: number) {
   return row;
 }
 
+/** The views of the texts the row number `index` (from 0) of the Store menu on Android draws, top to bottom. */
+export const androidStoreMenuRowTextViews = (index: number) =>
+  androidStoreMenuRow(index).queryAll((view) => String(view.type) === 'Text');
+
 /** The texts the row number `index` (from 0) of the Store menu on Android draws, top to bottom, each with its color. */
 export const androidStoreMenuRowTexts = (index: number) =>
-  androidStoreMenuRow(index)
-    .queryAll((view) => String(view.type) === 'Text')
-    .map((text) => ({
-      text: nameOf(text),
-      color: StyleSheet.flatten(text.props.style)?.color,
-    }));
+  androidStoreMenuRowTextViews(index).map((text) => ({
+    text: nameOf(text),
+    color: StyleSheet.flatten(text.props.style)?.color,
+  }));
 
 /** Presses the row number `index` (from 0) of the Store menu on Android, and waits for the menu to close. */
 export async function pressAndroidStoreMenuRow(index: number) {
