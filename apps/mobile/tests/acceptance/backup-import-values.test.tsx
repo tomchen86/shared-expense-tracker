@@ -222,6 +222,7 @@ const UUID = '01234567-89ab-4cde-9f01-23456789abcd';
 const UPPER = UUID.toUpperCase();
 const VERSION = UUID.replace('-4cde', '-1cde');
 const VARIANT = UUID.replace('-9f01', '-cf01');
+const NON_HEX = UUID.slice(0, -1) + 'g';
 
 // The existing BACKUP-51.1 cases also change the matching members and
 // categories. Here the original projections stay valid independently.
@@ -263,6 +264,7 @@ test.each<[string, string, string, typeof shared]>([
   ],
   ['device_identity.deviceId', 'phone-a', 'registered = 0', shared],
   ['device_identity.deviceId', VERSION, 'registered = 1', registered],
+  ['expense_list_orders.spaceId', 'space-1', '1', shared],
   ['expense_list_orders.spaceId', UUID + '\n', '1', shared],
   ['expense_list_orders.spaceId', '', '1', personalList],
   ['group_members.userId', VARIANT, FORMER_MEMBER, personal],
@@ -275,9 +277,11 @@ test.each<[string, string, string, typeof shared]>([
   ['group_members.userId', '', "name = 'Casey'", shared],
   ['local_identity.personalParticipantId', 'me', '1', shared],
   ['local_identity.personalParticipantId', UPPER, '1', shared],
+  ['sync_groups.ownMemberId', UPPER, 'readOnly IS NULL', shared],
   ['sync_groups.ownMemberId', ' ' + UUID, 'readOnly IS NULL', shared],
   ['sync_groups.ownMemberId', '', "readOnly = 'left'", copy],
   ['join_requests.memberId', 'member-1', OSAKA, shared],
+  ['join_requests.memberId', NON_HEX, OSAKA, shared],
   ['join_requests.memberId', '', TOKYO, shared],
   ['join_requests.copyGroupId', UPPER, OSAKA, shared],
   ['join_requests.copyGroupId', VERSION, TOKYO, shared],
@@ -415,6 +419,17 @@ test.each([false, true])(
   },
 );
 
+test.each([NON_HEX, VERSION, 'x' + UUID, UUID + '\n'])(
+  '[BACKUP-68.1] refuses %j as the creator ID of a received category',
+  async (value) => {
+    await refused(await receivedCategory(false), [
+      'sync_received.categoryCreator',
+      value,
+      CATEGORY,
+    ]);
+  },
+);
+
 test('[BACKUP-68.1] refuses a creator of the wrong variant on a received category of a copy', async () => {
   await refused(asACopy(await receivedCategory(false)), [
     'sync_received.categoryCreator',
@@ -513,6 +528,10 @@ for (const [code, secret, where] of inviteFields) {
     ['base64 padding', CODE + 'A=='],
     ['the standard base64 alphabet', '+' + CODE.slice(1) + 'A'],
     ['nonzero unused bits', '3q2-7wEjRWeJq83vEjRWeB'],
+    ['a final C (unused bits 0010)', CODE + 'C'],
+    ['a final E (unused bits 0100)', CODE + 'E'],
+    ['a final G instead of g', CODE + 'G'],
+    ['a final I (unused bits 1000)', CODE + 'I'],
     ['a final line feed', CODE + 'A\n'],
   ])(`[BACKUP-70.1] refuses ${code} with %s`, async (_what, value) => {
     await refused(await shared(), [code, value, where]);
@@ -526,6 +545,7 @@ for (const [code, secret, where] of inviteFields) {
     ['base64 padding', SECRET + 'A='],
     ['the standard base64 alphabet', '/' + SECRET.slice(1) + 'A'],
     ['nonzero unused bits', SECRET + 'B'],
+    ['a final C instead of c (unused bits 10)', SECRET + 'C'],
     ['a final line feed', SECRET + 'A\n'],
   ])(
     `[BACKUP-71.1] refuses ${secret} with %s in ${where === OSAKA ? 'Osaka' : 'Brisbane'}`,
