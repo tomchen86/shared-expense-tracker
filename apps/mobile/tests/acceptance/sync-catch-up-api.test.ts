@@ -260,6 +260,68 @@ describe('SYNC-164.1', () => {
   );
 });
 
+describe('SYNC-477.1', () => {
+  test.each<[string, number, number]>([
+    ['600,001 ms ahead', AWAY + 600_001, 0],
+    ['a year ahead', AWAY + 365 * DAY, 0],
+    [
+      'with the largest milliseconds and counter',
+      Number.MAX_SAFE_INTEGER,
+      Number.MAX_SAFE_INTEGER,
+    ],
+  ])(
+    '[SYNC-477.1] a phone that has fallen behind takes in nothing of a snapshot with a unit stamped %s, keeps waiting, and takes in the next one',
+    async (_case, ms, counter) => {
+      const setup = await taylorBehind({ tokyoShared: true });
+      const { a, b, A, B, key, tokyo } = setup;
+      await addExpense(a);
+      await sentSnapshot(b, a);
+      const content = await snapshotFor(setup);
+      const forged: SyncSnapshot = {
+        ...content,
+        records: content.records.map((record) =>
+          record.type === 'group'
+            ? {
+                ...record,
+                units: {
+                  name: {
+                    ...record.units.name!,
+                    stamp: { ms, counter, device: B },
+                  },
+                },
+              }
+            : record,
+        ),
+      };
+      await plant(b, a, key, forged, { sequence: content.sequence });
+      const from = mark();
+
+      await sync(a);
+
+      expect(await requestsOf(a, from)).toEqual([...ASKS, 'get chunk 0']);
+      expect(await titles(a)).toEqual(['Dinner']);
+      expect(await waits(a)).toBe(true);
+      expect(await unsent(a)).toHaveLength(1);
+      // The latest stamp the phone has seen is as it was, Dinner's: a change in its other
+      // shared ledger is stamped just after it, and Casey's phone applies it.
+      await addExpense(a, { title: 'Sushi', group: tokyo });
+      expect(
+        (await unsent(a, tokyo)).map((event) => event.content.stamp),
+      ).toEqual([{ ms: AWAY, counter: 1, device: A }]);
+      await sync(a, tokyo);
+      await sync(b, tokyo);
+      expect(await titles(b, tokyo)).toEqual(['Sushi']);
+
+      // The snapshot as Casey's phone made it is taken in at the next sync.
+      await plant(b, a, key, content, { sequence: content.sequence });
+      await sync(a);
+      expect(await titles(a)).toEqual(['Dinner', 'Lunch']);
+      expect(await waits(a)).toBe(false);
+      expect(await unsent(a)).toEqual([]);
+    },
+  );
+});
+
 describe('SYNC-165.1', () => {
   test('[SYNC-165.1] a ledger that waits for a snapshot still records, and the phone’s other ledger syncs', async () => {
     const { a, tokyo } = await taylorBehind({ tokyoShared: true });

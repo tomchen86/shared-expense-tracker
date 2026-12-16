@@ -495,8 +495,8 @@ describe('SHARING-211.1', () => {
     expect(await shownCard()).toEqual(['Brisbane', WAITING_CARD]);
     expect(rowsWith(S).length).toBeGreaterThan(0);
 
-    await restart(app);
-    setClock(T);
+    // At T from its first moment: the snapshot's stamps are not ahead of it (SYNC-477.1).
+    await restart(app, new Date(T).toISOString());
 
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     await expectCard(undefined);
@@ -1400,6 +1400,24 @@ describe('SHARING-217.2', () => {
     expect(requestsReceived().slice(from).filter(isSnapshotQuestion)).toEqual(
       [],
     );
+  });
+});
+
+describe('SYNC-477.1', () => {
+  test('[SYNC-477.1] says that something went wrong when the snapshot holds a stamp a year ahead, and joins on Try Again once the snapshot is one it can use', async () => {
+    await waiting();
+    memberApproves({ nameStampedAt: T + 365 * 86_400_000 });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    expect(hasBrisbane()).toBe(false);
+    memberApproves();
+
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
   });
 });
 

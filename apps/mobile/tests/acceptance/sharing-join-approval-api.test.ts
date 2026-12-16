@@ -70,6 +70,7 @@ import {
 import {
   contentFor,
   fetched,
+  plant,
   sentSnapshot,
   whileItRuns,
 } from './sync-snapshot-app';
@@ -2148,6 +2149,55 @@ describe('SHARING-216.1', () => {
     expect(await hasGroup(dana)).toBe(false);
     expect(await titles(taylor)).toEqual(before);
   });
+});
+
+describe('SYNC-477.1', () => {
+  test.each<[string, number, number]>([
+    ['600,001 ms ahead', LATER + 600_001, 0],
+    ['a year ahead', LATER + 365 * 24 * HOUR, 0],
+    [
+      'with the largest milliseconds and counter',
+      Number.MAX_SAFE_INTEGER,
+      Number.MAX_SAFE_INTEGER,
+    ],
+  ])(
+    '[SYNC-477.1] a phone that is approved does not join with a snapshot that holds a unit stamped %s, and joins with the next one',
+    async (_case, ms, counter) => {
+      const { invite, taylor, dana, brisbane, key, A } = await danaApproved();
+      const content = await contentFor(dana, key, brisbane);
+      const forged = {
+        ...content,
+        records: content.records.map((record) =>
+          record.type === 'group'
+            ? {
+                ...record,
+                units: {
+                  name: {
+                    ...record.units.name!,
+                    stamp: { ms, counter, device: A },
+                  },
+                },
+              }
+            : record,
+        ),
+      };
+      const planted = { groupId: brisbane, sequence: content.sequence };
+      await plant(taylor, dana, key, forged, planted);
+
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'approved',
+        reason: 'failed',
+      });
+
+      expect(await hasGroup(dana)).toBe(false);
+      // The snapshot as Taylor's phone made it: asking again joins.
+      await plant(taylor, dana, key, content, planted);
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'joined',
+        groupId: brisbane,
+      });
+    },
+  );
 });
 
 describe('SHARING-219.2', () => {

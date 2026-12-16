@@ -169,6 +169,8 @@ export interface ApprovalChanges {
   repayments?: { id: string; units: Record<string, unknown> }[];
   /** Records the snapshot holds as deleted for good (SYNC-13.1), by their type and ID. */
   tombstones?: string[];
+  /** The milliseconds of the stamp of the group's name in the snapshot, when they are not T. */
+  nameStampedAt?: number;
 }
 
 /**
@@ -245,8 +247,10 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
   const mine = request.memberId ?? NEW_MEMBER_ID;
   const senderKey = toHex(boxPublicKey(TAYLOR_BOX));
   const groupId = changes.groupId ?? BRISBANE_ID;
+  const named = whole('group', groupId, { name: 'Brisbane' }, 0);
+  named.units.name.stamp.ms = changes.nameStampedAt ?? T;
   const records = [
-    whole('group', groupId, { name: 'Brisbane' }, 0),
+    named,
     whole(
       'category',
       UNCATEGORIZED,
