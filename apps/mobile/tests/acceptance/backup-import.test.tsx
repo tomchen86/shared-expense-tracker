@@ -768,6 +768,68 @@ test.each(SQLITES_OWN)(
   },
 );
 
+/** The last tables of an export file by name. */
+const LAST_TABLES = ['sync_refusals', 'sync_unapplied', 'sync_uploaded_events'];
+
+/** `file`'s schema as stored, each entry with its type in hex: `table` is 7461626C65. */
+const storedSchema = (file: string) =>
+  rowsIn<{ type: string; name: string }>(
+    file,
+    'SELECT hex(type) AS type, name, tbl_name, sql FROM sqlite_master ORDER BY name',
+  );
+
+test('[BACKUP-24.1] writes nothing and says the file cannot be used for an export file in which the schema gives the type of its last tables by name as table followed by NUL', async () => {
+  const { file } = await taylorsExport();
+  const altered = copyOf(file);
+  const database = new DatabaseSync(altered, { defensive: false });
+  try {
+    database.exec('PRAGMA writable_schema = ON');
+    database.exec(
+      `UPDATE sqlite_master SET type = 'table' || char(0)
+        WHERE name IN (${LAST_TABLES.map((name) => `'${name}'`).join(', ')})`,
+    );
+    database.exec('PRAGMA writable_schema = RESET');
+  } finally {
+    database.close();
+  }
+  // Only those three types changed, the file is sound, and its rows are as exported.
+  const exported = storedSchema(file);
+  const last = ({ name }: { name: string }) => LAST_TABLES.includes(name);
+  expect(exported.filter(last).map(({ type }) => type)).toEqual(
+    LAST_TABLES.map(() => '7461626C65'),
+  );
+  expect(storedSchema(altered)).toEqual(
+    exported.map((entry) =>
+      last(entry) ? { ...entry, type: '7461626C6500' } : entry,
+    ),
+  );
+  expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+    { integrity_check: 'ok' },
+  ]);
+  const data = dataIn(file);
+  for (const name of LAST_TABLES) {
+    expect(
+      rowsIn(altered, `SELECT * FROM ${name}`)
+        .map((row) => JSON.stringify(row))
+        .sort(),
+    ).toEqual(data[name]);
+  }
+  expect(dataIn(altered)).toEqual(
+    Object.fromEntries(
+      Object.entries(data).filter(([name]) => !LAST_TABLES.includes(name)),
+    ),
+  );
+  const app = await startWithSamsData();
+  const before = dataIn(phone.database);
+
+  await chooseFile(altered);
+
+  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+  await settle();
+  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+  expectNothingChanged(app, before);
+});
+
 test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
   const { file } = await taylorsExport();
   // An index for each primary key and UNIQUE of the migrations' tables, and nothing else.
