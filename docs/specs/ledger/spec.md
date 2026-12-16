@@ -9001,6 +9001,11 @@ IF the conditions that the local data holds for the expense list or for a group'
 - **WHEN** the expense list's stored filter has Casey selected under Paid by, and a Brisbane expense "Hotel" of 90.00 USD, dated today, paid by Taylor and shared by Taylor and Casey, is added on the Expenses tab; or the filter stored for Brisbane's screen has the personal space selected under Ledger, and that expense is added on the Expenses tab without Brisbane's screen being opened; or the filter stored for Brisbane's screen has Paid by Me on, and Casey repaying Taylor 3.00 USD is recorded on New Repayment
 - **THEN** in each case no alert shows, and neither screen has a filter: after Hotel is added, the expense list's cards are Hotel, Taxi, Dinner, Coffee run, Shoes, and those of Brisbane's screen are Hotel, Taxi, Dinner; after the repayment is recorded, Brisbane's screen has the cards Taxi, Dinner and the "Casey paid you" row; when the data is exported after any of the three, the text stored as that screen's filter in the new export file is the one in the imported file
 
+#### Scenario: the next change starts from no filter
+
+- **WHEN** the expense list's stored filter has Casey selected under Paid by, and after the import, "25" is typed in Lowest amount, the app is relaunched, and the data is exported; or the filter stored for Brisbane's screen has the personal space selected under Ledger, and after the import, "40" is typed in Lowest amount on Brisbane's Filters, the app is relaunched, and the data is exported
+- **THEN** on the expense list, the capsule row has "Category", "Ledger" and "Paid by Me", all off, and "25 or more", and the only card is Dinner's, also after the relaunch; in the export file, the expense list's filter has Min "25" and every other condition off; on Brisbane's screen, the capsule row has "Category" and "Paid by", both off, and "40 or more", and the only card is Dinner's, also after the relaunch; in the export file, the filter of Brisbane's screen has Min "40" and every other condition off
+
 #### Scenario: a condition the screen has
 
 - **WHEN** the expense list's stored filter has the personal space selected under Ledger and Paid by Me on, with nothing selected under Paid by; or the filter stored for Brisbane's screen has Casey selected under Paid by, with nothing selected under Ledger and Paid by Me off
@@ -9054,6 +9059,11 @@ IF the conditions that the local data holds for the expense list or for a group'
 - **WHEN** the expense list's stored filter instead lists under Ledger the personal space twice; or the personal space, Brisbane and the personal space again; or under Category "Shopping", "Travel" and "Shopping" again; or the filter stored for Brisbane's screen lists Casey twice under Paid by
 - **THEN** in each case that screen has no filter: the expense list's cards from top to bottom are Taxi, Dinner, Coffee run, Shoes, those of Brisbane's screen are Taxi, Dinner, and neither screen has a capsule row
 
+#### Scenario: the other conditions go too, and nothing is written
+
+- **WHEN** the expense list's stored filter lists "Shopping" twice under Category and has Min "25"; and after the import, the expense list and its Filters are shown and the data is exported again
+- **THEN** the expense list has no capsule row, and its cards from top to bottom are Taxi, Dinner, Coffee run, Shoes; in the new export file, the text stored as the expense list's filter is the one in the imported file
+
 #### Scenario: not the same as a saved filter with two options
 
 - **WHEN** the expense list's stored filter lists "Shopping" twice under Category, and its saved filters hold only "Two", with "Shopping" and "Travel" selected under Category
@@ -9078,6 +9088,11 @@ IF the conditions that the local data holds for the expense list or for a group'
 
 - **WHEN** the expense list's stored filter has "Shopping" and "Travel" selected under Category; or the personal space and Brisbane selected under Ledger; each with every other condition off
 - **THEN** the header has "Filters, on" in each case; in the first, the capsule row's Category is "2 Categories", and the only card is Shoes's; in the second, the capsule row's Ledger is "2 Ledgers", and the cards are Taxi, Dinner, Coffee run, Shoes
+
+#### Scenario: choices that differ only in case
+
+- **WHEN** the expense list's stored filter has "Shopping" and "shopping" under Category, with every other condition off; or its saved filters are, in this order, "Big", with Min "25", "Two", with "Shopping" and "shopping" under Category, and "Small", with Max "9"
+- **THEN** in the first case, the header has "Filters, on", and the only card is Shoes's; in the second, SAVED FILTERS lists "Big", "Two" and "Small", in that order
 
 ### Requirement: LEDGER-424.1 Stored conditions with NUL in a text are in a form the app does not write
 
@@ -9136,6 +9151,16 @@ IF two or more of the saved filters that the local data holds for the expense li
 
 - **WHEN** the expense list's saved filters are those three; after the import, "Delete saved filter Big" is tapped, and "Delete" in the alert; or instead "5" is typed in Lowest amount and saved as "Big"; and the data is exported
 - **THEN** after the delete, SAVED FILTERS lists only "Small", and the export file's saved filters of the expense list are "Small", with Max "9", and nothing else; after the save, SAVED FILTERS lists "Small" and "Big", with only Big marked as selected, and the export file's saved filters of the expense list are "Small", with Max "9", and "Big", with Min "5", and nothing else
+
+#### Scenario: the one listed keeps its place, and another name is deleted
+
+- **WHEN** the expense list's saved filters are, in this order, "Big", with Min "25", "Big", with Min "10" and Max "20", and "Small", with Max "9"; after the import, "Delete saved filter Small" is tapped, and "Delete" in the alert; and the data is exported
+- **THEN** before the delete, SAVED FILTERS lists "Big" and "Small", in that order; after it, SAVED FILTERS lists only "Big", and the export file's saved filters of the expense list are "Big", with Min "10" and Max "20", and nothing else
+
+#### Scenario: a category that no longer exists in the one left out
+
+- **WHEN** the expense list's saved filters are, in this order, "Big", with "Nope" selected under Category, a name no category has, and Min "25", "Small", with Max "9", and "Big", with Min "10" and Max "20"; after the import, Filters is shown, and the data is exported again
+- **THEN** SAVED FILTERS lists "Small" and "Big", in that order; in the new export file, the text stored as the expense list's saved filters is the one in the imported file
 
 #### Scenario: three under one name, on a group's screen
 

@@ -1391,6 +1391,9 @@ test('[LEDGER-421.1] [LEDGER-142.1] saves a group expense you paid while the exp
   await addHotel();
 
   await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  await openBrisbane();
+  await expectNoFilter('Brisbane', ['Hotel', ...BRISBANE_CARDS]);
+  await goBackFrom('Brisbane');
   expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
 });
 
@@ -1454,6 +1457,57 @@ test('[LEDGER-421.1] writes nothing for stored conditions that turn on a conditi
 
   expect(storedIn(copy, 'Expenses')).toEqual({ filter: ofExpenses, saved });
   expect(storedIn(copy, 'Brisbane').filter).toBe(ofBrisbane);
+});
+
+test('[LEDGER-421.1] [LEDGER-416.2] [LEDGER-140.2] starts the next change on the expense list from no filter when its stored filter has a payer selected under Paid by, and stores only that change', async () => {
+  const source = await taylorsFile();
+  const file = withStored(source, 'Expenses', {
+    filter: filterText({ payers: [idsIn(source).casey] }),
+  });
+  let app = await importOnSamsPhone(file);
+
+  await setAmounts('Expenses', '25');
+
+  const shown = ['Category', 'Ledger', 'Paid by Me', '25 or more'];
+  expect(capsuleTexts(expensesRoot())).toEqual(shown);
+  expect(paidByMeCapsuleSelected(expensesRoot())).toBe(false);
+  expect(cardTitles()).toEqual(['Dinner']);
+  expect(alertTitles()).toEqual([REPLACE]);
+
+  app = await relaunch(app);
+  expect(capsuleTexts(expensesRoot())).toEqual(shown);
+  expect(cardTitles()).toEqual(['Dinner']);
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).filter!)).toEqual({
+    ...OFF,
+    min: '25',
+  });
+});
+
+test("[LEDGER-421.1] [LEDGER-416.2] [LEDGER-140.2] starts the next change on a group's screen from no filter when its stored filter has a ledger selected under Ledger, and stores only that change", async () => {
+  const source = await taylorsFile();
+  const file = withStored(source, 'Brisbane', {
+    filter: filterText({ ledgers: [idsIn(source).personal] }),
+  });
+  let app = await importOnSamsPhone(file);
+  await openBrisbane();
+
+  await setAmounts('Brisbane', '40');
+
+  // On Brisbane's screen a card shows the whole amount: Dinner is 60.00 and Taxi 30.00.
+  const shown = ['Category', 'Paid by', '40 or more'];
+  expect(capsuleTexts(screenOf('Brisbane'))).toEqual(shown);
+  expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
+  expect(alertTitles()).toEqual([REPLACE]);
+
+  app = await relaunch(app);
+  await openBrisbane();
+  expect(capsuleTexts(screenOf('Brisbane'))).toEqual(shown);
+  expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
+  await goBackFrom('Brisbane');
+  expect(JSON.parse((await exportedFor(app, 'Brisbane')).filter!)).toEqual({
+    ...OFF,
+    min: '40',
+  });
 });
 
 test('[LEDGER-421.1] [LEDGER-140.2] uses a stored filter that turns on only conditions its screen has', async () => {
@@ -1720,6 +1774,20 @@ test.each(LISTED_TWICE)(
   },
 );
 
+test('[LEDGER-423.1] keeps none of the stored conditions when a category is listed twice under Category, and writes nothing for the stored text', async () => {
+  const filter = filterText({
+    categories: ['Shopping', 'Shopping'],
+    min: '25',
+  });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
 test('[LEDGER-423.1] [LEDGER-143.3] [LEDGER-144.1] does not take a stored filter that lists one category twice as a saved filter of two categories', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: ['Shopping', 'Shopping'] }),
@@ -1848,6 +1916,34 @@ test.each(LISTED_ONCE)(
   },
 );
 
+/** Two choices under Category that differ only in case. */
+const CASES = filterText({ categories: ['Shopping', 'shopping'] });
+
+test('[LEDGER-423.1] [LEDGER-140.2] uses a stored filter whose two choices under Category differ only in case', async () => {
+  // Passes before LEDGER-423.1 is built, and must still pass: the same choice is exactly the
+  // same text, so neither is listed twice.
+  const file = withStored(await taylorsFile(), 'Expenses', { filter: CASES });
+
+  await importOnSamsPhone(file);
+
+  expect(screen.queryByText(READ_ERROR)).toBeNull();
+  expect(filtersAction('Expenses').name).toBe('Filters, on');
+  expect(capsuleRow(expensesRoot())).toBeDefined();
+  expect(cardTitles()).toEqual(['Shoes']);
+});
+
+test('[LEDGER-423.1] [LEDGER-144.1] lists a saved filter whose two choices under Category differ only in case', async () => {
+  // Passes before LEDGER-423.1 is built, and must still pass.
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: `[${BIG},${savedText('Two', CASES)},${SMALL}]`,
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectSavedOnly(['Big', 'Two', 'Small']);
+  expect(deletableFilters()).toEqual(['Big', 'Two', 'Small']);
+});
+
 // NUL in a text of the conditions (LEDGER-424.1). JSON.stringify writes a NUL as the escape
 // \u0000, six characters and no NUL among the file's bytes, so the import takes the file.
 
@@ -1909,7 +2005,7 @@ test.each(WITH_NUL)(
   },
 );
 
-test('[LEDGER-424.1] [LEDGER-141.2] keeps none of the stored conditions when a choice under Category has NUL, and writes nothing for the stored text', async () => {
+test('[LEDGER-424.1] keeps none of the stored conditions when a choice under Category has NUL, and writes nothing for the stored text', async () => {
   const filter = filterText({ categories: [`Shopping${NUL}x`], min: '25' });
   const app = await importOnSamsPhone(
     withStored(await taylorsFile(), 'Expenses', { filter }),
@@ -2109,6 +2205,38 @@ test('[LEDGER-425.1] [LEDGER-143.3] replaces the saved filter listed under a nam
   ]);
 });
 
+test('[LEDGER-425.1] [LEDGER-417.2] [LEDGER-144.1] lists the last stored of a name in its own place, before a name stored after it, and stores only the ones listed when that other name is deleted', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: `[${BIG},${BIG_AGAIN},${SMALL}]`,
+  });
+  const app = await importOnSamsPhone(file);
+  await expectSavedOnly(['Big', 'Small']);
+
+  await pressDeleteSaved('Small');
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “Small”?']);
+  await pressAlertButton('Delete');
+
+  expect(savedNames()).toEqual(['Big']);
+  await closeFilters();
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
+    { name: 'Big', filter: { ...OFF, min: '10', max: '20' } },
+  ]);
+});
+
+test('[LEDGER-425.1] [LEDGER-141.2] writes nothing for a saved filter left out because its name is stored again, though it has a category that no longer exists', async () => {
+  const saved = `[${savedText(
+    'Big',
+    filterText({ categories: ['Nope'], min: '25' }),
+  )},${SMALL},${BIG_AGAIN}]`;
+  const file = withStored(await taylorsFile(), 'Expenses', { saved });
+  const app = await importOnSamsPhone(file);
+
+  await expectSavedOnly(['Small', 'Big']);
+  await closeFilters();
+
+  expect((await exportedFor(app, 'Expenses')).saved).toBe(saved);
+});
+
 test("[LEDGER-425.1] [LEDGER-144.1] lists once a name that three saved filters stored for a group's screen have, and applies the conditions of the one stored last", async () => {
   // On Brisbane's screen a card shows the whole amount: Dinner is 60.00 and Taxi 30.00. Of
   // the three, only 40 or less leaves Taxi alone.
@@ -2278,19 +2406,26 @@ test('[LEDGER-142.1] leaves stored filters with every condition off as they are 
   expect(storedIn(copy, 'Brisbane').filter).toBe(ALL_OFF);
 });
 
-test('[LEDGER-142.1] leaves a stored filter with every condition off as it is when an expense is restored from Trash', async () => {
-  const file = withStored(await taylorsFile(), 'Expenses', {
-    filter: ALL_OFF,
-  });
-  const app = await importOnSamsPhone(file);
+test('[LEDGER-142.1] leaves stored filters with every condition off as they are when an expense is restored from Trash', async () => {
+  const file = withStored(
+    withStored(await taylorsFile(), 'Expenses', { filter: ALL_OFF }),
+    'Brisbane',
+    { filter: ALL_OFF },
+  );
+  let app = await importOnSamsPhone(file);
 
   await restoreFromTrash('Lunch');
 
   expect(alertTitles()).toEqual([REPLACE]);
   await tapTab('Expenses');
   await expectNoFilter('Expenses', [...EVERY_CARD, 'Lunch']);
+  await openBrisbane();
+  await expectNoFilter('Brisbane', BRISBANE_CARDS);
   // Trash is still open on Settings, so the app is started again to reach Export Data.
-  expect((await exportedFor(await relaunch(app), 'Expenses')).filter).toBe(
-    ALL_OFF,
-  );
+  app = await relaunch(app);
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+  expect(storedIn(copy, 'Expenses').filter).toBe(ALL_OFF);
+  expect(storedIn(copy, 'Brisbane').filter).toBe(ALL_OFF);
 });
