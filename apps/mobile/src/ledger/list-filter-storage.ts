@@ -10,7 +10,10 @@ import {
   type SavedFilter,
 } from './list-filter';
 
-/** NUL in a choice or Currency would cut the text short in a query on iOS (LEDGER-424.1). */
+/**
+ * LEDGER-424.1 excludes NUL from both choices and Currency. The query binds choices
+ * as JSON. Only Currency is bound directly as text and cut short at NUL on iOS.
+ */
 const isConditionText = (value: unknown) =>
   typeof value === 'string' && !value.includes('\u0000');
 
@@ -46,7 +49,7 @@ function isListFilter(
   );
 }
 
-/** A name as Save stores it, with its conditions in the form the app writes (LEDGER-417.2). */
+/** Stored names need only be nonempty and trimmed, even if they contain controls (LEDGER-417.2). */
 function isSavedFilter(
   value: unknown,
   expenseList: boolean,
@@ -167,7 +170,7 @@ export async function readSavedFilters(
   return next;
 }
 
-/** Saving requires a current filter, so the list already has a row (LEDGER-143.3). */
+/** Saving requires a current filter, so the list already has a row (LEDGER-143.4). */
 export function writeSavedFilters(
   tx: SqlExecutor,
   spaceId: string,
