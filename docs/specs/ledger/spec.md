@@ -8905,7 +8905,7 @@ IF the filter that the local data holds for the expense list or for a group's sc
 
 ### Requirement: LEDGER-417.2 A saved filter stored in a form the app does not write is left out
 
-IF one of the saved filters that the local data holds for the expense list or for a group's screen is in a form the mobile app does not write, THEN the mobile app SHALL leave that one out of this screen's saved filters and leave what is stored as it is: wherever a requirement speaks of this screen's saved filters, that one is not among them, and the others are, in the order they are stored, also when none is left (LEDGER-141.2, LEDGER-143.3, LEDGER-144.1). The form the mobile app writes is a name with its conditions: the name a text that is not empty and that trimming leaves unchanged (LEDGER-143.3), and the conditions every condition LEDGER-416.2 names, each in the form it gives there; as there, only that form counts, together with what other requirements take as in a form the mobile app does not write (LEDGER-421.1, LEDGER-422.1, LEDGER-423.1, LEDGER-424.1), and a saved filter that holds something besides its name and these conditions is in it. The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error. What is stored stays as it is until this screen's saved filters are next written, by a save (LEDGER-143.3), a delete (LEDGER-144.1) or the drop of a category that no longer exists (LEDGER-141.2): showing the screen writes nothing for the one left out, and what that next write stores is this screen's saved filters, so the one left out is no longer stored. This screen's filter is as it is stored, whatever its saved filters are (LEDGER-416.2).
+IF one of the saved filters that the local data holds for the expense list or for a group's screen is in a form the mobile app does not write, THEN the mobile app SHALL leave that one out of this screen's saved filters and leave what is stored as it is: wherever a requirement speaks of this screen's saved filters, that one is not among them, and the others are, in the order they are stored, also when none is left (LEDGER-141.2, LEDGER-143.3, LEDGER-144.1). The form the mobile app writes is a name with its conditions: the name a text that is not empty and that trimming leaves unchanged (LEDGER-143.3), and the conditions every condition LEDGER-416.2 names, each in the form it gives there; as there, only that form counts, together with what other requirements take as in a form the mobile app does not write (LEDGER-421.1, LEDGER-422.1, LEDGER-423.1, LEDGER-424.1), and a saved filter that holds something besides its name and these conditions is in it; of several stored under one name, only the last is in it (LEDGER-425.1). The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error. What is stored stays as it is until this screen's saved filters are next written, by a save (LEDGER-143.3), a delete (LEDGER-144.1) or the drop of a category that no longer exists (LEDGER-141.2): showing the screen writes nothing for the one left out, and what that next write stores is this screen's saved filters, so the one left out is no longer stored. This screen's filter is as it is stored, whatever its saved filters are (LEDGER-416.2).
 
 #### Scenario: one in another form between two in the right form
 
@@ -9102,6 +9102,45 @@ IF the conditions that the local data holds for the expense list or for a group'
 
 - **WHEN** the text stored as the expense list's filter writes Currency as `USD`, with the escape of "U" for its first letter; or has under Currency `USD` followed by the character U+0001; each with every other condition off
 - **THEN** in the first case, the header has "Filters, on", the capsule row's last capsule is "USD", and the cards from top to bottom are Taxi, Dinner, Coffee run, Shoes; in the second, the header has "Filters, on", and there is no card
+
+### Requirement: LEDGER-425.1 Of saved filters stored under one name, all but the last are in a form the app does not write
+
+IF two or more of the saved filters that the local data holds for the expense list or for a group's screen have exactly the same name, THEN the mobile app SHALL take every one of them but the last stored as in a form the mobile app does not write, and leave it out, in every way LEDGER-417.2 says: the last one is listed, in its own place in the stored order, so SAVED FILTERS has that name once. Only saved filters that are otherwise in the form the mobile app writes count (LEDGER-417.2): one left out for another reason leaves out none of those stored before it. Exactly the same name is the same text, so "Big" and "big" are two names, and each is listed. The mobile app stores no two under one name, as a save under a name the screen already has replaces that one (LEDGER-143.3).
+
+#### Scenario: two under one name
+
+- **WHEN** with the expenses of LEDGER-416.2's first scenario, the data is exported; in the export file, the expense list's saved filters are edited to be, in this order, "Big", with Min "25", "Small", with Max "9", and "Big", with Min "10" and Max "20"; and this file is picked with Import Data on another phone
+- **THEN** "Replace All Data?" shows as for any export file; after "Replace" is tapped, the expense list has no filter and the cards Taxi, Dinner, Coffee run, Shoes; SAVED FILTERS on Filters lists "Small" and "Big", in that order, neither marked as selected, with "Delete saved filter Small" and "Delete saved filter Big"; after "Apply saved filter Big" is tapped, the capsule row's Amount is "10 – 20", and the cards from top to bottom are Taxi, of which Taylor's share is 15.00 USD, and Shoes, of 20.00 USD; in Filters, "Big" is marked as selected, and the button is "Filter Saved"
+
+#### Scenario: the conditions of the one left out do not count
+
+- **WHEN** the expense list's saved filters are those three, and its stored filter is Min "25"
+- **THEN** the only card is Dinner's; SAVED FILTERS lists "Small" and "Big", neither marked as selected, and the button is "Save Current Filter…", which can be tapped
+
+#### Scenario: deleting, and saving under that name
+
+- **WHEN** the expense list's saved filters are those three; after the import, "Delete saved filter Big" is tapped, and "Delete" in the alert; or instead "5" is typed in Lowest amount and saved as "Big"; and the data is exported
+- **THEN** after the delete, SAVED FILTERS lists only "Small", and the export file's saved filters of the expense list are "Small", with Max "9", and nothing else; after the save, SAVED FILTERS lists "Small" and "Big", with only Big marked as selected, and the export file's saved filters of the expense list are "Small", with Max "9", and "Big", with Min "5", and nothing else
+
+#### Scenario: three under one name, on a group's screen
+
+- **WHEN** the saved filters stored for Brisbane's screen are, in this order, "Big", with Min "25", "Big", with Min "50", "Small", with Max "9", and "Big", with Max "40"
+- **THEN** SAVED FILTERS on the Filters of Brisbane's screen lists "Small" and "Big", in that order; after "Apply saved filter Big" is tapped, the capsule row's Amount is "40 or less", and the only card is Taxi's, of 30.00 USD
+
+#### Scenario: one left out for another reason
+
+- **WHEN** the expense list's saved filters are, in this order, "Big", with Min "25", "Small", with Max "9", and a third that is "Big" with conditions that are the number 7; or "Big" with Min "abc"; or " Big ", with a space at each end and Min "10"; or the third is stored first, before the other two
+- **THEN** in each case SAVED FILTERS lists "Big" and "Small", in that order; after "Apply saved filter Big" is tapped, the capsule row's Amount is "25 or more", and the only card is Dinner's
+
+#### Scenario: nothing is written for the one left out
+
+- **WHEN** the expense list's saved filters are those of the first scenario; after the import, Filters is shown, the app is relaunched, Filters is shown again, and the data is exported again
+- **THEN** each time, SAVED FILTERS lists "Small" and "Big"; in the new export file, the text stored as the expense list's saved filters is the one in the imported file
+
+#### Scenario: names that differ
+
+- **WHEN** the expense list's saved filters are, in this order, "Big", with Min "25", and "big", with Max "9"; after the import, "Apply saved filter big" is tapped; then "Delete saved filter big", and "Delete" in the alert
+- **THEN** SAVED FILTERS lists "Big" and "big", in that order; after big is applied, the capsule row's Amount is "9 or less", and the only card is Coffee run's; after the delete, SAVED FILTERS lists only "Big"
 
 ### Requirement: LEDGER-145.2 (manual) The capsule row, the menus, the Amount popup and naming on a phone
 

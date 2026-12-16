@@ -2013,3 +2013,194 @@ test.each(WITHOUT_NUL)(
     expect(cardTitles()).toEqual(titles);
   },
 );
+
+// Saved filters stored under one name (LEDGER-425.1)
+
+/** A second Big, stored after the first: 10 to 20, which leaves Taxi, 15.00 of it Taylor's, and Shoes on the expense list. */
+const BIG_AGAIN = savedText('Big', filterText({ min: '10', max: '20' }));
+const BIG_TWICE = `[${BIG},${SMALL},${BIG_AGAIN}]`;
+
+test('[LEDGER-425.1] [LEDGER-144.1] lists once a name that two stored saved filters have, and applies the conditions of the one stored last', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: BIG_TWICE,
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectSavedOnly(['Small', 'Big']);
+  expect(deletableFilters()).toEqual(['Small', 'Big']);
+
+  await applySaved('Big');
+  expect(capsuleTexts(expensesRoot())).toEqual([
+    'Category',
+    'Ledger',
+    'Paid by Me',
+    '10 – 20',
+  ]);
+  expect(cardTitles()).toEqual(['Taxi', 'Shoes']);
+  await openFilters('Expenses');
+  expect(savedFilters()).toEqual([
+    ['Small', false],
+    ['Big', true],
+  ]);
+  expect(filtersButton(FILTER_SAVED)).toBeDefined();
+});
+
+test('[LEDGER-425.1] [LEDGER-143.3] [LEDGER-144.1] offers to save a filter that has the conditions of the saved filter left out, and marks none', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ min: '25' }),
+    saved: BIG_TWICE,
+  });
+
+  await importOnSamsPhone(file);
+
+  expect(screen.queryByText(READ_ERROR)).toBeNull();
+  expect(cardTitles()).toEqual(['Dinner']);
+  await openFilters('Expenses');
+  expect(savedFilters()).toEqual([
+    ['Small', false],
+    ['Big', false],
+  ]);
+  expect(filtersButton(FILTER_SAVED)).toBeUndefined();
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+});
+
+test('[LEDGER-425.1] [LEDGER-144.1] deletes the saved filter listed under a name stored twice, and stores only the ones still listed', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: BIG_TWICE,
+  });
+  const app = await importOnSamsPhone(file);
+  await expectSavedOnly(['Small', 'Big']);
+
+  await pressDeleteSaved('Big');
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “Big”?']);
+  await pressAlertButton('Delete');
+
+  expect(savedNames()).toEqual(['Small']);
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “Big”?']);
+  await closeFilters();
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
+    { name: 'Small', filter: { ...OFF, max: '9' } },
+  ]);
+});
+
+test('[LEDGER-425.1] [LEDGER-143.3] replaces the saved filter listed under a name stored twice when a filter is saved under that name', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: BIG_TWICE,
+  });
+  const app = await importOnSamsPhone(file);
+  await expectSavedOnly(['Small', 'Big']);
+
+  await typeAmount('Lowest amount', '5');
+  await pressInFilters(SAVE_FILTER);
+  await prompts.answer('Save', 'Big');
+
+  expect(savedFilters()).toEqual([
+    ['Small', false],
+    ['Big', true],
+  ]);
+  await closeFilters();
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
+    { name: 'Small', filter: { ...OFF, max: '9' } },
+    { name: 'Big', filter: { ...OFF, min: '5' } },
+  ]);
+});
+
+test("[LEDGER-425.1] [LEDGER-144.1] lists once a name that three saved filters stored for a group's screen have, and applies the conditions of the one stored last", async () => {
+  // On Brisbane's screen a card shows the whole amount: Dinner is 60.00 and Taxi 30.00. Of
+  // the three, only 40 or less leaves Taxi alone.
+  const saved = `[${BIG},${savedText('Big', filterText({ min: '50' }))},${SMALL},${savedText('Big', filterText({ max: '40' }))}]`;
+  const file = withStored(await taylorsFile(), 'Brisbane', { saved });
+
+  await importOnSamsPhone(file);
+
+  await openBrisbane();
+  await expectSavedOnly(['Small', 'Big'], 'Brisbane');
+  await applySaved('Big');
+  expect(capsuleTexts(screenOf('Brisbane'))).toEqual([
+    'Category',
+    'Paid by',
+    '40 or less',
+  ]);
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
+});
+
+/** Saved filters of the expense list in which Big, 25 or more, shares its name only with one left out for another reason. */
+const LEFT_OUT_FOR_ANOTHER_REASON: [what: string, saved: string][] = [
+  [
+    'after it, one with conditions that are a number',
+    `[${BIG},${SMALL},${savedText('Big', '7')}]`,
+  ],
+  [
+    'after it, one whose lowest amount is no number',
+    `[${BIG},${SMALL},${savedText('Big', filterText({ min: 'abc' }))}]`,
+  ],
+  [
+    'after it, one whose name has a space at each end',
+    `[${BIG},${SMALL},${savedText(' Big ', MIN_10)}]`,
+  ],
+  [
+    'before it, one with conditions that are a number',
+    `[${savedText('Big', '7')},${BIG},${SMALL}]`,
+  ],
+];
+
+test.each(LEFT_OUT_FOR_ANOTHER_REASON)(
+  '[LEDGER-425.1] [LEDGER-417.2] lists a saved filter though the same name is stored again, %s',
+  async (_what, saved) => {
+    const file = withStored(await taylorsFile(), 'Expenses', { saved });
+
+    await importOnSamsPhone(file);
+
+    await expectSavedOnly(['Big', 'Small']);
+    await applySaved('Big');
+    expect(capsuleTexts(expensesRoot())).toEqual([
+      'Category',
+      'Ledger',
+      'Paid by Me',
+      '25 or more',
+    ]);
+    expect(cardTitles()).toEqual(['Dinner']);
+  },
+);
+
+test('[LEDGER-425.1] writes nothing for a saved filter left out because its name is stored again: the next export holds the text as it was imported', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: BIG_TWICE,
+  });
+  let app = await importOnSamsPhone(file);
+  await expectSavedOnly(['Small', 'Big']);
+  await closeFilters();
+
+  app = await relaunch(app);
+  await expectSavedOnly(['Small', 'Big']);
+  await closeFilters();
+  expect(alertTitles()).toEqual([REPLACE]);
+
+  expect((await exportedFor(app, 'Expenses')).saved).toBe(BIG_TWICE);
+});
+
+test('[LEDGER-425.1] [LEDGER-144.1] lists, applies and deletes each of two stored saved filters whose names differ only in case', async () => {
+  // Passes before LEDGER-425.1 is built, and must still pass: exactly the same name is the
+  // same text, and these are two names.
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: `[${BIG},${savedText('big', filterText({ max: '9' }))}]`,
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectSavedOnly(['Big', 'big']);
+  await applySaved('big');
+  expect(capsuleTexts(expensesRoot())).toEqual([
+    'Category',
+    'Ledger',
+    'Paid by Me',
+    '9 or less',
+  ]);
+  expect(cardTitles()).toEqual(['Coffee run']);
+
+  await openFilters('Expenses');
+  await pressDeleteSaved('big');
+  await pressAlertButton('Delete');
+  expect(savedNames()).toEqual(['Big']);
+});
