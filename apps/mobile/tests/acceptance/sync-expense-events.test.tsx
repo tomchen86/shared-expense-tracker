@@ -739,7 +739,7 @@ test("[SYNC-26.1] [LEDGER-81.3] writes no event when the trash is emptied: the p
 
 // Changes too large for an event
 
-test('[SYNC-27.2] saves nothing of an expense whose event would be too large, says why, and saves it once the note is shorter', async () => {
+test('[SYNC-27.3] saves nothing of an expense whose event would be too large, says why, and saves it once the note is shorter', async () => {
   await startShared();
   await openNewExpense();
   await fillGroupExpense({ ...DINNER, note: 'a'.repeat(70_000) });
@@ -764,14 +764,15 @@ test('[SYNC-27.2] saves nothing of an expense whose event would be too large, sa
   ]);
 });
 
-test('[SYNC-27.2] saves an expense whose event is exactly 65,536 bytes once encrypted, and not one a byte larger', async () => {
+test('[SYNC-27.3] saves an expense whose event is exactly 65,536 bytes with room for its stamp, and not one a byte larger', async () => {
   await startShared();
   const empty = await dinnerCreated(
     '00000000-0000-4000-8000-000000000000',
     stamped(0),
     '',
   );
-  const fits = 65_536 - encryptedSize(empty);
+  // The 13 and 1 digits of the stamp's milliseconds and counter count as 16 each.
+  const fits = 65_536 - 18 - encryptedSize(empty);
   await openNewExpense();
   await fillGroupExpense({ ...DINNER, note: 'a'.repeat(fits + 1) });
 
@@ -783,11 +784,41 @@ test('[SYNC-27.2] saves an expense whose event is exactly 65,536 bytes once encr
   await press('Add');
   await expectFormClosed();
   const [event] = await unsent();
-  expect(encryptedSize(event.content)).toBe(65_536);
+  expect(event.content.stamp).toEqual(stamped(0));
+  expect(encryptedSize(event.content)).toBe(65_518);
   expect(alertsShown()).toEqual([EXPENSE_TOO_LARGE]);
 });
 
-test('[SYNC-27.2] counts bytes, not characters', async () => {
+test('[SYNC-27.3] counts room for the version an edit is based on too: 18 bytes for each of its two stamps', async () => {
+  await startShared();
+  await addGroupExpense({ ...DINNER, note: 'Window seat' });
+  const dinner = await expenseTitled('Dinner');
+  const empty = expenseChanged(dinner.id, stamped(1), {
+    note: { value: '', base: stamped(0) },
+  });
+  const fits = 65_536 - 36 - encryptedSize(empty);
+  await openEditExpense(dinner.id);
+  await fireEvent.changeText(noteField(), 'a'.repeat(fits + 1));
+
+  await press('Save');
+  await waitFor(() => expect(alertsShown()).toEqual([EXPENSE_TOO_LARGE]));
+  expect(formTitle()).toBe('Edit Expense');
+  expect((await expenseTitled('Dinner')).note).toBe('Window seat');
+  expect(await unsent()).toHaveLength(1);
+
+  await fireEvent.changeText(noteField(), 'a'.repeat(fits));
+  await press('Save');
+  await expectFormClosed();
+  const [, event] = await unsent();
+  expect(event.content).toEqual(
+    expenseChanged(dinner.id, stamped(1), {
+      note: { value: 'a'.repeat(fits), base: stamped(0) },
+    }),
+  );
+  expect(encryptedSize(event.content)).toBe(65_500);
+});
+
+test('[SYNC-27.3] counts bytes, not characters', async () => {
   await startShared();
   await openNewExpense();
   await fillGroupExpense({ ...DINNER, note: '帳'.repeat(22_000) });
@@ -801,7 +832,7 @@ test('[SYNC-27.2] counts bytes, not characters', async () => {
   expect(await unsent()).toHaveLength(1);
 });
 
-test("[SYNC-27.2] keeps a personal expense personal when making it the shared ledger's would write too large an event", async () => {
+test("[SYNC-27.3] keeps a personal expense personal when making it the shared ledger's would write too large an event", async () => {
   await startShared();
   await addExpense({ note: 'a'.repeat(70_000) });
   const before = await storedExpenses();
@@ -818,7 +849,7 @@ test("[SYNC-27.2] keeps a personal expense personal when making it the shared le
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.2] puts no limit on what writes no event: personal expenses and groups that are not shared ledgers', async () => {
+test('[SYNC-27.3] puts no limit on what writes no event: personal expenses and groups that are not shared ledgers', async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
 
   await addExpense({ note: 'a'.repeat(70_000) });
@@ -836,7 +867,7 @@ test('[SYNC-27.2] puts no limit on what writes no event: personal expenses and g
   ).toEqual([70_000, 70_000]);
 });
 
-test('[SYNC-27.2] saves a small change to an expense that has held a long note since before its group was shared', async () => {
+test('[SYNC-27.3] saves a small change to an expense that has held a long note since before its group was shared', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({ ...DINNER, note: 'a'.repeat(70_000) });
   await share('Brisbane');

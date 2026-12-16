@@ -109,7 +109,7 @@ eachTestGetsAPhone('sync-split-events-');
 const T120 = LATER + MINUTE;
 const T180 = LATER + 2 * MINUTE;
 
-/** What the alert says when the form has items to store and the event would be too large (SYNC-27.2). */
+/** What the alert says when the form has items to store and the event would be too large (SYNC-27.3). */
 const ITEMS_TOO_LARGE = [
   'Unable to Save Expense',
   'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.',
@@ -976,7 +976,7 @@ test('[SYNC-436.1] [SYNC-23.5] a save that changes only the title afterwards wri
   expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
 });
 
-// SYNC-27.2: an expense whose items make its event too large
+// SYNC-27.3: an expense whose items make its event too large
 
 /** New Expense is filled for Dinner in Brisbane, By item, with one item of 30.00 named `name`. */
 async function fillDinnerWithItem(name: string | undefined, note?: string) {
@@ -992,7 +992,7 @@ async function fillDinnerWithItem(name: string | undefined, note?: string) {
   });
 }
 
-test('[SYNC-27.2] saves nothing of an expense whose item’s name makes its event too large, says to shorten item names or remove items, and saves it once the name is shorter', async () => {
+test('[SYNC-27.3] saves nothing of an expense whose item’s name makes its event too large, says to shorten item names or remove items, and saves it once the name is shorter', async () => {
   await startShared();
   await fillDinnerWithItem('a'.repeat(70_000));
 
@@ -1010,7 +1010,7 @@ test('[SYNC-27.2] saves nothing of an expense whose item’s name makes its even
   expect(await unsent()).toHaveLength(1);
 });
 
-test('[SYNC-27.2] names the items in the alert when the form has an item to store and it is the note that is too long', async () => {
+test('[SYNC-27.3] names the items in the alert when the form has an item to store and it is the note that is too long', async () => {
   await startShared();
   await fillDinnerWithItem('Wine', 'a'.repeat(70_000));
 
@@ -1020,7 +1020,7 @@ test('[SYNC-27.2] names the items in the alert when the form has an item to stor
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.2] says to shorten the title or note when the form is By item with no item a save would store', async () => {
+test('[SYNC-27.3] says to shorten the title or note when the form is By item with no item a save would store', async () => {
   await startShared();
   await fillDinnerWithItem(undefined, 'a'.repeat(70_000));
 
@@ -1030,7 +1030,7 @@ test('[SYNC-27.2] says to shorten the title or note when the form is By item wit
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.2] [SYNC-436.1] an item too long for an event is recorded when the group becomes a shared ledger, with no alert; a save of the title goes through, and a save of who paid is refused with the alert that names the items', async () => {
+test('[SYNC-27.3] [SYNC-436.1] an item too long for an event is recorded when the group becomes a shared ledger, with no alert; a save of the title goes through, and a save of who paid is refused with the alert that names the items', async () => {
   await startWithGroups(BRISBANE);
   await fillDinnerWithItem('a'.repeat(70_000));
   await press('Add');
@@ -1085,7 +1085,7 @@ test.each([
   ['another phone gave it', withDinnerItems],
   ['this phone saved itself', withOwnDinnerItems],
 ])(
-  '[SYNC-27.2] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it: items %s',
+  '[SYNC-27.3] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it: items %s',
   async (_from, withItems) => {
     const { dinner } = await withItems();
     await openEditExpense(dinner.id);

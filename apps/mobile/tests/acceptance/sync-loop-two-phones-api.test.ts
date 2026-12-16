@@ -21,12 +21,14 @@ import {
   mark,
   moveToTrash,
   noAnswerTo,
+  plaintextOf,
   refusals,
   renameCategory,
   renameGroup,
   renameMember,
   restoreData,
   restoreFromTrash,
+  saveLongestNote,
   setApiTime,
   setClock,
   stampOf,
@@ -436,5 +438,63 @@ describe('SYNC-96.1', () => {
     expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
     expect(await unsent(a)).toEqual([]);
     expect(await stamps()).toEqual(stored);
+  });
+
+  test('[SYNC-27.3] [SYNC-96.1] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
+    const setup = await twoPhones({ tokyoShared: true, expenses: ['Dinner'] });
+    const { b, A, brisbane, tokyo, key } = setup;
+    // Exactly 5 minutes ahead: ten renames, then the note, whose stamp has counter 10.
+    setClock(setup.a, NOW + 300_000);
+    for (let index = 0; index < 10; index += 1) {
+      await renameGroup(setup.a, `Trip ${index + 1}`);
+    }
+    await editExpense(setup.a, 'Dinner', { note: 'Window seat' });
+    const copy = await copyOfData(setup.a);
+    setClock(setup.a, NOW);
+    // No stamp is more than 5 minutes ahead: the events are uploaded as they are.
+    await sync(setup.a);
+    const held = { ms: NOW + 300_000, counter: 10, device: A };
+    expect((await storedContents(brisbane, key)).at(-1)?.stamp).toEqual(held);
+
+    // Back at the copy and a millisecond earlier, syncing Tokyo checks Brisbane's events
+    // too: now 300,001 ms ahead, they are replaced, each with counter 0.
+    const a = await restoreData(setup.a, copy);
+    setClock(a, NOW - 1);
+    await sync(a, tokyo);
+    const replaced = { ms: NOW + 9, counter: 0, device: A };
+    expect((await unsent(a)).at(-1)?.content.stamp).toEqual(replaced);
+
+    // Seven minutes on, the note is changed again, based on the replaced stamp.
+    const later = NOW + 420_000;
+    setApiTime(later);
+    setClock(b, later);
+    setClock(a, later);
+    const { id } = (await ledgerOf(a)).expenses[0];
+    const noted = (base: object, note: string) => ({
+      version: 1,
+      stamp: { ms: later, counter: 0, device: A },
+      type: 'expense',
+      id,
+      units: { note: { value: note, base } },
+    });
+    // From the note that makes the event 65,536 bytes as it is written.
+    const length = await saveLongestNote(
+      a,
+      'Dinner',
+      65_536 - (plaintextOf(noted(replaced, '')).length + 41),
+    );
+    const note = 'a'.repeat(length);
+    expect((await unsent(a)).at(-1)?.content).toEqual(noted(replaced, note));
+
+    await sync(a);
+
+    // Its base is the stamp the API holds, a digit longer.
+    expect(await unsent(a)).toEqual([]);
+    const stored = await storedContents(brisbane, key);
+    expect(stored.at(-1)).toEqual(noted(held, note));
+    expect(plaintextOf(stored.at(-1)).length + 41).toBe(65_501);
+    await sync(b);
+    expect((await ledgerOf(b)).expenses[0].note).toBe(note);
+    expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
   });
 });

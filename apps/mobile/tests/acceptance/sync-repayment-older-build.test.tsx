@@ -580,7 +580,7 @@ test('[SYNC-439.1] [SYNC-427.2] writes no event for a repayment whose event woul
   );
 });
 
-test('[SYNC-439.1] [SYNC-27.2] does not save a change of a repayment whose event would be too large: it says the repayment could not be saved, and Edit Repayment stays open', async () => {
+test('[SYNC-439.1] [SYNC-27.3] does not save a change of a repayment whose event would be too large: it says the repayment could not be saved, and Edit Repayment stays open', async () => {
   const { long } = await storedWithALongId();
   const before = await storedValues();
   await pushEditRepayment(long.id);

@@ -650,7 +650,7 @@ describe('SYNC-411.1', () => {
   // The expenses' IDs are random: each case picks the expense by where its ID sorts, so
   // one case meets the too-large store first and the other meets it last.
   test.each([['first'], ['last']])(
-    "[SYNC-411.1] [SYNC-27.2] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
+    "[SYNC-411.1] [SYNC-27.3] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
     async (where) => {
       const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
       const { a, b } = setup;
@@ -685,7 +685,7 @@ describe('SYNC-411.1', () => {
     },
   );
 
-  test("[SYNC-411.1] [SYNC-27.2] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
+  test("[SYNC-411.1] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const huge: Store = { ...STALL, name: 'a'.repeat(70_000) };
@@ -714,7 +714,7 @@ describe('SYNC-411.1', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-411.1] [SYNC-85.1] a store kept at the stamp of an unsent event of that save gets a new stamp of its own when both are too far ahead, and both phones record the same stamps', async () => {
+  test('[SYNC-411.1] [SYNC-85.2] a store kept at the stamp of an unsent event of that save gets a new stamp of its own when both are too far ahead, and both phones record the same stamps', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     // The app that did not sync stores, its clock an hour ahead, saved a new title and a
@@ -758,7 +758,7 @@ describe('SYNC-411.1', () => {
     }
   });
 
-  test("[SYNC-411.1] [SYNC-85.1] when only the store event's stamp is replaced, the stamp the save's event keeps still counts: the new stamp and the phone's latest stamp come after it, and a title edit made afterwards reaches the other phone", async () => {
+  test("[SYNC-411.1] [SYNC-85.2] when only the store event's stamp is replaced, the stamp the save's event keeps still counts: the new stamp and the phone's latest stamp come after it, and a title edit made afterwards reaches the other phone", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const saved = T + 10 * MINUTE;

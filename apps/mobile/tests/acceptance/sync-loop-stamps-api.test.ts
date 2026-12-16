@@ -21,6 +21,7 @@ import {
   renameGroup,
   restart,
   restoreData,
+  saveLongestNote,
   send,
   sentBy,
   setApiTime,
@@ -247,7 +248,7 @@ describe('SYNC-84.1', () => {
   });
 });
 
-describe('SYNC-85.1', () => {
+describe('SYNC-85.2', () => {
   /**
    * Taylor's phone, its clock set an hour ahead, has added Dinner, renamed it Supper and
    * renamed Brisbane to Brissie, and then synced while the API's time is NOW.
@@ -270,7 +271,7 @@ describe('SYNC-85.1', () => {
     return { ...setup, written, from };
   }
 
-  test('[SYNC-85.1] gives events stamped an hour ahead new stamps from the corrected time on, a millisecond apart, with the bases that name them', async () => {
+  test('[SYNC-85.2] gives events stamped an hour ahead new stamps from the corrected time on, a millisecond apart, with the bases that name them', async () => {
     const { a, A, brisbane, key, written, from } = await afterAnHourAhead();
 
     // The download is refused for the clock first, and accepted at the API's time; the
@@ -302,7 +303,7 @@ describe('SYNC-85.1', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-85.1] the other phone applies the events with their new stamps', async () => {
+  test('[SYNC-85.2] the other phone applies the events with their new stamps', async () => {
     const { b } = await afterAnHourAhead();
 
     await sync(b);
@@ -312,7 +313,7 @@ describe('SYNC-85.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test("[SYNC-85.1] the phone's next change is stamped after the new stamps, and names the new stamp as its base", async () => {
+  test("[SYNC-85.2] the phone's next change is stamped after the new stamps, and names the new stamp as its base", async () => {
     const { a, A } = await afterAnHourAhead();
 
     await editExpense(a, 'Supper', { title: 'Late supper' });
@@ -324,7 +325,7 @@ describe('SYNC-85.1', () => {
     expect(baseOf(next.content, 'title')).toEqual(at(NOW + 1, 0, A));
   });
 
-  test('[SYNC-85.1] replaces only the stamps that are too far ahead', async () => {
+  test('[SYNC-85.2] replaces only the stamps that are too far ahead', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a, { title: 'Lunch' });
     setClock(a, FAST);
@@ -340,7 +341,7 @@ describe('SYNC-85.1', () => {
     ]);
   });
 
-  test('[SYNC-85.1] replaces the stamp a record was created with, so every phone lists it in the same place', async () => {
+  test('[SYNC-85.2] replaces the stamp a record was created with, so every phone lists it in the same place', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     setClock(a, FAST);
     await addCategory(a, 'Flights');
@@ -363,7 +364,7 @@ describe('SYNC-85.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-85.1] replaces the stamp of the tombstone a replaced deletion left', async () => {
+  test('[SYNC-85.2] replaces the stamp of the tombstone a replaced deletion left', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     setClock(a, FAST);
     await deleteCategory(a, 'Shopping');
@@ -386,7 +387,7 @@ describe('SYNC-85.1', () => {
     ]);
   });
 
-  test('[SYNC-85.1] does not keep a latest stamp that no record holds', async () => {
+  test('[SYNC-85.2] does not keep a latest stamp that no record holds', async () => {
     const { a, b, A, B, brisbane, key } = await twoPhones();
     const id = randomId();
     // An expense deleted for good, and then a change to it stamped 9 minutes ahead:
@@ -416,7 +417,7 @@ describe('SYNC-85.1', () => {
     ]);
   });
 
-  test('[SYNC-85.1] does not count the latest stamp it had stored, once nothing holds that stamp', async () => {
+  test('[SYNC-85.2] does not count the latest stamp it had stored, once nothing holds that stamp', async () => {
     const setup = await twoPhones({ tokyoShared: true });
     const { b, A, brisbane, tokyo, key } = setup;
     setClock(setup.a, FAST);
@@ -447,7 +448,7 @@ describe('SYNC-85.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-85.1] gives a new stamp that is later than the base of the event, when the base is ahead of the corrected time', async () => {
+  test('[SYNC-85.2] gives a new stamp that is later than the base of the event, when the base is ahead of the corrected time', async () => {
     const { a, b, A, B, brisbane, key } = await twoPhones({
       expenses: ['Dinner'],
     });
@@ -478,18 +479,19 @@ describe('SYNC-85.1', () => {
     expect(await titles(a)).toEqual(['Supper']);
   });
 
-  test('[SYNC-85.1] does not make an event larger: one saved at the size limit and replaced after ten others still uploads', async () => {
+  test('[SYNC-85.2] replaces the stamp of an event saved as large as it may be, after ten others, and it still uploads', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
-    // How long a note makes an event exactly 65,536 bytes, measured on the other phone:
-    // the events differ only in what is as long on both.
+    // How long a note makes an event exactly 65,536 bytes with the 18 bytes of room for
+    // its stamp (SYNC-27.3), measured on the other phone: the events differ only in what
+    // is as long on both.
     await addExpense(b, { title: 'Big', note: 'a' });
     const [trial] = await unsent(b);
-    const noteLength = 1 + 65_536 - (plaintextOf(trial.content).length + 41);
+    const noteLength = 1 + 65_518 - (plaintextOf(trial.content).length + 41);
     setClock(a, FAST);
     for (let index = 0; index < 10; index += 1) {
       await renameGroup(a, `Trip ${index + 1}`);
     }
-    // A second later, so the large event's stamp has counter 0: no stamp is shorter.
+    // A second later, so the large event's stamp has counter 0.
     setClock(a, FAST + 1000);
     await addExpense(a, { title: 'Big', note: 'a'.repeat(noteLength) });
     const written = await unsent(a);
@@ -497,18 +499,65 @@ describe('SYNC-85.1', () => {
       ...Array.from({ length: 10 }, (_, counter) => at(FAST, counter, A)),
       at(FAST + 1000, 0, A),
     ]);
-    expect(plaintextOf(written[10].content).length + 41).toBe(65_536);
+    expect(plaintextOf(written[10].content).length + 41).toBe(65_518);
 
     await sync(a);
 
-    // Counting up at the corrected time would have stamped it NOW with counter 10: a byte
-    // more, and the API refuses a request that holds an event over 65,536 bytes.
     const stored = await storedContents(brisbane, key);
     expect(stampsOf(stored)).toEqual(
       Array.from({ length: 11 }, (_, index) => at(NOW + index, 0, A)),
     );
-    expect(plaintextOf(stored[10]).length + 41).toBe(65_536);
+    expect(plaintextOf(stored[10]).length + 41).toBe(65_518);
     expect(await unsent(a)).toEqual([]);
+  });
+
+  test('[SYNC-85.2] puts in milliseconds that have a digit more, and an event saved as large as it may be still uploads', async () => {
+    const { a, b, A, brisbane, key } = await twoPhones({
+      expenses: ['Dinner'],
+    });
+    // The last millisecond that has 13 digits, and the API's time 5 minutes before it.
+    const LAST = 9_999_999_999_999;
+    const now = LAST - FIVE_MINUTES;
+    setApiTime(now);
+    setClock(b, now);
+    setClock(a, LAST);
+    await editExpense(a, 'Dinner', { note: 'Window seat' });
+    setClock(a, now);
+    // 300,000 ms ahead: uploaded as it is.
+    await sync(a);
+    expect(stampsOf(await storedContents(brisbane, key)).at(-1)).toEqual(
+      at(LAST, 0, A),
+    );
+    const { id } = (await ledgerOf(a)).expenses[0];
+    const noted = (stamp: SyncStamp, note: string) => ({
+      version: 1,
+      stamp,
+      type: 'expense',
+      id,
+      units: { note: { value: note, base: at(LAST, 0, A) } },
+    });
+    // From the note that makes the event 65,536 bytes as it is written.
+    const length = await saveLongestNote(
+      a,
+      'Dinner',
+      65_536 - (plaintextOf(noted(at(LAST, 1, A), '')).length + 41),
+    );
+    const note = 'a'.repeat(length);
+    expect((await unsent(a)).map((event) => event.content)).toEqual([
+      noted(at(LAST, 1, A), note),
+    ]);
+    // A millisecond earlier, the event is 300,001 ms ahead.
+    setClock(a, now - 1);
+
+    await sync(a);
+
+    // 10,000,000,000,000: a byte more than the stamp it replaces.
+    expect(await unsent(a)).toEqual([]);
+    const stored = await storedContents(brisbane, key);
+    expect(stored.at(-1)).toEqual(noted(at(LAST + 1, 0, A), note));
+    expect(plaintextOf(stored.at(-1)).length + 41).toBe(65_501);
+    await sync(b);
+    expect((await ledgerOf(b)).expenses[0].note).toBe(note);
   });
 });
 

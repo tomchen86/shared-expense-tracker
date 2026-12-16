@@ -940,7 +940,7 @@ describe('SYNC-437.1', () => {
     },
   );
 
-  test('[SYNC-437.1] [SYNC-27.2] [SYNC-438.1] a save refused as too large leaves no way of this phone’s own for a sync to send: after the next save, which renames an item, both phones open the expense with the new name, and only the two saves’ events change the money', async () => {
+  test('[SYNC-437.1] [SYNC-27.3] [SYNC-438.1] a save refused as too large leaves no way of this phone’s own for a sync to send: after the next save, which renames an item, both phones open the expense with the new name, and only the two saves’ events change the money', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     const items = (name: string) => ({
@@ -999,7 +999,7 @@ describe('SYNC-437.1', () => {
     expect(way?.byItem).toBeUndefined();
   });
 
-  test('[SYNC-437.1] [SYNC-438.1] [SYNC-27.2] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
+  test('[SYNC-437.1] [SYNC-438.1] [SYNC-27.3] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a, b } = setup;
     // The step takes the expenses in the order of their IDs, which are random: the way

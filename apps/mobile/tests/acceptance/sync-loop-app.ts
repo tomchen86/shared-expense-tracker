@@ -1328,6 +1328,29 @@ export async function editExpense(
   );
 }
 
+/**
+ * Changes the note of Brisbane's expense titled `title` to the longest of the letter `a`
+ * the phone saves, `most` letters or fewer: one letter fewer each time the phone saves
+ * none because the event would be too large (SYNC-27.3). Resolves with that length.
+ */
+export async function saveLongestNote(
+  phone: Phone,
+  title: string,
+  most: number,
+) {
+  for (let length = most; length > most - 100; length -= 1) {
+    const refusal = await editExpense(phone, title, {
+      note: 'a'.repeat(length),
+    }).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    if (refusal === undefined) return length;
+    expect(Object(refusal).constructor.name).toBe('SyncEventTooLargeError');
+  }
+  throw new Error(`The phone saves no note of ${most - 99} letters or more`);
+}
+
 async function expenseId(phone: Phone, title: string, groupId: string) {
   const found = (await ledgerOf(phone, groupId)).expenses.find(
     (expense) => expense.title === title,

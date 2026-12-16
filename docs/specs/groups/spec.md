@@ -312,7 +312,7 @@ WHEN the app is relaunched, the mobile app SHALL keep every group, the order the
 
 ### Requirement: GROUPS-17.2 A group name has no length limit, and can be a duplicate
 
-The mobile app SHALL let a group name be of any length, and also be the same as another group's name; when the event a shared ledger's name is written into is too large, it is not saved (SYNC-27.2).
+The mobile app SHALL let a group name be of any length, and also be the same as another group's name; when the event a shared ledger's name is written into is too large, it is not saved (SYNC-27.3).
 
 #### Scenario: a very long name
 
@@ -578,7 +578,7 @@ WHEN the user presses Return in Members' name field, and the name is empty once 
 
 ### Requirement: GROUPS-31.3 Pressing Return adds a new member
 
-WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.2.
+WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.3.
 
 #### Scenario: trimming
 
