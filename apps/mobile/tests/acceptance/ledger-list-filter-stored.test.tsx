@@ -1656,3 +1656,191 @@ test.each(STORED_NUMBERS)(
     expect(cardTitles()).toEqual(titles);
   },
 );
+
+// A choice listed twice in a selection (LEDGER-423.1)
+
+/** Shoes is the one expense of Shopping, and no expense is of Travel, a category the personal space has. */
+const TWO_CATEGORIES = ['Shopping', 'Travel'];
+
+test('[LEDGER-423.1] [LEDGER-131.1] shows the expense list with no filter after importing a file whose stored filter lists a category twice under Category', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ categories: ['Shopping', 'Shopping'] }),
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+  await openFilters('Expenses');
+  expect(hasSavedSection()).toBe(false);
+});
+
+/** Conditions stored for `list` that list a choice twice in a selection. */
+const LISTED_TWICE: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  [
+    'Expenses',
+    'the personal space twice under Ledger',
+    ({ personal }) => ({ ledgers: [personal, personal] }),
+  ],
+  [
+    'Expenses',
+    'the personal space, a group and the personal space again under Ledger',
+    ({ personal, brisbane }) => ({ ledgers: [personal, brisbane, personal] }),
+  ],
+  [
+    'Expenses',
+    'a category, another and the first again under Category',
+    () => ({ categories: [...TWO_CATEGORIES, 'Shopping'] }),
+  ],
+  [
+    'Brisbane',
+    'a payer twice under Paid by',
+    ({ casey }) => ({ payers: [casey, casey] }),
+  ],
+];
+
+test.each(LISTED_TWICE)(
+  '[LEDGER-423.1] shows %s with no filter when its stored filter lists %s',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const file = withStored(source, list, {
+      filter: filterText(conditions(idsIn(source))),
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectNoFilter(list, cardsOf(list));
+  },
+);
+
+test('[LEDGER-423.1] [LEDGER-143.3] [LEDGER-144.1] does not take a stored filter that lists one category twice as a saved filter of two categories', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ categories: ['Shopping', 'Shopping'] }),
+    saved: `[${savedText('Two', filterText({ categories: TWO_CATEGORIES }))}]`,
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectSavedOnly(['Two']);
+  expect(filtersButton(FILTER_SAVED)).toBeUndefined();
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(false);
+});
+
+test('[LEDGER-423.1] [LEDGER-143.3] offers to save a filter of two categories though a stored saved filter lists one of them twice', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ categories: TWO_CATEGORIES }),
+    saved: `[${savedText('Dup', filterText({ categories: ['Shopping', 'Shopping'] }))}]`,
+  });
+
+  await importOnSamsPhone(file);
+
+  expect(screen.queryByText(READ_ERROR)).toBeNull();
+  expect(capsuleTexts(expensesRoot())).toEqual([
+    '2 Categories',
+    'Ledger',
+    'Paid by Me',
+    'Amount',
+  ]);
+  expect(cardTitles()).toEqual(['Shoes']);
+  await openFilters('Expenses');
+  expect(hasSavedSection()).toBe(false);
+  expect(filtersButton(FILTER_SAVED)).toBeUndefined();
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+});
+
+/** A saved filter of `list` whose conditions list a choice twice, stored between Big and Small. */
+const SAVED_LISTED_TWICE: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  [
+    'Expenses',
+    'a category twice under Category',
+    () => ({ categories: ['Shopping', 'Shopping'] }),
+  ],
+  [
+    'Expenses',
+    'the personal space twice under Ledger',
+    ({ personal }) => ({ ledgers: [personal, personal] }),
+  ],
+  [
+    'Brisbane',
+    'a payer twice under Paid by',
+    ({ casey }) => ({ payers: [casey, casey] }),
+  ],
+];
+
+test.each(SAVED_LISTED_TWICE)(
+  '[LEDGER-423.1] leaves out of the SAVED FILTERS of %s one that lists %s, and lists the saved filters around it',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const bad = savedText('Bad', filterText(conditions(idsIn(source))));
+    const file = withStored(source, list, {
+      saved: `[${BIG},${bad},${SMALL}]`,
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectSavedOnly(['Big', 'Small'], list);
+    expect(deletableFilters()).toEqual(['Big', 'Small']);
+  },
+);
+
+test('[LEDGER-423.1] [LEDGER-142.1] saves an expense added while the expense list has a stored filter that lists a category twice, and leaves what is stored as it is', async () => {
+  // Read as the text holds it, Shopping under Category would hide Hotel, and the add would clear it.
+  const filter = filterText({ categories: ['Shopping', 'Shopping'] });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await addHotel();
+
+  await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+/** Selections that list each choice once, with the capsules and the cards the expense list shows for each. */
+const LISTED_ONCE: [
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+  capsules: string[],
+  titles: string[],
+][] = [
+  [
+    'two categories under Category',
+    () => ({ categories: TWO_CATEGORIES }),
+    ['2 Categories', 'Ledger', 'Paid by Me', 'Amount'],
+    ['Shoes'],
+  ],
+  [
+    'the personal space and a group under Ledger',
+    ({ personal, brisbane }) => ({ ledgers: [personal, brisbane] }),
+    ['Category', '2 Ledgers', 'Paid by Me', 'Amount'],
+    EVERY_CARD,
+  ],
+];
+
+test.each(LISTED_ONCE)(
+  '[LEDGER-423.1] [LEDGER-140.2] uses a stored filter that lists %s, each once',
+  async (_what, conditions, capsules, titles) => {
+    // Passes before LEDGER-423.1 is built, and must still pass: two choices that differ are
+    // two options.
+    const source = await taylorsFile();
+    const file = withStored(source, 'Expenses', {
+      filter: filterText(conditions(idsIn(source))),
+    });
+
+    await importOnSamsPhone(file);
+
+    expect(screen.queryByText(READ_ERROR)).toBeNull();
+    expect(filtersAction('Expenses').name).toBe('Filters, on');
+    expect(capsuleTexts(expensesRoot())).toEqual(capsules);
+    expect(cardTitles()).toEqual(titles);
+  },
+);
