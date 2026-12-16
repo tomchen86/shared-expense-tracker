@@ -980,6 +980,47 @@ test.each(typesReadAs('table'))(
   },
 );
 
+// The phone has no table for the export time, so an import cannot compare the file's entry
+// of that name with the phone's. That name may be the name of nothing else in the file.
+test('[BACKUP-24.1] writes nothing and says the file cannot be used for an export file with one more index, under the name of the table that holds the export time', async () => {
+  const { file } = await taylorsExport();
+  const altered = renamedInTheSchema(
+    file,
+    'CREATE INDEX expenses_by_title ON expenses (title)',
+    'expenses_by_title',
+    EXPORT_TIME.table,
+  );
+  // The file holds the index beside the table of that name, is sound, and is otherwise as
+  // the app exported it.
+  const exported = storedSchema(file);
+  const index = ({ sql }: { sql: string | null }) =>
+    sql === `CREATE INDEX ${EXPORT_TIME.table} ON expenses (title)`;
+  expect(storedSchema(altered).filter(index)).toEqual([
+    expect.objectContaining({
+      type: inHex('index'),
+      kind: 'text',
+      name: EXPORT_TIME.table,
+      tbl_name: 'expenses',
+    }),
+  ]);
+  expect(storedSchema(altered).filter((entry) => !index(entry))).toEqual(
+    exported,
+  );
+  expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+    { integrity_check: 'ok' },
+  ]);
+  expect(dataIn(altered)).toEqual(dataIn(file));
+  const app = await startWithSamsData();
+  const before = dataIn(phone.database);
+
+  await chooseFile(altered);
+
+  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+  await settle();
+  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+  expectNothingChanged(app, before);
+});
+
 test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
   const { file } = await taylorsExport();
   // An index for each primary key and UNIQUE of the migrations' tables, and nothing else.
