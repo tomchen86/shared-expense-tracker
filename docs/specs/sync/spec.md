@@ -3498,6 +3498,11 @@ These scenarios follow the mobile app's scenarios. "Starbucks recorded only on t
 - **WHEN** Dinner has a store recorded only on this phone whose store name is 70,000 "a", and Taxi has Night market stall recorded only on this phone, whichever has the smaller ID; Brisbane is synced two times
 - **THEN** only the event of Taxi's store is written, once, with no alert; the stored Dinner's store is still the one with that store name, and its record still has no store unit; the sync completes as usual; on another phone, Dinner has no store
 
+#### Scenario: an event exactly at the size limit
+
+- **WHEN** Lunch has a store recorded only on this phone, keeping `T+30000/1/phone-a`, whose store name is the letter `a` repeated so that the event's size, counted as SYNC-27.3 says, is 65,536 bytes; Brunch has one, keeping `T+40000/1/phone-a`, whose store name is one letter longer; Brisbane is synced two times
+- **THEN** the event of Lunch's store is written, once, and uploaded: it is 65,518 bytes as it is written, 18 fewer for the digits its stamp's milliseconds and counter can still gain; no event is written for Brunch, whose stored store is still the one with that store name
+
 #### Scenario: a store too large stays until another phone's later store arrives
 
 - **WHEN** Dinner has a store recorded only on this phone whose store name is 70,000 "a", keeping `T+60000/3/phone-a`; the event `T+30000/0/phone-b` changing Dinner's store to Night market stall is downloaded; later the event `T+120000/0/phone-b` changing it to Starbucks is downloaded
@@ -3777,6 +3782,11 @@ These scenarios follow the mobile app's scenarios. "amounts for each person stor
 
 - **WHEN** there are amounts for each person stored only on this phone; this phone also stores for Taxi By item with one item whose amount is 10 and whose name is 70,000 "a", and Taxi's money unit carries no split; the mobile app syncs two times, and afterwards Taxi's title is changed to "Cab", and then only Taxi's payer is changed to Taylor
 - **THEN** neither of the two syncs writes an event for Taxi, there is no alert, and the first writes an event for Dinner; Taxi's Edit Expense is still "Split, By item"; the save changing the title is stored, and the event carries only the title; when the payer is changed, "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again." (SYNC-27.3)
+
+#### Scenario: an event exactly at the size limit
+
+- **WHEN** this phone stores for Lunch By item with one item whose amount is 10 and whose name is the letter `a` repeated so that the event's size, counted as SYNC-27.3 says, with room for its stamp and for the version it is based on, is 65,536 bytes, and for Brunch the same with a name one letter longer; the money unit of neither carries a split; the mobile app syncs two times
+- **THEN** the event for Lunch is written, once, and uploaded; no event is written for Brunch, whose Edit Expense is still "Split, By item" with that item
 
 #### Scenario: an expense in the trash
 
@@ -4192,6 +4202,11 @@ IF the event to be written after a sync's download for a repayment whose record 
 
 - **WHEN** Brisbane is a shared ledger and stores two repayments the local data has no record of: the one recorded first, 20.00 USD, whose own ID is 70,000 "a", with Taylor as its payer and Casey as its receiver; the one recorded later, Taylor repaying Casey 50.00 USD; the mobile app syncs Brisbane
 - **THEN** there is no alert; the first event is written and uploaded only for the other one; the one with the very long ID is still stored, its content unchanged, still with no record
+
+#### Scenario: an event exactly at the size limit
+
+- **WHEN** Brisbane stores two repayments the local data has no record of, each to Casey: one whose payer is an ID of the letter `a` repeated so that its first event's size, counted as SYNC-27.3 says, is 65,536 bytes, and one whose payer's ID is one letter longer; the mobile app syncs Brisbane two times
+- **THEN** the first event of the former is written, once, and uploaded; no event is written for the latter, which is still stored, with no record
 
 #### Scenario: editing the repayment with a very long ID
 

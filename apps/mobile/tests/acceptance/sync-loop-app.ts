@@ -745,6 +745,28 @@ export const associatedData = (envelope: Envelope) =>
 export const plaintextOf = (content: unknown) => utf8(JSON.stringify(content));
 
 /**
+ * An event's size as SYNC-27.3 counts it: as the phone sends it, with the milliseconds and
+ * the counter of its stamp, and of each version a unit in it is based on, counted as 16
+ * digits each.
+ */
+export function countedSize(content: {
+  stamp: SyncStamp;
+  units?: Record<string, { base?: SyncStamp }>;
+}) {
+  const stamps = [
+    content.stamp,
+    ...Object.values(content.units ?? {}).flatMap(({ base }) =>
+      base ? [base] : [],
+    ),
+  ];
+  return stamps.reduce(
+    (size, { ms, counter }) =>
+      size + 32 - String(ms).length - String(counter).length,
+    plaintextOf(content).length + 41,
+  );
+}
+
+/**
  * The ciphertext of an event, in lowercase hexadecimal: `content` as JSON, or the bytes
  * themselves, under `key` and a new nonce, bound to `envelope`.
  */

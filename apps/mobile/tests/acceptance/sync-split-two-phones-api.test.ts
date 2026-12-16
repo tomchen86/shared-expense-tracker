@@ -5,6 +5,7 @@ import {
   NOW,
   T,
   addExpense,
+  countedSize,
   editExpense,
   failingAtWrite,
   goOffline,
@@ -1034,6 +1035,33 @@ describe('SYNC-437.1', () => {
     );
     expect(await wayOf(b, first.title)).toMatchObject({ way: 'amount' });
     expect(await wayOf(b, last.title)).toMatchObject({ way: 'amount' });
+  });
+
+  test('[SYNC-437.1] [SYNC-27.3] counts room for the stamps of the event of a way only this phone holds: writes the way whose event is 65,536 bytes so counted, and leaves a way with an item name one letter longer on this phone', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
+    const { a } = setup;
+    const ids = await Promise.all(
+      ['Dinner', 'Lunch'].map(async (title) => (await expenseOf(a, title)).id),
+    );
+    // An item with a name of one letter first, to measure its event.
+    await itemOnlyHere(a, 'Dinner', 'a');
+    await sync(a);
+    const [measured] = await moneyEvents(setup);
+    const fits = 1 + 65_536 - countedSize(measured);
+    await itemOnlyHere(a, 'Lunch', 'a'.repeat(fits));
+    await itemOnlyHere(a, 'Brunch', 'a'.repeat(fits + 1));
+
+    await sync(a);
+    await sync(a);
+
+    const written = await moneyEvents(setup);
+    expect(written.map((event) => event.id)).toEqual(ids);
+    expect(countedSize(written[1])).toBe(65_536);
+    expect(await unsent(a)).toEqual([]);
+    expect(await wayOf(a, 'Brunch')).toMatchObject({
+      way: 'item',
+      byItem: { items: [{ name: 'a'.repeat(fits + 1), amountMinor: 1000 }] },
+    });
   });
 
   test('[SYNC-437.1] [SYNC-435.1] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {

@@ -7,6 +7,7 @@ import {
   asRecordedBeforeSync,
   changeRepayment,
   copyOfData,
+  countedSize,
   failingAtWrite,
   goOffline,
   goOnline,
@@ -666,6 +667,44 @@ test('[SYNC-439.1] [SYNC-427.2] [SYNC-428.1] a repayment with no record whose pa
   expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
   expect(await netsOf(a)).toEqual({ Taylor: -3334, Casey: 4668, Blake: -1334 });
   expect(await netsOf(a)).toEqual(await netsOf(b));
+});
+
+test('[SYNC-439.1] [SYNC-27.3] counts room for the stamp of a repayment’s first event: writes the repayment whose event is 65,536 bytes so counted, and leaves one with a payer ID one letter longer on this phone', async () => {
+  const { a, brisbane, key } = await start();
+  const written = async () =>
+    (await storedContents(brisbane, key)).filter(
+      (event) => event?.type === 'repayment',
+    );
+  /** A repayment with no record, as recorded before repayments synced, with a payer ID of `length` letters. */
+  const stored = async (length: number) => {
+    const before = (await repaymentsOf(a)).map(({ id }) => id);
+    await repay(a, 'Taylor', 'Casey', 2000);
+    const { id } = (await repaymentsOf(a)).find(
+      (each) => !before.includes(each.id),
+    )!;
+    await asRecordedBeforeSync(a, id);
+    await a.database.run('UPDATE repayments SET payer = ? WHERE id = ?', [
+      'a'.repeat(length),
+      id,
+    ]);
+    return id;
+  };
+  // A payer ID of 100 letters first, to measure the event.
+  await stored(100);
+  await sync(a);
+  const [measured] = await written();
+  const fits = 100 + 65_536 - countedSize(measured!);
+  const fitting = await stored(fits);
+  const tooLong = await stored(fits + 1);
+
+  await sync(a);
+  await sync(a);
+
+  const events = await written();
+  expect(events.map((event) => event?.id)).toEqual([measured!.id, fitting]);
+  expect(countedSize(events[1]!)).toBe(65_536);
+  expect(await unsent(a)).toEqual([]);
+  expect((await repaymentsOf(a)).map(({ id }) => id)).toContain(tooLong);
 });
 
 test('[SYNC-428.1] [SYNC-67.1] the API is sent and stores neither who paid whom nor how much: the event of a repayment opens only with the group key', async () => {

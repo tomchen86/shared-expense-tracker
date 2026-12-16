@@ -8,6 +8,7 @@ import {
   addExpense,
   apiDatabaseHolds,
   copyOfData,
+  countedSize,
   editExpense,
   endWorld,
   failingAtWrite,
@@ -16,6 +17,7 @@ import {
   ledgerOf,
   mark,
   moveToTrash,
+  plaintextOf,
   randomId,
   randomKey,
   refusals,
@@ -684,6 +686,41 @@ describe('SYNC-411.1', () => {
       expect(await storeOn(b, other)).toEqual(STARBUCKS);
     },
   );
+
+  test('[SYNC-411.1] [SYNC-27.3] counts room for the stamp of a store’s event: writes the store whose event is 65,536 bytes so counted, and leaves a store one letter longer on this phone', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
+    const { a } = setup;
+    const named = (length: number): Store => ({
+      ...STALL,
+      name: 'a'.repeat(length),
+    });
+    // A store with a name of one letter first, to measure its event.
+    await heldOnlyHere(a, 'Dinner', named(1), await stampOf(a, T + 20_000, 1));
+    await sync(a);
+    const [measured] = await storeEvents(setup);
+    const fits = 1 + 65_536 - countedSize(measured);
+    const kept = await stampOf(a, T + 30_000, 1);
+    await heldOnlyHere(a, 'Lunch', named(fits), kept);
+    await heldOnlyHere(
+      a,
+      'Brunch',
+      named(fits + 1),
+      await stampOf(a, T + 40_000, 1),
+    );
+
+    await sync(a);
+    await sync(a);
+
+    const written = await storeEvents(setup);
+    expect(written).toEqual([
+      measured,
+      await storeAlone(a, 'Lunch', named(fits), kept),
+    ]);
+    // 18 bytes fewer as it is written: its stamp's two numbers have 13 digits and 1.
+    expect(plaintextOf(written[1]).length + 41).toBe(65_518);
+    expect(await unsent(a)).toEqual([]);
+    expect(await storeOn(a, 'Brunch')).toEqual(named(fits + 1));
+  });
 
   test("[SYNC-411.1] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
