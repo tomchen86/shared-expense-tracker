@@ -663,12 +663,18 @@ export async function readExportFile(
 
     // The phone's own schema is what the app's migrations make.
     check((await schemaOf(file)) === (await schemaOf(database)));
+    // The file's one entry under the name of an export's table is that table as an export
+    // makes it, compared in SQL, as the bytes stored and by their type of value: read as a
+    // text, a type that holds NUL ends there, and the check of each column's type picks
+    // its tables by the stored type (BACKUP-53.2).
     check(
       JSON.stringify(
         await file.all(
-          `SELECT type, sql FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          `SELECT type = 'table' AND sql = ? AS same
+             FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          [CREATE_EXPORT_TABLE],
         ),
-      ) === JSON.stringify([{ type: 'table', sql: CREATE_EXPORT_TABLE }]),
+      ) === '[{"same":1}]',
     );
 
     const times = await file.all<{ exportedAt: unknown }>(
