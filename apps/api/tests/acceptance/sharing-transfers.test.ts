@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SNAPSHOT_NEEDED_BY_HEADER } from '@shared-expense/domain/api';
 import {
   NO_ROUTE,
   T,
+  databaseContents,
   expectPassed,
   expectRefused,
   now,
@@ -13,6 +14,7 @@ import {
   signedBy,
   timesDeviceIdStored,
   timesStored,
+  type Contents,
   type Phone,
 } from './sharing-api';
 import {
@@ -719,6 +721,9 @@ describe('SHARING-313.3', () => {
         sent,
         ids.map(() => [1]),
       );
+      for (const id of ids) {
+        await expectRotationNeeded(fresh, id, fresh);
+      }
     },
   );
 
@@ -1768,6 +1773,118 @@ describe('SHARING-329.3', () => {
       stored: 0,
     });
   });
+
+  /** The SHA-256 digests a move ID can have: of its 32 bytes, and of its 64 characters. */
+  const digestsOf = (id: string) =>
+    [bytesOf(id), id].map(
+      (written) =>
+        new Uint8Array(createHash('sha256').update(written).digest()),
+    );
+
+  /** Complete values as databaseContents renders them. A prefix or suffix could hide other data. */
+  function digestValues(id: string) {
+    return digestsOf(id).flatMap((digest) => {
+      const bytes = Buffer.from(digest);
+      const hex = bytes.toString('hex');
+      return [
+        `bytes:${hex}`,
+        hex,
+        hex.toUpperCase(),
+        bytes.toString('base64'),
+        bytes.toString('base64url'),
+        bytes.toString('latin1'),
+      ];
+    });
+  }
+
+  /** How many stored values hold a SHA-256 digest of the move ID, however the digest is written. */
+  async function timesDigestStored(id: string) {
+    let times = 0;
+    for (const digest of digestsOf(id)) times += await timesStored(digest);
+    return times;
+  }
+
+  /**
+   * The rows the database holds beyond those of `before`, whatever their table. A row
+   * counts as often as it is there, so a second copy of a row is one more.
+   */
+  async function rowsAddedSince(before: Contents) {
+    const left = Object.values(before).flat();
+    const added: string[] = [];
+    for (const row of Object.values(await databaseContents()).flat()) {
+      const at = left.indexOf(row);
+      if (at < 0) added.push(row);
+      else left.splice(at, 1);
+    }
+    return added.map((row) =>
+      Object.values(JSON.parse(row) as Record<string, unknown>).filter(
+        (value) => value !== null,
+      ),
+    );
+  }
+
+  test('[SHARING-329.3] keeps the SHA-256 digest of a move ID from the start, and after the cleanup of an approved move whose group was deleted only that digest, in a row of its own, for good', async () => {
+    const [dana, fresh] = [await registered(), await registered()];
+    const group = randomUUID();
+    expectCreated(await createGroup(dana, group), group);
+    const before = await databaseContents();
+    const X = newId();
+
+    expectOpened(await open(fresh, X), T);
+    const atStart = await timesDigestStored(X);
+    setTime(T + 500);
+    expectApproved(
+      await approve(dana, X, [{ groupId: group, epoch: 1, cursor: 0 }]),
+      T + 500,
+    );
+    expectLeft(await leave(dana, group), dana);
+    // The approval still names the group, which is gone and is not created again.
+    const namedByApproval = (await timesDeviceIdStored(group)) > 0;
+    // No request is sent between the cleanup and the reading: one would add its record.
+    await cleanUpAt(T + 500 + HOUR);
+    const added = await rowsAddedSince(before);
+    const kept = {
+      id: await timesIdStored(X),
+      digest: await timesDigestStored(X),
+      group: await timesDeviceIdStored(group),
+    };
+    await cleanUpAt(T + 365 * DAY);
+    const aYearLater = await timesDigestStored(X);
+    setTime(T + 365 * DAY);
+    const again = await open(fresh, X);
+
+    expect({
+      atStart,
+      namedByApproval,
+      kept,
+      aYearLater,
+      again,
+    }).toEqual({
+      atStart: 1,
+      namedByApproval: true,
+      kept: { id: 0, digest: 1, group: 0 },
+      aYearLater: 1,
+      again: { status: 404, body: NO_TRANSFER },
+    });
+    expect(digestValues(X).map((value) => [[value]])).toContainEqual(added);
+  });
+
+  test("[SHARING-329.3] [SYNC-322.2] keeps only the digest of a finished move's record once the cleanup deletes it, with what the move changed in its group and the record of the phone it replaced", async () => {
+    const { taylor, dana, fresh, X, sent } = await freshFinished();
+    expectLeft(await leave(fresh, BRISBANE), fresh);
+
+    await cleanUpAt(T + 60_000);
+
+    setTime(T + 60_000);
+    expect({
+      id: await timesIdStored(X),
+      digest: await timesDigestStored(X),
+    }).toEqual({ id: 0, digest: 1 });
+    expect(await replacedOn(dana, downloadOf(BRISBANE))).toBe(TRANSFER);
+    expect((await everyEvent(taylor, BRISBANE)).map(({ id }) => id)).toEqual([
+      sent.groups[0].events[0].id,
+    ]);
+  });
 });
 
 describe('SHARING-336.2', () => {
@@ -1826,7 +1943,7 @@ describe('SHARING-336.2', () => {
   });
 });
 
-describe('SHARING-337.2', () => {
+describe('SHARING-337.3', () => {
   /**
    * A group of `phones`, the first of which created it; a transfer `comer` opened; and the
    * approval of `old`, one of the phones, which names the group and `others` beside it.
@@ -1854,7 +1971,7 @@ describe('SHARING-337.2', () => {
   const eventIds = async (phone: Phone, groupId: string) =>
     (await everyEvent(phone, groupId)).map(({ id }) => id);
 
-  test('[SHARING-337.2] answers the same finish sent twice at the same moment the same, and moves the phone once', async () => {
+  test('[SHARING-337.3] answers the same finish sent twice at the same moment the same, and moves the phone once', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -1877,7 +1994,7 @@ describe('SHARING-337.2', () => {
     }
   });
 
-  test('[SHARING-337.2] lets a finish and a rotation of the same group end as if one followed the other', async () => {
+  test('[SHARING-337.3] lets a finish and a rotation of the same group end as if one followed the other', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -1919,7 +2036,7 @@ describe('SHARING-337.2', () => {
     }
   });
 
-  test('[SHARING-337.2] lets a finish and the old phone approving another transfer end as if one followed the other', async () => {
+  test('[SHARING-337.3] lets a finish and the old phone approving another transfer end as if one followed the other', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -1958,7 +2075,7 @@ describe('SHARING-337.2', () => {
     }
   });
 
-  test('[SHARING-337.2] moves both groups of a transfer or neither when a phone leaves one of them at the same moment, and answers both requests', async () => {
+  test('[SHARING-337.3] moves both groups of a transfer or neither when a phone leaves one of them at the same moment, and answers both requests', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -1994,7 +2111,7 @@ describe('SHARING-337.2', () => {
     }
   });
 
-  test('[SHARING-337.2] records the approval of exactly one of two phones that approve the same transfer at the same moment', async () => {
+  test('[SHARING-337.3] records the approval of exactly one of two phones that approve the same transfer at the same moment', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 

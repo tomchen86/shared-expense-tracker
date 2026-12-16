@@ -1,13 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import postgres from 'postgres';
-import { app } from '../../src/app';
 import { ipHashOf } from '../../src/sharing/ip';
 import {
   HOME,
-  ROOMY_USAGE,
   T,
-  TAYLOR,
-  databaseUrl,
+  comeFrom,
   expectPassed,
   expectRefused,
   expectRegistered,
@@ -26,9 +22,14 @@ import {
   type Answer,
   type SentRequest,
 } from './sharing-api';
+import {
+  gatedClient,
+  openOnce,
+  sendThrough,
+  useGates,
+} from './sharing-gate-api';
 import { expectLeft, leave } from './sharing-removal-api';
 import {
-  BRISBANE,
   NOT_A_MEMBER,
   createGroup,
   download,
@@ -38,6 +39,7 @@ import {
 import { DAY, cleanUpAt } from './sync-cleanup-api';
 
 const ipHashKey = randomBytes(32).toString('hex');
+useGates();
 useSharingApi({ ipHashKey });
 
 const HOUR = 3_600_000;
@@ -46,43 +48,42 @@ const tooManyRegistrations = { error: 'too-many-registrations' } as const;
 const tooManyGroups = (retryAfterMs: number) =>
   ({ error: 'too-many-groups', retryAfterMs }) as const;
 
-const unexpected = async (): Promise<never> => {
-  throw new Error('Unexpected room or owner notification');
-};
-
-// A request meets a cleanup whose time is one millisecond later (#454): the request reads
-// the API's time, and the cleanup commits before the request next asks the database
-// anything. The request goes to the app as an entry file hands it over, with a database
-// client of one connection and a clock of its own; the cleanup runs on the test's own
-// client. When the clock is read, the test reserves the next free turn on the request's
-// connection and gives it back once the cleanup has committed. That interrupts no
-// transaction that is under way and looks at no SQL, and nothing waits for a time to pass.
-// A request whose check has already had its turn may be answered before the cleanup
-// commits: every test takes each answer the requirements allow.
+// A request meets a cleanup whose time is one millisecond later (#454). The request reads
+// the API's time; from that reading on, its connection to the database is held back (see
+// sharing-gate-api.ts), also inside a transaction, until the cleanup, which runs on the
+// test's own client, has committed, or waits for the request's connection. So no turn the
+// request takes on the database after that reading comes before one of the two, and an
+// implementation that makes the cleanup wait for the request is not stopped for good.
+// `earlier` readings before that one get the time before the boundary and start nothing.
+// A request that needs no further turn may be answered before the cleanup commits: every
+// test takes each answer the requirements allow.
 async function acrossCleanup(
   request: SentRequest,
   boundary: number,
-  earlierTicks = 0,
+  { earlier = 0, ip = HOME }: { earlier?: number; ip?: string } = {},
 ) {
-  const client = postgres(databaseUrl(), { max: 1, fetch_types: false });
+  const gate = await gatedClient();
   const order: string[] = [];
   let readings = 0;
+  let before = earlier;
   let barrier: Promise<void> | undefined;
   const clock = () => {
     readings++;
     if (barrier) return boundary;
-    if (earlierTicks-- > 0) return boundary - 1;
+    if (before-- > 0) return boundary - 1;
     order.push('clock');
-    const turn = client.reserve();
+    gate.close();
     // Start cleanup on the next microtask, once this time has been returned.
     barrier = Promise.resolve().then(async () => {
-      try {
-        order.push('cleanup started');
-        await cleanUpAt(boundary);
+      order.push('cleanup started');
+      const cleanup = cleanUpAt(boundary).then(() => {
         order.push('cleanup committed');
-      } finally {
-        (await turn).release();
+      });
+      if ((await openOnce(gate, cleanup)) === 'waiting') {
+        order.push('cleanup waits for the request');
       }
+      order.push('gate opened');
+      await cleanup;
     });
     // The finally block below reports a failure, even if it precedes the answer.
     void barrier.catch(() => undefined);
@@ -90,208 +91,274 @@ async function acrossCleanup(
   };
 
   try {
-    const { path, method, headers, body } = request;
-    const response = await app.fetch(
-      new Request(`http://localhost${path}`, {
-        method,
-        headers,
-        ...(body.length ? { body } : {}),
-      }),
-      {
-        sql: client,
-        now: clock,
-        appLinks: {},
-        ipHash: () => ipHashOf(ipHashKey, HOME),
-        rooms: { join: unexpected, joinGroup: unexpected, tell: unexpected },
-        usage: {
-          configuration: ROOMY_USAGE,
-          notices: { openIssue: unexpected },
-          afterAnswer: () => undefined,
-        },
-      },
-    );
+    const answer = await sendThrough(gate, request, {
+      now: clock,
+      ipHash: () => ipHashOf(ipHashKey, ip),
+    });
     order.push('answered');
-    // As `send` reads an answer: parsed when it is JSON, and as text when it is not.
-    const text = await response.text();
-    let answered: unknown = text;
-    try {
-      answered = JSON.parse(text);
-    } catch {
-      // Not JSON: the text is the body.
-    }
-    const answer: Answer = { status: response.status, body: answered };
     return { answer, order, readings };
   } finally {
     try {
       await barrier;
     } finally {
-      await client.end();
+      await gate.end();
     }
   }
 }
 
-// A protected request can be answered before cleanup commits. Either way
-// cleanup must have started while the HTTP request was in flight.
+// The cleanup started while the request was in flight, and the gate opened only once the
+// cleanup had committed or was waiting for the request.
 function expectOverlap(order: string[]) {
   expect(order.slice(0, 2)).toEqual(['clock', 'cleanup started']);
+  const opened = order.indexOf('gate opened');
+  expect(opened).toBeGreaterThan(1);
+  expect(order.slice(2, opened).filter((step) => step !== 'answered')).toEqual([
+    expect.stringMatching(/^cleanup (committed|waits for the request)$/),
+  ]);
   expect(order).toContain('cleanup committed');
   expect(order).toContain('answered');
 }
 
+// The checks can read the API's time more than once, and the cleanup can follow any of
+// those readings. A round runs once for each reading counted on a control of its own that
+// meets no cleanup, which bounds the sweep without prescribing a number of readings. Each
+// round has its own two days, its own address, and phones and requests of its own.
+async function atEachReading(
+  round: (at: {
+    start: number;
+    ip: string;
+    earlier: number;
+  }) => Promise<number>,
+) {
+  let readings = 1;
+  for (let earlier = 0; earlier < readings; earlier++) {
+    const start = T + earlier * 2 * DAY;
+    const ip = `203.0.113.${100 + earlier}`;
+    setTime(start);
+    comeFrom(ip);
+    const counted = await round({ start, ip, earlier });
+    if (earlier === 0) readings = counted;
+  }
+  expect(readings).toBeGreaterThan(0);
+}
+
 test('[SHARING-31.2] [SYNC-143.1] a request sent for the first time passes the checks while a cleanup runs, and is recorded', async () => {
-  const taylor = await registered(TAYLOR);
-  setTime(T + 600_000);
-  const request = signedBy(taylor);
-  const boundary = T + 600_001;
+  await atEachReading(async ({ start, earlier }) => {
+    const phone = await registered();
+    setTime(start + 600_000);
+    const boundary = start + 600_001;
+    const control = await acrossCleanup(signedBy(phone), boundary, {
+      earlier: Infinity,
+    });
+    expectPassed(control.answer);
+    const request = signedBy(phone);
 
-  const { answer, order } = await acrossCleanup(request, boundary);
+    const { answer, order } = await acrossCleanup(request, boundary, {
+      earlier,
+    });
 
-  expectOverlap(order);
-  expectPassed(answer);
-  setTime(boundary);
-  expectRefused(await send(request), replayed);
+    expectOverlap(order);
+    expectPassed(answer);
+    setTime(boundary);
+    expectRefused(await send(request), replayed);
+    return control.readings;
+  });
 });
 
 test('[SHARING-36.1] [SYNC-143.1] a copy in flight when cleanup crosses 600,000 ms cannot create the group again', async () => {
-  const taylor = await registered(TAYLOR);
-  const original = signedBy(taylor, {
-    method: 'PUT',
-    path: `/groups/${BRISBANE}`,
-    timestampMs: T + 300_000,
-  });
-  const nonce = Buffer.from(fieldOf(original, 'nonce'), 'hex');
-  expectCreated(await send(original), BRISBANE);
-  // A second execution is visible: the ID is free again.
-  expectLeft(await leave(taylor, BRISBANE), taylor);
-  expectGroupRefused(await download(taylor, BRISBANE, 0), NOT_A_MEMBER);
-  setTime(T + 600_000);
-  await cleanUpAt(now());
-  expect(await timesStored(nonce)).toBe(1);
-  expectRefused(await send(original), replayed);
+  await atEachReading(async ({ start, earlier }) => {
+    const phone = await registered();
+    const group = randomUUID();
+    const original = signedBy(phone, {
+      method: 'PUT',
+      path: `/groups/${group}`,
+      timestampMs: start + 300_000,
+    });
+    const nonce = Buffer.from(fieldOf(original, 'nonce'), 'hex');
+    expectCreated(await send(original), group);
+    // A second execution is visible: the ID is free again.
+    expectLeft(await leave(phone, group), phone);
+    expectGroupRefused(await download(phone, group, 0), NOT_A_MEMBER);
+    setTime(start + 600_000);
+    await cleanUpAt(now());
+    expect(await timesStored(nonce)).toBe(1);
+    expectRefused(await send(original), replayed);
+    const boundary = start + 600_001;
+    const control = await acrossCleanup(original, boundary, {
+      earlier: Infinity,
+    });
+    expectRefused(control.answer, replayed);
 
-  const boundary = T + 600_001;
-  const { answer, order } = await acrossCleanup(original, boundary);
-  setTime(boundary);
-  const membership = await download(taylor, BRISBANE, 0);
-  const stored = await timesStored(nonce);
-  expectOverlap(order);
-  const clock = { error: 'clock', serverTimeMs: boundary };
-  expect(
-    [replayed, clock].map((body) => ({
-      answer: { status: 401, body },
-      membership: { status: 403, body: NOT_A_MEMBER },
-      stored: 0,
-    })),
-  ).toContainEqual({ answer, membership, stored });
-  expectRefused(await send(original), {
-    error: 'clock',
-    serverTimeMs: boundary,
+    const { answer, order } = await acrossCleanup(original, boundary, {
+      earlier,
+    });
+    setTime(boundary);
+    const membership = await download(phone, group, 0);
+    const stored = await timesStored(nonce);
+    expectOverlap(order);
+    const clock = { error: 'clock', serverTimeMs: boundary };
+    expect(
+      [replayed, clock].map((body) => ({
+        answer: { status: 401, body },
+        membership: { status: 403, body: NOT_A_MEMBER },
+        stored: 0,
+      })),
+    ).toContainEqual({ answer, membership, stored });
+    expectRefused(await send(original), {
+      error: 'clock',
+      serverTimeMs: boundary,
+    });
+    expectCreated(await createGroup(phone, group), group);
+    return control.readings;
   });
-  expectCreated(await createGroup(taylor, BRISBANE), BRISBANE);
 });
 
 test('[SHARING-31.2] [SHARING-36.1] [SYNC-143.1] a copy in flight when cleanup crosses 600,000 ms is refused as replayed or for its clock, not for the device limit that comes after them', async () => {
-  const taylor = await registered(TAYLOR);
-  const first = signedBy(taylor, { timestampMs: T + 300_000 });
-  expectPassed(await send(first));
-  setTime(T + 600_000);
-  for (let i = 0; i < 60; i++) expectPassed(await send(signedBy(taylor)));
-  const changed = withField(
-    first,
-    'signature',
-    withOneBitChanged(fieldOf(first, 'signature')),
-  );
-  await cleanUpAt(now());
-  expectRefused(await send(first), replayed);
-  const fresh = signedBy(taylor);
-  expectRefused(await send(fresh), {
-    error: 'too-many-requests',
-    retryAfterMs: 60_000,
+  await atEachReading(async ({ start, earlier }) => {
+    const phone = await registered();
+    const first = signedBy(phone, { timestampMs: start + 300_000 });
+    expectPassed(await send(first));
+    setTime(start + 600_000);
+    for (let i = 0; i < 60; i++) expectPassed(await send(signedBy(phone)));
+    const changed = withField(
+      first,
+      'signature',
+      withOneBitChanged(fieldOf(first, 'signature')),
+    );
+    await cleanUpAt(now());
+    expectRefused(await send(first), replayed);
+    const fresh = signedBy(phone);
+    expectRefused(await send(fresh), {
+      error: 'too-many-requests',
+      retryAfterMs: 60_000,
+    });
+    const control = await acrossCleanup(first, now() + 1, {
+      earlier: Infinity,
+    });
+    expectRefused(control.answer, replayed);
+
+    const { answer, order } = await acrossCleanup(first, now() + 1, {
+      earlier,
+    });
+
+    expectOverlap(order);
+    setTime(now() + 1);
+    expectRefused(await send(changed), { error: 'signature' });
+    expectRefused(await send(first), { error: 'clock', serverTimeMs: now() });
+    expectRefused(await send(fresh), {
+      error: 'too-many-requests',
+      retryAfterMs: 59_999,
+    });
+    setTime(start + 660_000);
+    expectPassed(await send(fresh));
+    expect([
+      { status: 401, body: replayed },
+      { status: 401, body: { error: 'clock', serverTimeMs: start + 600_001 } },
+    ]).toContainEqual(answer);
+    return control.readings;
   });
-  const { answer, order } = await acrossCleanup(first, now() + 1);
-  expectOverlap(order);
-  setTime(now() + 1);
-  expectRefused(await send(changed), { error: 'signature' });
-  expectRefused(await send(first), { error: 'clock', serverTimeMs: now() });
-  expectRefused(await send(fresh), {
-    error: 'too-many-requests',
-    retryAfterMs: 59_999,
-  });
-  setTime(T + 660_000);
-  expectPassed(await send(fresh));
-  expect([
-    { status: 401, body: replayed },
-    { status: 401, body: { error: 'clock', serverTimeMs: T + 600_001 } },
-  ]).toContainEqual(answer);
 });
 
 test('[SHARING-41.1] [SYNC-144.1] registers a new device under the IP limit while a cleanup crosses the hour', async () => {
-  const next = newPhone();
-  setTime(T + HOUR - 1);
+  await atEachReading(async ({ start, ip, earlier }) => {
+    setTime(start + HOUR - 1);
+    const boundary = start + HOUR;
+    const other = newPhone();
+    const control = await acrossCleanup(registrationBy(other), boundary, {
+      earlier: Infinity,
+      ip,
+    });
+    expectRegistered(control.answer, other);
+    const next = newPhone();
 
-  const { answer, order } = await acrossCleanup(registrationBy(next), T + HOUR);
+    const { answer, order } = await acrossCleanup(
+      registrationBy(next),
+      boundary,
+      { earlier, ip },
+    );
 
-  expectOverlap(order);
-  expectRegistered(answer, next);
+    expectOverlap(order);
+    expectRegistered(answer, next);
+    return control.readings;
+  });
 });
 
 test('[SHARING-41.1] [SYNC-144.1] the registration crossing the hour cannot free an IP slot a millisecond early next hour', async () => {
-  for (let i = 0; i < 30; i++) await registered();
-  const next = newPhone();
-  setTime(T + HOUR - 1);
-  await cleanUpAt(now());
-  expectRefused(
-    await send(registrationBy(next, { timestampMs: now() - 300_001 })),
-    { error: 'clock', serverTimeMs: now() },
-  );
-  expectRefused(await send(registrationBy(next)), tooManyRegistrations);
+  await atEachReading(async ({ start, ip, earlier }) => {
+    for (let i = 0; i < 30; i++) await registered();
+    const next = newPhone();
+    setTime(start + HOUR - 1);
+    await cleanUpAt(now());
+    expectRefused(
+      await send(registrationBy(next, { timestampMs: now() - 300_001 })),
+      { error: 'clock', serverTimeMs: now() },
+    );
+    expectRefused(await send(registrationBy(next)), tooManyRegistrations);
+    const boundary = start + HOUR;
+    const control = await acrossCleanup(registrationBy(next), boundary, {
+      earlier: Infinity,
+      ip,
+    });
+    expectRefused(control.answer, tooManyRegistrations);
 
-  const { answer, order } = await acrossCleanup(registrationBy(next), T + HOUR);
-  expectOverlap(order);
-  setTime(T + HOUR);
-  // A refusal before cleanup and an acceptance after it both leave one
-  // registration at the hour once the former is retried.
-  if (answer.status === 429) {
-    expectRefused(answer, tooManyRegistrations);
-    expectRefused(await send(signedBy(next)), { error: 'signature' });
+    const { answer, order } = await acrossCleanup(
+      registrationBy(next),
+      boundary,
+      { earlier, ip },
+    );
+    expectOverlap(order);
+    setTime(boundary);
+    // A refusal before cleanup and an acceptance after it both leave one
+    // registration at the hour once the former is retried.
+    if (answer.status === 429) {
+      expectRefused(answer, tooManyRegistrations);
+      expectRefused(await send(signedBy(next)), { error: 'signature' });
+      expectRegistered(await send(registrationBy(next)), next);
+    } else {
+      expectRegistered(answer, next);
+    }
+    expectPassed(await send(signedBy(next)));
+    for (let i = 1; i < 30; i++) await registered();
     expectRegistered(await send(registrationBy(next)), next);
-  } else {
-    expectRegistered(answer, next);
-  }
-  expectPassed(await send(signedBy(next)));
-  for (let i = 1; i < 30; i++) await registered();
-  expectRegistered(await send(registrationBy(next)), next);
-  const last = newPhone();
-  setTime(T + 2 * HOUR - 1);
-  const early = await send(registrationBy(last));
-  setTime(T + 2 * HOUR);
-  expectRegistered(await send(registrationBy(last)), last);
-  expectRefused(early, tooManyRegistrations);
+    const last = newPhone();
+    setTime(start + 2 * HOUR - 1);
+    const early = await send(registrationBy(last));
+    setTime(start + 2 * HOUR);
+    expectRegistered(await send(registrationBy(last)), last);
+    expectRefused(early, tooManyRegistrations);
+    return control.readings;
+  });
 });
 
 test('[SYNC-378.1] [SYNC-379.1] creates a group under the limit while a cleanup crosses the day', async () => {
-  const phone = await registered();
-  const id = randomUUID();
-  setTime(T + DAY - 1);
+  await atEachReading(async ({ start, earlier }) => {
+    const phone = await registered();
+    setTime(start + DAY - 1);
+    const boundary = start + DAY;
+    const creation = (id: string) =>
+      signedBy(phone, { method: 'PUT', path: `/groups/${id}` });
+    const other = randomUUID();
+    const control = await acrossCleanup(creation(other), boundary, {
+      earlier: Infinity,
+    });
+    expectCreated(control.answer, other);
+    const id = randomUUID();
 
-  const { answer, order } = await acrossCleanup(
-    signedBy(phone, { method: 'PUT', path: `/groups/${id}` }),
-    T + DAY,
-  );
+    const { answer, order } = await acrossCleanup(creation(id), boundary, {
+      earlier,
+    });
 
-  expectOverlap(order);
-  expectCreated(answer, id);
+    expectOverlap(order);
+    expectCreated(answer, id);
+    return control.readings;
+  });
 });
 
 test('[SYNC-378.1] [SYNC-379.1] a creation crossing the day cannot free a slot a millisecond early next day', async () => {
-  // The signature and the group quota can use different times. Move the
-  // boundary through all times observed on an otherwise identical refusal.
-  // The control bounds the sweep without prescribing a number of clock reads.
+  // The signature and the group quota can use different times: the control is an
+  // otherwise identical refusal.
   const outcomes: Answer[] = [];
-  let positions = 1;
-  for (let earlier = 0; earlier < positions; earlier++) {
-    const start = T + earlier * 2 * DAY;
-    setTime(start);
+  await atEachReading(async ({ start, earlier }) => {
     const phone = await registered();
     for (let i = 0; i < 5; i++) {
       const id = randomUUID();
@@ -302,14 +369,13 @@ test('[SYNC-378.1] [SYNC-379.1] a creation crossing the day cannot free a slot a
     await cleanUpAt(now());
     const request = () =>
       signedBy(phone, { method: 'PUT', path: `/groups/${next}` });
-    const control = await acrossCleanup(request(), start + DAY, Infinity);
+    const control = await acrossCleanup(request(), start + DAY, {
+      earlier: Infinity,
+    });
     expectGroupRefused(control.answer, tooManyGroups(1));
-    if (earlier === 0) positions = control.readings;
-    const { answer, order } = await acrossCleanup(
-      request(),
-      start + DAY,
+    const { answer, order } = await acrossCleanup(request(), start + DAY, {
       earlier,
-    );
+    });
     expectOverlap(order);
     setTime(start + DAY);
     if (answer.status === 429) {
@@ -328,7 +394,8 @@ test('[SYNC-378.1] [SYNC-379.1] a creation crossing the day cannot free a slot a
     outcomes.push(await createGroup(phone, last));
     setTime(start + 2 * DAY);
     expectCreated(await createGroup(phone, last), last);
-  }
+    return control.readings;
+  });
   expect(outcomes.length).toBeGreaterThan(0);
   for (const early of outcomes) expectGroupRefused(early, tooManyGroups(1));
 });

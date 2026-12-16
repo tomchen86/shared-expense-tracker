@@ -4,8 +4,10 @@ import {
   NO_REQUEST,
   approvalOf,
   approve as approveJoin,
+  expectDecisionRefused,
   expectRequests,
   listRequests,
+  reject,
 } from './sharing-decisions-api';
 import {
   ALREADY_A_MEMBER,
@@ -237,6 +239,8 @@ test.each([
     expectRequests(requests, [[CODE_A, other, Q]]);
     expectRequests(await listRequests(taylor, BRISBANE), [[CODE_A, other, Q]]);
     expect(await timesStored(P)).toBe(0);
+    // Last, so that a rejection that found a request cannot hide it from the checks above.
+    expectDecisionRefused(await reject(taylor, BRISBANE, fresh, P), NO_REQUEST);
   },
 );
 
@@ -282,6 +286,30 @@ test('[SHARING-422.1] closes the connection the finishing phone kept for its req
   await expectStillOpen(otherWaiting);
 });
 
+test('[SHARING-422.1] closes, with no notice, the connection the finishing phone kept in each of the two groups of the move', async () => {
+  const { world } = await requestsInTwoGroups();
+  const { fresh } = world;
+  const first = await asApplicant(fresh, CODE_A);
+  const second = await asApplicant(fresh, CODE_B);
+
+  await freshFinished(twoGroups, world);
+
+  const closed = [await first.closed, await second.closed];
+  const again = [];
+  for (const code of [CODE_A, CODE_B]) {
+    const { status, body } = await upgradeOn(fresh, inviteSocket(code));
+    again.push({ status, body });
+  }
+  expect({ closed, unread: [first.unread, second.unread], again }).toEqual({
+    closed: [true, true],
+    unread: [[], []],
+    again: [
+      { status: 409, body: ALREADY_A_MEMBER },
+      { status: 409, body: ALREADY_A_MEMBER },
+    ],
+  });
+});
+
 test('[SHARING-422.1] leaves open the connection the finishing phone keeps for a request in a group the move does not list', async () => {
   const world = await transferWorld();
   const { taylor, fresh } = world;
@@ -295,13 +323,27 @@ test('[SHARING-422.1] leaves open the connection the finishing phone keeps for a
   await expectStillOpen(waiting);
 });
 
-test('[SHARING-422.1] closes no connection when the finish is refused', async () => {
+test('[SHARING-422.1] [SHARING-315.2] keeps connections open without notices on refusal, including rollback when the second group is full', async () => {
   const { world } = await requestsInTwoGroups();
-  const { fresh, X } = world;
+  const { taylor, fresh, X } = world;
+  await fillGroup(taylor, TOKYO);
   const waiting = await asApplicant(fresh, CODE_A);
+  const second = await asApplicant(fresh, CODE_B);
+  const member = await asMember(taylor, BRISBANE);
   await danaApproved(twoGroups, world);
 
   expectTransferRefused(await finish(fresh, X, finishOf(BRISBANE)), REQUEST);
 
   await expectStillOpen(waiting);
+
+  // Brisbane comes first in the request and has room: only Tokyo is full.
+  expectTransferRefused(
+    await finish(fresh, X, finishOf(BRISBANE, TOKYO)),
+    GROUP_FULL,
+  );
+
+  // A notice or a close sent for Brisbane would come before the answer to the ping.
+  await expectStillOpen(waiting);
+  await expectStillOpen(second);
+  await expectStillOpen(member);
 });
