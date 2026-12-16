@@ -771,64 +771,80 @@ test.each(SQLITES_OWN)(
 /** The last tables of an export file by name. */
 const LAST_TABLES = ['sync_refusals', 'sync_unapplied', 'sync_uploaded_events'];
 
-/** `file`'s schema as stored, each entry with its type in hex: `table` is 7461626C65. */
+/**
+ * `file`'s schema as stored, each entry with its type in hex and the type of value that
+ * holds it: `table` is 7461626C65, and a text and a BLOB of the same bytes have the same hex.
+ */
 const storedSchema = (file: string) =>
-  rowsIn<{ type: string; name: string }>(
+  rowsIn<{ type: string; kind: string; name: string }>(
     file,
-    'SELECT hex(type) AS type, name, tbl_name, sql FROM sqlite_master ORDER BY name',
+    `SELECT hex(type) AS type, typeof(type) AS kind, name, tbl_name, sql
+       FROM sqlite_master ORDER BY name`,
   );
 
-test('[BACKUP-24.1] writes nothing and says the file cannot be used for an export file in which the schema gives the type of its last tables by name as table followed by NUL', async () => {
-  const { file } = await taylorsExport();
-  const altered = copyOf(file);
-  const database = new DatabaseSync(altered, { defensive: false });
-  try {
-    database.exec('PRAGMA writable_schema = ON');
-    database.exec(
-      `UPDATE sqlite_master SET type = 'table' || char(0)
-        WHERE name IN (${LAST_TABLES.map((name) => `'${name}'`).join(', ')})`,
+/** Each way the schema gives the last tables' type: in SQL, then in hex, then its type of value. */
+const LAST_TYPES: [string, string, string, string][] = [
+  ['table followed by NUL', "'table' || char(0)", '7461626C6500', 'text'],
+  ['table stored as a BLOB', "CAST('table' AS BLOB)", '7461626C65', 'blob'],
+];
+
+test.each(LAST_TYPES)(
+  '[BACKUP-24.1] writes nothing and says the file cannot be used for an export file in which the schema gives the type of its last tables by name as %s',
+  async (_how, written, hex, kind) => {
+    const { file } = await taylorsExport();
+    const altered = copyOf(file);
+    const database = new DatabaseSync(altered, { defensive: false });
+    try {
+      database.exec('PRAGMA writable_schema = ON');
+      database.exec(
+        `UPDATE sqlite_master SET type = ${written}
+          WHERE name IN (${LAST_TABLES.map((name) => `'${name}'`).join(', ')})`,
+      );
+      database.exec('PRAGMA writable_schema = RESET');
+    } finally {
+      database.close();
+    }
+    // Only those three types changed, the file is sound, and its rows are as exported.
+    const exported = storedSchema(file);
+    const last = ({ name }: { name: string }) => LAST_TABLES.includes(name);
+    expect(exported.map(({ kind }) => kind)).toEqual(
+      exported.map(() => 'text'),
     );
-    database.exec('PRAGMA writable_schema = RESET');
-  } finally {
-    database.close();
-  }
-  // Only those three types changed, the file is sound, and its rows are as exported.
-  const exported = storedSchema(file);
-  const last = ({ name }: { name: string }) => LAST_TABLES.includes(name);
-  expect(exported.filter(last).map(({ type }) => type)).toEqual(
-    LAST_TABLES.map(() => '7461626C65'),
-  );
-  expect(storedSchema(altered)).toEqual(
-    exported.map((entry) =>
-      last(entry) ? { ...entry, type: '7461626C6500' } : entry,
-    ),
-  );
-  expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
-    { integrity_check: 'ok' },
-  ]);
-  const data = dataIn(file);
-  for (const name of LAST_TABLES) {
-    expect(
-      rowsIn(altered, `SELECT * FROM ${name}`)
-        .map((row) => JSON.stringify(row))
-        .sort(),
-    ).toEqual(data[name]);
-  }
-  expect(dataIn(altered)).toEqual(
-    Object.fromEntries(
-      Object.entries(data).filter(([name]) => !LAST_TABLES.includes(name)),
-    ),
-  );
-  const app = await startWithSamsData();
-  const before = dataIn(phone.database);
+    expect(exported.filter(last).map(({ type }) => type)).toEqual(
+      LAST_TABLES.map(() => '7461626C65'),
+    );
+    expect(storedSchema(altered)).toEqual(
+      exported.map((entry) =>
+        last(entry) ? { ...entry, type: hex, kind } : entry,
+      ),
+    );
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    const data = dataIn(file);
+    for (const name of LAST_TABLES) {
+      expect(
+        rowsIn(altered, `SELECT * FROM ${name}`)
+          .map((row) => JSON.stringify(row))
+          .sort(),
+      ).toEqual(data[name]);
+    }
+    expect(dataIn(altered)).toEqual(
+      Object.fromEntries(
+        Object.entries(data).filter(([name]) => !LAST_TABLES.includes(name)),
+      ),
+    );
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
 
-  await chooseFile(altered);
+    await chooseFile(altered);
 
-  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
-  await settle();
-  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
-  expectNothingChanged(app, before);
-});
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
 
 test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
   const { file } = await taylorsExport();
