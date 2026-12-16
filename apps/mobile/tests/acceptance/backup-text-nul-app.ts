@@ -13,7 +13,7 @@ import {
 } from './backup-stored-json-file-app';
 
 // No text of an export file holds NUL, or the file is not imported (BACKUP-64.1): a phone
-// reads a text only up to a NUL (ADR-0061), and an import copies every byte the file
+// reads a text only up to a NUL, and an import copies every byte the file
 // stores. What backup-text-nul.test.tsx, which reads a file as a phone does, and
 // backup-text-nul-android.test.tsx, which reads every byte of it, share:
 // each case writes bytes into the export file of backup-stored-json-file-app, which has a
