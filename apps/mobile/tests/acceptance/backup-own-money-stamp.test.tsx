@@ -34,7 +34,7 @@ import {
 // beside a record (BACKUP-48.5). Each test edits one stamp of the export file of
 // backup-stored-json-file-app, reads the edit back from the file, picks the file with Import
 // Data, and reads the alert. The phone reads the file as an iPhone does, each text up to its
-// first NUL (backup-app); backup-own-money-stamp-android.test.tsx reads it as Android does.
+// first NUL (backup-app); backup-own-money-stamp-android.test.tsx reads every byte of it.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>

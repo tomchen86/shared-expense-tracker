@@ -147,8 +147,8 @@ const JSON5_WRITINGS: Writing[] = [
 ];
 
 /**
- * iOS reads a text up to its first NUL, and so does SQLite's json_valid: both see only the
- * JSON. The whole text, which Android reads, is not JSON.
+ * A phone reads a text up to its first NUL, and so does SQLite's json_valid: both see only
+ * the JSON. The whole text is not JSON.
  */
 const BEFORE_NUL: Writing = [
   'written before NUL and x',

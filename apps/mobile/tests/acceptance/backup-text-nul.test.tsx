@@ -10,9 +10,9 @@ import {
 
 // No text of an export file holds NUL, or the file is not imported (BACKUP-64.1). Runs on
 // iOS: the phone reads every text of the file only up to its first NUL, as expo-sqlite reads
-// a TEXT column there (backup-app), so a rule that judges the text the phone reads judges
-// only what precedes the NUL. backup-text-nul-android.test.tsx runs the same cases on a
-// phone that reads the whole text; backup-text-nul-app has the cases.
+// a TEXT column (backup-app), so a rule that judges the text the phone reads judges only
+// what precedes the NUL. backup-text-nul-android.test.tsx runs the same cases on Android,
+// with a reader that returns every byte; backup-text-nul-app has the cases.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>

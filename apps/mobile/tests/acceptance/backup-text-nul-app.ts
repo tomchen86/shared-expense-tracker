@@ -11,10 +11,10 @@ import {
   writtenAfter,
 } from './backup-stored-json-file-app';
 
-// No text of an export file holds NUL, or the file is not imported (BACKUP-64.1): an iPhone
-// reads a text only up to a NUL and an Android phone reads all of it (ADR-0061), and an
-// import copies the bytes the file stores. What backup-text-nul.test.tsx, which reads a file
-// as an iPhone does, and backup-text-nul-android.test.tsx, which reads it whole, share:
+// No text of an export file holds NUL, or the file is not imported (BACKUP-64.1): a phone
+// reads a text only up to a NUL (ADR-0061), and an import copies every byte the file
+// stores. What backup-text-nul.test.tsx, which reads a file as a phone does, and
+// backup-text-nul-android.test.tsx, which reads every byte of it, share:
 // each case writes bytes into the export file of backup-stored-json-file-app, which has a
 // row in each table, and reads them back from the file as SQLite's hex writes them.
 
@@ -159,7 +159,7 @@ const EVERY_COLUMN: Case[] = withText.flatMap(([table, column]) =>
   ]),
 );
 
-/** The files no phone imports, on which the two readings differ or no other rule looks. */
+/** The files no phone imports: in each, a text holds NUL. */
 export const WITH_NUL: Case[] = [
   ...WAITING_EVENT,
   CONFIRMED_EVENT,

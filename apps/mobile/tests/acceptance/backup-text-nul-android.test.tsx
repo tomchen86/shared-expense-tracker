@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import {
   newPhone,
-  readFilesAsAndroidDoes,
+  readEveryByteOfFiles,
   removePhones,
   resetPhones,
   type Phone,
@@ -15,10 +15,11 @@ import {
 } from './shell-appearance-app';
 
 // Runs on Android, as backup-text-nul.test.tsx runs on iOS: no text of an export file holds
-// NUL, or the file is not imported (BACKUP-64.1). Here the phone reads every text of the
-// file whole, what follows a NUL too, as expo-sqlite reads a TEXT column on Android
-// (backup-app); an iPhone reads the same text up to the NUL. backup-text-nul-app has the
-// cases.
+// NUL, or the file is not imported (BACKUP-64.1). Here every text of the file is read
+// whole, what follows a NUL too (backup-app). No phone reads a text so, iOS or Android: the
+// NUL is looked for among the bytes the file stores, so the rule holds wherever a reading
+// stops, and a check that compares what was read with what is stored fails here.
+// backup-text-nul-app has the cases.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -66,7 +67,7 @@ beforeEach(() => {
   resetPhone();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  readFilesAsAndroidDoes();
+  readEveryByteOfFiles();
   phone = newPhone();
 });
 
