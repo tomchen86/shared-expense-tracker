@@ -498,7 +498,9 @@ describe('SYNC-96.1', () => {
     expect((await ledgerOf(b)).expenses[0].note).toBe(note);
     expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
   });
+});
 
+describe('SYNC-27.3', () => {
   test('[SYNC-27.3] counts each number of each stamp as 16 digits: an edit of two units, stamped with a two-digit counter, is saved up to 65,483 bytes as written, and uploads', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     await addExpense(a);
