@@ -134,7 +134,9 @@ async function check(c: Context<AppEnv>): Promise<Response | undefined> {
     return refuse({ error: 'signature' });
   }
 
-  // The clock, then what depends on the requests accepted before.
+  // The clock, then what depends on the requests accepted before. Those checks read the
+  // time again once they have read the requests, and judge the clock by it once more
+  // (devices.ts): this reading only spares a request that is off the clock their turn.
   const now = c.env.now();
   if (Math.abs(timestampMs - now) > CLOCK_TOLERANCE_MS) {
     return refuse({ error: 'clock', serverTimeMs: now });
@@ -152,7 +154,7 @@ async function check(c: Context<AppEnv>): Promise<Response | undefined> {
     publicKey,
     nonce,
     timestampMs,
-    now,
+    now: c.env.now,
     registration,
   });
   if (outcome === 'cannot-count') {

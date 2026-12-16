@@ -52,8 +52,8 @@ test('a creation that waits for another of the same group answers by what that o
 
     // The same device once more, and another device. Both wait for the first to end.
     answers = Promise.all([
-      createGroup(database.sql, BRISBANE, TAYLOR, NOW, ROOMY),
-      createGroup(database.sql, BRISBANE, CASEY, NOW, ROOMY),
+      createGroup(database.sql, BRISBANE, TAYLOR, () => NOW, ROOMY),
+      createGroup(database.sql, BRISBANE, CASEY, () => NOW, ROOMY),
     ]);
     const mark = () => {
       answered = true;
@@ -91,8 +91,8 @@ test("a device's creations of new groups wait for one another, so two that meet 
   await database.sql.begin(async (holder) => {
     await holder`SELECT pg_advisory_xact_lock(4, ${lockKey(TAYLOR)})`;
     answers = Promise.all([
-      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000, ROOMY),
-      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000, ROOMY),
+      createGroup(database.sql, randomUUID(), TAYLOR, () => NOW + 1_000, ROOMY),
+      createGroup(database.sql, randomUUID(), TAYLOR, () => NOW + 1_000, ROOMY),
     ]);
     const mark = () => {
       answered = true;

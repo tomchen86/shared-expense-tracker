@@ -232,7 +232,7 @@ export const sharingMigrations: readonly Migration[] = [
     name: 'sharing/0008-create-live-transfers',
     // A transfer that a new phone opens and an old phone approves (ADR-0051). A group is
     // named with no reference: one that is deleted still makes its transfer stale
-    // (SHARING-313.2).
+    // (SHARING-313.3).
     sql: `
       CREATE TABLE live_transfers (
         id text PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
@@ -289,6 +289,56 @@ export const sharingMigrations: readonly Migration[] = [
       );
       CREATE INDEX group_creations_device
         ON group_creations (device_id, created_at_ms);
+    `,
+  },
+  {
+    name: 'sharing/0012-add-transfer-digests-and-deleted-groups',
+    // `live_transfer_digests`: the SHA-256 of the 32 bytes of every transfer ID that was
+    // opened, in a row of its own and for good, so that no ID is opened twice
+    // (SHARING-421.1, SHARING-329.3). A trigger stores it with the transfer, also for the
+    // Worker deployed before (ADR-0019), which goes on opening an ID again until it is
+    // replaced.
+    // `live_transfer_groups.deleted_or_unknown`: whether the group was deleted since the
+    // approval, which a trigger records whoever deletes the group, or nobody knows: it is
+    // true for the approvals this migration finds and for those the Worker deployed
+    // before records, which names no such column. A finish takes either as stale
+    // (SHARING-313.3). It goes with its approval.
+    sql: `
+      CREATE TABLE live_transfer_digests (
+        digest bytea PRIMARY KEY CHECK (octet_length(digest) = 32)
+      );
+
+      CREATE FUNCTION keep_live_transfer_digest() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          INSERT INTO live_transfer_digests (digest)
+          VALUES (sha256(decode(NEW.id, 'hex')))
+          ON CONFLICT (digest) DO NOTHING;
+          RETURN NULL;
+        END;
+        $$;
+      -- Creating the trigger holds new transfers off until this migration commits, so
+      -- the statement after it reads every transfer that has no digest yet.
+      CREATE TRIGGER keep_live_transfer_digest
+        AFTER INSERT ON live_transfers FOR EACH ROW
+        EXECUTE FUNCTION keep_live_transfer_digest();
+      INSERT INTO live_transfer_digests (digest)
+      SELECT sha256(decode(id, 'hex')) FROM live_transfers;
+
+      ALTER TABLE live_transfer_groups
+        ADD COLUMN deleted_or_unknown boolean NOT NULL DEFAULT true;
+
+      CREATE FUNCTION mark_deleted_transfer_groups() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          UPDATE live_transfer_groups SET deleted_or_unknown = true
+          WHERE group_id = OLD.id AND NOT deleted_or_unknown;
+          RETURN NULL;
+        END;
+        $$;
+      CREATE TRIGGER mark_deleted_transfer_groups
+        AFTER DELETE ON groups FOR EACH ROW
+        EXECUTE FUNCTION mark_deleted_transfer_groups();
     `,
   },
 ];
