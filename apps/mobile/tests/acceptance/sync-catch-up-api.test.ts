@@ -12,6 +12,7 @@ import {
   waits,
 } from './sync-catch-up-app';
 import {
+  HOUR,
   MINUTE,
   NOW,
   addExpense,
@@ -263,12 +264,13 @@ describe('SYNC-164.1', () => {
 });
 
 describe('SYNC-477.1', () => {
-  test.each<[string, ForgedPlace, number, number]>([
-    ['the name’s stamp 600,001 ms ahead', 'name unit', AWAY + 600_001, 0],
+  test.each<[string, ForgedPlace, number, number, number]>([
+    ['the name’s stamp 600,001 ms ahead', 'name unit', AWAY + 600_001, 0, 0],
     [
       'a category’s creation stamp a year ahead',
       'creation stamp',
       AWAY + 365 * DAY,
+      0,
       0,
     ],
     [
@@ -276,12 +278,25 @@ describe('SYNC-477.1', () => {
       'tombstone',
       Number.MAX_SAFE_INTEGER,
       Number.MAX_SAFE_INTEGER,
+      0,
+    ],
+    [
+      'the name’s stamp 600,001 ms ahead of its corrected time, while its clock is an hour fast',
+      'name unit',
+      AWAY + 600_001,
+      0,
+      HOUR,
     ],
   ])(
     '[SYNC-477.1] a phone that has fallen behind takes in nothing of a snapshot with %s, keeps waiting, and takes in the next one',
-    async (_case, place, ms, counter) => {
+    async (_case, place, ms, counter, fast) => {
       const setup = await taylorBehind({ tokyoShared: true });
-      const { a, b, A, B, key, tokyo } = setup;
+      const { a, b, A, B, key, tokyo, brisbane } = setup;
+      // The API refuses a request of a phone whose clock is fast, and the phone's corrected
+      // time is the API's from then on.
+      setClock(a, AWAY + fast);
+      await send(a, 'GET', `/groups/${brisbane}/events?after=0`);
+      expect(await a.sharing.readClockOffsetMs(a.database)).toBe(0 - fast);
       await addExpense(a);
       await sentSnapshot(b, a);
       const content = await snapshotFor(setup);
@@ -341,6 +356,37 @@ describe('SYNC-478.1', () => {
     await plant(b, a, key, content);
     await sync(a);
     expect(await titles(a)).toEqual(['Dinner', 'Lunch']);
+    expect(await waits(a)).toBe(false);
+    expect(await unsent(a)).toEqual([]);
+  });
+
+  test('[SYNC-478.1] a phone that has fallen behind takes in nothing of a snapshot whose content covers fewer than the API gives for it and more than the phone has, keeps waiting, and takes in the next one', async () => {
+    // Casey's phone uploaded Lunch and Coffee before the cleanup: Brisbane is cleared to 2.
+    const setup = await twoPhones();
+    const { a, b, key } = setup;
+    await addExpense(b, { title: 'Lunch' });
+    await addExpense(b, { title: 'Coffee' });
+    await sync(b);
+    everyClockAt(setup, AWAY);
+    await cleanUpAt(AWAY);
+    await addExpense(a);
+    await sentSnapshot(b, a);
+    const content = await snapshotFor(setup);
+    expect(content.sequence).toBe(2);
+    await plant(b, a, key, { ...content, sequence: 1 }, { sequence: 2 });
+    const from = mark();
+
+    await sync(a);
+
+    expect(await requestsOf(a, from)).toEqual([...ASKS, 'get chunk 0']);
+    expect(await titles(a)).toEqual(['Dinner']);
+    expect(await waits(a)).toBe(true);
+    expect(await unsent(a)).toHaveLength(1);
+
+    // The snapshot as Casey's phone made it is taken in at the next sync.
+    await plant(b, a, key, content);
+    await sync(a);
+    expect(await titles(a)).toEqual(['Coffee', 'Dinner', 'Lunch']);
     expect(await waits(a)).toBe(false);
     expect(await unsent(a)).toEqual([]);
   });

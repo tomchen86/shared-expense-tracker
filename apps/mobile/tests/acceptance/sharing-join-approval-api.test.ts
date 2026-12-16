@@ -2154,12 +2154,13 @@ describe('SHARING-216.1', () => {
 });
 
 describe('SYNC-477.1', () => {
-  test.each<[string, ForgedPlace, number, number]>([
-    ['the name’s stamp 600,001 ms ahead', 'name unit', LATER + 600_001, 0],
+  test.each<[string, ForgedPlace, number, number, number]>([
+    ['the name’s stamp 600,001 ms ahead', 'name unit', LATER + 600_001, 0, 0],
     [
       'a category’s creation stamp a year ahead',
       'creation stamp',
       LATER + 365 * 24 * HOUR,
+      0,
       0,
     ],
     [
@@ -2167,10 +2168,18 @@ describe('SYNC-477.1', () => {
       'tombstone',
       Number.MAX_SAFE_INTEGER,
       Number.MAX_SAFE_INTEGER,
+      0,
+    ],
+    [
+      'the name’s stamp 600,001 ms ahead of its corrected time, while its clock is an hour fast',
+      'name unit',
+      LATER + 600_001,
+      0,
+      HOUR,
     ],
   ])(
     '[SYNC-477.1] a phone that is approved does not join with a snapshot that holds %s, and joins with the next one',
-    async (_case, place, ms, counter) => {
+    async (_case, place, ms, counter, fast) => {
       const { invite, taylor, dana, brisbane, key, A } = await danaApproved();
       const content = await contentFor(dana, key, brisbane);
       const forged = withForgedStamp(content, place, {
@@ -2180,12 +2189,18 @@ describe('SYNC-477.1', () => {
       });
       const planted = { groupId: brisbane, sequence: content.sequence };
       await plant(taylor, dana, key, forged, planted);
+      // The API refuses the first request of a phone whose clock is fast, and the phone's
+      // corrected time is the API's from then on.
+      setClock(dana, LATER + fast);
 
       expect(await ask(dana, invite)).toEqual({
         outcome: 'approved',
         reason: 'failed',
       });
 
+      expect(
+        await on(dana, () => dana.sharing.readClockOffsetMs(dana.database)),
+      ).toBe(0 - fast);
       expect(await hasGroup(dana)).toBe(false);
       // The snapshot as Taylor's phone made it: asking again joins.
       await plant(taylor, dana, key, content, planted);
@@ -2193,6 +2208,10 @@ describe('SYNC-477.1', () => {
         outcome: 'joined',
         groupId: brisbane,
       });
+      // The refused snapshot left the latest stamp the phone has seen as it was: the
+      // phone's next change is stamped at its corrected time.
+      await addExpense(dana, { title: 'Lunch' });
+      expect((await unsent(dana)).at(-1)!.content.stamp.ms).toBe(LATER);
     },
   );
 });
