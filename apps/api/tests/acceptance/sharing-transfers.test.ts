@@ -112,6 +112,7 @@ import {
 } from './sharing-transfers-api';
 import {
   BRISBANE,
+  EMPTY_PAGE,
   GROUP_FULL,
   NOT_A_MEMBER,
   REQUEST,
@@ -245,8 +246,8 @@ describe('SHARING-335.2', () => {
   });
 });
 
-describe('SHARING-367.1', () => {
-  test('[SHARING-367.1] opens a transfer for the phone that asks, and says it waits ten minutes for an approval', async () => {
+describe('SHARING-367.2', () => {
+  test('[SHARING-367.2] opens a transfer for the phone that asks, and says it waits ten minutes for an approval', async () => {
     const { dana, fresh, X } = await transferWorld();
 
     const answer = await open(fresh, X);
@@ -260,7 +261,7 @@ describe('SHARING-367.1', () => {
     expectApproved(await approve(dana, X), T + 500);
   });
 
-  test('[SHARING-367.1] answers the phone that opened it the same when it opens it again, before and after an approval, and changes nothing', async () => {
+  test('[SHARING-367.2] answers the phone that opened it the same when it opens it again, before and after an approval, and changes nothing', async () => {
     const { casey, dana, fresh, X } = await freshOpened();
     setTime(T + 500);
 
@@ -274,7 +275,7 @@ describe('SHARING-367.1', () => {
     expectTransferRefused(await approve(casey, X), TAKEN);
   });
 
-  test('[SHARING-367.1] deletes the earlier transfer of the phone, with its approval, when it opens another', async () => {
+  test('[SHARING-367.2] deletes the earlier transfer of the phone, with its approval, when it opens another', async () => {
     const world = await danaApproved();
     const { dana, fresh, X } = world;
     const Y = newId();
@@ -286,7 +287,7 @@ describe('SHARING-367.1', () => {
     await expectMembers(world, world.taylor, world.casey, dana);
   });
 
-  test("[SHARING-367.1] leaves another phone's transfer as it is", async () => {
+  test("[SHARING-367.2] leaves another phone's transfer as it is", async () => {
     const { fresh, X } = await transferWorld();
     const other = await registered();
     const Z = newId();
@@ -298,7 +299,7 @@ describe('SHARING-367.1', () => {
     expectOpened(await open(other, Z), T);
   });
 
-  test('[SHARING-367.1] refuses another phone that opens the same ID: the transfer is taken, and stays the one the new phone opened', async () => {
+  test('[SHARING-367.2] refuses another phone that opens the same ID: the transfer is taken, and stays the one the new phone opened', async () => {
     const { casey, fresh, X } = await freshOpened();
 
     const answer = await leavingGroupsAsTheyWere(() => open(casey, X));
@@ -307,7 +308,7 @@ describe('SHARING-367.1', () => {
     expectOpened(await open(fresh, X), T);
   });
 
-  test('[SHARING-367.1] opens a transfer for a member device too', async () => {
+  test('[SHARING-367.2] opens a transfer for a member device too', async () => {
     const { casey } = await transferWorld();
 
     expectOpened(await open(casey, newId()), T);
@@ -513,8 +514,8 @@ describe('SHARING-311.2', () => {
   });
 });
 
-describe('SHARING-313.2', () => {
-  test('[SHARING-313.2] has no transfer under an ID nobody opened: not to approve, to connect to, or to finish', async () => {
+describe('SHARING-313.3', () => {
+  test('[SHARING-313.3] has no transfer under an ID nobody opened: not to approve, to connect to, or to finish', async () => {
     const { dana, fresh, X } = await transferWorld();
 
     expectTransferRefused(await approve(dana, X), NO_TRANSFER);
@@ -522,7 +523,7 @@ describe('SHARING-313.2', () => {
     expectTransferRefused(await finish(fresh, X, finishOf()), NO_TRANSFER);
   });
 
-  test('[SHARING-313.2] has no transfer for the phone that opened it to approve, and leaves it unapproved', async () => {
+  test('[SHARING-313.3] has no transfer for the phone that opened it to approve, and leaves it unapproved', async () => {
     const { casey, dana, X } = await transferWorld();
     expectOpened(await open(casey, X), T);
 
@@ -532,7 +533,7 @@ describe('SHARING-313.2', () => {
     expectApproved(await approve(dana, X), T);
   });
 
-  test('[SHARING-313.2] has no transfer to finish while nobody approved it', async () => {
+  test('[SHARING-313.3] has no transfer to finish while nobody approved it', async () => {
     const world = await freshOpened();
 
     const answer = await leavingGroupsAsTheyWere(() =>
@@ -543,7 +544,7 @@ describe('SHARING-313.2', () => {
     await expectMembers(world, world.taylor, world.casey, world.dana);
   });
 
-  test('[SHARING-313.2] has no transfer to finish for a phone that did not open it, and then finishes it for the one that did', async () => {
+  test('[SHARING-313.3] has no transfer to finish for a phone that did not open it, and then finishes it for the one that did', async () => {
     const world = await danaApproved();
     const { taylor, casey, dana, fresh, X } = world;
     const stranger = await registered();
@@ -560,7 +561,7 @@ describe('SHARING-313.2', () => {
     expectFinished(await finish(fresh, X, sent), sent, [[1]]);
   });
 
-  test('[SHARING-313.2] says a transfer nobody approved within ten minutes expired: to approve, to connect to, and to open again', async () => {
+  test('[SHARING-313.3] says a transfer nobody approved within ten minutes expired: to approve, to connect to, and to open again', async () => {
     const { dana, fresh, X } = await freshOpened();
     setTime(T + TEN_MINUTES);
 
@@ -569,7 +570,7 @@ describe('SHARING-313.2', () => {
     expectTransferRefused(await open(fresh, X), EXPIRED);
   });
 
-  test('[SHARING-313.2] takes an approval in the last millisecond of the ten minutes', async () => {
+  test('[SHARING-313.3] takes an approval in the last millisecond of the ten minutes', async () => {
     const { dana, X } = await freshOpened();
     setTime(T + TEN_MINUTES - 1);
 
@@ -578,7 +579,7 @@ describe('SHARING-313.2', () => {
     expectApproved(answer, T + TEN_MINUTES - 1);
   });
 
-  test('[SHARING-313.2] connects the new phone until an hour after the approval, and from then on says that it expired', async () => {
+  test('[SHARING-313.3] connects the new phone until an hour after the approval, and from then on says that it expired', async () => {
     const world = await danaApproved();
     const { fresh, X } = world;
     setTime(T + 500 + HOUR - 1);
@@ -594,7 +595,7 @@ describe('SHARING-313.2', () => {
     await expectMembers(world, world.taylor, world.casey, world.dana);
   });
 
-  test('[SHARING-313.2] says of a finished transfer that it was used: to approve, to connect to, and to open again', async () => {
+  test('[SHARING-313.3] says of a finished transfer that it was used: to approve, to connect to, and to open again', async () => {
     const world = await freshFinished();
     const { taylor, casey, dana, fresh, X } = world;
 
@@ -611,7 +612,7 @@ describe('SHARING-313.2', () => {
     await expectMembers(world, taylor, casey, fresh);
   });
 
-  test('[SHARING-313.2] says a transfer is stale once one of its groups has rotated its key', async () => {
+  test('[SHARING-313.3] says a transfer is stale once one of its groups has rotated its key', async () => {
     const world = await danaApproved();
     await caseyRemoved(world);
 
@@ -624,7 +625,7 @@ describe('SHARING-313.2', () => {
     expect(await isMemberDevice(BRISBANE, world.fresh)).toBe(false);
   });
 
-  test('[SHARING-313.2] says a transfer is stale while one of its groups needs a rotation', async () => {
+  test('[SHARING-313.3] says a transfer is stale while one of its groups needs a rotation', async () => {
     const { casey, fresh, X } = await danaApproved();
     expectLeft(await leave(casey, BRISBANE), casey);
 
@@ -639,7 +640,7 @@ describe('SHARING-313.2', () => {
     ['joined another group', 'joined'],
     ['was removed from Brisbane', 'removed'],
   ])(
-    '[SHARING-313.2] says a transfer is stale once the old phone %s',
+    '[SHARING-313.3] says a transfer is stale once the old phone %s',
     async (_, change) => {
       const { taylor, casey, dana, fresh, X } = await danaApproved();
       if (change === 'joined') {
@@ -658,7 +659,86 @@ describe('SHARING-313.2', () => {
     },
   );
 
-  test('[SHARING-313.2] says of a transfer that was finished and is two hours old that it was used', async () => {
+  test.each([
+    { scope: 'Brisbane', ids: [BRISBANE], retry: false },
+    { scope: 'Tokyo and Brisbane', ids: [TOKYO, BRISBANE], retry: true },
+  ])(
+    '[SHARING-313.3] refuses the whole finish for $scope after the only member deletes and recreates Brisbane at epoch 1',
+    async ({ ids, retry }) => {
+      const dana = await registered(DANA);
+      const fresh = await registered();
+      const X = newId();
+      const groups = ids.map((groupId) => ({ groupId, epoch: 1, cursor: 0 }));
+      for (const id of ids) expectCreated(await createGroup(dana, id), id);
+      expectOpened(await open(fresh, X), T);
+      setTime(T + 500);
+      expectApproved(await approve(dana, X, groups), T + 500);
+
+      expectLeft(await leave(dana, BRISBANE), dana);
+      expectGroupRefused(await download(dana, BRISBANE, 0), NOT_A_MEMBER);
+      expectCreated(await createGroup(dana, BRISBANE), BRISBANE);
+      setTime(T + 1_000);
+      // An identical approval is a retry. It cannot renew the old approval.
+      if (retry) expectApproved(await approve(dana, X, groups), T + 500);
+      const inspect = async (id: string) => ({
+        events: await download(dana, id, 0),
+        devices: await call(dana, { path: `/groups/${id}/devices` }),
+        epoch: await stateOf(dana, id),
+        newcomer: await download(fresh, id, 0),
+      });
+      const before = await Promise.all(ids.map(inspect));
+      for (const group of before) {
+        expect(group).toEqual({
+          devices: {
+            status: 200,
+            body: { devices: [{ deviceId: DANA, syncedAtMs: T + 1_000 }] },
+          },
+          epoch: wrongEpoch(1),
+          events: { status: 200, body: EMPTY_PAGE },
+          newcomer: { status: 403, body: NOT_A_MEMBER },
+        });
+      }
+
+      // In the two-group case the unaffected group comes first.
+      const sent = finishOf(...ids);
+      const answer = await finish(fresh, X, sent);
+      const after = await Promise.all(ids.map(inspect));
+      const repeated = await approve(dana, X, groups);
+      const Y = newId();
+      expectOpened(await open(fresh, Y), T + 1_000);
+      const approved = await approve(dana, Y, groups);
+      const finished = await finish(fresh, Y, sent);
+      expect({ answer, after }).toEqual({
+        answer: { status: 409, body: STALE },
+        after: before,
+      });
+      expectApproved(repeated, T + 500);
+      expectApproved(approved, T + 1_000);
+      expectFinished(
+        finished,
+        sent,
+        ids.map(() => [1]),
+      );
+    },
+  );
+
+  test('[SHARING-313.3] creating the same group again without deleting it does not invalidate the approval', async () => {
+    const dana = await registered(DANA);
+    const fresh = await registered();
+    const X = newId();
+    expectCreated(await createGroup(dana, BRISBANE), BRISBANE);
+    expectOpened(await open(fresh, X), T);
+    setTime(T + 500);
+    expectApproved(await approve(dana, X), T + 500);
+    expectCreated(await createGroup(dana, BRISBANE), BRISBANE);
+    setTime(T + 1_000);
+    const sent = finishOf();
+    expectFinished(await finish(fresh, X, sent), sent, [[1]]);
+    expectGroupRefused(await download(dana, BRISBANE, 0), NOT_A_MEMBER);
+    expect(await stateOf(fresh)).toEqual(rotationNeeded(fresh));
+  });
+
+  test('[SHARING-313.3] says of a transfer that was finished and is two hours old that it was used', async () => {
     const { casey, X } = await freshFinished();
     setTime(T + 2 * HOUR);
 
@@ -1623,8 +1703,8 @@ describe('SHARING-319.2', () => {
   });
 });
 
-describe('SHARING-329.2', () => {
-  test('[SHARING-329.2] stores nothing the room passed on: not the box key, the box, the chunk, nor a header of the upgrade', async () => {
+describe('SHARING-329.3', () => {
+  test('[SHARING-329.3] stores nothing the room passed on: not the box key, the box, the chunk, nor a header of the upgrade', async () => {
     const { dana, fresh, X } = await freshOpened();
     const receiver = await connected(fresh, X);
     const sender = await connected(dana, X, { 'User-Agent': 'DanasPhone/1.0' });
@@ -1642,7 +1722,7 @@ describe('SHARING-329.2', () => {
     expect(await timesStored('DanasPhone')).toBe(0);
   });
 
-  test('[SHARING-329.2] keeps of a finished transfer its ID, the phone that finished it and the events', async () => {
+  test('[SHARING-329.3] keeps of a finished transfer its ID, the phone that finished it and the events', async () => {
     const { fresh, X, sent } = await freshFinished();
 
     expect(await timesIdStored(X)).toBeGreaterThan(0);
@@ -1652,7 +1732,7 @@ describe('SHARING-329.2', () => {
     );
   });
 
-  test('[SHARING-329.2] stores nothing a refused finish carried', async () => {
+  test('[SHARING-329.3] stores nothing a refused finish carried', async () => {
     const { fresh, X } = await danaApproved();
     const sent = finishOf(BRISBANE, randomUUID());
 
@@ -1666,13 +1746,27 @@ describe('SHARING-329.2', () => {
     expectFinished(await finish(fresh, X, right), right, [[1]]);
   });
 
-  test('[SHARING-329.2] keeps nothing of a transfer that another replaced, as text or as its 32 bytes', async () => {
+  test('[SHARING-329.3] keeps nothing of a transfer that another replaced, as text or as its 32 bytes', async () => {
     const { fresh, X } = await danaApproved();
     expect(await timesIdStored(X)).toBeGreaterThan(0);
 
     expectOpened(await open(fresh, newId()), T + 500);
 
     expect(await timesIdStored(X)).toBe(0);
+  });
+
+  test("[SHARING-329.3] keeps a replaced transfer's ID out of the database, as text and as its 32 bytes, when another phone tries to open it again", async () => {
+    const { fresh, X } = await danaApproved();
+    const third = await registered();
+    expectOpened(await open(fresh, newId()), T + 500);
+
+    const again = await open(third, X);
+    const stored = await timesIdStored(X);
+
+    expect({ again, stored }).toEqual({
+      again: { status: 404, body: NO_TRANSFER },
+      stored: 0,
+    });
   });
 });
 

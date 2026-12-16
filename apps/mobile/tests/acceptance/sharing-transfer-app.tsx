@@ -480,7 +480,7 @@ const bodyOf = <T,>({ body }: Received) =>
   JSON.parse(Buffer.from(body).toString('utf8')) as T;
 
 const finished = (transfer: Transfer) => transfer.answer !== undefined;
-/** Whether a transfer that is not finished has run out of time (SHARING-313.2). */
+/** Whether a transfer that is not finished has run out of time (SHARING-313.3). */
 const expired = (transfer: Transfer) =>
   transfer.approvedAtMs === undefined
     ? apiTime() >= transfer.openedAtMs + TEN_MINUTES
@@ -756,7 +756,7 @@ type Listener = (event: Record<string, unknown>) => void;
 
 /**
  * Stands in for `WebSocket`, as React Native gives it: the third argument carries the
- * headers of the upgrade. It opens when the API would answer 101 (SHARING-313.2,
+ * headers of the upgrade. It opens when the API would answer 101 (SHARING-313.3,
  * SHARING-369.1): the request is signed by a registered device, the transfer is on the
  * API and has not run out, and its side of the room is free. The opener of the transfer
  * is the receiver. Any other device is the sender, and gets in only while a new phone of

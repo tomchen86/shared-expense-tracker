@@ -1,0 +1,302 @@
+import { randomUUID } from 'node:crypto';
+import { T, registered, setTime, timesStored, type Phone } from './sharing-api';
+import {
+  NO_REQUEST,
+  approvalOf,
+  approve as approveJoin,
+  expectRequests,
+  listRequests,
+} from './sharing-decisions-api';
+import {
+  ALREADY_A_MEMBER,
+  CODE_A,
+  CODE_B,
+  CODE_C,
+  WEEK,
+  cancelRequest,
+  card,
+  expectCard,
+  expectInvite,
+  expectRequestAnswered,
+  joinRequest,
+  putInvite,
+  readInvite,
+  sendRequest,
+} from './sharing-invites-api';
+import {
+  expectRotated,
+  listed,
+  rotate,
+  rotationNeeded,
+  rotationOf,
+} from './sharing-removal-api';
+import { takeOver, takeoverOf } from './sharing-takeover-api';
+import {
+  brisbane,
+  danaApproved,
+  expectTransferRefused,
+  fillGroup,
+  finish,
+  finishOf,
+  freshFinished,
+  transferWorld,
+} from './sharing-transfers-api';
+import {
+  BRISBANE,
+  GROUP_FULL,
+  REQUEST,
+  TOKYO,
+  addMember,
+  call,
+  createGroup,
+  download,
+  event,
+  expectCreated,
+  leavingGroupsAsTheyWere,
+  upload,
+  useSyncApi,
+  wrongEpoch,
+} from './sync-api';
+import {
+  LEDGER,
+  REQUESTS,
+  asApplicant,
+  asMember,
+  expectStillOpen,
+  inviteSocket,
+  someoneAsks,
+  upgradeOn,
+  useRoomSockets,
+} from './sync-rooms-api';
+import { snapshotOf, uploadAll } from './sync-snapshot-api';
+
+// A phone that has a request waiting in a group can still move into that group from a
+// member's phone. The finish then deletes its request there (SHARING-420.1) and closes
+// the connection it kept for that request, telling nobody of a request (SHARING-422.1).
+
+useRoomSockets();
+useSyncApi();
+
+// The request, including which member the applicant asks to take over, is
+// opaque to the API. Send the very same content's digest in both decisions.
+async function requestIn(
+  group: string,
+  code: string,
+  member: Phone,
+  applicant: Phone,
+) {
+  const shown = card();
+  expectInvite(await putInvite(member, group, code, shown), code, T + WEEK);
+  const content = joinRequest();
+  expectRequestAnswered(await sendRequest(applicant, code, content), code);
+  expectRequests(await listRequests(member, group), [
+    [code, applicant, content],
+  ]);
+  return { content, shown };
+}
+
+const twoGroups = [brisbane(), { groupId: TOKYO, epoch: 1, cursor: 0 }];
+
+async function requestsInTwoGroups() {
+  const world = await transferWorld();
+  const { dana, taylor, fresh } = world;
+  expectCreated(await createGroup(dana, TOKYO), TOKYO);
+  await addMember(TOKYO, taylor);
+  const { content: P } = await requestIn(BRISBANE, CODE_A, taylor, fresh);
+  const { content: Q } = await requestIn(TOKYO, CODE_B, taylor, fresh);
+  return { world, P, Q };
+}
+
+test("[SHARING-420.1] removes the finishing phone's requests in both groups, leaving its request in a third group alone", async () => {
+  const { world, P, Q } = await requestsInTwoGroups();
+  const { taylor, fresh } = world;
+  const paris = randomUUID();
+  expectCreated(await createGroup(taylor, paris), paris);
+  const { content: R } = await requestIn(paris, CODE_C, taylor, fresh);
+
+  await freshFinished(twoGroups, world);
+
+  expectRequests(await listRequests(taylor, paris), [[CODE_C, fresh, R]]);
+  const first = await listRequests(taylor, BRISBANE);
+  const second = await listRequests(taylor, TOKYO);
+  const empty = { status: 200, body: { requests: [], more: false } };
+  expect({
+    first,
+    second,
+    stored: [await timesStored(P), await timesStored(Q)],
+  }).toEqual({
+    first: empty,
+    second: empty,
+    stored: [0, 0],
+  });
+});
+
+test('[SHARING-420.1] [SHARING-315.2] a refusal leaves the requests, including one in a group processed before a full group', async () => {
+  const { world, P, Q } = await requestsInTwoGroups();
+  const { taylor, fresh, X } = world;
+  await fillGroup(taylor, TOKYO);
+  await danaApproved(twoGroups, world);
+  expectTransferRefused(
+    await leavingGroupsAsTheyWere(() => finish(fresh, X, finishOf(BRISBANE))),
+    REQUEST,
+  );
+  expectTransferRefused(
+    await leavingGroupsAsTheyWere(() =>
+      finish(fresh, X, finishOf(BRISBANE, TOKYO)),
+    ),
+    GROUP_FULL,
+  );
+  expectRequests(await listRequests(taylor, BRISBANE), [[CODE_A, fresh, P]]);
+  expectRequests(await listRequests(taylor, TOKYO), [[CODE_B, fresh, Q]]);
+});
+
+test.each([
+  { when: 'before rotation', rotated: false, cancelled: false },
+  { when: 'after rotation', rotated: true, cancelled: false },
+  { when: 'after cancellation and rotation', rotated: true, cancelled: true },
+])(
+  '[SHARING-420.1] [SHARING-174.1] [SHARING-302.1] no request to list, approve or take over for the finishing phone $when',
+  async ({ rotated, cancelled }) => {
+    const world = await transferWorld();
+    const { taylor, casey, fresh, dana } = world;
+    const { content: P, shown } = await requestIn(
+      BRISBANE,
+      CODE_A,
+      taylor,
+      fresh,
+    );
+    const other = await registered();
+    const Q = joinRequest();
+    expectRequestAnswered(await sendRequest(other, CODE_A, Q), CODE_A);
+    if (cancelled) {
+      expectRequestAnswered(await cancelRequest(fresh, CODE_A), CODE_A);
+    }
+    await freshFinished([brisbane()], world);
+    const members = [taylor, casey, fresh];
+    expect(await upload(taylor, BRISBANE, [event()])).toEqual({
+      status: 409,
+      body: rotationNeeded(...members),
+    });
+    // A rotation is possible before the phone revokes the invite. At that point
+    // neither the rotation check nor an incomplete snapshot can stop a takeover.
+    if (rotated) {
+      setTime(T + 2_000);
+      const rotation = rotationOf(members, { events: [] });
+      expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, []);
+    }
+    const epoch = rotated ? 2 : 1;
+    const snapshot = snapshotOf(taylor, fresh, { epoch, sequence: 1 });
+    await uploadAll(BRISBANE, snapshot);
+    const state = async () => ({
+      devices: await call(taylor, { path: `/groups/${BRISBANE}/devices` }),
+      // A well-formed rotation naming all current devices but skipping an
+      // epoch gives the current one even while uploads require a rotation.
+      epoch: await rotate(taylor, BRISBANE, rotationOf(members, { epoch: 9 })),
+      events: await download(taylor, BRISBANE, 0),
+    });
+    expectCard(await readInvite(other, CODE_A), T + WEEK, shown);
+    const before = await state();
+    expect(before.devices).toEqual({
+      status: 200,
+      body: {
+        devices: listed(...members).map((deviceId) => ({
+          deviceId,
+          syncedAtMs: deviceId === fresh.deviceId ? T + 1_000 : null,
+        })),
+      },
+    });
+    expect(before.epoch).toEqual({ status: 409, body: wrongEpoch(epoch) });
+    expect((await download(dana, BRISBANE, 0)).status).toBe(403);
+    // The first download set Taylor's progress. Take the comparison from here.
+    const unchanged = await state();
+    const requests = await listRequests(taylor, BRISBANE);
+    const approval = await approveJoin(
+      taylor,
+      BRISBANE,
+      fresh,
+      approvalOf(P, snapshot, { epoch, cursor: 1 }),
+    );
+    const takeover = await takeOver(
+      taylor,
+      BRISBANE,
+      fresh,
+      takeoverOf(
+        P,
+        snapshot,
+        { remove: [fresh], staying: [taylor, casey] },
+        { epoch: epoch + 1, cursor: 1 },
+      ),
+    );
+    const after = await state();
+    const missing = { status: 404, body: NO_REQUEST };
+    expect({ approval, takeover, after }).toEqual({
+      approval: missing,
+      takeover: missing,
+      after: unchanged,
+    });
+    expectRequests(requests, [[CODE_A, other, Q]]);
+    expectRequests(await listRequests(taylor, BRISBANE), [[CODE_A, other, Q]]);
+    expect(await timesStored(P)).toBe(0);
+  },
+);
+
+test('[SHARING-422.1] closes the connection the finishing phone kept for its request, with no notice, and tells the member phones of the ledger only', async () => {
+  const world = await transferWorld();
+  const { taylor, fresh } = world;
+  await requestIn(BRISBANE, CODE_A, taylor, fresh);
+  const other = await registered();
+  expectRequestAnswered(
+    await sendRequest(other, CODE_A, joinRequest()),
+    CODE_A,
+  );
+  const waiting = await asApplicant(fresh, CODE_A);
+  const otherWaiting = await asApplicant(other, CODE_A);
+  const member = await asMember(taylor, BRISBANE);
+
+  await freshFinished([brisbane()], world);
+  const closed = await waiting.closed;
+  const unread = waiting.unread;
+  // A connection is never watched for a notice not to come: the request sent now gives
+  // the member phone's connection its next notice after the ledger's.
+  await someoneAsks();
+  const told = await member.nextOf(2);
+  const again = await upgradeOn(fresh, inviteSocket(CODE_A));
+
+  expect({
+    closed,
+    unread,
+    told,
+    again: { status: again.status, body: again.body },
+  }).toEqual({
+    closed: true,
+    unread: [],
+    told: [LEDGER, REQUESTS],
+    again: { status: 409, body: ALREADY_A_MEMBER },
+  });
+  // Another phone's request is still waiting, and its connection got nothing.
+  await expectStillOpen(otherWaiting);
+});
+
+test('[SHARING-422.1] leaves open the connection the finishing phone keeps for a request in a group the move does not list', async () => {
+  const world = await transferWorld();
+  const { taylor, fresh } = world;
+  const paris = randomUUID();
+  expectCreated(await createGroup(taylor, paris), paris);
+  await requestIn(paris, CODE_C, taylor, fresh);
+  const waiting = await asApplicant(fresh, CODE_C);
+
+  await freshFinished([brisbane()], world);
+
+  await expectStillOpen(waiting);
+});
+
+test('[SHARING-422.1] closes no connection when the finish is refused', async () => {
+  const { world } = await requestsInTwoGroups();
+  const { fresh, X } = world;
+  const waiting = await asApplicant(fresh, CODE_A);
+  await danaApproved(twoGroups, world);
+
+  expectTransferRefused(await finish(fresh, X, finishOf(BRISBANE)), REQUEST);
+
+  await expectStillOpen(waiting);
+});
