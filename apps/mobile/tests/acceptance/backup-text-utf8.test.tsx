@@ -1,6 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
-import { appMigrations } from '../../src/shell';
 import {
   edited,
   newPhone,
@@ -23,8 +21,12 @@ import {
   UNSENT_EVENT,
   expectCannotUse,
   expectReplace,
+  hexOf,
   taylorsFile,
+  textColumns,
   withARowInEachTable,
+  withText,
+  writtenAfter,
 } from './backup-stored-json-file-app';
 import { resetPhone } from './ledger-expense-app';
 import {
@@ -97,44 +99,6 @@ const NOT_UTF8: [name: string, hex: string][] = [
   ['F4 90 80 80, a code point above U+10FFFF', 'F4908080'],
   ['E4 B8, a character cut short', 'E4B8'],
 ];
-
-/** The UTF-8 bytes of `text` as SQLite's hex writes them. */
-const hexOf = (text: string) =>
-  Buffer.from(text, 'utf8').toString('hex').toUpperCase();
-
-/**
- * `file` with the bytes `hex` after the text `column` of `table` holds in the one row
- * `where` picks, which held `before`: still a text, and the bytes the file stores are those
- * of `before` and then `hex`.
- */
-function writtenAfter(
-  file: string,
-  table: string,
-  column: string,
-  where: string,
-  before: string,
-  hex: string,
-) {
-  const stored = () =>
-    rowsIn<{ hex: string; type: string }>(
-      file,
-      `SELECT hex("${column}") AS hex, typeof("${column}") AS type FROM "${table}" WHERE ${where}`,
-    );
-  expect(stored()).toEqual([{ hex: hexOf(before), type: 'text' }]);
-  const written = edited(
-    file,
-    `UPDATE "${table}" SET "${column}" = CAST(CAST("${column}" AS BLOB) || X'${hex}' AS TEXT)
-      WHERE ${where}`,
-  );
-  expect(
-    rowsIn(
-      written,
-      `SELECT hex("${column}") AS hex, typeof("${column}") AS type FROM "${table}"
-        WHERE CAST("${column}" AS BLOB) = X'${hexOf(before)}${hex}'`,
-    ),
-  ).toEqual([{ hex: `${hexOf(before)}${hex}`, type: 'text' }]);
-  return written;
-}
 
 /**
  * The other ways of not being UTF-8 that BACKUP-63.1 names, which a reader of bytes that
@@ -301,39 +265,6 @@ test.each([
 
 // Every text column
 
-/** Every column of the app's tables declared TEXT, as its migrations make them. */
-function textColumns() {
-  const database = new DatabaseSync(':memory:');
-  try {
-    for (const migration of appMigrations) database.exec(migration);
-    return (
-      database
-        .prepare(
-          `SELECT tables.name AS "table", columns.name AS "column"
-            FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
-            WHERE tables.type = 'table' AND tables.name NOT LIKE 'sqlite%'
-              AND columns.type = 'TEXT'
-            ORDER BY tables.name, columns.cid`,
-        )
-        .all() as { table: string; column: string }[]
-    ).map(({ table, column }) => [table, column] as const);
-  } finally {
-    database.close();
-  }
-}
-
-/**
- * Those that hold text in the file, and the text column of the table that records the
- * migrations a file has run, which an import copies too.
- */
-const withText = [
-  ['_migrations', 'checksum'] as const,
-  ...textColumns().filter(
-    ([table, column]) =>
-      !TEXT_COLUMNS_WITH_NO_TEXT.includes(`${table}.${column}`),
-  ),
-];
-
 /**
  * What follows every text of a column: bytes that are not UTF-8 wherever they are read, and
  * bytes that are not UTF-8 after a NUL, which an iPhone does not read, so that no other
@@ -444,16 +375,3 @@ test.each<[string, string, string]>([
     await expectReplace(phone, file);
   },
 );
-
-test('[BACKUP-63.1] asks to replace when the group name a join request stores is Tokyo followed by NUL and then x', async () => {
-  const file = writtenAfter(
-    await theFile(),
-    'join_requests',
-    'groupName',
-    TOKYOS_REQUEST,
-    'Tokyo',
-    '0078',
-  );
-
-  await expectReplace(phone, file);
-});

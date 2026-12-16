@@ -71,15 +71,26 @@ function check(holds: boolean): asserts holds {
 }
 
 /**
- * What a database's schema holds, apart from SQLite's own tables and an export file's
- * table. The text is as SQLite wrote it, so `tests/tooling/sqlite-version.test.cjs` stops
- * a change of the SQLite the app ships until export files were checked across it.
+ * What a database's schema holds, apart from an export file's table. What SQLite names
+ * itself is part of it (BACKUP-24.1): of those names the app's migrations make only the
+ * indexes of their keys, so a file with a `sqlite_stat1` or a `sqlite_sequence` differs
+ * from the phone. Each value is compared as the bytes stored, which SQLite's `hex` writes,
+ * and not as a phone reads it, up to a NUL, and by its type of value, which `hex` does not
+ * show: the checks made from the schema choose their tables by the stored type, so a type
+ * of `table` followed by NUL, or of `table` stored as a BLOB, would hide a table from
+ * them. `hex` also writes NULL, which is the SQL of an index SQLite names itself, as an
+ * empty text, and `kinds` tells those two apart. The SQL is as SQLite wrote it, so
+ * `tests/tooling/sqlite-version.test.cjs` stops a change of the SQLite the app ships until
+ * export files were checked across it.
  */
 const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(
-      `SELECT type, name, tbl_name, sql FROM sqlite_master
-       WHERE substr(name, 1, 7) <> 'sqlite_' AND name <> '${EXPORT_TABLE}'
+      `SELECT hex(type) AS type, hex(name) AS name, hex(tbl_name) AS tbl_name,
+           hex(sql) AS sql,
+           typeof(type) || typeof(name) || typeof(tbl_name) || typeof(sql) AS kinds
+         FROM sqlite_master
+       WHERE name <> '${EXPORT_TABLE}'
        ORDER BY type, name`,
     ),
   );
@@ -201,7 +212,7 @@ const OTHER_TYPES = `
  * One query for each table of the file that has a text column, which reads, for each row,
  * the bytes of every text the row holds as SQLite's `hex` writes them, all of them, those
  * after a NUL too (BACKUP-63.1): a phone reads a text as characters, other ones where the
- * bytes are wrong, and on iOS only up to a NUL (ADR-0061). A row's texts follow one
+ * bytes are wrong, and only up to a NUL. A row's texts follow one
  * another with a NUL, 00, between them, which is a character by itself and so ends one
  * that is cut short; NULL reads as an empty text. Every column holds a value of the type it
  * declares by then (BACKUP-53.2), so no other column holds a text. `_migrations` is one of
@@ -214,6 +225,22 @@ const TEXT_BYTES = `
     WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
       AND lower(columns.type) = 'text'
     GROUP BY tables.name`;
+
+/**
+ * One query, made from the file's schema, which reads a row where a text column of any
+ * table an import copies holds NUL, the byte 00, anywhere among the bytes the file stores
+ * for it (BACKUP-64.1). SQLite's `instr` looks at every byte of a text, where the text a
+ * phone reads ends at the first NUL. NULL holds none. The tables and columns are those of
+ * `TEXT_BYTES`, `_migrations` among them. Exported for its own test.
+ */
+export const TEXTS_WITH_NUL = `
+  SELECT group_concat(query, ' UNION ALL ') || ' LIMIT 1' AS query FROM (
+    SELECT 'SELECT 1 FROM "' || tables.name || '" WHERE ' || group_concat(
+        'instr("' || columns.name || '", char(0))', ' OR ') AS query
+      FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
+      WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
+        AND lower(columns.type) = 'text'
+      GROUP BY tables.name)`;
 
 /**
  * Whether texts read with `TEXT_BYTES` are UTF-8, as the phone's own decoder reads the
@@ -230,7 +257,7 @@ function isUtf8(hex: string): boolean {
 }
 
 /**
- * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
+ * An ID as SQLite's `hex` writes it: a phone reads a text up to its first NUL.
  * Each ID read so is a text by then: bytes in its column, which are no ID however they
  * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
  * a key not declared NOT NULL can hold, reads as an empty text, which is no ID.
@@ -293,22 +320,27 @@ const OWN_IDS = `
 /**
  * The file's IDs that are lowercase version-4 UUIDs, each `inHex`: every group's own and
  * every member's, former ones too, in a group that is no shared ledger, a shared ledger
- * and a read-only copy alike (BACKUP-50.1), and the local identity's user ID (BACKUP-51.1).
- * A shared ledger's group and member records are its stored records' (BACKUP-48.5).
+ * and a read-only copy alike (BACKUP-50.1), the local identity's user ID (BACKUP-51.1),
+ * and the event ID of every event this phone uploads, waiting or confirmed and still kept,
+ * of a shared ledger and a read-only copy alike (BACKUP-65.1): the API takes an event ID
+ * in no other form. A shared ledger's group and member records are its stored records'
+ * (BACKUP-48.5).
  */
 const OWN_UUIDS = `
   SELECT ${inHex('id')} AS id FROM groups
   UNION ALL
   SELECT ${inHex('id')} FROM group_members
   UNION ALL
-  SELECT ${inHex('userId')} FROM local_identity`;
+  SELECT ${inHex('userId')} FROM local_identity
+  UNION ALL
+  SELECT ${inHex('id')} FROM sync_outbox`;
 
 /**
  * The texts a person typed that the file's tables hold, whatever their space, an expense's
  * note apart (BACKUP-54.2): what a shared ledger's events take from them (SYNC-468.1), the
  * local identity's name, which names a member, and a join request's name, which the phone
  * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
- * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
+ * one ends at its first NUL. A column another phone fills is not here.
  * With them, every category's chosen icon, which is held to the same characters
  * (BACKUP-56.2): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
  * One that is an empty text fails its column's CHECK before this is read.
@@ -366,8 +398,8 @@ const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record FROM sync_reco
  * Every stamp kept as a text of its own: the creation stamp beside a record (BACKUP-48.5),
  * and the stamp of each own money change, of an expense and of a repayment, in a shared
  * ledger and a read-only copy alike (BACKUP-61.1). A repayment with no own money change
- * has none. `nul` is as in `STORED_JSON` below: on iOS the text read ends at a NUL, and
- * can be a stamp where the whole text, which Android reads, is none.
+ * has none. `nul` is as in `STORED_JSON` below: the text a phone reads ends at a NUL, and
+ * can be a stamp where the whole text the file stores is none.
  */
 const STORED_STAMPS = `
   SELECT text, instr(text, char(0)) AS nul FROM (
@@ -385,7 +417,7 @@ const RECEIVED_RESULTS = `
  * Every text the shared ledgers and read-only copies store as JSON (BACKUP-58.1): a
  * record's content, a received result, the money unit of an own money change, and the
  * content of an event, one this phone uploads or one not applied. `nul` is not 0 where the
- * text holds NUL: read as a text, it ends there on iOS (ADR-0061), and what is left can be
+ * text holds NUL: read as a text, it ends there, and what is left can be
  * JSON where the whole text is not. `event` says whose rule of BACKUP-59.1 a content
  * follows: 'uploaded' for an event this phone uploads, waiting or confirmed and still kept,
  * and 'unapplied' for an event not applied that is recorded as a change not applied,
@@ -658,6 +690,10 @@ export async function readExportFile(
       const rows = await file.all<{ texts: string }>(query);
       check(rows.every(({ texts }) => isUtf8(texts)));
     }
+    // No text holds NUL (BACKUP-64.1): a phone reads a text only up to one, and an import
+    // copies every byte, so what follows judges the whole of each text it reads.
+    const [withNul] = await file.all<{ query: string }>(TEXTS_WITH_NUL);
+    check((await file.all(withNul.query)).length === 0);
 
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
@@ -669,7 +705,7 @@ export async function readExportFile(
     // No ID the app gives, and none a shared ledger's events take from the local data, is
     // one that no event or snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-49.2,
     // BACKUP-52.3), and a group's, a member's and the user's are UUIDs (BACKUP-50.1,
-    // BACKUP-51.1).
+    // BACKUP-51.1), as is the ID of each event this phone uploads (BACKUP-65.1).
     const own = await file.all<{ id: string }>(OWN_IDS);
     check(own.every(({ id }) => isSyncId(idOf(id))));
     const uuids = await file.all<{ id: string }>(OWN_UUIDS);
