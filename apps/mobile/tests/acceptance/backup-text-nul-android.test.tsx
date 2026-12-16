@@ -7,7 +7,13 @@ import {
   type Phone,
 } from './backup-app';
 import { expectCannotUse, expectReplace } from './backup-stored-json-file-app';
-import { WITH_NUL, WITHOUT_NUL, theFile } from './backup-text-nul-app';
+import {
+  EVENT_IDS_OF_THE_APP,
+  NOT_A_UUID,
+  WITH_NUL,
+  WITHOUT_NUL,
+  theFile,
+} from './backup-text-nul-app';
 import { resetPhone } from './ledger-expense-app';
 import {
   fakePhoneAppearance,
@@ -86,6 +92,20 @@ test.each(WITH_NUL)(
 
 test.each(WITHOUT_NUL)(
   '[BACKUP-64.1] asks to replace when %s, on a phone that reads the whole text',
+  async (_name, file) => {
+    await expectReplace(phone, await file());
+  },
+);
+
+test.each(NOT_A_UUID)(
+  '[BACKUP-65.1] writes nothing and says the file cannot be used when %s, on a phone that reads the whole text',
+  async (_name, file) => {
+    await expectCannotUse(phone, file(await theFile()));
+  },
+);
+
+test.each(EVENT_IDS_OF_THE_APP)(
+  '[BACKUP-65.1] asks to replace when %s, on a phone that reads the whole text',
   async (_name, file) => {
     await expectReplace(phone, await file());
   },
