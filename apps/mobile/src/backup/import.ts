@@ -95,6 +95,17 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
+/**
+ * How many views and triggers a file's schema holds (BACKUP-24.1), by the type of each
+ * entry as SQLite reads it when it loads the schema, not as the file stores it: a BLOB as
+ * the text of its bytes, up to the first NUL, without regard to the case of ASCII letters.
+ * A trigger stored as `TRIGGER`, or as `trigger` followed by NUL, is a trigger to SQLite.
+ */
+const PROGRAMS = `
+  SELECT count(*) AS programs FROM sqlite_master
+   WHERE lower(substr(CAST(type AS TEXT), 1,
+           instr(CAST(type AS TEXT) || char(0), char(0)) - 1)) IN ('view', 'trigger')`;
+
 /** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.7). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
@@ -398,11 +409,10 @@ const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record FROM sync_reco
  * Every stamp kept as a text of its own: the creation stamp beside a record (BACKUP-48.5),
  * and the stamp of each own money change, of an expense and of a repayment, in a shared
  * ledger and a read-only copy alike (BACKUP-61.1). A repayment with no own money change
- * has none. `nul` is as in `STORED_JSON` below: the text a phone reads ends at a NUL, and
- * can be a stamp where the whole text the file stores is none.
+ * has none. None holds NUL by then (BACKUP-64.1), so the text read is the whole text.
  */
 const STORED_STAMPS = `
-  SELECT text, instr(text, char(0)) AS nul FROM (
+  SELECT text FROM (
     SELECT created AS text FROM sync_records
     UNION ALL
     SELECT stamp FROM sync_own_money
@@ -416,15 +426,14 @@ const RECEIVED_RESULTS = `
 /**
  * Every text the shared ledgers and read-only copies store as JSON (BACKUP-58.1): a
  * record's content, a received result, the money unit of an own money change, and the
- * content of an event, one this phone uploads or one not applied. `nul` is not 0 where the
- * text holds NUL: read as a text, it ends there, and what is left can be
- * JSON where the whole text is not. `event` says whose rule of BACKUP-59.1 a content
- * follows: 'uploaded' for an event this phone uploads, waiting or confirmed and still kept,
- * and 'unapplied' for an event not applied that is recorded as a change not applied,
- * dismissed or not.
+ * content of an event, one this phone uploads or one not applied. None holds NUL by then
+ * (BACKUP-64.1), so the text read is the whole text. `event` says whose rule of
+ * BACKUP-59.1 a content follows: 'uploaded' for an event this phone uploads, waiting or
+ * confirmed and still kept, and 'unapplied' for an event not applied that is recorded as
+ * a change not applied, dismissed or not.
  */
 const STORED_JSON = `
-  SELECT text, instr(text, char(0)) AS nul, event FROM (
+  SELECT text, event FROM (
     SELECT record AS text, NULL AS event FROM sync_records
     UNION ALL
     SELECT state, NULL FROM sync_received WHERE state IS NOT NULL
@@ -440,7 +449,6 @@ const STORED_JSON = `
 
 interface StoredText {
   text: string;
-  nul: number;
   event: 'uploaded' | 'unapplied' | null;
 }
 
@@ -454,8 +462,8 @@ interface StoredText {
  * the API stores (BACKUP-62.1): the bytes of its plaintext are counted, not those of the
  * text the file stores. A change not applied is never uploaded.
  */
-function isStoredJson({ text, nul, event }: StoredText): boolean {
-  if (nul !== 0 || storedJson(text) === undefined) return false;
+function isStoredJson({ text, event }: StoredText): boolean {
+  if (storedJson(text) === undefined) return false;
   if (event === null) return true;
   const follows = (value: unknown, rule: (value: unknown) => boolean) =>
     (event === 'unapplied' && value === undefined) || rule(value);
@@ -471,8 +479,7 @@ function isStoredJson({ text, nul, event }: StoredText): boolean {
  * Whether a stamp kept as a text of its own is, the whole of it, the JSON of a stamp
  * SYNC-4.5 takes, a key written twice read by its last value (BACKUP-48.5, BACKUP-61.1).
  */
-const isStoredStamp = ({ text, nul }: { text: string; nul: number }) =>
-  nul === 0 && isStamp(storedJson(text));
+const isStoredStamp = ({ text }: { text: string }) => isStamp(storedJson(text));
 
 /** What was found among `values`: one that is absent is not judged. */
 const found = (values: unknown[]) =>
@@ -655,20 +662,24 @@ export async function readExportFile(
     check(version !== 'different');
 
     // Before a migration runs on it, so that nothing the file brought is executed.
-    const [{ programs }] = await file.all<{ programs: number }>(
-      "SELECT count(*) AS programs FROM sqlite_master WHERE type IN ('view', 'trigger')",
-    );
+    const [{ programs }] = await file.all<{ programs: number }>(PROGRAMS);
     check(programs === 0);
     if (version === 'older') await runMigrations(file, appMigrations);
 
     // The phone's own schema is what the app's migrations make.
     check((await schemaOf(file)) === (await schemaOf(database)));
+    // The file's one entry under the name of an export's table is that table as an export
+    // makes it, compared in SQL, as the bytes stored and by their type of value: read as a
+    // text, a type that holds NUL ends there, and the check of each column's type picks
+    // its tables by the stored type (BACKUP-53.2).
     check(
       JSON.stringify(
         await file.all(
-          `SELECT type, sql FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          `SELECT type = 'table' AND sql = ? AS same
+             FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          [CREATE_EXPORT_TABLE],
         ),
-      ) === JSON.stringify([{ type: 'table', sql: CREATE_EXPORT_TABLE }]),
+      ) === '[{"same":1}]',
     );
 
     const times = await file.all<{ exportedAt: unknown }>(
@@ -748,7 +759,7 @@ export async function readExportFile(
     // The creation stamp is kept beside the content, and an own money change's beside its
     // unit: one that is no JSON is a stamp no event takes, not content of another shape
     // (BACKUP-48.5, BACKUP-61.1).
-    const stamps = await file.all<{ text: string; nul: number }>(STORED_STAMPS);
+    const stamps = await file.all<{ text: string }>(STORED_STAMPS);
     check(stamps.every(isStoredStamp));
     const received = await file.all<{
       type: string;

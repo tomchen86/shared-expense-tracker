@@ -29,6 +29,7 @@ import {
   firstHalfOf,
   fromANewerVersion,
   fromBeforeChartTypes,
+  fromBeforeMemberOrder,
   goOffline,
   importFile,
   lastAlertButtons,
@@ -46,6 +47,7 @@ import {
   tablesIn,
   taylorsExport,
   temporaryFiles,
+  upgraded,
   withADifferentMigration,
   withAnExportTimeThatIsNoTime,
   withoutAnExportTime,
@@ -776,7 +778,13 @@ const LAST_TABLES = ['sync_refusals', 'sync_unapplied', 'sync_uploaded_events'];
  * holds it: `table` is 7461626C65, and a text and a BLOB of the same bytes have the same hex.
  */
 const storedSchema = (file: string) =>
-  rowsIn<{ type: string; kind: string; name: string }>(
+  rowsIn<{
+    type: string;
+    kind: string;
+    name: string;
+    tbl_name: string;
+    sql: string | null;
+  }>(
     file,
     `SELECT hex(type) AS type, typeof(type) AS kind, name, tbl_name, sql
        FROM sqlite_master ORDER BY name`,
@@ -845,6 +853,244 @@ test.each(LAST_TYPES)(
     expectNothingChanged(app, before);
   },
 );
+
+// A type the schema does not give as SQLite writes it
+
+/**
+ * A copy of `file` after each statement of `sql` ran on it with its schema table open to
+ * writes, as a hand that writes the file's schema table edits it.
+ */
+function editedInTheSchema(file: string, ...sql: string[]) {
+  const copy = copyOf(file);
+  const database = new DatabaseSync(copy, { defensive: false });
+  try {
+    database.exec('PRAGMA writable_schema = ON');
+    for (const statement of sql) database.exec(statement);
+    database.exec('PRAGMA writable_schema = RESET');
+  } finally {
+    database.close();
+  }
+  return copy;
+}
+
+const inHex = (text: string) => Buffer.from(text).toString('hex').toUpperCase();
+
+/**
+ * Each way a schema can give the type `word` that SQLite takes as that type when it loads
+ * the schema: SQLite makes each entry from its SQL, and takes the stored type without
+ * regard to case, up to a NUL, and a BLOB as the text of its bytes; with any other type
+ * the schema is malformed and no query runs. Each way in SQL, then in hex, then its type
+ * of value. Only the first is the type SQLite writes.
+ */
+function typesReadAs(word: string): [string, string, string, string][] {
+  const upper = word.toUpperCase();
+  const capital = `${upper[0]}${word.slice(1)}`;
+  return [
+    [`${word}, as SQLite writes it`, `'${word}'`, inHex(word), 'text'],
+    [upper, `'${upper}'`, inHex(upper), 'text'],
+    [capital, `'${capital}'`, inHex(capital), 'text'],
+    [
+      `${word} followed by NUL`,
+      `'${word}' || char(0)`,
+      `${inHex(word)}00`,
+      'text',
+    ],
+    [
+      `${word} followed by NUL and x`,
+      `'${word}' || char(0) || 'x'`,
+      `${inHex(word)}0078`,
+      'text',
+    ],
+    [
+      `${word} stored as a BLOB`,
+      `CAST('${word}' AS BLOB)`,
+      inHex(word),
+      'blob',
+    ],
+    [
+      `${upper} followed by NUL and x, stored as a BLOB`,
+      `CAST('${upper}' || char(0) || 'x' AS BLOB)`,
+      `${inHex(upper)}0078`,
+      'blob',
+    ],
+  ];
+}
+
+/** The table in which an export file records its export time, and the column that holds it. */
+const EXPORT_TIME = { table: '_export', column: 'exportedAt' };
+
+const exportTimeIn = (file: string) =>
+  rowsIn<{ time: number; stored: string }>(
+    file,
+    `SELECT ${EXPORT_TIME.column} AS time, typeof(${EXPORT_TIME.column}) AS stored
+       FROM ${EXPORT_TIME.table}`,
+  );
+
+/**
+ * `file` with its export time stored as a real, the same whole number of milliseconds.
+ * SQLite stores a whole real as an integer in a column declared INTEGER, so the column is
+ * declared BLOB, which stores a value as it is given, while the time is written.
+ */
+function withARealExportTime(file: string) {
+  const declare = (from: string, as: string) =>
+    `UPDATE sqlite_master SET sql = replace(sql, '${from}', '${as}')
+      WHERE name = '${EXPORT_TIME.table}'`;
+  return editedInTheSchema(
+    editedInTheSchema(file, declare('INTEGER', 'BLOB')),
+    `UPDATE ${EXPORT_TIME.table}
+        SET ${EXPORT_TIME.column} = CAST(${EXPORT_TIME.column} AS REAL)`,
+    declare('BLOB', 'INTEGER'),
+  );
+}
+
+// An import picks the tables whose columns it looks at from the file's schema. The table
+// that holds the export time is one of the file's tables however the schema gives its type.
+test.each(typesReadAs('table'))(
+  '[BACKUP-53.2] writes nothing and says the file cannot be used when the export time is stored as a real, in a file whose schema gives the type of the table that holds it as %s',
+  async (_how, written, hex, kind) => {
+    const { file, data } = await taylorsExport();
+    const altered = editedInTheSchema(
+      withARealExportTime(file),
+      `UPDATE sqlite_master SET type = ${written} WHERE name = '${EXPORT_TIME.table}'`,
+    );
+    // Only the type of that one entry of the schema changed, the file is sound, its rows
+    // are as exported, and its export time is the same moment, stored as a real.
+    const exported = storedSchema(file);
+    const own = ({ name }: { name: string }) => name === EXPORT_TIME.table;
+    expect(exported.filter(own)).toHaveLength(1);
+    expect(storedSchema(altered)).toEqual(
+      exported.map((entry) =>
+        own(entry) ? { ...entry, type: hex, kind } : entry,
+      ),
+    );
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    expect(tablesIn(dataIn(altered), data)).toEqual(data);
+    const [{ time }] = exportTimeIn(file);
+    expect(exportTimeIn(file)).toEqual([{ time, stored: 'integer' }]);
+    expect(exportTimeIn(altered)).toEqual([{ time, stored: 'real' }]);
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+
+    await chooseFile(altered);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
+
+// The phone has no table for the export time, so an import cannot compare the file's entry
+// of that name with the phone's. That name may be the name of nothing else in the file.
+test('[BACKUP-24.1] writes nothing and says the file cannot be used for an export file with one more index, under the name of the table that holds the export time', async () => {
+  const { file } = await taylorsExport();
+  const altered = renamedInTheSchema(
+    file,
+    'CREATE INDEX expenses_by_title ON expenses (title)',
+    'expenses_by_title',
+    EXPORT_TIME.table,
+  );
+  // The file holds the index beside the table of that name, is sound, and is otherwise as
+  // the app exported it.
+  const exported = storedSchema(file);
+  const index = ({ sql }: { sql: string | null }) =>
+    sql === `CREATE INDEX ${EXPORT_TIME.table} ON expenses (title)`;
+  expect(storedSchema(altered).filter(index)).toEqual([
+    expect.objectContaining({
+      type: inHex('index'),
+      kind: 'text',
+      name: EXPORT_TIME.table,
+      tbl_name: 'expenses',
+    }),
+  ]);
+  expect(storedSchema(altered).filter((entry) => !index(entry))).toEqual(
+    exported,
+  );
+  expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+    { integrity_check: 'ok' },
+  ]);
+  expect(dataIn(altered)).toEqual(dataIn(file));
+  const app = await startWithSamsData();
+  const before = dataIn(phone.database);
+
+  await chooseFile(altered);
+
+  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+  await settle();
+  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+  expectNothingChanged(app, before);
+});
+
+/** A trigger on the table of a group's members as an older version of the app had it. */
+const TRIGGER_ON_MEMBERS =
+  'CREATE TRIGGER wipe AFTER INSERT ON group_members BEGIN DELETE FROM categories; END';
+
+/**
+ * An export file of Taylor's phone, which has the group Brisbane and no expense, as the
+ * app exported it before a group's members had an order. The upgrade of such a file drops
+ * its table of members, and SQLite drops a table's triggers with it.
+ */
+async function exportFromBeforeMemberOrder() {
+  const taylors = newPhone();
+  await writeData(taylors, { name: 'Taylor', groups: [{ name: 'Brisbane' }] });
+  return fromBeforeMemberOrder((await exportFrom(taylors)).file);
+}
+
+test.each(typesReadAs('trigger'))(
+  '[BACKUP-24.1] writes nothing for a file from an older version that has a trigger on a table the upgrade drops, when its schema gives the type of the trigger as %s',
+  async (_how, written, hex, kind) => {
+    const older = await exportFromBeforeMemberOrder();
+    const altered = editedInTheSchema(
+      edited(older, TRIGGER_ON_MEMBERS),
+      `UPDATE sqlite_master SET type = ${written} WHERE name = 'wipe'`,
+    );
+    // The file is sound and holds the trigger, its type given so, beside what the older
+    // file has; once the app's migrations have run on it, nothing of the trigger is left.
+    const trigger = ({ name }: { name: string }) => name === 'wipe';
+    expect(storedSchema(altered).filter(trigger)).toEqual([
+      {
+        type: hex,
+        kind,
+        name: 'wipe',
+        tbl_name: 'group_members',
+        sql: TRIGGER_ON_MEMBERS,
+      },
+    ]);
+    expect(storedSchema(altered).filter((entry) => !trigger(entry))).toEqual(
+      storedSchema(older),
+    );
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    expect(dataIn(altered)).toEqual(dataIn(older));
+    expect(storedSchema(await upgraded(altered))).toEqual(
+      storedSchema(await upgraded(older)),
+    );
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+
+    await chooseFile(altered);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
+
+test("[BACKUP-18.1] [BACKUP-24.1] asks to replace for a file from before a group's members had an order, which has no trigger", async () => {
+  const older = await exportFromBeforeMemberOrder();
+  await startWithSamsData();
+
+  await chooseFile(older);
+
+  expect(await nextAlert(1)).toEqual([
+    REPLACE,
+    replaceMessage(TAYLORS_EXPORT_TIME, '1 group', '0 expenses'),
+  ]);
+});
 
 test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
   const { file } = await taylorsExport();
