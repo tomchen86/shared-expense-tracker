@@ -74,11 +74,12 @@ function check(holds: boolean): asserts holds {
  * What a database's schema holds, apart from an export file's table. What SQLite names
  * itself is part of it (BACKUP-24.1): of those names the app's migrations make only the
  * indexes of their keys, so a file with a `sqlite_stat1` or a `sqlite_sequence` differs
- * from the phone. Each text is compared as the bytes stored, which SQLite's `hex` writes,
- * and not as a phone reads it, up to a NUL: the checks made from the schema choose their
- * tables by the stored type, so a type of `table` followed by NUL would hide a table from
- * them. `hex` writes NULL, which is the SQL of an index SQLite names itself, as an empty
- * text, so `made` tells the two apart. The SQL is as SQLite wrote it, so
+ * from the phone. Each value is compared as the bytes stored, which SQLite's `hex` writes,
+ * and not as a phone reads it, up to a NUL, and by its type of value, which `hex` does not
+ * show: the checks made from the schema choose their tables by the stored type, so a type
+ * of `table` followed by NUL, or of `table` stored as a BLOB, would hide a table from
+ * them. `hex` also writes NULL, which is the SQL of an index SQLite names itself, as an
+ * empty text, and `kinds` tells those two apart. The SQL is as SQLite wrote it, so
  * `tests/tooling/sqlite-version.test.cjs` stops a change of the SQLite the app ships until
  * export files were checked across it.
  */
@@ -86,7 +87,8 @@ const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(
       `SELECT hex(type) AS type, hex(name) AS name, hex(tbl_name) AS tbl_name,
-           hex(sql) AS sql, sql IS NULL AS made
+           hex(sql) AS sql,
+           typeof(type) || typeof(name) || typeof(tbl_name) || typeof(sql) AS kinds
          FROM sqlite_master
        WHERE name <> '${EXPORT_TABLE}'
        ORDER BY type, name`,
