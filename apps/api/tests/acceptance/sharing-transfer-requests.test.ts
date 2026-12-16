@@ -256,10 +256,15 @@ test('[SHARING-422.1] closes the connection the finishing phone kept for its req
   await freshFinished([brisbane()], world);
   const closed = await waiting.closed;
   const unread = waiting.unread;
-  // A connection is never watched for a notice not to come: the request sent now gives
-  // the member phone's connection its next notice after the ledger's.
+  // Each pong marks the end of one action's notices. An extra request notice
+  // from the finish would otherwise look like the next applicant's notice.
+  const told = [await member.next()];
+  member.sendText('ping');
+  told.push(await member.next());
   await someoneAsks();
-  const told = await member.nextOf(2);
+  told.push(await member.next());
+  member.sendText('ping');
+  told.push(await member.next());
   const again = await upgradeOn(fresh, inviteSocket(CODE_A));
 
   expect({
@@ -270,7 +275,7 @@ test('[SHARING-422.1] closes the connection the finishing phone kept for its req
   }).toEqual({
     closed: true,
     unread: [],
-    told: [LEDGER, REQUESTS],
+    told: [LEDGER, 'pong', REQUESTS, 'pong'],
     again: { status: 409, body: ALREADY_A_MEMBER },
   });
   // Another phone's request is still waiting, and its connection got nothing.
