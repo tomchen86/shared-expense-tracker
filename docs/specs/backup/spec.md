@@ -1203,7 +1203,7 @@ IF, in the export file, the event ID of an event this phone uploads, one waiting
 
 #### Scenario: uppercase, another version, another variant
 
-- **WHEN** in that export file, the event ID of that event is its UUID in uppercase; or its UUID with `1` where the third part begins with `4`; or with `c` as the first character of the fourth part; and the file is picked on an iPhone or on an Android phone
+- **WHEN** in that export file, the event ID of that event is its UUID in uppercase; or its UUID with `F` in place of its last character; or its UUID with `1` where the third part begins with `4`; or with `c` as the first character of the fourth part; and the file is picked on an iPhone or on an Android phone
 - **THEN** in each case, on either phone, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: an event the API has confirmed and the phone still keeps

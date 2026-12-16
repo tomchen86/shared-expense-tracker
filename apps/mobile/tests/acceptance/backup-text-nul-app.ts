@@ -284,6 +284,7 @@ export const NOT_A_UUID: Case[] = [
       ['its UUID in braces', (id) => `{${id}}`],
       ['its UUID after a space', (id) => ` ${id}`],
       ['its UUID with g as its last character', (id) => `${id.slice(0, -1)}g`],
+      ['its UUID with F as its last character', (id) => `${id.slice(0, -1)}F`],
       ['its UUID one character too few', (id) => id.slice(0, -1)],
       ['empty text', () => ''],
     ] as [string, (id: string) => string][]
