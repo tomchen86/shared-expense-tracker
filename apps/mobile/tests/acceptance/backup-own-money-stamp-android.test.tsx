@@ -108,7 +108,7 @@ test.each(
     ),
   ),
 )(
-  '[BACKUP-61.1] writes nothing and says the file cannot be used when %s is the stamp followed by %s, on a phone that reads the whole text',
+  '[BACKUP-61.1] writes nothing and says the file cannot be used when %s is the stamp followed by %s, with every byte of the file read',
   async (_name, _what, stored, written, after) => {
     const file = await taylorsFile();
     expect(textIn(file, stored)).toBe(written);
@@ -119,7 +119,7 @@ test.each(
 );
 
 test.each(AFTER_THE_STAMP)(
-  "[BACKUP-48.5] writes nothing and says the file cannot be used when the creation stamp recorded beside Dinner's record is the stamp followed by %s, on a phone that reads the whole text",
+  "[BACKUP-48.5] writes nothing and says the file cannot be used when the creation stamp recorded beside Dinner's record is the stamp followed by %s, with every byte of the file read",
   async (_what, after) => {
     const file = await taylorsFile();
     writeAfter(file, DINNERS_CREATION, after);
@@ -128,7 +128,7 @@ test.each(AFTER_THE_STAMP)(
   },
 );
 
-test('[BACKUP-48.5] [BACKUP-61.1] asks to replace for the file as the app exported it, on a phone that reads the whole text', async () => {
+test('[BACKUP-48.5] [BACKUP-61.1] asks to replace for the file as the app exported it, with every byte of the file read', async () => {
   const file = await taylorsFile();
   for (const [, stored, written] of OWN_STAMPS)
     expect(textIn(file, stored)).toBe(written);
