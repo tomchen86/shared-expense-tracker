@@ -53,7 +53,7 @@ const recordOf = ({ groupId, event }: { groupId: string; event: SyncEvent }) =>
 /**
  * Where an event's stamp stands in the local data, as `record/unit/stamp`: each unit it
  * changed, and the record's creation (the unit `''`). Two events of a record can share a
- * stamp, and each stands only for its own units (SYNC-411.1).
+ * stamp, and each stands only for its own units (SYNC-411.2).
  */
 function placesOf(row: Unsent): string[] {
   const record = recordOf(row);
@@ -61,7 +61,7 @@ function placesOf(row: Unsent): string[] {
   const names =
     'units' in row.event ? Object.keys(row.event.units) : ['deleted'];
   // An event that gives an expense only its store never created the record: it can
-  // share the stamp of the event that did (SYNC-411.1).
+  // share the stamp of the event that did (SYNC-411.2).
   if (names.length !== 1 || names[0] !== 'store') names.push('');
   return names.map((name) => `${record}/${name}/${old}`);
 }
@@ -83,7 +83,7 @@ async function readUnsent(
 }
 
 /**
- * The latest of the stamps left (SYNC-85.1): those the records of every shared ledger
+ * The latest of the stamps left (SYNC-85.2): those the records of every shared ledger
  * hold, and the stamps and bases of the unsent events, without the ones being replaced:
  * the `replaced` events' own stamps, and their places (`placesOf`).
  */
@@ -244,11 +244,11 @@ async function rename(
 
 /**
  * Replaces the stamp of each of `rows` that is more than 5 minutes ahead of the corrected
- * time (SYNC-85.1). Each replaced event takes a stamp of its own device with counter 0, a
+ * time (SYNC-85.2). Each replaced event takes a stamp of its own device with counter 0, a
  * millisecond after the one before it, in the order the events were written: the first at
  * the corrected time, or a millisecond after the latest stamp left when that one is not
- * earlier. So a new stamp is later than every stamp left and never longer than the one
- * it replaces, and no event grows. The phone's latest stamp becomes the last one given.
+ * earlier. A new stamp can have more digits, for which the event and each unit based
+ * on it reserve room at save (SYNC-27.3). The phone's latest stamp becomes the last one given.
  */
 async function replaceStampsAhead(
   tx: SqlExecutor,
@@ -282,7 +282,7 @@ async function replaceStampsAhead(
  * key (SHARING-196.2, SHARING-271.1). The phone's
  * latest stamp becomes the last of them at once, so no later change gets one of them.
  * They are checked as an unsent event's stamp is: when they are more than 5 minutes ahead
- * of the corrected time, they are replaced as SYNC-85.1 replaces those.
+ * of the corrected time, they are replaced as SYNC-85.2 replaces those.
  */
 export async function takeCheckedStamps(
   tx: SqlExecutor,
