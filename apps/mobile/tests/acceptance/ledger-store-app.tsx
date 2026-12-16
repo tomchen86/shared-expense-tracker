@@ -12,6 +12,7 @@ import {
   expectFormClosed,
   fillForm,
   formScreen,
+  inTreeOrder,
   menuField,
   menuOptions,
   nameOf,
@@ -21,13 +22,14 @@ import {
   pressInMenu,
   type ExpenseInput,
 } from './ledger-expense-app';
-import { detailScreen, openDetails } from './ledger-expense-list-app';
+import { detailScreen, linesIn, openDetails } from './ledger-expense-list-app';
 import {
   barAction,
   barTitled,
   pressOnBar,
   swipeDown,
 } from './group-details-app';
+import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 
 // The store of an expense (LEDGER-252.2 to LEDGER-265.2). The Store row is a system
@@ -36,8 +38,9 @@ import { settle } from './shell-appearance-app';
 // Store sheet's search field is a text field in the sheet's content, not a system
 // search bar. The tests stand in for Apple Maps through ledger/map-search, the one
 // file the app reaches the map through (map-stand-in): its searches, the pictures of
-// the map on the details and the cards of places. They stand in for the Maps app
-// through React Native's Linking.openURL, whose URLs they record.
+// the map on the details, the cards of places, and whether the phone has a network.
+// They stand in for the Maps app through React Native's Linking.openURL, whose URLs
+// they record.
 
 type HostView = ReturnType<typeof formScreen>;
 
@@ -90,6 +93,31 @@ export async function answerDrawing(index: number, answer: 'drawn' | Error) {
   });
   await settle();
 }
+
+/** The phone has no network from now on, as in airplane mode with Wi-Fi off (LEDGER-418.1). */
+export function phoneHasNoNetwork() {
+  map.online = false;
+}
+
+/** The phone has a network again. */
+export function phoneHasNetwork() {
+  map.online = true;
+}
+
+/** Has the phone answer whether it has a network at once, as at the start, fail to, or not until `answerNetworkCheck`. */
+export function networkAnswers(answer: 'answered' | Error | 'held') {
+  map.checks = answer;
+}
+
+/** Answers the held check for a network number `index` (from 0): the phone has one, or none. */
+export async function answerNetworkCheck(index: number, online: boolean) {
+  const check = map.heldChecks[index];
+  await act(async () => check.resolve(online));
+  await settle();
+}
+
+/** How many times the app has asked whether the phone has a network. */
+export const networkChecks = () => map.networkChecks;
 
 /** The phone runs an iOS before 18, which cannot show the card of a place. */
 export function phoneShowsNoPlaceCards() {
@@ -224,6 +252,37 @@ export function storeMenu() {
 
 /** The names in the Store menu, top to bottom. */
 export const storeMenuNames = () => storeMenu().map(([name]) => name);
+
+/**
+ * The Store menu, top to bottom, as [name, the address under the name or null, selected];
+ * its last row is the action. The address under an option's name is the `detail` the form
+ * gives the ui/ MenuField for it.
+ */
+export function storeMenuRows() {
+  const { options, selected, action } = storeRowOrThrow().props;
+  return [
+    ...options.map(
+      (option) =>
+        [
+          option.name,
+          option.detail ? option.detail : null,
+          selected.includes(option.id),
+        ] as const,
+    ),
+    ...(action ? [[action.label, null, false] as const] : []),
+  ];
+}
+
+/** Chooses the option number `index` (from 0) of the Store menu, as the menu does. */
+export async function chooseStoreOption(index: number) {
+  const { props } = storeRowOrThrow();
+  if (props.disabled) throw new Error('The Store menu is disabled');
+  const option = props.options[index];
+  if (option === undefined)
+    throw new Error(`The Store menu has no option ${index + 1}`);
+  await act(async () => props.onSelect(option.id));
+  await settle();
+}
 
 /** Chooses `name` in the Store menu: a store, No Store, or Search Stores…. */
 export async function chooseInStoreMenu(name: string) {
@@ -386,6 +445,44 @@ export function detailStoreAsRead(on?: HostView) {
   };
 }
 
+/** The texts the store's link on the details draws, in order: what a press on the link covers. */
+export const detailStoreTexts = (on?: HostView) =>
+  linesIn(detailStoreOrThrow(on));
+
+/** The icons the store's link on the details draws on iOS, each with its color. */
+export const detailStoreIcons = (on?: HostView) =>
+  iconsIn(detailStoreOrThrow(on), 'ios').map(({ name, color }) => ({
+    name,
+    color,
+  }));
+
+/** Whether the store's link on the details draws the text `shown` and then, after it, its one icon. */
+export function detailStoreIconFollows(shown: string, on?: HostView) {
+  const link = detailStoreOrThrow(on);
+  const [icon] = iconsIn(link, 'ios');
+  return (
+    icon !== undefined && inTreeOrder(within(link).getByText(shown), icon.view)
+  );
+}
+
+/** The color the text `shown` is drawn in on the open details, or on `on`. */
+export function colorOnDetails(shown: string, on: HostView = detailScreen()) {
+  const text = within(on).getByText(shown);
+  return StyleSheet.flatten(text.props.style)?.color;
+}
+
+/**
+ * Presses the text `shown` on the open details, or on `on`, as a finger on that text does:
+ * the press goes to what around the text takes presses, and nowhere when nothing does.
+ */
+export async function tapDetailText(
+  shown: string,
+  on: HostView = detailScreen(),
+) {
+  await fireEvent.press(within(on).getByText(shown));
+  await settle();
+}
+
 /** Presses the store's link on the open details, or on `on`, whatever it then opens. */
 export async function tapDetailStore(on?: HostView) {
   await fireEvent.press(detailStoreOrThrow(on));
@@ -491,6 +588,12 @@ async function startPress(view: HostView) {
 /** Presses the store's link on the open details, or on `on`, without waiting for what it then waits on (startPress). */
 export const startTapDetailStore = (on?: HostView) =>
   startPress(detailStoreOrThrow(on));
+
+/** Presses the text `shown` on the open details, or on `on`, without waiting for what the press then waits on (startPress). */
+export const startTapDetailText = (
+  shown: string,
+  on: HostView = detailScreen(),
+) => startPress(within(on).getByText(shown));
 
 /** Presses the map on the open details, or on `on`, without waiting for what it then waits on (startPress). */
 export const startPressDetailMap = (on?: HostView) =>
@@ -649,6 +752,35 @@ export async function openAndroidStoreMenu() {
 /** The Store menu's rows on Android, top to bottom, as [name, selected]. */
 export const androidStoreMenuRows = () =>
   rowsOf(sheetOrThrow(androidStoreMenu(), 'Store menu'));
+
+/** The button number `index` (from 0) under the bar of the Store menu on Android. */
+function androidStoreMenuRow(index: number) {
+  const menu = sheetOrThrow(androidStoreMenu(), 'Store menu');
+  const row = within(menu)
+    .queryAllByRole('button')
+    .filter((button) => !BAR_BUTTONS.includes(nameOf(button)))[index];
+  if (row === undefined)
+    throw new Error(`The Store menu has no row ${index + 1}`);
+  return row;
+}
+
+/** The views of the texts the row number `index` (from 0) of the Store menu on Android draws, top to bottom. */
+export const androidStoreMenuRowTextViews = (index: number) =>
+  androidStoreMenuRow(index).queryAll((view) => String(view.type) === 'Text');
+
+/** The texts the row number `index` (from 0) of the Store menu on Android draws, top to bottom, each with its color. */
+export const androidStoreMenuRowTexts = (index: number) =>
+  androidStoreMenuRowTextViews(index).map((text) => ({
+    text: nameOf(text),
+    color: StyleSheet.flatten(text.props.style)?.color,
+  }));
+
+/** Presses the row number `index` (from 0) of the Store menu on Android, and waits for the menu to close. */
+export async function pressAndroidStoreMenuRow(index: number) {
+  await fireEvent.press(androidStoreMenuRow(index));
+  await waitFor(() => expect(androidStoreMenu()).toBeUndefined());
+  await settle();
+}
 
 /** Presses the button named `name` in the Store menu on Android, and waits for the menu to close. */
 export async function pressInAndroidStoreMenu(name: string) {

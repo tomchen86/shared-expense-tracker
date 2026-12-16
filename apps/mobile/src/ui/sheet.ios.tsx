@@ -20,6 +20,7 @@ import { useThemeColors } from './theme';
 type SheetItemProps = ComponentProps<typeof ScreenStackItem> & {
   headerHeight: number;
   measureDetent?: boolean;
+  fullHeight?: boolean;
 };
 
 function SheetItem(props: SheetItemProps) {
@@ -29,10 +30,13 @@ function SheetItem(props: SheetItemProps) {
   const availableHeight = height - insets.top;
   const requiredHeight = contentHeight + props.headerHeight + insets.bottom;
   // Content taller than the available height opens the sheet at full height; the keyboard can
-  // push it there too.
+  // push it there too. A sheet held at full height is there whatever it holds, and so opaque
+  // from its first frame (LEDGER-420.1, SHELL-67.5).
   const pushed = useKeyboardFillsSheet(contentHeight > 0 ? requiredHeight : 0);
   const full =
-    (contentHeight > 0 && requiredHeight >= availableHeight) || pushed;
+    !!props.fullHeight ||
+    (contentHeight > 0 && requiredHeight >= availableHeight) ||
+    pushed;
   return (
     <SheetLookProvider full={full}>
       <SheetScreen
@@ -48,6 +52,7 @@ function SheetScreen({
   children,
   headerHeight,
   measureDetent,
+  fullHeight,
   contentHeight,
   onContentHeight,
   ...screen
@@ -84,13 +89,17 @@ function SheetScreen({
       }}
       // Invite can replace its one-line placeholder during presentation. Send
       // each measured height to UIKit even if the first fit is already in use.
+      // One detent, the full available height, from the first frame: nothing the sheet
+      // lists later changes its height (LEDGER-420.1).
       sheetAllowedDetents={
-        measureDetent &&
-        contentHeight > 0 &&
-        headerHeight > 0 &&
-        availableHeight > 0
-          ? [Math.min(1, requiredHeight / availableHeight)]
-          : 'fitToContents'
+        fullHeight
+          ? [1]
+          : measureDetent &&
+              contentHeight > 0 &&
+              headerHeight > 0 &&
+              availableHeight > 0
+            ? [Math.min(1, requiredHeight / availableHeight)]
+            : 'fitToContents'
       }
     >
       <ScrollView
@@ -124,6 +133,7 @@ export function Sheet({
   onClose,
   dismissible = true,
   measureDetent,
+  fullHeight,
   children,
 }: SheetProps) {
   const id = useId();
@@ -175,6 +185,7 @@ export function Sheet({
           screenId={id}
           headerHeight={headerHeight}
           measureDetent={measureDetent}
+          fullHeight={fullHeight}
           activityState={2}
           stackPresentation="formSheet"
           sheetInitialDetentIndex={0}

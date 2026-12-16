@@ -23,6 +23,11 @@ export interface SheetProps {
   dismissible?: boolean;
   /** Size an iOS sheet from its measured body when the content changes as it opens. */
   measureDetent?: boolean;
+  /**
+   * Open an iOS sheet at the full available height and keep it there, whatever it holds, as
+   * the Store sheet (LEDGER-420.1). Android's sheets already fill the screen.
+   */
+  fullHeight?: boolean;
   children: ReactNode;
 }
 

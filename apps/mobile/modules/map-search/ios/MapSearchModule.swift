@@ -3,12 +3,16 @@ import MapKit
 import Network
 
 /// Apple Maps for the app: searches for places by name (LEDGER-256.2), draws the small map of a
-/// store (LEDGER-267.1) and shows Maps' card of a place (LEDGER-269.2). It never asks where the
+/// store (LEDGER-267.1) and shows Maps' card of a place (LEDGER-269.3). It never asks where the
 /// phone is (LEDGER-258.1): a search is centred on the place it is given, or on none.
 public class MapSearchModule: Module {
   /// The places the last search found: a card shows one of them, as Maps found it, so that it
   /// has the place's hours and phone, which a place made from a name and a point lacks.
   private var found: [MKMapItem] = []
+  /// How many searches have started. Only the latest one started sets `found`: a search the app
+  /// stopped waiting for still answers, and must not replace the places a later tap's card is
+  /// looked up in (LEDGER-419.1). Read and written on the main actor, as `found` is.
+  private var searches = 0
   /// Closes a card when the person is done with it; the card holds it only weakly.
   private var cardCloser: NSObject?
 
@@ -29,8 +33,14 @@ public class MapSearchModule: Module {
           longitudinalMeters: meters ?? 30000
         )
       }
+      let search = await MainActor.run { () -> Int in
+        self.searches += 1
+        return self.searches
+      }
       let items = try await MKLocalSearch(request: request).start().mapItems
-      await MainActor.run { self.found = items }
+      await MainActor.run {
+        if search == self.searches { self.found = items }
+      }
       return items.map { item in
         [
           "name": item.name ?? text,
@@ -42,10 +52,9 @@ public class MapSearchModule: Module {
     }
 
     // A picture of the map around a point, with a pin on it, as Wallet shows where a payment was
-    // made: a data URL, kept nowhere. Rejects with no network: the snapshotter would draw an
-    // empty map then (LEDGER-268.1).
-    // ponytail: a network that is up but reaches nothing still draws an empty map; tell an empty
-    // picture from a drawn one if LEDGER-272.1's hand check shows it.
+    // made: a data URL, kept nowhere. Rejects with no network, and when what the snapshotter
+    // gives has no map in it, as on a network that reaches nothing: the card then has no map,
+    // not a frame filled with a color (LEDGER-268.1, LEDGER-272.2).
     AsyncFunction("draw") {
       (latitude: Double, longitude: Double, meters: Double, width: Double, height: Double, dark: Bool)
         async throws -> String in
@@ -60,6 +69,7 @@ public class MapSearchModule: Module {
         UITraitCollection(displayScale: scale),
       ])
       let snapshot = try await MKMapSnapshotter(options: options).start()
+      guard !hasNoMap(snapshot.image.cgImage) else { throw MapError.notDrawn }
       let pin = UIImage(
         systemName: "mappin.circle.fill",
         withConfiguration: UIImage.SymbolConfiguration(pointSize: 30)
@@ -72,6 +82,12 @@ public class MapSearchModule: Module {
       }
       guard let data = picture.jpegData(compressionQuality: 0.8) else { throw MapError.notDrawn }
       return "data:image/jpeg;base64," + data.base64EncodedString()
+    }
+
+    // Whether the phone has a network now, by the check `draw` makes: a connection that reaches
+    // nothing is one (LEDGER-418.1).
+    AsyncFunction("hasNetwork") { () async -> Bool in
+      await isOnline()
     }
 
     // Maps' card of a place over the app needs iOS 18.
@@ -98,8 +114,8 @@ public class MapSearchModule: Module {
       let presenter = appContext?.utilities?.currentViewController()
     else { throw MapError.noPlace }
     // UIKit refuses a card while something over the app is still coming or going, as Edit Expense
-    // sliding away, and then never calls back: the store would stay faded (LEDGER-270.2). Reject
-    // first, so the app opens Maps instead (LEDGER-264.4).
+    // sliding away, and then never calls back: the store would stay faded (LEDGER-270.3). Reject
+    // first, so the app opens Maps instead (LEDGER-264.5).
     guard presenter.presentedViewController == nil, !presenter.isBeingPresented else {
       throw MapError.noPlace
     }
@@ -131,6 +147,40 @@ private func isOnline() async -> Bool {
     // Serial: the handler is not called again once it has removed itself.
     monitor.start(queue: DispatchQueue(label: "map-search.network"))
   }
+}
+
+/// Whether a picture the snapshotter gave has no map in it: only the map's background color,
+/// with no streets, buildings or names (LEDGER-272.2). The picture is read 64 by 32 pixels
+/// small, and has no map when fewer than 3 in 100 of them differ from the one at its center by
+/// more than 10 of 255 in red, green or blue: a faint grid and a mark in a corner still count
+/// as none. A picture that cannot be read counts as a map.
+private func hasNoMap(_ picture: CGImage?) -> Bool {
+  let width = 64
+  let height = 32
+  var pixels = [UInt8](repeating: 0, count: width * height * 4)
+  let read = pixels.withUnsafeMutableBytes { bytes -> Bool in
+    guard
+      let picture,
+      let context = CGContext(
+        data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+        bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { return false }
+    context.interpolationQuality = .high
+    context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return true
+  }
+  guard read else { return false }
+  let center = (height / 2 * width + width / 2) * 4
+  var unlike = 0
+  for pixel in stride(from: 0, to: pixels.count, by: 4) {
+    for channel in 0..<3
+    where abs(Int(pixels[pixel + channel]) - Int(pixels[center + channel])) > 10 {
+      unlike += 1
+      break
+    }
+  }
+  return unlike * 100 < width * height * 3
 }
 
 @available(iOS 18.0, *)
