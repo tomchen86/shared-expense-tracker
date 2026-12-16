@@ -31,7 +31,7 @@ export interface Reveal {
 
 /**
  * How long a reveal waits after the last layout it is told of: the rows that appeared, and an
- * iOS sheet growing to fit them (SHELL-66.2), settle first.
+ * iOS sheet growing to fit them (SHELL-66.3), settle first.
  */
 const SETTLE_MS = 250;
 

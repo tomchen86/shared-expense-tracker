@@ -484,9 +484,10 @@ function expenseOf(row: ExpenseRow): Expense {
 
 /**
  * The stores of the expenses that are not in the trash, personal ones and every group's, in
- * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.3). A name's address and
- * location are those of the first expense that has a location for it, else of the first.
- * `center` is the location of the first expense whose store has one (LEDGER-256.2).
+ * Recently Edited order (LEDGER-121.1), each store once, where it first appears: branches of
+ * one name, and a store typed in next to one of that name from the map, are stores of their
+ * own (LEDGER-253.6, LEDGER-261.1). `center` is the location of the first expense whose
+ * store has one (LEDGER-256.2).
  */
 export async function listRecentStores(database: SqlExecutor) {
   const rows = await database.all<Store>(
@@ -496,22 +497,20 @@ export async function listRecentStores(database: SqlExecutor) {
      ORDER BY (SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC, e.rowid DESC`,
   );
   const stores: Store[] = [];
-  // Where each name is in `stores`, so a ledger with many stores is read through once.
-  const places = new Map<string, number>();
+  // The stores listed so far under each name, so a ledger with many stores is read through
+  // once and a row is compared only with the stores of its own name.
+  const named = new Map<string, Store[]>();
+  let center: { latitude: number; longitude: number } | undefined;
   for (const row of rows) {
-    const known = places.get(row.name);
-    if (known === undefined) places.set(row.name, stores.push(row) - 1);
-    else if (stores[known].latitude === null && row.latitude !== null)
-      stores[known] = row;
+    if (!center && row.latitude !== null)
+      center = { latitude: row.latitude, longitude: row.longitude! };
+    const branches = named.get(row.name);
+    if (!branches) named.set(row.name, [row]);
+    else if (branches.some((listed) => sameStore(listed, row))) continue;
+    else branches.push(row);
+    stores.push(row);
   }
-  const located = rows.find((row) => row.latitude !== null);
-  return {
-    stores,
-    center: located && {
-      latitude: located.latitude!,
-      longitude: located.longitude!,
-    },
-  };
+  return { stores, center };
 }
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;

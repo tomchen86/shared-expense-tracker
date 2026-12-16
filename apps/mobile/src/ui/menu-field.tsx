@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 export interface MenuFieldOption {
   id: string;
   name: string;
+  /** Shown under the name, such as the address of a store that shares its name (LEDGER-253.6). */
+  detail?: string;
   /** The color of the dot in front of the name, for a category. */
   color?: string;
 }
