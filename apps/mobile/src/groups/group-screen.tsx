@@ -23,6 +23,7 @@ import {
   useRepaymentsToReview,
 } from '../ledger/use-expense-list';
 import { apiUrl } from '../sharing/api-address';
+import { useMembersFromPush } from '../sharing/use-push-taps';
 import { useReceivedRequests } from '../sharing/received-requests';
 import { syncGroup } from '../sync/loop';
 import { deleteReadOnlyCopy, type ReadOnlyCopy } from '../sync/read-only-copy';
@@ -48,6 +49,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const colors = useThemeColors();
   const [group, setGroup, pendingRead] = useGroup(id);
   const database = useLocalDatabase();
+  useMembersFromPush(database, group);
   const locale = useDisplayLocale();
   const notices = useSyncNotices(
     database,

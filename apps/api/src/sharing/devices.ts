@@ -9,7 +9,7 @@ const REQUEST_WINDOW_MS = 60_000;
 const REGISTRATION_LIMIT = 30;
 export const REGISTRATION_WINDOW_MS = 3_600_000;
 // The first key of a transaction-level advisory lock says what its second key stands for.
-// `transfers.ts` has 3 and `sync/groups.ts` has 4.
+// `transfers.ts` has 3, `sync/groups.ts` has 4, and `push-routes.ts` has 5 and 6.
 const DEVICE_LOCKS = 1;
 const IP_LOCKS = 2;
 

@@ -73,6 +73,8 @@ test(
       'live_transfer_events',
       'live_transfer_groups',
       'live_transfers',
+      'push_tickets',
+      'push_tokens',
       'snapshot_chunks',
       'usage_crossings',
       'usage_tellings',

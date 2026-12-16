@@ -4,7 +4,7 @@ import {
   send,
   signedBy,
   sql,
-  useSharingApi,
+  type Answer,
 } from '../acceptance/sharing-api';
 import {
   CASEY_TOKEN,
@@ -14,8 +14,9 @@ import {
   hasToken,
   tokenRequest,
 } from '../acceptance/sharing-push-api';
+import { callOn, ownServer, useSyncApi } from '../acceptance/sync-api';
 
-useSharingApi();
+useSyncApi();
 
 const bindings = () => sql()`SELECT device_id, token FROM push_tokens`;
 
@@ -36,22 +37,48 @@ test('a token is bound to the signer, and a replay cannot reclaim it', async () 
 test('two phones can swap tokens or claim the same token concurrently', async () => {
   const first = await registered();
   const second = await registered();
+  const a = await ownServer();
+  const b = await ownServer();
   await hasToken(first, CASEY_TOKEN);
   await hasToken(second, DANA_TOKEN);
-  await Promise.all([
-    hasToken(first, DANA_TOKEN),
-    hasToken(second, CASEY_TOKEN),
+  const swap = await Promise.all([
+    callOn(a, first, tokenRequest({ token: DANA_TOKEN })),
+    callOn(b, second, tokenRequest({ token: CASEY_TOKEN })),
   ]);
+  expect(swap.map((answer) => answer.status)).toEqual([200, 200]);
   expect(await bindings()).toEqual(
     expect.arrayContaining([
       { device_id: first.deviceId, token: DANA_TOKEN },
       { device_id: second.deviceId, token: CASEY_TOKEN },
     ]),
   );
-  await Promise.all([
-    hasToken(first, TAYLOR_TOKEN),
-    hasToken(second, TAYLOR_TOKEN),
-  ]);
+  // Hold the first insert after it has checked for the new token. The second
+  // phone must wait before that check. Without serialization both reach the
+  // trigger, then one insert violates the unique constraint.
+  await sql()`
+    CREATE FUNCTION pause_claim() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock_shared(440);
+      RETURN NEW;
+    END $$`;
+  await sql()`CREATE TRIGGER pause_claim BEFORE INSERT ON push_tokens
+    FOR EACH ROW EXECUTE FUNCTION pause_claim()`;
+  let claims: Promise<Answer[]> | undefined;
+  await sql().begin('isolation level read committed', async (holder) => {
+    await holder`SELECT pg_advisory_xact_lock(440)`;
+    const input = tokenRequest({ token: TAYLOR_TOKEN });
+    claims = Promise.all([callOn(a, first, input), callOn(b, second, input)]);
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      const waiting = await sql()`
+        SELECT DISTINCT pid FROM pg_locks JOIN pg_stat_activity USING (pid)
+        WHERE datname = current_database() AND NOT granted AND locktype = 'advisory'`;
+      if (waiting.length === 2) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('The two claims never overlapped');
+  });
+  expect((await claims)?.map((answer) => answer.status)).toEqual([200, 200]);
   const rows = await bindings();
   expect(rows).toHaveLength(1);
   expect(rows[0].token).toBe(TAYLOR_TOKEN);

@@ -90,7 +90,8 @@ async function expo(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-      redirect: 'error',
+      // workerd supports manual redirects. Reject the 3xx below without forwarding credentials.
+      redirect: 'manual',
       signal: abort.signal,
     }).then(async (answer) => {
       if (answer.status !== 200) {
@@ -175,10 +176,15 @@ export async function checkPushReceipts(
     const answered = ids.filter((id) => Object.hasOwn(receipts, id));
     if (!answered.length) continue;
     const invalid = answered.filter((id) => notRegistered(receipts[id]));
-    await sql.begin(async (tx) => {
+    await sql.begin('isolation level read committed', async (tx) => {
       // A token change deletes the old row and its tickets. Match the ticket
       // in this DELETE itself, never a device ID remembered across the fetch.
       if (invalid.length) {
+        // Match the lock order of a hand-over, then recheck the tickets in case
+        // one disappeared while we waited for its token row.
+        await tx`SELECT device_id FROM push_tokens WHERE device_id IN (
+          SELECT device_id FROM push_tickets WHERE id IN ${tx(invalid)}
+        ) ORDER BY device_id FOR UPDATE`;
         await tx`DELETE FROM push_tokens WHERE device_id IN (
           SELECT device_id FROM push_tickets WHERE id IN ${tx(invalid)}
         )`;
