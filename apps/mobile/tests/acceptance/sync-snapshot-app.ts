@@ -702,15 +702,18 @@ export type ForgedPlace = 'name unit' | 'creation stamp' | 'tombstone';
 
 /**
  * `content` with one stamp another device than the maker's phone could have written: the
- * stamp of the group's name, the creation stamp of its first category, or the stamp of a
- * tombstone that this category has in place of its units.
+ * stamp of the group's name, the creation stamp of its first category that is not
+ * Uncategorized, or the stamp of a tombstone that this category has in place of its units.
  */
 export function withForgedStamp(
   content: SyncSnapshot,
   place: ForgedPlace,
   stamp: SyncSnapshotRecord['created'],
 ): SyncSnapshot {
-  const category = content.records.find((record) => record.type === 'category');
+  const category = content.records.find(
+    (record) =>
+      record.type === 'category' && record.id !== content.uncategorized,
+  );
   if (!category) throw new Error('the snapshot holds no category');
   return {
     ...content,
