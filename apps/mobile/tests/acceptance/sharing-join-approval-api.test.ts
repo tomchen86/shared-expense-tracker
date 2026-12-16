@@ -2200,6 +2200,29 @@ describe('SYNC-477.1', () => {
   );
 });
 
+describe('SYNC-478.1', () => {
+  test('[SYNC-478.1] a phone that is approved does not join with a snapshot whose content covers more than the API gives for it, and joins with the next one', async () => {
+    const { invite, taylor, dana, brisbane, key } = await danaApproved();
+    const content = await contentFor(dana, key, brisbane);
+    const planted = { groupId: brisbane, sequence: content.sequence };
+    const forged = { ...content, sequence: content.sequence + 1000 };
+    await plant(taylor, dana, key, forged, planted);
+
+    expect(await ask(dana, invite)).toEqual({
+      outcome: 'approved',
+      reason: 'failed',
+    });
+
+    expect(await hasGroup(dana)).toBe(false);
+    // The snapshot as Taylor's phone made it: asking again joins.
+    await plant(taylor, dana, key, content, planted);
+    expect(await ask(dana, invite)).toEqual({
+      outcome: 'joined',
+      groupId: brisbane,
+    });
+  });
+});
+
 describe('SHARING-219.2', () => {
   test('[SHARING-219.2] joins as the new member: the ledger is the same on both phones, and the request is gone', async () => {
     const { invite, taylor, dana, brisbane, approval } = await danaApproved();

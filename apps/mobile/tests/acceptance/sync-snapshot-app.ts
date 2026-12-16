@@ -689,10 +689,20 @@ export interface Planted {
   chunks: Uint8Array[];
 }
 
+/** The sequence number a content says it covers, when it says one the API takes. */
+function coveredBy(content: unknown): number {
+  const covered = Object(content) as { sequence?: unknown };
+  return Number.isSafeInteger(covered.sequence) && Number(covered.sequence) >= 0
+    ? Number(covered.sequence)
+    : 0;
+}
+
 /**
  * Uploads a snapshot a test wrote itself, signed by `by` for `recipient`: `content` as
  * JSON, or the bytes themselves, cut into pieces of `piece` bytes and sealed with `key`.
- * `spoil` may change the sealed chunks, and `seal` what a chunk is sealed with.
+ * `spoil` may change the sealed chunks, and `seal` what a chunk is sealed with. The API is
+ * told the sequence number the content says it covers, as a phone that makes a snapshot
+ * tells it (SYNC-478.1), or 0 when the content says none, unless `sequence` is given.
  */
 export async function plant(
   by: Phone,
@@ -702,7 +712,7 @@ export async function plant(
   {
     groupId = by.brisbane,
     epoch = 1,
-    sequence = 0,
+    sequence = coveredBy(content),
     piece = PIECE,
     seal = (envelope: Envelope, index: number) =>
       associatedData(envelope, index),

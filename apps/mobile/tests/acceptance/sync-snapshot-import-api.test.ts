@@ -761,6 +761,39 @@ describe('SYNC-477.1', () => {
   });
 });
 
+describe('SYNC-478.1', () => {
+  test.each<[string, number]>([
+    ['1,000 more than', 1000],
+    ['1 fewer than', -1],
+  ])(
+    '[SYNC-478.1] takes nothing of a snapshot whose content covers %s the sequence number the API gives for it',
+    async (_case, off) => {
+      const setup = await twoPhones({ expenses: ['Dinner'] });
+      const { a, key } = setup;
+      await deleteCategory(a, 'Shopping');
+      await sync(a);
+      const c = await newcomer(setup);
+      const content = await realContent(setup, c);
+      expect(content.sequence).toBe(1);
+      const before = everythingIn(c);
+      await plant(
+        a,
+        c,
+        key,
+        { ...content, sequence: 1 + off },
+        { sequence: 1 },
+      );
+
+      expect(await takeSnapshot(c)).toEqual(UNUSABLE);
+
+      expect(everythingIn(c)).toEqual(before);
+      // The same snapshot as Taylor's phone made it is taken in.
+      await plant(a, c, key, content);
+      expect(await takeSnapshot(c)).toEqual(IMPORTED);
+    },
+  );
+});
+
 describe('SYNC-124.2', () => {
   test('[SYNC-124.2] takes the snapshot in whole or not at all, whichever write fails', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });

@@ -322,6 +322,33 @@ describe('SYNC-477.1', () => {
   );
 });
 
+describe('SYNC-478.1', () => {
+  test('[SYNC-478.1] a phone that has fallen behind takes in nothing of a snapshot whose content covers more than the API gives for it, keeps waiting, and takes in the next one', async () => {
+    const setup = await taylorBehind();
+    const { a, b, key } = setup;
+    await addExpense(a);
+    await sentSnapshot(b, a);
+    const content = await snapshotFor(setup);
+    expect(content.sequence).toBe(1);
+    await plant(b, a, key, { ...content, sequence: 1001 }, { sequence: 1 });
+    const from = mark();
+
+    await sync(a);
+
+    expect(await requestsOf(a, from)).toEqual([...ASKS, 'get chunk 0']);
+    expect(await titles(a)).toEqual(['Dinner']);
+    expect(await waits(a)).toBe(true);
+    expect(await unsent(a)).toHaveLength(1);
+
+    // The snapshot as Casey's phone made it is taken in at the next sync.
+    await plant(b, a, key, content);
+    await sync(a);
+    expect(await titles(a)).toEqual(['Dinner', 'Lunch']);
+    expect(await waits(a)).toBe(false);
+    expect(await unsent(a)).toEqual([]);
+  });
+});
+
 describe('SYNC-165.1', () => {
   test('[SYNC-165.1] a ledger that waits for a snapshot still records, and the phone’s other ledger syncs', async () => {
     const { a, tokyo } = await taylorBehind({ tokyoShared: true });
