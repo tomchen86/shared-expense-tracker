@@ -21,6 +21,7 @@ import {
   mark,
   moveToTrash,
   noAnswerTo,
+  countedSize,
   plaintextOf,
   refusals,
   renameCategory,
@@ -495,6 +496,44 @@ describe('SYNC-96.1', () => {
     expect(plaintextOf(stored.at(-1)).length + 41).toBe(65_501);
     await sync(b);
     expect((await ledgerOf(b)).expenses[0].note).toBe(note);
+    expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
+  });
+
+  test('[SYNC-27.3] counts each number of each stamp as 16 digits: an edit of two units, stamped with a two-digit counter, is saved up to 65,483 bytes as written, and uploads', async () => {
+    const { a, b, A, brisbane, key } = await twoPhones();
+    await addExpense(a);
+    const { id } = (await ledgerOf(a)).expenses[0];
+    const created = (await unsent(a)).at(-1)!.content.stamp;
+    for (let index = 0; index < 10; index += 1) {
+      await renameGroup(a, `Trip ${index + 1}`);
+    }
+    const changed = (note: string) => ({
+      version: 1,
+      stamp: { ms: NOW, counter: 11, device: A },
+      type: 'expense',
+      id,
+      units: {
+        title: { value: 'Supper', base: created },
+        note: { value: note, base: created },
+      },
+    });
+
+    const length = await saveLongestNote(
+      a,
+      'Dinner',
+      65_536 - (plaintextOf(changed('')).length + 41),
+      { title: 'Supper' },
+    );
+
+    const event = (await unsent(a)).at(-1)!.content;
+    expect(event).toEqual(changed('a'.repeat(length)));
+    // 3 + 14 digits of room for its stamp, 3 + 15 for each of the two versions.
+    expect(plaintextOf(event).length + 41).toBe(65_483);
+    expect(countedSize(event)).toBe(65_536);
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    expect((await storedContents(brisbane, key)).at(-1)).toEqual(event);
+    await sync(b);
     expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
   });
 });

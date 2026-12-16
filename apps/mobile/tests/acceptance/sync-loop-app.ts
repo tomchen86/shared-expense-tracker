@@ -1353,15 +1353,18 @@ export async function editExpense(
 /**
  * Changes the note of Brisbane's expense titled `title` to the longest of the letter `a`
  * the phone saves, `most` letters or fewer: one letter fewer each time the phone saves
- * none because the event would be too large (SYNC-27.3). Resolves with that length.
+ * none because the event would be too large (SYNC-27.3). Resolves with that length. The
+ * same save makes `changes` too.
  */
 export async function saveLongestNote(
   phone: Phone,
   title: string,
   most: number,
+  changes: Partial<ExpenseDetails> = {},
 ) {
   for (let length = most; length > most - 100; length -= 1) {
     const refusal = await editExpense(phone, title, {
+      ...changes,
       note: 'a'.repeat(length),
     }).then(
       () => undefined,
