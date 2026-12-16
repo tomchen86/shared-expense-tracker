@@ -48,6 +48,7 @@ import {
   filtersButton,
   filtersButtonEnabled,
   hasSavedSection,
+  paidByMeCapsuleSelected,
   paidByMeOn,
   pressDeleteSaved,
   pressInFilters,
@@ -80,7 +81,7 @@ import { tapTab } from './shell-tabs-app';
 // app never writes reaches a phone in an export file edited by hand. Each test here makes
 // such a file from the app's own Export Data, writes the text with the table's CHECK in
 // force and checks the file's integrity as the import does, imports it with Import Data and
-// Replace, and then looks at the screens (LEDGER-416.1, LEDGER-417.1).
+// Replace, and then looks at the screens (LEDGER-416.2, LEDGER-417.2).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -463,9 +464,9 @@ async function expectNoFilter(list: List, titles: string[]) {
 /** The saved filters the open Filters lists, by name, top to bottom. */
 const savedNames = () => savedFilters().map(([name]) => name);
 
-// A filter in a form the app does not write (LEDGER-416.1)
+// A filter in a form the app does not write (LEDGER-416.2)
 
-test('[LEDGER-416.1] [LEDGER-140.2] shows the expense list with no filter after importing a file whose stored filter writes the Category selection a second time as a number', async () => {
+test('[LEDGER-416.2] [LEDGER-140.2] shows the expense list with no filter after importing a file whose stored filter writes the Category selection a second time as a number', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: ['Shopping'] }, { categories: 7 }),
   });
@@ -505,7 +506,7 @@ const TWICE: Twice[] = [
 ];
 
 test.each(TWICE)(
-  '[LEDGER-416.1] [LEDGER-140.2] shows %s with no filter when its stored filter writes %s a second time in a form the app does not write (case %#)',
+  '[LEDGER-416.2] [LEDGER-140.2] shows %s with no filter when its stored filter writes %s a second time in a form the app does not write (case %#)',
   async (list, condition, first, last) => {
     const source = await taylorsFile();
     const on = first(idsIn(source));
@@ -545,7 +546,7 @@ const ITEMS: Items[] = [
 ];
 
 test.each(ITEMS)(
-  '[LEDGER-416.1] shows %s with no filter when a choice stored under %s is no text, or is an empty text (case %#)',
+  '[LEDGER-416.2] shows %s with no filter when a choice stored under %s is no text, or is an empty text (case %#)',
   async (list, condition, items) => {
     const source = await taylorsFile();
     const file = withStored(source, list, {
@@ -562,7 +563,7 @@ test.each(ITEMS)(
   },
 );
 
-test('[LEDGER-416.1] keeps none of the stored conditions when one of them is in a form the app does not write, the ones in the right form included', async () => {
+test('[LEDGER-416.2] keeps none of the stored conditions when one of them is in a form the app does not write, the ones in the right form included', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: ['Shopping'], max: '9' }, { min: 10 }),
   });
@@ -573,7 +574,7 @@ test('[LEDGER-416.1] keeps none of the stored conditions when one of them is in 
   await expectNoFilter('Expenses', EVERY_CARD);
 });
 
-test("[LEDGER-416.1] [LEDGER-140.2] leaves the filter of a group's screen as it is stored when the expense list's is in a form the app does not write", async () => {
+test("[LEDGER-416.2] [LEDGER-140.2] leaves the filter of a group's screen as it is stored when the expense list's is in a form the app does not write", async () => {
   const source = await taylorsFile();
   const { casey } = idsIn(source);
   const file = withStored(
@@ -598,7 +599,7 @@ test("[LEDGER-416.1] [LEDGER-140.2] leaves the filter of a group's screen as it 
   expect(listCount(screenOf('Brisbane'))).toBe('1 item');
 });
 
-test("[LEDGER-416.1] [LEDGER-140.2] leaves the expense list's filter as it is stored when the filter of a group's screen is in a form the app does not write", async () => {
+test("[LEDGER-416.2] [LEDGER-140.2] leaves the expense list's filter as it is stored when the filter of a group's screen is in a form the app does not write", async () => {
   const source = await taylorsFile();
   const { casey } = idsIn(source);
   const file = withStored(
@@ -624,7 +625,7 @@ test("[LEDGER-416.1] [LEDGER-140.2] leaves the expense list's filter as it is st
   await expectNoFilter('Brisbane', BRISBANE_CARDS);
 });
 
-test('[LEDGER-416.1] [LEDGER-142.1] saves an expense added to a group whose screen, not open, has a stored filter in a form the app does not write, and shows it on both lists', async () => {
+test('[LEDGER-416.2] [LEDGER-142.1] saves an expense added to a group whose screen, not open, has a stored filter in a form the app does not write, and shows it on both lists', async () => {
   // Read as the text holds it, Min "500" alone would hide Hotel, and the add would clear it.
   const filter = filterText(
     { categories: ['Shopping'], min: '500' },
@@ -656,7 +657,7 @@ test('[LEDGER-416.1] [LEDGER-142.1] saves an expense added to a group whose scre
   expect((await exportedFor(app, 'Brisbane')).filter).toBe(filter);
 });
 
-test('[LEDGER-416.1] [LEDGER-142.1] restores an expense from Trash while the expense list has a stored filter in a form the app does not write, and shows it there', async () => {
+test('[LEDGER-416.2] [LEDGER-142.1] restores an expense from Trash while the expense list has a stored filter in a form the app does not write, and shows it there', async () => {
   // Read as the text holds it, Min "500" alone would hide Lunch, and the restore would clear it.
   const filter = filterText(
     { categories: ['Shopping'], min: '500' },
@@ -706,7 +707,7 @@ async function expectRepaymentsOverStored(
   expect((await exportedFor(app, 'Brisbane')).filter).toBe(filter);
 }
 
-test('[LEDGER-416.1] [LEDGER-352.1] records a repayment in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+test('[LEDGER-416.2] [LEDGER-352.1] records a repayment in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
   const { app, filter } = await importWithRepayments();
 
   await recordRepayment('Brisbane', {
@@ -719,7 +720,7 @@ test('[LEDGER-416.1] [LEDGER-352.1] records a repayment in a group whose screen 
   await expectRepaymentsOverStored(app, [CASEY_PAID, CASEY_PAID], filter);
 });
 
-test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment from Deleted Expenses in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+test('[LEDGER-416.2] [LEDGER-381.1] restores a repayment from Deleted Expenses in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
   const { app, filter } = await importWithRepayments();
 
   await restoreRepayment('Brisbane', YOU_PAID);
@@ -727,7 +728,7 @@ test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment from Deleted Expenses i
   await expectRepaymentsOverStored(app, [YOU_PAID, CASEY_PAID], filter);
 });
 
-test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment with Undo in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+test('[LEDGER-416.2] [LEDGER-381.1] restores a repayment with Undo in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
   const { app, filter } = await importWithRepayments();
   await deleteRepayment('Brisbane', CASEY_PAID);
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
@@ -739,7 +740,7 @@ test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment with Undo in a group wh
   await expectRepaymentsOverStored(app, [CASEY_PAID], filter);
 });
 
-test('[LEDGER-416.1] [LEDGER-140.2] still shows no filter after a restart, starts the next change from no filter, and keeps that change over a restart', async () => {
+test('[LEDGER-416.2] [LEDGER-140.2] still shows no filter after a restart, starts the next change from no filter, and keeps that change over a restart', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText(
       { categories: ['Shopping'], paidByMe: true },
@@ -766,7 +767,7 @@ test('[LEDGER-416.1] [LEDGER-140.2] still shows no filter after a restart, start
   expect(amountTexts()).toEqual(['25', '']);
 });
 
-test("[LEDGER-416.1] shows a group's screen with no filter, and no alert, while the local data cannot be written", async () => {
+test("[LEDGER-416.2] shows a group's screen with no filter, and no alert, while the local data cannot be written", async () => {
   const source = await taylorsFile();
   const { casey } = idsIn(source);
   const file = withStored(source, 'Brisbane', {
@@ -782,7 +783,7 @@ test("[LEDGER-416.1] shows a group's screen with no filter, and no alert, while 
   expect(alertTitles()).toEqual([REPLACE]);
 });
 
-test('[LEDGER-416.1] writes nothing for a stored filter in a form the app does not write: the next export holds the text as it was imported', async () => {
+test('[LEDGER-416.2] writes nothing for a stored filter in a form the app does not write: the next export holds the text as it was imported', async () => {
   const filter = filterText({ categories: ['Shopping'] }, { categories: 7 });
   const source = await taylorsFile();
   const file = withStored(
@@ -806,8 +807,8 @@ test('[LEDGER-416.1] writes nothing for a stored filter in a form the app does n
   expect(storedIn(copy, 'Brisbane').filter).toBe(filter);
 });
 
-test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter whose every condition is in the form the app writes, though it writes one of them twice', async () => {
-  // Passes before LEDGER-416.1 is built, and must still pass: the text is read as the app
+test('[LEDGER-140.2] [LEDGER-416.2] uses a stored filter whose every condition is in the form the app writes, though it writes one of them twice', async () => {
+  // Passes before LEDGER-416.2 is built, and must still pass: the text is read as the app
   // reads it everywhere, so the lowest amount is the last one written, and no condition is
   // dropped for being written twice.
   const file = withStored(await taylorsFile(), 'Expenses', {
@@ -827,8 +828,8 @@ test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter whose every condition i
   expect(listCount(expensesRoot())).toBe('1 item');
 });
 
-test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter whose Currency is a text that is no currency code', async () => {
-  // Passes before LEDGER-416.1 is built, and must still pass: Currency is a text, which is
+test('[LEDGER-140.2] [LEDGER-416.2] uses a stored filter whose Currency is a text that is no currency code', async () => {
+  // Passes before LEDGER-416.2 is built, and must still pass: Currency is a text, which is
   // the form the app writes, whatever the text says.
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ currency: 'usd' }),
@@ -845,8 +846,8 @@ test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter whose Currency is a tex
   expect(filtersButtonEnabled(CLEAR_FILTERS)).toBe(true);
 });
 
-test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter that holds, beside its conditions, a key the app does not write', async () => {
-  // Passes before LEDGER-416.1 is built, and must still pass: every condition is in the form
+test('[LEDGER-140.2] [LEDGER-416.2] uses a stored filter that holds, beside its conditions, a key the app does not write', async () => {
+  // Passes before LEDGER-416.2 is built, and must still pass: every condition is in the form
   // the app writes, and what the text holds besides them does not count.
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: withKey(filterText({ min: '25' }), 'extra', 7),
@@ -865,9 +866,9 @@ test('[LEDGER-140.2] [LEDGER-416.1] uses a stored filter that holds, beside its 
   expect(listCount(expensesRoot())).toBe('1 item');
 });
 
-// A saved filter in a form the app does not write (LEDGER-417.1)
+// A saved filter in a form the app does not write (LEDGER-417.2)
 
-test('[LEDGER-417.1] [LEDGER-140.2] [LEDGER-144.1] lists and applies the saved filters around one that is a number, after importing a file that holds the three', async () => {
+test('[LEDGER-417.2] [LEDGER-140.2] [LEDGER-144.1] lists and applies the saved filters around one that is a number, after importing a file that holds the three', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     saved: `[${BIG},7,${SMALL}]`,
   });
@@ -985,7 +986,7 @@ const NOT_SAVED_FILTERS: [what: string, text: string][] = [
 ];
 
 test.each(NOT_SAVED_FILTERS)(
-  '[LEDGER-417.1] leaves out of SAVED FILTERS %s, and lists the saved filters around it',
+  '[LEDGER-417.2] leaves out of SAVED FILTERS %s, and lists the saved filters around it',
   async (_what, text) => {
     const file = withStored(await taylorsFile(), 'Expenses', {
       saved: `[${BIG},${text},${SMALL}]`,
@@ -1019,7 +1020,7 @@ const NOT_SAVED_FILTERS_OF_A_GROUP: [what: string, text: string][] = [
 ];
 
 test.each(NOT_SAVED_FILTERS_OF_A_GROUP)(
-  "[LEDGER-417.1] leaves out of a group's SAVED FILTERS %s, and lists the saved filters around it",
+  "[LEDGER-417.2] leaves out of a group's SAVED FILTERS %s, and lists the saved filters around it",
   async (_what, text) => {
     const file = withStored(await taylorsFile(), 'Brisbane', {
       saved: `[${BIG},${text},${SMALL}]`,
@@ -1033,7 +1034,7 @@ test.each(NOT_SAVED_FILTERS_OF_A_GROUP)(
   },
 );
 
-test('[LEDGER-417.1] [LEDGER-144.1] shows the expense list, and no SAVED FILTERS, when the only saved filter stored is a number', async () => {
+test('[LEDGER-417.2] [LEDGER-144.1] shows the expense list, and no SAVED FILTERS, when the only saved filter stored is a number', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', { saved: '[7]' });
 
   await importOnSamsPhone(file);
@@ -1042,7 +1043,7 @@ test('[LEDGER-417.1] [LEDGER-144.1] shows the expense list, and no SAVED FILTERS
   expect(rowView('Date')).toBeDefined();
 });
 
-test('[LEDGER-417.1] [LEDGER-143.3] [LEDGER-144.1] saves a filter beside the ones listed, deletes one of them, and lists the same after a restart', async () => {
+test('[LEDGER-417.2] [LEDGER-143.3] [LEDGER-144.1] saves a filter beside the ones listed, deletes one of them, and lists the same after a restart', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     saved: `[${BIG},7,${savedText(' Pad ', MIN_10)},${SMALL}]`,
   });
@@ -1081,7 +1082,7 @@ test('[LEDGER-417.1] [LEDGER-143.3] [LEDGER-144.1] saves a filter beside the one
   ]);
 });
 
-test('[LEDGER-417.1] [LEDGER-141.2] stores only the saved filters listed when a category that no longer exists is dropped from one of them', async () => {
+test('[LEDGER-417.2] [LEDGER-141.2] stores only the saved filters listed when a category that no longer exists is dropped from one of them', async () => {
   const saved = `[7,${savedText(
     'Gone',
     filterText({ categories: ['Nope'], min: '25' }),
@@ -1106,7 +1107,7 @@ test('[LEDGER-417.1] [LEDGER-141.2] stores only the saved filters listed when a 
   ]);
 });
 
-test('[LEDGER-417.1] [LEDGER-143.3] offers to save the current filter though a stored saved filter of the same conditions has a name that is a number', async () => {
+test('[LEDGER-417.2] [LEDGER-143.3] offers to save the current filter though a stored saved filter of the same conditions has a name that is a number', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ min: '25' }),
     saved: `[${savedText(7, filterText({ min: '25' }))}]`,
@@ -1122,7 +1123,7 @@ test('[LEDGER-417.1] [LEDGER-143.3] offers to save the current filter though a s
   expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
 });
 
-test("[LEDGER-417.1] [LEDGER-140.2] uses the list's stored filter when its only saved filter is a number", async () => {
+test("[LEDGER-417.2] [LEDGER-140.2] uses the list's stored filter when its only saved filter is a number", async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ min: '25' }),
     saved: '[7]',
@@ -1143,7 +1144,7 @@ test("[LEDGER-417.1] [LEDGER-140.2] uses the list's stored filter when its only 
   expect(amountTexts()).toEqual(['25', '']);
 });
 
-test('[LEDGER-417.1] [LEDGER-416.1] [LEDGER-144.1] lists and applies a saved filter of a list whose own stored filter is in a form the app does not write', async () => {
+test('[LEDGER-417.2] [LEDGER-416.2] [LEDGER-144.1] lists and applies a saved filter of a list whose own stored filter is in a form the app does not write', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: ['Shopping'] }, { categories: 7 }),
     saved: `[${BIG}]`,
@@ -1162,7 +1163,7 @@ test('[LEDGER-417.1] [LEDGER-416.1] [LEDGER-144.1] lists and applies a saved fil
   expect(cardTitles()).toEqual(['Dinner']);
 });
 
-test("[LEDGER-417.1] shows a group's screen, with no SAVED FILTERS, when its only saved filter stored is a number, and lists the expense list's own", async () => {
+test("[LEDGER-417.2] shows a group's screen, with no SAVED FILTERS, when its only saved filter stored is a number, and lists the expense list's own", async () => {
   const file = withStored(
     withStored(await taylorsFile(), 'Brisbane', { saved: '[7]' }),
     'Expenses',
@@ -1181,7 +1182,7 @@ test("[LEDGER-417.1] shows a group's screen, with no SAVED FILTERS, when its onl
   expect(savedNames()).toEqual([]);
 });
 
-test('[LEDGER-417.1] lists the saved filters, with no alert, while the local data cannot be written, and writes nothing for the one left out: the next export holds the text as it was imported', async () => {
+test('[LEDGER-417.2] lists the saved filters, with no alert, while the local data cannot be written, and writes nothing for the one left out: the next export holds the text as it was imported', async () => {
   const saved = `[${BIG},7,${SMALL}]`;
   const file = withStored(await taylorsFile(), 'Expenses', { saved });
   let app = await importOnSamsPhone(file);
@@ -1204,8 +1205,8 @@ test('[LEDGER-417.1] lists the saved filters, with no alert, while the local dat
   expect(storedIn(copy, 'Expenses').saved).toBe(saved);
 });
 
-test('[LEDGER-417.1] [LEDGER-141.2] lists a stored saved filter that has every condition off, in the form the app writes', async () => {
-  // Passes before LEDGER-417.1 is built, and must still pass: a saved filter left with no
+test('[LEDGER-417.2] [LEDGER-141.2] lists a stored saved filter that has every condition off, in the form the app writes', async () => {
+  // Passes before LEDGER-417.2 is built, and must still pass: a saved filter left with no
   // condition is one the app writes (LEDGER-141.2), so it is not left out.
   const file = withStored(await taylorsFile(), 'Expenses', {
     saved: `[${savedText('None', filterText())},${SMALL}]`,
@@ -1219,8 +1220,8 @@ test('[LEDGER-417.1] [LEDGER-141.2] lists a stored saved filter that has every c
   expect(cardTitles()).toEqual(EVERY_CARD);
 });
 
-test('[LEDGER-417.1] [LEDGER-144.1] lists and applies a stored saved filter that holds, beside its name and its conditions, keys the app does not write', async () => {
-  // Passes before LEDGER-417.1 is built, and must still pass: the name and every condition
+test('[LEDGER-417.2] [LEDGER-144.1] lists and applies a stored saved filter that holds, beside its name and its conditions, keys the app does not write', async () => {
+  // Passes before LEDGER-417.2 is built, and must still pass: the name and every condition
   // are in the form the app writes, and what the text holds besides them does not count.
   const extra = withKey(
     savedText('Extra', withKey(filterText({ min: '25' }), 'extra', 7)),
@@ -1242,4 +1243,246 @@ test('[LEDGER-417.1] [LEDGER-144.1] lists and applies a stored saved filter that
     '25 or more',
   ]);
   expect(cardTitles()).toEqual(['Dinner']);
+});
+
+// Conditions the app does not write, in a text the table's CHECK takes as it is: the tests
+// from here on write the text once, with no condition written twice.
+
+type Ids = ReturnType<typeof idsIn>;
+
+const cardsOf = (list: List) =>
+  list === 'Expenses' ? EVERY_CARD : BRISBANE_CARDS;
+
+/** Adds Hotel, 90.00 today, to Brisbane from the Expenses tab: Taylor pays, and shares it with Casey. */
+async function addHotel() {
+  await openNewExpense();
+  await fillGroupExpense({
+    group: 'Brisbane',
+    title: 'Hotel',
+    amount: '90',
+    sharers: ['Taylor (You)', 'Casey'],
+  });
+  await press('Add');
+  await settle();
+  expect(alertTitles()).toEqual([REPLACE]);
+  await expectFormClosed();
+}
+
+// A condition the screen does not have (LEDGER-421.1)
+
+test('[LEDGER-421.1] [LEDGER-129.1] shows the expense list with no filter after importing a file whose stored filter has a payer selected under Paid by', async () => {
+  const source = await taylorsFile();
+  const file = withStored(source, 'Expenses', {
+    filter: filterText({ payers: [idsIn(source).casey] }),
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+  await openFilters('Expenses');
+  expect(hasSavedSection()).toBe(false);
+});
+
+/** Conditions stored for `list` that turn on a condition that screen does not have. */
+const OF_ANOTHER_SCREEN: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  [
+    'Brisbane',
+    'the personal space selected under Ledger',
+    ({ personal }) => ({ ledgers: [personal] }),
+  ],
+  [
+    'Brisbane',
+    'the group itself selected under Ledger',
+    ({ brisbane }) => ({ ledgers: [brisbane] }),
+  ],
+  ['Brisbane', 'Paid by Me on', () => ({ paidByMe: true })],
+  [
+    'Brisbane',
+    'Paid by Me on and a payer selected under Paid by',
+    ({ casey }) => ({ paidByMe: true, payers: [casey] }),
+  ],
+  [
+    'Expenses',
+    'under Paid by a text that names no member',
+    () => ({ payers: ['nobody'] }),
+  ],
+  [
+    'Expenses',
+    'a payer selected under Paid by, a category and a lowest amount',
+    ({ casey }) => ({ payers: [casey], categories: ['Shopping'], min: '25' }),
+  ],
+];
+
+test.each(OF_ANOTHER_SCREEN)(
+  '[LEDGER-421.1] shows %s with no filter when its stored filter has %s',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const file = withStored(source, list, {
+      filter: filterText(conditions(idsIn(source))),
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectNoFilter(list, cardsOf(list));
+  },
+);
+
+/** A saved filter of `list` whose conditions turn on a condition that screen does not have, stored between Big and Small. */
+const SAVED_OF_ANOTHER_SCREEN: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  [
+    'Expenses',
+    'a payer selected under Paid by and a lowest amount',
+    ({ casey }) => ({ payers: [casey], min: '10' }),
+  ],
+  [
+    'Expenses',
+    'only a payer selected under Paid by',
+    ({ casey }) => ({ payers: [casey] }),
+  ],
+  [
+    'Brisbane',
+    'the personal space selected under Ledger and a lowest amount',
+    ({ personal }) => ({ ledgers: [personal], min: '10' }),
+  ],
+  [
+    'Brisbane',
+    'Paid by Me on and a lowest amount',
+    () => ({ paidByMe: true, min: '10' }),
+  ],
+];
+
+test.each(SAVED_OF_ANOTHER_SCREEN)(
+  '[LEDGER-421.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const bad = savedText('Bad', filterText(conditions(idsIn(source))));
+    const file = withStored(source, list, {
+      saved: `[${BIG},${bad},${SMALL}]`,
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectSavedOnly(['Big', 'Small'], list);
+    expect(deletableFilters()).toEqual(['Big', 'Small']);
+  },
+);
+
+test('[LEDGER-421.1] [LEDGER-142.1] saves a group expense you paid while the expense list has a stored filter with a payer selected under Paid by, and leaves what is stored as it is', async () => {
+  const source = await taylorsFile();
+  // Read as the text holds it, Paid by Casey would hide Hotel, and the add would clear it.
+  const filter = filterText({ payers: [idsIn(source).casey] });
+  const app = await importOnSamsPhone(
+    withStored(source, 'Expenses', { filter }),
+  );
+
+  await addHotel();
+
+  await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+test('[LEDGER-421.1] [LEDGER-142.1] saves an expense added to a group whose screen, not open, has a stored filter with a ledger selected under Ledger, and leaves what is stored as it is', async () => {
+  const source = await taylorsFile();
+  // Read as the text holds it, the personal space under Ledger would hide Hotel, and the add would clear it.
+  const filter = filterText({ ledgers: [idsIn(source).personal] });
+  const app = await importOnSamsPhone(
+    withStored(source, 'Brisbane', { filter }),
+  );
+
+  await addHotel();
+
+  expect(cardTitles()).toEqual(['Hotel', ...EVERY_CARD]);
+  await openBrisbane();
+  await expectNoFilter('Brisbane', ['Hotel', ...BRISBANE_CARDS]);
+  await goBackFrom('Brisbane');
+  expect((await exportedFor(app, 'Brisbane')).filter).toBe(filter);
+});
+
+test('[LEDGER-421.1] [LEDGER-352.1] records a repayment in a group whose screen has a stored filter with Paid by Me on, and leaves what is stored as it is', async () => {
+  // Read as the text holds it, Paid by Me is a filter, and the repayment would remove it.
+  const filter = filterText({ paidByMe: true });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Brisbane', { filter }),
+  );
+  await openBrisbane();
+
+  await recordRepayment('Brisbane', {
+    from: 'Casey',
+    to: 'Taylor (You)',
+    amount: '3',
+  });
+
+  await expectRepaymentsOverStored(app, [CASEY_PAID], filter);
+});
+
+test('[LEDGER-421.1] writes nothing for stored conditions that turn on a condition their screen does not have: the next export holds the texts as they were imported', async () => {
+  const source = await taylorsFile();
+  const { casey, personal } = idsIn(source);
+  const ofExpenses = filterText({ payers: [casey] });
+  const ofBrisbane = filterText({ ledgers: [personal] });
+  const saved = `[${BIG},${savedText('Bad', ofExpenses)},${SMALL}]`;
+  const file = withStored(
+    withStored(source, 'Expenses', { filter: ofExpenses, saved }),
+    'Brisbane',
+    { filter: ofBrisbane },
+  );
+  let app = await importOnSamsPhone(file);
+  await expectNoFilter('Expenses', EVERY_CARD);
+  await openBrisbane();
+  await expectNoFilter('Brisbane', BRISBANE_CARDS);
+  await goBackFrom('Brisbane');
+  app = await relaunch(app);
+  await expectSavedOnly(['Big', 'Small']);
+  await closeFilters();
+
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+
+  expect(storedIn(copy, 'Expenses')).toEqual({ filter: ofExpenses, saved });
+  expect(storedIn(copy, 'Brisbane').filter).toBe(ofBrisbane);
+});
+
+test('[LEDGER-421.1] [LEDGER-140.2] uses a stored filter that turns on only conditions its screen has', async () => {
+  // Passes before LEDGER-421.1 is built, and must still pass: Ledger and Paid by Me are the
+  // expense list's conditions, and Paid by is a group's.
+  const source = await taylorsFile();
+  const { casey, personal } = idsIn(source);
+  const file = withStored(
+    withStored(source, 'Expenses', {
+      filter: filterText({ ledgers: [personal], paidByMe: true }),
+    }),
+    'Brisbane',
+    { filter: filterText({ payers: [casey] }) },
+  );
+
+  await importOnSamsPhone(file);
+
+  expect(screen.queryByText(READ_ERROR)).toBeNull();
+  expect(filtersAction('Expenses').name).toBe('Filters, on');
+  expect(capsuleTexts(expensesRoot())).toEqual([
+    'Category',
+    'Personal',
+    'Paid by Me',
+    'Amount',
+  ]);
+  expect(paidByMeCapsuleSelected(expensesRoot())).toBe(true);
+  expect(cardTitles()).toEqual(['Coffee run', 'Shoes']);
+  await openBrisbane();
+  expect(capsuleTexts(screenOf('Brisbane'))).toEqual([
+    'Category',
+    'Paid by Casey',
+    'Amount',
+  ]);
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
 });
