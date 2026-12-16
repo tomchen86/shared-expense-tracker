@@ -1486,3 +1486,173 @@ test('[LEDGER-421.1] [LEDGER-140.2] uses a stored filter that turns on only cond
   ]);
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
 });
+
+// A lowest or highest amount that is no number as the app stores it (LEDGER-422.1)
+
+test('[LEDGER-422.1] [LEDGER-133.2] shows the expense list with no filter after importing a file whose stored filter has a lowest amount that is no number', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ min: 'abc' }),
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+  await openFilters('Expenses');
+  expect(hasSavedSection()).toBe(false);
+});
+
+/** A text stored as the lowest or the highest amount of `list` that is no number as the app stores it. */
+const NOT_NUMBERS: [
+  list: List,
+  side: 'lowest' | 'highest',
+  what: string,
+  text: string,
+][] = [
+  ['Expenses', 'lowest', 'a space', ' '],
+  ['Expenses', 'lowest', 'an exponent', '1e3'],
+  ['Expenses', 'lowest', 'Infinity', 'Infinity'],
+  ['Expenses', 'lowest', 'NaN', 'NaN'],
+  ['Expenses', 'lowest', 'a minus sign', '-5'],
+  ['Expenses', 'lowest', 'a plus sign', '+5'],
+  ['Expenses', 'lowest', 'a comma', '1,000'],
+  ['Expenses', 'lowest', 'two points', '1.2.3'],
+  ['Expenses', 'lowest', 'only a point', '.'],
+  ['Expenses', 'lowest', 'a hexadecimal number', '0x1A'],
+  ['Expenses', 'lowest', 'a space before a number', ' 5'],
+  ['Expenses', 'lowest', 'a space after a number', '5 '],
+  ['Expenses', 'lowest', 'a line feed after a number', '5\n'],
+  ['Expenses', 'lowest', 'full-width digits', '１２'],
+  ['Expenses', 'highest', 'letters', 'abc'],
+  ['Expenses', 'highest', 'a minus sign', '-5'],
+  ['Expenses', 'highest', 'a comma', '1,000'],
+  ['Brisbane', 'lowest', 'letters', 'abc'],
+  ['Brisbane', 'highest', 'an exponent', '1e3'],
+];
+
+test.each(NOT_NUMBERS)(
+  '[LEDGER-422.1] shows %s with no filter when the %s amount its stored filter has is a text with %s',
+  async (list, side, _what, text) => {
+    const file = withStored(await taylorsFile(), list, {
+      filter: filterText({ [side === 'lowest' ? 'min' : 'max']: text }),
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectNoFilter(list, cardsOf(list));
+  },
+);
+
+test('[LEDGER-422.1] keeps none of the stored conditions when the highest amount is no number, and writes nothing for the stored text', async () => {
+  const filter = filterText({
+    categories: ['Shopping'],
+    min: '10',
+    max: 'abc',
+  });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+/** A saved filter of `list` whose lowest or highest amount is no number as the app stores it, stored between Big and Small. */
+const SAVED_NOT_NUMBERS: [list: List, what: string, conditions: Conditions][] =
+  [
+    ['Expenses', 'a lowest amount of letters', { min: 'abc' }],
+    ['Expenses', 'a highest amount with an exponent', { max: '1e3' }],
+    [
+      'Expenses',
+      'a category and a lowest amount with a space before it',
+      { categories: ['Shopping'], min: ' 5' },
+    ],
+    ['Brisbane', 'a highest amount with a minus sign', { max: '-5' }],
+  ];
+
+test.each(SAVED_NOT_NUMBERS)(
+  '[LEDGER-422.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  async (list, _what, conditions) => {
+    const bad = savedText('Bad', filterText(conditions));
+    const file = withStored(await taylorsFile(), list, {
+      saved: `[${BIG},${bad},${SMALL}]`,
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectSavedOnly(['Big', 'Small'], list);
+    expect(deletableFilters()).toEqual(['Big', 'Small']);
+  },
+);
+
+test('[LEDGER-422.1] [LEDGER-142.1] saves an expense added while the expense list has a stored filter whose lowest amount is no number, and leaves what is stored as it is', async () => {
+  // Read as the text holds it, "1e3" as a lowest amount would hide Hotel, and the add would clear it.
+  const filter = filterText({ min: '1e3' });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await addHotel();
+
+  await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+/** Amounts in the form the app stores them, with the Amount capsule and the cards the expense list shows for each. */
+const STORED_NUMBERS: [
+  what: string,
+  conditions: Conditions,
+  capsule: string,
+  titles: string[],
+][] = [
+  ['a lowest amount of zero', { min: '0' }, '0 or more', EVERY_CARD],
+  [
+    'a lowest amount with a zero in front',
+    { min: '025' },
+    '025 or more',
+    ['Dinner'],
+  ],
+  [
+    'a lowest amount that ends in a point',
+    { min: '25.' },
+    '25. or more',
+    ['Dinner'],
+  ],
+  [
+    'a highest amount that starts with a point',
+    { max: '.5' },
+    '.5 or less',
+    [],
+  ],
+  [
+    'a lowest amount above the highest',
+    { min: '50', max: '10' },
+    '50 – 10',
+    [],
+  ],
+];
+
+test.each(STORED_NUMBERS)(
+  '[LEDGER-422.1] [LEDGER-140.2] uses a stored filter with %s',
+  async (_what, conditions, capsule, titles) => {
+    // Passes before LEDGER-422.1 is built, and must still pass: each is a number as the app
+    // stores one, whatever number it is.
+    const file = withStored(await taylorsFile(), 'Expenses', {
+      filter: filterText(conditions),
+    });
+
+    await importOnSamsPhone(file);
+
+    expect(screen.queryByText(READ_ERROR)).toBeNull();
+    expect(filtersAction('Expenses').name).toBe('Filters, on');
+    expect(capsuleTexts(expensesRoot())).toEqual([
+      'Category',
+      'Ledger',
+      'Paid by Me',
+      capsule,
+    ]);
+    expect(cardTitles()).toEqual(titles);
+  },
+);
