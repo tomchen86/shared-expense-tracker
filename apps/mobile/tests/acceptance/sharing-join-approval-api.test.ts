@@ -69,6 +69,8 @@ import {
 } from './sync-loop-app';
 import {
   contentFor,
+  withForgedStamp,
+  type ForgedPlace,
   fetched,
   plant,
   sentSnapshot,
@@ -2152,35 +2154,30 @@ describe('SHARING-216.1', () => {
 });
 
 describe('SYNC-477.1', () => {
-  test.each<[string, number, number]>([
-    ['600,001 ms ahead', LATER + 600_001, 0],
-    ['a year ahead', LATER + 365 * 24 * HOUR, 0],
+  test.each<[string, ForgedPlace, number, number]>([
+    ['the name’s stamp 600,001 ms ahead', 'name unit', LATER + 600_001, 0],
     [
-      'with the largest milliseconds and counter',
+      'a category’s creation stamp a year ahead',
+      'creation stamp',
+      LATER + 365 * 24 * HOUR,
+      0,
+    ],
+    [
+      'a tombstone with the largest milliseconds and counter',
+      'tombstone',
       Number.MAX_SAFE_INTEGER,
       Number.MAX_SAFE_INTEGER,
     ],
   ])(
-    '[SYNC-477.1] a phone that is approved does not join with a snapshot that holds a unit stamped %s, and joins with the next one',
-    async (_case, ms, counter) => {
+    '[SYNC-477.1] a phone that is approved does not join with a snapshot that holds %s, and joins with the next one',
+    async (_case, place, ms, counter) => {
       const { invite, taylor, dana, brisbane, key, A } = await danaApproved();
       const content = await contentFor(dana, key, brisbane);
-      const forged = {
-        ...content,
-        records: content.records.map((record) =>
-          record.type === 'group'
-            ? {
-                ...record,
-                units: {
-                  name: {
-                    ...record.units.name!,
-                    stamp: { ms, counter, device: A },
-                  },
-                },
-              }
-            : record,
-        ),
-      };
+      const forged = withForgedStamp(content, place, {
+        ms,
+        counter,
+        device: A,
+      });
       const planted = { groupId: brisbane, sequence: content.sequence };
       await plant(taylor, dana, key, forged, planted);
 
@@ -2201,26 +2198,33 @@ describe('SYNC-477.1', () => {
 });
 
 describe('SYNC-478.1', () => {
-  test('[SYNC-478.1] a phone that is approved does not join with a snapshot whose content covers more than the API gives for it, and joins with the next one', async () => {
-    const { invite, taylor, dana, brisbane, key } = await danaApproved();
-    const content = await contentFor(dana, key, brisbane);
-    const planted = { groupId: brisbane, sequence: content.sequence };
-    const forged = { ...content, sequence: content.sequence + 1000 };
-    await plant(taylor, dana, key, forged, planted);
+  test.each<[string, number]>([
+    ['1,000 more than', 1000],
+    ['1 fewer than', -1],
+  ])(
+    '[SYNC-478.1] a phone that is approved does not join with a snapshot whose content covers %s the sequence number the API gives for it, and joins with the next one',
+    async (_case, off) => {
+      const { invite, taylor, dana, brisbane, key } = await danaApproved();
+      const content = await contentFor(dana, key, brisbane);
+      expect(content.sequence).toBeGreaterThan(0);
+      const planted = { groupId: brisbane, sequence: content.sequence };
+      const forged = { ...content, sequence: content.sequence + off };
+      await plant(taylor, dana, key, forged, planted);
 
-    expect(await ask(dana, invite)).toEqual({
-      outcome: 'approved',
-      reason: 'failed',
-    });
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'approved',
+        reason: 'failed',
+      });
 
-    expect(await hasGroup(dana)).toBe(false);
-    // The snapshot as Taylor's phone made it: asking again joins.
-    await plant(taylor, dana, key, content, planted);
-    expect(await ask(dana, invite)).toEqual({
-      outcome: 'joined',
-      groupId: brisbane,
-    });
-  });
+      expect(await hasGroup(dana)).toBe(false);
+      // The snapshot as Taylor's phone made it: asking again joins.
+      await plant(taylor, dana, key, content, planted);
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'joined',
+        groupId: brisbane,
+      });
+    },
+  );
 });
 
 describe('SHARING-219.2', () => {

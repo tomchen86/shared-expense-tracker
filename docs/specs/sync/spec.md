@@ -7754,13 +7754,13 @@ IF, in the content of a downloaded snapshot that is judged as one that can be im
 
 #### Scenario: a phone that has fallen behind
 
-- **WHEN** Tokyo is also a shared ledger. Taylor's phone has fallen behind in Brisbane (SYNC-164.1), and every clock and the API's time are T+2,678,460,000, 31 days later, when Dinner is added on it (`T+2678460000/0/A`) and waits to upload; in the snapshot the API stores for it, which covers Lunch, the stamp of the group's name is `T+2679060001/0/B`, 600,001 milliseconds ahead, `T+34214460000/0/B`, a year ahead, or `9007199254740991/9007199254740991/B`. Taylor's phone syncs Brisbane, adds Sushi in Tokyo and syncs Tokyo, and Casey's phone syncs Tokyo; then the API stores the snapshot as Casey's phone made it, and Taylor's phone syncs Brisbane again
-- **THEN** in the first sync Taylor's phone downloads the snapshot's chunk and the sync ends there: it has no Lunch, Brisbane is still waiting for a snapshot, and Dinner's event is still waiting to upload. Sushi's stamp is `T+2678460000/1/A`, just after Dinner's, and Casey's phone has Sushi. After the last sync Taylor's phone has Lunch, Brisbane no longer waits for a snapshot, and Dinner's event is uploaded
+- **WHEN** Tokyo is also a shared ledger. Taylor's phone has fallen behind in Brisbane (SYNC-164.1), and every clock and the API's time are T+2,678,460,000, 31 days later, when Dinner is added on it (`T+2678460000/0/A`) and waits to upload; in the snapshot the API stores for it, which covers Lunch, one stamp differs from the snapshot as Casey's phone made it: the milliseconds of the stamp of the group's name, a unit's stamp, are 600,001 ahead (`T+2679060001/0/B`); or the milliseconds of the creation stamp of one of Brisbane's categories are a year ahead (`T+34214460000/0/B`); or that category is permanently deleted in it, and the milliseconds and the counter of its tombstone's stamp are the largest (`9007199254740991/9007199254740991/B`). Taylor's phone syncs Brisbane, adds Sushi in Tokyo and syncs Tokyo, and Casey's phone syncs Tokyo; then the API stores the snapshot as Casey's phone made it, and Taylor's phone syncs Brisbane again
+- **THEN** with any of the three, in the first sync Taylor's phone downloads the snapshot's chunk and the sync ends there: it has no Lunch, Brisbane is still waiting for a snapshot, and Dinner's event is still waiting to upload. Sushi's stamp is `T+2678460000/1/A`, just after Dinner's, and Casey's phone has Sushi. After the last sync Taylor's phone has Lunch, Brisbane no longer waits for a snapshot, and Dinner's event is uploaded
 
 #### Scenario: a phone that joins
 
-- **WHEN** Dana's phone has asked to join Brisbane, and Taylor's phone has approved it; in the snapshot the API stores for Dana's phone, the stamp of the group's name is 600,001 milliseconds ahead of Dana's phone's corrected time, a year ahead of it, or `9007199254740991/9007199254740991/A`. Join Group is opened on Dana's phone; then the API stores the snapshot as Taylor's phone made it, and "Try Again" is tapped
-- **THEN** Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again" (SHARING-221.1), and Dana's phone has no Brisbane; after "Try Again", it has Brisbane
+- **WHEN** Dana's phone has asked to join Brisbane, and Taylor's phone has approved it; in the snapshot the API stores for Dana's phone, one stamp differs from the snapshot as Taylor's phone made it: the milliseconds of the stamp of the group's name, a unit's stamp, are 600,001 ahead of Dana's phone's corrected time; or the milliseconds of the creation stamp of one of Brisbane's categories are a year ahead of it; or that category is permanently deleted in it, and the milliseconds and the counter of its tombstone's stamp are the largest (`9007199254740991/9007199254740991/A`). Join Group is opened on Dana's phone; then the API stores the snapshot as Taylor's phone made it, and "Try Again" is tapped
+- **THEN** with any of the three, Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again" (SHARING-221.1), and Dana's phone has no Brisbane; after "Try Again", it has Brisbane
 
 ### Requirement: SYNC-478.1 A snapshot whose content covers another sequence number than the API said is not imported
 
@@ -7773,13 +7773,13 @@ IF the sequence number the content of a downloaded snapshot covers, in a content
 
 #### Scenario: a phone that has fallen behind
 
-- **WHEN** Taylor's phone has fallen behind in Brisbane (SYNC-164.1), with Dinner waiting to upload; the snapshot the API stores for it covers sequence number 1, as the API's answer says, and its content, which has Lunch, says it covers 1001. Taylor's phone syncs; then the API stores the snapshot as Casey's phone made it, and Taylor's phone syncs again
+- **WHEN** Taylor's phone has fallen behind in Brisbane (SYNC-164.1), with Dinner waiting to upload; the snapshot the API stores for it covers sequence number 1, as the API's answer says, and its content, which has Lunch, says it covers 1001, 1,000 more. Taylor's phone syncs; then the API stores the snapshot as Casey's phone made it, and Taylor's phone syncs again
 - **THEN** in the first sync Taylor's phone downloads the snapshot's chunk and the sync ends there: it has no Lunch, Brisbane is still waiting for a snapshot, and Dinner's event is still waiting to upload. After the second sync it has Lunch, Brisbane no longer waits for a snapshot, and Dinner's event is uploaded
 
 #### Scenario: a phone that joins
 
-- **WHEN** Dana's phone has asked to join Brisbane, and Taylor's phone has approved it; the content of the snapshot the API stores for Dana's phone says it covers 1,000 more than the API's answer says. Dana's phone asks for the result; then the API stores the snapshot as Taylor's phone made it, and Dana's phone asks again
-- **THEN** the first time, Dana's phone does not join: it has no Brisbane, and its request stays approved, the snapshot being one that cannot be used (SHARING-221.1); the second time, it joins
+- **WHEN** Dana's phone has asked to join Brisbane, and Taylor's phone has approved it; the content of the snapshot the API stores for Dana's phone says it covers 1,000 more than the sequence number the API's answer gives, or 1 fewer. Dana's phone asks for the result; then the API stores the snapshot as Taylor's phone made it, and Dana's phone asks again
+- **THEN** either way, the first time, Dana's phone does not join: it has no Brisbane, and its request stays approved, the snapshot being one that cannot be used (SHARING-221.1); the second time, it joins
 
 ### Requirement: SYNC-124.2 A snapshot is imported in one transaction
 

@@ -697,6 +697,38 @@ function coveredBy(content: unknown): number {
     : 0;
 }
 
+/** Where `withForgedStamp` puts its stamp. */
+export type ForgedPlace = 'name unit' | 'creation stamp' | 'tombstone';
+
+/**
+ * `content` with one stamp another device than the maker's phone could have written: the
+ * stamp of the group's name, the creation stamp of its first category, or the stamp of a
+ * tombstone that this category has in place of its units.
+ */
+export function withForgedStamp(
+  content: SyncSnapshot,
+  place: ForgedPlace,
+  stamp: SyncSnapshotRecord['created'],
+): SyncSnapshot {
+  const category = content.records.find((record) => record.type === 'category');
+  if (!category) throw new Error('the snapshot holds no category');
+  return {
+    ...content,
+    records: content.records.map((record): SyncSnapshotRecord => {
+      if (place === 'name unit' && record.type === 'group')
+        return {
+          ...record,
+          units: { ...record.units, name: { ...record.units.name!, stamp } },
+        };
+      if (place === 'creation stamp' && record === category)
+        return { ...record, created: stamp };
+      if (place === 'tombstone' && record === category)
+        return { ...record, units: {}, deleted: stamp };
+      return record;
+    }),
+  };
+}
+
 /**
  * Uploads a snapshot a test wrote itself, signed by `by` for `recipient`: `content` as
  * JSON, or the bytes themselves, cut into pieces of `piece` bytes and sealed with `key`.

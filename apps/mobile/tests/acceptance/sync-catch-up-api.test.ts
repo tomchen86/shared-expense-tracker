@@ -51,6 +51,8 @@ import {
 import {
   answerNext as answerSnapshotRequest,
   contentFor,
+  withForgedStamp,
+  type ForgedPlace,
   endSnapshotWorld,
   faultsLeft,
   fetched,
@@ -261,38 +263,33 @@ describe('SYNC-164.1', () => {
 });
 
 describe('SYNC-477.1', () => {
-  test.each<[string, number, number]>([
-    ['600,001 ms ahead', AWAY + 600_001, 0],
-    ['a year ahead', AWAY + 365 * DAY, 0],
+  test.each<[string, ForgedPlace, number, number]>([
+    ['the name’s stamp 600,001 ms ahead', 'name unit', AWAY + 600_001, 0],
     [
-      'with the largest milliseconds and counter',
+      'a category’s creation stamp a year ahead',
+      'creation stamp',
+      AWAY + 365 * DAY,
+      0,
+    ],
+    [
+      'a tombstone with the largest milliseconds and counter',
+      'tombstone',
       Number.MAX_SAFE_INTEGER,
       Number.MAX_SAFE_INTEGER,
     ],
   ])(
-    '[SYNC-477.1] a phone that has fallen behind takes in nothing of a snapshot with a unit stamped %s, keeps waiting, and takes in the next one',
-    async (_case, ms, counter) => {
+    '[SYNC-477.1] a phone that has fallen behind takes in nothing of a snapshot with %s, keeps waiting, and takes in the next one',
+    async (_case, place, ms, counter) => {
       const setup = await taylorBehind({ tokyoShared: true });
       const { a, b, A, B, key, tokyo } = setup;
       await addExpense(a);
       await sentSnapshot(b, a);
       const content = await snapshotFor(setup);
-      const forged: SyncSnapshot = {
-        ...content,
-        records: content.records.map((record) =>
-          record.type === 'group'
-            ? {
-                ...record,
-                units: {
-                  name: {
-                    ...record.units.name!,
-                    stamp: { ms, counter, device: B },
-                  },
-                },
-              }
-            : record,
-        ),
-      };
+      const forged = withForgedStamp(content, place, {
+        ms,
+        counter,
+        device: B,
+      });
       await plant(b, a, key, forged, { sequence: content.sequence });
       const from = mark();
 
