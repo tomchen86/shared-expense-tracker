@@ -7,6 +7,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { ensureDefaultCategories } from '../../src/categories';
 import { listGroups, removeGroupMember } from '../../src/groups';
+import { groupMigrations } from '../../src/groups/migrations';
 import {
   appMigrations,
   useChartType,
@@ -942,6 +943,27 @@ export function fromBeforeStores(file: string): Promise<string> {
 export function fromBeforeCategoryIcons(file: string): Promise<string> {
   const icons = appMigrations.findIndex((sql) => /\bicon\b/.test(sql));
   return fromBefore(file, icons === -1 ? appMigrations.length : icons);
+}
+
+/**
+ * `file` as the version of the app before a group's members had an order would have
+ * exported it: the migrations before the one that makes the members' table again and drops
+ * the one that version had, and with it whatever belongs to that table. Each member in
+ * `file` needs a user ID, as that version's members had.
+ */
+export const fromBeforeMemberOrder = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.indexOf(groupMigrations[1]));
+
+/**
+ * A copy of `file` with the app's migrations it has not run yet run on it, as an import
+ * brings an older file up to date (BACKUP-18.1).
+ */
+export async function upgraded(file: string): Promise<string> {
+  const copy = copyOf(file);
+  const database = openNodeDatabase(copy);
+  await runMigrations(database, appMigrations);
+  await database.close();
+  return copy;
 }
 
 /** `file` as the version of the app that had only the first `count` migrations would have exported it. */

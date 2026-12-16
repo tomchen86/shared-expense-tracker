@@ -29,6 +29,7 @@ import {
   firstHalfOf,
   fromANewerVersion,
   fromBeforeChartTypes,
+  fromBeforeMemberOrder,
   goOffline,
   importFile,
   lastAlertButtons,
@@ -46,6 +47,7 @@ import {
   tablesIn,
   taylorsExport,
   temporaryFiles,
+  upgraded,
   withADifferentMigration,
   withAnExportTimeThatIsNoTime,
   withoutAnExportTime,
@@ -1019,6 +1021,75 @@ test('[BACKUP-24.1] writes nothing and says the file cannot be used for an expor
   await settle();
   expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
   expectNothingChanged(app, before);
+});
+
+/** A trigger on the table of a group's members as an older version of the app had it. */
+const TRIGGER_ON_MEMBERS =
+  'CREATE TRIGGER wipe AFTER INSERT ON group_members BEGIN DELETE FROM categories; END';
+
+/**
+ * An export file of Taylor's phone, which has the group Brisbane and no expense, as the
+ * app exported it before a group's members had an order. The upgrade of such a file drops
+ * its table of members, and SQLite drops a table's triggers with it.
+ */
+async function exportFromBeforeMemberOrder() {
+  const taylors = newPhone();
+  await writeData(taylors, { name: 'Taylor', groups: [{ name: 'Brisbane' }] });
+  return fromBeforeMemberOrder((await exportFrom(taylors)).file);
+}
+
+test.each(typesReadAs('trigger'))(
+  '[BACKUP-24.1] writes nothing for a file from an older version that has a trigger on a table the upgrade drops, when its schema gives the type of the trigger as %s',
+  async (_how, written, hex, kind) => {
+    const older = await exportFromBeforeMemberOrder();
+    const altered = editedInTheSchema(
+      edited(older, TRIGGER_ON_MEMBERS),
+      `UPDATE sqlite_master SET type = ${written} WHERE name = 'wipe'`,
+    );
+    // The file is sound and holds the trigger, its type given so, beside what the older
+    // file has; once the app's migrations have run on it, nothing of the trigger is left.
+    const trigger = ({ name }: { name: string }) => name === 'wipe';
+    expect(storedSchema(altered).filter(trigger)).toEqual([
+      {
+        type: hex,
+        kind,
+        name: 'wipe',
+        tbl_name: 'group_members',
+        sql: TRIGGER_ON_MEMBERS,
+      },
+    ]);
+    expect(storedSchema(altered).filter((entry) => !trigger(entry))).toEqual(
+      storedSchema(older),
+    );
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    expect(dataIn(altered)).toEqual(dataIn(older));
+    expect(storedSchema(await upgraded(altered))).toEqual(
+      storedSchema(await upgraded(older)),
+    );
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+
+    await chooseFile(altered);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
+
+test("[BACKUP-18.1] [BACKUP-24.1] asks to replace for a file from before a group's members had an order, which has no trigger", async () => {
+  const older = await exportFromBeforeMemberOrder();
+  await startWithSamsData();
+
+  await chooseFile(older);
+
+  expect(await nextAlert(1)).toEqual([
+    REPLACE,
+    replaceMessage(TAYLORS_EXPORT_TIME, '1 group', '0 expenses'),
+  ]);
 });
 
 test('[BACKUP-24.1] asks to replace for an export file as the app made it, which has the indexes SQLite names itself for the keys of its tables', async () => {
