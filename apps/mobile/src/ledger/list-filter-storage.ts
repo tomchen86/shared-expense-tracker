@@ -4,21 +4,33 @@ import { filterHides } from './expense-list';
 import type { Expense } from './expenses';
 import {
   NO_FILTER,
+  filterAmount,
   hasFilter,
   type ListFilter,
   type SavedFilter,
 } from './list-filter';
 
-/** A selection as the app writes it: a list of texts, none of them empty (LEDGER-416.1). */
-const isSelection = (value: unknown) =>
+/** NUL in a choice or Currency would cut the text short in a query on iOS (LEDGER-424.1). */
+const isConditionText = (value: unknown) =>
+  typeof value === 'string' && !value.includes('\u0000');
+
+const isSelection = (value: unknown): value is string[] =>
   Array.isArray(value) &&
-  value.every((choice) => typeof choice === 'string' && choice !== '');
+  value.every((choice) => isConditionText(choice) && choice !== '') &&
+  new Set(value).size === value.length;
+
+/** Stored bounds must already be in the form the amount field writes (LEDGER-422.1). */
+const isStoredAmount = (value: unknown) =>
+  typeof value === 'string' && filterAmount(value) === value;
 
 /**
- * Whether `value` is a filter in the form the app writes: only its seven conditions count,
- * whatever a text says and whatever else the value holds (LEDGER-416.1).
+ * Only the seven conditions count. Those the screen does not offer must be off
+ * (LEDGER-416.2, LEDGER-421.1).
  */
-function isListFilter(value: unknown): value is ListFilter {
+function isListFilter(
+  value: unknown,
+  expenseList: boolean,
+): value is ListFilter {
   if (typeof value !== 'object' || value === null) return false;
   const { categories, ledgers, payers, paidByMe, min, max, currency } =
     value as Record<string, unknown>;
@@ -27,21 +39,25 @@ function isListFilter(value: unknown): value is ListFilter {
     isSelection(ledgers) &&
     isSelection(payers) &&
     typeof paidByMe === 'boolean' &&
-    typeof min === 'string' &&
-    typeof max === 'string' &&
-    typeof currency === 'string'
+    (expenseList ? payers.length === 0 : ledgers.length === 0 && !paidByMe) &&
+    isStoredAmount(min) &&
+    isStoredAmount(max) &&
+    isConditionText(currency)
   );
 }
 
-/** A name as Save stores it, with its conditions in the form the app writes (LEDGER-417.1). */
-function isSavedFilter(value: unknown): value is SavedFilter {
+/** A name as Save stores it, with its conditions in the form the app writes (LEDGER-417.2). */
+function isSavedFilter(
+  value: unknown,
+  expenseList: boolean,
+): value is SavedFilter {
   if (typeof value !== 'object' || value === null) return false;
   const { name, filter } = value as Record<string, unknown>;
   return (
     typeof name === 'string' &&
     name !== '' &&
     name === name.trim() &&
-    isListFilter(filter)
+    isListFilter(filter, expenseList)
   );
 }
 
@@ -78,20 +94,24 @@ async function pruneCategories(
  * Read in a transaction: a category name that no longer exists is forgotten for good, unless
  * `writeDrop` is false, which drops it only from what is returned (LEDGER-141.2). A stored
  * filter in a form the app does not write is no filter, and stays as it is stored
- * (LEDGER-416.1).
+ * (LEDGER-416.2).
  */
 export async function readListFilter(
   tx: SqlExecutor,
   spaceId: string,
   writeDrop = true,
 ): Promise<ListFilter> {
-  const [row] = await tx.all<{ currentFilter: string }>(
-    'SELECT currentFilter FROM expense_list_orders WHERE spaceId = ? AND currentFilter IS NOT NULL',
+  const [row] = await tx.all<{
+    currentFilter: string;
+    personalSpaceId: string;
+  }>(
+    `SELECT currentFilter, personalSpaceId FROM expense_list_orders CROSS JOIN local_identity
+     WHERE spaceId = ? AND currentFilter IS NOT NULL`,
     [spaceId],
   );
   if (!row) return NO_FILTER;
   const filter = storedJson(row.currentFilter);
-  if (!isListFilter(filter)) return NO_FILTER;
+  if (!isListFilter(filter, spaceId === row.personalSpaceId)) return NO_FILTER;
   const [pruned] = await pruneCategories(tx, spaceId, [filter]);
   if (writeDrop && pruned !== filter)
     await writeListFilter(tx, spaceId, pruned);
@@ -116,19 +136,29 @@ export async function writeListFilter(
 
 /**
  * Like `readListFilter`, for the saved filters: one in a form the app does not write is left
- * out, and stays stored until the saved filters are next written (LEDGER-417.1).
+ * out, and stays stored until the saved filters are next written (LEDGER-417.2).
  */
 export async function readSavedFilters(
   tx: SqlExecutor,
   spaceId: string,
   writeDrop = true,
 ) {
-  const [row] = await tx.all<{ savedFilters: string }>(
-    'SELECT savedFilters FROM expense_list_orders WHERE spaceId = ?',
+  const [row] = await tx.all<{ savedFilters: string; personalSpaceId: string }>(
+    `SELECT savedFilters, personalSpaceId FROM expense_list_orders CROSS JOIN local_identity
+     WHERE spaceId = ?`,
     [spaceId],
   );
-  const stored = storedJson(row?.savedFilters);
-  const saved = Array.isArray(stored) ? stored.filter(isSavedFilter) : [];
+  if (!row) return [];
+  const stored = storedJson(row.savedFilters);
+  if (!Array.isArray(stored)) return [];
+  const byName = new Map<string, SavedFilter>();
+  for (const item of stored) {
+    if (!isSavedFilter(item, spaceId === row.personalSpaceId)) continue;
+    // Reinsert so the last valid entry keeps its own place, before pruning (LEDGER-425.1).
+    byName.delete(item.name);
+    byName.set(item.name, item);
+  }
+  const saved = [...byName.values()];
   const conditions = saved.map((item) => item.filter);
   const pruned = await pruneCategories(tx, spaceId, conditions);
   if (pruned === conditions) return saved;
