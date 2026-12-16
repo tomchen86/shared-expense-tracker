@@ -1844,3 +1844,172 @@ test.each(LISTED_ONCE)(
     expect(cardTitles()).toEqual(titles);
   },
 );
+
+// NUL in a text of the conditions (LEDGER-424.1). JSON.stringify writes a NUL as the escape
+// \u0000, six characters and no NUL among the file's bytes, so the import takes the file.
+
+const NUL = '\u0000';
+
+test('[LEDGER-424.1] shows the expense list with no filter after importing a file whose stored filter has NUL in its currency', async () => {
+  const filter = filterText({ currency: `USD${NUL}x` });
+  expect(filter).toContain('"currency":"USD\\u0000x"');
+  expect(filter).not.toContain(NUL);
+  const file = withStored(await taylorsFile(), 'Expenses', { filter });
+
+  await importOnSamsPhone(file);
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+  await openFilters('Expenses');
+  expect(hasSavedSection()).toBe(false);
+});
+
+/** Conditions stored for `list` with NUL in a text. */
+const WITH_NUL: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  ['Expenses', 'NUL after its currency', () => ({ currency: `USD${NUL}` })],
+  ['Expenses', 'NUL before its currency', () => ({ currency: `${NUL}USD` })],
+  ['Expenses', 'only NUL as its currency', () => ({ currency: NUL })],
+  [
+    'Expenses',
+    'NUL in one of two choices under Category',
+    // Without Shopping beside it, LEDGER-141.2's drop of a name no category has leaves no filter too.
+    () => ({ categories: ['Shopping', `Shopping${NUL}x`] }),
+  ],
+  [
+    'Expenses',
+    'NUL in a choice under Ledger',
+    ({ personal }) => ({ ledgers: [`${personal}${NUL}x`] }),
+  ],
+  [
+    'Brisbane',
+    'NUL after a choice under Paid by',
+    ({ casey }) => ({ payers: [`${casey}${NUL}`] }),
+  ],
+  ['Brisbane', 'NUL in its currency', () => ({ currency: `USD${NUL}x` })],
+];
+
+test.each(WITH_NUL)(
+  '[LEDGER-424.1] shows %s with no filter when its stored filter has %s',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const file = withStored(source, list, {
+      filter: filterText(conditions(idsIn(source))),
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectNoFilter(list, cardsOf(list));
+  },
+);
+
+test('[LEDGER-424.1] [LEDGER-141.2] keeps none of the stored conditions when a choice under Category has NUL, and writes nothing for the stored text', async () => {
+  const filter = filterText({ categories: [`Shopping${NUL}x`], min: '25' });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+/** A saved filter of `list` with NUL in a text of its conditions, stored between Big and Small. */
+const SAVED_WITH_NUL: [
+  list: List,
+  what: string,
+  conditions: (ids: Ids) => Conditions,
+][] = [
+  ['Expenses', 'NUL in its currency', () => ({ currency: `USD${NUL}x` })],
+  [
+    'Expenses',
+    'NUL in a choice under Category',
+    () => ({ categories: [`Shopping${NUL}x`] }),
+  ],
+  [
+    'Brisbane',
+    'NUL after a choice under Paid by',
+    ({ casey }) => ({ payers: [`${casey}${NUL}`] }),
+  ],
+];
+
+test.each(SAVED_WITH_NUL)(
+  '[LEDGER-424.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  async (list, _what, conditions) => {
+    const source = await taylorsFile();
+    const bad = savedText('Bad', filterText(conditions(idsIn(source))));
+    const file = withStored(source, list, {
+      saved: `[${BIG},${bad},${SMALL}]`,
+    });
+
+    await importOnSamsPhone(file);
+
+    await show(list);
+    await expectSavedOnly(['Big', 'Small'], list);
+    expect(deletableFilters()).toEqual(['Big', 'Small']);
+  },
+);
+
+test('[LEDGER-424.1] [LEDGER-142.1] saves an expense added while the expense list has a stored filter with NUL in its currency, and leaves what is stored as it is', async () => {
+  // Read as the text holds it, the currency is a filter: where it hides Hotel, the add would clear it.
+  const filter = filterText({ currency: `USD${NUL}x` });
+  const app = await importOnSamsPhone(
+    withStored(await taylorsFile(), 'Expenses', { filter }),
+  );
+
+  await addHotel();
+
+  await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
+});
+
+test('[LEDGER-422.1] [LEDGER-424.1] shows the expense list with no filter when the lowest amount its stored filter has is a number followed by NUL', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ min: `5${NUL}` }),
+  });
+
+  await importOnSamsPhone(file);
+
+  await expectNoFilter('Expenses', EVERY_CARD);
+});
+
+/** Currencies with no NUL, as the stored text writes them, with the last capsule and the cards the expense list shows for each. */
+const WITHOUT_NUL: [
+  what: string,
+  written: string,
+  capsule: string,
+  titles: string[],
+][] = [
+  ['its first letter as an escape', '\\u0055SD', 'USD', EVERY_CARD],
+  ['the character U+0001 after it', 'USD\\u0001', 'USD\u0001', []],
+];
+
+test.each(WITHOUT_NUL)(
+  '[LEDGER-424.1] [LEDGER-140.2] uses a stored filter whose currency is written with %s',
+  async (_what, written, capsule, titles) => {
+    // Passes before LEDGER-424.1 is built, and must still pass: only NUL counts, not an
+    // escape in the stored text or another control character.
+    const filter = filterText({ currency: 'USD' }).replace(
+      '"currency":"USD"',
+      `"currency":"${written}"`,
+    );
+    expect(JSON.parse(filter).currency).toBe(capsule);
+    const file = withStored(await taylorsFile(), 'Expenses', { filter });
+
+    await importOnSamsPhone(file);
+
+    expect(screen.queryByText(READ_ERROR)).toBeNull();
+    expect(filtersAction('Expenses').name).toBe('Filters, on');
+    expect(capsuleTexts(expensesRoot())).toEqual([
+      'Category',
+      'Ledger',
+      'Paid by Me',
+      'Amount',
+      capsule,
+    ]);
+    expect(cardTitles()).toEqual(titles);
+  },
+);
