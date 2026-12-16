@@ -64,7 +64,7 @@ export async function storeOlderRepayments(
  * tombstone, in the order they were recorded: only the units the record lacks, with the
  * stored values, none with a base, under one new stamp each (SYNC-427.2). One with no record
  * at all gets its first event. One whose event would be too large gets none, and stays on this
- * phone only (SYNC-439.1). The stored repayments stay as they are, the time of their last
+ * phone only (SYNC-439.2). The stored repayments stay as they are, the time of their last
  * change too. Resolves with whether it wrote any.
  */
 export async function writeMissingRepaymentUnits(

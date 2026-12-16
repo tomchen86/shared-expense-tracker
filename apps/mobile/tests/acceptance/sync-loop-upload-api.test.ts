@@ -301,13 +301,14 @@ describe('SYNC-76.1', () => {
     expect(await storedIds(brisbane)).toEqual(ids);
   });
 
-  test('[SYNC-76.1] keeps a request within 1,048,576 bytes: seven events of 65,536 bytes, then the eighth', async () => {
+  test('[SYNC-76.1] keeps a request within 1,048,576 bytes: seven events of 65,518 bytes, the largest the phone saves, then the eighth', async () => {
     const { a, b, brisbane } = await twoPhones();
-    // How long a note makes an event exactly 65,536 bytes, measured on the other phone:
-    // the events differ only in what is as long on both.
+    // How long a note makes an event exactly 65,536 bytes with the 18 bytes of room for
+    // its stamp (SYNC-27.3), measured on the other phone: the events differ only in what
+    // is as long on both.
     await addExpense(b, { title: 'Big 0', note: 'a' });
     const [trial] = await unsent(b);
-    const noteLength = 1 + 65_536 - (plaintextOf(trial.content).length + 41);
+    const noteLength = 1 + 65_518 - (plaintextOf(trial.content).length + 41);
     for (let index = 1; index <= 8; index += 1) {
       // A millisecond apart, so every stamp has counter 0 and is as long as the others.
       setClock(a, NOW + index);
@@ -319,7 +320,7 @@ describe('SYNC-76.1', () => {
     const events = await unsent(a);
     expect(
       events.map((event) => plaintextOf(event.content).length + 41),
-    ).toEqual(Array.from({ length: 8 }, () => 65_536));
+    ).toEqual(Array.from({ length: 8 }, () => 65_518));
     const from = mark();
 
     await sync(a);

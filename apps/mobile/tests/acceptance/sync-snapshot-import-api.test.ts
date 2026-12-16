@@ -609,6 +609,191 @@ describe('SYNC-123.1', () => {
   });
 });
 
+describe('SYNC-477.1', () => {
+  const LARGEST = Number.MAX_SAFE_INTEGER;
+  const YEAR = 365 * 24 * 60 * MINUTE;
+  type Place = 'unit' | 'creation' | 'tombstone';
+
+  /**
+   * Brisbane with Dinner and the category Shopping deleted for good, a new phone at NOW,
+   * and the snapshot Taylor's phone makes for it: no stamp in it is later than NOW.
+   */
+  async function world() {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    await deleteCategory(setup.a, 'Shopping');
+    await sync(setup.a);
+    const c = await newcomer(setup);
+    const content = await realContent(setup, c);
+    return { setup, c, content };
+  }
+
+  /** The snapshot with one stamp changed: the group's name, Dinner's creation, or the tombstone. */
+  const withStamp = (
+    content: SyncSnapshot,
+    place: Place,
+    stamp: SyncStamp,
+  ): SyncSnapshot => ({
+    ...content,
+    records: content.records.map((record): SyncSnapshotRecord => {
+      if (place === 'unit' && record.type === 'group')
+        return {
+          ...record,
+          units: { name: { ...record.units.name!, stamp } },
+        };
+      if (place === 'creation' && record.type === 'expense' && !record.deleted)
+        return { ...record, created: stamp };
+      if (place === 'tombstone' && record.deleted)
+        return { ...record, deleted: stamp };
+      return record;
+    }),
+  });
+
+  test.each<[string, Place, number, number]>([
+    ['a unit stamped 600,001 ms ahead', 'unit', NOW + 600_001, 0],
+    ['a record created 600,001 ms ahead', 'creation', NOW + 600_001, 0],
+    ['a tombstone stamped 600,001 ms ahead', 'tombstone', NOW + 600_001, 0],
+    ['a unit stamped a year ahead', 'unit', NOW + YEAR, 0],
+    ['a unit stamped with the largest milliseconds', 'unit', LARGEST, 0],
+    [
+      'a tombstone stamped with the largest milliseconds and counter',
+      'tombstone',
+      LARGEST,
+      LARGEST,
+    ],
+  ])(
+    '[SYNC-477.1] takes nothing of a snapshot that holds %s',
+    async (_case, place, ms, counter) => {
+      const { setup, c, content } = await world();
+      const { a, A, key } = setup;
+      const before = everythingIn(c);
+      const forged = withStamp(content, place, { ms, counter, device: A });
+      expect(forged).not.toEqual(content);
+      await plant(a, c, key, forged);
+
+      expect(await takeSnapshot(c)).toEqual(UNUSABLE);
+
+      expect(everythingIn(c)).toEqual(before);
+      // The same snapshot as Taylor's phone made it is taken in.
+      await plant(a, c, key, content);
+      expect(await takeSnapshot(c)).toEqual(IMPORTED);
+    },
+  );
+
+  test.each<[string, Place, number, number]>([
+    ['a unit stamped exactly 600,000 ms ahead', 'unit', NOW + 600_000, 0],
+    ['a record created 600,000 ms ahead', 'creation', NOW + 600_000, 0],
+    ['a tombstone stamped 600,000 ms ahead', 'tombstone', NOW + 600_000, 0],
+    [
+      'a unit stamped 600,000 ms ahead with the largest counter',
+      'unit',
+      NOW + 600_000,
+      LARGEST,
+    ],
+    ['a unit stamped at 0', 'unit', 0, 0],
+  ])(
+    '[SYNC-477.1] takes in a snapshot that holds %s',
+    async (_case, place, ms, counter) => {
+      const { setup, c, content } = await world();
+      const { a, A, key } = setup;
+      await plant(
+        a,
+        c,
+        key,
+        withStamp(content, place, { ms, counter, device: A }),
+      );
+
+      expect(await takeSnapshot(c)).toEqual(IMPORTED);
+
+      expect(await titles(c)).toEqual(['Dinner']);
+    },
+  );
+
+  test('[SYNC-477.1] goes by the corrected time, not by a clock that is an hour off', async () => {
+    const { setup, c, content } = await world();
+    const { a, A, key } = setup;
+    const ahead = (ms: number) =>
+      withStamp(content, 'unit', { ms, counter: 0, device: A });
+    // An hour fast: the API's time is still NOW, and so is the corrected time.
+    setClock(c, NOW + 60 * MINUTE);
+    await send(c, 'GET', `/groups/${setup.brisbane}/events?after=0`);
+    expect(await c.sharing.readClockOffsetMs(c.database)).toBe(-60 * MINUTE);
+    const before = everythingIn(c);
+    await plant(a, c, key, ahead(NOW + 600_001));
+
+    expect(await takeSnapshot(c)).toEqual(UNUSABLE);
+
+    expect(everythingIn(c)).toEqual(before);
+
+    // An hour slow: a stamp 600,000 ms ahead of the corrected time is 70 minutes ahead of
+    // that clock.
+    setClock(c, NOW - 60 * MINUTE);
+    await plant(a, c, key, ahead(NOW + 600_000));
+
+    expect(await takeSnapshot(c)).toEqual(IMPORTED);
+  });
+
+  test('[SYNC-477.1] after a snapshot whose latest stamp is 5 minutes ahead with the largest counter, the next change of the phone is uploaded and the other phones apply it', async () => {
+    const { setup, c, content } = await world();
+    const { a, A, key } = setup;
+    await plant(
+      a,
+      c,
+      key,
+      withStamp(content, 'unit', {
+        ms: NOW + 300_000,
+        counter: LARGEST,
+        device: A,
+      }),
+    );
+    expect(await takeSnapshot(c)).toEqual(IMPORTED);
+
+    await addExpense(c, { title: 'Coffee' });
+
+    // The counter cannot go up, so the next millisecond (SYNC-2.1).
+    expect((await unsent(c)).map((event) => event.content.stamp)).toEqual([
+      { ms: NOW + 300_001, counter: 0, device: await deviceId(c) },
+    ]);
+    await sync(c);
+    await sync(a);
+    expect(await unsent(c)).toEqual([]);
+    expect(await titles(a)).toEqual(['Coffee', 'Dinner']);
+    expect(await refusals(a)).toEqual([]);
+  });
+});
+
+describe('SYNC-478.1', () => {
+  test.each<[string, number]>([
+    ['1,000 more than', 1000],
+    ['1 fewer than', -1],
+  ])(
+    '[SYNC-478.1] takes nothing of a snapshot whose content covers %s the sequence number the API gives for it',
+    async (_case, off) => {
+      const setup = await twoPhones({ expenses: ['Dinner'] });
+      const { a, key } = setup;
+      await deleteCategory(a, 'Shopping');
+      await sync(a);
+      const c = await newcomer(setup);
+      const content = await realContent(setup, c);
+      expect(content.sequence).toBe(1);
+      const before = everythingIn(c);
+      await plant(
+        a,
+        c,
+        key,
+        { ...content, sequence: 1 + off },
+        { sequence: 1 },
+      );
+
+      expect(await takeSnapshot(c)).toEqual(UNUSABLE);
+
+      expect(everythingIn(c)).toEqual(before);
+      // The same snapshot as Taylor's phone made it is taken in.
+      await plant(a, c, key, content);
+      expect(await takeSnapshot(c)).toEqual(IMPORTED);
+    },
+  );
+});
+
 describe('SYNC-124.2', () => {
   test('[SYNC-124.2] takes the snapshot in whole or not at all, whichever write fails', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });

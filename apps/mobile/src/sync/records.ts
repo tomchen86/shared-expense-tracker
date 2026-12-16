@@ -357,6 +357,11 @@ async function nextStamp(tx: SqlExecutor, group: SharedGroup) {
   });
 }
 
+/** Extra bytes a replacement can need for this stamp's two numbers (SYNC-27.3). */
+function stampRoom({ ms, counter }: SyncStamp) {
+  return 16 - String(ms).length + (16 - String(counter).length);
+}
+
 /**
  * Stamps, checks, measures and stores one event of this phone, with the record it changes.
  * Resolves with the event's stamp.
@@ -368,7 +373,7 @@ async function writeEvent(
   change: { type: SyncRecordType; id: string } & (
     { units: object } | { deleted: true }
   ),
-  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.1). */
+  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.2). */
   at?: SyncStamp,
 ) {
   const stamp = at ?? (await nextStamp(tx, group));
@@ -376,8 +381,12 @@ async function writeEvent(
   if (verdict.status !== 'valid') throw new Error('Invalid local sync event');
   const { event } = verdict;
   const content = JSON.stringify(event);
-  if (new TextEncoder().encode(content).byteLength > MAX_SYNC_PLAINTEXT_BYTES)
-    throw new SyncEventTooLargeError();
+  let bytes = new TextEncoder().encode(content).byteLength + stampRoom(stamp);
+  if ('units' in event) {
+    for (const { base } of Object.values<{ base?: SyncStamp }>(event.units))
+      if (base) bytes += stampRoom(base);
+  }
+  if (bytes > MAX_SYNC_PLAINTEXT_BYTES) throw new SyncEventTooLargeError();
 
   const { record } = mergeSyncEvent({ record: previous?.record, event });
   await storeSyncRecord(tx, group.groupId, record, previous?.created ?? stamp);
@@ -440,7 +449,7 @@ export async function writeLocalChange<T extends SyncRecordType>(
 
 /**
  * Writes the event that gives the expense `store`, or no store, with no base: at `at`, or
- * at the phone's next stamp (SYNC-411.1). Rejects with `SyncEventTooLargeError`, having
+ * at the phone's next stamp (SYNC-411.2). Rejects with `SyncEventTooLargeError`, having
  * written nothing, when the event is too large.
  */
 export async function writeStoreEvent(

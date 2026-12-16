@@ -1309,7 +1309,7 @@ export function useExpenseForm({
         Alert.alert(
           'Unable to Save Expense',
           error instanceof SyncEventTooLargeError
-            ? // A form By item with an item to store names the items too (SYNC-27.2).
+            ? // A form By item with an item to store names the items too (SYNC-27.3).
               latest.way === 'item' && latest.byItem!.items.length > 0
               ? 'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.'
               : 'This expense is too large to sync. Shorten the title or note and try again.'
