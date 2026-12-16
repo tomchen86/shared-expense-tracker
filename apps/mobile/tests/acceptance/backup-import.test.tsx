@@ -664,26 +664,36 @@ function renamedInTheSchema(
 }
 
 /**
+ * `file` after `ANALYZE`, with `sqlite_stat1` and no other table of statistics: every
+ * SQLite writes that one, and only one built with STAT4 also writes `sqlite_stat4`, which
+ * the tests' SQLite may or may not be.
+ */
+const analyzed = (file: string) =>
+  edited(file, 'ANALYZE; DROP TABLE IF EXISTS sqlite_stat4');
+
+/** `file` with an empty `sqlite_stat4`, with the columns a SQLite built with STAT4 gives it. */
+const withStat4 = (file: string) =>
+  renamedInTheSchema(
+    file,
+    'CREATE TABLE stat4 (tbl, idx, neq, nlt, ndlt, sample)',
+    'stat4',
+    'sqlite_stat4',
+  );
+
+/**
  * Taylor's export file with what SQLite names itself and the app's migrations do not make:
- * each edit with the names it leaves in the file. `ANALYZE` in the tests' SQLite writes
- * `sqlite_stat1` and `sqlite_stat4`; the SQLite the app ships writes the first alone.
+ * each edit with the names it leaves in the file. `ANALYZE` writes `sqlite_stat1` in every
+ * SQLite; the other tables of statistics are written into the schema by hand, so that the
+ * file is the same whichever SQLite the tests run on.
  */
 const SQLITES_OWN: [string, (file: string) => string, string[]][] = [
   [
-    'the two tables ANALYZE adds, sqlite_stat1 and sqlite_stat4',
-    (file) => edited(file, 'ANALYZE'),
+    'the two tables ANALYZE adds where SQLite is built with STAT4, sqlite_stat1 and sqlite_stat4',
+    (file) => withStat4(analyzed(file)),
     ['table sqlite_stat1', 'table sqlite_stat4'],
   ],
-  [
-    'sqlite_stat1 alone',
-    (file) => edited(file, 'ANALYZE; DROP TABLE sqlite_stat4'),
-    ['table sqlite_stat1'],
-  ],
-  [
-    'sqlite_stat4 alone',
-    (file) => edited(file, 'ANALYZE; DROP TABLE sqlite_stat1'),
-    ['table sqlite_stat4'],
-  ],
+  ['sqlite_stat1 alone', analyzed, ['table sqlite_stat1']],
+  ['sqlite_stat4 alone', withStat4, ['table sqlite_stat4']],
   [
     'a table named sqlite_stat3, as an earlier SQLite wrote',
     (file) =>
