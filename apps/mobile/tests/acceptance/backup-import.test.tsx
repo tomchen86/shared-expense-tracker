@@ -695,6 +695,17 @@ const SQLITES_OWN: [string, (file: string) => string, string[]][] = [
   ['sqlite_stat1 alone', analyzed, ['table sqlite_stat1']],
   ['sqlite_stat4 alone', withStat4, ['table sqlite_stat4']],
   [
+    'sqlite_sequence alone, which SQLite keeps once a table with AUTOINCREMENT was made, though no table of the app has one',
+    (file) =>
+      edited(
+        file,
+        `CREATE TABLE counted (id INTEGER PRIMARY KEY AUTOINCREMENT);
+         INSERT INTO counted DEFAULT VALUES;
+         DROP TABLE counted`,
+      ),
+    ['table sqlite_sequence'],
+  ],
+  [
     'a table named sqlite_stat3, as an earlier SQLite wrote',
     (file) =>
       renamedInTheSchema(
