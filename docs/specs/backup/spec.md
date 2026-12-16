@@ -1198,7 +1198,7 @@ IF, in the export file, the event ID of an event this phone uploads, one waiting
 
 #### Scenario: an ID that is no UUID
 
-- **WHEN** the export file is that of BACKUP-63.1's scenario "names, titles and notes", with a row in each table; in it, the event ID of the event waiting to upload that changed Brunch's amount, a lowercase version 4 UUID as the app gave it, is `event-1` instead; or that UUID without its hyphens; or followed by one more character, `0`; or followed by a line feed; or between `{` and `}`; or empty text; and the file is picked on an iPhone or on an Android phone
+- **WHEN** the export file is that of BACKUP-63.1's scenario "names, titles and notes", with a row in each table; in it, the event ID of the event waiting to upload that changed Brunch's amount, a lowercase version 4 UUID as the app gave it, is `event-1` instead; or that UUID without its hyphens; or followed by one more character, `0`; or followed by a line feed; or between `{` and `}`; or with a space in front of it; or with `g` in place of its last character; or without its last character; or empty text; and the file is picked on an iPhone or on an Android phone
 - **THEN** in each case, on either phone, "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
 
 #### Scenario: uppercase, another version, another variant
