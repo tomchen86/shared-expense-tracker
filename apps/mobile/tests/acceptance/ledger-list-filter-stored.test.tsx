@@ -81,7 +81,10 @@ import { tapTab } from './shell-tabs-app';
 // app never writes reaches a phone in an export file edited by hand. Each test here makes
 // such a file from the app's own Export Data, writes the text with the table's CHECK in
 // force and checks the file's integrity as the import does, imports it with Import Data and
-// Replace, and then looks at the screens (LEDGER-416.2, LEDGER-417.2).
+// Replace, and then looks at the screens (LEDGER-416.2, LEDGER-417.2). The same goes for a
+// text the CHECK takes whole but the app never writes: a condition the list does not have,
+// an amount that is no number, a choice listed twice, NUL, or a name stored twice
+// (LEDGER-421.1 to LEDGER-425.1).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -2203,4 +2206,91 @@ test('[LEDGER-425.1] [LEDGER-144.1] lists, applies and deletes each of two store
   await pressDeleteSaved('big');
   await pressAlertButton('Delete');
   expect(savedNames()).toEqual(['Big']);
+});
+
+// A stored filter with every condition off: in the form the app writes, though the app
+// itself stores no text for a list with no filter. Nothing finds a filter to clear in it, so
+// the text stays (LEDGER-142.1, LEDGER-352.1, LEDGER-381.1). These pass as the app is.
+
+const ALL_OFF = filterText();
+
+/** Taylor's file with the two repayments, and for Brisbane's screen a stored filter with every condition off. */
+async function importAllOffWithRepayments() {
+  const file = withStored(await taylorsFileWithRepayments(), 'Brisbane', {
+    filter: ALL_OFF,
+  });
+  const app = await importOnSamsPhone(file);
+  await openBrisbane();
+  expect(repaymentRowTitles('Brisbane')).toEqual([CASEY_PAID]);
+  return app;
+}
+
+test('[LEDGER-352.1] leaves a stored filter with every condition off as it is when a repayment is recorded', async () => {
+  const app = await importAllOffWithRepayments();
+
+  await recordRepayment('Brisbane', {
+    from: 'Casey',
+    to: 'Taylor (You)',
+    amount: '3',
+  });
+
+  await expectRepaymentsOverStored(app, [CASEY_PAID, CASEY_PAID], ALL_OFF);
+});
+
+test('[LEDGER-381.1] leaves a stored filter with every condition off as it is when a repayment is restored from Deleted Expenses', async () => {
+  const app = await importAllOffWithRepayments();
+
+  await restoreRepayment('Brisbane', YOU_PAID);
+
+  await expectRepaymentsOverStored(app, [YOU_PAID, CASEY_PAID], ALL_OFF);
+});
+
+test('[LEDGER-381.1] leaves a stored filter with every condition off as it is when a repayment is restored with Undo', async () => {
+  const app = await importAllOffWithRepayments();
+  await deleteRepayment('Brisbane', CASEY_PAID);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+  expect(undoButton('repayment')).not.toBeNull();
+
+  await pressUndo('repayment');
+
+  expect(undoButton('repayment')).toBeNull();
+  await expectRepaymentsOverStored(app, [CASEY_PAID], ALL_OFF);
+});
+
+test('[LEDGER-142.1] leaves stored filters with every condition off as they are when an expense is added to a group', async () => {
+  const file = withStored(
+    withStored(await taylorsFile(), 'Expenses', { filter: ALL_OFF }),
+    'Brisbane',
+    { filter: ALL_OFF },
+  );
+  const app = await importOnSamsPhone(file);
+
+  await addHotel();
+
+  await expectNoFilter('Expenses', ['Hotel', ...EVERY_CARD]);
+  await openBrisbane();
+  await expectNoFilter('Brisbane', ['Hotel', ...BRISBANE_CARDS]);
+  await goBackFrom('Brisbane');
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+  expect(storedIn(copy, 'Expenses').filter).toBe(ALL_OFF);
+  expect(storedIn(copy, 'Brisbane').filter).toBe(ALL_OFF);
+});
+
+test('[LEDGER-142.1] leaves a stored filter with every condition off as it is when an expense is restored from Trash', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: ALL_OFF,
+  });
+  const app = await importOnSamsPhone(file);
+
+  await restoreFromTrash('Lunch');
+
+  expect(alertTitles()).toEqual([REPLACE]);
+  await tapTab('Expenses');
+  await expectNoFilter('Expenses', [...EVERY_CARD, 'Lunch']);
+  // Trash is still open on Settings, so the app is started again to reach Export Data.
+  expect((await exportedFor(await relaunch(app), 'Expenses')).filter).toBe(
+    ALL_OFF,
+  );
 });

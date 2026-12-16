@@ -5284,6 +5284,11 @@ WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is
 - **WHEN** the name is "Taylor", Brisbane has Dinner, paid by Taylor, and Taxi, paid by Casey, the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
 - **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and all the expenses, Taxi's and Dinner's cards
 
+#### Scenario: a stored filter with every condition off
+
+- **WHEN** the name is "Taylor", Brisbane has Dinner, paid by Taylor, Taxi, paid by Casey, and Casey repaying Taylor 10.00 USD; in an export file of this data, the text stored as the filter of Brisbane's screen is edited to hold every condition, each off; and after the import, Casey repaying Taylor 3.00 USD today is recorded
+- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has two "Casey paid you" rows and Taxi's and Dinner's cards; nothing was removed: when the data is then exported, the text stored as the filter of Brisbane's screen in the new export file is the one in the imported file
+
 ### Requirement: LEDGER-353.2 Repayments count only toward the net
 
 The mobile app SHALL make repayments change only the net (groups): a repayment is not an expense, and does not appear on the expense list, Trash, Insights or the category expenses screen; a repayment that has not been deleted does not appear on Deleted Expenses either (for repayments in the trash, see LEDGER-379.1); and it does not count toward the total above the list on the expense list and on the group's screen (LEDGER-35.6, groups' GROUPS-68.9), the count, your share, or Balances' paid and share, nor toward the expense count of the import's summary (backup's BACKUP-30.1).
@@ -5809,6 +5814,11 @@ WHEN the user taps "Restore" on a repayment's read-only details screen, the mobi
 
 - **WHEN** after a repayment is deleted, Brisbane becomes a read-only copy; its row is tapped on Brisbane's Deleted Expenses
 - **THEN** "Restore" on the read-only details screen is disabled; this repayment is still in the trash
+
+#### Scenario: a stored filter with every condition off
+
+- **WHEN** the name is "Taylor", Brisbane has Dinner, paid by Taylor, Taxi, paid by Casey, Casey repaying Taylor 10.00 USD, and Taylor repaying Casey 5.00 USD, which is in the trash; in an export file of this data, the text stored as the filter of Brisbane's screen is edited to hold every condition, each off; and after the import, the "You paid Casey" repayment is restored on Deleted Expenses; or instead the "Casey paid you" repayment is deleted on its details screen and "Undo" is tapped on the message
+- **THEN** Brisbane's screen has no capsule row, Taxi's and Dinner's cards, and the repayment rows "You paid Casey" above "Casey paid you" after the restore, and "Casey paid you" after the Undo; nothing was removed: when the data is exported after either, the text stored as the filter of Brisbane's screen in the new export file is the one in the imported file
 
 ### Requirement: LEDGER-382.2 Shows an alert when a repayment's change to the trash cannot be saved
 
@@ -8687,6 +8697,11 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 - **WHEN** there is "Coffee run" of Food & Dining, Food & Dining is selected under Category, "Shoes" of Shopping is added while "coffee" is searched for, and then the search is ended
 - **THEN** after adding, it is still searching, there is no capsule row, and the only card is Coffee run's; after the search ends, there is Shoes' card
+
+#### Scenario: a stored filter with every condition off
+
+- **WHEN** the name is "Taylor", and the personal expenses "Shoes" and "Coffee run" and Brisbane's "Dinner" and "Taxi", each shared by Taylor and Casey, are added in that order, and the personal expense "Lunch", dated before Shoes, is in the trash; in an export file of this data, the text stored as the filter of the expense list and of Brisbane's screen is edited to hold every condition, each off; after the import, a Brisbane expense "Hotel", dated today and shared by Taylor and Casey, is added on the Expenses tab; or instead Lunch is restored on Trash
+- **THEN** neither screen has a capsule row, and the expense passes: after the add, the expense list's cards from top to bottom are Hotel, Taxi, Dinner, Coffee run, Shoes; after the restore, they are Taxi, Dinner, Coffee run, Shoes, Lunch; when the data is exported after either, the text stored as each screen's filter in the new export file is the one in the imported file
 
 ### Requirement: LEDGER-143.3 Saves the current filter under a name
 
