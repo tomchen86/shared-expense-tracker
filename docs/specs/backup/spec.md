@@ -1218,7 +1218,7 @@ IF, in the export file, the event ID of an event this phone uploads, one waiting
 
 #### Scenario: the IDs the app gives
 
-- **WHEN** the export file is that file with nothing changed, in which every event ID is as the app gave it, that of the event waiting to upload and that of the event the API has confirmed among them; or in it the event ID of the event waiting to upload is `00000000-0000-4000-8000-000000000000`; or `01234567-89ab-4cde-9f01-23456789abcd`; or `fedcba98-7654-4321-a987-6543210fedcb`; or `ffffffff-ffff-4fff-bfff-ffffffffffff`, whose fourth parts begin with `8`, `9`, `a` and `b`; and the file is picked on an iPhone or on an Android phone
+- **WHEN** the export file is that file with nothing changed, in which every event ID is as the app gave it, that of the event waiting to upload and that of the event the API has confirmed among them; or in it the event ID of the event waiting to upload is `00000000-0000-4000-8000-000000000000`; or `01234567-89ab-4cde-9f01-23456789abcd`; or `fedcba98-7654-4321-a987-6543210fedcb`; or `ffffffff-ffff-4fff-bfff-ffffffffffff`, whose fourth parts begin with `8`, `9`, `a` and `b`; or in it the event ID in the record of the event of Casey's phone that was not applied (SYNC-31.2), a lowercase version 4 UUID, is `event-1` instead, and every event ID of an event this phone uploads is as the app gave it; and the file is picked on an iPhone or on an Android phone
 - **THEN** none of these breaks the rules, and on either phone what shows is "Replace All Data?"
 
 ### Requirement: BACKUP-17.1 An export file newer than the app is not written to the local data, and the user is asked to update the app

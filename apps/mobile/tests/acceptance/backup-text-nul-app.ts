@@ -343,7 +343,13 @@ function withTheAppsEventIds(file: string) {
   return file;
 }
 
-/** The files a phone asks to replace its data with: every event ID is one the app gives. */
+/** The record of the event of Casey's phone that was not applied (SYNC-31.2). */
+const NOT_APPLIED = OTHERS_NOT_APPLIED.where;
+
+/**
+ * The files a phone asks to replace its data with: every event ID of an event this phone
+ * uploads is one the app gives.
+ */
 export const EVENT_IDS_OF_THE_APP: [
   name: string,
   file: () => Promise<string>,
@@ -367,4 +373,23 @@ export const EVENT_IDS_OF_THE_APP: [
       );
     },
   ]),
+  [
+    'the event ID in the record of an event not applied is event-1, which the phone does not upload, and every other event ID is as the app gave it',
+    async () => {
+      const file = await theFile();
+      expect(held(file, 'sync_refusals', 'id', NOT_APPLIED)).toMatch(UUID);
+      const written = edited(
+        file,
+        `UPDATE sync_refusals SET id = 'event-1' WHERE ${NOT_APPLIED}`,
+      );
+      expect(
+        rowsIn(
+          written,
+          `SELECT id, typeof(id) AS type FROM sync_refusals WHERE ${NOT_APPLIED}`,
+        ),
+      ).toEqual([{ id: 'event-1', type: 'text' }]);
+      expect(eventIds(written)).toEqual(eventIds(file));
+      return withTheAppsEventIds(written);
+    },
+  ],
 ];
