@@ -1080,7 +1080,7 @@ async function withOwnDinnerItems() {
 // Two starting states: the items came from another phone, so the record's money alone gives
 // the way; or this phone saved them, so its own tables hold the way too. A second save that
 // wrote the event and left those tables as they were would pass the first and leave the
-// old name here as a way never sent (SYNC-437.1).
+// old name here as a way never sent (SYNC-437.2).
 test.each([
   ['another phone gave it', withDinnerItems],
   ['this phone saved itself', withOwnDinnerItems],
@@ -1233,7 +1233,7 @@ test('[LEDGER-284.5] keeps the shares it received when the Left over row comes a
 // SYNC-391.2: a way stored on this phone that writes as the record's money carries it is
 // no unsent way, so the record's money gives the way
 
-test('[SYNC-391.2] [SYNC-437.1] shows the record’s items when the phone stores them as an edited export brought them: a name with blanks around it, and an empty item of 0', async () => {
+test('[SYNC-391.2] [SYNC-437.2] shows the record’s items when the phone stores them as an edited export brought them: a name with blanks around it, and an empty item of 0', async () => {
   const { app, dinner } = await withDinnerItems();
   const database = appDatabase();
   await database.run('DELETE FROM expense_splits WHERE expenseId = ?', [
@@ -1274,7 +1274,7 @@ test('[SYNC-391.2] [SYNC-437.1] shows the record’s items when the phone stores
   ]);
 });
 
-test('[SYNC-391.2] [SYNC-437.1] shows the record’s Left over when the phone stores In proportion, as an edited export brought it, beside amounts that use the whole amount', async () => {
+test('[SYNC-391.2] [SYNC-437.2] shows the record’s Left over when the phone stores In proportion, as an edited export brought it, beside amounts that use the whole amount', async () => {
   const { app } = await withDinner();
   const ids = await members('Brisbane');
   await haveLunchWith([1000, 2000], {
@@ -1312,7 +1312,7 @@ test('[SYNC-391.2] [SYNC-437.1] shows the record’s Left over when the phone st
   expect(leftOver()).toBe('Left over $10.00, Shared equally');
 });
 
-test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an edited export brought it, beside shares that are no even split and money with no split', async () => {
+test('[SYNC-391.2] [SYNC-437.2] has no way when the phone stores Equally, as an edited export brought it, beside shares that are no even split and money with no split', async () => {
   const { app } = await withDinner();
   await haveLunchWith([1000, 2000]);
   await appDatabase().run(
@@ -1329,10 +1329,10 @@ test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an 
   expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
 });
 
-// SYNC-437.1: a stored way of the same kind as the record's, with other numbers, is written
+// SYNC-437.2: a stored way of the same kind as the record's, with other numbers, is written
 // as another split, so it was never sent. A check of the kind alone would show the record's.
 
-test('[SYNC-437.1] [SYNC-391.2] percentages the phone stores beside other percentages in the record’s money, as an edited export brought them, are a way never sent: Edit Expense and the details show the stored ones', async () => {
+test('[SYNC-437.2] [SYNC-391.2] percentages the phone stores beside other percentages in the record’s money, as an edited export brought them, are a way never sent: Edit Expense and the details show the stored ones', async () => {
   const { app } = await withDinner();
   const ids = await members('Brisbane');
   await haveLunchWith(

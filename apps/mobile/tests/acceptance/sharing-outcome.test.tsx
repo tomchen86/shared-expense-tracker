@@ -2048,7 +2048,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['Dinner', PAID]);
   });
 
-  test('[SHARING-289.6] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
+  test('[SHARING-289.6] [SYNC-411.2] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
@@ -2197,7 +2197,7 @@ describe('SHARING-289.6', () => {
     return { own, id };
   }
 
-  test("[SHARING-289.6] [SYNC-411.1] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
+  test("[SHARING-289.6] [SYNC-411.2] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
@@ -2220,7 +2220,7 @@ describe('SHARING-289.6', () => {
     expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
   });
 
-  test("[SHARING-289.6] [SYNC-411.1] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
+  test("[SHARING-289.6] [SYNC-411.2] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({
