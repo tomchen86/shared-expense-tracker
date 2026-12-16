@@ -125,7 +125,7 @@ export const repaymentMigration = `
 /**
  * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and
  * the stamp the app before stores synced kept, as JSON, for a shared ledger's store it did
- * not send (SYNC-411.1). An expense from before this has none.
+ * not send (SYNC-411.2). An expense from before this has none.
  */
 export const expenseStoreMigration = `
   ALTER TABLE expenses ADD COLUMN storeName TEXT

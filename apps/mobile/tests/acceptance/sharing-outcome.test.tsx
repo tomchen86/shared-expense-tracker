@@ -495,8 +495,8 @@ describe('SHARING-211.1', () => {
     expect(await shownCard()).toEqual(['Brisbane', WAITING_CARD]);
     expect(rowsWith(S).length).toBeGreaterThan(0);
 
-    await restart(app);
-    setClock(T);
+    // At T from its first moment: the snapshot's stamps are not ahead of it (SYNC-477.1).
+    await restart(app, new Date(T).toISOString());
 
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     await expectCard(undefined);
@@ -1403,6 +1403,24 @@ describe('SHARING-217.2', () => {
   });
 });
 
+describe('SYNC-477.1', () => {
+  test('[SYNC-477.1] says that something went wrong when the snapshot holds a stamp a year ahead, and joins on Try Again once the snapshot is one it can use', async () => {
+    await waiting();
+    memberApproves({ nameStampedAt: T + 365 * 86_400_000 });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    expect(hasBrisbane()).toBe(false);
+    memberApproves();
+
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+  });
+});
+
 describe('SHARING-218.1', () => {
   test.each<[string, Parameters<typeof memberApproves>[0]]>([
     [
@@ -2030,7 +2048,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['Dinner', PAID]);
   });
 
-  test('[SHARING-289.6] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
+  test('[SHARING-289.6] [SYNC-411.2] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
@@ -2179,7 +2197,7 @@ describe('SHARING-289.6', () => {
     return { own, id };
   }
 
-  test("[SHARING-289.6] [SYNC-411.1] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
+  test("[SHARING-289.6] [SYNC-411.2] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
@@ -2202,7 +2220,7 @@ describe('SHARING-289.6', () => {
     expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
   });
 
-  test("[SHARING-289.6] [SYNC-411.1] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
+  test("[SHARING-289.6] [SYNC-411.2] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({

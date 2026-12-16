@@ -589,7 +589,7 @@ describe('SYNC-161.1', () => {
 
     await sync(a);
 
-    // Checked again, it would have got a new stamp (SYNC-85.1).
+    // Checked again, it would have got a new stamp (SYNC-85.2).
     await expectUploadedAgain(a, key, from, written);
     expect(await unsent(a)).toEqual([]);
   });

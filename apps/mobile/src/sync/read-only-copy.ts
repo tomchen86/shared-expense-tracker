@@ -49,7 +49,7 @@ export async function readOnlyCopyOf(
   return {
     reason,
     // What it never sent: its unsent events, and each expense whose way was never sent
-    // (GROUPS-155.5, SYNC-437.1), which a copy that does not sync never sends either.
+    // (GROUPS-155.5, SYNC-437.2), which a copy that does not sync never sends either.
     unsent: unsent + (await listUnsentWays(database, groupId)).length,
     ...(takenOver === 1 && { takenOver: true }),
     ...(transferred === 1 && { transferred: true }),
@@ -194,7 +194,7 @@ const STORE_COLUMNS = [
 type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
 
 /**
- * The stores of the group's expenses that the copy never sent (SYNC-411.1): those that keep
+ * The stores of the group's expenses that the copy never sent (SYNC-411.2): those that keep
  * a stamp, also where the store was removed and only the stamp is left, and stores the
  * copy's record has no store unit for, which is every store of the phone's own copy.
  * Joining the group again reads them before it deletes the copy (SHARING-289.6).

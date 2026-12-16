@@ -312,7 +312,7 @@ WHEN the app is relaunched, the mobile app SHALL keep every group, the order the
 
 ### Requirement: GROUPS-17.2 A group name has no length limit, and can be a duplicate
 
-The mobile app SHALL let a group name be of any length, and also be the same as another group's name; when the event a shared ledger's name is written into is too large, it is not saved (SYNC-27.2).
+The mobile app SHALL let a group name be of any length, and also be the same as another group's name; when the event a shared ledger's name is written into is too large, it is not saved (SYNC-27.3).
 
 #### Scenario: a very long name
 
@@ -578,7 +578,7 @@ WHEN the user presses Return in Members' name field, and the name is empty once 
 
 ### Requirement: GROUPS-31.3 Pressing Return adds a new member
 
-WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.2.
+WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.3.
 
 #### Scenario: trimming
 
@@ -2538,7 +2538,7 @@ WHILE a group is a read-only copy (sync), the mobile app SHALL keep its card whe
 
 ### Requirement: GROUPS-155.5 A read-only copy's screen explains with a banner, and has no Restore Group
 
-WHILE a group is a read-only copy, the mobile app SHALL show a banner in the messages on its screen (GROUPS-177.1), whose text depends on the reason it became a read-only copy (sync's SYNC-300.1, SYNC-301.1, sharing's SHARING-276.2): for not a member, it is "You're no longer a member of this group. This copy is read-only and won't update.", changed to "Another phone took over your place in this group. This copy is read-only and won't update." when this phone records that it was taken over (sync's SYNC-330.2), and to "You moved this group to another phone. This copy is read-only and won't update." when it records that it was replaced by moving to a new phone; for leaving, it is "You left this group. This copy is read-only and won't update."; for lapsed authorization, it is "This phone can't sync this group anymore. This copy is read-only and won't update.". When it has changes not sent, there is one more line below the banner: "1 change made on this phone was never sent to the group." when there is one, and otherwise "<count> changes made on this phone were never sent to the group.". The count of changes not sent is the count of its events waiting to upload, plus the count of expenses with a split not yet sent (sync's SYNC-437.1: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): a read-only copy does not sync, so these splits will never be sent either. This screen has no "Restore Group", and an archived read-only copy has none either; it does not show the archived group's message (GROUPS-55.3), the two sentences about waiting for an app update and the group being full (SYNC-75.2, SYNC-83.2, SYNC-169.1), the button for expenses that need review (GROUPS-107.3), the button for changes not applied (GROUPS-170.3), or the button for people who want to join (GROUPS-130.2) either.
+WHILE a group is a read-only copy, the mobile app SHALL show a banner in the messages on its screen (GROUPS-177.1), whose text depends on the reason it became a read-only copy (sync's SYNC-300.1, SYNC-301.1, sharing's SHARING-276.2): for not a member, it is "You're no longer a member of this group. This copy is read-only and won't update.", changed to "Another phone took over your place in this group. This copy is read-only and won't update." when this phone records that it was taken over (sync's SYNC-330.2), and to "You moved this group to another phone. This copy is read-only and won't update." when it records that it was replaced by moving to a new phone; for leaving, it is "You left this group. This copy is read-only and won't update."; for lapsed authorization, it is "This phone can't sync this group anymore. This copy is read-only and won't update.". When it has changes not sent, there is one more line below the banner: "1 change made on this phone was never sent to the group." when there is one, and otherwise "<count> changes made on this phone were never sent to the group.". The count of changes not sent is the count of its events waiting to upload, plus the count of expenses with a split not yet sent (sync's SYNC-437.2: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): a read-only copy does not sync, so these splits will never be sent either. This screen has no "Restore Group", and an archived read-only copy has none either; it does not show the archived group's message (GROUPS-55.3), the two sentences about waiting for an app update and the group being full (SYNC-75.2, SYNC-83.2, SYNC-169.1), the button for expenses that need review (GROUPS-107.3), the button for changes not applied (GROUPS-170.3), or the button for people who want to join (GROUPS-130.2) either.
 
 #### Scenario: removed
 
@@ -2557,7 +2557,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 
 #### Scenario: a split not sent
 
-- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.1); Brisbane becomes a read-only copy with no events waiting to upload, and its screen is opened
+- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.2); Brisbane becomes a read-only copy with no events waiting to upload, and its screen is opened
 - **THEN** below the banner is "1 change made on this phone was never sent to the group.", and below that the "Delete Copy" button
 
 #### Scenario: an archived read-only copy
@@ -2620,7 +2620,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a button with the r
 
 #### Scenario: with a split not sent
 
-- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.1); Brisbane becomes a read-only copy with no events waiting to upload, and "Delete Copy" is tapped on its screen
+- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.2); Brisbane becomes a read-only copy with no events waiting to upload, and "Delete Copy" is tapped on its screen
 - **THEN** the message is "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone."
 
 #### Scenario: tapping Cancel

@@ -5,6 +5,7 @@ import {
   NOW,
   T,
   addExpense,
+  countedSize,
   editExpense,
   failingAtWrite,
   goOffline,
@@ -528,8 +529,8 @@ describe('SYNC-438.1', () => {
   });
 });
 
-describe('SYNC-437.1', () => {
-  test('[SYNC-437.1] [SYNC-435.1] a sync writes a way only this phone holds as one event of the money with that way, based on the stamp the money had, uploads it, and the other phone opens the expense with it', async () => {
+describe('SYNC-437.2', () => {
+  test('[SYNC-437.2] [SYNC-435.1] a sync writes a way only this phone holds as one event of the money with that way, based on the stamp the money had, uploads it, and the other phone opens the expense with it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a, b } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -562,7 +563,7 @@ describe('SYNC-437.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-437.1] opens the expense with the way only this phone holds before any sync', async () => {
+  test('[SYNC-437.2] opens the expense with the way only this phone holds before any sync', async () => {
     const { a } = await twoPhones({ expenses: ['Dinner'] });
 
     await amountsOnlyHere(a, 'Dinner');
@@ -573,7 +574,7 @@ describe('SYNC-437.1', () => {
     });
   });
 
-  test('[SYNC-437.1] writes a way once: not at the next sync, nor after the app starts again', async () => {
+  test('[SYNC-437.2] writes a way once: not at the next sync, nor after the app starts again', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     await amountsOnlyHere(setup.a, 'Dinner');
     await sync(setup.a);
@@ -588,7 +589,7 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(a, 'Dinner')).toMatchObject({ way: 'amount' });
   });
 
-  test('[SYNC-437.1] [SYNC-436.1] writes no event for Equally held only here, nor for a way a save or the first Invite put into the money', async () => {
+  test('[SYNC-437.2] [SYNC-436.1] writes no event for Equally held only here, nor for a way a save or the first Invite put into the money', async () => {
     const setup = await twoPhones({
       expenses: [
         'Dinner',
@@ -619,7 +620,7 @@ describe('SYNC-437.1', () => {
     });
   });
 
-  test("[SYNC-437.1] [SYNC-129.1] the event is this phone's own change of the money: another phone's later change that had not seen it replaces it, and this phone is asked to review", async () => {
+  test("[SYNC-437.2] [SYNC-129.1] the event is this phone's own change of the money: another phone's later change that had not seen it replaces it, and this phone is asked to review", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -640,7 +641,7 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(a, 'Dinner')).toMatchObject({ way: 'equally' });
   });
 
-  test("[SYNC-437.1] [LEDGER-288.3] a way only this phone holds goes, with no event, when this sync downloads another phone's change of the money", async () => {
+  test("[SYNC-437.2] [LEDGER-288.3] a way only this phone holds goes, with no event, when this sync downloads another phone's change of the money", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -660,7 +661,7 @@ describe('SYNC-437.1', () => {
     expect(await toReview(a)).toEqual([]);
   });
 
-  test("[SYNC-437.1] still writes the way when this sync downloads another phone's change of the title only", async () => {
+  test("[SYNC-437.2] still writes the way when this sync downloads another phone's change of the title only", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -679,7 +680,7 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(b, 'Supper')).toMatchObject({ way: 'amount' });
   });
 
-  test('[SYNC-437.1] [LEDGER-288.3] [SYNC-127.3] a way only this phone holds stays when a snapshot brings money another phone changed and changed back, with a newer stamp and the same value: the expense still opens with it, and a sync writes it based on that stamp, for the other phone too', async () => {
+  test('[SYNC-437.2] [LEDGER-288.3] [SYNC-127.3] a way only this phone holds stays when a snapshot brings money another phone changed and changed back, with a newer stamp and the same value: the expense still opens with it, and a sync writes it based on that stamp, for the other phone too', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await amountsOnlyHere(b, 'Dinner');
@@ -721,7 +722,7 @@ describe('SYNC-437.1', () => {
     expect(await refusals(a)).toEqual([]);
   });
 
-  test("[SYNC-437.1] writes the way this phone holds over the split another phone gave the money, based on that split's stamp", async () => {
+  test("[SYNC-437.2] writes the way this phone holds over the split another phone gave the money, based on that split's stamp", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const theirs = await itemsFromCasey(setup);
@@ -892,7 +893,7 @@ describe('SYNC-437.1', () => {
       rest: () => EVERYONE,
     },
   ])(
-    '[SYNC-437.1] [SYNC-391.2] a way held here that differs from the money’s split of the same kind only in $kind is a way never sent: the expense opens with it, and a sync writes it once, for the other phone too',
+    '[SYNC-437.2] [SYNC-391.2] a way held here that differs from the money’s split of the same kind only in $kind is a way never sent: the expense opens with it, and a sync writes it once, for the other phone too',
     async ({ saved, held, shown: shownWith, rows, rest }) => {
       const setup = await twoPhones({
         expenses: ['Dinner', { title: 'Lunch', way: saved }],
@@ -940,7 +941,7 @@ describe('SYNC-437.1', () => {
     },
   );
 
-  test('[SYNC-437.1] [SYNC-27.2] [SYNC-438.1] a save refused as too large leaves no way of this phone’s own for a sync to send: after the next save, which renames an item, both phones open the expense with the new name, and only the two saves’ events change the money', async () => {
+  test('[SYNC-437.2] [SYNC-27.3] [SYNC-438.1] a save refused as too large leaves no way of this phone’s own for a sync to send: after the next save, which renames an item, both phones open the expense with the new name, and only the two saves’ events change the money', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     const items = (name: string) => ({
@@ -980,7 +981,7 @@ describe('SYNC-437.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-437.1] [SYNC-435.1] Equally held only here against a split in the record: the expense opens Equally, and the sync writes the money with no split', async () => {
+  test('[SYNC-437.2] [SYNC-435.1] Equally held only here against a split in the record: the expense opens Equally, and the sync writes the money with no split', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const theirs = await itemsFromCasey(setup);
@@ -999,7 +1000,7 @@ describe('SYNC-437.1', () => {
     expect(way?.byItem).toBeUndefined();
   });
 
-  test('[SYNC-437.1] [SYNC-438.1] [SYNC-27.2] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
+  test('[SYNC-437.2] [SYNC-438.1] [SYNC-27.3] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a, b } = setup;
     // The step takes the expenses in the order of their IDs, which are random: the way
@@ -1036,7 +1037,34 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(b, last.title)).toMatchObject({ way: 'amount' });
   });
 
-  test('[SYNC-437.1] [SYNC-435.1] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {
+  test('[SYNC-437.2] [SYNC-27.3] counts room for the stamps of the event of a way only this phone holds: writes the way whose event is 65,536 bytes so counted, and leaves a way with an item name one letter longer on this phone', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
+    const { a } = setup;
+    const ids = await Promise.all(
+      ['Dinner', 'Lunch'].map(async (title) => (await expenseOf(a, title)).id),
+    );
+    // An item with a name of one letter first, to measure its event.
+    await itemOnlyHere(a, 'Dinner', 'a');
+    await sync(a);
+    const [measured] = await moneyEvents(setup);
+    const fits = 1 + 65_536 - countedSize(measured);
+    await itemOnlyHere(a, 'Lunch', 'a'.repeat(fits));
+    await itemOnlyHere(a, 'Brunch', 'a'.repeat(fits + 1));
+
+    await sync(a);
+    await sync(a);
+
+    const written = await moneyEvents(setup);
+    expect(written.map((event) => event.id)).toEqual(ids);
+    expect(countedSize(written[1])).toBe(65_536);
+    expect(await unsent(a)).toEqual([]);
+    expect(await wayOf(a, 'Brunch')).toMatchObject({
+      way: 'item',
+      byItem: { items: [{ name: 'a'.repeat(fits + 1), amountMinor: 1000 }] },
+    });
+  });
+
+  test('[SYNC-437.2] [SYNC-435.1] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b, key } = setup;
     const { id, amountMinor, currency, payments, shares } = await expenseOf(
@@ -1082,7 +1110,7 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(again, 'Dinner')).toMatchObject({ way: 'equally' });
   });
 
-  test('[SYNC-437.1] writes the way of an expense in the trash too', async () => {
+  test('[SYNC-437.2] writes the way of an expense in the trash too', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     await moveToTrash(a, 'Dinner');
@@ -1097,7 +1125,7 @@ describe('SYNC-437.1', () => {
     });
   });
 
-  test('[SYNC-437.1] a sync with no network writes no event for the way, and the next sync that downloads to the end writes it', async () => {
+  test('[SYNC-437.2] a sync with no network writes no event for the way, and the next sync that downloads to the end writes it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -1111,7 +1139,7 @@ describe('SYNC-437.1', () => {
     expect(await moneyEvents(setup)).toHaveLength(1);
   });
 
-  test('[SYNC-437.1] [SYNC-302.1] a read-only copy keeps such a way and writes no event', async () => {
+  test('[SYNC-437.2] [SYNC-302.1] a read-only copy keeps such a way and writes no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -1128,7 +1156,7 @@ describe('SYNC-437.1', () => {
     });
   });
 
-  test('[SYNC-437.1] writes the events of all such ways or of none when the phone cannot write, sends no upload in a sync that wrote none, and writes them at a later sync', async () => {
+  test('[SYNC-437.2] writes the events of all such ways or of none when the phone cannot write, sends no upload in a sync that wrote none, and writes them at a later sync', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a } = setup;
     // An event of its own waits to be uploaded, so every sync that goes on has an upload.

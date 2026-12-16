@@ -66,7 +66,7 @@ import { startHolding } from './sync-status-app';
 // syncs with an event API a test can take offline. The tests leave the phone's data as a
 // build from before repayments synced, or an export file that was edited, left it, and read
 // what a sync does with a stored repayment that differs from its record (SYNC-440.1) and
-// with one whose event would be too large (SYNC-439.1).
+// with one whose event would be too large (SYNC-439.2).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -515,7 +515,7 @@ test('[GROUPS-175.3] [SYNC-440.1] a repayment another phone moved to the trash, 
 });
 
 // A repayment whose event would be over 65,536 bytes: only an edited export file brings
-// one, with a payer or receiver ID that long and no record (SYNC-439.1)
+// one, with a payer or receiver ID that long and no record (SYNC-439.2)
 
 const LONG_ID = 'a'.repeat(70_000);
 
@@ -540,7 +540,7 @@ async function storedWithALongId() {
   return { long, plain };
 }
 
-test('[SYNC-439.1] [SYNC-427.2] writes no event for a repayment whose event would be too large, shows no alert, and still writes and uploads the first event of the others, once', async () => {
+test('[SYNC-439.2] [SYNC-427.2] writes no event for a repayment whose event would be too large, shows no alert, and still writes and uploads the first event of the others, once', async () => {
   const { long, plain } = await storedWithALongId();
   const brisbane = await groupId('Brisbane');
   const uploadedBefore = apiEventIds(brisbane);
@@ -580,7 +580,7 @@ test('[SYNC-439.1] [SYNC-427.2] writes no event for a repayment whose event woul
   );
 });
 
-test('[SYNC-439.1] [SYNC-27.2] does not save a change of a repayment whose event would be too large: it says the repayment could not be saved, and Edit Repayment stays open', async () => {
+test('[SYNC-439.2] [SYNC-27.3] does not save a change of a repayment whose event would be too large: it says the repayment could not be saved, and Edit Repayment stays open', async () => {
   const { long } = await storedWithALongId();
   const before = await storedValues();
   await pushEditRepayment(long.id);
@@ -595,7 +595,7 @@ test('[SYNC-439.1] [SYNC-27.2] does not save a change of a repayment whose event
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-439.1] writes no event either for a repayment whose own ID makes its event too large, and still writes and uploads the first event of the other', async () => {
+test('[SYNC-439.2] writes no event either for a repayment whose own ID makes its event too large, and still writes and uploads the first event of the other', async () => {
   await dinnerUploaded();
   const brisbane = await groupId('Brisbane');
   goOffline();
