@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Alert } from 'react-native';
 import { useIsFocused } from 'expo-router/react-navigation';
+import { cleanSyncText } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { Database, SqlExecutor } from '../storage';
 import type { MenuFieldOption } from '../ui/menu-field';
@@ -127,16 +128,17 @@ export function useRememberedFilter(spaceId: string) {
     });
   }
 
-  function editSaved(name: string, action: 'save' | 'delete') {
-    const trimmed = name.trim();
-    if (!trimmed) return;
+  function editSaved(text: string, action: 'save' | 'delete') {
+    // Only a submitted name is cleaned. Delete uses the full stored name (LEDGER-429.1).
+    const name = action === 'save' ? cleanSyncText(text).trim() : text;
+    if (!name) return;
     return commit(async (tx) => {
       const saved = await readSavedFilters(tx, spaceId);
-      const savedFilters = saved.filter((item) => item.name !== trimmed);
+      const savedFilters = saved.filter((item) => item.name !== name);
       if (action === 'save') {
         const current = await readListFilter(tx, spaceId);
         if (!hasFilter(current)) return;
-        savedFilters.push({ name: trimmed, filter: current });
+        savedFilters.push({ name, filter: current });
       }
       await writeSavedFilters(tx, spaceId, savedFilters);
       return { savedFilters };

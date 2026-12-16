@@ -22,6 +22,7 @@ import {
   semantics,
   Shapes,
 } from '@expo/ui/jetpack-compose/modifiers';
+import { cleanSyncText } from '@shared-expense/domain';
 import {
   MaterialHost,
   MaterialLabel,
@@ -38,6 +39,8 @@ function subscribeToKeyboard(onChange: () => void) {
 }
 
 const keyboardTop = () => Keyboard.metrics()?.screenY;
+
+const hasName = (text: string) => !!cleanSyncText(text).trim();
 
 export function useFilterNamePrompt(onSave: (name: string) => void) {
   const [suggestion, setSuggestion] = useState<string>();
@@ -67,7 +70,7 @@ function FilterNameDialog({
   onSave: (name: string) => void;
 }) {
   const field = useTextWithCaretAtEnd(suggestion);
-  const [canSave, setCanSave] = useState(!!suggestion.trim());
+  const [canSave, setCanSave] = useState(() => hasName(suggestion));
   const keyboardY = useSyncExternalStore(subscribeToKeyboard, keyboardTop);
   const [dialogHeight, setDialogHeight] = useState(0);
   // Equal gaps size the dialog window to the space between the status bar and keyboard,
@@ -77,8 +80,9 @@ function FilterNameDialog({
     (keyboardY ?? 0) - (StatusBar.currentHeight ?? 0) - dialogHeight;
   const gap = dialogHeight > 0 ? Math.max(0, spareHeight / 2) : 0;
   function save() {
+    // Compose can hold a newer edit than the last onValueChange (LEDGER-427.1).
     const name = field.value.get();
-    if (name.trim()) onSave(name);
+    if (hasName(name)) onSave(name);
   }
   return (
     <MaterialHost style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -110,7 +114,7 @@ function FilterNameDialog({
                 {...field}
                 autoFocus
                 singleLine
-                onValueChange={(text) => setCanSave(!!text.trim())}
+                onValueChange={(text) => setCanSave(hasName(text))}
                 modifiers={[
                   fillMaxWidth(),
                   semantics({ contentDescription: 'Filter name' }),

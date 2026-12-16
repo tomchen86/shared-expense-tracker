@@ -31,7 +31,11 @@ import {
   press,
   resetPhone,
 } from './ledger-expense-app';
-import { cardTitles, expensesRoot } from './ledger-expense-list-app';
+import {
+  cardTitles,
+  drawnTexts,
+  expensesRoot,
+} from './ledger-expense-list-app';
 import { fillGroupExpense, groupCardTitles } from './ledger-group-expense-app';
 import { listCount } from './ledger-list-find-app';
 import {
@@ -58,7 +62,11 @@ import {
   typeAmount,
   watchPrompts,
 } from './ledger-list-filter-app';
-import { closeFilters, openFilters } from './ledger-list-period-app';
+import {
+  closeFilters,
+  filtersRoot,
+  openFilters,
+} from './ledger-list-period-app';
 import {
   deleteRepayment,
   recordRepayment,
@@ -1046,7 +1054,7 @@ test('[LEDGER-417.2] [LEDGER-144.1] shows the expense list, and no SAVED FILTERS
   expect(rowView('Date')).toBeDefined();
 });
 
-test('[LEDGER-417.2] [LEDGER-143.3] [LEDGER-144.1] saves a filter beside the ones listed, deletes one of them, and lists the same after a restart', async () => {
+test('[LEDGER-417.2] [LEDGER-143.4] [LEDGER-144.1] saves a filter beside the ones listed, deletes one of them, and lists the same after a restart', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     saved: `[${BIG},7,${savedText(' Pad ', MIN_10)},${SMALL}]`,
   });
@@ -1085,6 +1093,24 @@ test('[LEDGER-417.2] [LEDGER-143.3] [LEDGER-144.1] saves a filter beside the one
   ]);
 });
 
+test('[LEDGER-417.2] [LEDGER-144.1] stores only the remaining listed filter when a delete is the first write after import', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: `[${BIG},7,${savedText(' Pad ', MIN_10)},${SMALL}]`,
+  });
+  const app = await importOnSamsPhone(file);
+  await expectSavedOnly(['Big', 'Small']);
+
+  await pressDeleteSaved('Small');
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “Small”?']);
+  await pressAlertButton('Delete');
+  expect(savedNames()).toEqual(['Big']);
+  await closeFilters();
+
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
+    { name: 'Big', filter: { ...OFF, min: '25' } },
+  ]);
+});
+
 test('[LEDGER-417.2] [LEDGER-141.2] stores only the saved filters listed when a category that no longer exists is dropped from one of them', async () => {
   const saved = `[7,${savedText(
     'Gone',
@@ -1110,7 +1136,7 @@ test('[LEDGER-417.2] [LEDGER-141.2] stores only the saved filters listed when a 
   ]);
 });
 
-test('[LEDGER-417.2] [LEDGER-143.3] offers to save the current filter though a stored saved filter of the same conditions has a name that is a number', async () => {
+test('[LEDGER-417.2] [LEDGER-143.4] offers to save the current filter though a stored saved filter of the same conditions has a name that is a number', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ min: '25' }),
     saved: `[${savedText(7, filterText({ min: '25' }))}]`,
@@ -1788,7 +1814,7 @@ test('[LEDGER-423.1] keeps none of the stored conditions when a category is list
   expect((await exportedFor(app, 'Expenses')).filter).toBe(filter);
 });
 
-test('[LEDGER-423.1] [LEDGER-143.3] [LEDGER-144.1] does not take a stored filter that lists one category twice as a saved filter of two categories', async () => {
+test('[LEDGER-423.1] [LEDGER-143.4] [LEDGER-144.1] does not take a stored filter that lists one category twice as a saved filter of two categories', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: ['Shopping', 'Shopping'] }),
     saved: `[${savedText('Two', filterText({ categories: TWO_CATEGORIES }))}]`,
@@ -1801,7 +1827,7 @@ test('[LEDGER-423.1] [LEDGER-143.3] [LEDGER-144.1] does not take a stored filter
   expect(filtersButtonEnabled(SAVE_FILTER)).toBe(false);
 });
 
-test('[LEDGER-423.1] [LEDGER-143.3] offers to save a filter of two categories though a stored saved filter lists one of them twice', async () => {
+test('[LEDGER-423.1] [LEDGER-143.4] offers to save a filter of two categories though a stored saved filter lists one of them twice', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ categories: TWO_CATEGORIES }),
     saved: `[${savedText('Dup', filterText({ categories: ['Shopping', 'Shopping'] }))}]`,
@@ -2145,7 +2171,7 @@ test('[LEDGER-425.1] [LEDGER-144.1] lists once a name that two stored saved filt
   expect(filtersButton(FILTER_SAVED)).toBeDefined();
 });
 
-test('[LEDGER-425.1] [LEDGER-143.3] [LEDGER-144.1] offers to save a filter that has the conditions of the saved filter left out, and marks none', async () => {
+test('[LEDGER-425.1] [LEDGER-143.4] [LEDGER-144.1] offers to save a filter that has the conditions of the saved filter left out, and marks none', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     filter: filterText({ min: '25' }),
     saved: BIG_TWICE,
@@ -2183,7 +2209,7 @@ test('[LEDGER-425.1] [LEDGER-144.1] deletes the saved filter listed under a name
   ]);
 });
 
-test('[LEDGER-425.1] [LEDGER-143.3] replaces the saved filter listed under a name stored twice when a filter is saved under that name', async () => {
+test('[LEDGER-425.1] [LEDGER-143.4] replaces the saved filter listed under a name stored twice when a filter is saved under that name', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
     saved: BIG_TWICE,
   });
@@ -2335,6 +2361,310 @@ test('[LEDGER-425.1] [LEDGER-144.1] lists, applies and deletes each of two store
   await pressAlertButton('Delete');
   expect(savedNames()).toEqual(['Big']);
 });
+
+// Save Filter starts from the capsule texts. Currency may hold controls
+// other than NUL (LEDGER-424.1), even though a user cannot type a currency.
+test('[LEDGER-426.1] [LEDGER-143.4] suggests a name without SOH on a group and saves it with the original Currency', async () => {
+  const currency = 'Ash\u0001Elm';
+  const filter = filterText({ currency });
+  const file = withStored(await taylorsFile(), 'Brisbane', { filter });
+  const app = await importOnSamsPhone(file);
+  await openBrisbane();
+  await openFilters('Brisbane');
+  await pressInFilters(SAVE_FILTER);
+  expect(prompts.suggested()).toBe('AshElm');
+
+  await prompts.answer('Save', prompts.suggested());
+  expect(savedFilters()).toEqual([['AshElm', true]]);
+  await closeFilters();
+  expect(capsuleTexts(rootOf('Brisbane')).at(-1)).toBe(currency);
+  const stored = await exportedFor(app, 'Brisbane');
+  expect(stored.filter).toBe(filter);
+  expect(JSON.parse(stored.saved)).toEqual([
+    { name: 'AshElm', filter: { ...OFF, currency } },
+  ]);
+});
+
+test('[LEDGER-426.1] [LEDGER-427.1] starts with an empty name when only a control is suggested, leaving the imported filter alone', async () => {
+  const filter = filterText({ currency: '\u0001' });
+  const file = withStored(await taylorsFile(), 'Expenses', { filter });
+  const app = await importOnSamsPhone(file);
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  expect(prompts.suggested()).toBe('');
+
+  await prompts.answer('Save', prompts.suggested());
+  expect(hasSavedSection()).toBe(false);
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+  await closeFilters();
+  expect(await exportedFor(app, 'Expenses')).toEqual({ filter, saved: '[]' });
+});
+
+test('[LEDGER-426.1] removes controls and unpaired surrogates from the suggestion and keeps the other characters in order', async () => {
+  const currency =
+    '\ud800灣\t\n\r\u001f \u007f👩‍💻\u0080  e\u0301\u0085\u009f\u2028A\u2029B\udc00';
+  const filter = filterText({ paidByMe: true, min: '7', currency });
+  const file = withStored(await taylorsFile(), 'Expenses', { filter });
+  const app = await importOnSamsPhone(file);
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  expect(prompts.suggested()).toBe(
+    'Paid by Me, 7 or more, 灣 👩‍💻  e\u0301\u2028A\u2029B',
+  );
+  await prompts.answer('Cancel');
+  await closeFilters();
+  expect(await exportedFor(app, 'Expenses')).toEqual({ filter, saved: '[]' });
+});
+
+test('[LEDGER-427.1] a blank submission cannot replace a previously saved name consisting of NUL', async () => {
+  const filter = filterText({ min: '7' });
+  const saved = `[${savedText('\u0000', MIN_10)}]`;
+  const file = withStored(await taylorsFile(), 'Brisbane', { filter, saved });
+  const app = await importOnSamsPhone(file);
+  await openBrisbane();
+  await openFilters('Brisbane');
+  await pressInFilters(SAVE_FILTER);
+  await prompts.answer('Save', '\u0000');
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+  await closeFilters();
+  expect(await exportedFor(app, 'Brisbane')).toEqual({ filter, saved });
+});
+
+// The screen helpers collapse whitespace. Check exact text in the export.
+const ordinaryName = '灣 👩‍💻  e\u0301\u2028A\u2029B\\u0000';
+const pine = { name: 'Pine', filter: { ...OFF, min: '11' } };
+const embeddedOak = { name: 'Pine\u0000Oak', filter: { ...OFF, min: '25' } };
+const onlyNul = { name: '\u0000', filter: { ...OFF, min: '33' } };
+const joinedOak = { name: 'PineOak', filter: { ...OFF, min: '55' } };
+const lowerOak = { name: 'pineOak', filter: { ...OFF, min: '40' } };
+
+test.each([
+  ['[LEDGER-143.4]', 'ordinary text', '  ' + ordinaryName + '  ', ordinaryName],
+  [
+    '[LEDGER-429.1]',
+    'NUL in several places',
+    '\u0000 Pine\u0000O\u0000ak \u0000',
+    'PineOak',
+  ],
+  [
+    '[LEDGER-429.1]',
+    'an embedded NUL as in an existing name',
+    'Pine\u0000Oak',
+    'PineOak',
+  ],
+  [
+    '[LEDGER-429.1]',
+    'controls and isolated surrogates',
+    '\ud800灣\t \n👩‍💻 \u001f\r e\u0301\u007f\u0085\u2028A\u009f\u2029B\\u0000\udc00',
+    ordinaryName,
+  ],
+])(
+  '%s saves a new name from %s and preserves the existing saved names in an export',
+  async (_requirement, _what, text, expected) => {
+    const filter = filterText({ min: '7' });
+    const earlier = [pine, embeddedOak, onlyNul];
+    const file = withStored(await taylorsFile(), 'Expenses', {
+      filter,
+      saved: JSON.stringify(earlier),
+    });
+    const app = await importOnSamsPhone(file);
+    await openFilters('Expenses');
+    await pressInFilters(SAVE_FILTER);
+    await prompts.answer('Save', text);
+    await closeFilters();
+
+    const stored = await exportedFor(app, 'Expenses');
+    expect(JSON.parse(stored.saved)).toEqual([
+      ...earlier,
+      { name: expected, filter: { ...OFF, min: '7' } },
+    ]);
+    expect(stored.filter).toBe(filter);
+  },
+);
+
+test('[LEDGER-143.4] [LEDGER-144.1] saving as PineOak replaces only that exact name when an imported name has NUL between Pine and Oak', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    filter: filterText({ min: '7' }),
+    saved: JSON.stringify([joinedOak, pine, embeddedOak]),
+  });
+  const app = await importOnSamsPhone(file);
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  await prompts.answer('Save', ' PineOak ');
+  expect(prompts.count()).toBe(1);
+  expect(alertTitles()).toEqual([REPLACE]);
+  await closeFilters();
+  expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
+    pine,
+    embeddedOak,
+    { name: 'PineOak', filter: { ...OFF, min: '7' } },
+  ]);
+});
+
+// The text returned by Save can be the full name of one imported filter
+// while the name to save is that of a different filter on the same list.
+test.each([
+  {
+    list: 'Expenses',
+    result:
+      'replaces PineOak even when the submitted text matches the name with NUL',
+    before: [joinedOak, pine, embeddedOak, lowerOak],
+    text: 'Pine\u0000Oak',
+    kept: [pine, embeddedOak, lowerOak],
+    name: 'PineOak',
+  },
+  {
+    list: 'Brisbane',
+    result:
+      'replaces PineOak when the name matches only after removing controls and trimming',
+    before: [joinedOak, pine],
+    text: '\u0001 Pine\u0080Oak \u009f',
+    kept: [pine],
+    name: 'PineOak',
+  },
+  {
+    list: 'Expenses',
+    result: 'adds PINEOAK when the other names differ in case',
+    before: [joinedOak, lowerOak],
+    text: 'PINE\u0000OAK',
+    kept: [joinedOak, lowerOak],
+    name: 'PINEOAK',
+  },
+] as const)(
+  '[LEDGER-429.1] [LEDGER-143.4] [LEDGER-144.1] one tap on Save on $list $result',
+  async ({ list, before, text, kept, name }) => {
+    const other = list === 'Expenses' ? 'Brisbane' : 'Expenses';
+    const filter = filterText({ min: '7' });
+    const file = withStored(await taylorsFile(), list, {
+      filter,
+      saved: JSON.stringify(before),
+    });
+    const untouched = {
+      filter: filterText({ max: '90' }),
+      saved: JSON.stringify([
+        embeddedOak,
+        { name, filter: { ...OFF, min: '66' } },
+      ]),
+    };
+    let app = await importOnSamsPhone(withStored(file, other, untouched));
+    await show(list);
+    await openFilters(list);
+    expect(savedFilters()).toEqual(before.map((item) => [item.name, false]));
+    expect(prompts.count()).toBe(0);
+    await pressInFilters(SAVE_FILTER);
+    expect(prompts.count()).toBe(1);
+    expect(prompts.suggested()).toBe('7 or more');
+    await prompts.answer('Save', text);
+
+    // Replace All Data? belongs to the import. No second prompt or alert
+    // was answered to make this save take effect.
+    expect(prompts.count()).toBe(1);
+    expect(alertTitles()).toEqual([REPLACE]);
+    const rows = [...kept.map((item) => [item.name, false]), [name, true]];
+    expect(savedFilters()).toEqual(rows);
+    expect(amountTexts()).toEqual(['7', '']);
+    await closeFilters();
+
+    app = await relaunch(app);
+    await show(list);
+    await openFilters(list);
+    expect(savedFilters()).toEqual(rows);
+    expect(amountTexts()).toEqual(['7', '']);
+    await closeFilters();
+    await tapTab('Settings');
+    const { copy } = await exportData();
+    await close(app);
+    const stored = storedIn(copy, list);
+    expect(stored.filter).toBe(filter);
+    expect(JSON.parse(stored.saved)).toEqual([
+      ...kept,
+      { name, filter: { ...OFF, min: '7' } },
+    ]);
+    expect(storedIn(copy, other)).toEqual(untouched);
+  },
+);
+
+test('[LEDGER-417.2] [LEDGER-144.1] a stored name consisting of NUL can still be applied and deleted', async () => {
+  const file = withStored(await taylorsFile(), 'Expenses', {
+    saved: JSON.stringify([onlyNul, pine]),
+  });
+  const app = await importOnSamsPhone(file);
+  await openFilters('Expenses');
+  await applySaved(onlyNul.name);
+  await openFilters('Expenses');
+  expect(amountTexts()).toEqual(['33', '']);
+  expect(alertTitles()).toEqual([REPLACE]);
+  await pressDeleteSaved(onlyNul.name);
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “\u0000”?']);
+  await pressAlertButton('Delete');
+  expect(savedNames()).toEqual(['Pine']);
+  await closeFilters();
+
+  const stored = await exportedFor(app, 'Expenses');
+  expect(JSON.parse(stored.saved)).toEqual([pine]);
+  expect(JSON.parse(stored.filter!)).toEqual(onlyNul.filter);
+});
+
+// The stored names are distinct. A tap addresses the full name, even where
+// the platform draws no glyph for one of its characters.
+test.each(['Expenses', 'Brisbane'] as const)(
+  '[LEDGER-417.2] [LEDGER-144.1] applies and deletes only the imported name with embedded NUL on %s',
+  async (list) => {
+    const other = list === 'Brisbane' ? 'Expenses' : 'Brisbane';
+    const rows = [
+      pine,
+      embeddedOak,
+      onlyNul,
+      { name: 'Ash\u0001Elm', filter: { ...OFF, min: '44' } },
+      { name: 'Bay\u0080Sea', filter: { ...OFF, min: '48' } },
+      joinedOak,
+    ];
+    const saved = JSON.stringify(rows);
+    const first = withStored(await taylorsFile(), list, { saved });
+    let app = await importOnSamsPhone(withStored(first, other, { saved }));
+    await show(list);
+    await expectSavedOnly(
+      rows.map(({ name }) => name),
+      list,
+    );
+    expect(deletableFilters()).toEqual(rows.map(({ name }) => name));
+    for (const { name } of rows) {
+      expect(drawnTexts(filtersRoot(), name)).toHaveLength(1);
+    }
+    await applySaved(embeddedOak.name);
+    expect(titlesOn(list)).toEqual(
+      list === 'Expenses' ? ['Dinner'] : BRISBANE_CARDS,
+    );
+    await openFilters(list);
+    expect(amountTexts()).toEqual(['25', '']);
+    expect(alertTitles()).toEqual([REPLACE]);
+    await pressDeleteSaved(embeddedOak.name);
+    expect(alertTitles()).toEqual([REPLACE, 'Delete “Pine\u0000Oak”?']);
+    await pressAlertButton('Delete');
+    await closeFilters();
+
+    app = await relaunch(app);
+    await show(list);
+    await openFilters(list);
+    expect(deletableFilters()).toEqual([
+      'Pine',
+      '\u0000',
+      'Ash\u0001Elm',
+      'Bay\u0080Sea',
+      'PineOak',
+    ]);
+    expect(amountTexts()).toEqual(['25', '']);
+    await closeFilters();
+    await tapTab('Settings');
+    const { copy } = await exportData();
+    await close(app);
+    expect(JSON.parse(storedIn(copy, list).saved)).toEqual([
+      rows[0],
+      ...rows.slice(2),
+    ]);
+    expect(storedIn(copy, other)).toEqual({ filter: null, saved });
+  },
+);
 
 // A stored filter with every condition off: in the form the app writes, though the app
 // itself stores no text for a list with no filter. Nothing finds a filter to clear in it, so
