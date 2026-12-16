@@ -5,6 +5,7 @@ import type { AppLinks } from './sharing/app-links';
 import { decisionRoutes } from './sharing/decision-routes';
 import { inviteRoutes, publicInviteRoutes } from './sharing/invite-routes';
 import type { IpHash } from './sharing/ip';
+import { pushRoutes } from './sharing/push-routes';
 import { removalRoutes } from './sharing/removal-routes';
 import { appLinkRoutes } from './sharing/routes';
 import { signedRequests } from './sharing/signed-requests';
@@ -57,6 +58,7 @@ export interface AppEnv {
      * owner with (ADR-0065). Only a request that would create a new group asks for it.
      */
     usage: UsageBindings;
+    expoAccessToken?: string;
     /** The Node request stream, which can be cancelled without closing the socket. */
     readonly incomingBody?: ReadableStream<Uint8Array>;
   };
@@ -77,6 +79,7 @@ export const app = new Hono<AppEnv>()
   // Every other request passes the checks first, whether its path has a route or not.
   .use(signedRequests)
   // The routes that take signed requests: each runs only once its request has passed.
+  .route('/', pushRoutes)
   .route('/', inviteRoutes)
   .route('/', decisionRoutes)
   .route('/', removalRoutes)

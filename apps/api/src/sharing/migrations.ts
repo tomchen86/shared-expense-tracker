@@ -291,4 +291,20 @@ export const sharingMigrations: readonly Migration[] = [
         ON group_creations (device_id, created_at_ms);
     `,
   },
+  {
+    name: 'sharing/0011-create-push-tokens-and-tickets',
+    // Replacing a token deletes its row, so the old tickets go with it.
+    sql: `
+      CREATE TABLE push_tokens (
+        device_id uuid PRIMARY KEY REFERENCES devices (id) ON DELETE CASCADE,
+        token text NOT NULL UNIQUE
+      );
+      CREATE TABLE push_tickets (
+        id text PRIMARY KEY,
+        device_id uuid NOT NULL REFERENCES push_tokens (device_id) ON DELETE CASCADE,
+        accepted_at_ms bigint NOT NULL
+      );
+      CREATE INDEX push_tickets_device ON push_tickets (device_id);
+    `,
+  },
 ];

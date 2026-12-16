@@ -2,6 +2,7 @@ import type { ExecutionContext } from 'hono';
 import { app } from './app';
 import { cleanUp } from './cleanup';
 import { connect, type Sql } from './database/connect';
+import { checkPushReceipts } from './sharing/push';
 import { measureAndTell, reasons } from './sync/database-usage';
 import { ipHashFrom, notedRooms } from './workers-between';
 import { ownerNoticesOf, type NoticeBindings } from './workers-notices';
@@ -19,6 +20,7 @@ interface WorkersEnv extends NoticeBindings {
    * and `refuseAtPercent`. Without a usable one the API creates no new group.
    */
   DATABASE_USAGE?: unknown;
+  EXPO_ACCESS_TOKEN?: string;
 }
 
 export default {
@@ -37,6 +39,7 @@ export default {
           return (sql ??= connect(env.HYPERDRIVE.connectionString));
         },
         now: Date.now,
+        expoAccessToken: env.EXPO_ACCESS_TOKEN,
         // The Worker in front reads the address where Cloudflare tells it, and has the
         // key (SHARING-41.1).
         ipHash: () => Promise.resolve(ipHashFrom(request)),
@@ -79,6 +82,9 @@ export default {
         ownerNoticesOf(env),
         Date.now(),
       ).catch(noted);
+      await checkPushReceipts(sql, env.EXPO_ACCESS_TOKEN, Date.now()).catch(
+        () => noted(new Error('Could not check push receipts')),
+      );
     } finally {
       await sql.end();
     }

@@ -21,6 +21,7 @@ import {
   readJoinResult,
   rejectJoinRequest,
 } from './join-decisions';
+import { JoinPush } from './push';
 import { jsonOf } from './signed-requests';
 
 const STATUS = {
@@ -73,6 +74,7 @@ function approveWith(
       return answer({ error: 'request' });
     }
     const news = new RoomNews();
+    const push = new JoinPush(c.env);
     const approved = await approveJoinRequest(
       c.env.sql,
       groupId,
@@ -81,7 +83,9 @@ function approveWith(
       approval,
       c.env.now,
       news,
+      push,
     );
+    push.send();
     await news.tell(c.env.rooms);
     return answer(approved);
   };
@@ -123,6 +127,7 @@ export const decisionRoutes = new Hono<AppEnv>()
       return answer({ error: 'request' });
     }
     const news = new RoomNews();
+    const push = new JoinPush(c.env);
     const rejected = await rejectJoinRequest(
       c.env.sql,
       groupId,
@@ -131,7 +136,9 @@ export const decisionRoutes = new Hono<AppEnv>()
       request,
       c.env.now,
       news,
+      push,
     );
+    push.send();
     await news.tell(c.env.rooms);
     return answer(rejected);
   })

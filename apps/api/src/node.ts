@@ -104,6 +104,7 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
     incoming: { socket: { remoteAddress?: string } },
   ) => ({
     sql,
+    expoAccessToken: options.expoAccessToken,
     now: options.now ?? Date.now,
     ipHash: () =>
       ipHashOf(

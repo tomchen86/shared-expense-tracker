@@ -73,7 +73,7 @@
           "assignee": "tomchen86",
         },
       },
-      "secrets": { "required": ["GITHUB_ISSUES_TOKEN"] },
+      "secrets": { "required": ["GITHUB_ISSUES_TOKEN", "EXPO_ACCESS_TOKEN"] },
     },
     "production": {
       "placement": { "region": "aws:ap-southeast-1" },
@@ -93,7 +93,7 @@
           "assignee": "tomchen86",
         },
       },
-      "secrets": { "required": ["GITHUB_ISSUES_TOKEN"] },
+      "secrets": { "required": ["GITHUB_ISSUES_TOKEN", "EXPO_ACCESS_TOKEN"] },
     },
   },
 }

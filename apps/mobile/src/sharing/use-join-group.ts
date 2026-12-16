@@ -45,6 +45,8 @@ import {
   type JoinRequest,
   type SendResult,
 } from './join-requests';
+import { offerNotifications, refreshPushToken } from './push-token';
+import { usePushTaps } from './use-push-taps';
 
 type Page =
   | (InviteNotice & { link?: InviteCredentials })
@@ -359,6 +361,8 @@ export function useJoinGroup() {
     };
   }, [open]);
 
+  usePushTaps(db, open, close);
+
   // When the app opens, which is when it starts and when it comes back from the
   // background, it asks about every request it holds that has not ended (SHARING-210.2).
   // Coming back to the loaded app after an import is no opening: an import connects to no
@@ -366,10 +370,12 @@ export function useJoinGroup() {
   useEffect(() => {
     const askAll = () =>
       void listJoinRequests(db).then(
-        (requests) =>
+        (requests) => {
+          refreshPushToken(db, requests);
           requests.forEach((request) => {
             if (request.code !== null) void askAbout(request.code);
-          }),
+          });
+        },
         () => undefined,
       );
     if (!imported) askAll();
@@ -416,6 +422,8 @@ export function useJoinGroup() {
     // The API will not take it from a member device: it may have been approved meanwhile.
     void job.then((result) => {
       if (result.kind === 'member') void askAbout(request.code, true);
+      if (result.kind === 'request' && result.request.sent && !result.reason)
+        offerNotifications(db);
     });
     void showSendResult(link, job, from, stored);
   }

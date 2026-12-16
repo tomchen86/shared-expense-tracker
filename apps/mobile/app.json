@@ -1,6 +1,8 @@
 {
   "expo": {
     "name": "Shared Expense Tracker",
+    "owner": "hantomchen",
+    "extra": { "eas": { "projectId": "fca67056-44dc-463d-a038-37523334a5b4" } },
     "slug": "shared-expense-tracker",
     "scheme": "shared-expense-tracker",
     "userInterfaceStyle": "automatic",
@@ -13,6 +15,7 @@
       ]
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "package": "com.tomchen.sharedexpensetracker",
       "intentFilters": [
         {
@@ -36,6 +39,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       [
         "expo-secure-store",
         {

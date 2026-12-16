@@ -11,6 +11,7 @@ import { apiUrl } from './api-address';
 import { InviteRequestError } from './invite-api';
 import { prepareInvite, revokeInvite, type InviteResult } from './invites';
 import { fontSizes } from '../ui/sizes';
+import { offerNotifications } from './push-token';
 
 const messages = {
   offline: 'Connect to the internet to invite people to this group.',
@@ -71,6 +72,9 @@ export function InviteContent({
 
   const invite = typeof result === 'object' ? result : undefined;
   const code = invite?.code;
+  useEffect(() => {
+    if (code) offerNotifications(database);
+  }, [database, code]);
   useEffect(() => {
     if (!code) return;
     let open = true;

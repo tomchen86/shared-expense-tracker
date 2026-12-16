@@ -325,7 +325,9 @@ export async function finishTransfer(
           await finished.ledgerIfNew(tx, groupId, group, stored, deviceId);
         }
         await tx`
-          WITH kept AS (
+          WITH removed AS (
+            DELETE FROM push_tokens WHERE device_id = ${transfer.approved_by}
+          ), kept AS (
             INSERT INTO live_transfer_events (transfer_id, group_id, event_id, sequence)
             SELECT ${transferId}, (g->>'groupId')::uuid, (e->>'id')::uuid,
               (e->>'sequence')::bigint
