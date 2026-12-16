@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { cleanSyncText } from '@shared-expense/domain';
 import { FadeText } from '../ui/fade-text';
 import {
   AmountCapsule,
@@ -228,19 +229,18 @@ export function FilterRows({
           accessibilityLabel={saveLabel}
           disabled={!canSave}
           accessibilityState={{ disabled: !canSave }}
-          onPress={() =>
-            prompt(
-              [
-                menuText(state.category),
-                menuText(state.scope),
-                filter.paidByMe && 'Paid by Me',
-                amountText(filter),
-                filter.currency,
-              ]
-                .filter(Boolean)
-                .join(', '),
-            )
-          }
+          onPress={() => {
+            const suggestion = [
+              menuText(state.category),
+              menuText(state.scope),
+              filter.paidByMe && 'Paid by Me',
+              amountText(filter),
+              filter.currency,
+            ]
+              .filter(Boolean)
+              .join(', ');
+            prompt(cleanSyncText(suggestion));
+          }}
           style={styles.row}
         >
           <Text
