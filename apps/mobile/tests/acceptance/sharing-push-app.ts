@@ -18,6 +18,8 @@ export type PromptAnswer = 'Allow' | "Don't Allow" | 'later';
 const system = {
   permission: 'undetermined' as PushPermission,
   answer: 'Allow' as PromptAnswer,
+  /** Whether the system shows its prompt again after a refusal, as Android does. */
+  promptsAgain: false,
   /** The prompts shown so far. */
   prompts: 0,
   /** Ends the prompt that is showing, when one is. */
@@ -44,6 +46,7 @@ export function resetPush({
   system.showing?.('denied');
   system.permission = permission;
   system.answer = 'Allow';
+  system.promptsAgain = false;
   system.prompts = 0;
   system.showing = undefined;
   system.token = token;
@@ -67,8 +70,12 @@ export function apiTakesPushTokens() {
 export const pushStandIn = {
   readPushPermission: async (): Promise<PushPermission> => system.permission,
   askPushPermission: (): Promise<PushPermission> => {
-    // The system shows its prompt once: afterwards it only says what it has.
-    if (system.permission !== 'undetermined') {
+    // The system shows its prompt once: afterwards it only says what it has. Android
+    // shows it again when asked after a refusal.
+    if (
+      system.permission === 'allowed' ||
+      (system.permission === 'denied' && !system.promptsAgain)
+    ) {
       return Promise.resolve(system.permission);
     }
     system.prompts += 1;
@@ -109,6 +116,14 @@ export const pushStandIn = {
 /** From now on the user answers the system's prompt so. */
 export function userWillAnswer(answer: PromptAnswer) {
   system.answer = answer;
+}
+
+/**
+ * From now on the system shows its prompt each time the app asks while notifications are
+ * not allowed, as Android does after one "Don't Allow", where iOS shows none.
+ */
+export function systemPromptsAgain() {
+  system.promptsAgain = true;
 }
 
 /** The user answers the prompt that is showing. */

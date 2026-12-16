@@ -68,6 +68,7 @@ import {
   promptsShown,
   pushArrives,
   resetPush,
+  systemPromptsAgain,
   systemSays,
   tapsNotification,
   tokenBecomes,
@@ -289,6 +290,22 @@ describe('SHARING-410.1', () => {
   });
 
   test('[SHARING-410.1] never asks again once the user has answered: not for a second request, and not after a relaunch', async () => {
+    userWillAnswer("Don't Allow");
+    tokyoInvites();
+    const app = await sent();
+    expect(promptsShown()).toBe(1);
+    await closeJoin();
+
+    await relaunch(app);
+    await openLink(TOKYO_LINK);
+    await send();
+
+    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    expect(promptsShown()).toBe(1);
+  });
+
+  test("[SHARING-410.1] never asks again after Don't Allow where the system would show its prompt again, as Android does after one refusal: not for a second request after a relaunch", async () => {
+    systemPromptsAgain();
     userWillAnswer("Don't Allow");
     tokyoInvites();
     const app = await sent();
@@ -593,6 +610,25 @@ describe('SHARING-413.1', () => {
         'Brisbane',
         WAITING_CARD,
       ]);
+    },
+  );
+
+  test.each([
+    ['400 and the reason malformed request', 400, '{"error":"request"}'],
+    ['500', 500, 'Internal Server Error'],
+  ])(
+    '[SHARING-412.1] [SHARING-413.1] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
+    async (_, status, body) => {
+      apiAnswersNext(handingTheToken, status, body);
+      const app = await sent();
+      await expectHandOvers(1);
+      await closeJoin();
+
+      const again = await relaunch(app);
+      await expectHandOvers(2);
+      await relaunch(again);
+
+      expect(await handOversAtRest()).toBe(2);
     },
   );
 

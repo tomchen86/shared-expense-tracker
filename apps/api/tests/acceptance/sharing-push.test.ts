@@ -1541,21 +1541,21 @@ describe('SHARING-409.1', () => {
     return { taylor, dana, fresh, X };
   }
 
-  test("[SHARING-409.1] finishing a move deletes the old phone's token: the group's requests are pushed to the new phone's token, and the same finish sent again changes nothing", async () => {
+  test("[SHARING-409.1] finishing a move deletes the old phone's token: the group's requests are pushed to the new phone's token, and the same finish sent again changes nothing, though the old phone has handed a token since", async () => {
     const { dana, fresh, X } = await danaApprovedX();
     const sent = finishOf(BRISBANE);
 
     expectFinished(await finish(fresh, X, sent), sent, [[1]]);
+    expect(await timesStored(DANA_TOKEN)).toBe(0);
     const newToken = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
     await hasToken(fresh, newToken);
-    expectFinished(await finish(fresh, X, sent), sent, [[1]]);
-
-    expect(await timesStored(DANA_TOKEN)).toBe(0);
-    const messages = await pushedBy(() => someoneAsks());
-    expect(messages).toEqual([joinRequestMessage(newToken, BRISBANE)]);
     // The old phone can hand a token again, as any registered device can.
     await hasToken(dana, DANA_TOKEN);
+    expectFinished(await finish(fresh, X, sent), sent, [[1]]);
+
     expect(await timesStored(DANA_TOKEN)).toBe(1);
+    const messages = await pushedBy(() => someoneAsks());
+    expect(messages).toEqual([joinRequestMessage(newToken, BRISBANE)]);
   });
 
   test("[SHARING-409.1] no longer keeps the old phone's tickets", async () => {
