@@ -6,10 +6,11 @@ import prettier from 'eslint-config-prettier';
 
 // Every extension lint reads, so that a file's extension cannot step around a boundary.
 const lintedFiles = '**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}';
-// ADR-0007, ADR-0050: only one entry file per runtime, and the room it imports, may use
-// what exists on just one runtime.
+// ADR-0007, ADR-0050, ADR-0064: only the entry files, one on Node and one for each of the
+// two Workers, and the room each imports, may use what exists on just one runtime.
 const apiWorkersFiles = [
   'apps/api/src/workers.ts',
+  'apps/api/src/workers-front.ts',
   'apps/api/src/workers-room.ts',
 ];
 const apiEntryFiles = [
@@ -18,7 +19,7 @@ const apiEntryFiles = [
   ...apiWorkersFiles,
 ];
 const onlyInEntryFiles =
-  'Only apps/api/src/node.ts and workers.ts, and the room each imports, may use what exists on just one runtime (ADR-0007, ADR-0050).';
+  'Only apps/api/src/node.ts and workers.ts, workers-front.ts, and the room each imports, may use what exists on just one runtime (ADR-0007, ADR-0050, ADR-0064).';
 // Both runtimes have these. Listed rather than excluded, so that a new global gets asked
 // this question, like a new library below.
 const portableGlobals = new Set([
@@ -160,7 +161,8 @@ export default [
               message: onlyInEntryFiles,
             },
             {
-              regex: '(^|/)(node|workers)(-room)?(\\.[cm]?[jt]s)?$',
+              regex:
+                '(^|/)(node|workers)(-room|-front|-between)?(\\.[cm]?[jt]s)?$',
               message: `Entry files import the rest of the API, not the other way round. ${onlyInEntryFiles}`,
             },
             {

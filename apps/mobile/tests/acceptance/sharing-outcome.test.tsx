@@ -26,6 +26,7 @@ import {
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
 import {
+  addExpense,
   expectForm,
   expectFormClosed,
   fillForm,
@@ -37,6 +38,7 @@ import { linesIn } from './ledger-expense-list-app';
 import {
   archiveGroup,
   chooseGroup,
+  deleteFromGroup,
   groupLines,
   listOptions,
   openRow,
@@ -147,17 +149,22 @@ import {
   memberApproves,
   memberRejects,
   memberRemovesThePhone,
+  memberUploadsSnapshot,
   phoneDevice,
   UNCATEGORIZED,
 } from './sharing-outcome-app';
 import {
   DELETED_EXPENSES,
+  announcements,
   deletedCounts,
   groupMenuBadged,
   groupMenuName,
   groupMenuTitles,
+  deleteByAction,
   expectDeleted,
+  noticeShown,
   openDeletedExpenses,
+  restoreFromTrash,
 } from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
@@ -787,6 +794,52 @@ describe('SHARING-212.2', () => {
     await closeJoin();
     await comesBack();
     await expectCard(['Brisbane', WAITING_CARD]);
+  });
+
+  test('[SHARING-212.2] [SHARING-226.4] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // A change the copy never sent: Evan is added while the phone has no network. Then a
+    // member removes the phone, and the ledger is a read-only copy.
+    goOffline();
+    await showMembers('Brisbane');
+    await addMember('Evan');
+    await leaveMembers('Brisbane');
+    goOnline();
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const asking = alertsShown().length;
+    await pressInJoin(SEND);
+    expect(alertsShown().slice(asking)).toEqual([
+      [REPLACE_THIS_COPY, replaceThisCopy(1)],
+    ]);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    await openRequest('Brisbane');
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    const sent = sendings().length;
+    const shown = alertsShown().length;
+
+    await pressInJoin('Blake');
+    await send();
+
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(sent + 1);
+    expect(lastRequest().memberId).toBe(BLAKE_ID);
+    await expectJoinLines(WAITING_FOR_BRISBANE);
   });
 });
 
@@ -1926,6 +1979,57 @@ describe('SHARING-289.6', () => {
     expect(balanceLines('Brisbane')).toEqual(COUNTED);
   });
 
+  test("[LEDGER-379.1] [LEDGER-354.4] lists an expense the snapshot holds in the trash above a repayment the copy kept in the trash: its place counts on from the repayment's, not from the last expense in a trash", async () => {
+    const PAID = 'You paid Taylor';
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // Two personal expenses go to the Trash, then Dana's repayment to Brisbane's trash, and
+    // the second personal expense comes back: the repayment was moved in last, two places
+    // after the only expense left in a trash.
+    await tapTab('Expenses');
+    await addExpense({ title: 'Coffee' });
+    await addExpense({ title: 'Tea' });
+    await deleteByAction('Coffee');
+    await deleteByAction('Tea');
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    await showGroup('Brisbane');
+    await deleteRepayment('Brisbane', PAID);
+    await restoreFromTrash('Tea');
+    // A member has removed the phone: the API takes a new request from it.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    const dinner = storeDinner('Dinner');
+
+    memberApproves({
+      expenses: [{ ...dinner, units: { ...dinner.units, trashed: true } }],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await openDeletedExpenses('Brisbane');
+    // Dinner reached this phone's trash after the repayment did.
+    await expectDeleted(['Dinner', PAID]);
+  });
+
   test('[SHARING-289.6] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
@@ -2149,6 +2253,41 @@ describe('SHARING-289.6', () => {
     await tapTab('Groups');
     await showMembers('Brisbane');
     await expectMembers(JOINED);
+  });
+
+  test('[SHARING-289.6] puts the group that replaces an archived read-only copy last on the Groups root, after a group made since the copy', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await archiveGroup('Brisbane');
+    await tapTab('Groups');
+    await createGroup('Osaka');
+    await waitFor(() => expect(cardNames()).toEqual(['Open Osaka']));
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    await tapTab('Groups');
+    await waitFor(() =>
+      expect(cardNames()).toEqual(['Open Osaka', 'Open Brisbane']),
+    );
+    expect(
+      (everything().groups as string[])
+        .map((row) => JSON.parse(row) as { id: string; archived: number })
+        .find(({ id }) => id === BRISBANE_ID)?.archived,
+    ).toBe(0);
   });
 
   test("[SHARING-289.6] [SHARING-226.4] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
@@ -2460,6 +2599,100 @@ describe('LEDGER-393.1', () => {
     await waitFor(() => expect(order()).toEqual(['Taxi', PAID, 'Dinner']));
   });
 
+  test("[LEDGER-393.1] counts an expense that was in the copy's trash when the repayment was saved: the repayment stays right after it when the snapshot holds it out of the trash", async () => {
+    const before = [
+      storeDinner('Breakfast', BREAKFAST_ID),
+      storeDinner('Dinner'),
+    ];
+    await waiting();
+    memberApproves({ expenses: before });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // With no network: Dinner goes to the trash, which the group never hears of, and then the repayment.
+    goOffline();
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Dinner');
+    await danaRepaysTaylor();
+    await showGroup('Brisbane');
+    await waitFor(() => expect(order()).toEqual([PAID, 'Breakfast']));
+    await goBackFrom('Brisbane');
+    goOnline();
+    await removedAndAsksAgain();
+    const shown = alertsShown().length;
+    await pressInJoin(SEND);
+    // The delete was never sent and goes with the copy; the repayment stays (SHARING-226.4).
+    expect(alertsShown().slice(shown)).toEqual([
+      [REPLACE_THIS_COPY, replaceThisCopy(1)],
+    ]);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+
+    memberApproves({ expenses: [...before, storeDinner('Taxi', TAXI_ID)] });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    // Not below Dinner, right after Breakfast, as with only the expenses out of the trash.
+    await waitFor(() =>
+      expect(order()).toEqual(['Taxi', PAID, 'Dinner', 'Breakfast']),
+    );
+  });
+
+  test("[LEDGER-354.4] gives a repayment the snapshot's place within its day when the phone's own copy held one with the same ID, saved before every expense", async () => {
+    const SNAPSHOTS = 'b0000000-0000-4000-8000-0000000000b7';
+    const { own } = await ownCopyAsks(async (id) => {
+      // The copy has no expense: its repayment is saved before all of them, under the snapshot's ID.
+      await pushNewRepayment(id);
+      await expectRepaymentForm();
+      await fillRepayment({ to: 'Casey', amount: '20', date: DAY });
+      await pressInRepayment('Add');
+      await expectRepaymentFormClosed();
+      await appDatabase().run('UPDATE repayments SET id = ?', [SNAPSHOTS]);
+    });
+
+    memberApproves({
+      groupId: own,
+      expenses: [storeDinner('Dinner'), storeDinner('Taxi', TAXI_ID)],
+      // Its record is created after both expenses' (sharing-outcome-app).
+      repayments: [
+        {
+          id: SNAPSHOTS,
+          units: {
+            date: DAY,
+            money: {
+              amountMinor: 1000,
+              currency: 'USD',
+              payer: CASEY_ID,
+              receiver: TAYLOR_ID,
+            },
+            trashed: false,
+          },
+        },
+      ],
+    });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await listRepayments(appDatabase(), own)).toEqual([
+      expect.objectContaining({ id: SNAPSHOTS, amountMinor: 1000 }),
+    ]);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    // Not below the expenses, where the copy's repayment was saved.
+    await waitFor(() =>
+      expect(orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi'])).toEqual([
+        'Casey paid Taylor',
+        'Taxi',
+        'Dinner',
+      ]),
+    );
+  });
+
   test('[LEDGER-393.1] keeps an expense of the copy that was saved after a kept repayment, and that the snapshot holds too, above the repayment', async () => {
     await waiting();
     memberApproves({ expenses: [storeDinner('Dinner')] });
@@ -2498,5 +2731,94 @@ describe('LEDGER-393.1', () => {
     await showGroup('Brisbane');
     // Not above Supper, as a repayment placed after the copy's last expense the snapshot holds would be.
     await waitFor(() => expect(order()).toEqual(['Supper', PAID, 'Dinner']));
+  });
+});
+
+describe('LEDGER-413.1', () => {
+  const REPAYMENT_ID = 'c0000000-0000-4000-8000-000000000006';
+  const PAID = 'Casey paid Taylor';
+  /** Casey paid Taylor 20.00, as a snapshot holds it. */
+  const casey = {
+    id: REPAYMENT_ID,
+    units: {
+      date: '2026-11-17',
+      money: {
+        amountMinor: 2000,
+        currency: 'USD',
+        payer: CASEY_ID,
+        receiver: TAYLOR_ID,
+      },
+      trashed: false,
+    },
+  };
+
+  test('[LEDGER-413.1] [SYNC-164.1] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+    await waiting();
+    memberApproves({ repayments: [casey] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([PAID]));
+    // Another phone moved it to the trash and deleted it for good, and the API has cleared
+    // the events of that: it holds a later snapshot, which this phone needs.
+    memberUploadsSnapshot(5, { tombstones: [`repayment ${REPAYMENT_ID}`] });
+
+    // The delete's own sync is told it needs a snapshot and takes this one in.
+    await deleteRepayment('Brisbane', PAID);
+
+    // The notice came up (LEDGER-378.1).
+    expect(announcements()).toContain(
+      'Repayment deleted from Brisbane. Undo available.',
+    );
+    await waitFor(async () =>
+      expect(
+        await appDatabase().all('SELECT id FROM repayments WHERE id = ?', [
+          REPAYMENT_ID,
+        ]),
+      ).toEqual([]),
+    );
+    expect(noticeShown()).toBe(false);
+  });
+
+  test('[LEDGER-413.1] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // With no network, Lunch goes to the trash: the group never hears of it.
+    goOffline();
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Lunch');
+    expect(noticeShown()).toBe(true);
+    await goBackFrom('Brisbane');
+    goOnline();
+    // A member removes the phone, and the phone asks to join again.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin(SEND);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+
+    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    expect(
+      await appDatabase().all('SELECT trashOrder FROM expenses WHERE id = ?', [
+        LUNCH_ID,
+      ]),
+    ).toEqual([{ trashOrder: null }]);
+    expect(noticeShown()).toBe(false);
   });
 });

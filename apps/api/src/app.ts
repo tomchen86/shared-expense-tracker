@@ -4,11 +4,13 @@ import { healthRoutes } from './health/routes';
 import type { AppLinks } from './sharing/app-links';
 import { decisionRoutes } from './sharing/decision-routes';
 import { inviteRoutes, publicInviteRoutes } from './sharing/invite-routes';
+import type { IpHash } from './sharing/ip';
 import { removalRoutes } from './sharing/removal-routes';
 import { appLinkRoutes } from './sharing/routes';
 import { signedRequests } from './sharing/signed-requests';
 import type { RoomSide } from './sharing/transfer-room';
 import { transferRoutes } from './sharing/transfer-routes';
+import type { UsageBindings } from './sync/database-usage';
 import type { GroupSeat, RoomOrder } from './sync/group-room';
 import { roomRoutes } from './sync/room-routes';
 import { syncRoutes } from './sync/routes';
@@ -40,17 +42,21 @@ export interface AppEnv {
     sql: Sql;
     /** The API's time: whole milliseconds since the Unix epoch. */
     now: () => number;
-    /** The address the request came from, as the runtime tells it; undefined when it does not. */
-    clientIp: string | undefined;
     /**
-     * The key of the keyed hash that stands for an IP in the database (SHARING-42.2);
-     * undefined when the environment gives none.
+     * The keyed hash that stands for the address the request came from, made where the
+     * runtime tells that address and the environment gives the key, or what was missing
+     * there (SHARING-42.2, SHARING-44.1). Only a registration asks for it.
      */
-    ipHashKey: string | undefined;
+    ipHash: () => Promise<IpHash>;
     /** What this environment's verification files and download page say. */
     appLinks: AppLinks;
     /** The rooms that pass messages between open connections (ADR-0050). */
     rooms: Rooms;
+    /**
+     * What the environment gives to measure the database's usage by, and to tell the
+     * owner with (ADR-0065). Only a request that would create a new group asks for it.
+     */
+    usage: UsageBindings;
     /** The Node request stream, which can be cancelled without closing the socket. */
     readonly incomingBody?: ReadableStream<Uint8Array>;
   };
@@ -64,6 +70,8 @@ export const app = new Hono<AppEnv>()
   // The public routes, which take requests that are not signed. A route belongs here only
   // when its requirement says so (SHARING-31.2).
   .route('/', healthRoutes)
+  // These ask the database nothing: on Workers the Worker next to the phone answers them
+  // itself (ADR-0064).
   .route('/', appLinkRoutes)
   .route('/', publicInviteRoutes)
   // Every other request passes the checks first, whether its path has a route or not.

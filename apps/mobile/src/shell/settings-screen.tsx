@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { cleanSyncText } from '@shared-expense/domain';
 import type { AppearanceOption } from '../ui/appearance';
 import { AppearancePicker } from '../ui/appearance-picker';
 import { GroupedSection } from '../ui/grouped-section';
@@ -86,7 +87,9 @@ export function SettingsScreen() {
     if (needsName) AccessibilityInfo.announceForAccessibility(ASK_FOR_NAME);
   }, [needsName]);
 
-  function changeName(text: string) {
+  /** Without what no event's text may hold (SHELL-76.1): the name becomes a member's. */
+  function changeName(typed: string) {
+    const text = cleanSyncText(typed);
     typedName.current = text;
     setName(text);
   }

@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useIsFocused } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { cleanSyncText } from '@shared-expense/domain';
 import { hasAppleMaps } from '../ui/apple-maps';
 import { GroupedSection } from '../ui/grouped-section';
 import { MenuField } from '../ui/menu-field';
@@ -20,6 +22,7 @@ import { sameStore, type RecentStores, type Store } from './expenses';
 import {
   canShowMapPlaces,
   drawMap,
+  hasNetwork,
   searchMapPlaces,
   showMapPlace,
   type MapPlace,
@@ -28,15 +31,25 @@ import type { ExpenseFormEditor } from './use-expense-form';
 
 // An expense's store on the form and on the details (LEDGER-252.2, LEDGER-273.1). The same
 // row and sheets on both platforms; only iOS searches the map (LEDGER-275.1), and each
-// platform has its own card and map link (LEDGER-263.1, LEDGER-276.1).
+// platform has its own card and map link (LEDGER-263.2, LEDGER-276.1).
 
-/** No store name: a name has no NUL in it. */
-const NONE = '\u0000none';
+/** The option that is no store: no store's option has this ID. */
+const NONE = 'none';
+
+/**
+ * A store's option in the Store menu: two stores have one ID only when they are the same
+ * store (LEDGER-261.1), so branches of one name are options of their own.
+ */
+const optionId = ({ name, address, latitude, longitude }: Store) =>
+  JSON.stringify([name, address, latitude, longitude]);
 
 /**
  * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
- * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.3). The
- * menu is a system menu on iOS and a sheet on Android (LEDGER-274.1).
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.6). A
+ * store's option shows its name alone, unless another store's option in the menu has the
+ * same name letter for letter: then its address is under its name, to tell the two apart.
+ * Only the option that is the form's store is marked. The menu is a system menu on iOS and
+ * a sheet on Android (LEDGER-274.5).
  */
 export function StoreField({
   editor: {
@@ -52,11 +65,10 @@ export function StoreField({
   onSearch: () => void;
 }) {
   const colors = useThemeColors();
+  const recent = stores.slice(0, 8);
   const listed = [
-    ...(store && !stores.slice(0, 8).some((item) => item.name === store.name)
-      ? [store]
-      : []),
-    ...stores.slice(0, 8),
+    ...(store && !recent.some((item) => sameStore(item, store)) ? [store] : []),
+    ...recent,
   ];
   return (
     <>
@@ -66,11 +78,22 @@ export function StoreField({
         value={store?.name ?? 'None'}
         disabled={saving}
         options={[
-          ...listed.map(({ name }) => ({ id: name, name })),
+          ...listed.map((item) => ({
+            id: optionId(item),
+            name: item.name,
+            detail:
+              (listed.some(
+                (other) => other !== item && other.name === item.name,
+              ) &&
+                item.address) ||
+              undefined,
+          })),
           ...(store ? [{ id: NONE, name: 'No Store' }] : []),
         ]}
-        selected={store ? [store.name] : []}
-        onSelect={(id) => chooseStore(listed.find((item) => item.name === id))}
+        selected={store ? [optionId(store)] : []}
+        onSelect={(id) =>
+          chooseStore(listed.find((item) => optionId(item) === id))
+        }
         action={{ label: 'Search Stores…', onPress: onSearch }}
       />
       {store?.address && (
@@ -96,9 +119,25 @@ const named = (name: string): Store => ({
 });
 
 /**
+ * A place the map found for `searched` as the sheet lists and chooses it (LEDGER-255.2):
+ * its name and address without what no event's text may hold, a line feed and a tab too.
+ * An address that leaves nothing is none, and a name that leaves nothing but spaces is the
+ * text searched for, as the module names a place that has no name.
+ */
+function listedPlace(place: MapPlace, searched: string): Store {
+  const name = cleanSyncText(place.name);
+  return {
+    ...place,
+    name: name.trim() ? name : searched,
+    address: (place.address && cleanSyncText(place.address)) || null,
+  };
+}
+
+/**
  * The Store sheet (LEDGER-254.1 to LEDGER-257.1): the stores used recently, and for a text
  * typed, those it names, what Apple Maps finds for it on iOS (LEDGER-275.1), and the text
- * itself as a store.
+ * itself as a store. On iOS it has one height, the full available one, whatever it lists
+ * (LEDGER-420.1).
  */
 export function StoreSheet({
   recent: { stores, center },
@@ -132,7 +171,10 @@ export function StoreSheet({
           : { latitude, longitude },
       ).then(
         (found) => {
-          if (current) setPlaces(found.slice(0, 6));
+          if (current)
+            setPlaces(
+              found.slice(0, 6).map((place) => listedPlace(place, text)),
+            );
         },
         () => {
           if (current) setPlaces([]);
@@ -187,6 +229,7 @@ export function StoreSheet({
   return (
     <Sheet
       visible
+      fullHeight
       title="Store"
       onClose={onCancel}
       cancel={{ label: 'Cancel', onPress: onCancel }}
@@ -207,7 +250,9 @@ export function StoreSheet({
           returnKeyType="done"
           style={[styles.input, { color: colors.text }]}
           value={typed}
-          onChangeText={(text) => {
+          onChangeText={(pasted) => {
+            // Without what no event's text may hold (SHELL-76.1).
+            const text = cleanSyncText(pasted);
             setTyped(text);
             // Too short to search for: what the map found for a longer text goes.
             if (characters(text.trim()) < 2) setPlaces([]);
@@ -215,7 +260,7 @@ export function StoreSheet({
           // The text the Return came with: on a busy phone the last letters typed have
           // not been drawn yet, as on Members.
           onSubmitEditing={({ nativeEvent }) => {
-            const text = nativeEvent.text.trim();
+            const text = cleanSyncText(nativeEvent.text).trim();
             if (text) onPick(named(text));
             else onCancel();
           }}
@@ -233,7 +278,7 @@ export function StoreSheet({
   );
 }
 
-/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.4). */
+/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.5). */
 const mapsUrl = ({ name, latitude, longitude }: Store) =>
   `https://maps.apple.com/?q=${encodeURIComponent(name)}${
     latitude === null ? '' : `&ll=${latitude},${longitude}`
@@ -268,7 +313,7 @@ function metersBetween(one: Located | MapPlace, other: Located | MapPlace) {
   return 2 * 6371000 * Math.asin(Math.sqrt(across + along));
 }
 
-/** The place Maps found nearest `store`, if one is within 150 metres of it (LEDGER-269.2). */
+/** The place Maps found nearest `store`, if one is within 150 metres of it (LEDGER-269.3). */
 function nearestPlace(store: Located, found: MapPlace[]) {
   let nearest: { place: MapPlace; away: number } | undefined;
   for (const place of found) {
@@ -279,10 +324,13 @@ function nearestPlace(store: Located, found: MapPlace[]) {
   return nearest?.place;
 }
 
+/** How long a press waits for the search for the card, the check for a network included (LEDGER-419.1). */
+const SEARCH_LIMIT = 3000;
+
 /**
  * Opens `store` from the details: Apple Maps' card of the place nearest it, over the app, or
- * the Maps app where no card shows (LEDGER-264.4, LEDGER-269.2). `busy` is true while the card
- * is on its way, and a press then does nothing (LEDGER-270.2).
+ * the Maps app where no card shows (LEDGER-264.5, LEDGER-269.3). `busy` is true while the card
+ * is on its way, and a press then does nothing (LEDGER-270.3).
  */
 function useOpenStore(store: Store) {
   const [busy, setBusy] = useState(false);
@@ -297,7 +345,7 @@ function useOpenStore(store: Store) {
       onTop.current = false;
     };
   }, [focused]);
-  // The store the details show now: a search for another one opens nothing (LEDGER-269.2).
+  // The store the details show now: a search for another one opens nothing (LEDGER-269.3).
   const now = useRef(store);
   useEffect(() => {
     now.current = store;
@@ -308,15 +356,30 @@ function useOpenStore(store: Store) {
     if (!located(store) || !canShowMapPlaces()) return open(mapsUrl(store));
     opening.current = true;
     setBusy(true);
+    // 3 seconds from the press, for the check and the search together. Once they are over
+    // nothing below waits for either, so what one answers later reaches nothing: no card, no
+    // second Maps, and no change to a later press (LEDGER-419.1).
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'late'>((resolve) => {
+      timer = setTimeout(() => resolve('late'), SEARCH_LIMIT);
+    });
     try {
       const { name, latitude, longitude } = store;
-      const found = await searchMapPlaces(
-        name,
-        { latitude, longitude },
-        500,
-      ).catch(() => []);
+      // With no network nothing is searched (LEDGER-418.1). A check that fails says nothing
+      // of the network: the search, and its limit, decide.
+      const online = await Promise.race([hasNetwork().catch(() => true), late]);
+      const found =
+        online === true
+          ? await Promise.race([
+              searchMapPlaces(name, { latitude, longitude }, 500).catch(
+                () => [],
+              ),
+              late,
+            ])
+          : [];
       if (!onTop.current || !sameStore(now.current, store)) return;
-      const place = nearestPlace(store, found);
+      // The card may take as long as it takes to show: the limit is the search's.
+      const place = found === 'late' ? undefined : nearestPlace(store, found);
       const shown =
         !!place &&
         (await showMapPlace(place).then(
@@ -325,6 +388,7 @@ function useOpenStore(store: Store) {
         ));
       if (!shown) open(mapsUrl(store));
     } finally {
+      clearTimeout(timer);
       opening.current = false;
       setBusy(false);
     }
@@ -407,8 +471,10 @@ function StoreMap({
 }
 
 /**
- * The store on an expense's details on iOS: its small map when it has a location, and its
- * name, a press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.2).
+ * The store on an expense's details on iOS: its small map when it has a location, and a row
+ * as Settings draws one that shows a value, Store with the name and a chevron in gray, the
+ * whole row a press away from the store's card in Maps; the address, under it, is not
+ * (LEDGER-263.2, LEDGER-267.1, LEDGER-269.3).
  */
 function IosCard({ store }: { store: Store }) {
   const colors = useThemeColors();
@@ -417,28 +483,32 @@ function IosCard({ store }: { store: Store }) {
   return (
     <GroupedSection style={styles.card}>
       {located(store) && <StoreMap store={store} busy={busy} onPress={press} />}
-      <View style={styles.cardRow}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${store.name} in Maps`}
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
+        onPress={press}
+        style={({ pressed }) => [
+          styles.cardRow,
+          (pressed || busy) && styles.pressed,
+        ]}
+      >
         <Text style={[styles.body, { color: colors.text }]}>Store</Text>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={`Open ${store.name} in Maps`}
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          hitSlop={8}
-          onPress={press}
-          style={({ pressed }) => [
-            styles.link,
-            (pressed || busy) && styles.pressed,
-          ]}
-        >
+        <View style={styles.value}>
           <Text
             numberOfLines={1}
-            style={[styles.body, { color: colors.accent }]}
+            style={[styles.body, styles.name, { color: colors.textMuted }]}
           >
-            {`${store.name} ›`}
+            {store.name}
           </Text>
-        </Pressable>
-      </View>
+          <SymbolView
+            name="chevron.right"
+            size={13}
+            tintColor={colors.textMuted}
+          />
+        </View>
+      </Pressable>
       {store.address && (
         <Text style={[styles.cardAddress, { color: colors.textMuted }]}>
           {store.address}
@@ -518,7 +588,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  link: { flexShrink: 1 },
+  value: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { flexShrink: 1 },
   map: { height: MAP_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.7 },
   androidCard: { minHeight: 54, padding: 16, gap: 2 },

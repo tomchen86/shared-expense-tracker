@@ -3,9 +3,6 @@ import worker from '../../src/workers';
 import { addMemberDevice } from '../support/group-members';
 import { HYPERDRIVE_CHECK_PATH } from './path';
 
-// The Durable Object class wrangler.jsonc binds, which the script Wrangler runs exports.
-export { Room } from '../../src/workers';
-
 class RollBack extends Error {}
 
 // A lowercase version-4 UUID, and an Ed25519 public key in hexadecimal.
@@ -113,8 +110,8 @@ export type HyperdriveCheckStep = keyof typeof steps;
 export type HyperdriveCheckResponse = { result: unknown } | { failure: string };
 
 /**
- * The Workers entry file, plus the steps of rule 9's check in AGENTS.md, through the
- * binding and the client options the API uses. It runs only while check.ts has
+ * The entry file of the Worker next to the database, plus the steps of rule 9's check in
+ * AGENTS.md, through the binding and the client options the API uses. It runs only while check.ts has
  * `wrangler dev` serve it, and is never deployed.
  */
 export default {

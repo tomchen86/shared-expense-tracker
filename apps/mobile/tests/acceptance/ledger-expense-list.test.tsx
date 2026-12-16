@@ -1229,7 +1229,7 @@ async function addExpenseOfEach(names: string[]) {
   for (const name of names) await addExpense({ title: name, category: name });
 }
 
-test('[CATEGORIES-63.2] draws the emoji of each default category on its card', async () => {
+test('[CATEGORIES-63.4] draws the emoji of each default category on its card', async () => {
   await startExpenses();
 
   await addExpenseOfEach(DEFAULT_CATEGORY_EMOJI.map(([name]) => name));
@@ -1269,11 +1269,63 @@ test.each([
     [
       ['Coffee shop', '☕️'],
       ['Pet food', '🍽️'],
+      ['Car rental', '🚗'],
+      ['School lunch', '🍽️'],
       ['Misc', '🏷️'],
     ],
   ],
+  [
+    'a Chinese keyword of one Han character only when no English keyword and no longer Chinese keyword matches, then by the first row',
+    [
+      ['健身房', '🏃'],
+      ['飯店', '✈️'],
+      ['School 餐費', '📚'],
+      ['午飯', '🍽️'],
+      ['書房', '🏠'],
+    ],
+  ],
+  [
+    '家 only where no Han character comes right before it',
+    [
+      ['大家', '🏷️'],
+      ['國家公園', '🏷️'],
+      ['搬家', '🏷️'],
+      ['全家', '🏷️'],
+      ['回老家', '🏷️'],
+      ['大家 家用', '🏠'],
+      ['家', '🏠'],
+      ['家用', '🏠'],
+      ['My 家', '🏠'],
+      // 「 is punctuation that Han only shares a script extension with.
+      ['「家」用品', '🏠'],
+    ],
+  ],
+  [
+    '家 after a Han character outside the Basic Multilingual Plane, as after any Han character',
+    [
+      ['𠮷家', '🏷️'],
+      ['𪜶家', '🏷️'],
+      ['去𪜶家', '🏷️'],
+      ['😀家', '🏠'],
+      ['𠮷 家', '🏠'],
+      // Only the character right before 家 counts, not a Han character further back.
+      ['大😀家', '🏠'],
+    ],
+  ],
+  [
+    'home, homes, bill and bills only as whole words',
+    [
+      ['Homework', '🏷️'],
+      ['Billiards', '🏷️'],
+      ['Homeware', '🏷️'],
+      ['Home', '🏠'],
+      ['Homes', '🏠'],
+      ['Bills', '⚡️'],
+      ['Phone bill', '⚡️'],
+    ],
+  ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-63.2] picks the emoji by the name: %s',
+  '[CATEGORIES-63.4] picks the emoji by the name: %s',
   async (_rule, categories) => {
     await startExpenses();
     for (const [name] of categories) await addCategory(name);
@@ -1286,7 +1338,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-63.2] changes the emoji when the category is renamed', async () => {
+test('[CATEGORIES-63.4] changes the emoji when the category is renamed', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
   expect(emojiOn('Coffee run')).toEqual(['🛍️']);

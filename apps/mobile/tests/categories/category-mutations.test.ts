@@ -15,7 +15,8 @@ import {
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 
-// The columns that came after: an expense's store, which an upgrade leaves empty.
+// The columns that came after: an expense's store, which an upgrade leaves empty, as it
+// leaves a category's chosen icon.
 const noStore = {
   storeName: null,
   storeAddress: null,
@@ -65,7 +66,7 @@ test('upgrades an existing database without changing its categories, identity or
 
   expect(
     await database.all('SELECT * FROM categories ORDER BY position'),
-  ).toEqual(before.map((row) => ({ ...row, isArchived: 0 })));
+  ).toEqual(before.map((row) => ({ ...row, isArchived: 0, icon: null })));
   expect(await ensureLocalIdentity(database)).toEqual(identity);
   expect(await database.all('SELECT * FROM expenses')).toEqual(
     expenses.map((expense) => ({ ...expense, trashOrder: null, ...noStore })),
@@ -110,16 +111,21 @@ test('rejects reserved, missing, archived and wrong-space mutation targets witho
     await expect(setCategoryArchived(database, id, true)).rejects.toThrow();
     await expect(deleteCategory(database, id)).rejects.toThrow();
     await expect(
-      moveAndArchiveCategory(database, id, target.id),
+      moveAndArchiveCategory(database, id, target.id, identity.personalSpaceId),
     ).rejects.toThrow();
   }
   for (const id of [source.id, archived.id, otherSpace.id, 'missing']) {
     await expect(
-      moveAndArchiveCategory(database, source.id, id),
+      moveAndArchiveCategory(database, source.id, id, identity.personalSpaceId),
     ).rejects.toThrow();
   }
   await expect(
-    moveAndArchiveCategory(database, archived.id, target.id),
+    moveAndArchiveCategory(
+      database,
+      archived.id,
+      target.id,
+      identity.personalSpaceId,
+    ),
   ).rejects.toThrow();
   await expect(deleteCategory(database, source.id)).rejects.toThrow();
   expect(await listCategories(database)).toEqual(categories);

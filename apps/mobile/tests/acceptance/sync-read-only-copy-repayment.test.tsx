@@ -20,7 +20,12 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
-import { archiveGroup } from './ledger-group-expense-app';
+import { addExpense } from './ledger-expense-app';
+import {
+  addGroupExpense,
+  archiveGroup,
+  groupLines,
+} from './ledger-group-expense-app';
 import {
   ARCHIVED_GROUP,
   EDIT_READ_ONLY_COPY,
@@ -33,6 +38,7 @@ import {
   isRepaymentFormOpen,
   openDeletedRepayment,
   openRepayment,
+  orderOf,
   pressInRepayment,
   pressRestoreRepayment,
   pushEditRepayment,
@@ -46,10 +52,14 @@ import {
   repaymentRowTitles,
 } from './ledger-repayment-app';
 import {
+  deleteByAction,
+  expectCards,
   expectDeleted,
   noticeShown,
   openDeletedExpenses,
+  pressAgainBeforeRender,
   pressUndo,
+  undoButton,
 } from './ledger-trash-app';
 import { mistakes, removeWorld, resetWorld } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
@@ -58,7 +68,8 @@ import {
   startRemovalApi,
   thisPhoneIsRemoved,
 } from './sharing-removal-app';
-import { settle } from './shell-appearance-app';
+import { holdReads } from './ledger-expense-list-app';
+import { failWrites, holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { appDatabase, eachTestGetsAPhone, groupId, unsent } from './sync-app';
 import {
@@ -280,6 +291,42 @@ test('[GROUPS-180.1] deletes the repayments of a read-only copy with the copy, a
   expect(await listRepayments(appDatabase())).toEqual(tokyo);
 });
 
+test("[LEDGER-350.3] keeps another group's repayment after the nearest of that group's expenses saved before it, once Delete Copy deletes the copy's expense it was saved right after", async () => {
+  await startSynced(GROUPS);
+  const spend = (group: string, title: string) =>
+    addGroupExpense({
+      group,
+      title,
+      payer: 'Casey',
+      sharers: ['Taylor (You)', 'Casey'],
+    });
+  await spend('Tokyo', 'Dinner');
+  await spend('Tokyo', 'Lunch');
+  // Brisbane's expense, the last one saved before Tokyo's repayment.
+  await spend('Brisbane', 'Coffee');
+  await taylorRepaysCaseyIn('Tokyo');
+  await spend('Tokyo', 'Taxi');
+  await showGroup('Tokyo');
+  const order = () => orderOf(groupLines('Tokyo'), ['Dinner', 'Lunch', 'Taxi']);
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'You paid Casey', 'Lunch', 'Dinner']),
+  );
+  await goBackFrom('Tokyo');
+  await copyIsOpen();
+
+  await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
+  await settle();
+  await pressAlertButton('Delete');
+
+  await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
+  await showGroup('Tokyo');
+  // Not below every expense, as a repayment that follows none is, and not right above
+  // Dinner, the earliest of Tokyo's two that were saved before Coffee.
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'You paid Casey', 'Lunch', 'Dinner']),
+  );
+});
+
 // A repayment of a read-only copy can only be looked at
 
 const ROW = 'You paid Casey';
@@ -379,7 +426,7 @@ test("[LEDGER-381.1] [LEDGER-379.1] lists a deleted repayment on a read-only cop
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-391.1] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+test('[LEDGER-391.3] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -398,3 +445,190 @@ test('[LEDGER-391.1] does not restore a repayment when Undo is pressed after the
   await openDeletedExpenses('Brisbane');
   await expectDeleted([ROW]);
 });
+
+test('[LEDGER-391.3] [LEDGER-382.2] says only Read-only Copy, not Unable to Update Trash, when the local data cannot be written either', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  failWrites();
+
+  await pressUndo('repayment');
+
+  // The copy is the reason; trying again would not help.
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test('[LEDGER-391.3] says so once when Undo is pressed twice before the first press is done', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+
+  // The second press arrives while the first one's write has not finished.
+  const writes = holdWrites();
+  await fireEvent.press(undo);
+  await fireEvent.press(undo);
+  await writes.release();
+  await settle();
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test("[LEDGER-391.3] says so once when Undo is pressed again after the first press's write, while the first press still reads the group", async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+
+  // The first press's write finishes and its read of the group waits; the notice is still up.
+  const reads = holdReads();
+  const writes = holdWrites();
+  await fireEvent.press(undo);
+  await writes.release();
+  await settle();
+  expect(noticeShown()).toBe(true);
+  await fireEvent.press(undo);
+  await settle();
+  await reads.release();
+  await settle();
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test("[LEDGER-391.3] says so once when Undo is pressed again after the first press's alert, while the notice is still on the screen", async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+  const reads = holdReads();
+  await fireEvent.press(undo);
+  await settle();
+
+  await pressAgainBeforeRender(undo, reads.release, () => {
+    // The first press is done and its alert is up; the notice has not gone yet.
+    expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+    expect(noticeShown()).toBe(true);
+  });
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+// An Undo notice outlives nothing that Delete Copy deletes (LEDGER-413.1)
+
+/** On Brisbane's open screen, a read-only copy's: Delete Copy, then Delete; waits until the screen has closed. */
+async function deleteTheCopy() {
+  await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
+  await settle();
+  await pressAlertButton('Delete');
+  await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
+}
+
+test('[LEDGER-413.1] [GROUPS-180.1] takes the Undo notice of a repayment away at once when Delete Copy deletes the repayment with the copy', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await copyIsOpen();
+  // The notice came up on a shared ledger, and its 5 seconds have not passed.
+  expect(undoButton('repayment')).not.toBeNull();
+
+  await deleteTheCopy();
+
+  expect(noticeShown()).toBe(false);
+});
+
+test('[LEDGER-413.1] [GROUPS-158.1] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
+  await startSynced(GROUPS);
+  await withLunch();
+  await tapTab('Expenses');
+  await deleteByAction('Lunch');
+  await copyIsOpen();
+  expect(undoButton('Lunch')).not.toBeNull();
+
+  await deleteTheCopy();
+
+  expect(noticeShown()).toBe(false);
+});
+
+test('[LEDGER-413.1] keeps the Undo notice of a personal expense when Delete Copy deletes a group, and its Undo still restores the expense', async () => {
+  await startSynced(GROUPS);
+  await copyIsOpen();
+  await tapTab('Expenses');
+  await addExpense();
+  await deleteByAction('Coffee run');
+  await tapTab('Groups');
+
+  await deleteTheCopy();
+
+  expect(undoButton('Coffee run')).not.toBeNull();
+  await pressUndo('Coffee run');
+  await tapTab('Expenses');
+  await expectCards(['Coffee run']);
+});
+
+test.each([
+  [
+    'an expense',
+    'Dinner',
+    async () => {
+      await addGroupExpense({
+        group: 'Tokyo',
+        title: 'Dinner',
+        payer: 'Casey',
+        sharers: ['Taylor (You)', 'Casey'],
+      });
+      await tapTab('Expenses');
+      await deleteByAction('Dinner');
+    },
+    async () => {
+      await tapTab('Expenses');
+      await expectCards(['Dinner']);
+    },
+  ],
+  [
+    'a repayment',
+    'repayment',
+    async () => {
+      await taylorRepaysCaseyIn('Tokyo');
+      await deleteRepayment('Tokyo', ROW);
+      await goBackFrom('Tokyo');
+    },
+    async () => {
+      await showGroup('Tokyo');
+      await waitFor(() => expect(repaymentRowTitles('Tokyo')).toEqual([ROW]));
+    },
+  ],
+])(
+  '[LEDGER-413.1] keeps the Undo notice of %s of another group when Delete Copy deletes Brisbane, and its Undo still restores it',
+  async (_, label, deleteInTokyo, expectRestored) => {
+    await startSynced(GROUPS);
+    await deleteInTokyo();
+    await copyIsOpen();
+    expect(undoButton(label)).not.toBeNull();
+
+    await deleteTheCopy();
+
+    expect(undoButton(label)).not.toBeNull();
+    await pressUndo(label);
+    await expectRestored();
+  },
+);

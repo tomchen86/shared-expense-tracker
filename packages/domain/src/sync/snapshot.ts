@@ -3,12 +3,13 @@ import {
   hasFields,
   isClockInteger,
   isDeletableRecordType,
-  isNonemptyString,
   isObject,
   isRecordType,
   isStamp,
+  isSyncId,
   isSyncRecordId,
   isSyncUnitValue,
+  isSyncUuid,
   moneyRefusal,
   syncRecordValues,
   winningSyncUnit,
@@ -28,7 +29,7 @@ export type SyncSnapshotRecord = SyncRecord & {
   seeded: boolean;
 };
 
-/** What a snapshot of format version 1 holds (SYNC-98.5). */
+/** What a snapshot of format version 1 holds (SYNC-98.7). */
 export interface SyncSnapshot {
   /** The snapshot's own format version. */
   version: 1;
@@ -101,7 +102,9 @@ function isSnapshot(content: unknown): content is SyncSnapshot {
     ]) ||
     content.version !== 1 ||
     content.eventVersion !== 1 ||
-    !isNonemptyString(content.groupId) ||
+    // The group record's ID is this one, so the two are UUIDs together (SYNC-467.1).
+    !isSyncUuid(content.groupId) ||
+    !isSyncId(content.uncategorized) ||
     !isClockInteger(content.sequence) ||
     !Array.isArray(content.records)
   )
@@ -130,7 +133,7 @@ function isSnapshot(content: unknown): content is SyncSnapshot {
   return groupFound && uncategorizedFound;
 }
 
-/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.5). */
+/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.7). */
 export function checkSyncSnapshot(content: unknown): SyncSnapshotVerdict {
   if (
     isObject(content) &&

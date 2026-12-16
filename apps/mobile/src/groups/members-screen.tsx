@@ -20,6 +20,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
+  cleanSyncText,
   MAX_SHARED_GROUP_MEMBERS,
   toLocalDate,
 } from '@shared-expense/domain';
@@ -51,7 +52,9 @@ import {
 } from './index';
 import { JoinRequests } from './join-requests';
 import { nameSaveErrorMessage } from './name-save-error';
+import { alertReadOnlyCopy } from './read-only-copy-alert';
 import { readGroupDetails, useGroup } from './use-group';
+import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
 const ALREADY_EXISTS = 'A member with this name already exists.';
@@ -164,6 +167,18 @@ export function MembersScreen({
     AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);
   }
 
+  /**
+   * A change of the members that stored nothing, because the group is a read-only copy by
+   * now: says so, and draws Members as the copy's, which has no name field (SYNC-460.1).
+   */
+  async function refusedForCopy() {
+    alertReadOnlyCopy('members');
+    setAdding(false);
+    setName('');
+    setDuplicate(false);
+    await readGroupDetails(database, id).then(setGroup, () => undefined);
+  }
+
   async function add(text: string, former?: GroupMember) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -190,6 +205,7 @@ export function MembersScreen({
       else setAdding(false);
     } catch (error) {
       if (error instanceof MemberNameExistsError) showDuplicate();
+      else if (error instanceof ReadOnlyCopyError) await refusedForCopy();
       else
         Alert.alert(
           'Unable to Add Member',
@@ -252,11 +268,13 @@ export function MembersScreen({
             formerMembers: [member, ...current.formerMembers],
           },
       );
-    } catch {
-      Alert.alert(
-        'Unable to Remove Member',
-        'The member could not be removed. Please try again.',
-      );
+    } catch (error) {
+      if (error instanceof ReadOnlyCopyError) await refusedForCopy();
+      else
+        Alert.alert(
+          'Unable to Remove Member',
+          'The member could not be removed. Please try again.',
+        );
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -298,7 +316,9 @@ export function MembersScreen({
             void locked({ memberId: member.id, line: 'Removing…' }, () =>
               removeMemberDevices(database, id, member.id),
             ).then((result) => {
-              if (result && result.outcome !== 'removed')
+              if (result?.outcome === 'read-only-copy')
+                alertReadOnlyCopy('members');
+              else if (result && result.outcome !== 'removed')
                 Alert.alert(
                   'Unable to Remove Member',
                   result.outcome === 'no-answer' ? CONNECT : WENT_WRONG,
@@ -539,12 +559,15 @@ export function MembersScreen({
                   submitBehavior="submit"
                   onChangeText={(value) => {
                     if (!busyRef.current) {
-                      setName(value);
+                      // Without what no event's text may hold (SHELL-76.1).
+                      setName(cleanSyncText(value));
                       setDuplicate(false);
                     }
                   }}
+                  // The text the Return came with can be one the field has not shown,
+                  // and so not cleaned, yet.
                   onSubmitEditing={({ nativeEvent }) =>
-                    submit(nativeEvent.text)
+                    submit(cleanSyncText(nativeEvent.text))
                   }
                   style={[styles.input, { color: colors.text }]}
                 />

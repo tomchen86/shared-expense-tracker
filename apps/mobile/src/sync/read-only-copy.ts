@@ -1,11 +1,13 @@
+import { listUnsentWays } from '../ledger/expenses';
 import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
 import { UNSENT_EVENTS } from './records';
+import { storedJson } from './stored-json';
 
 // A shared ledger this phone no longer syncs (docs/specs/sync/spec.md, SYNC-300.1 to
-// SYNC-302.1, SYNC-306.1; ADR-0041, ADR-0042): the API said the phone is no member
+// SYNC-302.1, SYNC-306.2; ADR-0041, ADR-0042): the API said the phone is no member
 // device, the user left, or the phone's authorization has lapsed. The copy keeps its
 // records, its cursor and its unsent events, and nothing turns it back into a shared
 // ledger.
@@ -13,7 +15,7 @@ import { UNSENT_EVENTS } from './records';
 /** Why a shared ledger is a read-only copy on this phone. */
 export type ReadOnlyCopyReason = 'not-a-member' | 'left' | 'lapsed';
 
-/** A read-only copy: why it is one, and how many of its events were never uploaded. */
+/** A read-only copy: why it is one, and how many of its changes were never sent. */
 export interface ReadOnlyCopy {
   reason: ReadOnlyCopyReason;
   unsent: number;
@@ -46,7 +48,9 @@ export async function readOnlyCopyOf(
   const { reason, unsent, takenOver, transferred } = copy;
   return {
     reason,
-    unsent,
+    // What it never sent: its unsent events, and each expense whose way was never sent
+    // (GROUPS-155.5, SYNC-437.1), which a copy that does not sync never sends either.
+    unsent: unsent + (await listUnsentWays(database, groupId)).length,
     ...(takenOver === 1 && { takenOver: true }),
     ...(transferred === 1 && { transferred: true }),
   };
@@ -80,7 +84,7 @@ export async function makeReadOnlyCopy(
 /**
  * Deletes the group's keys from the secure store for a shared ledger that became a copy
  * at key epoch `epoch`: those of key epochs 1 to `epoch` (SYNC-302.1), and those above it,
- * one epoch after another while the secure store has an entry of that name (SYNC-306.1):
+ * one epoch after another while the secure store has an entry of that name (SYNC-306.2):
  * local data that went back records an older epoch than the keys the phone holds. A key
  * that cannot be deleted stays, and an entry that cannot be read ends the look upward:
  * the copy is one all the same. With `epoch` 0, no ledger became a copy, and nothing is
@@ -195,16 +199,23 @@ type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
  * copy's record has no store unit for, which is every store of the phone's own copy.
  * Joining the group again reads them before it deletes the copy (SHARING-289.6).
  */
-export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
-  tx.all<KeptStore>(
-    `SELECT e.id, ${STORE_COLUMNS.map((column) => `e.${column}`).join(', ')}
-     FROM expenses e WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR (
-       e.storeName IS NOT NULL AND NOT EXISTS (
-         SELECT 1 FROM sync_records s
-         WHERE s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
-           AND json_type(s.record, '$.units.store') IS NOT NULL)))`,
+export async function readKeptStores(
+  tx: SqlExecutor,
+  groupId: string,
+): Promise<KeptStore[]> {
+  const rows = await tx.all<KeptStore & { record: string | null }>(
+    `SELECT e.id, ${STORE_COLUMNS.map((column) => `e.${column}`).join(', ')}, s.record
+     FROM expenses e LEFT JOIN sync_records s
+       ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
+     WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR e.storeName IS NOT NULL)`,
     [groupId],
   );
+  return rows.filter(
+    (row) =>
+      row.storeStamp !== null ||
+      storedJson(row.record, 'units', 'store') === undefined,
+  );
+}
 
 /** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.6). */
 export async function restoreKeptStores(

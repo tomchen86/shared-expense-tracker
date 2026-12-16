@@ -27,6 +27,7 @@ import {
   menuActionDismissBehavior,
   menuIndicator,
   menuOrder,
+  onDisappear,
   pickerStyle,
   tag,
 } from '@expo/ui/swift-ui/modifiers';
@@ -55,6 +56,7 @@ export function MenuField({
   empty,
   action,
   onSelect,
+  onClose,
 }: MenuFieldProps) {
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
@@ -108,6 +110,7 @@ export function MenuField({
         empty={empty}
         action={action}
         onSelect={onSelect}
+        onClose={onClose}
       />
     </View>
   );
@@ -128,6 +131,7 @@ export function MenuOverlay({
   empty,
   action,
   onSelect,
+  onClose,
   fixedOrder,
 }: Pick<
   MenuFieldProps,
@@ -139,20 +143,43 @@ export function MenuOverlay({
   | 'empty'
   | 'action'
   | 'onSelect'
+  | 'onClose'
 > & {
   accessibilityLabel: string;
   title?: string;
   fixedOrder?: boolean;
 }) {
+  // A menu's options disappear as it closes: the only word a system menu gives of that.
   const toggles = options.map((option) => (
     <Toggle
       key={option.id}
       label={option.name}
       isOn={selected.includes(option.id)}
       onIsOnChange={() => onSelect(option.id)}
+      modifiers={onClose ? [onDisappear(onClose)] : undefined}
     />
   ));
-  const picker = (
+  // A system menu draws the second text of an item's label under the first, smaller and in
+  // gray, but not in a Picker's option, which shows the first alone (iOS 26.5). So a menu
+  // with a second line under an option is made of toggles, one on at most: a press on one
+  // that is off chooses it, and the menu closes. The menu wraps a long second line, whatever
+  // line limit the text is given (iOS 26.5).
+  const marks = options.map((option) => (
+    <Toggle
+      key={option.id}
+      isOn={selected[0] === option.id}
+      onIsOnChange={(isOn) => {
+        if (isOn) onSelect(option.id);
+      }}
+    >
+      <Text>{option.name}</Text>
+      {option.detail ? <Text>{option.detail}</Text> : null}
+    </Toggle>
+  ));
+  const detailed = options.some((option) => option.detail);
+  const picker = detailed ? (
+    marks
+  ) : (
     <Picker<string>
       label={title ? '' : label}
       selection={selected[0] ?? ''}
@@ -196,7 +223,9 @@ export function MenuOverlay({
           )
         ) : options.length === 0 && empty ? (
           <Button label={empty} modifiers={[disabledModifier(true)]} />
-        ) : title ? (
+        ) : title || detailed ? (
+          // An inline picker draws the divider between it and what follows; toggles draw none
+          // unless a section holds them.
           <Section title={title}>{picker}</Section>
         ) : (
           picker
@@ -209,11 +238,8 @@ export function MenuOverlay({
 
 function PickerOption({ id, name, color }: MenuFieldOption) {
   const image = color && CATEGORY_DOT_IMAGES[color.toUpperCase()];
-  return image ? (
-    <DotOption id={id} name={name} image={image} />
-  ) : (
-    <Text modifiers={[tag(id)]}>{name}</Text>
-  );
+  if (image) return <DotOption id={id} name={name} image={image} />;
+  return <Text modifiers={[tag(id)]}>{name}</Text>;
 }
 
 /** An option with a dot in front of it: a menu ignores a symbol's color, but keeps an image's. */

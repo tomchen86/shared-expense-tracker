@@ -1,8 +1,16 @@
 import { Hono } from 'hono';
-import type { AppEnv } from '../app';
+import type { AppLinks } from './app-links';
 import { downloadPage, downloadPagePolicy } from './download-page';
 
-export const appLinkRoutes = new Hono<AppEnv>()
+/** All that the routes of an invite link read: they ask the database nothing. */
+export interface AppLinksEnv {
+  Bindings: {
+    /** What this environment's verification files and download page say. */
+    appLinks: AppLinks;
+  };
+}
+
+export const appLinkRoutes = new Hono<AppLinksEnv>()
   .get('/.well-known/apple-app-site-association', (c) => {
     const appIDs = c.env.appLinks.iosAppIds ?? [];
     const details = appIDs.length

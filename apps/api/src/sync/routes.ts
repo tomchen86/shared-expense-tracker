@@ -17,6 +17,7 @@ import {
 import { Hono } from 'hono';
 import type { AppEnv } from '../app';
 import { jsonOf } from '../sharing/signed-requests';
+import { newGroupMeasurement } from './database-usage';
 import {
   createGroup,
   readGroupDevices,
@@ -98,12 +99,17 @@ export const syncRoutes = new Hono<AppEnv>()
     ) {
       return refuse({ error: 'request' });
     }
+    const now = c.env.now();
+    const usage = newGroupMeasurement(c.env.usage, now);
     const refusal = await createGroup(
       c.env.sql,
       groupId,
       c.var.deviceId,
-      c.env.now(),
+      now,
+      usage.refuses,
     );
+    // The creation has committed what the measurement recorded, whatever it answers.
+    usage.tellAfterAnswer(c.env.sql);
     if (refusal) return refuse(refusal);
     const answer: CreateGroupResponse = { groupId };
     return c.json(answer);

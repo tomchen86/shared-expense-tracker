@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 export interface MenuFieldOption {
   id: string;
   name: string;
+  /** Shown under the name, such as the address of a store that shares its name (LEDGER-253.6). */
+  detail?: string;
   /** The color of the dot in front of the name, for a category. */
   color?: string;
 }
@@ -35,6 +37,11 @@ export interface MenuFieldProps {
   /** Opens the list as the row appears, on Android: a system menu can't be opened from code. */
   openOnMount?: boolean;
   onSelect: (id: string) => void;
+  /**
+   * Called once the list of a standard row closes: the sheet on Android, and on iOS a menu that
+   * stays open as options are pressed (`multiple`), as its options disappear.
+   */
+  onClose?: () => void;
 }
 
 export { MenuField } from './menu-field.android';

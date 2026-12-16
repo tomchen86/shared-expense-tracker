@@ -1079,7 +1079,7 @@ test('[LEDGER-131.1] reads full-width digits and a comma in an amount field as t
   expect(capsuleTexts(expensesRoot())).toContain('12.5 or more');
 });
 
-test('[LEDGER-131.1] [LEDGER-140.1] shows in the amount fields, when Filters opens again, each number as it was read and nothing where there was no number', async () => {
+test('[LEDGER-131.1] [LEDGER-140.2] shows in the amount fields, when Filters opens again, each number as it was read and nothing where there was no number', async () => {
   await startExpenses();
   await spend('A', { amount: '12.00' });
   await spend('B', { amount: '13.00' });
@@ -1926,7 +1926,7 @@ test("[LEDGER-139.1] clears the filter of a group's screen only, and keeps its o
 
 // Remembering the filter of each list
 
-test('[LEDGER-140.1] keeps the filter of the expense list over a restart, and not its period', async () => {
+test('[LEDGER-140.2] keeps the filter of the expense list over a restart, and not its period', async () => {
   const app = await startExpenses();
   await spend('Shoes', {
     date: '2026-09-12',
@@ -1954,7 +1954,7 @@ test('[LEDGER-140.1] keeps the filter of the expense list over a restart, and no
   expect(amountTexts()).toEqual(['10', '']);
 });
 
-test('[LEDGER-140.1] says the settings could not be saved when the filter cannot be stored, and puts the list back as it was', async () => {
+test('[LEDGER-140.2] says the settings could not be saved when the filter cannot be stored, and puts the list back as it was', async () => {
   const alerts = watchAlerts();
   const app = await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
@@ -1982,7 +1982,7 @@ test('[LEDGER-140.1] says the settings could not be saved when the filter cannot
   expect(capsuleRow(expensesRoot())).toBeUndefined();
 });
 
-test('[LEDGER-140.1] keeps Paid by Me and the currency chosen over a restart', async () => {
+test('[LEDGER-140.2] keeps Paid by Me and the currency chosen over a restart', async () => {
   const app = await startExpenses();
   await spendIn('USD', 'Coffee run', '8.75');
   await spendIn('JPY', 'Ramen', '500');
@@ -1996,7 +1996,7 @@ test('[LEDGER-140.1] keeps Paid by Me and the currency chosen over a restart', a
   expect(cardTitles()).toEqual(['Ramen']);
 });
 
-test("[LEDGER-140.1] keeps the filter of a group's screen when it is opened again and over a restart, each list its own", async () => {
+test("[LEDGER-140.2] keeps the filter of a group's screen when it is opened again and over a restart, each list its own", async () => {
   const app = await startWithGroups({
     Brisbane: ['Casey', 'Blake'],
     Tokyo: ['Casey'],
@@ -2346,7 +2346,7 @@ test("[LEDGER-142.1] takes off the filter of each screen that lists the new expe
   expect(cardTitles()).toEqual(['Dinner', 'Taxi', 'Coffee run']);
 });
 
-test("[LEDGER-142.1] [LEDGER-140.1] takes off the filter that a group's screen remembers while it is closed, when it would hide an expense added on the Expenses tab", async () => {
+test("[LEDGER-142.1] [LEDGER-140.2] takes off the filter that a group's screen remembers while it is closed, when it would hide an expense added on the Expenses tab", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Taxi', { payer: 'Casey' });
   await showGroup('Brisbane');
@@ -2360,7 +2360,7 @@ test("[LEDGER-142.1] [LEDGER-140.1] takes off the filter that a group's screen r
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi']);
 });
 
-test("[LEDGER-142.1] [LEDGER-140.1] keeps the filter that a group's screen remembers while it is closed, when the expense added on the Expenses tab passes it", async () => {
+test("[LEDGER-142.1] [LEDGER-140.2] keeps the filter that a group's screen remembers while it is closed, when the expense added on the Expenses tab passes it", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Taxi', { payer: 'Casey' });
   await showGroup('Brisbane');

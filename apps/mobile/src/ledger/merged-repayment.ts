@@ -4,6 +4,7 @@ import {
   type SyncStamp,
 } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
+import { storedJson } from '../sync/stored-json';
 import { NEXT_TRASH_ORDER, type RepaymentUnits } from './repayments';
 
 // A shared ledger's repayment as its sync record has it merged, stored as the group's
@@ -49,14 +50,19 @@ async function expenseCreatedBefore(
   groupId: string,
   created: SyncStamp,
 ) {
-  const stamp = (field: string) => `json_extract(s.created, '$.${field}')`;
-  const [expense] = await tx.all<{ id: string }>(
-    `SELECT e.id FROM expenses e JOIN sync_records s
+  // ponytail: reads the creation stamp of every expense of the group for each repayment
+  // placed, since no statement reads a stored stamp (storedJson); read them once for all of
+  // a snapshot's repayments if a join of a ledger with many of both is slow.
+  const expenses = await tx.all<{ id: string; created: string }>(
+    `SELECT e.id, s.created FROM expenses e JOIN sync_records s
        ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
-     WHERE e.spaceId = ?1
-       AND (${stamp('ms')}, ${stamp('counter')}, ${stamp('device')}) < (?2, ?3, ?4)
-     ORDER BY e.rowid DESC LIMIT 1`,
-    [groupId, created.ms, created.counter, created.device],
+     WHERE e.spaceId = ? ORDER BY e.rowid DESC`,
+    [groupId],
+  );
+  const expense = expenses.find(
+    (candidate) =>
+      compareSyncStamps(JSON.parse(candidate.created) as SyncStamp, created) <
+      0,
   );
   return expense?.id ?? null;
 }
@@ -178,28 +184,38 @@ export async function orderImportedTrash(
   groupId: string,
   after: number,
 ) {
-  const moved = (table: string, type: string) =>
-    `SELECT '${type}' AS type, t.id,
-       json_extract(s.record, '$.units.trashed.stamp.ms') AS ms,
-       json_extract(s.record, '$.units.trashed.stamp.counter') AS counter,
-       json_extract(s.record, '$.units.trashed.stamp.device') AS device
-     FROM ${table} t JOIN sync_records s
-       ON s.groupId = t.spaceId AND s.type = '${type}' AND s.id = t.id
+  const moved = (table: string) =>
+    `SELECT '${table}' AS "table", t.id, s.record FROM ${table} t JOIN sync_records s
+       ON s.groupId = t.spaceId AND s.type = '${table.slice(0, -1)}' AND s.id = t.id
      WHERE t.spaceId = ?2 AND t.trashOrder > ?1`;
-  // One statement for each table. The places are a permutation of the ones the import took,
-  // so the first statement leaves the second the same rows in the same order.
-  for (const [table, type] of [
-    ['expenses', 'expense'],
-    ['repayments', 'repayment'],
-  ])
+  const rows = await tx.all<{ table: string; id: string; record: string }>(
+    `${moved('expenses')} UNION ALL ${moved('repayments')}`,
+    [after, groupId],
+  );
+  // In the stamps' order, then by ID: every record here holds the unit that moved it there.
+  const order = (a: string | number, b: string | number) =>
+    Number(a > b) - Number(a < b);
+  const ordered = rows
+    .map((row) => {
+      const stamp = (field: string) =>
+        storedJson(row.record, 'units', 'trashed', 'stamp', field) as
+          string | number;
+      return {
+        ...row,
+        keys: [stamp('ms'), stamp('counter'), stamp('device'), row.id],
+      };
+    })
+    // The first key that differs decides: each later one weighs half as much.
+    .sort((a, b) =>
+      a.keys.reduce<number>(
+        (sum, key, at) => sum * 2 + order(key, b.keys[at]),
+        0,
+      ),
+    );
+  for (const [index, { table, id }] of ordered.entries())
     await tx.run(
-      `WITH ordered AS MATERIALIZED (
-         SELECT type, id, ?1 + ROW_NUMBER() OVER (ORDER BY ms, counter, device, id) AS place
-         FROM (${moved('expenses', 'expense')} UNION ALL ${moved('repayments', 'repayment')})
-       ) UPDATE ${table} SET trashOrder = ordered.place FROM ordered
-       WHERE ordered.type = '${type}' AND ${table}.id = ordered.id
-         AND ${table}.trashOrder <> ordered.place`,
-      [after, groupId],
+      `UPDATE ${table} SET trashOrder = ?1 WHERE id = ?2 AND trashOrder <> ?1`,
+      [after + index + 1, id],
     );
 }
 

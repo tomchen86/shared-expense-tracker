@@ -17,6 +17,9 @@ import {
   takeSnapshot,
 } from './sync-snapshot-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_X = 'a5e70000-0000-4000-8000-000000000099';
+
 // Runs in Node against the real API (sync-loop-app, sync-snapshot-app): a snapshot carries
 // the roster of its shared ledger, and the phone that takes it in gives each member the
 // user ID the roster has for them (ADR-0039).
@@ -89,7 +92,7 @@ test('[SYNC-114.3] a snapshot holds the roster entries of its shared ledger', as
   const setup = await twoPhones();
   const { a, key } = setup;
   const { Casey } = await memberIds(a);
-  await apply(a, entry('phone-x', Casey, 'user-x', NOW));
+  await apply(a, entry('phone-x', Casey, USER_X, NOW));
   const riley = await newcomer(setup);
 
   await sentSnapshot(a, riley);
@@ -99,7 +102,7 @@ test('[SYNC-114.3] a snapshot holds the roster entries of its shared ledger', as
     id: 'phone-x',
     units: {
       member: {
-        value: { memberId: Casey, userId: 'user-x', boxKey: BOX_KEY },
+        value: { memberId: Casey, userId: USER_X, boxKey: BOX_KEY },
         stamp: { ms: NOW, counter: 0, device: 'phone-x' },
       },
     },
@@ -112,7 +115,7 @@ test('[SYNC-125.4] a phone that takes a snapshot in gives each member the user I
   const setup = await twoPhones();
   const { a } = setup;
   const { Casey } = await memberIds(a);
-  await apply(a, entry('phone-x', Casey, 'user-x', NOW));
+  await apply(a, entry('phone-x', Casey, USER_X, NOW));
   const riley = await newcomer(setup);
   await sentSnapshot(a, riley);
 
@@ -120,7 +123,7 @@ test('[SYNC-125.4] a phone that takes a snapshot in gives each member the user I
 
   expect(await userIds(riley)).toEqual({
     Taylor: null,
-    Casey: 'user-x',
+    Casey: USER_X,
     Blake: null,
   });
 });
@@ -130,13 +133,13 @@ test('[SYNC-127.3] a phone that has the ledger follows the roster a snapshot bri
   const { a, b, B } = setup;
   const { Casey } = await memberIds(a);
   const before = await userIds(b);
-  await apply(a, entry('phone-x', Casey, 'user-x', NOW));
+  await apply(a, entry('phone-x', Casey, USER_X, NOW));
   await sync(a);
   await sentSnapshot(a, B);
 
   expect(await takeSnapshot(b)).toEqual({ outcome: 'imported' });
 
-  expect(await userIds(b)).toEqual({ ...before, Casey: 'user-x' });
+  expect(await userIds(b)).toEqual({ ...before, Casey: USER_X });
 });
 
 test('[SYNC-127.3] a snapshot with no roster entry leaves every user ID as it was', async () => {

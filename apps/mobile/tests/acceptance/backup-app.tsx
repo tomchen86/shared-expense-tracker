@@ -124,6 +124,40 @@ function gated(database: Database, isAppConnection: boolean): Database {
   };
 }
 
+/** `text` as iOS reads it from a TEXT column: up to its first NUL (`String(cString:)`). */
+const asIOSReads = (value: unknown) =>
+  typeof value === 'string' && value.includes('\u0000')
+    ? value.slice(0, value.indexOf('\u0000'))
+    : value;
+
+/**
+ * `database` with every text it reads cut at its first NUL, as expo-sqlite reads a TEXT
+ * column on iOS (SQLiteColumnValue.swift): `SELECT title` gives `Din` for `Din` + NUL +
+ * `ner`, while `hex(title)` and `instr(title, char(0))` see the whole text. Android reads
+ * it whole; a file an import opens is read the iOS way, the stricter of the two, unless
+ * the test says the phone reads as Android does (`readFilesAsAndroidDoes`).
+ */
+function readAsOnIOS(database: Database): Database {
+  const cut = <T extends SqlExecutor>(executor: T): T => ({
+    ...executor,
+    all: async <R,>(sql: string, parameters?: readonly SqlValue[]) =>
+      (await executor.all<Record<string, unknown>>(sql, parameters)).map(
+        (row) =>
+          Object.fromEntries(
+            Object.entries(row).map(([column, value]) => [
+              column,
+              asIOSReads(value),
+            ]),
+          ) as R,
+      ),
+  });
+  return {
+    ...cut(database),
+    transaction: <R,>(work: (transaction: SqlExecutor) => Promise<R>) =>
+      database.transaction((transaction) => work(cut(transaction))),
+  };
+}
+
 function runningPhone(): Phone {
   if (running.phone === undefined) throw new Error('No phone is running');
   return running.phone;
@@ -198,6 +232,7 @@ const system = {
   pick: undefined as string | undefined | typeof HELD,
   answerPicker: undefined as ((file: string | undefined) => void) | undefined,
   pickerOpened: 0,
+  readsFilesWhole: false,
 };
 
 /** Stands in for src/storage/expo-files on the phone the app runs on. */
@@ -220,7 +255,9 @@ export const phoneFiles = {
   async openDatabaseFile(file: string) {
     const database = openNodeDatabase(file);
     running.filesOpened.push(database);
-    return gated(database, false);
+    return system.readsFilesWhole
+      ? gated(database, false)
+      : readAsOnIOS(gated(database, false));
   },
   async shareFile(file: string) {
     if (system.shareSheet === 'cannot open')
@@ -321,6 +358,14 @@ export function filePicker(behavior: typeof system.filePicker) {
 
 /** How many times the file picker has opened for the app. */
 export const pickerOpened = () => system.pickerOpened;
+
+/**
+ * From now on the phone reads every text of a file an import opens whole, what follows a
+ * NUL too, as expo-sqlite reads a TEXT column on Android. Until the next `resetPhones`.
+ */
+export function readFilesAsAndroidDoes() {
+  system.readsFilesWhole = true;
+}
 
 // Starting the app
 
@@ -886,6 +931,16 @@ export function fromBeforeStores(file: string): Promise<string> {
   return fromBefore(file, stores === -1 ? appMigrations.length : stores);
 }
 
+/**
+ * `file` as the version of the app before categories had a chosen icon (CATEGORIES-68.2)
+ * would have exported it: the migrations before the first one that names an `icon`, whatever
+ * comes after it. Until the app has that migration, the file is the current one.
+ */
+export function fromBeforeCategoryIcons(file: string): Promise<string> {
+  const icons = appMigrations.findIndex((sql) => /\bicon\b/.test(sql));
+  return fromBefore(file, icons === -1 ? appMigrations.length : icons);
+}
+
 /** `file` as the version of the app that had only the first `count` migrations would have exported it. */
 async function fromBefore(file: string, count: number): Promise<string> {
   const copy = path.join(outside(), path.basename(file));
@@ -951,6 +1006,7 @@ export function resetPhones() {
   system.pick = undefined;
   system.answerPicker = undefined;
   system.pickerOpened = 0;
+  system.readsFilesWhole = false;
 }
 
 /** Call from afterEach: closes what the app left open and deletes every phone. */

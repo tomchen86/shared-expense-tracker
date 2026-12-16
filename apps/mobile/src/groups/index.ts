@@ -6,7 +6,7 @@ import {
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { ensureDefaultCategories } from '../categories/repository';
 import type { LocalIdentity } from '../shell';
-import { sharedGroup, writeLocalChange } from '../sync/records';
+import { sharedGroupToChange, writeLocalChange } from '../sync/records';
 
 export interface GroupMember {
   id: string;
@@ -172,6 +172,22 @@ export function listFormerMembers(
   );
 }
 
+/** A member or a former member of a group, as `listEveryMember` reads them. */
+export type ListedMember = GroupMember & { groupId: string; removed: number };
+
+/**
+ * Every group's members and former members, in the order of their positions: adding, adding
+ * back and removing a member each give them `MAX(position) + 1` over every row of the group, so
+ * the members keep the order of Members (GROUPS-24.5) and the former members the order they were
+ * removed in (GROUPS-71.3), and a member added or added back after a removal is listed after the
+ * former members already removed.
+ */
+export function listEveryMember(database: SqlExecutor) {
+  return database.all<ListedMember>(
+    `SELECT id, userId, name, groupId, removed FROM group_members ORDER BY position`,
+  );
+}
+
 export const memberNameKey = (name: string) => name.trim().toLowerCase();
 
 export class MemberNameExistsError extends Error {}
@@ -198,6 +214,11 @@ function checkMemberName(
     throw new MemberNameExistsError();
 }
 
+/**
+ * Adds a member, or adds a former member back. Rejects with ReadOnlyCopyError, having stored
+ * nothing, when the group is a read-only copy at that moment (SYNC-460.1), as removeGroupMember,
+ * renameGroupMember and renameGroup do.
+ */
 export function addGroupMember(
   database: Database,
   groupId: string,
@@ -205,6 +226,7 @@ export function addGroupMember(
   formerMemberId?: string,
 ): Promise<void> {
   return database.transaction(async (transaction) => {
+    const shared = await sharedGroupToChange(transaction, groupId);
     const former = formerMemberId
       ? (await listFormerMembers(transaction, groupId)).find(
           (member) => member.id === formerMemberId,
@@ -214,7 +236,6 @@ export function addGroupMember(
     const memberName = former?.name ?? name.trim();
     const members = await listCurrentMembers(transaction, groupId);
     checkMemberName(members, memberName);
-    const shared = await sharedGroup(transaction, groupId);
     if (!canAddGroupMember(shared !== undefined, members.length))
       throw new Error('Shared group member limit reached');
     const id = former?.id ?? (await nextId(transaction));
@@ -246,6 +267,7 @@ export function removeGroupMember(
   memberId: string,
 ): Promise<void> {
   return database.transaction(async (transaction) => {
+    const shared = await sharedGroupToChange(transaction, groupId);
     const result = await transaction.run(
       `UPDATE group_members SET removed = 1,
        position = (SELECT COALESCE(MAX(position), 0) + 1 FROM group_members WHERE groupId = ?)
@@ -253,7 +275,6 @@ export function removeGroupMember(
       [groupId, groupId, memberId],
     );
     if (result.changes !== 1) throw new Error('Member cannot be removed');
-    const shared = await sharedGroup(transaction, groupId);
     if (shared)
       await writeLocalChange(transaction, shared, 'member', memberId, {
         removed: true,
@@ -268,6 +289,7 @@ export function renameGroupMember(
   name: string,
 ): Promise<void> {
   return database.transaction(async (transaction) => {
+    const shared = await sharedGroupToChange(transaction, groupId);
     const memberName = name.trim();
     const members = await listCurrentMembers(transaction, groupId);
     checkMemberName(members, memberName, memberId);
@@ -276,7 +298,6 @@ export function renameGroupMember(
       [memberName, groupId, memberId],
     );
     if (result.changes !== 1) throw new Error('Member not found');
-    const shared = await sharedGroup(transaction, groupId);
     if (shared)
       await writeLocalChange(transaction, shared, 'member', memberId, {
         name: memberName,
@@ -290,6 +311,7 @@ export function renameGroup(
   name: string,
 ): Promise<void> {
   return database.transaction(async (transaction) => {
+    const shared = await sharedGroupToChange(transaction, groupId);
     const groupName = name.trim();
     if (!groupName) throw new Error('A group name is required');
     const result = await transaction.run(
@@ -297,7 +319,6 @@ export function renameGroup(
       [groupName, groupId],
     );
     if (result.changes !== 1) throw new Error('Group not found');
-    const shared = await sharedGroup(transaction, groupId);
     if (shared)
       await writeLocalChange(transaction, shared, 'group', groupId, {
         name: groupName,

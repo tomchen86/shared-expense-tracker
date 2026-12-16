@@ -22,7 +22,8 @@ import {
 // it remembers about a connection is that connection's attachment, which outlasts
 // hibernation; a connection it closed has none. A transfer's room and a group's room are
 // objects of the same class, found by names that cannot be the same, and the object a
-// group's room is answers `ping` without waking up. Only workers.ts imports this file.
+// group's room is answers `ping` without waking up. Only workers-front.ts
+// imports this file (ADR-0064).
 
 /** What a connection of a group's room remembers. */
 interface GroupAttachment {

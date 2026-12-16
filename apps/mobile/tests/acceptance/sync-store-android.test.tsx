@@ -47,7 +47,7 @@ import type { MapCenter } from '../../src/ledger/map-search';
 // this phone's device ID, Dinner is added at LATER/0 without a store, and the tests hand
 // the app phone-b's events. A store syncs on Android as on iOS (LEDGER-265.2); what
 // differs is the screens: the details' card (LEDGER-276.1), its geo: link (LEDGER-277.1)
-// and the Store row's sheets (LEDGER-273.1, LEDGER-274.1).
+// and the Store row's sheets (LEDGER-273.1, LEDGER-274.5).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -132,7 +132,7 @@ type Written = { value: unknown; base?: unknown } | undefined;
 const unitsIn = (event: unknown) =>
   (event as { units: Record<string, Written> }).units;
 
-test('[LEDGER-265.2] [SYNC-390.2] shows a store another phone chose in the card on the details on Android, between the category and YOUR POSITION, and the card opens the map app at its location', async () => {
+test('[LEDGER-265.2] [SYNC-390.3] shows a store another phone chose in the card on the details on Android, between the category and YOUR POSITION, and the card opens the map app at its location', async () => {
   const { dinner } = await withDinnerAtStarbucks();
 
   await push(`/expenses/${dinner.id}`);
@@ -156,7 +156,7 @@ test('[LEDGER-265.2] [SYNC-390.2] shows a store another phone chose in the card 
   );
 });
 
-test('[LEDGER-265.2] [SYNC-390.2] shows a store another phone chose on the Store row of Edit Expense on Android, with its address under it', async () => {
+test('[LEDGER-265.2] [SYNC-390.3] shows a store another phone chose on the Store row of Edit Expense on Android, with its address under it', async () => {
   const { dinner } = await withDinnerAtStarbucks();
 
   await openEditExpense(dinner.id);
@@ -190,7 +190,7 @@ test('[LEDGER-265.2] [SYNC-23.5] writes only the store when a name typed in on A
   expect(await storedStoreOf(dinner.id)).toBeUndefined();
 });
 
-test('[LEDGER-265.2] [SYNC-390.2] takes the card off the open details on Android once another phone takes the store off', async () => {
+test('[LEDGER-265.2] [SYNC-390.3] takes the card off the open details on Android once another phone takes the store off', async () => {
   const { brisbane, dinner } = await withDinnerAtStarbucks();
   await push(`/expenses/${dinner.id}`);
   await expectDetails('Dinner');

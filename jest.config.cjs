@@ -29,6 +29,9 @@ module.exports = {
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
     './packages/domain/src/insights/insights.ts': { branches: 99.1 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
+    // The characters no text of an event may hold, and what takes them out of a text field
+    // as they are typed (SYNC-468.1, SHELL-76.1).
+    './packages/domain/src/sync/text.ts': { branches: 100 },
     // Checks imported amounts and keeps the latest sync stamp across an import.
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
@@ -45,18 +48,18 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.11 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.88 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.88 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 97.95 },
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.21 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
-    './apps/mobile/src/ledger/split.ts': { branches: 99.44 },
+    './apps/mobile/src/ledger/split.ts': { branches: 99.47 },
     './apps/mobile/src/ledger/item-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
@@ -69,11 +72,10 @@ module.exports = {
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
-    // back that changes nothing, a press while a save runs, and Edit pressed on details whose
-    // repayment can no longer be changed.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 97.43 },
+    // back that changes nothing, and a press while a save runs.
+    './apps/mobile/src/ledger/repayments.ts': { branches: 97.56 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
-    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.56 },
+    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
@@ -86,9 +88,9 @@ module.exports = {
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
-    './apps/mobile/src/sync/index.ts': { branches: 83.33 },
+    './apps/mobile/src/sync/index.ts': { branches: 87.5 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.3 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.41 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -96,13 +98,13 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 75 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.45 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.83 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.15 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -111,29 +113,37 @@ module.exports = {
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
+    // What reads a stored record, a received result or an own money change, with JSON.parse
+    // as the backup import judges it, for every read of one in sync and in the ledger (#402).
+    './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
     // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
-    // that becomes a read-only copy; no acceptance test leaves an expense with no record.
-    './apps/mobile/src/sync/kept-stores.ts': { branches: 96.15 },
+    // that becomes a read-only copy.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
-    // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
-    './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
+    // The import decodes every text of an export file, one cut short among them (BACKUP-63.1).
+    './apps/mobile/src/sync/utf8.ts': { branches: 100 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
+    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.3,
+    // LEDGER-392.3). Left are guards no acceptance test reaches: the provider missing, a screen
+    // reader turned on with no notice or before the first read of it, and a failed write after
+    // the app closed.
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
+    './apps/mobile/src/categories/repository.ts': { branches: 95.65 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
     // ADR-0022).
     './packages/domain/src/api/signed-request.ts': { branches: 100 },
     './packages/domain/src/api/join-requests.ts': { branches: 100 },
-    './apps/api/src/node.ts': { branches: 67.64 },
+    './apps/api/src/node.ts': { branches: 69.44 },
     './apps/api/src/sharing/devices.ts': { branches: 100 },
     './apps/api/src/sharing/invite-routes.ts': { branches: 100 },
-    './apps/api/src/sharing/ip.ts': { branches: 93.33 },
+    './apps/api/src/sharing/ip.ts': { branches: 93.87 },
     './apps/api/src/sharing/join-requests.ts': { branches: 100 },
     './apps/api/src/sharing/request-body.ts': { branches: 100 },
     './apps/api/src/sharing/signed-requests.ts': { branches: 100 },
@@ -141,11 +151,11 @@ module.exports = {
     './apps/mobile/src/sharing/device-identity.ts': { branches: 100 },
     // Invite links, join requests and the sync records that carry links between phones.
     './apps/mobile/src/sharing/group-key.ts': { branches: 100 },
-    './apps/mobile/src/sharing/invite-api.ts': { branches: 88.88 },
+    './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
     './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 80 },
-    './apps/mobile/src/sharing/invites.ts': { branches: 95.23 },
+    './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
@@ -160,7 +170,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.44 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
@@ -172,8 +182,22 @@ module.exports = {
     './apps/api/src/cleanup.ts': { branches: 100 },
     './apps/api/src/migrations.ts': { branches: 100 },
     './apps/api/src/sync/migrations.ts': { branches: 100 },
-    // The traced Cron test calls scheduled. The branches in this entry file are in fetch.
-    './apps/api/src/workers.ts': { branches: 0 },
+    // The database's usage (ADR-0065): what measures it, refuses a new group and tells
+    // the owner, and how the Worker next to the database opens the issue and sends the
+    // email. Left in workers-notices.ts is a Worker without its token, repository or
+    // assignee, which no acceptance test deploys: tests/sync/database-usage.test.ts does.
+    './apps/api/src/sync/database-usage.ts': { branches: 100 },
+    './apps/api/src/workers-notices.ts': { branches: 92.85 },
+    // The traced tests call scheduled and fetch. This entry file's one branch is whether
+    // the Cron trigger ends with an error (SYNC-464.1): what its fetch decides is in
+    // workers-between.ts.
+    './apps/api/src/workers.ts': { branches: 100 },
+    // What workers.ts and the Worker in front of it say to each other (ADR-0064), which
+    // the traced run loads through workers.ts and no acceptance test runs: they reach the
+    // app on Node. tests/workers-front.test.ts runs it, and tests/entries.test.ts and
+    // tests/rooms-check.test.ts run it in workerd. workers-front.ts has no line here: no
+    // acceptance test loads it, and a path the traced run has no data for fails it.
+    './apps/api/src/workers-between.ts': { branches: 0 },
     // Encrypted ledger snapshots (ADR-0028). The non-acceptance tests also exercise
     // damaged local records and an uploader that has lost its signing identity.
     './packages/domain/src/api/wire.ts': { branches: 100 },
@@ -185,18 +209,15 @@ module.exports = {
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.02 },
-    './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.36 },
+    './apps/mobile/src/sync/unapplied.ts': { branches: 87.5 },
     './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.95 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // One branch left is a case the spec states and no acceptance test reaches: a
-    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
-    // phone still keeps the invite, so no test could tell.
-    // The others are guards: an identity, an address, a group or a record that is gone in
+    // The branches left are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed
     // before its read ends, and a button or a row held down.
@@ -204,17 +225,29 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 91.5 },
-    './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
+    './apps/mobile/src/sync/read-only-copy.ts': { branches: 93.75 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 88.59 },
-    './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
-    './apps/mobile/src/backup/use-backup.ts': { branches: 95 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.03 },
+    './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
+    './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
-      branches: 90.75,
+      branches: 91.86,
     },
+    // What a read-only copy refuses when saved, its name, members and categories, with the
+    // alert and the forms that show it, and the repayments a group does not have whole,
+    // which an import counts (#377). Left in unsent-repayments.ts is a unit an uploaded event
+    // carries under an unsent event that is based on nothing: no acceptance test builds it,
+    // and tests/sync/unsent-repayments.test.ts does. Left in the forms are guards from
+    // before: a save that fails for another reason, a press or a key while a save runs, a
+    // form closed before its save ends, and an edited category whose colour is not in the
+    // palette.
+    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 95.83 },
+    './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
+    './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
+    './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,
     // the Node room, the two sides of the move on the phone, the request that finishes
@@ -224,14 +257,16 @@ module.exports = {
     // a key gone from under a move or a waiting ledger, a request that is not sent, a
     // Cancel between two steps, a press while a move runs, and a provider used outside
     // its tree. The Durable Object of workers-room.ts runs only in workerd, where
-    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it.
+    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it,
+    // and since only workers-front.ts imports it (ADR-0064) no acceptance test loads it,
+    // so it has no line here: its line was 0, and a path the traced run has no data for
+    // fails it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
     './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
     './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
-    './apps/api/src/workers-room.ts': { branches: 0 },
     './apps/mobile/src/sharing/move.ts': { branches: 94.33 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
     './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },

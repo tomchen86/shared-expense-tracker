@@ -1,4 +1,7 @@
-import { categoryMigrations } from '../categories/migrations';
+import {
+  categoryIconMigration,
+  categoryMigrations,
+} from '../categories/migrations';
 import { groupArchiveMigration, groupMigrations } from '../groups/migrations';
 import {
   expenseAllocationOrderMigration,
@@ -67,4 +70,5 @@ export const appMigrations: readonly string[] = [
   expenseAmountSplitMigration,
   expenseItemSplitMigration,
   repaymentSyncMigration,
+  categoryIconMigration,
 ];

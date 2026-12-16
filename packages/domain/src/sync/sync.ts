@@ -1,6 +1,7 @@
 import { isInviteCode } from '../api/invites';
 import { isLocalDate } from '../ledger/dates';
 import { currencyDecimals, type Share } from '../ledger/money';
+import { isSyncText } from './text';
 
 /** When a change was made (SYNC-1.1). */
 export interface SyncStamp {
@@ -84,7 +85,7 @@ export type SyncStore = {
   longitude: number | null;
 } | null;
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.1, SYNC-250.2). */
+/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.2, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -97,11 +98,20 @@ export interface SyncUnits {
     money: SyncMoney;
     /** Whether the expense is in the trash. */
     trashed: boolean;
-    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.2). */
+    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.3). */
     store?: SyncStore;
   };
   repayment: SyncRepaymentUnits;
-  category: { name: string; color: string; archived: boolean };
+  category: {
+    name: string;
+    color: string;
+    archived: boolean;
+    /**
+     * The chosen icon, or null for none (SYNC-469.1). Left out while the category has never
+     * had the unit: it then has no chosen icon either (SYNC-16.3).
+     */
+    icon?: string | null;
+  };
   group: { name: string };
   member: { name: string; removed: boolean };
   invite: { link: { secret: string; expiresAtMs: number } };
@@ -218,7 +228,7 @@ export function nextSyncStamp(input: {
   device: string;
 }): SyncStamp {
   const { seen, nowMs, device } = input;
-  if (!isClockInteger(nowMs) || !isDevice(device)) {
+  if (!isClockInteger(nowMs) || !isSyncId(device)) {
     throw new Error('Invalid corrected time or device ID');
   }
   if (!seen || nowMs > seen.ms) return { ms: nowMs, counter: 0, device };
@@ -381,8 +391,9 @@ export function syncRecordValues<R extends SyncRecord>(
   const values: Record<string, unknown> = {};
   for (const name of Object.keys(unitValidators[record.type])) {
     const unit = units[name];
-    // An expense needs its other six units, never its store (SYNC-16.2).
-    if (!unit && name === 'store') continue;
+    // An expense needs its other six units, never its store, and a category its other
+    // three, never its icon (SYNC-16.3).
+    if (!unit && (name === 'store' || name === 'icon')) continue;
     if (!unit) return undefined;
     values[name] = unit.value;
   }
@@ -417,8 +428,26 @@ export function isClockInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function isDevice(value: unknown): value is string {
+/**
+ * Whether a value can be an ID in an event or a snapshot: one or more visible ASCII
+ * characters (SYNC-451.1, ADR-0061), which is also all a device ID may be (SYNC-4.5).
+ */
+export function isSyncId(value: unknown): value is string {
   return isNonemptyString(value) && !/[^\x21-\x7e]/.test(value);
+}
+
+/**
+ * Whether a value is a lowercase version-4 UUID, the only form of a group's and a member's
+ * record ID, and of the member ID and the user ID a roster entry represents (SYNC-467.1,
+ * ADR-0066): the form the API asks of a group ID (SYNC-48.1).
+ */
+export function isSyncUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      value,
+    )
+  );
 }
 
 export function isNonemptyString(value: unknown): value is string {
@@ -430,7 +459,7 @@ export function isStamp(value: unknown): value is SyncStamp {
     hasFields(value, ['ms', 'counter', 'device']) &&
     isClockInteger(value.ms) &&
     isClockInteger(value.counter) &&
-    isDevice(value.device)
+    isSyncId(value.device)
   );
 }
 
@@ -635,6 +664,8 @@ const unitValidators: {
     name: isNonemptyString,
     color: isColor,
     archived: (value) => typeof value === 'boolean',
+    // No chosen icon, or a text, which `hasSyncTexts` judges (SYNC-469.1).
+    icon: (value) => value === null || typeof value === 'string',
   },
   group: { name: isNonemptyString },
   member: {
@@ -652,8 +683,8 @@ const unitValidators: {
     member: (value) =>
       value === null ||
       (hasFields(value, ['memberId', 'userId', 'boxKey']) &&
-        isNonemptyString(value.memberId) &&
-        isNonemptyString(value.userId) &&
+        isSyncUuid(value.memberId) &&
+        isSyncUuid(value.userId) &&
         typeof value.boxKey === 'string' &&
         /^[0-9a-f]{64}$/.test(value.boxKey)),
   },
@@ -665,6 +696,84 @@ const unitValidators: {
       isNonemptyString(value[1]) &&
       value[0] !== value[1],
   },
+};
+
+const fieldOf = (value: unknown, field: string): unknown =>
+  isObject(value) ? value[field] : undefined;
+const listOf = (value: unknown): unknown[] =>
+  Array.isArray(value) ? [...value] : [];
+const participantsOf = (list: unknown): unknown[] =>
+  listOf(list).map((entry) => fieldOf(entry, 'participant'));
+
+/**
+ * Where a unit's value holds IDs (SYNC-451.1). Each reads a value of any shape, and finds
+ * no ID where the shape is another: what an export file stores may be anything.
+ */
+const unitIds: {
+  [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
+} = {
+  expense: {
+    category: (value) => [fieldOf(value, 'id')],
+    money: (value) => {
+      const split = fieldOf(value, 'split');
+      const rest = fieldOf(split, 'rest');
+      return [
+        ...participantsOf(fieldOf(value, 'payments')),
+        ...participantsOf(fieldOf(value, 'shares')),
+        ...listOf(fieldOf(split, 'participants')),
+        ...listOf(fieldOf(split, 'rows')).flatMap((row) =>
+          listOf(fieldOf(row, 'participants')),
+        ),
+        ...listOf(fieldOf(rest, 'participants')),
+        ...participantsOf(fieldOf(rest, 'percentages')),
+      ];
+    },
+  },
+  repayment: {
+    money: (value) => [fieldOf(value, 'payer'), fieldOf(value, 'receiver')],
+  },
+  category: {},
+  group: {},
+  member: {},
+  invite: {},
+  device: {
+    // An entry that represents no one names no one.
+    member: (value) =>
+      value === null
+        ? []
+        : [fieldOf(value, 'memberId'), fieldOf(value, 'userId')],
+  },
+  distinct: { expenses: listOf },
+};
+
+const itself = (value: unknown): unknown[] => [value];
+
+/**
+ * Where a unit's value holds a text a person typed (SYNC-468.1), or the icon a person chose
+ * for a category (SYNC-469.1). Each reads a value of any shape, as `unitIds` does, and may
+ * find what is no text: a note that is null, a row with no name, a store with no address,
+ * an icon that is none.
+ */
+const unitTexts: {
+  [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
+} = {
+  expense: {
+    title: itself,
+    note: itself,
+    category: (value) => [fieldOf(value, 'name')],
+    money: (value) =>
+      listOf(fieldOf(fieldOf(value, 'split'), 'rows')).map((row) =>
+        fieldOf(row, 'name'),
+      ),
+    store: (value) => [fieldOf(value, 'name'), fieldOf(value, 'address')],
+  },
+  repayment: {},
+  category: { name: itself, icon: itself },
+  group: { name: itself },
+  member: { name: itself },
+  invite: {},
+  device: {},
+  distinct: {},
 };
 
 export function isRecordType(type: unknown): type is SyncRecordType {
@@ -687,8 +796,16 @@ export function isSyncRecordId(
   type: SyncRecordType,
   id: unknown,
 ): id is string {
+  // An invite's code is narrower still, and so is a group's and a member's ID, which every
+  // phone stores a group and a member under (SYNC-467.1); every other ID, a device ID among
+  // them, has one rule.
   if (type === 'invite') return isInviteCode(id);
-  return type === 'device' ? isDevice(id) : isNonemptyString(id);
+  return hasUuidForId(type) ? isSyncUuid(id) : isSyncId(id);
+}
+
+/** Whether `type` is a kind of record whose ID is a UUID (SYNC-467.1): a group's or a member's. */
+export function hasUuidForId(type: unknown): boolean {
+  return type === 'group' || type === 'member';
 }
 
 export function isSyncUnitValue(
@@ -698,7 +815,59 @@ export function isSyncUnitValue(
 ): boolean {
   const validators: Record<string, (value: unknown) => boolean> =
     unitValidators[type];
-  return Object.hasOwn(validators, name) && validators[name](value);
+  return (
+    Object.hasOwn(validators, name) &&
+    validators[name](value) &&
+    syncUnitIds(type, name, value).every(isSyncId) &&
+    hasSyncTexts(type, name, value)
+  );
+}
+
+/**
+ * The IDs that the value of a record's unit holds, each of which is to be one that
+ * `isSyncId` allows (SYNC-451.1): none for a kind or a unit that holds no ID, nor for a
+ * `type` that is no kind.
+ */
+export function syncUnitIds(
+  type: unknown,
+  name: string,
+  value: unknown,
+): unknown[] {
+  if (!isRecordType(type) || !Object.hasOwn(unitIds[type], name)) return [];
+  return unitIds[type][name](value);
+}
+
+/**
+ * The IDs among them that are to be UUIDs (SYNC-467.1): the member ID and the user ID a
+ * roster entry represents, which are all the IDs a roster entry's unit holds.
+ */
+export function syncUnitUuids(
+  type: unknown,
+  name: string,
+  value: unknown,
+): unknown[] {
+  return type === 'device' ? syncUnitIds(type, name, value) : [];
+}
+
+/**
+ * Whether every text a person typed that the value of a record's unit holds is one
+ * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. A category's
+ * icon is held to the same characters, and is the one text here that may not be empty
+ * either (SYNC-469.1). Like `syncUnitIds`, it reads a value of any shape: what is no text
+ * there is not judged, and nothing is for a kind or a unit that holds no such text, nor for
+ * a `type` that is no kind.
+ */
+export function hasSyncTexts(
+  type: unknown,
+  name: string,
+  value: unknown,
+): boolean {
+  if (!isRecordType(type) || !Object.hasOwn(unitTexts[type], name)) return true;
+  return unitTexts[type][name](value).every(
+    (text) =>
+      typeof text !== 'string' ||
+      (isSyncText(text, name === 'note') && (name !== 'icon' || text !== '')),
+  );
 }
 
 /**
@@ -921,6 +1090,8 @@ function compareUnitValues(name: string, a: unknown, b: unknown): number {
       compare(first.name, second.name)
     );
   }
+  // A text, a boolean, or null: a note that is none, and an icon that is none, are smaller
+  // than any text (SYNC-19.2, SYNC-471.1).
   if (a === b) return 0;
   if (a === null) return -1;
   if (b === null) return 1;

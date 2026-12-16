@@ -106,6 +106,27 @@ export function holdReads() {
   };
 }
 
+/**
+ * Holds every read outside a transaction that starts from now on, each until the test lets
+ * it go: `release(count)` lets the first `count` held reads go on, in the order they started,
+ * and every read that starts after that runs as usual. `held()` counts those still held.
+ */
+export function holdReadsInTurn() {
+  const held: (() => void)[] = [];
+  beforeRead = () =>
+    new Promise<void>((resolve) => {
+      held.push(resolve);
+    });
+  return {
+    held: () => held.length,
+    release: (count: number) =>
+      act(async () => {
+        beforeRead = () => Promise.resolve();
+        for (const go of held.splice(0, count)) go();
+      }),
+  };
+}
+
 /** Starts the app at `url`, in Taipei on 2026-10-30, as startExpenses does at `/`. */
 export async function startExpensesAt(url: string) {
   jest.useFakeTimers();
@@ -363,7 +384,7 @@ export const colorDots = (root: HostView) =>
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
 
-// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.2) at the card's left, with no fill
+// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.4) at the card's left, with no fill
 // of its own, and a dot in the category's color before the category's name, which colorDots and
 // dotColors find.
 
@@ -399,7 +420,7 @@ export const emojiTexts = (root: HostView) =>
     )
     .filter((view) => !isInvisible(view));
 
-/** The emoji of each default category (CATEGORIES-63.2). */
+/** The emoji of each default category (CATEGORIES-63.4). */
 export const DEFAULT_CATEGORY_EMOJI: [string, string][] = [
   ['Food & Dining', '🍽️'],
   ['Transportation', '🚗'],

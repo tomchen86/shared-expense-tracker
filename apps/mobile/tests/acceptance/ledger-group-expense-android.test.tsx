@@ -94,6 +94,9 @@ import {
   rowValue,
   setSplit,
   startWithGroups,
+  colorOf,
+  percentageNotice,
+  textColors,
 } from './ledger-group-expense-app';
 import type { Database } from '../../src/storage';
 
@@ -411,7 +414,8 @@ test('[LEDGER-47.5] [LEDGER-50.5] shows Split between Everyone and Split Equally
   ]);
 });
 
-test('[LEDGER-283.2] [LEDGER-285.2] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, the sentence until they add up, RESULT, and the shares stored', async () => {
+test('[LEDGER-283.2] [LEDGER-285.3] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, no sentence until one is typed, then the sentence in the secondary text colour until they add up, RESULT, and the shares stored', async () => {
+  const colors = await textColors();
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillForm({ amount: '100.01', title: 'Dinner' });
@@ -425,12 +429,14 @@ test('[LEDGER-283.2] [LEDGER-285.2] [LEDGER-286.3] [LEDGER-54.3] splits by perce
     'Casey percentage',
   ]);
   expect(percentageField('Casey')).toHaveProp('keyboardType', 'number-pad');
-  expect(percentageNoticeText()).toBe(
-    'The percentages add up to 0%, not 100%.',
-  );
+  expect(percentageNotice()).toBeNull();
   expect(resultLines()).toBeUndefined();
 
   await fillPercentage('Taylor (You)', '70');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 70%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
   await fillPercentage('Casey', '30');
 
   expect(percentageNoticeText()).toBeUndefined();

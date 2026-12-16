@@ -43,7 +43,7 @@ import {
 // The invite tests start the whole app as the sync tests do (sync-app) and press Invite
 // with Link as a person would. Around the app they stand in for the phone and the API as
 // the sharing tests do (sharing-app): the secure store, the random source, and an API
-// behind `fetch` that here also creates groups (SYNC-45.2 to 48.1), keeps invites
+// behind `fetch` that here also creates groups (SYNC-45.3 to 48.1), keeps invites
 // (SHARING-77.1 to 87.2) and takes join requests (SHARING-112.1 to 122.1) as docs/specs
 // say the real one does. The app is built with
 // `EXPO_PUBLIC_API_URL` set to that API's address, and reads it when it prepares an
@@ -335,7 +335,14 @@ function joinedGroup(request: Received) {
   if (!api().groups.get(groupId)?.has(request.deviceId!)) {
     return snapshot ? json(403, { error: 'not-a-member' }) : undefined;
   }
-  if (rest === 'events') return json(200, { events: [], more: false });
+  if (rest === 'events') {
+    // A snapshot that covers more than the phone's cursor stands for events the API
+    // cleared: the phone needs it (SYNC-136.2).
+    const after = Number(/[?&]after=(\d+)/.exec(request.path)?.[1] ?? 0);
+    return snapshot && snapshot.sequence > after
+      ? json(410, { error: 'snapshot-needed' })
+      : json(200, { events: [], more: false });
+  }
   if (!snapshot) return json(404, { error: 'no-snapshot' });
   if (rest === 'snapshot') {
     const { chunks, ...said } = snapshot;
@@ -374,7 +381,7 @@ function route(request: Received) {
   }
   const joined = joinedGroup(request);
   if (joined) return joined;
-  // Nothing else has a route here, the event API (SYNC-45.2 to 64.1) included, on purpose:
+  // Nothing else has a route here, the event API (SYNC-45.3 to 64.1) included, on purpose:
   // a sync that the app starts after a save in a shared ledger gets "not found" for its
   // download, keeps its unsent events, and changes nothing these tests look at. The tests
   // leave such requests out of what they count (`apiRequests`).
@@ -468,6 +475,11 @@ export function approvedOnApi(
   api().requests.get(code)?.delete(deviceId);
   api().handovers.set(`${code} ${deviceId}`, handover);
   if (snapshot) api().snapshots.set(handover.groupId, snapshot);
+}
+
+/** A member's phone uploads a later snapshot of the group, which the API stores in place of the one before. */
+export function laterSnapshotOnApi(groupId: string, snapshot: StoredSnapshot) {
+  api().snapshots.set(groupId, snapshot);
 }
 
 /** The API holds no handover for the device any more, as once it has downloaded events (SHARING-185.1). */

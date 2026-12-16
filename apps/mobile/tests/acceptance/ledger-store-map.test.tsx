@@ -44,6 +44,7 @@ import {
   TAIPEI_101_ADDRESS,
   addExpenseAt,
   answerDrawing,
+  answerNetworkCheck,
   answerSearch,
   answerShowing,
   chooseStore,
@@ -61,8 +62,12 @@ import {
   mapPictureShown,
   mapSearches,
   mapShows,
+  networkAnswers,
+  networkChecks,
   openDetailsWithMap,
   openedUrls,
+  phoneHasNetwork,
+  phoneHasNoNetwork,
   phoneShowsNoPlaceCards,
   placeCards,
   pressDetailMap,
@@ -71,17 +76,21 @@ import {
   resetMap,
   startPressDetailMap,
   startTapDetailStore,
+  startTapDetailText,
   tapDetailStore,
   viewsOfHeight,
+  wait,
   watchOpenedUrls,
 } from './ledger-store-app';
 import { pictureUri } from './map-stand-in';
 
 // The small map of an expense's store on its details, and Apple Maps' card of the store
-// (LEDGER-264.4, LEDGER-267.1 to LEDGER-271.1). Runs on iOS, as ledger-store.test.tsx
-// does. The phone can show the cards of places, its map draws its pictures, and the map
-// finds a place picked from it again where it was picked, unless a test says otherwise
-// (ledger-store-app). The store's card is laid out 361 points wide, as on an iPhone 16.
+// (LEDGER-264.5, LEDGER-267.1 to LEDGER-271.1, LEDGER-418.1, LEDGER-419.1). Runs on iOS, as
+// ledger-store.test.tsx does. The phone has a network and can show the cards of places, its
+// map draws its pictures, and the map finds a place picked from it again where it was picked,
+// unless a test says otherwise (ledger-store-app). The store's card is laid out 361 points
+// wide, as on an iPhone 16. Time is Jest's faked clock: a test that counts the milliseconds
+// after a press moves it with `at`, and uses no waitFor in between, which would move it too.
 
 let mockOpen: () => Promise<Database>;
 
@@ -154,6 +163,9 @@ const northOf101 = (meters: number): MapPlace => ({
   latitude: STARBUCKS_101.latitude + meters / 111195,
 });
 
+/** An address Starbucks Taipei 101 does not have. */
+const ANOTHER_ADDRESS = 'No. 45, City Hall Rd, Xinyi District, Taipei';
+
 /** A place of Starbucks Taipei 101's name, `meters` due east of it on the ground. */
 const eastOf101 = (meters: number): MapPlace => ({
   ...STARBUCKS_101,
@@ -225,14 +237,10 @@ describe('LEDGER-267.1', () => {
     expect(mapHeight()).toBe(160);
     const details = within(detailScreen());
     const label = details.getByText('Store');
-    expect(
-      inTreeOrder(
-        details.getByText('Food & Dining'),
-        detailMap()!,
-        label,
-        detailStore()!,
-      ),
-    ).toBe(true);
+    const category = details.getByText('Food & Dining');
+    // The Store row is the link, with Store in it (LEDGER-263.2): the map is above both.
+    expect(inTreeOrder(category, detailMap()!, label)).toBe(true);
+    expect(inTreeOrder(category, detailMap()!, detailStore()!)).toBe(true);
     const card = around(detailMap()!, label);
     expect(within(card).queryByText('Food & Dining')).toBeNull();
     expect(within(card).getByText(TAIPEI_101_ADDRESS)).toBeTruthy();
@@ -421,7 +429,7 @@ describe('LEDGER-268.1', () => {
     const expected = [
       'Food & Dining',
       'Store',
-      'Starbucks Taipei 101 ›',
+      'Starbucks Taipei 101',
       TAIPEI_101_ADDRESS,
     ];
     expect(shownInOrder(detailLines(), expected)).toEqual(expected);
@@ -462,8 +470,8 @@ describe('LEDGER-268.1', () => {
 
 // The card of the place
 
-describe('LEDGER-269.2', () => {
-  test('[LEDGER-269.2] searches 500 metres around the store for its name once and shows the card of the place found there', async () => {
+describe('LEDGER-269.3', () => {
+  test('[LEDGER-269.3] searches 500 metres around the store for its name once and shows the card of the place found there', async () => {
     await startExpenses();
     await addCoffee();
     await openDetails('Coffee');
@@ -476,7 +484,7 @@ describe('LEDGER-269.2', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.2] shows the card of the place nearest the store', async () => {
+  test('[LEDGER-269.3] shows the card of the place nearest the store', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, [
@@ -491,7 +499,7 @@ describe('LEDGER-269.2', () => {
     expect(placeCards()).toEqual([placeAt(northOf101(40))]);
   });
 
-  test('[LEDGER-269.2] shows the card of the place at the store whatever its name', async () => {
+  test('[LEDGER-269.3] shows the card of the place at the store whatever its name', async () => {
     await startExpenses();
     await addCoffee();
     const renamed = { ...STARBUCKS_101, name: '星巴克 台北101' };
@@ -504,7 +512,7 @@ describe('LEDGER-269.2', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.2] shows the card of a place 145 metres due east of the store', async () => {
+  test('[LEDGER-269.3] shows the card of a place 145 metres due east of the store', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, [eastOf101(145)]);
@@ -516,7 +524,7 @@ describe('LEDGER-269.2', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.2] [LEDGER-264.4] opens Maps instead of the card of a place 155 metres due east of the store', async () => {
+  test('[LEDGER-269.3] [LEDGER-264.5] opens Maps instead of the card of a place 155 metres due east of the store', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, [eastOf101(155)]);
@@ -528,7 +536,7 @@ describe('LEDGER-269.2', () => {
     await waitFor(() => expect(openedUrls()).toEqual([AT_101]));
   });
 
-  test('[LEDGER-269.2] [LEDGER-271.1] shows the card from a press on the map once its picture is drawn, as from the link', async () => {
+  test('[LEDGER-269.3] [LEDGER-271.1] shows the card from a press on the map once its picture is drawn, as from the link', async () => {
     await startExpenses();
     await addCoffee();
     await openDetailsWithMap('Coffee');
@@ -542,7 +550,7 @@ describe('LEDGER-269.2', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.2] shows the card from a press on the map, as from the link', async () => {
+  test('[LEDGER-269.3] shows the card from a press on the map, as from the link', async () => {
     await startExpenses();
     await addCoffee();
     await openDetails('Coffee');
@@ -554,7 +562,7 @@ describe('LEDGER-269.2', () => {
     expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
   });
 
-  test('[LEDGER-269.2] shows the card from the details of a group expense and from the read-only details on Trash', async () => {
+  test('[LEDGER-269.3] shows the card from the details of a group expense and from the read-only details on Trash', async () => {
     await startWithGroups(BRISBANE);
     await addDinnerAt(STARBUCKS_101);
     await addCoffee();
@@ -591,7 +599,7 @@ describe('LEDGER-269.2', () => {
     ['opens Edit Expense', 'the place is found', openEdit, [STARBUCKS_101]],
     ['opens Edit Expense', 'the search fails', openEdit, NO_NETWORK],
   ] as const)(
-    '[LEDGER-269.2] [LEDGER-264.4] shows no card and opens no Maps when the user %s before the search answers and %s',
+    '[LEDGER-269.3] [LEDGER-264.5] shows no card and opens no Maps when the user %s before the search answers and %s',
     async (_, __, leave, answer) => {
       await startExpenses();
       await addCoffee();
@@ -617,7 +625,7 @@ describe('LEDGER-269.2', () => {
     ['finds no place within 150 metres of it', [eastOf101(155)]],
     ['fails', NO_NETWORK],
   ] as const)(
-    '[LEDGER-269.2] [LEDGER-264.4] shows no card and opens no Maps when the store was changed on Edit Expense before the search answers, back on the details, and the search %s',
+    '[LEDGER-269.3] [LEDGER-264.5] shows no card and opens no Maps when the store was changed on Edit Expense before the search answers, back on the details, and the search %s',
     async (_, answer) => {
       await startExpenses();
       await addCoffee();
@@ -641,7 +649,7 @@ describe('LEDGER-269.2', () => {
     ['finds the place at the old location', [STARBUCKS_101]],
     ['fails', NO_NETWORK],
   ] as const)(
-    '[LEDGER-269.2] [LEDGER-264.4] shows no card and opens no Maps when the store was changed to one of the same name and address at another location before the search answers, and the search %s',
+    '[LEDGER-269.3] [LEDGER-264.5] shows no card and opens no Maps when the store was changed to one of the same name and address at another location before the search answers, and the search %s',
     async (_, answer) => {
       await startExpenses();
       await addCoffee();
@@ -664,7 +672,36 @@ describe('LEDGER-269.2', () => {
     },
   );
 
-  test('[LEDGER-269.2] shows the card when the user opened Edit Expense and cancelled it, back on the details with the same store before the search answers', async () => {
+  test.each([
+    ['finds the place at the store', [STARBUCKS_101]],
+    ['finds no place within 150 metres of it', [eastOf101(155)]],
+    ['fails', NO_NETWORK],
+  ] as const)(
+    '[LEDGER-269.3] [LEDGER-264.5] shows no card and opens no Maps when the store was changed to one of the same name and location with another address before the search answers, and the search %s',
+    async (_, answer) => {
+      await startExpenses();
+      await addCoffee();
+      mapFinds(STARBUCKS_101.name, 'held');
+      await openDetails('Coffee');
+      const pressing = await startTapDetailStore();
+      const search = mapSearches().length - 1;
+
+      // Only the address differs: the name on the details and the place on the map are the same as when it was pressed.
+      await editStoreTo({ ...STARBUCKS_101, address: ANOTHER_ADDRESS });
+      expect(detailStoreAsRead().name).toBe(
+        'Open Starbucks Taipei 101 in Maps',
+      );
+      expect(within(detailScreen()).getByText(ANOTHER_ADDRESS)).toBeTruthy();
+      await answerSearch(search, answer as MapPlace[] | Error);
+      await pressing.done;
+      await settle();
+
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([]);
+    },
+  );
+
+  test('[LEDGER-269.3] shows the card when the user opened Edit Expense and cancelled it, back on the details with the same store before the search answers', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, 'held');
@@ -688,7 +725,7 @@ describe('LEDGER-269.2', () => {
     ['finds the place at the old store', [STARBUCKS_101]],
     ['fails', NO_NETWORK],
   ] as const)(
-    '[LEDGER-269.2] [LEDGER-264.4] shows no card and opens no Maps when the store was taken off on Edit Expense before the search answers, and the search %s',
+    '[LEDGER-269.3] [LEDGER-264.5] shows no card and opens no Maps when the store was taken off on Edit Expense before the search answers, and the search %s',
     async (_, answer) => {
       await startExpenses();
       await addCoffee();
@@ -714,8 +751,8 @@ describe('LEDGER-269.2', () => {
 
 // When no card shows
 
-describe('LEDGER-264.4', () => {
-  test('[LEDGER-264.4] opens Maps from the link and the map without searching on an iOS that cannot show cards', async () => {
+describe('LEDGER-264.5', () => {
+  test('[LEDGER-264.5] opens Maps from the link and the map without searching on an iOS that cannot show cards', async () => {
     phoneShowsNoPlaceCards();
     await startExpenses();
     await addCoffee();
@@ -731,7 +768,7 @@ describe('LEDGER-264.4', () => {
     expect(placeCards()).toEqual([]);
   });
 
-  test('[LEDGER-264.4] opens Maps, with no alert, when the search for the card fails, and brings the link and the map back', async () => {
+  test('[LEDGER-264.5] opens Maps, with no alert, when the search for the card fails, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, NO_NETWORK);
@@ -745,7 +782,7 @@ describe('LEDGER-264.4', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
-  test('[LEDGER-264.4] opens Maps once when the system does not show the card of the place found, and brings the link and the map back', async () => {
+  test('[LEDGER-264.5] opens Maps once when the system does not show the card of the place found, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapShows(new Error('The place could not be shown'));
@@ -758,12 +795,27 @@ describe('LEDGER-264.4', () => {
     expect(alerts.shown()).toEqual([]);
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
+
+  test('[LEDGER-264.5] opens Maps for a store with no location when the phone has no network, searching nothing', async () => {
+    await startExpenses();
+    await addExpenseAt('Night market stall', { title: 'Snack' });
+    phoneHasNoNetwork();
+    await openDetails('Snack');
+    const searches = searchesFromNow();
+
+    await tapDetailStore();
+
+    expect(openedUrls()).toEqual([
+      'https://maps.apple.com/?q=Night%20market%20stall',
+    ]);
+    expect(searches()).toEqual([]);
+  });
 });
 
 // While the card is on its way
 
-describe('LEDGER-270.2', () => {
-  test('[LEDGER-270.2] fades and disables the link and the map until the search answers and Maps opens', async () => {
+describe('LEDGER-270.3', () => {
+  test('[LEDGER-270.3] fades and disables the link and the map until the search answers and Maps opens', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, 'held');
@@ -773,7 +825,11 @@ describe('LEDGER-270.2', () => {
 
     const first = await startTapDetailStore();
     expect(detailStoreLook()).toEqual(FADED);
-    const again = [await startTapDetailStore(), await startPressDetailMap()];
+    const again = [
+      await startTapDetailStore(),
+      await startTapDetailText('Store'),
+      await startPressDetailMap(),
+    ];
     expect(searches()).toHaveLength(1);
     await answerSearch(mapSearches().length - 1, []);
     await Promise.all([first, ...again].map(({ done }) => done));
@@ -783,7 +839,7 @@ describe('LEDGER-270.2', () => {
     expect(searches()).toHaveLength(1);
   });
 
-  test('[LEDGER-270.2] keeps the link and the map faded and disabled until the card shows', async () => {
+  test('[LEDGER-270.3] keeps the link and the map faded and disabled until the card shows', async () => {
     await startExpenses();
     await addCoffee();
     mapShows('held');
@@ -804,7 +860,7 @@ describe('LEDGER-270.2', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-270.2] brings the link and the map back when the search answered while Edit Expense was open', async () => {
+  test('[LEDGER-270.3] brings the link and the map back when the search answered while Edit Expense was open', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, 'held');
@@ -819,7 +875,7 @@ describe('LEDGER-270.2', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
-  test('[LEDGER-270.2] fades and disables only the link and the map while the card is on its way, not Store or the address', async () => {
+  test('[LEDGER-270.3] fades and disables the whole Store row, Store with the name, and the map while the card is on its way, not the address', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, 'held');
@@ -828,14 +884,19 @@ describe('LEDGER-270.2', () => {
     const pressing = await startTapDetailStore();
 
     expect(detailStoreLook()).toEqual(FADED);
-    const unchanged = { faded: false, disabled: false };
-    expect(detailTextLook('Store')).toEqual(unchanged);
-    expect(detailTextLook(TAIPEI_101_ADDRESS)).toEqual(unchanged);
+    const faded = { faded: true, disabled: true };
+    expect(detailTextLook('Store')).toEqual(faded);
+    expect(detailTextLook('Starbucks Taipei 101')).toEqual(faded);
+    expect(detailTextLook(TAIPEI_101_ADDRESS)).toEqual({
+      faded: false,
+      disabled: false,
+    });
     await answerSearch(mapSearches().length - 1, [STARBUCKS_101]);
     await pressing.done;
+    expect(detailTextLook('Store')).toEqual({ faded: false, disabled: false });
   });
 
-  test('[LEDGER-270.2] [LEDGER-269.2] brings back the link and the map of the store now shown once the search for the store pressed before the change answers, and a press then shows its card', async () => {
+  test('[LEDGER-270.3] [LEDGER-269.3] brings back the link and the map of the store now shown once the search for the store pressed before the change answers, and a press then shows its card', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, 'held');
@@ -861,6 +922,334 @@ describe('LEDGER-270.2', () => {
     ]);
     expect(placeCards()).toEqual([placeAt(ELEPHANT_MOUNTAIN)]);
     expect(openedUrls()).toEqual([]);
+  });
+});
+
+// With no network
+
+describe('LEDGER-418.1', () => {
+  test("[LEDGER-418.1] opens Maps at once from the store's row, without searching the map, when the phone has no network", async () => {
+    await startExpenses();
+    await addCoffee();
+    // A search would never answer: only an app that does not search opens Maps.
+    mapFinds(STARBUCKS_101.name, 'held');
+    phoneHasNoNetwork();
+    await openDetails('Coffee');
+    const searches = searchesFromNow();
+    const pressed = Date.now();
+
+    await tapDetailStore();
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(Date.now() - pressed).toBe(0);
+    expect(searches()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    await wait(10_000);
+    expect(openedUrls()).toEqual([AT_101]);
+  });
+
+  test('[LEDGER-418.1] opens Maps at once from the map, still blank, without searching, when the phone has no network', async () => {
+    await startExpenses();
+    await addCoffee();
+    mapFinds(STARBUCKS_101.name, 'held');
+    mapDraws('held');
+    phoneHasNoNetwork();
+    await openDetailsWithMap('Coffee');
+    const searches = searchesFromNow();
+
+    await pressDetailMap();
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-418.1] [LEDGER-269.3] goes by the network at each press: Maps with none, then the card of the place once it is back', async () => {
+    await startExpenses();
+    await addCoffee();
+    phoneHasNoNetwork();
+    await openDetails('Coffee');
+    const searches = searchesFromNow();
+    const asked = networkChecks();
+    await tapDetailStore();
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toEqual([]);
+    expect(networkChecks()).toBeGreaterThan(asked);
+    const askedAgain = networkChecks();
+
+    phoneHasNetwork();
+    await tapDetailStore();
+
+    // The second press asked anew: it did not go by the first press's answer.
+    expect(networkChecks()).toBeGreaterThan(askedAgain);
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+    expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
+    expect(openedUrls()).toEqual([AT_101]);
+  });
+
+  test('[LEDGER-418.1] opens Maps at once from the read-only details on Trash when the phone has no network', async () => {
+    await startExpenses();
+    await addCoffee();
+    await deleteByAction('Coffee');
+    await openTrash();
+    await openTrashed('Coffee');
+    const trashed = expenseScreen('Settings');
+    mapFinds(STARBUCKS_101.name, 'held');
+    phoneHasNoNetwork();
+    const searches = searchesFromNow();
+
+    await tapDetailStore(trashed);
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toEqual([]);
+  });
+});
+
+// At most 3 seconds for the search
+
+describe('LEDGER-419.1', () => {
+  /** Presses the store's row on Coffee's details, the search for its card held; `at(ms)` then moves the clock to `ms` after the press. */
+  async function pressWithSearchHeld() {
+    await startExpenses();
+    await addCoffee();
+    mapFinds(STARBUCKS_101.name, 'held');
+    await openDetails('Coffee');
+    const searches = searchesFromNow();
+    const pressing = await startTapDetailStore();
+    const pressed = Date.now();
+    const search = mapSearches().length - 1;
+    return {
+      pressing,
+      searches,
+      search,
+      /** Moves the clock to `ms` milliseconds after the press. */
+      at: async (ms: number) => {
+        const passed = Date.now() - pressed;
+        expect(passed).toBeLessThanOrEqual(ms);
+        await wait(ms - passed);
+      },
+    };
+  }
+
+  test('[LEDGER-419.1] [LEDGER-269.3] shows the card of a place the search finds 2,900 ms after the press, and opens no Maps at 3 seconds or later', async () => {
+    const { pressing, searches, search, at } = await pressWithSearchHeld();
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+
+    await at(2_900);
+    await answerSearch(search, [STARBUCKS_101]);
+    await pressing.done;
+
+    expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
+    await at(10_000);
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toHaveLength(1);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] keeps the row and the map faded until 3,000 ms after the press, then opens Maps once and brings them back, when the search never answers', async () => {
+    const { searches, at } = await pressWithSearchHeld();
+
+    await at(2_999);
+    expect(openedUrls()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    expect(placeCards()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    await at(60_000);
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toHaveLength(1);
+  });
+
+  test.each([
+    ['finds the place', [STARBUCKS_101]],
+    ['fails', NO_NETWORK],
+    ['finds no place near', [northOf101(300)]],
+  ])(
+    '[LEDGER-419.1] shows no card and opens Maps no second time when the search %s 3,100 ms after the press',
+    async (_, answer) => {
+      const { pressing, search, at } = await pressWithSearchHeld();
+      await at(3_000);
+      expect(openedUrls()).toEqual([AT_101]);
+
+      await at(3_100);
+      await answerSearch(search, answer);
+      await pressing.done;
+      await at(10_000);
+
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([AT_101]);
+      expect(detailStoreLook()).toEqual(NOT_FADED);
+    },
+  );
+
+  test('[LEDGER-419.1] [LEDGER-264.5] opens Maps once, when the search fails 1,000 ms after the press, and not again at 3 seconds', async () => {
+    const { pressing, search, at } = await pressWithSearchHeld();
+
+    await at(1_000);
+    expect(openedUrls()).toEqual([]);
+    await answerSearch(search, NO_NETWORK);
+    await pressing.done;
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+
+    await at(10_000);
+    expect(openedUrls()).toEqual([AT_101]);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] waits for a card that takes longer than 3 seconds to show once the search has answered in time', async () => {
+    await startExpenses();
+    await addCoffee();
+    mapFinds(STARBUCKS_101.name, 'held');
+    mapShows('held');
+    await openDetails('Coffee');
+    const pressing = await startPressDetailMap();
+    const search = mapSearches().length - 1;
+    await wait(1_000);
+    await answerSearch(search, [STARBUCKS_101]);
+    expect(placeCards()).toHaveLength(1);
+
+    await wait(3_000);
+
+    expect(openedUrls()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await answerShowing(0, 'shown');
+    await pressing.done;
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    expect(openedUrls()).toEqual([]);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] opens nothing when Edit Expense is open 3 seconds after the press, and the row and the map are back once it is cancelled', async () => {
+    const { at } = await pressWithSearchHeld();
+    await at(1_000);
+    await openEdit();
+
+    await at(3_000);
+    expect(openedUrls()).toEqual([]);
+    await at(4_000);
+    await press('Cancel');
+    await expectFormClosed();
+
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] opens nothing at 3 seconds when the store was changed on Edit Expense and the details are back on top, with the new store not faded, and nothing when the search then answers', async () => {
+    const { pressing, search, at } = await pressWithSearchHeld();
+    await at(1_000);
+    await editStoreTo(ELEPHANT_MOUNTAIN);
+    expect(detailStoreAsRead().name).toBe('Open Elephant Mountain in Maps');
+
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    await at(4_000);
+    await answerSearch(search, [STARBUCKS_101]);
+    await pressing.done;
+    await at(10_000);
+    expect(openedUrls()).toEqual([]);
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test.each([
+    ['that it has one', true],
+    ['that it has none', false],
+  ])(
+    '[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, without searching, when the phone has not said by then whether it has a network, and nothing when it then says %s',
+    async (_said, online) => {
+      networkAnswers('held');
+      const { pressing, searches, at } = await pressWithSearchHeld();
+
+      await at(2_999);
+      expect(openedUrls()).toEqual([]);
+      expect(detailStoreLook()).toEqual(FADED);
+      await at(3_000);
+
+      expect(openedUrls()).toEqual([AT_101]);
+      expect(detailStoreLook()).toEqual(NOT_FADED);
+      expect(searches()).toEqual([]);
+      expect(alerts.shown()).toEqual([]);
+      await at(4_000);
+      await answerNetworkCheck(0, online);
+      await pressing.done;
+      await at(10_000);
+      expect(searches()).toEqual([]);
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([AT_101]);
+      expect(detailStoreLook()).toEqual(NOT_FADED);
+    },
+  );
+
+  test('[LEDGER-419.1] [LEDGER-270.3] opens Maps once 3,000 ms after the press, not later, when the phone says that it has a network 2,000 ms after the press and the search then never answers', async () => {
+    networkAnswers('held');
+    const { searches, at } = await pressWithSearchHeld();
+    await at(2_000);
+    expect(searches()).toEqual([]);
+    await answerNetworkCheck(0, true);
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+
+    await at(2_999);
+    expect(openedUrls()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(3_000);
+
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+    expect(placeCards()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    await at(60_000);
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(searches()).toHaveLength(1);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-269.3] searches the map and shows the card of the place when asking whether the phone has a network fails', async () => {
+    networkAnswers(new Error('The network could not be read'));
+    await startExpenses();
+    await addCoffee();
+    await openDetails('Coffee');
+    const searches = searchesFromNow();
+    const asked = networkChecks();
+
+    await tapDetailStore();
+
+    expect(searches()).toEqual([SEARCH_FOR_101]);
+    expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
+    expect(openedUrls()).toEqual([]);
+    expect(alerts.shown()).toEqual([]);
+    // The app did ask, and was told nothing.
+    expect(networkChecks()).toBeGreaterThan(asked);
+  });
+
+  test('[LEDGER-419.1] [LEDGER-270.3] lets a press after the 3 seconds search again, whose card shows, while the first search answering in between shows none and leaves the row faded', async () => {
+    const { pressing, searches, search, at } = await pressWithSearchHeld();
+    await at(3_000);
+    expect(openedUrls()).toEqual([AT_101]);
+    await at(10_000);
+
+    const second = await startTapDetailStore();
+    expect(searches()).toHaveLength(2);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(11_000);
+    await answerSearch(search, [STARBUCKS_101]);
+    await pressing.done;
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(FADED);
+    await at(12_000);
+    await answerSearch(search + 1, [STARBUCKS_101]);
+    await second.done;
+
+    expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
+    expect(openedUrls()).toEqual([AT_101]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 });
 

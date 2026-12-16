@@ -1,7 +1,7 @@
 # ADR-0050: The API relays messages between open connections through a room, which is a Durable Object on Workers
 
 - Date: 2026-12-02
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0064
 
 ## Context
 

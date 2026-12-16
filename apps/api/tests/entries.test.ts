@@ -15,7 +15,11 @@ import {
   signedBy,
   withField,
 } from './acceptance/sharing-api';
-import { runCommand, startServerCommand } from './support/command';
+import {
+  WRANGLER_DEV_API,
+  runCommand,
+  startServerCommand,
+} from './support/command';
 import { useTestDatabase } from './support/database';
 import { sendRaw, sendTo } from './support/signed';
 
@@ -299,7 +303,7 @@ test(
 );
 
 test(
-  'the Workers entry file serves GET /health, on the Workers runtime',
+  'the Workers entry files serve GET /health, on the Workers runtime',
   async () => {
     // Wranglers started together collide on their default ports and state directory.
     const state = mkdtempSync(path.join(tmpdir(), 'api-wrangler-'));
@@ -307,7 +311,7 @@ test(
       const workers = await startServerCommand(
         'wrangler',
         [
-          'dev',
+          ...WRANGLER_DEV_API,
           '--ip',
           '127.0.0.1',
           '--port',
@@ -337,7 +341,7 @@ test(
 );
 
 test(
-  'the Workers entry file registers a phone, checks its signed requests and relays its events, on the Workers runtime',
+  'the Workers entry files register a phone, check its signed requests and relay its events, on the Workers runtime',
   async () => {
     await runMigrations(database.sql, migrations);
     const state = mkdtempSync(path.join(tmpdir(), 'api-wrangler-'));
@@ -345,7 +349,7 @@ test(
       const workers = await startServerCommand(
         'wrangler',
         [
-          'dev',
+          ...WRANGLER_DEV_API,
           '--ip',
           '127.0.0.1',
           '--port',

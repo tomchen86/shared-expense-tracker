@@ -11,7 +11,6 @@
 ## 現在（Now）
 
 - **雲端共享**：邀請伴侶或朋友加入同一個空間，各自在手機上記帳，連上線後資料一致，不遺失、不重複。這是第一個對外版本的前提：沒有它，就只是一個人用的記帳 app。先定好手機和 API 之間的資料約定，再接同步。手動匯出入也在這個階段：把帳本匯出成檔案，也能從檔案匯入；預設免註冊、資料只在手機上，在雲端服務出來之前，換手機或手機壞掉時就靠它保住資料，換機碼也要沿用它的檔案格式。Milestone：[雲端共享](https://github.com/tomchen86/shared-expense-tracker/milestone/2)。Proposal：[雲端共享](proposals/2026-11-01-cloud-sharing.md)
-- **找得到以前的支出**：支出清單一次看一個期間，可以搜尋、篩選、排序，清單上方的金額就是下面那些支出的總和。它全部在手機上完成，不必等雲端共享的 API，所以和雲端共享同時做。它會改掉 Expenses 頁列出全部支出的行為，趕在第一個對外版本之前改，已經在用的人才不會突然看不到舊的支出。Issue：[找得到以前的支出](https://github.com/tomchen86/shared-expense-tracker/issues/195)。Proposal：[找得到以前的支出](proposals/2026-11-19-find-past-expenses.md)
 - **分帳和還款**：群組的支出除了平分，也能依百分比、指定金額或依品項分，付款人可以不只一位；成員把欠的錢還給對方之後，在群組裡記下這筆還款，雙方的淨額跟著調整，還清就歸零。兩件事回答同一個問題：群組的結餘對得上實際嗎？只能平分，各買各的或用共同帳戶付的支出就記不對；少了還款，對方轉帳之後淨額還停在原地。兩件事都要改同步事件的格式，上架之後才改，還沒更新 App 的手機就看不到那個群組之後的變更，直到更新（ADR-0016），所以合成一個階段、格式只改一次，並排在第一個對外版本之前。雲端共享的開發已經做完，只剩兩支真手機的驗證，所以現在開始。Milestone：[分帳和還款](https://github.com/tomchen86/shared-expense-tracker/milestone/4)。Proposal：[記錄還款](proposals/2026-11-18-repayments.md)；指定金額分攤沒有 proposal，它的規劃在 [#308](https://github.com/tomchen86/shared-expense-tracker/issues/308)。
 
 ## 接下來（Next）

@@ -10,15 +10,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { isReadOnlyGroup, listGroups } from '../groups';
+import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
 import { categoryExpenseCounts } from '../ledger/expenses';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import { ReadOnlyCopyError } from '../sync/records';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
 import { OpaqueSection } from '../ui/grouped-section';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
-import { CategoryForm } from './category-form';
+import { CategoryForm, type CategoryFormProps } from './category-form';
 import { CategoryRow } from './category-row';
 import { MoveList } from './move-list';
 import {
@@ -27,13 +29,21 @@ import {
   isUncategorizedCategory,
   listCategories,
   moveAndArchiveCategory,
+  readOpened,
   setCategoryArchived,
   updateCategory,
   type Category,
+  type OpenedCategory,
 } from './repository';
 import { fontSizes } from '../ui/sizes';
 
-type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
+/** The open category form. Edit Category keeps what it opened with. */
+type FormState =
+  | { kind: 'add' }
+  | { kind: 'edit'; category: Category; opened: OpenedCategory };
+
+/** What the category form saves. */
+type SavedCategory = Parameters<CategoryFormProps['onSave']>[0];
 
 export function ManageCategoriesSheet() {
   return <ManageCategoriesScreen asSheet />;
@@ -87,45 +97,43 @@ export function ManageCategoriesScreen({
   const updatingRef = useRef(false);
   const [updating, setUpdating] = useState(false);
 
-  useSyncedFocusEffect(
-    database,
-    managedSpaceId,
-    useCallback(() => {
-      let active = true;
-      const read = Promise.all([
-        listCategories(database, managedSpaceId),
-        categoryExpenseCounts(database),
-        groupId ? listGroups(database) : Promise.resolve([]),
-      ]).then(([rows, counts, groups]) => {
-        const group = groups.find((group) => group.id === groupId);
-        const fresh = {
-          rows,
-          exists: group !== undefined,
-          archived: group ? isReadOnlyGroup(group) : false,
-          copy: group?.readOnlyCopy !== undefined,
-        };
-        if (active) {
-          setCategories(rows);
-          setExpenseCounts(counts);
-          setCheckedGroup({ id: groupId, ...fresh });
-        }
-        return fresh;
-      });
-      pending.current = read;
-      read.then(
-        () => {
-          if (pending.current === read) pending.current = undefined;
-        },
-        (failure: unknown) => {
-          if (pending.current === read) pending.current = undefined;
-          if (active) setError(failure);
-        },
-      );
-      return () => {
-        active = false;
+  /** Reads the categories and their group, and draws them; returns what ends the read. */
+  const load = useCallback(() => {
+    let active = true;
+    const read = Promise.all([
+      listCategories(database, managedSpaceId),
+      categoryExpenseCounts(database),
+      groupId ? listGroups(database) : Promise.resolve([]),
+    ]).then(([rows, counts, groups]) => {
+      const group = groups.find((group) => group.id === groupId);
+      const fresh = {
+        rows,
+        exists: group !== undefined,
+        archived: group ? isReadOnlyGroup(group) : false,
+        copy: group?.readOnlyCopy !== undefined,
       };
-    }, [database, groupId, managedSpaceId]),
-  );
+      if (active) {
+        setCategories(rows);
+        setExpenseCounts(counts);
+        setCheckedGroup({ id: groupId, ...fresh });
+      }
+      return fresh;
+    });
+    pending.current = read;
+    read.then(
+      () => {
+        if (pending.current === read) pending.current = undefined;
+      },
+      (failure: unknown) => {
+        if (pending.current === read) pending.current = undefined;
+        if (active) setError(failure);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [database, groupId, managedSpaceId]);
+  useSyncedFocusEffect(database, managedSpaceId, load);
 
   /** Runs `go` on the categories as read again, once a read in progress has finished, if they can be edited then. */
   function afterRead(go: (rows: Category[]) => void) {
@@ -142,19 +150,68 @@ export function ManageCategoriesScreen({
     );
   }
 
-  async function handleSave(input: { name: string; color: string }) {
+  /**
+   * Opens Edit Category on `listed`, with the name, the color and the icon as they are
+   * stored at that moment. What the list read can be older: an applied event that changes a
+   * category's record and not its row, as one that gives the name or the icon it has a later
+   * stamp does, tells no screen (SYNC-476.1, SYNC-472.3).
+   */
+  function openEdit(listed: Category) {
+    void readOpened(database, listed).then(
+      (opened) =>
+        setFormState({
+          kind: 'edit',
+          category: {
+            ...listed,
+            name: opened.name,
+            color: opened.color,
+            icon: opened.icon,
+          },
+          opened,
+        }),
+      setError,
+    );
+  }
+
+  /**
+   * Whether `error` says that a change stored nothing because the group is a read-only copy
+   * by now, though the screen had not drawn it as one yet. The screen then reads the group
+   * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
+   * CATEGORIES-60.1); an open form or Move list stays open over them.
+   */
+  function refusedForCopy(error: unknown) {
+    if (!(error instanceof ReadOnlyCopyError)) return false;
+    load();
+    return true;
+  }
+
+  async function handleSave(input: SavedCategory) {
+    try {
+      await save(input);
+    } catch (error) {
+      // The form says why, as it does for any save that fails.
+      refusedForCopy(error);
+      throw error;
+    }
+  }
+
+  async function save(input: SavedCategory) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
-      await updateCategory(database, {
+      // The name, the color and the icon are each saved against what the form opened with
+      // (SYNC-476.1, CATEGORIES-68.2).
+      const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
         color: input.color,
+        spaceId: formState.category.spaceId,
+        opened: formState.opened,
+        icon: { selected: input.icon, opened: formState.opened },
       });
+      // As stored: with what another phone gave while the form was open.
       setCategories((current) =>
         current.map((category) =>
-          category.id === editingId
-            ? { ...category, name: input.name, color: input.color }
-            : category,
+          category.id === editingId ? saved : category,
         ),
       );
     } else {
@@ -182,8 +239,9 @@ export function ManageCategoriesScreen({
     try {
       await write();
       saved();
-    } catch {
-      updateFailed();
+    } catch (error) {
+      if (refusedForCopy(error)) alertReadOnlyCopy('categories');
+      else updateFailed();
     } finally {
       updatingRef.current = false;
       setUpdating(false);
@@ -200,7 +258,8 @@ export function ManageCategoriesScreen({
 
   function archive(category: Category, archived: boolean) {
     void update(
-      () => setCategoryArchived(database, category.id, archived),
+      () =>
+        setCategoryArchived(database, category.id, archived, category.spaceId),
       () => showArchived(category.id, archived),
     );
   }
@@ -223,7 +282,7 @@ export function ManageCategoriesScreen({
               style: 'destructive',
               onPress: () =>
                 void update(
-                  () => deleteCategory(database, category.id),
+                  () => deleteCategory(database, category.id, category.spaceId),
                   () =>
                     setCategories((current) =>
                       current.filter((item) => item.id !== category.id),
@@ -255,9 +314,9 @@ export function ManageCategoriesScreen({
 
   function move(target: Category) {
     if (!movingCategory) return;
-    const sourceId = movingCategory.id;
+    const { id: sourceId, spaceId: movedSpaceId } = movingCategory;
     void update(
-      () => moveAndArchiveCategory(database, sourceId, target.id),
+      () => moveAndArchiveCategory(database, sourceId, target.id, movedSpaceId),
       () => {
         showArchived(sourceId, true);
         setExpenseCounts((current) => {
@@ -312,7 +371,7 @@ export function ManageCategoriesScreen({
                     );
                     if (current?.isArchived !== category.isArchived) return;
                     if (current.isArchived) archive(current, false);
-                    else setFormState({ kind: 'edit', category: current });
+                    else openEdit(current);
                   })
           }
           onRemove={() =>
@@ -378,6 +437,8 @@ export function ManageCategoriesScreen({
       {groupExists && (
         <SwipeScrollView
           {...sheetScroll.scrollProps}
+          // Never taller than the sheet, even where the sheet's native sizing misses it (#363).
+          style={{ maxHeight: sheetScroll.maxScrollHeight }}
           contentContainerStyle={[
             styles.content,
             { paddingBottom: 32 + sheetScroll.bottomPadding },

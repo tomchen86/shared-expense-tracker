@@ -318,8 +318,9 @@ test('updates the list directly after creating or editing a category without re-
   expect(screen.getByRole('button', { name: 'Gym' })).toBeTruthy();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Shopping' }));
+  // Edit Category opens once it has read the category's icon.
   await fireEvent.changeText(
-    screen.getByLabelText('Category name'),
+    await screen.findByLabelText('Category name'),
     'Groceries',
   );
   await act(async () => {

@@ -293,7 +293,7 @@ export function inTreeOrder(...views: HostView[]) {
 
 // Buttons in navigation bars
 
-interface Control {
+export interface Control {
   disabled: boolean;
   press: () => Promise<void>;
 }
@@ -335,7 +335,7 @@ function barControl(bar: HostView, name: string): Control | undefined {
 }
 
 /** A button in any navigation bar on screen, else a button view on screen. */
-function anyButton(name: string): Control {
+export function anyButton(name: string): Control {
   for (const bar of navigationBars().reverse()) {
     const control = barControl(bar, name);
     if (control !== undefined) return control;

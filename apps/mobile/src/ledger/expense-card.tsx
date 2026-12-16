@@ -104,7 +104,7 @@ export function ExpenseCard({
         onPress={onPress}
         style={contentStyle(colors.pressedSurface)}
       >
-        <CategoryEmoji name={expense.category.name} />
+        <CategoryEmoji emoji={expense.categoryEmoji} />
         <View style={styles.lines}>
           <View style={styles.main}>
             <View style={styles.titleBox}>
@@ -202,10 +202,12 @@ export function repaymentTitleAmong(
   userId: string,
 ) {
   // One who is no member, nor a former one, is named by the ID (LEDGER-389.1).
-  const [from, to] = [payer, receiver].map((id) =>
-    [...members, { id, userId: null, name: id }].find(
-      (member) => member.id === id,
-    )!,
+  const [from, to] = [payer, receiver].map(
+    (id) =>
+      members.find((member) => member.id === id) ?? {
+        userId: null,
+        name: id,
+      },
   );
   return repaymentTitle(
     {

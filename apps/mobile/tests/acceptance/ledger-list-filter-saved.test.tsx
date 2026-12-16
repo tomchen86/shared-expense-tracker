@@ -291,7 +291,7 @@ test('[LEDGER-143.3] saves nothing when the prompt is answered with Cancel', asy
   expect(amountTexts()).toEqual(['1', '']);
 });
 
-test('[LEDGER-143.3] [LEDGER-140.1] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
+test('[LEDGER-143.3] [LEDGER-140.2] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
   const alerts = watchAlerts();
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
@@ -506,7 +506,7 @@ test('[LEDGER-144.1] keeps the saved filter when the question is answered with C
   expect(savedFilterNames()).toEqual(['Big shopping']);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.1] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
+test('[LEDGER-144.1] [LEDGER-140.2] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
   await startWithShopping();
   await saveBigShopping();
   failWrites();
@@ -523,7 +523,7 @@ test('[LEDGER-144.1] [LEDGER-140.1] says the settings could not be saved when a 
   expect(savedFilterNames()).toEqual(['Big shopping']);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.1] keeps the saved filters over a restart', async () => {
+test('[LEDGER-144.1] [LEDGER-140.2] keeps the saved filters over a restart', async () => {
   const app = await startWithShopping();
   await saveBigShopping();
   await pressInFilters(CLEAR_FILTERS);
