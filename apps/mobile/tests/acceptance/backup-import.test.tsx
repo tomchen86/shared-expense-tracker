@@ -776,7 +776,13 @@ const LAST_TABLES = ['sync_refusals', 'sync_unapplied', 'sync_uploaded_events'];
  * holds it: `table` is 7461626C65, and a text and a BLOB of the same bytes have the same hex.
  */
 const storedSchema = (file: string) =>
-  rowsIn<{ type: string; kind: string; name: string }>(
+  rowsIn<{
+    type: string;
+    kind: string;
+    name: string;
+    tbl_name: string;
+    sql: string | null;
+  }>(
     file,
     `SELECT hex(type) AS type, typeof(type) AS kind, name, tbl_name, sql
        FROM sqlite_master ORDER BY name`,
@@ -834,6 +840,134 @@ test.each(LAST_TYPES)(
         Object.entries(data).filter(([name]) => !LAST_TABLES.includes(name)),
       ),
     );
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+
+    await chooseFile(altered);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expectNothingChanged(app, before);
+  },
+);
+
+// A type the schema does not give as SQLite writes it
+
+/**
+ * A copy of `file` after each statement of `sql` ran on it with its schema table open to
+ * writes, as a hand that writes the file's schema table edits it.
+ */
+function editedInTheSchema(file: string, ...sql: string[]) {
+  const copy = copyOf(file);
+  const database = new DatabaseSync(copy, { defensive: false });
+  try {
+    database.exec('PRAGMA writable_schema = ON');
+    for (const statement of sql) database.exec(statement);
+    database.exec('PRAGMA writable_schema = RESET');
+  } finally {
+    database.close();
+  }
+  return copy;
+}
+
+const inHex = (text: string) => Buffer.from(text).toString('hex').toUpperCase();
+
+/**
+ * Each way a schema can give the type `word` that SQLite takes as that type when it loads
+ * the schema: SQLite makes each entry from its SQL, and takes the stored type without
+ * regard to case, up to a NUL, and a BLOB as the text of its bytes; with any other type
+ * the schema is malformed and no query runs. Each way in SQL, then in hex, then its type
+ * of value. Only the first is the type SQLite writes.
+ */
+function typesReadAs(word: string): [string, string, string, string][] {
+  const upper = word.toUpperCase();
+  const capital = `${upper[0]}${word.slice(1)}`;
+  return [
+    [`${word}, as SQLite writes it`, `'${word}'`, inHex(word), 'text'],
+    [upper, `'${upper}'`, inHex(upper), 'text'],
+    [capital, `'${capital}'`, inHex(capital), 'text'],
+    [
+      `${word} followed by NUL`,
+      `'${word}' || char(0)`,
+      `${inHex(word)}00`,
+      'text',
+    ],
+    [
+      `${word} followed by NUL and x`,
+      `'${word}' || char(0) || 'x'`,
+      `${inHex(word)}0078`,
+      'text',
+    ],
+    [
+      `${word} stored as a BLOB`,
+      `CAST('${word}' AS BLOB)`,
+      inHex(word),
+      'blob',
+    ],
+    [
+      `${upper} followed by NUL and x, stored as a BLOB`,
+      `CAST('${upper}' || char(0) || 'x' AS BLOB)`,
+      `${inHex(upper)}0078`,
+      'blob',
+    ],
+  ];
+}
+
+/** The table in which an export file records its export time, and the column that holds it. */
+const EXPORT_TIME = { table: '_export', column: 'exportedAt' };
+
+const exportTimeIn = (file: string) =>
+  rowsIn<{ time: number; stored: string }>(
+    file,
+    `SELECT ${EXPORT_TIME.column} AS time, typeof(${EXPORT_TIME.column}) AS stored
+       FROM ${EXPORT_TIME.table}`,
+  );
+
+/**
+ * `file` with its export time stored as a real, the same whole number of milliseconds.
+ * SQLite stores a whole real as an integer in a column declared INTEGER, so the column is
+ * declared BLOB, which stores a value as it is given, while the time is written.
+ */
+function withARealExportTime(file: string) {
+  const declare = (from: string, as: string) =>
+    `UPDATE sqlite_master SET sql = replace(sql, '${from}', '${as}')
+      WHERE name = '${EXPORT_TIME.table}'`;
+  return editedInTheSchema(
+    editedInTheSchema(file, declare('INTEGER', 'BLOB')),
+    `UPDATE ${EXPORT_TIME.table}
+        SET ${EXPORT_TIME.column} = CAST(${EXPORT_TIME.column} AS REAL)`,
+    declare('BLOB', 'INTEGER'),
+  );
+}
+
+// An import picks the tables whose columns it looks at from the file's schema. The table
+// that holds the export time is one of the file's tables however the schema gives its type.
+test.each(typesReadAs('table'))(
+  '[BACKUP-53.2] writes nothing and says the file cannot be used when the export time is stored as a real, in a file whose schema gives the type of the table that holds it as %s',
+  async (_how, written, hex, kind) => {
+    const { file, data } = await taylorsExport();
+    const altered = editedInTheSchema(
+      withARealExportTime(file),
+      `UPDATE sqlite_master SET type = ${written} WHERE name = '${EXPORT_TIME.table}'`,
+    );
+    // Only the type of that one entry of the schema changed, the file is sound, its rows
+    // are as exported, and its export time is the same moment, stored as a real.
+    const exported = storedSchema(file);
+    const own = ({ name }: { name: string }) => name === EXPORT_TIME.table;
+    expect(exported.filter(own)).toHaveLength(1);
+    expect(storedSchema(altered)).toEqual(
+      exported.map((entry) =>
+        own(entry) ? { ...entry, type: hex, kind } : entry,
+      ),
+    );
+    expect(rowsIn(altered, 'PRAGMA integrity_check')).toEqual([
+      { integrity_check: 'ok' },
+    ]);
+    expect(tablesIn(dataIn(altered), data)).toEqual(data);
+    const [{ time }] = exportTimeIn(file);
+    expect(exportTimeIn(file)).toEqual([{ time, stored: 'integer' }]);
+    expect(exportTimeIn(altered)).toEqual([{ time, stored: 'real' }]);
     const app = await startWithSamsData();
     const before = dataIn(phone.database);
 
