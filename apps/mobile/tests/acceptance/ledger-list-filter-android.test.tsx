@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { fireEvent, renderHook } from '@testing-library/react-native';
 import {
+  BasicAlertDialog,
   Text,
   TextButton,
   TextField,
@@ -41,6 +42,7 @@ import {
   savedFilters,
   setAmounts,
   turnPaidByMe,
+  typeAmount,
 } from './ledger-list-filter-app';
 import {
   closeFilters,
@@ -234,6 +236,7 @@ function saveEnabled() {
 }
 
 async function tapSave() {
+  expect(saveEnabled()).toBe(true);
   const save = componentsIn(filtersRoot(), (type) => type === Text).find(
     ({ props }) => props.children === 'Save',
   );
@@ -343,6 +346,64 @@ test.each(['reported', 'pending'])(
     await applySaved('PineOak');
     await openFilters('Expenses');
     expect(amountTexts()).toEqual(['7', '']);
+  },
+);
+
+test.each(['reported', 'pending'])(
+  '[LEDGER-429.1] [LEDGER-143.4] [LEDGER-144.1] Android replaces only the exact match without confirmation on a group with the last edit %s',
+  async (timing) => {
+    const app = await startWithGroups({ Brisbane: ['Casey'] });
+    await showGroup('Brisbane');
+    await openFilters('Brisbane');
+    for (const [min, name] of [
+      ['55', 'PineOak'],
+      ['11', 'Pine'],
+      ['40', 'pineOak'],
+    ]) {
+      await typeAmount('Lowest amount', min);
+      await pressInFilters(SAVE_FILTER);
+      await enterName(name);
+      await tapSave();
+    }
+    await typeAmount('Lowest amount', '7');
+    expect(savedFilters()).toEqual([
+      ['PineOak', false],
+      ['Pine', false],
+      ['pineOak', false],
+    ]);
+
+    const dialogs = () =>
+      componentsIn(filtersRoot(), (type) => type === BasicAlertDialog);
+    jest.mocked(Alert.alert).mockClear();
+    await pressInFilters(SAVE_FILTER);
+    expect(dialogs()).toHaveLength(1);
+    await enterName('Pine');
+    if (timing === 'reported') await enterName('Pine\u0000Oak');
+    else nameValue().set('Pine\u0000Oak');
+    await tapSave();
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(dialogs()).toHaveLength(0);
+    const rows = [
+      ['Pine', false],
+      ['pineOak', false],
+      ['PineOak', true],
+    ];
+    expect(savedFilters()).toEqual(rows);
+    await closeFilters();
+
+    await restart(app);
+    await showGroup('Brisbane');
+    await openFilters('Brisbane');
+    expect(savedFilters()).toEqual(rows);
+    for (const [name, min] of [
+      ['Pine', '11'],
+      ['pineOak', '40'],
+      ['PineOak', '7'],
+    ]) {
+      await applySaved(name);
+      await openFilters('Brisbane');
+      expect(amountTexts()).toEqual([min, '']);
+    }
   },
 );
 

@@ -31,7 +31,11 @@ import {
   press,
   resetPhone,
 } from './ledger-expense-app';
-import { cardTitles, expensesRoot } from './ledger-expense-list-app';
+import {
+  cardTitles,
+  drawnTexts,
+  expensesRoot,
+} from './ledger-expense-list-app';
 import { fillGroupExpense, groupCardTitles } from './ledger-group-expense-app';
 import { listCount } from './ledger-list-find-app';
 import {
@@ -58,7 +62,11 @@ import {
   typeAmount,
   watchPrompts,
 } from './ledger-list-filter-app';
-import { closeFilters, openFilters } from './ledger-list-period-app';
+import {
+  closeFilters,
+  filtersRoot,
+  openFilters,
+} from './ledger-list-period-app';
 import {
   deleteRepayment,
   recordRepayment,
@@ -2428,6 +2436,7 @@ const pine = { name: 'Pine', filter: { ...OFF, min: '11' } };
 const embeddedOak = { name: 'Pine\u0000Oak', filter: { ...OFF, min: '25' } };
 const onlyNul = { name: '\u0000', filter: { ...OFF, min: '33' } };
 const joinedOak = { name: 'PineOak', filter: { ...OFF, min: '55' } };
+const lowerOak = { name: 'pineOak', filter: { ...OFF, min: '40' } };
 
 test.each([
   ['[LEDGER-143.4]', 'ordinary text', '  ' + ordinaryName + '  ', ordinaryName],
@@ -2482,6 +2491,8 @@ test('[LEDGER-143.4] [LEDGER-144.1] saving as PineOak replaces only that exact n
   await openFilters('Expenses');
   await pressInFilters(SAVE_FILTER);
   await prompts.answer('Save', ' PineOak ');
+  expect(prompts.count()).toBe(1);
+  expect(alertTitles()).toEqual([REPLACE]);
   await closeFilters();
   expect(JSON.parse((await exportedFor(app, 'Expenses')).saved)).toEqual([
     pine,
@@ -2489,6 +2500,89 @@ test('[LEDGER-143.4] [LEDGER-144.1] saving as PineOak replaces only that exact n
     { name: 'PineOak', filter: { ...OFF, min: '7' } },
   ]);
 });
+
+// The text returned by Save can be the full name of one imported filter
+// while the name to save is that of a different filter on the same list.
+test.each([
+  {
+    list: 'Expenses',
+    result:
+      'replaces PineOak even when the submitted text matches the name with NUL',
+    before: [joinedOak, pine, embeddedOak, lowerOak],
+    text: 'Pine\u0000Oak',
+    kept: [pine, embeddedOak, lowerOak],
+    name: 'PineOak',
+  },
+  {
+    list: 'Brisbane',
+    result:
+      'replaces PineOak when the name matches only after removing controls and trimming',
+    before: [joinedOak, pine],
+    text: '\u0001 Pine\u0080Oak \u009f',
+    kept: [pine],
+    name: 'PineOak',
+  },
+  {
+    list: 'Expenses',
+    result: 'adds PINEOAK when the other names differ in case',
+    before: [joinedOak, lowerOak],
+    text: 'PINE\u0000OAK',
+    kept: [joinedOak, lowerOak],
+    name: 'PINEOAK',
+  },
+] as const)(
+  '[LEDGER-429.1] [LEDGER-143.4] [LEDGER-144.1] one tap on Save on $list $result',
+  async ({ list, before, text, kept, name }) => {
+    const other = list === 'Expenses' ? 'Brisbane' : 'Expenses';
+    const filter = filterText({ min: '7' });
+    const file = withStored(await taylorsFile(), list, {
+      filter,
+      saved: JSON.stringify(before),
+    });
+    const untouched = {
+      filter: filterText({ max: '90' }),
+      saved: JSON.stringify([
+        embeddedOak,
+        { name, filter: { ...OFF, min: '66' } },
+      ]),
+    };
+    let app = await importOnSamsPhone(withStored(file, other, untouched));
+    await show(list);
+    await openFilters(list);
+    expect(savedFilters()).toEqual(before.map((item) => [item.name, false]));
+    expect(prompts.count()).toBe(0);
+    await pressInFilters(SAVE_FILTER);
+    expect(prompts.count()).toBe(1);
+    expect(prompts.suggested()).toBe('7 or more');
+    await prompts.answer('Save', text);
+
+    // Replace All Data? belongs to the import. No second prompt or alert
+    // was answered to make this save take effect.
+    expect(prompts.count()).toBe(1);
+    expect(alertTitles()).toEqual([REPLACE]);
+    const rows = [...kept.map((item) => [item.name, false]), [name, true]];
+    expect(savedFilters()).toEqual(rows);
+    expect(amountTexts()).toEqual(['7', '']);
+    await closeFilters();
+
+    app = await relaunch(app);
+    await show(list);
+    await openFilters(list);
+    expect(savedFilters()).toEqual(rows);
+    expect(amountTexts()).toEqual(['7', '']);
+    await closeFilters();
+    await tapTab('Settings');
+    const { copy } = await exportData();
+    await close(app);
+    const stored = storedIn(copy, list);
+    expect(stored.filter).toBe(filter);
+    expect(JSON.parse(stored.saved)).toEqual([
+      ...kept,
+      { name, filter: { ...OFF, min: '7' } },
+    ]);
+    expect(storedIn(copy, other)).toEqual(untouched);
+  },
+);
 
 test('[LEDGER-417.2] [LEDGER-144.1] a stored name consisting of NUL can still be applied and deleted', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', {
@@ -2499,7 +2593,9 @@ test('[LEDGER-417.2] [LEDGER-144.1] a stored name consisting of NUL can still be
   await applySaved(onlyNul.name);
   await openFilters('Expenses');
   expect(amountTexts()).toEqual(['33', '']);
+  expect(alertTitles()).toEqual([REPLACE]);
   await pressDeleteSaved(onlyNul.name);
+  expect(alertTitles()).toEqual([REPLACE, 'Delete “\u0000”?']);
   await pressAlertButton('Delete');
   expect(savedNames()).toEqual(['Pine']);
   await closeFilters();
@@ -2520,6 +2616,7 @@ test.each(['Expenses', 'Brisbane'] as const)(
       embeddedOak,
       onlyNul,
       { name: 'Ash\u0001Elm', filter: { ...OFF, min: '44' } },
+      { name: 'Bay\u0080Sea', filter: { ...OFF, min: '48' } },
       joinedOak,
     ];
     const saved = JSON.stringify(rows);
@@ -2530,13 +2627,19 @@ test.each(['Expenses', 'Brisbane'] as const)(
       rows.map(({ name }) => name),
       list,
     );
+    expect(deletableFilters()).toEqual(rows.map(({ name }) => name));
+    for (const { name } of rows) {
+      expect(drawnTexts(filtersRoot(), name)).toHaveLength(1);
+    }
     await applySaved(embeddedOak.name);
     expect(titlesOn(list)).toEqual(
       list === 'Expenses' ? ['Dinner'] : BRISBANE_CARDS,
     );
     await openFilters(list);
     expect(amountTexts()).toEqual(['25', '']);
+    expect(alertTitles()).toEqual([REPLACE]);
     await pressDeleteSaved(embeddedOak.name);
+    expect(alertTitles()).toEqual([REPLACE, 'Delete “Pine\u0000Oak”?']);
     await pressAlertButton('Delete');
     await closeFilters();
 
@@ -2547,6 +2650,7 @@ test.each(['Expenses', 'Brisbane'] as const)(
       'Pine',
       '\u0000',
       'Ash\u0001Elm',
+      'Bay\u0080Sea',
       'PineOak',
     ]);
     expect(amountTexts()).toEqual(['25', '']);

@@ -8705,7 +8705,7 @@ WHEN, for an expense the expense list or a group's screen can list that does not
 
 ### Requirement: LEDGER-143.4 Saves the current filter under a name
 
-The mobile app SHALL put a button with the accessibility label "Save Current Filter…" on Filters, below the conditions and above "Clear Filters", disabled when this screen has no filter; when this screen's filter has the same conditions as one of its saved filters, this button is the disabled "Filter Saved"; when there is no filter, it is always the disabled "Save Current Filter…", even when a saved filter no longer has conditions (LEDGER-141.2). The same conditions means: Category, Ledger or Paid by has the same options selected, whatever the order they were selected in; Paid by Me is the same; Currency is the same; Min and Max each either have no number or have the same value, so "10" and "10.0" are the same. WHEN the user taps "Save Current Filter…", the mobile app SHALL ask the user for a name: on iOS, the system's alert, with the title "Save Filter", the message "Name this filter to use it again later.", one text field, and the options "Cancel" and "Save"; on Android, a Material 3 dialog covering Filters, with the title "Save Filter", inside it a field with the accessibility label "Filter name", and below it the two buttons "Cancel" and "Save", like the dialog for changing the device name in Android's built-in Settings: as soon as the dialog opens, the field has focus, the cursor is after the suggested name, and the keyboard is open (for the manual check, see LEDGER-145.2; for where the dialog and the keyboard are, see LEDGER-162.1); LEDGER-428.1 says when Save is disabled; tapping outside the dialog or pressing the back button closes the dialog, the same as tapping Cancel, and while the keyboard is open, pressing the back button first dismisses the keyboard; the gap left below the dialog to keep it apart from the keyboard (LEDGER-163.1) does not count as outside the dialog, and tapping it has no effect. The field starts with the suggested name (LEDGER-426.1). WHEN the user taps Save with a nonempty name (LEDGER-427.1) free of the characters listed in LEDGER-426.1, the mobile app SHALL save this screen's current conditions, under the trimmed name, as one of this screen's saved filters, in the local data (LEDGER-140.2); when this screen already has one with exactly the same name, it replaces it. For a new name containing one of those characters, see LEDGER-429.1. Only the conditions are saved: Category, Ledger or Paid by, Paid by Me, Amount and Currency; the period, the sort order and the search are not saved. When the name is empty, nothing is saved, and tapping Cancel saves nothing either. IF the saved filter cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.2's alert, SAVED FILTERS does not gain it, this screen's filter is unchanged, and the button is still "Save Current Filter…". The expense list and each group's screen have their own saved filters; saving and deleting them are not written as sync events (SYNC-26.1).
+The mobile app SHALL put a button with the accessibility label "Save Current Filter…" on Filters, below the conditions and above "Clear Filters", disabled when this screen has no filter; when this screen's filter has the same conditions as one of its saved filters, this button is the disabled "Filter Saved"; when there is no filter, it is always the disabled "Save Current Filter…", even when a saved filter no longer has conditions (LEDGER-141.2). The same conditions means: Category, Ledger or Paid by has the same options selected, whatever the order they were selected in; Paid by Me is the same; Currency is the same; Min and Max each either have no number or have the same value, so "10" and "10.0" are the same. WHEN the user taps "Save Current Filter…", the mobile app SHALL ask the user for a name: on iOS, the system's alert, with the title "Save Filter", the message "Name this filter to use it again later.", one text field, and the options "Cancel" and "Save"; on Android, a Material 3 dialog covering Filters, with the title "Save Filter", inside it a field with the accessibility label "Filter name", and below it the two buttons "Cancel" and "Save", like the dialog for changing the device name in Android's built-in Settings: as soon as the dialog opens, the field has focus, the cursor is after the suggested name, and the keyboard is open (for the manual check, see LEDGER-145.2; for where the dialog and the keyboard are, see LEDGER-162.1); LEDGER-428.1 says when Save is disabled; tapping outside the dialog or pressing the back button closes the dialog, the same as tapping Cancel, and while the keyboard is open, pressing the back button first dismisses the keyboard; the gap left below the dialog to keep it apart from the keyboard (LEDGER-163.1) does not count as outside the dialog, and tapping it has no effect. The field starts with the suggested name (LEDGER-426.1). WHEN the user taps Save with a nonempty name (LEDGER-427.1), the mobile app SHALL save this screen's current conditions under the name given by LEDGER-429.1 as one of this screen's saved filters in the local data (LEDGER-140.2). If this screen already has one with exactly that name, the save replaces it without asking for confirmation (for its place in the list, see LEDGER-144.1). Only the conditions are saved: Category, Ledger or Paid by, Paid by Me, Amount and Currency; the period, the sort order and the search are not saved. When the name is empty, nothing is saved, and tapping Cancel saves nothing either. IF the saved filter cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.2's alert, SAVED FILTERS does not gain it, this screen's filter is unchanged, and the button is still "Save Current Filter…". The expense list and each group's screen have their own saved filters; saving and deleting them are not written as sync events (SYNC-26.1).
 
 #### Scenario: no filter
 
@@ -8778,7 +8778,7 @@ WHEN the user taps "Save Current Filter…" in Filters for the expense list or a
 
 ### Requirement: LEDGER-427.1 A filter name with no text left after removal and trimming is empty
 
-WHEN the user taps Save in Save Filter (LEDGER-143.4), the mobile app SHALL treat the name as empty if removing the characters listed in LEDGER-426.1 and then trimming leaves no text. The name to check is the text the iOS alert returns or the text in the Android field at the tap, including the last edit. This holds even if a saved filter already has the supplied name. Names already stored are judged by LEDGER-417.2.
+WHEN the user taps Save in Save Filter (LEDGER-143.4), the mobile app SHALL treat the name as empty exactly when removing the characters listed in LEDGER-426.1 and then trimming leaves no text. The name to check is the text the iOS alert returns or the text in the Android field at the tap, including the last edit. This holds even if a saved filter already has the supplied name. Names already stored are judged by LEDGER-417.2.
 
 #### Scenario: nothing left to name the filter
 
@@ -8792,7 +8792,7 @@ WHEN the user taps Save in Save Filter (LEDGER-143.4), the mobile app SHALL trea
 
 ### Requirement: LEDGER-428.1 Android checks the filter name while it is edited
 
-WHERE Android, WHILE Save Filter is open, the mobile app SHALL disable Save exactly when the name is empty by LEDGER-427.1, both when the dialog opens and after each edit.
+WHILE the Save Filter dialog is open on Android, the mobile app SHALL disable Save exactly when the field's text would count as empty on Save (LEDGER-427.1). This applies when the dialog opens and after each edit.
 
 #### Scenario: the field starts empty
 
@@ -8804,9 +8804,9 @@ WHERE Android, WHILE Save Filter is open, the mobile app SHALL disable Save exac
 - **WHEN** on Android, Min is "7" on the expense list, "Save Current Filter…" is tapped, the suggestion is replaced with U+0000 and then the field is changed to "A"
 - **THEN** Save is disabled with U+0000 alone and enabled with "A"
 
-### Requirement: LEDGER-429.1 Saving under a new name keeps the text on both sides of a control character
+### Requirement: LEDGER-429.1 Save compares and stores the name after removing control characters and trimming
 
-IF the name supplied on Save (LEDGER-427.1) contains any of the characters listed in LEDGER-426.1 and removing them all and then trimming leaves a nonempty name that no saved filter on this screen has, THEN the mobile app SHALL save the current filter under the resulting name as in LEDGER-143.4. All remaining characters keep their order, including spaces inside the name. Names already in the screen's saved filters (LEDGER-417.2, LEDGER-425.1) keep their original text.
+WHEN the user taps Save and the removal and trimming in LEDGER-427.1 leave a nonempty name, the mobile app SHALL use that name both to check for an exact match and as the name to save (LEDGER-143.4). The remaining characters keep their order, including spaces inside the name. Only the submitted text undergoes this removal. The names it is compared with are this screen's saved names in full, including those from an import (LEDGER-417.2, LEDGER-425.1). Those names are used as stored for the rows, the two buttons on each row and the Delete alert (LEDGER-144.1).
 
 #### Scenario: text on both sides of NUL
 
@@ -8817,6 +8817,21 @@ IF the name supplied on Save (LEDGER-427.1) contains any of the characters liste
 
 - **WHEN** Brisbane has no saved filter, Min is "7", and the iOS alert supplies U+0001, a space, "Bay", U+0080, "Sea", a space and U+009F on Save
 - **THEN** Brisbane's only saved filter is "BaySea" with Min "7"
+
+#### Scenario: the submitted text is itself a saved name
+
+- **WHEN** the expense list has, in order, "PineOak" with Min "55", "Pine" with Min "11", "Pine" followed by U+0000 and "Oak" with Min "25", and "pineOak" with Min "40", Brisbane has "PineOak" with Min "66", and the user saves Min "7" on the expense list with the prompt returning "Pine" followed by U+0000 and "Oak"
+- **THEN** without another prompt the expense list shows "Pine", "Pine" followed by U+0000 and "Oak", "pineOak" and "PineOak" in that order, with only "PineOak" selected. After a relaunch their minimums are "11", "25", "40" and "7" respectively, and Brisbane's "PineOak" still has Min "66"
+
+#### Scenario: a match only after removal and trimming
+
+- **WHEN** on Brisbane's screen "PineOak" with Min "55" is saved before "Pine" with Min "11", and the user saves Min "7" with the prompt returning U+0001, a space, "Pine", U+0080, "Oak", a space and U+009F
+- **THEN** without another prompt Brisbane lists "Pine" with Min "11" followed by "PineOak" with Min "7"
+
+#### Scenario: a difference in case
+
+- **WHEN** the expense list has "PineOak" with Min "55" and "pineOak" with Min "40", and the user saves Min "7" with the prompt returning "PINE" followed by U+0000 and "OAK"
+- **THEN** the list has "PineOak" with Min "55", "pineOak" with Min "40" and "PINEOAK" with Min "7", in that order
 
 ### Requirement: LEDGER-162.1 (e2e android) On Android, the keyboard does not cover the filter name dialog
 
