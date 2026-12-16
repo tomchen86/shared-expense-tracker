@@ -74,13 +74,20 @@ function check(holds: boolean): asserts holds {
  * What a database's schema holds, apart from an export file's table. What SQLite names
  * itself is part of it (BACKUP-24.1): of those names the app's migrations make only the
  * indexes of their keys, so a file with a `sqlite_stat1` or a `sqlite_sequence` differs
- * from the phone. The text is as SQLite wrote it, so `tests/tooling/sqlite-version.test.cjs`
- * stops a change of the SQLite the app ships until export files were checked across it.
+ * from the phone. Each text is compared as the bytes stored, which SQLite's `hex` writes,
+ * and not as a phone reads it, up to a NUL: the checks made from the schema choose their
+ * tables by the stored type, so a type of `table` followed by NUL would hide a table from
+ * them. `hex` writes NULL, which is the SQL of an index SQLite names itself, as an empty
+ * text, so `made` tells the two apart. The SQL is as SQLite wrote it, so
+ * `tests/tooling/sqlite-version.test.cjs` stops a change of the SQLite the app ships until
+ * export files were checked across it.
  */
 const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(
-      `SELECT type, name, tbl_name, sql FROM sqlite_master
+      `SELECT hex(type) AS type, hex(name) AS name, hex(tbl_name) AS tbl_name,
+           hex(sql) AS sql, sql IS NULL AS made
+         FROM sqlite_master
        WHERE name <> '${EXPORT_TABLE}'
        ORDER BY type, name`,
     ),
@@ -203,7 +210,7 @@ const OTHER_TYPES = `
  * One query for each table of the file that has a text column, which reads, for each row,
  * the bytes of every text the row holds as SQLite's `hex` writes them, all of them, those
  * after a NUL too (BACKUP-63.1): a phone reads a text as characters, other ones where the
- * bytes are wrong, and on iOS only up to a NUL (ADR-0061). A row's texts follow one
+ * bytes are wrong, and only up to a NUL. A row's texts follow one
  * another with a NUL, 00, between them, which is a character by itself and so ends one
  * that is cut short; NULL reads as an empty text. Every column holds a value of the type it
  * declares by then (BACKUP-53.2), so no other column holds a text. `_migrations` is one of
@@ -248,7 +255,7 @@ function isUtf8(hex: string): boolean {
 }
 
 /**
- * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
+ * An ID as SQLite's `hex` writes it: a phone reads a text up to its first NUL.
  * Each ID read so is a text by then: bytes in its column, which are no ID however they
  * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
  * a key not declared NOT NULL can hold, reads as an empty text, which is no ID.
@@ -331,7 +338,7 @@ const OWN_UUIDS = `
  * note apart (BACKUP-54.2): what a shared ledger's events take from them (SYNC-468.1), the
  * local identity's name, which names a member, and a join request's name, which the phone
  * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
- * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
+ * one ends at its first NUL. A column another phone fills is not here.
  * With them, every category's chosen icon, which is held to the same characters
  * (BACKUP-56.2): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
  * One that is an empty text fails its column's CHECK before this is read.
@@ -408,7 +415,7 @@ const RECEIVED_RESULTS = `
  * Every text the shared ledgers and read-only copies store as JSON (BACKUP-58.1): a
  * record's content, a received result, the money unit of an own money change, and the
  * content of an event, one this phone uploads or one not applied. `nul` is not 0 where the
- * text holds NUL: read as a text, it ends there on iOS (ADR-0061), and what is left can be
+ * text holds NUL: read as a text, it ends there, and what is left can be
  * JSON where the whole text is not. `event` says whose rule of BACKUP-59.1 a content
  * follows: 'uploaded' for an event this phone uploads, waiting or confirmed and still kept,
  * and 'unapplied' for an event not applied that is recorded as a change not applied,
