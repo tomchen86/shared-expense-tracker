@@ -40,7 +40,7 @@ export interface JoinCopy {
   own: boolean;
   /**
    * Its unsent events, without those of a repayment that was never sent, which a rejoin
-   * keeps (LEDGER-354.4), and its expenses whose way was never sent (SYNC-437.1).
+   * keeps (LEDGER-354.4), and its expenses whose way was never sent (SYNC-437.2).
    */
   unsent: number;
 }

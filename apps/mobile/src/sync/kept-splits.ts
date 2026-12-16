@@ -9,7 +9,7 @@ import {
 /**
  * Writes an event for each expense of the shared ledger whose way the app that did not sync
  * splits left unsent, by the expense's ID, inside the transaction that settles the stores
- * it left (SYNC-437.1): the money its record holds, carrying the stored way's split, based
+ * it left (SYNC-437.2): the money its record holds, carrying the stored way's split, based
  * on the stamp that money has, at the phone's next stamp. It becomes this phone's own money
  * change of the expense (SYNC-129.1); the stored expense stays as it is. A way whose event
  * would be too large stays on this phone only, and is tried again at every sync. Resolves

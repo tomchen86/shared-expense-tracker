@@ -225,11 +225,14 @@ export async function startExpenses(
   return app;
 }
 
-/** Closes the app and starts it again on the same data. */
-export async function restart(app: { unmount: () => Promise<void> }) {
+/** Closes the app and starts it again on the same data, at `now` when one is given. */
+export async function restart(
+  app: { unmount: () => Promise<void> },
+  now?: string,
+) {
   await app.unmount();
   await settle();
-  return startExpenses();
+  return startExpenses(undefined, now);
 }
 
 /** The local identity, read on a test screen pushed onto the Expenses tab. */

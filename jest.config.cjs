@@ -90,7 +90,7 @@ module.exports = {
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
     './apps/mobile/src/sync/index.ts': { branches: 87.5 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.41 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.5 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -116,10 +116,10 @@ module.exports = {
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
-    // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
+    // Stores the app before #314 left unsent (SYNC-411.2). The ledger a test loses mid-sync is one
     // that becomes a read-only copy.
     './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
-    // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
+    // Ways the app before #326 left unsent (SYNC-437.2), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
@@ -205,7 +205,7 @@ module.exports = {
     './packages/domain/src/sync/snapshot.ts': { branches: 100 },
     './apps/api/src/sync/snapshots.ts': { branches: 100 },
     './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 98.14 },
-    './apps/mobile/src/sync/snapshots.ts': { branches: 98.95 },
+    './apps/mobile/src/sync/snapshots.ts': { branches: 99.01 },
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.

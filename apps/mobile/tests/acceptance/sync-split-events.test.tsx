@@ -109,7 +109,7 @@ eachTestGetsAPhone('sync-split-events-');
 const T120 = LATER + MINUTE;
 const T180 = LATER + 2 * MINUTE;
 
-/** What the alert says when the form has items to store and the event would be too large (SYNC-27.2). */
+/** What the alert says when the form has items to store and the event would be too large (SYNC-27.3). */
 const ITEMS_TOO_LARGE = [
   'Unable to Save Expense',
   'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.',
@@ -976,7 +976,7 @@ test('[SYNC-436.1] [SYNC-23.5] a save that changes only the title afterwards wri
   expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
 });
 
-// SYNC-27.2: an expense whose items make its event too large
+// SYNC-27.3: an expense whose items make its event too large
 
 /** New Expense is filled for Dinner in Brisbane, By item, with one item of 30.00 named `name`. */
 async function fillDinnerWithItem(name: string | undefined, note?: string) {
@@ -992,7 +992,7 @@ async function fillDinnerWithItem(name: string | undefined, note?: string) {
   });
 }
 
-test('[SYNC-27.2] saves nothing of an expense whose item’s name makes its event too large, says to shorten item names or remove items, and saves it once the name is shorter', async () => {
+test('[SYNC-27.3] saves nothing of an expense whose item’s name makes its event too large, says to shorten item names or remove items, and saves it once the name is shorter', async () => {
   await startShared();
   await fillDinnerWithItem('a'.repeat(70_000));
 
@@ -1010,7 +1010,7 @@ test('[SYNC-27.2] saves nothing of an expense whose item’s name makes its even
   expect(await unsent()).toHaveLength(1);
 });
 
-test('[SYNC-27.2] names the items in the alert when the form has an item to store and it is the note that is too long', async () => {
+test('[SYNC-27.3] names the items in the alert when the form has an item to store and it is the note that is too long', async () => {
   await startShared();
   await fillDinnerWithItem('Wine', 'a'.repeat(70_000));
 
@@ -1020,7 +1020,7 @@ test('[SYNC-27.2] names the items in the alert when the form has an item to stor
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.2] says to shorten the title or note when the form is By item with no item a save would store', async () => {
+test('[SYNC-27.3] says to shorten the title or note when the form is By item with no item a save would store', async () => {
   await startShared();
   await fillDinnerWithItem(undefined, 'a'.repeat(70_000));
 
@@ -1030,7 +1030,7 @@ test('[SYNC-27.2] says to shorten the title or note when the form is By item wit
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.2] [SYNC-436.1] an item too long for an event is recorded when the group becomes a shared ledger, with no alert; a save of the title goes through, and a save of who paid is refused with the alert that names the items', async () => {
+test('[SYNC-27.3] [SYNC-436.1] an item too long for an event is recorded when the group becomes a shared ledger, with no alert; a save of the title goes through, and a save of who paid is refused with the alert that names the items', async () => {
   await startWithGroups(BRISBANE);
   await fillDinnerWithItem('a'.repeat(70_000));
   await press('Add');
@@ -1080,12 +1080,12 @@ async function withOwnDinnerItems() {
 // Two starting states: the items came from another phone, so the record's money alone gives
 // the way; or this phone saved them, so its own tables hold the way too. A second save that
 // wrote the event and left those tables as they were would pass the first and leave the
-// old name here as a way never sent (SYNC-437.1).
+// old name here as a way never sent (SYNC-437.2).
 test.each([
   ['another phone gave it', withDinnerItems],
   ['this phone saved itself', withOwnDinnerItems],
 ])(
-  '[SYNC-27.2] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it: items %s',
+  '[SYNC-27.3] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it: items %s',
   async (_from, withItems) => {
     const { dinner } = await withItems();
     await openEditExpense(dinner.id);
@@ -1233,7 +1233,7 @@ test('[LEDGER-284.5] keeps the shares it received when the Left over row comes a
 // SYNC-391.2: a way stored on this phone that writes as the record's money carries it is
 // no unsent way, so the record's money gives the way
 
-test('[SYNC-391.2] [SYNC-437.1] shows the record’s items when the phone stores them as an edited export brought them: a name with blanks around it, and an empty item of 0', async () => {
+test('[SYNC-391.2] [SYNC-437.2] shows the record’s items when the phone stores them as an edited export brought them: a name with blanks around it, and an empty item of 0', async () => {
   const { app, dinner } = await withDinnerItems();
   const database = appDatabase();
   await database.run('DELETE FROM expense_splits WHERE expenseId = ?', [
@@ -1274,7 +1274,7 @@ test('[SYNC-391.2] [SYNC-437.1] shows the record’s items when the phone stores
   ]);
 });
 
-test('[SYNC-391.2] [SYNC-437.1] shows the record’s Left over when the phone stores In proportion, as an edited export brought it, beside amounts that use the whole amount', async () => {
+test('[SYNC-391.2] [SYNC-437.2] shows the record’s Left over when the phone stores In proportion, as an edited export brought it, beside amounts that use the whole amount', async () => {
   const { app } = await withDinner();
   const ids = await members('Brisbane');
   await haveLunchWith([1000, 2000], {
@@ -1312,7 +1312,7 @@ test('[SYNC-391.2] [SYNC-437.1] shows the record’s Left over when the phone st
   expect(leftOver()).toBe('Left over $10.00, Shared equally');
 });
 
-test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an edited export brought it, beside shares that are no even split and money with no split', async () => {
+test('[SYNC-391.2] [SYNC-437.2] has no way when the phone stores Equally, as an edited export brought it, beside shares that are no even split and money with no split', async () => {
   const { app } = await withDinner();
   await haveLunchWith([1000, 2000]);
   await appDatabase().run(
@@ -1329,10 +1329,10 @@ test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an 
   expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
 });
 
-// SYNC-437.1: a stored way of the same kind as the record's, with other numbers, is written
+// SYNC-437.2: a stored way of the same kind as the record's, with other numbers, is written
 // as another split, so it was never sent. A check of the kind alone would show the record's.
 
-test('[SYNC-437.1] [SYNC-391.2] percentages the phone stores beside other percentages in the record’s money, as an edited export brought them, are a way never sent: Edit Expense and the details show the stored ones', async () => {
+test('[SYNC-437.2] [SYNC-391.2] percentages the phone stores beside other percentages in the record’s money, as an edited export brought them, are a way never sent: Edit Expense and the details show the stored ones', async () => {
   const { app } = await withDinner();
   const ids = await members('Brisbane');
   await haveLunchWith(

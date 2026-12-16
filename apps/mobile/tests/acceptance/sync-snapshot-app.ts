@@ -689,10 +689,55 @@ export interface Planted {
   chunks: Uint8Array[];
 }
 
+/** The sequence number a content says it covers, when it says one the API takes. */
+function coveredBy(content: unknown): number {
+  const covered = Object(content) as { sequence?: unknown };
+  return Number.isSafeInteger(covered.sequence) && Number(covered.sequence) >= 0
+    ? Number(covered.sequence)
+    : 0;
+}
+
+/** Where `withForgedStamp` puts its stamp. */
+export type ForgedPlace = 'name unit' | 'creation stamp' | 'tombstone';
+
+/**
+ * `content` with one stamp another device than the maker's phone could have written: the
+ * stamp of the group's name, the creation stamp of its first category that is not
+ * Uncategorized, or the stamp of a tombstone that this category has in place of its units.
+ */
+export function withForgedStamp(
+  content: SyncSnapshot,
+  place: ForgedPlace,
+  stamp: SyncSnapshotRecord['created'],
+): SyncSnapshot {
+  const category = content.records.find(
+    (record) =>
+      record.type === 'category' && record.id !== content.uncategorized,
+  );
+  if (!category) throw new Error('the snapshot holds no category');
+  return {
+    ...content,
+    records: content.records.map((record): SyncSnapshotRecord => {
+      if (place === 'name unit' && record.type === 'group')
+        return {
+          ...record,
+          units: { ...record.units, name: { ...record.units.name!, stamp } },
+        };
+      if (place === 'creation stamp' && record === category)
+        return { ...record, created: stamp };
+      if (place === 'tombstone' && record === category)
+        return { ...record, units: {}, deleted: stamp };
+      return record;
+    }),
+  };
+}
+
 /**
  * Uploads a snapshot a test wrote itself, signed by `by` for `recipient`: `content` as
  * JSON, or the bytes themselves, cut into pieces of `piece` bytes and sealed with `key`.
- * `spoil` may change the sealed chunks, and `seal` what a chunk is sealed with.
+ * `spoil` may change the sealed chunks, and `seal` what a chunk is sealed with. The API is
+ * told the sequence number the content says it covers, as a phone that makes a snapshot
+ * tells it (SYNC-478.1), or 0 when the content says none, unless `sequence` is given.
  */
 export async function plant(
   by: Phone,
@@ -702,7 +747,7 @@ export async function plant(
   {
     groupId = by.brisbane,
     epoch = 1,
-    sequence = 0,
+    sequence = coveredBy(content),
     piece = PIECE,
     seal = (envelope: Envelope, index: number) =>
       associatedData(envelope, index),
