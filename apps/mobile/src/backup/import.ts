@@ -95,6 +95,17 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
+/**
+ * How many views and triggers a file's schema holds (BACKUP-24.1), by the type of each
+ * entry as SQLite reads it when it loads the schema, not as the file stores it: a BLOB as
+ * the text of its bytes, up to the first NUL, without regard to the case of ASCII letters.
+ * A trigger stored as `TRIGGER`, or as `trigger` followed by NUL, is a trigger to SQLite.
+ */
+const PROGRAMS = `
+  SELECT count(*) AS programs FROM sqlite_master
+   WHERE lower(substr(CAST(type AS TEXT), 1,
+           instr(CAST(type AS TEXT) || char(0), char(0)) - 1)) IN ('view', 'trigger')`;
+
 /** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.7). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
@@ -655,9 +666,7 @@ export async function readExportFile(
     check(version !== 'different');
 
     // Before a migration runs on it, so that nothing the file brought is executed.
-    const [{ programs }] = await file.all<{ programs: number }>(
-      "SELECT count(*) AS programs FROM sqlite_master WHERE type IN ('view', 'trigger')",
-    );
+    const [{ programs }] = await file.all<{ programs: number }>(PROGRAMS);
     check(programs === 0);
     if (version === 'older') await runMigrations(file, appMigrations);
 
