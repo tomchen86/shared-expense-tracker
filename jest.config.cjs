@@ -116,10 +116,10 @@ module.exports = {
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
-    // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
+    // Stores the app before #314 left unsent (SYNC-411.2). The ledger a test loses mid-sync is one
     // that becomes a read-only copy.
     './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
-    // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
+    // Ways the app before #326 left unsent (SYNC-437.2), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
