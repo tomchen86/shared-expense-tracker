@@ -8,7 +8,9 @@ import {
 } from '@shared-expense/domain';
 import type { SqlExecutor, SqlValue } from '../storage';
 import {
+  RETAINED_EVENTS,
   UNSENT_EVENTS,
+  isReceivedRecord,
   mergeRecordEvent,
   readReceived,
   readSyncRecord,
@@ -47,18 +49,19 @@ export const recordOf = ({
 export const unitNames = (event: SyncEvent) =>
   'units' in event ? Object.keys(event.units) : ['deleted'];
 
-/** The phone's unsent events in write order, even on a resend (SYNC-161.1). */
-export async function readUnsent(
+/** Read in write order. Only reconciliation also needs confirmations ahead of the cursor. */
+export async function readOutbox(
   tx: SqlExecutor,
   where: string,
   parameters: readonly SqlValue[] = [],
+  source: typeof UNSENT_EVENTS | typeof RETAINED_EVENTS = UNSENT_EVENTS,
 ): Promise<Unsent[]> {
   const rows = await tx.all<Omit<Unsent, 'event'>>(
     `SELECT position, sendPosition, id, groupId, content, held, kept,
        (sent OR id IN (SELECT eventId FROM sync_uploaded_events)) AS sent,
        writtenAtCursor < (SELECT skippedThrough FROM sync_groups WHERE groupId = o.groupId) AS skipped,
        earlierMs, earlierCounter, fixedBases
-     FROM ${UNSENT_EVENTS} o
+     FROM ${source} o
      ${where} ORDER BY position`,
     parameters,
   );
@@ -261,6 +264,7 @@ export async function settledRecords(
   tx: SqlExecutor,
   groupId: string,
   changed: ReadonlySet<string>,
+  reason: 'clock' | 'page' = 'page',
 ) {
   const results = [];
   if (changed.size > 0) {
@@ -280,12 +284,19 @@ export async function settledRecords(
     for (const writes of events.values()) {
       const { type, id } = writes[0];
       const received = await readReceived(tx, groupId, { type, id });
-      if (!received) continue;
+      if (
+        !received ||
+        (received.state && !isReceivedRecord(received.state, writes[0]))
+      )
+        continue;
       let settled = received.state;
       for (const event of writes) settled = mergeRecordEvent(settled, event);
       const { record, created } = settled!;
       const previous = (await readSyncRecord(tx, groupId, type, id))!.record;
-      await storeSyncRecord(tx, groupId, record, created);
+      const { changes } = await storeSyncRecord(tx, groupId, record, created);
+      // A plain clock rename has already handled stamp-only changes and
+      // their notifications. Project only the records replay changed.
+      if (reason === 'clock' && !changes) continue;
       results.push({ record, previous, ms: changedAt(previous, record) });
     }
   }

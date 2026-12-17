@@ -7,25 +7,30 @@ import {
 } from '@shared-expense/domain';
 import { readCorrectedTime } from '../sharing/device-identity';
 import type { SqlExecutor } from '../storage';
+import { applyReceivedEvents } from './apply';
 import { renameOwnMoney } from './own-money';
 import { renameOwnRepaymentMoney } from './own-repayment-money';
 import { rejudgeMoney } from './pending-money';
 import { orderSyncedRows } from './positions';
 import {
   CONFIRMED_EVENT_IDS,
+  RETAINED_EVENTS,
+  isReceivedRecord,
   latestStamp,
   readSyncRecord,
   saveLatestStamp,
   storeSyncRecord,
+  type StoredRecord,
 } from './records';
 import {
   MOST_AHEAD_MS,
   avoidCollisions,
   keyOf,
   planOrder,
-  readUnsent,
+  readOutbox,
   recordOf,
   rememberOriginals,
+  settledRecords,
   unitNames,
   waitingSuffix,
   type Change,
@@ -81,47 +86,44 @@ async function latestStampLeft(
     occupied?.add(keyOf(stamp));
     if (!latest || compareSyncStamps(stamp, latest) > 0) latest = stamp;
   };
-  // Only a clock correction or a displaced write needs all the stamps still held.
-  // A received version is fixed, even if a local version now shares its stamp.
-  const place = "groupId || '/' || type || '/' || id AS place";
-  const records = [
-    ...(
-      await tx.all<{ place: string; created: string; record: string }>(
-        `SELECT ${place}, created, record FROM sync_records JOIN sync_groups USING (groupId) WHERE readOnly IS NULL`,
-      )
-    ).map((row) => ({
-      place: row.place,
-      created: JSON.parse(row.created) as SyncStamp,
-      record: JSON.parse(row.record) as SyncRecord,
-    })),
-    // The result of what was received holds a record and the stamp it was created with. The
-    // code reads into it (storedJson), never the statement; one that is no JSON holds no
-    // stamp. Only those two of its keys are read.
-    ...(
-      await tx.all<{ place: string; state: string }>(
-        `SELECT ${place}, state FROM sync_received JOIN sync_groups USING (groupId) WHERE state IS NOT NULL AND readOnly IS NULL`,
-      )
-    ).map((row) => {
-      const state = {
-        created: undefined as SyncStamp | undefined,
-        record: { units: {} } as SyncRecord,
-        ...(storedJson(row.state) as object),
-      };
-      // When choosing a counter a recovered stamp can tie a later write.
-      // A clock correction instead excludes that write's places as usual.
-      return {
-        place: occupied ? '' : row.place,
-        created: state.created,
-        record: state.record,
-      };
-    }),
-  ];
-  for (const row of records) {
-    const { record } = row;
-    hold(row.created, `${row.place}/`);
-    hold(record.deleted, `${row.place}/deleted`);
+  const holdRecord = (
+    place: string,
+    created: SyncStamp | undefined,
+    record: SyncRecord | undefined,
+  ) => {
+    hold(created, `${place}/`);
+    if (!record) return;
+    hold(record.deleted, `${place}/deleted`);
     Object.entries<{ stamp: SyncStamp }>(record.units).forEach(([name, unit]) =>
-      hold(unit.stamp, `${row.place}/${name}`),
+      hold(unit.stamp, `${place}/${name}`),
+    );
+  };
+  // Read both results at the same place. The merged record can contain
+  // the very write being replaced. A received version (including one
+  // from a snapshot) is independent, even on a tie: a matching event ID
+  // would already have taken the write out of the clock check.
+  const records = await tx.all<{
+    place: string;
+    id: string;
+    type: SyncRecord['type'];
+    created: string;
+    record: string;
+    state: string | null;
+  }>(
+    `SELECT groupId || '/' || type || '/' || id AS place, type, id, created, record, state
+     FROM sync_records JOIN sync_groups USING (groupId)
+     LEFT JOIN sync_received USING (groupId, type, id)
+     WHERE readOnly IS NULL`,
+  );
+  for (const row of records) {
+    holdRecord(row.place, JSON.parse(row.created), JSON.parse(row.record));
+    // Only a result identifying a record holds independent versions.
+    // Bare stamps from an import are references at the row's place.
+    const received = storedJson(row.state) as StoredRecord | undefined;
+    holdRecord(
+      isReceivedRecord(received, row) ? '' : row.place,
+      received?.created,
+      received?.record,
     );
   }
   for (const row of unsent) {
@@ -149,6 +151,7 @@ async function rename(
   tx: SqlExecutor,
   unsent: readonly Unsent[],
   renames: ReadonlyMap<number, SyncStamp>,
+  reason: 'clock' | 'settlement',
   originals?: ReadonlyMap<string, SyncEvent>,
 ): Promise<Set<string>> {
   // The new stamp of each place an event's stamp stands (`placesOf`).
@@ -198,11 +201,12 @@ async function rename(
     // version may temporarily share its stamp (SYNC-484.1).
     const own = money.get(key);
     if (own && renames.has(own.position)) {
-      const overridden = await rejudgeMoney(
-        tx,
-        own.position,
-        renames.get(own.position)!,
-      );
+      // A clock check moves the own stamp but does not settle a comparison
+      // with a recovered version (SYNC-130.2, SYNC-424.2, SYNC-484.1).
+      const overridden =
+        reason === 'clock'
+          ? null
+          : await rejudgeMoney(tx, own.position, renames.get(own.position)!);
       const update =
         event.type === 'expense' ? renameOwnMoney : renameOwnRepaymentMoney;
       await update(tx, event.id, renamed(key, 'money'), overridden);
@@ -271,7 +275,7 @@ async function replaceStampsAhead(
   );
   if (ahead.size === 0) return new Set();
 
-  const unsent = await readUnsent(tx, ACTIVE);
+  const unsent = await readOutbox(tx, ACTIVE);
   // A definitive refusal cleared this attempt for just these writes. Their
   // bases follow one another even while the retry is marked in flight.
   const mutable = new Set(rows.map((row) => row.position));
@@ -286,7 +290,22 @@ async function replaceStampsAhead(
     ]),
   );
   await saveLatestStamp(tx, renames.get(replaced.at(-1)!.position)!);
-  return rename(tx, unsent, renames);
+  const moved = await rename(tx, unsent, renames, 'clock');
+  // The winner can change even if it was tied at the old stamp. Replay
+  // at the checked stamps before the next page, upload or snapshot can
+  // see this ledger (SYNC-85.3, SYNC-87.2, SYNC-92.3).
+  const changed = new Set(replaced.map(recordOf));
+  for (const groupId of new Set(replaced.map((row) => row.groupId))) {
+    const projected = await applyReceivedEvents(
+      tx,
+      groupId,
+      [],
+      new Set(),
+      () => settledRecords(tx, groupId, changed, 'clock'),
+    );
+    if (projected) moved.add(groupId);
+  }
+  return moved;
 }
 
 /**
@@ -310,7 +329,7 @@ export async function takeCheckedStamps(
     stamps.push(seen);
   }
   if (stamps.some(({ ms }) => ms - nowMs > MOST_AHEAD_MS)) {
-    const left = await latestStampLeft(tx, await readUnsent(tx, ACTIVE), []);
+    const left = await latestStampLeft(tx, await readOutbox(tx, ACTIVE), []);
     const firstMs = left && left.ms >= nowMs ? left.ms + 1 : nowMs;
     stamps = stamps.map((_, index) => ({
       ms: firstMs + index,
@@ -330,7 +349,7 @@ export async function checkUnsentStamps(
   tx: SqlExecutor,
   nowMs?: number,
 ): Promise<Set<string>> {
-  const unchecked = await readUnsent(tx, ACTIVE + ' AND checked = 0');
+  const unchecked = await readOutbox(tx, ACTIVE + ' AND checked = 0');
   if (unchecked.length === 0) return new Set();
   const moved = await replaceStampsAhead(
     tx,
@@ -355,7 +374,7 @@ export async function prepareFirstShare(tx: SqlExecutor, nowMs: number) {
     seen.ms - nowMs + Number(seen.counter === Number.MAX_SAFE_INTEGER) >
       MOST_AHEAD_MS
   )
-    seen = await latestStampLeft(tx, await readUnsent(tx, ACTIVE), []);
+    seen = await latestStampLeft(tx, await readOutbox(tx, ACTIVE), []);
   return { moved, seen };
 }
 
@@ -369,14 +388,14 @@ export async function recheckStamps(
 ): Promise<Set<string>> {
   return replaceStampsAhead(
     tx,
-    await readUnsent(tx, `WHERE id IN (${placeholders(ids)})`, ids),
+    await readOutbox(tx, `WHERE id IN (${placeholders(ids)})`, ids),
     await readCorrectedTime(tx),
   );
 }
 
 /**
- * Gives each unsent event of the shared ledger that `uploaded` names, by its event ID, the
- * stamp the API holds for it, and marks it checked (SYNC-96.2).
+ * Take the original before the page drops confirmed rows (SYNC-92.3, SYNC-96.2,
+ * SYNC-161.1). A retry can be confirmed before the phone can open the original.
  */
 export async function takeUploadedStamps(
   tx: SqlExecutor,
@@ -386,15 +405,20 @@ export async function takeUploadedStamps(
   changed = new Set<string>(),
 ): Promise<Set<string>> {
   if (uploaded.size === 0) return new Set();
-  const unsent = await readUnsent(tx, 'WHERE groupId = ?', [groupId]);
-  const rows = unsent.filter((row) => uploaded.has(row.id));
+  const outbox = await readOutbox(
+    tx,
+    'WHERE groupId = ?',
+    [groupId],
+    RETAINED_EVENTS,
+  );
+  const rows = outbox.filter((row) => uploaded.has(row.id));
   if (rows.length === 0) return new Set();
   const positions = rows.map((row) => row.position);
   await tx.run(
     `UPDATE sync_outbox SET checked = 1, sent = 1 WHERE position IN (${placeholders(positions)})`,
     positions,
   );
-  await rememberOriginals(tx, unsent, uploaded);
+  await rememberOriginals(tx, outbox, uploaded);
   const renames = new Map<number, SyncStamp>();
   for (const row of rows) {
     const stamp = uploaded.get(row.id)!;
@@ -402,7 +426,7 @@ export async function takeUploadedStamps(
     if (compareSyncStamps(row.event.stamp, stamp) !== 0)
       changed.add(recordOf(row));
   }
-  return rename(tx, unsent, renames, originals);
+  return rename(tx, outbox, renames, 'settlement', originals);
 }
 
 /** End of the download, inside the page transaction. An incomplete history
@@ -418,11 +442,11 @@ export async function settleOrder(
     [groupId],
   );
   if (!affected) return;
-  const rows = await readUnsent(tx, 'WHERE groupId = ?', [groupId]);
+  const rows = await readOutbox(tx, 'WHERE groupId = ?', [groupId]);
   const nowMs = await readCorrectedTime(tx);
   let plan = planOrder(rows, new Set(), nowMs, complete);
   if (plan.renames.size > 0) {
-    const unsent = await readUnsent(tx, ACTIVE);
+    const unsent = await readOutbox(tx, ACTIVE);
     const occupied = new Set<string>();
     const affectedRecords = new Set(
       rows.filter((row) => row.earlierMs !== null).map(recordOf),
@@ -444,7 +468,7 @@ export async function settleOrder(
       if (compareSyncStamps(stamp, seen) > 0) seen = stamp;
     }
     await saveLatestStamp(tx, seen);
-    await rename(tx, rows, plan.renames);
+    await rename(tx, rows, plan.renames, 'settlement');
   }
   return waitingSuffix(tx, plan.waiting);
 }

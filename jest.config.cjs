@@ -90,7 +90,7 @@ module.exports = {
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
     './apps/mobile/src/sync/index.ts': { branches: 90 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.5 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.68 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -114,9 +114,9 @@ module.exports = {
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/shell/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 98.24 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 98.33 },
     './apps/mobile/src/sync/upload-state.ts': { branches: 100 },
-    './apps/mobile/src/sync/write-order.ts': { branches: 93.33 },
+    './apps/mobile/src/sync/write-order.ts': { branches: 94.04 },
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },

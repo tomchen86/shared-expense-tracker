@@ -7,7 +7,6 @@ import {
   type SyncStamp,
 } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
-import { UNSENT_EVENTS } from './records';
 import { storedJson } from './stored-json';
 
 type Money = SyncMoney | SyncRepaymentMoney;
@@ -18,11 +17,11 @@ interface Pending {
   value: Money;
 }
 
-/** Only the latest waiting money write can still be the user's own change. */
+/** The latest write can still be provisional after confirmation, until its page arrives. */
 async function readPending(tx: SqlExecutor, groupId: string) {
   const pending = new Map<string, Pending>();
   const rows = await tx.all<{ position: number; content: string }>(
-    `SELECT position, content FROM ${UNSENT_EVENTS} WHERE groupId = ? ORDER BY position`,
+    'SELECT position, content FROM sync_outbox WHERE groupId = ? ORDER BY position',
     [groupId],
   );
   for (const { position, content } of rows) {
