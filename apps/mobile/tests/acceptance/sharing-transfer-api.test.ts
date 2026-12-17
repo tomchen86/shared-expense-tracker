@@ -11,6 +11,16 @@ import {
 } from './sharing-approval-app';
 import {
   MINUTE,
+  Prepared,
+  editExpense,
+  mark,
+  unsent,
+  uploadAs,
+  uploads,
+  uploadedContent,
+  sealed,
+  downloads,
+  renameGroup,
   NOW,
   addExpense,
   addPersonalExpense,
@@ -223,8 +233,8 @@ const personalTitles = async (phone: Phone) =>
     )
   ).map(({ title }) => title);
 
-describe('SHARING-341.2', () => {
-  test('[SHARING-341.2] moves another member’s phone after a move: its sync gets the key the new phone rotated to before it packs', async () => {
+describe('SHARING-341.3', () => {
+  test('[SHARING-341.3] moves another member’s phone after a move: its sync gets the key the new phone rotated to before it packs', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
     const { newer } = await movesTo(dana, invite);
     await sync(newer);
@@ -372,4 +382,66 @@ describe('SHARING-360.2', () => {
     const last = (await storedEvents(brisbane)).at(-1)!;
     expect(last).toMatchObject({ deviceId: N, epoch: 2 });
   });
+});
+
+test('[SHARING-341.3] [SYNC-486.1] move preflight sends the whole eligible queue on its first pass but cannot pack uncovered confirmations', async () => {
+  const { dana, D, brisbane } = await danaIn();
+  const key = keyOf(dana, brisbane);
+  setClock(dana, LATER + 1);
+  await addExpense(dana, { title: 'Flight', note: 'Window seat' });
+  const [flight] = await unsent(dana);
+  setClock(dana, LATER + 2);
+  await editExpense(dana, 'Flight', { note: 'Aisle' });
+  await renameGroup(dana, 'Trip');
+  const queue = await unsent(dana);
+  const [, edit, trip] = queue;
+  const held = { ms: LATER + 300_000, counter: 0, device: D };
+  const original = { ...flight.content, stamp: held };
+  const envelope = {
+    deviceId: D,
+    eventId: flight.id,
+    groupId: brisbane,
+    epoch: 1,
+  };
+  await uploadAs(dana, key, [
+    new Prepared(flight.id, sealed(key, envelope, original)),
+    {
+      version: 2,
+      type: 'group',
+      id: brisbane,
+      stamp: held,
+      units: { name: { value: 'Later' } },
+    },
+  ]);
+  const cursor = (await storedEvents(brisbane)).at(-2)!.sequence;
+  const start = mark();
+  // A valid pairing code is enough: the old phone must stop before opening the room.
+  const pairing = 'semove1-' + 'a'.repeat(64) + '-' + 'b'.repeat(64);
+  const result = await on(dana, () =>
+    dana.sharing.sendMove(dana.database, pairing, {
+      askCode: async () => {
+        throw new Error('Unexpected room');
+      },
+    }),
+  );
+  expect(result).toEqual({ outcome: 'failed', reason: 'unsent' });
+  expect(await downloads(dana, start)).toEqual([
+    'after=' + (cursor - 1),
+    'after=' + cursor,
+    'after=' + cursor,
+  ]);
+  const batches = await uploads(dana, start);
+  expect(batches.map((batch) => batch.events.map((row) => row.id))).toEqual([
+    queue.map((row) => row.id),
+  ]);
+  expect(await uploadedContent(dana, key, batches[0], 0)).toEqual(original);
+  expect(await uploadedContent(dana, key, batches[0], 1)).toEqual({
+    ...edit.content,
+    units: { note: { value: 'Aisle', base: held } },
+  });
+  expect(await uploadedContent(dana, key, batches[0], 2)).toEqual(trip.content);
+  expect(await unsent(dana)).toEqual([]);
+  expect(
+    (await storedEvents(brisbane)).slice(-2).map((row) => row.eventId),
+  ).toEqual([edit.id, trip.id]);
 });

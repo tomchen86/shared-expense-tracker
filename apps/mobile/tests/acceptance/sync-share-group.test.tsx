@@ -1,3 +1,4 @@
+import { membersShown, expectMembers } from './group-details-app';
 import { waitFor } from '@testing-library/react-native';
 import { addCategory, editCategory, editExpense } from './ledger-expense-app';
 import {
@@ -34,6 +35,7 @@ import {
   restoreGroupCategory,
   setClock,
   share,
+  showMembers,
   stamped,
   startShared,
   tryShare,
@@ -311,6 +313,51 @@ test('[SYNC-482.1] [SYNC-42.1] sharing Tokyo reorders Brisbane’s open category
   );
   await share('Tokyo');
   expect(categoryNames().slice(-2)).toEqual(['Hotels', 'Flights']);
+  expect((await unsent())[0].content.stamp).toEqual(
+    stamped(0, LATER + 300_003),
+  );
+});
+
+test('[SYNC-482.1] [SYNC-37.1] open Members changes order only when sharing Tokyo commits', async () => {
+  await startShared({ ...BRISBANE, Tokyo: ['Casey', 'Blake'] });
+  const brisbane = await groupId('Brisbane');
+  setClock(LATER + 300_001);
+  await addToGroup('Brisbane', 'Dana');
+  setClock(LATER);
+  await receive(
+    brisbane,
+    created(
+      'member',
+      'd0000000-0000-4000-8000-000000000001',
+      at(LATER + 300_002),
+      { name: 'Evan', removed: false },
+    ),
+  );
+  await showMembers('Brisbane');
+  const original = [YOU, 'Casey', 'Blake', 'Dana', 'Evan', 'Add Member'];
+  await expectMembers(original);
+  const before = everything();
+  let failures = 0;
+  try {
+    for (; failures < 500; failures += 1) {
+      failWritesAfter(failures);
+      if ((await tryShare('Tokyo')) === undefined) break;
+      expect(everything()).toEqual(before);
+      expect(membersShown()).toEqual(original);
+    }
+  } finally {
+    allowWrites();
+  }
+  expect(failures).toBeGreaterThan(1);
+  expect(failures).toBeLessThan(500);
+  expect(membersShown()).toEqual([
+    YOU,
+    'Casey',
+    'Blake',
+    'Evan',
+    'Dana',
+    'Add Member',
+  ]);
   expect((await unsent())[0].content.stamp).toEqual(
     stamped(0, LATER + 300_003),
   );

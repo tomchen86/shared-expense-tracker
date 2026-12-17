@@ -188,7 +188,7 @@ test.each([
   ['the phone with the earlier change syncs first', true],
   ['the phone with the later change syncs first', false],
 ])(
-  '[SYNC-428.1] [SYNC-424.1] two phones that changed the amount offline keep the later amount on both, and the phone whose change was replaced marks it, when %s',
+  '[SYNC-428.1] [SYNC-424.2] two phones that changed the amount offline keep the later amount on both, and the phone whose change was replaced marks it, when %s',
   async (_case, earlierFirst) => {
     const { a, b } = await start();
     await repay(a, 'Taylor', 'Casey', 5000);
@@ -740,7 +740,7 @@ test('[SYNC-428.1] [SYNC-67.1] the API is sent and stores neither who paid whom 
   }
 });
 
-test("[SYNC-424.1] marks a repayment for review when a snapshot the phone takes in holds its money under a later stamp than the phone's own change of it", async () => {
+test("[SYNC-424.2] marks a repayment for review when a snapshot the phone takes in holds its money under a later stamp than the phone's own change of it", async () => {
   const setup = await start();
   const { a, b } = setup;
   await repay(a, 'Taylor', 'Casey', 5000);

@@ -687,7 +687,7 @@ test('[SYNC-389.3] [SYNC-427.3] has stored that merge before the upload is answe
   await expectAllUploaded();
 });
 
-test('[SYNC-427.3] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
+test('[SYNC-487.1] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
   await dinnerUploaded();
   const brisbane = await groupId('Brisbane');
   const half = 'b0000000-0000-4000-8000-0000000000a2';
@@ -717,7 +717,7 @@ test('[SYNC-427.3] stores the repayments a build from before repayments synced h
   expect(await kept('Brisbane')).toEqual(record);
 });
 
-test('[SYNC-427.3] [GROUPS-175.3] stores one that was received in the trash in Deleted Expenses, counted in no net and with no dot on Group actions', async () => {
+test('[SYNC-487.1] [GROUPS-175.3] stores one that was received in the trash in Deleted Expenses, counted in no net and with no dot on Group actions', async () => {
   await dinnerUploaded();
   otherPhoneUploads(
     await groupId('Brisbane'),
@@ -739,7 +739,7 @@ test('[SYNC-427.3] [GROUPS-175.3] stores one that was received in the trash in D
 
 // The stamp of the phone's own change of the money
 
-test("[SYNC-424.1] compares a downloaded event with the stamp a check gave this phone's change of a repayment's amount, not with the one it was written under", async () => {
+test("[SYNC-424.2] compares a downloaded event with the stamp a check gave this phone's change of a repayment's amount, not with the one it was written under", async () => {
   await dinnerUploaded();
   const brisbane = await groupId('Brisbane');
   // Offline, so that the stamp of the event can be read before it is uploaded.

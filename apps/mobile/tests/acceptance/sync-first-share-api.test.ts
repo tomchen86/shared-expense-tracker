@@ -8,6 +8,8 @@ import {
   NOW,
   addExpense,
   giveKey,
+  importData,
+  copyOfData,
   keyOf,
   ledgerOf,
   mark,
@@ -100,9 +102,7 @@ test.each([300_000, 300_001, HOUR])(
     // Opening the same active invite again leaves both queues alone.
     await invite(a);
     expect(await unsent(a)).toEqual(pending);
-    expect((await unsent(a, tokyo)).map((event) => event.id)).toEqual([
-      invites[0].id,
-    ]);
+    expect(await unsent(a, tokyo)).toEqual(invites);
     expect(await storedEvents(brisbane)).toHaveLength(0);
     await renameGroup(a, 'Japan', tokyo);
     const [, renamed] = await unsent(a, tokyo);
@@ -161,24 +161,24 @@ test.each([0, HOUR])(
       tokyo,
       ...ledger.members.map((each) => each.id),
       ...ledger.categories.map((each) => each.id),
-      ...['Coffee', 'Lunch'].map(
-        (title) => ledger.expenses.find((each) => each.title === title)!.id,
-      ),
-      repayment.id,
     ];
     const initial = snapshot.records
       .filter((each) => each.seeded)
       .sort((left, right) => left.created.counter - right.created.counter);
-    expect(initial.map((each) => each.id)).toEqual(ordered);
+    expect(initial.slice(0, 13).map((each) => each.id)).toEqual(ordered);
+    expect(
+      initial
+        .slice(13, 15)
+        .map((each) => each.id)
+        .sort(),
+    ).toEqual(ledger.expenses.map((each) => each.id).sort());
+    expect(initial.slice(15).map((each) => each.id)).toEqual([repayment.id]);
     expect(result).toEqual({ outcome: 'imported' });
     for (const [index, record] of initial.entries()) {
       expect(record.created).toEqual(at(A, index + 1));
       for (const unit of Object.values(record.units))
         expect(unit.stamp).toEqual(record.created);
     }
-    expect(recordWith(snapshot, 'expense', 'title', 'Lunch')?.created).toEqual(
-      at(A, 15),
-    );
     expect(
       snapshot.records.find((each) => each.type === 'invite')?.created,
     ).toEqual(at(A, 17));
@@ -202,12 +202,17 @@ test.each([0, HOUR])(
   },
 );
 
-test.each([false, true])(
-  '[SYNC-20.2] [SYNC-85.3] first share starts after the latest remaining version (nine-minute stamp still held %s)',
-  async (retained) => {
+test.each([
+  { ahead: 300_000, retained: false },
+  { ahead: 300_001, retained: false },
+  { ahead: 540_000, retained: false },
+  { ahead: 540_000, retained: true },
+])(
+  '[SYNC-20.2] [SYNC-85.3] first share with a latest stamp $ahead ms ahead (still held $retained)',
+  async ({ ahead, retained }) => {
     const { a, b, A, B, brisbane, tokyo, key } = await twoPhones();
     const id = randomId();
-    const high = NOW + 540_000;
+    const high = NOW + ahead;
     await uploadAs(b, key, [
       { version: 1, type: 'expense', id, deleted: true, stamp: at(B, 5) },
       {
@@ -225,8 +230,9 @@ test.each([false, true])(
     await invite(a);
     await renameGroup(a, 'Japan', tokyo);
     const [invitation, rename] = await unsent(a, tokyo);
-    const time = retained ? high : NOW;
-    const counter = retained ? 1 : 6;
+    const keep = retained || ahead === 300_000;
+    const time = keep ? high : NOW;
+    const counter = keep ? 1 : 6;
     expect(rename.content).toMatchObject({
       stamp: at(A, counter + 14, time),
       units: { name: { base: at(A, counter, time) } },
@@ -234,3 +240,86 @@ test.each([false, true])(
     expect(invitation.content.stamp).toEqual(at(A, counter + 13, time));
   },
 );
+
+test('[SHARING-92.1] [SYNC-20.2] reopening Invite does not check a new fast Brisbane save', async () => {
+  const { a, A, tokyo } = await twoPhones();
+  await invite(a);
+  setClock(a, NOW + HOUR);
+  await addExpense(a);
+  const pending = await unsent(a);
+  const invites = await unsent(a, tokyo);
+  expect(pending[0].content.stamp).toEqual(at(A, 0, NOW + HOUR));
+  expect(invites).toHaveLength(1);
+  setClock(a, NOW);
+  await invite(a);
+  expect(await unsent(a)).toEqual(pending);
+  expect(await unsent(a, tokyo)).toEqual(invites);
+});
+
+test('[SYNC-20.2] [SYNC-84.2] [SYNC-302.1] the old expense and pending event of a read-only copy stay untouched', async () => {
+  const { a, A, brisbane } = await twoPhones();
+  setClock(a, NOW + HOUR);
+  await addExpense(a);
+  const before = await unsent(a);
+  expect(before[0].content.stamp).toEqual(at(A, 0, NOW + HOUR));
+  await a.sync.makeReadOnlyCopy(a.database, brisbane, 'left');
+  const ledger = await ledgerOf(a);
+  setClock(a, NOW);
+  const from = mark();
+  await invite(a);
+  expect(await unsent(a)).toEqual(before);
+  expect(await ledgerOf(a)).toEqual(ledger);
+  expect(
+    (await sentBy(a, from)).some((request) => request.path.includes(brisbane)),
+  ).toBe(false);
+});
+
+test.each([300_000, 300_001])(
+  '[BACKUP-27.2] [SYNC-20.2] an import leaves a latest stamp %i ms ahead only in the cache',
+  async (ahead) => {
+    const { a, A, tokyo } = await twoPhones();
+    const file = await copyOfData(a);
+    setClock(a, NOW + ahead);
+    await addExpense(a);
+    expect((await unsent(a))[0].content.stamp).toEqual(at(A, 0, NOW + ahead));
+    setClock(a, NOW);
+    await importData(a, file);
+    expect(await unsent(a)).toEqual([]);
+    expect(await titles(a)).toEqual([]);
+    await a.sync.shareGroup(a.database, { groupId: tokyo, device: A });
+    await renameGroup(a, 'Japan', tokyo);
+    const [rename] = await unsent(a, tokyo);
+    const first = ahead === 300_000 ? at(A, 1, NOW + ahead) : at(A, 0);
+    expect(rename.content).toMatchObject({
+      stamp: { ...first, counter: first.counter + 13 },
+      units: { name: { base: first } },
+    });
+  },
+);
+
+test('[SYNC-202.2] [SYNC-483.1] a losing note changes the creation stamp in the actual shared snapshot', async () => {
+  const setup = await twoPhones();
+  const { a, b, A, B, brisbane, key } = setup;
+  await addExpense(a);
+  await sync(a);
+  await sync(b);
+  const [{ id }] = (await ledgerOf(a)).expenses;
+  await uploadAs(b, key, [
+    {
+      version: 1,
+      type: 'expense',
+      id,
+      stamp: at(B, 0, NOW - 1),
+      units: { note: { value: 'Window seat' } },
+    },
+  ]);
+  await sync(a);
+  expect(await refusals(a)).toEqual([]);
+  const c = await newcomer(setup);
+  await sentSnapshot(a, c, brisbane);
+  const snapshot = await contentFor(c, key, brisbane);
+  expect(recordWith(snapshot, 'expense', 'title', 'Dinner')).toMatchObject({
+    created: at(B, 0, NOW - 1),
+    units: { note: { value: null, stamp: at(A, 0) } },
+  });
+});

@@ -204,7 +204,7 @@ export const ninety = async (
     base ? { money: base } : {},
   );
 
-// A repayment that needs review (SYNC-424.1, LEDGER-384.1 to LEDGER-386.1, GROUPS-197.1)
+// A repayment that needs review (SYNC-424.2, LEDGER-384.1 to LEDGER-386.1, GROUPS-197.1)
 
 /** What the mark's block on a repayment's details says under its first line (LEDGER-385.2). */
 export const REPAYMENT_MARK_TEXT =

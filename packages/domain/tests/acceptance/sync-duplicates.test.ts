@@ -307,6 +307,23 @@ test.each(['phone-a', 'phone-b'])(
   },
 );
 
+test.each(['phone-a', 'phone-b'])(
+  '[SYNC-483.1] on %s the three parts must match on one required unit',
+  (device) => {
+    const unitStamps = {
+      ...required(at(2001, 0, 'phone-b')),
+      title: at(2000, 1, 'phone-b'),
+    };
+    const pairs = (title: SyncStamp) =>
+      pairsOn(device, [
+        DINNER_A,
+        { ...SUPPER_B, unitStamps: { ...unitStamps, title } },
+      ]);
+    expect(pairs(SUPPER_B.created)).toEqual([SUPPER_OF_DINNER]);
+    expect(pairs(unitStamps.title)).toEqual([]);
+  },
+);
+
 test.each(Object.keys(required(SUPPER_B.created)))(
   '[SYNC-483.1] a matching %s alone suffices on either phone',
   (unit) => {

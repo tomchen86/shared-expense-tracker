@@ -331,68 +331,102 @@ test('[SYNC-202.2] [SYNC-483.1] an earlier losing note from its own uploader can
   expect(reviewCount('Brisbane')).toBeUndefined();
 });
 
-test('[SYNC-202.2] [SYNC-483.1] a real pair stays through edits until even the last required unit has changed', async () => {
-  const { brisbane, created } = await withSupper();
+test.each(['same value', 'trash and restore'])(
+  '[SYNC-202.2] [SYNC-483.1] a real pair stays through edits until even the last required unit has changed (%s)',
+  async (last) => {
+    const { brisbane, created } = await withSupper();
+    await expectDuplicates('Brisbane', ['Supper']);
+    await receive(
+      brisbane,
+      changed(
+        'expense',
+        created.id,
+        at(T150),
+        {
+          title: 'Lunch',
+          note: 'Window seat',
+          category: await categoryOf('Brisbane', 'Shopping'),
+          date: '2026-10-29',
+          money: await moneyOf(9000),
+        },
+        {
+          title: created.stamp,
+          note: created.stamp,
+          category: created.stamp,
+          date: created.stamp,
+          money: created.stamp,
+        },
+      ),
+      changed(
+        'expense',
+        created.id,
+        at(T150, 1),
+        { date: created.units.date.value, money: created.units.money.value },
+        { date: at(T150), money: at(T150) },
+      ),
+    );
+    await expectDuplicates('Brisbane', ['Lunch']);
+    if (last === 'same value') {
+      const before = await expenseTitled('Lunch');
+      await receive(
+        brisbane,
+        changed(
+          'expense',
+          created.id,
+          at(T180),
+          { trashed: false },
+          { trashed: created.stamp },
+        ),
+      );
+      expect(await expenseTitled('Lunch')).toEqual(before);
+    } else {
+      await receive(
+        brisbane,
+        changed(
+          'expense',
+          created.id,
+          at(T180),
+          { trashed: true },
+          { trashed: created.stamp },
+        ),
+      );
+      await waitFor(() =>
+        expect(groupCardTitles('Brisbane')).toEqual(['Dinner']),
+      );
+      await receive(
+        brisbane,
+        changed(
+          'expense',
+          created.id,
+          at(T180, 1),
+          { trashed: false },
+          { trashed: at(T180) },
+        ),
+      );
+      await waitFor(() =>
+        expect([...groupCardTitles('Brisbane')].sort()).toEqual([
+          'Dinner',
+          'Lunch',
+        ]),
+      );
+    }
+    expect(await refused()).toEqual([]);
+    expect((await expenseTitled('Lunch')).note).toBe('Window seat');
+    expect(duplicatesOn('Brisbane')).toEqual([]);
+    expect(reviewCount('Brisbane')).toBeUndefined();
+  },
+);
+
+test('[SYNC-202.2] [SYNC-483.1] a losing earlier note takes an existing mark and count off the open group', async () => {
+  const { brisbane, dinner } = await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
   await receive(
     brisbane,
-    changed(
-      'expense',
-      created.id,
-      at(T150),
-      {
-        title: 'Lunch',
-        note: 'Window seat',
-        category: await categoryOf('Brisbane', 'Shopping'),
-        date: '2026-10-29',
-        money: await moneyOf(9000),
-      },
-      {
-        title: created.stamp,
-        note: created.stamp,
-        category: created.stamp,
-        date: created.stamp,
-        money: created.stamp,
-      },
-    ),
-    changed(
-      'expense',
-      created.id,
-      at(T150, 1),
-      { date: created.units.date.value, money: created.units.money.value },
-      { date: at(T150), money: at(T150) },
-    ),
-  );
-  await expectDuplicates('Brisbane', ['Lunch']);
-  await receive(
-    brisbane,
-    changed(
-      'expense',
-      created.id,
-      at(T180),
-      { trashed: true },
-      { trashed: created.stamp },
-    ),
-  );
-  await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
-  await receive(
-    brisbane,
-    changed(
-      'expense',
-      created.id,
-      at(T180, 1),
-      { trashed: false },
-      { trashed: at(T180) },
-    ),
-  );
-  await waitFor(() =>
-    expect([...groupCardTitles('Brisbane')].sort()).toEqual([
-      'Dinner',
-      'Lunch',
-    ]),
+    changed('expense', dinner.id, at(T30), { note: 'Window seat' }),
   );
   expect(await refused()).toEqual([]);
-  expect((await expenseTitled('Lunch')).note).toBe('Window seat');
+  expect(await expenseTitled('Dinner')).toEqual(dinner);
+  expect(groupCardTitles('Brisbane')).toHaveLength(2);
   expect(duplicatesOn('Brisbane')).toEqual([]);
   expect(reviewCount('Brisbane')).toBeUndefined();
 });
@@ -411,12 +445,22 @@ test('[SYNC-482.1] [SYNC-20.2] only a committed first share of Tokyo changes the
   );
   await expectDuplicates('Brisbane', ['Supper']);
 
-  failWritesAfter(1);
-  const failure = await tryShare('Tokyo');
-  allowWrites();
-  expect(failure).toBeDefined();
-  expect(duplicatesOn('Brisbane')).toEqual(['Supper']);
-  await share('Tokyo');
+  const before = everything();
+  let failures = 0;
+  try {
+    for (; failures < 500; failures += 1) {
+      failWritesAfter(failures);
+      if ((await tryShare('Tokyo')) === undefined) break;
+      expect(everything()).toEqual(before);
+      expect(duplicatesOn('Brisbane')).toEqual(['Supper']);
+      expect(reviewCount('Brisbane')).toBe(needsReview(1));
+    }
+  } finally {
+    allowWrites();
+  }
+  expect(failures).toBeGreaterThan(1);
+  expect(failures).toBeLessThan(500);
+  expect(reviewCount('Brisbane')).toBe(needsReview(1));
   expect(duplicatesOn('Brisbane')).toEqual(['Dinner']);
   expect((await unsent())[0].content.stamp).toEqual(
     stamped(0, LATER + 300_003),

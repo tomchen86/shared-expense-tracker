@@ -366,7 +366,7 @@ export const OWN_STAMP: Stored = {
   column: 'stamp',
   where: "expenseId = (SELECT id FROM expenses WHERE title = 'Brunch')",
 };
-/** The stamp of the own money change recorded for the repayment (SYNC-424.1). */
+/** The stamp of the own money change recorded for the repayment (SYNC-424.2). */
 export const OWN_REPAYMENT_STAMP: Stored = {
   table: 'repayments',
   column: 'ownMoneyStamp',

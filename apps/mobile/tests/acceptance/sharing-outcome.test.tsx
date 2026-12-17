@@ -2832,7 +2832,7 @@ describe('LEDGER-413.1', () => {
     },
   };
 
-  test('[LEDGER-413.1] [SYNC-164.1] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+  test('[LEDGER-413.1] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
     await waiting();
     memberApproves({ repayments: [casey] });
     await comesBack();

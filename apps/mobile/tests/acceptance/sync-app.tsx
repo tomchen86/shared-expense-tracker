@@ -426,7 +426,7 @@ export const refused = () => read(listRefusedSyncEvents);
 
 /**
  * What stays the same when an event the phone wrote itself, and has merged, comes back
- * and applies (SYNC-28.3): the stored expenses, Brisbane with its members, the
+ * and applies (SYNC-28.4): the stored expenses, Brisbane with its members, the
  * categories, the unsent events and the events that were not applied. The result of what
  * the phone has received takes the event in, so the whole database does not stay the same.
  */

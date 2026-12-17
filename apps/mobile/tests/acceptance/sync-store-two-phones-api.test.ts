@@ -652,7 +652,7 @@ describe('SYNC-411.3', () => {
   // The expenses' IDs are random: each case picks the expense by where its ID sorts, so
   // one case meets the too-large store first and the other meets it last.
   test.each([['first'], ['last']])(
-    "[SYNC-411.3] [SYNC-27.3] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
+    "[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
     async (where) => {
       const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
       const { a, b } = setup;
@@ -687,7 +687,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] [SYNC-27.3] counts room for the stamp of a store’s event: writes the store whose event is 65,536 bytes so counted, and leaves a store one letter longer on this phone', async () => {
+  test('[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] counts room for the stamp of a store’s event: writes the store whose event is 65,536 bytes so counted, and leaves a store one letter longer on this phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a } = setup;
     const named = (length: number): Store => ({

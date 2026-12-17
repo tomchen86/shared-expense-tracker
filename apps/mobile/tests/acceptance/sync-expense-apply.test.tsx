@@ -192,7 +192,7 @@ async function taxiCreated(stamp = at(LATER, 1)) {
 
 // Applying events
 
-test('[SYNC-28.3] stores what an applied event holds: the expense another phone added, in this shared ledger', async () => {
+test('[SYNC-28.4] stores what an applied event holds: the expense another phone added, in this shared ledger', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const units = await lunchUnits();
@@ -214,7 +214,7 @@ test('[SYNC-28.3] stores what an applied event holds: the expense another phone 
   ]);
 });
 
-test('[SYNC-28.3] leaves the local data as it is when the same events arrive again', async () => {
+test('[SYNC-28.4] leaves the local data as it is when the same events arrive again', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const events = [
@@ -233,7 +233,7 @@ test('[SYNC-28.3] leaves the local data as it is when the same events arrive aga
   await expectCards(['Brunch']);
 });
 
-test('[SYNC-28.3] keeps the later change whichever order two changes of one unit arrive in', async () => {
+test('[SYNC-28.4] keeps the later change whichever order two changes of one unit arrive in', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -248,7 +248,7 @@ test('[SYNC-28.3] keeps the later change whichever order two changes of one unit
   expect((await expenseTitled('Late lunch')).id).toBe(LUNCH);
 });
 
-test('[SYNC-28.3] changes no record, stamp or unsent event when an event the phone wrote itself comes back and applies', async () => {
+test('[SYNC-28.4] changes no record, stamp or unsent event when an event the phone wrote itself comes back and applies', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -276,7 +276,7 @@ test('[SYNC-28.3] changes no record, stamp or unsent event when an event the pho
   expect(baseOf(next, 'title')).toEqual(stamped(1));
 });
 
-test("[SYNC-28.3] stamps the phone's next change after an event it applied, though its own clock is behind that event", async () => {
+test("[SYNC-28.4] stamps the phone's next change after an event it applied, though its own clock is behind that event", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ahead = LATER + 5 * MINUTE;
@@ -287,7 +287,7 @@ test("[SYNC-28.3] stamps the phone's next change after an event it applied, thou
   expect(events.map((event) => event.stamp)).toEqual([stamped(1, ahead)]);
 });
 
-test('[SYNC-28.3] does not apply an event stamped as another device than the one that uploaded it, and keeps it with the reason', async () => {
+test('[SYNC-28.4] does not apply an event stamped as another device than the one that uploaded it, and keeps it with the reason', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -321,7 +321,7 @@ test('[SYNC-28.3] does not apply an event stamped as another device than the one
   expect(taxi.stamp).toEqual(stamped(1));
 });
 
-test('[SYNC-28.3] applies none of the events handed over together when a write fails, whichever it is', async () => {
+test('[SYNC-28.4] applies none of the events handed over together when a write fails, whichever it is', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const contents = [await lunchCreated(), await taxiCreated()];

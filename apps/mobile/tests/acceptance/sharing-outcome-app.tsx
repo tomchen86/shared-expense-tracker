@@ -233,7 +233,7 @@ export function memberApproves(changes: ApprovalChanges = {}) {
 /**
  * Later, a member's phone uploads a snapshot of Brisbane that covers the events up to
  * `sequence`, and the API has cleared those events: the phone's next download is told it
- * needs a snapshot (SYNC-136.2), and takes this one in (SYNC-164.1). `changes` say what
+ * needs a snapshot (SYNC-136.2), and takes this one in (SYNC-164.2). `changes` say what
  * it holds besides the approval's records, as for memberApproves.
  */
 export function memberUploadsSnapshot(

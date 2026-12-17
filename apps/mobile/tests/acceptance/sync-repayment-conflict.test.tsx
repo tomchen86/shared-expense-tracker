@@ -144,7 +144,7 @@ const amounts = async () =>
 
 // When the phone marks a repayment
 
-test("[SYNC-424.1] [LEDGER-384.1] marks the repayment whose amount another phone replaced without having seen this phone's change: the mark's line on its row, read after the date", async () => {
+test("[SYNC-424.2] [LEDGER-384.1] marks the repayment whose amount another phone replaced without having seen this phone's change: the mark's line on its row, read after the date", async () => {
   await overriddenRepayment();
 
   await expectRepaymentsToReview('Brisbane', [ROW]);
@@ -163,7 +163,7 @@ test("[SYNC-424.1] [LEDGER-384.1] marks the repayment whose amount another phone
   });
 });
 
-test('[SYNC-424.1] marks a repayment this phone only recorded, when the other change has no base', async () => {
+test('[SYNC-424.2] marks a repayment this phone only recorded, when the other change has no base', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
 
@@ -206,7 +206,7 @@ test.each([
     stored: { amountMinor: 6000, date: '2026-10-29' },
   },
 ])(
-  '[SYNC-424.1] [LEDGER-384.1] does not mark the repayment for $name',
+  '[SYNC-424.2] [LEDGER-384.1] does not mark the repayment for $name',
   async ({ event, stored }) => {
     const { brisbane, id } = await changedTo60();
 
@@ -222,7 +222,7 @@ test.each([
   },
 );
 
-test('[SYNC-424.1] marks it when the other change kept the amount and changed who received it', async () => {
+test('[SYNC-424.2] marks it when the other change kept the amount and changed who received it', async () => {
   const { brisbane, id } = await changedTo60();
   const { Blake } = await members('Brisbane');
 
@@ -242,7 +242,7 @@ test('[SYNC-424.1] marks it when the other change kept the amount and changed wh
   });
 });
 
-test('[SYNC-424.1] [GROUPS-197.1] does not count it while it is in the trash, and marks it again once another phone restores it', async () => {
+test('[SYNC-424.2] [GROUPS-197.1] does not count it while it is in the trash, and marks it again once another phone restores it', async () => {
   const { brisbane, id } = await overriddenRepayment();
   await expectRepaymentsToReview('Brisbane', [ROW]);
 
@@ -256,7 +256,7 @@ test('[SYNC-424.1] [GROUPS-197.1] does not count it while it is in the trash, an
   await expectRepaymentsToReview('Brisbane', [ROW]);
 });
 
-test('[SYNC-424.1] [LEDGER-386.1] still marks it after a restart, with the same two sides', async () => {
+test('[SYNC-424.2] [LEDGER-386.1] still marks it after a restart, with the same two sides', async () => {
   const { app } = await overriddenRepayment();
 
   await restart(app);
@@ -266,7 +266,7 @@ test('[SYNC-424.1] [LEDGER-386.1] still marks it after a restart, with the same 
   expect(repaymentBlock()).toEqual(BLOCK_90_60);
 });
 
-test("[SYNC-424.1] no longer marks it once the amount is changed and saved on Edit Repayment, and keeps that money as the phone's own change", async () => {
+test("[SYNC-424.2] no longer marks it once the amount is changed and saved on Edit Repayment, and keeps that money as the phone's own change", async () => {
   const { brisbane, id } = await overriddenRepayment();
   await expectRepaymentsToReview('Brisbane', [ROW]);
 
@@ -306,7 +306,7 @@ test("[SYNC-424.1] no longer marks it once the amount is changed and saved on Ed
   });
 });
 
-test('[SYNC-424.1] does not mark a repayment recorded before the group became a shared ledger', async () => {
+test('[SYNC-424.2] does not mark a repayment recorded before the group became a shared ledger', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await recordRepayment('Brisbane', { to: 'Casey', amount: '50.00' });
@@ -654,7 +654,7 @@ test('[SYNC-425.1] [LEDGER-386.1] Use Mine writes one event that puts your money
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
 });
 
-test('[SYNC-425.1] [SYNC-424.1] marks it again when a change that had not seen Use Mine replaces it, with the amount Use Mine stored as yours', async () => {
+test('[SYNC-425.1] [SYNC-424.2] marks it again when a change that had not seen Use Mine replaces it, with the amount Use Mine stored as yours', async () => {
   const { brisbane, id } = await overriddenRepayment();
   await openMarked();
   await pressInRepaymentBlock(USE_MINE);
@@ -754,7 +754,7 @@ test("[GROUPS-197.1] counts the repayments to review in a button under your net 
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
 });
 
-test('[GROUPS-197.1] [SYNC-424.1] shows no button, no mark and no block for a repayment that needed review once the ledger is a read-only copy', async () => {
+test('[GROUPS-197.1] [SYNC-424.2] shows no button, no mark and no block for a repayment that needed review once the ledger is a read-only copy', async () => {
   const { brisbane } = await overriddenRepayment();
   await expectRepaymentsToReview('Brisbane', [ROW]);
   await goBackFrom('Brisbane');

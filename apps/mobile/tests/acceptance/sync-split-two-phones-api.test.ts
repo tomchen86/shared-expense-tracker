@@ -563,7 +563,7 @@ describe('SYNC-437.3', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-437.3] opens the expense with the way only this phone holds before any sync', async () => {
+  test('[SYNC-490.1] opens the expense with the way only this phone holds before any sync', async () => {
     const { a } = await twoPhones({ expenses: ['Dinner'] });
 
     await amountsOnlyHere(a, 'Dinner');
@@ -680,7 +680,7 @@ describe('SYNC-437.3', () => {
     expect(await wayOf(b, 'Supper')).toMatchObject({ way: 'amount' });
   });
 
-  test('[SYNC-437.3] [LEDGER-288.3] [SYNC-127.3] a way only this phone holds stays when a snapshot brings money another phone changed and changed back, with a newer stamp and the same value: the expense still opens with it, and a sync writes it based on that stamp, for the other phone too', async () => {
+  test('[SYNC-437.3] [LEDGER-288.3] [SYNC-127.4] a way only this phone holds stays when a snapshot brings money another phone changed and changed back, with a newer stamp and the same value: the expense still opens with it, and a sync writes it based on that stamp, for the other phone too', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await amountsOnlyHere(b, 'Dinner');
@@ -1000,7 +1000,7 @@ describe('SYNC-437.3', () => {
     expect(way?.byItem).toBeUndefined();
   });
 
-  test('[SYNC-437.3] [SYNC-438.1] [SYNC-27.3] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
+  test('[SYNC-437.3] [SYNC-489.1] [SYNC-438.1] [SYNC-27.3] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a, b } = setup;
     // The step takes the expenses in the order of their IDs, which are random: the way
@@ -1037,7 +1037,7 @@ describe('SYNC-437.3', () => {
     expect(await wayOf(b, last.title)).toMatchObject({ way: 'amount' });
   });
 
-  test('[SYNC-437.3] [SYNC-27.3] counts room for the stamps of the event of a way only this phone holds: writes the way whose event is 65,536 bytes so counted, and leaves a way with an item name one letter longer on this phone', async () => {
+  test('[SYNC-437.3] [SYNC-489.1] [SYNC-27.3] counts room for the stamps of the event of a way only this phone holds: writes the way whose event is 65,536 bytes so counted, and leaves a way with an item name one letter longer on this phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a } = setup;
     const ids = await Promise.all(
