@@ -6,23 +6,28 @@ import {
   downloads,
   editExpense,
   endWorld,
-  keyEntry,
+  giveKey,
   ledgerOf,
+  loseAnswerOn,
   mark,
   noAnswerTo,
+  randomKey,
   refusals,
   renameGroup,
   repay,
   repaymentsOf,
   restart,
   restoreData,
+  saveKey,
   sentBy,
   setApiTime,
   setClock,
+  setEpoch,
   startWorld,
   storedContents,
   storedEvents,
   sync,
+  takeKey,
   titles,
   twoPhones,
   unsent,
@@ -33,28 +38,14 @@ import {
   type Phone,
 } from './sync-loop-app';
 
-function mockSecureStore() {
-  const store = jest
-    .requireActual<typeof import('./sync-loop-app')>('./sync-loop-app')
-    .secureStoreOfStartingPhone();
-  let unavailable: string | undefined;
-  return {
-    ...store,
-    failNextReadOf(name: string) {
-      unavailable = name;
-    },
-    pendingFailure: () => unavailable,
-    async getItemAsync(name: string) {
-      if (name === unavailable) {
-        unavailable = undefined;
-        throw new Error('Group key temporarily unavailable');
-      }
-      return store.getItemAsync(name);
-    },
-  };
-}
-
-jest.mock('expo-secure-store', () => mockSecureStore(), { virtual: true });
+jest.mock(
+  'expo-secure-store',
+  () =>
+    jest
+      .requireActual<typeof import('./sync-loop-app')>('./sync-loop-app')
+      .secureStoreOfStartingPhone(),
+  { virtual: true },
+);
 
 jest.mock(
   'expo-crypto',
@@ -84,11 +75,15 @@ async function expectDrained(...phones: Phone[]) {
 }
 
 test.each([
-  { miss: false, interrupt: false },
-  { miss: true, interrupt: false },
-  { miss: true, interrupt: true },
+  { miss: false, interrupt: false, firstPage: 'readable' },
+  {
+    miss: true,
+    interrupt: false,
+    firstPage: '[SYNC-73.2] missing the old key',
+  },
+  { miss: true, interrupt: true, firstPage: '[SYNC-73.2] missing the old key' },
 ])(
-  '[SYNC-92.3] [SYNC-77.1] a restored title yields to Brunch even if confirmed before its original is read (key read fails $miss, restart before echo $interrupt)',
+  '[SYNC-92.3] [SYNC-77.1] [SYNC-51.1] a restored title retried under epoch 2 yields to Brunch (first page $firstPage, restart before echo $interrupt)',
   async ({ miss, interrupt }) => {
     const { a, b, A, B, brisbane, key } = await twoPhones({
       expenses: ['Dinner'],
@@ -107,8 +102,8 @@ test.each([
     await sync(b);
     const original = await storedEvents(brisbane);
     expect(original).toMatchObject([
-      { sequence: 1, eventId: supper.id, deviceId: A },
-      { sequence: 2, eventId: brunch.id, deviceId: B },
+      { sequence: 1, eventId: supper.id, deviceId: A, epoch: 1 },
+      { sequence: 2, eventId: brunch.id, deviceId: B, epoch: 1 },
     ]);
     expect(await storedContents(brisbane, key)).toEqual([
       { ...supper.content, stamp: stamp(A, NOW) },
@@ -120,17 +115,20 @@ test.each([
     const later = NOW + 180_000;
     setClock(restored, later);
     setApiTime(later);
-    // Starting the restored phone loads its own copy of the secure store mock.
-    const store =
-      jest.requireMock<ReturnType<typeof mockSecureStore>>('expo-secure-store');
-    const from = mark();
-    whenAnswered('GET', async () => {
-      if (miss) store.failNextReadOf(keyEntry(brisbane, 1));
-      if (interrupt) noAnswerTo('GET');
-    });
-    await sync(restored);
-    expect(store.pendingFailure()).toBeUndefined();
+    const current = randomKey();
+    await setEpoch(brisbane, 2);
+    await saveKey(restored, brisbane, 2, current);
     const path = '/groups/' + brisbane + '/events';
+    if (miss) {
+      takeKey(restored, brisbane, 1);
+      whenAnswered('POST', async () => {
+        // Restore only the old secure-store entry. The upload epoch stays 2.
+        giveKey(restored, brisbane, 1, key);
+        if (interrupt) loseAnswerOn('GET', path);
+      });
+    }
+    const from = mark();
+    await sync(restored);
     expect(
       (await sentBy(restored, from))
         .filter((r) => r.path === path || r.path.startsWith(path + '?'))
@@ -145,23 +143,27 @@ test.each([
       ],
     ]);
     const [retry] = await uploads(restored, from);
+    expect(retry.epoch).toBe(2);
     expect(ids(retry.events)).toEqual([supper.id]);
-    expect(await uploadedContent(restored, key, retry, 0)).toEqual({
+    expect(await uploadedContent(restored, current, retry, 0)).toEqual({
       ...supper.content,
       stamp: stamp(A, miss ? later : NOW),
     });
     expect(await unsent(restored)).toEqual([]);
     const last = interrupt ? await restart(restored) : restored;
-    if (interrupt) await sync(last);
+    if (miss) {
+      // A negative lookup may last through this sync. With the echo
+      // interrupted, the first download after restart must still start at 0.
+      const resume = mark();
+      await sync(last);
+      const cursors = await downloads(last, resume);
+      if (interrupt) expect(cursors).toEqual(['after=0']);
+      else expect([['after=0'], ['after=2']]).toContainEqual(cursors);
+    }
     const end = mark();
     await sync(last);
     await sync(b);
-    expect(await downloads(last, from)).toEqual([
-      'after=0',
-      miss ? 'after=0' : 'after=2',
-      ...(interrupt ? ['after=0'] : []),
-      'after=2',
-    ]);
+    expect(await downloads(last, end)).toEqual(['after=2']);
     expect(await downloads(b, end)).toEqual(['after=2']);
     expect(await uploads(last, from)).toHaveLength(1);
     expect(await uploads(b, end)).toEqual([]);
