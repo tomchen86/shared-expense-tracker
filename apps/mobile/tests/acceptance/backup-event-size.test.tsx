@@ -126,6 +126,7 @@ const sentOf = (text: string) => JSON.stringify(JSON.parse(text));
 
 /**
  * The event of `content` with its units also changing the note, to `letter` repeated, and
+ * based on the version its note is based on in `content`, if any, and
  * one `a` after it where a whole `letter` would be too much, so that the event written as
  * JSON is `size` bytes.
  */
@@ -134,7 +135,7 @@ function withNote(content: string, size: number, letter = 'a'): string {
   const noted = (note: string) =>
     JSON.stringify({
       ...event,
-      units: { ...event.units, note: { value: note } },
+      units: { ...event.units, note: { ...event.units.note, value: note } },
     });
   const left = size - bytesOf(noted(''));
   expect(left).toBeGreaterThan(0);
@@ -364,10 +365,10 @@ const longestCounter = (content: string) =>
   changedEvent(content, (event) => {
     event.stamp.counter = Number.MAX_SAFE_INTEGER;
   });
-/** Its money unit based on the text `soon` in place of a version: no room for it. */
-const baseNotAStamp = (content: string) =>
+/** Its note based on the version its money is based on: room for that version twice. */
+const sameVersionTwice = (content: string) =>
   changedEvent(content, (event) => {
-    event.units.money.base = 'soon';
+    event.units.note = { value: '', base: event.units.money.base };
   });
 
 test.each<[string, (content: string) => string, number]>([
@@ -377,9 +378,9 @@ test.each<[string, (content: string) => string, number]>([
     65_475,
   ],
   [
-    'with its money based on the text soon, 18 bytes of room for its stamp only, is 65,477 bytes',
-    baseNotAStamp,
-    65_477,
+    'with its note based on the version its money is based on, 18, 17 and 17 bytes of room, is 65,443 bytes',
+    sameVersionTwice,
+    65_443,
   ],
 ])(
   '[BACKUP-62.2] asks to replace when the content of an event waiting to upload, %s as the phone sends it',
@@ -404,9 +405,9 @@ test.each<[string, (content: string) => string, number]>([
     65_476,
   ],
   [
-    'with its money based on the text soon, 18 bytes of room for its stamp only, is 65,478 bytes',
-    baseNotAStamp,
-    65_478,
+    'with its note based on the version its money is based on, 18, 17 and 17 bytes of room, is 65,444 bytes',
+    sameVersionTwice,
+    65_444,
   ],
 ])(
   '[BACKUP-62.2] writes nothing and says the file cannot be used when the content of an event waiting to upload, %s as the phone sends it',

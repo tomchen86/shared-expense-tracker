@@ -33,8 +33,8 @@ import {
   pressDismiss,
 } from './sync-unapplied-app';
 
-// A change not applied whose reason is not the structure, and whose content is no event
-// SYNC-4.5 takes, shows on Changes Not Applied as one whose reason is the structure
+// A change not applied whose reason is not the structure, and whose content the domain
+// package does not accept as an event, shows on Changes Not Applied as one whose reason is the structure
 // (GROUPS-205.1). Only an import of an altered export file brings one, which BACKUP-59.1
 // and BACKUP-76.1 let in. Each test imports the export file of backup-stored-json-file-app,
 // whose one change not applied is Taylor's event that titled Dinner "Supper", not applied
@@ -100,6 +100,14 @@ const CONTENTS: [what: string, write: (content: string) => string][] = [
     (content) => {
       const event = JSON.parse(content) as Record<string, unknown>;
       delete event.stamp;
+      return JSON.stringify(event);
+    },
+  ],
+  [
+    'an event with a date unit whose value is not-a-date',
+    (content) => {
+      const event = JSON.parse(content) as { units: Record<string, unknown> };
+      event.units.date = { value: 'not-a-date' };
       return JSON.stringify(event);
     },
   ],

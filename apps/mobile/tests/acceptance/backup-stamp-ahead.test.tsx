@@ -39,8 +39,10 @@ import {
 
 // A stamp in the export file more than 10 minutes ahead of this phone's corrected time
 // keeps the file out (BACKUP-82.1): the latest stamp seen, what the records and received
-// results store, the events this phone uploads with the versions they are based on, the
-// own money changes and the store stamps; not what the records of events not applied hold.
+// results store, the events this phone uploads with the versions they are based on and the
+// stamps they must follow, the own money changes and the store stamps; not what the records
+// of events not applied hold. So does a version such an event is based on that is not a
+// stamp (BACKUP-85.1).
 // Each test edits one stamp of the export file of backup-stored-json-file-app, whose
 // stamps are no later than T+180000, picks it with Import Data on a phone whose clock is
 // held at the given time, and reads the alert.
@@ -249,6 +251,23 @@ const OTHER_STAMPS: [where: string, edit: Edit][] = [
       }),
   ],
   [
+    'the stamp recorded for that event as one of a later write it must follow',
+    (file, to) => {
+      const written = edited(
+        file,
+        `UPDATE sync_outbox SET earlierMs = ${to.ms}, earlierCounter = ${to.counter}
+          WHERE ${UNSENT_EVENT.where}`,
+      );
+      expect(
+        rowsIn(
+          written,
+          'SELECT earlierMs, earlierCounter FROM sync_outbox WHERE earlierMs IS NOT NULL',
+        ),
+      ).toEqual([{ earlierMs: to.ms, earlierCounter: to.counter }]);
+      return written;
+    },
+  ],
+  [
     'the own money change recorded for Brunch',
     (file, to) => {
       rewriteStored(file, OWN_STAMP, [], () => JSON.stringify(to));
@@ -434,4 +453,110 @@ test('[BACKUP-82.1] writes nothing and says the file cannot be used when the lat
   );
 
   await expectCannotUse(file);
+});
+
+/** `file` with the creation stamp beside Dinner's record writing its milliseconds twice. */
+function creationMsTwice(file: string, first: number, last: number) {
+  rewriteStored(file, DINNERS_CREATION, [], (text) => {
+    expect(JSON.parse(text)).toEqual(stamp(T, 13));
+    return `{"ms":${first},"counter":13,"device":"phone-a","ms":${last}}`;
+  });
+  return file;
+}
+
+test('[BACKUP-82.1] asks to replace when the creation stamp beside Dinner’s record writes its milliseconds first 600,001 ms ahead, then at T', async () => {
+  await expectReplace(creationMsTwice(await taylorsFile(), PAST.ms, T));
+});
+
+test('[BACKUP-82.1] writes nothing and says the file cannot be used when the creation stamp beside Dinner’s record writes its milliseconds first at T, then 600,001 ms ahead', async () => {
+  await expectCannotUse(creationMsTwice(await taylorsFile(), T, PAST.ms));
+});
+
+// BACKUP-85.1
+
+/** The version the money unit of the event waiting to upload is based on, as the app wrote it. */
+const BRUNCHS_BASE = stamp(T, 14);
+
+/** `file` with the version that money unit is based on `to`. */
+function moneyBase(file: string, to: unknown) {
+  return inJson<Event>(file, UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    (event.units.money as { base?: unknown }).base = to;
+  });
+}
+
+test.each<[string, unknown]>([
+  ['the text soon', 'soon'],
+  ['null', null],
+  ['text that holds the JSON of the same stamp', JSON.stringify(BRUNCHS_BASE)],
+  [
+    'the same stamp with the device ID phone a',
+    { ...BRUNCHS_BASE, device: 'phone a' },
+  ],
+  [
+    'the same stamp a year ahead with the device ID phone a',
+    { ...BRUNCHS_BASE, ms: T + YEAR, device: 'phone a' },
+  ],
+  [
+    'the same stamp with the milliseconds 9,007,199,254,740,992',
+    { ...BRUNCHS_BASE, ms: LARGEST + 1 },
+  ],
+  ['the same stamp with the counter -1', { ...BRUNCHS_BASE, counter: -1 }],
+])(
+  '[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of the event waiting to upload is based on %s',
+  async (_what, to) => {
+    await expectCannotUse(moneyBase(await taylorsFile(), to));
+  },
+);
+
+test('[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of an event the API has confirmed and the phone still keeps is based on the text soon', async () => {
+  await expectCannotUse(moneyBase(withConfirmed(await taylorsFile()), 'soon'));
+});
+
+test('[BACKUP-85.1] writes nothing and says the file cannot be used when, in a read-only copy, the money unit of the event waiting to upload is based on the text soon', async () => {
+  await expectCannotUse(moneyBase(asACopy(await taylorsFile()), 'soon'));
+});
+
+/** `file` with that money unit writing the version it is based on twice: `first`, then `last`. */
+function baseTwice(file: string, first: unknown, last: unknown) {
+  rewriteStored(file, UNSENT_EVENT, [], (text) => {
+    const event = JSON.parse(text) as Event;
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    (event.units.money as { base?: unknown }).base = 'BASE';
+    const written = JSON.stringify(event).replace(
+      '"base":"BASE"',
+      `"base":${JSON.stringify(first)},"base":${JSON.stringify(last)}`,
+    );
+    expect(
+      (JSON.parse(written) as Event).units.money as { base?: unknown },
+    ).toMatchObject({ base: last });
+    return written;
+  });
+  return file;
+}
+
+test('[BACKUP-85.1] asks to replace when the money unit of the event waiting to upload writes the version it is based on first as the text soon, then as the version the app wrote', async () => {
+  await expectReplace(baseTwice(await taylorsFile(), 'soon', BRUNCHS_BASE));
+});
+
+test('[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of the event waiting to upload writes the version it is based on first as the version the app wrote, then as the text soon', async () => {
+  await expectCannotUse(baseTwice(await taylorsFile(), BRUNCHS_BASE, 'soon'));
+});
+
+test('[BACKUP-85.1] asks to replace when the money unit of the event waiting to upload is based on no version', async () => {
+  const file = inJson<Event>(await taylorsFile(), UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    delete event.units.money.base;
+  });
+
+  await expectReplace(file);
+});
+
+test('[BACKUP-85.1] asks to replace when, in the content in the record of Taylor’s event not applied, the title unit is based on the text soon', async () => {
+  const file = inJson<Event>(await taylorsFile(), OWN_NOT_APPLIED, (event) => {
+    expect(event.units.title).toBeDefined();
+    (event.units.title as { base?: unknown }).base = 'soon';
+  });
+
+  await expectReplace(file);
 });

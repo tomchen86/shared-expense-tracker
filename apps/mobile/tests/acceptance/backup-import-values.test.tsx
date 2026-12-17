@@ -375,6 +375,14 @@ async function withPersonalSpace(id: string) {
     )[0].count;
   expect(under(before)).toBe(0);
   expect(under(id)).toBeGreaterThan(0);
+  // No list order under the ID, so BACKUP-67.1 alone could not refuse it.
+  expect(
+    rowsIn(
+      result,
+      'SELECT count(*) AS count FROM expense_list_orders WHERE spaceId = ?',
+      id,
+    ),
+  ).toEqual([{ count: 0 }]);
   expectIntact(result);
   return { result, before };
 }
@@ -771,14 +779,10 @@ test('[BACKUP-73.1] keeps a store without a stamp and a stamp without a store, r
   );
 });
 
-test('[BACKUP-73.1] keeps both numeric limits, JSON whitespace, an escaped repeated key and another device verbatim', async () => {
+test('[BACKUP-73.1] keeps the largest counter, JSON whitespace, an escaped repeated key and another device verbatim', async () => {
   await kept(
     await copy(),
-    [
-      'expenses.storeStamp',
-      ` \t${stamp(LIMIT, LIMIT, 'phone-other')}\n`,
-      DINNER,
-    ],
+    ['expenses.storeStamp', ` \t${stamp(0, LIMIT, 'phone-other')}\n`, DINNER],
     [
       'expenses.storeStamp',
       '{"ms":0,"counter":-1,"device":"!","\\u0063ounter":0}',
@@ -788,7 +792,7 @@ test('[BACKUP-73.1] keeps both numeric limits, JSON whitespace, an escaped repea
 });
 
 test.each(['', 'phone a', 'a\n', '\u007f', 'é'])(
-  '[BACKUP-74.1] refuses sync_clock.device holding %j',
+  '[BACKUP-74.2] refuses sync_clock.device holding %j',
   async (value) => {
     await refused(await shared(), ['sync_clock.device', value]);
   },
@@ -797,15 +801,33 @@ test.each(['', 'phone a', 'a\n', '\u007f', 'é'])(
 const clock = (ms: number) =>
   `INSERT INTO sync_clock (singleton, ms, counter, device) VALUES (1, ${ms}, 0, 'phone-a')`;
 
-test('[BACKUP-74.1] refuses a bad clock device even without a shared ledger and with a later stamp on the receiving phone', async () => {
+test('[BACKUP-74.2] refuses a bad clock device even without a shared ledger and with a later stamp on the receiving phone', async () => {
   await writeData(phone, {}, async (database) => {
     await database.run(clock(2));
   });
   await refused(edited(await personal(), clock(1)), ['sync_clock.device', ' ']);
 });
 
-test('[BACKUP-74.1] keeps a non-UUID clock device in a file with no shared ledger', async () => {
+test('[BACKUP-74.2] keeps a non-UUID clock device in a file with no shared ledger', async () => {
   await kept(edited(await personal(), clock(1)), ['sync_clock.device', '!~']);
+});
+
+test.each([
+  ['milliseconds of 9,007,199,254,740,992', 'ms = 9007199254740992'],
+  ['milliseconds of -1', 'ms = -1'],
+  ['a counter of -1', 'counter = -1'],
+  ['a counter of 9,007,199,254,740,992', 'counter = 9007199254740992'],
+])('[BACKUP-74.2] refuses a latest stamp seen with %s', async (_what, set) => {
+  const result = edited(await shared(), `UPDATE sync_clock SET ${set}`);
+  // Integers, which BACKUP-53.2 lets in.
+  expect(
+    rowsIn(
+      result,
+      'SELECT typeof(ms) AS ms, typeof(counter) AS counter FROM sync_clock',
+    ),
+  ).toEqual([{ ms: 'integer', counter: 'integer' }]);
+  expectIntact(result);
+  await expectCannotUse(phone, result);
 });
 
 test.each(['', 'expense 1', 'a\n', 'a\u007f', 'é'])(

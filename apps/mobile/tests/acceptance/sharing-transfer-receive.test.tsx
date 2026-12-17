@@ -2140,6 +2140,10 @@ describe('BACKUP-83.1', () => {
     ['with its last character left out', 'substr(transferId, 1, 63)'],
     ['followed by a space', "transferId || ' '"],
     ['changed to ../groups', "'../groups'"],
+    [
+      'changed to ../ followed by its first 61 characters, 64 lowercase characters that are not all hexadecimal',
+      "'../' || substr(transferId, 1, 61)",
+    ],
   ])(
     '[BACKUP-83.1] writes nothing and says the file cannot be used when Brisbane waits for the move to finish with its move ID %s',
     async (_what, sql) => {
@@ -2246,6 +2250,18 @@ describe('BACKUP-83.1', () => {
     rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) =>
       JSON.stringify({ ...(JSON.parse(text) as object), id: 'phone-z' }),
     );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the event recorded for Brisbane writes a member as its record’s kind, with this phone’s device ID as its record ID', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting();
+    const changed = edited(file, 'SELECT 1');
+    rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) => {
+      const event = JSON.parse(text) as { type: string; id: string };
+      expect(event).toMatchObject({ type: 'device', id: waiting[0].device });
+      return JSON.stringify({ ...event, type: 'member' });
+    });
 
     await expectCannotUse(phone, changed);
   });

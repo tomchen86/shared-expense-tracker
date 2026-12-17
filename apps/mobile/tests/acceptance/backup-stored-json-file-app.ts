@@ -37,7 +37,7 @@ import { MINUTE, PHONE, at, changed, created, relayed } from './sync-app';
 import { HOUR } from './sync-unapplied-app';
 
 // The export file the tests of a shared ledger's stored texts edit (BACKUP-58.1, BACKUP-59.1,
-// BACKUP-61.1, BACKUP-62.1, BACKUP-63.1, BACKUP-64.1): a phone's data that holds each of those texts,
+// BACKUP-61.1, BACKUP-62.2, BACKUP-63.1, BACKUP-64.1): a phone's data that holds each of those texts,
 // exported by the app itself, with where each text is in the file, and what a test expects
 // of Import Data once it has edited one. The test file puts backup-app in place of the
 // phone's storage, as backup-stored-json-strict.test.tsx does. It is a helper of its own,
