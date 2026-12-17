@@ -219,7 +219,7 @@ module.exports = {
     // that lists them. No acceptance test dismisses a notice that is gone already.
     './apps/mobile/src/sync/undo-refused.ts': { branches: 94.36 },
     './apps/mobile/src/sync/unapplied.ts': { branches: 90 },
-    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 96.03 },
+    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 96.19 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
     // read-only copy with its deletion, the keys of a join that has not finished, and what
