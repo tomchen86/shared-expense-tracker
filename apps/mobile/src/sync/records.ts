@@ -138,6 +138,15 @@ export function mergeRecordEvent(
   };
 }
 
+/** A received version belongs to this record. A partial result in an
+ * imported file can hold stamp references without a record of its own. */
+export function isReceivedRecord(
+  state: StoredRecord | undefined,
+  key: Pick<SyncRecord, 'type' | 'id'>,
+): state is StoredRecord {
+  return state?.record?.id === key.id && state.record.type === key.type;
+}
+
 /** With no row here the merged record itself is the received result (including old backups
  * and records seeded at sharing). A row with NULL means nothing has been received yet. */
 export async function readReceived(
@@ -300,10 +309,11 @@ export function subscribeToUnsentEvents(listener: UnsentListener) {
 export const CONFIRMED_EVENT_IDS =
   'SELECT eventId FROM sync_uploaded_events WHERE resendPosition IS NULL';
 
-/** The unsent queue, with the original write position as the tiebreaker on a resend. */
-export const UNSENT_EVENTS = `(SELECT o.*, COALESCE(u.resendPosition, o.position) AS sendPosition
-  FROM sync_outbox o LEFT JOIN sync_uploaded_events u ON u.eventId = o.id
-  WHERE u.eventId IS NULL OR u.resendPosition IS NOT NULL)`;
+/** The original write position breaks ties on a resend (SYNC-161.1). */
+const outbox = `SELECT o.*, COALESCE(u.resendPosition, o.position) AS sendPosition
+  FROM sync_outbox o LEFT JOIN sync_uploaded_events u ON u.eventId = o.id`;
+export const RETAINED_EVENTS = `(${outbox})`;
+export const UNSENT_EVENTS = `(${outbox} WHERE u.eventId IS NULL OR u.resendPosition IS NOT NULL)`;
 
 /**
  * Which records of `type` an unsent event names, in the ledgers the phone syncs, not in a
@@ -373,8 +383,9 @@ async function writeEvent(
   change: { type: SyncRecordType; id: string } & (
     { units: object } | { deleted: true }
   ),
-  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.2). */
+  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.3). */
   at?: SyncStamp,
+  fixedBases = '',
 ) {
   const stamp = at ?? (await nextStamp(tx, group));
   const verdict = checkSyncEvent({ version: 1, stamp, ...change }, null);
@@ -402,14 +413,23 @@ async function writeEvent(
     ],
   );
   // The last event of this phone that held the expense's money (SYNC-129.1), or the
-  // repayment's (SYNC-424.1).
+  // repayment's (SYNC-424.2).
   if (event.type === 'expense' && 'units' in event && event.units.money)
     await keepOwnMoney(tx, event.id, stamp, event.units.money.value);
   if (event.type === 'repayment' && 'units' in event && event.units.money)
     await keepOwnRepaymentMoney(tx, event.id, stamp, event.units.money.value);
+  // A later cursor jump can skip evidence for this write (SYNC-485.1).
+  // Queuing an existing version is not a later write (SYNC-479.1).
   const { lastInsertRowId } = await tx.run(
-    'INSERT INTO sync_outbox (id, groupId, content) VALUES (?, ?, ?)',
-    [await createUuid(tx), group.groupId, content],
+    `INSERT INTO sync_outbox (id, groupId, content, writtenAtCursor, kept, fixedBases)
+     SELECT ?, groupId, ?, cursor, ?, ? FROM sync_groups WHERE groupId = ?`,
+    [
+      await createUuid(tx),
+      content,
+      Number(at !== undefined),
+      fixedBases,
+      group.groupId,
+    ],
   );
   // A kept stamp can be earlier than the latest the phone has seen (SYNC-15.1).
   const seen = at && (await latestStamp(tx));
@@ -442,14 +462,42 @@ export async function writeLocalChange<T extends SyncRecordType>(
   opened?: UnitBaseline,
 ) {
   const previous = await readSyncRecord(tx, group.groupId, type, id);
-  const units = changedUnits(values, opened ?? previous?.record.units ?? {});
-  if (Object.keys(units).length === 0) return undefined;
-  return writeEvent(tx, group, previous, { type, id, units });
+  const baseline: UnitBaseline = opened ?? previous?.record.units ?? {};
+  const units = changedUnits(values, baseline);
+  const names = Object.keys(units);
+  if (names.length === 0) return undefined;
+
+  // A page can tie a received unit with a still movable write. Remember
+  // which version the form saw, even if it opened before that page
+  // (SYNC-23.5, SYNC-479.1). Only a base on the movable write follows it.
+  const key = { type, id };
+  const received = await readReceived(tx, group.groupId, key);
+  const fixed: UnitBaseline = isReceivedRecord(received?.state, key)
+    ? received.state.record.units
+    : {};
+  const fixedBases = names.filter((name) => {
+    const { base } = units[name];
+    const unit = fixed[name];
+    return (
+      base &&
+      unit?.stamp &&
+      compareSyncStamps(base, unit.stamp) === 0 &&
+      sameSyncUnitValue(name, baseline[name]!.value, unit.value)
+    );
+  });
+  return writeEvent(
+    tx,
+    group,
+    previous,
+    { type, id, units },
+    undefined,
+    fixedBases.join(','),
+  );
 }
 
 /**
  * Writes the event that gives the expense `store`, or no store, with no base: at `at`, or
- * at the phone's next stamp (SYNC-411.2). Rejects with `SyncEventTooLargeError`, having
+ * at the phone's next stamp (SYNC-411.3). Rejects with `SyncEventTooLargeError`, having
  * written nothing, when the event is too large.
  */
 export async function writeStoreEvent(

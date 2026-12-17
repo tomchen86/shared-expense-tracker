@@ -880,7 +880,7 @@ test('[SYNC-129.1] still holds the own change after a restart', async () => {
   });
 });
 
-test("[SYNC-129.1] [SYNC-28.3] changes nothing when the phone's own events come back with the overriding one after Keep Current", async () => {
+test("[SYNC-129.1] [SYNC-28.4] changes nothing when the phone's own events come back with the overriding one after Keep Current", async () => {
   const { brisbane, theirs } = await overridden();
   await choose(KEEP_CURRENT);
   const written = await unsent();
@@ -933,7 +933,7 @@ test('[SYNC-129.1] settles an override when the amount is changed again: an even
 
 // Events that override it
 
-test("[SYNC-130.1] marks an expense whose amount another phone changed without having seen this phone's change", async () => {
+test("[SYNC-130.2] marks an expense whose amount another phone changed without having seen this phone's change", async () => {
   await overridden();
 
   expect(await expenseTitled('Dinner')).toMatchObject(
@@ -946,7 +946,7 @@ test("[SYNC-130.1] marks an expense whose amount another phone changed without h
   });
 });
 
-test('[SYNC-130.1] marks only that expense: not one whose change the other phone had seen, one it changed earlier, or one it set to the same amount group', async () => {
+test('[SYNC-130.2] marks only that expense: not one whose change the other phone had seen, one it changed earlier, or one it set to the same amount group', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   /** Adds an expense and changes its amount to 120.00; its ID, and the stamps of the two events. */
@@ -971,7 +971,7 @@ test('[SYNC-130.1] marks only that expense: not one whose change the other phone
     await theirChange(taxi.id, { stamp: at(T120, 1), base: taxi.change }),
     // Stamped before it, and after the event that added Hotel: that event's counter,
     // from phone-b. An earlier stamp would become Hotel's creation stamp, and Hotel
-    // would count as recorded by phone-b (SYNC-202.1).
+    // would have different evidence for pairing (SYNC-483.1).
     await theirChange(hotel.id, {
       stamp: at(hotel.added.ms, hotel.added.counter),
       base: null,
@@ -996,7 +996,7 @@ test('[SYNC-130.1] marks only that expense: not one whose change the other phone
   expect((await expenseTitled('Lunch')).amountMinor).toBe(12000);
 });
 
-test('[SYNC-130.1] merges concurrent changes of other units without a mark, and marks the expense once its amount group is overridden', async () => {
+test('[SYNC-130.2] merges concurrent changes of other units without a mark, and marks the expense once its amount group is overridden', async () => {
   const { brisbane, dinner } = await withYourChange();
 
   await receive(
@@ -1023,7 +1023,7 @@ test('[SYNC-130.1] merges concurrent changes of other units without a mark, and 
   await expectToReview('Brisbane', ['Supper']);
 });
 
-test('[SYNC-130.1] marks it when the other phone set the same amount with another payer', async () => {
+test('[SYNC-130.2] marks it when the other phone set the same amount with another payer', async () => {
   const { brisbane, dinner } = await withYourChange();
 
   await receive(
@@ -1044,7 +1044,7 @@ test.each([
   ['the overriding event last', false],
   ['the overriding event first', true],
 ])(
-  '[SYNC-130.1] marks it whichever order the events arrive in, also when the amount kept is not the overriding one: %s',
+  '[SYNC-130.2] marks it whichever order the events arrive in, also when the amount kept is not the overriding one: %s',
   async (_order, overridingFirst) => {
     const { brisbane, dinner } = await withYourChange();
     const eighty = await moneyOf(8000);
@@ -1070,7 +1070,7 @@ test.each([
   },
 );
 
-test('[SYNC-130.1] does not mark it for an event that is not applied, and does for the next one that is', async () => {
+test('[SYNC-130.2] does not mark it for an event that is not applied, and does for the next one that is', async () => {
   const { brisbane, dinner } = await withYourChange();
   const wrongSum = { ...(await moneyOf(8000)), amountMinor: 9000 };
   wrongSum.payments = [{ ...wrongSum.payments[0], amountMinor: 9000 }];
@@ -1089,7 +1089,7 @@ test('[SYNC-130.1] does not mark it for an event that is not applied, and does f
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-130.1] [SYNC-28.3] leaves the local data as it is when the overriding event arrives again', async () => {
+test('[SYNC-130.2] [SYNC-28.4] leaves the local data as it is when the overriding event arrives again', async () => {
   const { brisbane, theirs } = await overridden();
   await expectToReview('Brisbane', ['Dinner']);
   const before = everything();
@@ -1100,7 +1100,7 @@ test('[SYNC-130.1] [SYNC-28.3] leaves the local data as it is when the overridin
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-130.1] neither applies the event nor marks the expense when a write fails, whichever it is', async () => {
+test('[SYNC-130.2] neither applies the event nor marks the expense when a write fails, whichever it is', async () => {
   const { brisbane, dinner } = await withYourChange();
   const theirs = await theirChange(dinner.id);
   const before = everything();
@@ -1120,7 +1120,7 @@ test('[SYNC-130.1] neither applies the event nor marks the expense when a write 
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-130.1] still marks it after a restart', async () => {
+test('[SYNC-130.2] still marks it after a restart', async () => {
   const { app } = await overridden();
   await expectToReview('Brisbane', ['Dinner']);
 
@@ -1129,7 +1129,7 @@ test('[SYNC-130.1] still marks it after a restart', async () => {
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-130.1] forgets the mark of an expense that an event deletes for good', async () => {
+test('[SYNC-130.2] forgets the mark of an expense that an event deletes for good', async () => {
   const { brisbane, dinner } = await overridden();
   await expectToReview('Brisbane', ['Dinner']);
 

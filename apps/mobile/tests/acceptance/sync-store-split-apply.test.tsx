@@ -416,7 +416,7 @@ test('[SYNC-390.3] [LEDGER-265.2] takes the store off the stored expense and its
   expect(storeRowValue()).toBe('None');
 });
 
-test('[SYNC-390.3] [SYNC-411.2] a received "no store" takes off at once a store the expense holds with no kept stamp while its record has no store unit, with the time it was last changed', async () => {
+test('[SYNC-390.3] [SYNC-411.3] a received "no store" takes off at once a store the expense holds with no kept stamp while its record has no store unit, with the time it was last changed', async () => {
   const { brisbane, dinner } = await withDinner();
   await heldOnlyHere(dinner.id, STARBUCKS);
   expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
@@ -438,7 +438,7 @@ test('[SYNC-390.3] [SYNC-411.2] a received "no store" takes off at once a store 
   expect(await lastChanged(dinner.id)).toBe(T120);
 });
 
-test('[SYNC-390.3] [SYNC-411.2] a received store replaces at once a store the expense holds with no kept stamp while its record has no store unit, its address and location too, with the time it was last changed', async () => {
+test('[SYNC-390.3] [SYNC-411.3] a received store replaces at once a store the expense holds with no kept stamp while its record has no store unit, its address and location too, with the time it was last changed', async () => {
   const { brisbane, dinner } = await withDinner();
   await heldOnlyHere(dinner.id, STARBUCKS);
   expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
@@ -670,7 +670,7 @@ test("[SYNC-390.3] [SYNC-351.1] puts back the store another phone chose when thi
   expect(await storedStoreOf(dinner.id)).toEqual(STALL);
 });
 
-test("[SYNC-351.1] [SYNC-411.2] a store event that shares its stamp with this phone's save that changed the money leaves this phone's own money change when it is not applied: a later money that did not see it still marks the expense for review", async () => {
+test("[SYNC-351.1] [SYNC-411.3] a store event that shares its stamp with this phone's save that changed the money leaves this phone's own money change when it is not applied: a later money that did not see it still marks the expense for review", async () => {
   const { brisbane, dinner } = await withDinner();
   await receiveOwn(brisbane);
   // The app that did not sync stores saved a new amount and a store at once: it wrote the

@@ -4,7 +4,7 @@ import { storedJson } from './stored-json';
 
 // The repayments a shared ledger or a read-only copy stores that its group does not have
 // whole (docs/specs/backup/spec.md, BACKUP-11.3). A sync writes the units the group lacks
-// as events and sends them (SYNC-427.2), and a rejoin keeps such a repayment and sends them
+// as events and sends them (SYNC-427.3), and a rejoin keeps such a repayment and sends them
 // later (LEDGER-354.4); an import that replaces the phone's data loses them instead.
 
 /** A repayment's units (SYNC-380.1). */
@@ -86,7 +86,7 @@ function onlyWaitingWrote(
  * The repayments of the phone's shared ledgers and read-only copies that their group does
  * not have whole (BACKUP-11.3), those in the trash too, in the order they were recorded.
  * Such a repayment is stored, has no deletion record, and its group lacks at least one of
- * its units: one the phone's data records nothing for (SYNC-427.2; with no record, all
+ * its units: one the phone's data records nothing for (SYNC-427.3; with no record, all
  * three), or one that only events still waiting to be sent ever wrote. A unit is the
  * group's as well when the result of what the phone received holds it, or when an event of
  * this phone that the API already has carries it.

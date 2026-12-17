@@ -175,8 +175,8 @@ describe('SYNC-95.1', () => {
   });
 });
 
-describe('SYNC-68.3', () => {
-  test('[SYNC-68.3] downloads, then uploads what is unsent, then downloads again, and sends nothing else', async () => {
+describe('SYNC-68.4', () => {
+  test('[SYNC-68.4] downloads, then uploads what is unsent, then downloads again, and sends nothing else', async () => {
     const { a, brisbane, key } = await twoPhones();
     await addExpense(a);
     const [dinner] = await unsent(a);
@@ -200,7 +200,7 @@ describe('SYNC-68.3', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-68.3] sends no upload when nothing is unsent', async () => {
+  test('[SYNC-68.4] sends no upload when nothing is unsent', async () => {
     const { a, brisbane } = await twoPhones();
     const from = mark();
 
@@ -211,7 +211,7 @@ describe('SYNC-68.3', () => {
     ]);
   });
 
-  test('[SYNC-68.3] applies what another phone uploaded before it uploads its own change', async () => {
+  test('[SYNC-68.4] applies what another phone uploaded before it uploads its own change', async () => {
     const setup = await twoPhones();
     const { a, b, brisbane, key } = setup;
     const [lunch] = await uploadAs(b, key, [await expenseOf(setup, 'Lunch')]);
@@ -232,7 +232,7 @@ describe('SYNC-68.3', () => {
     ).toEqual([lunch, dinner.id]);
   });
 
-  test('[SYNC-68.3] syncs the one ledger, and leaves the other ledgers and the personal data alone', async () => {
+  test('[SYNC-68.4] syncs the one ledger, and leaves the other ledgers and the personal data alone', async () => {
     const { a, brisbane, tokyo } = await twoPhones({ tokyoShared: true });
     await addExpense(a);
     await addExpense(a, { title: 'Sushi', group: tokyo });
@@ -251,7 +251,7 @@ describe('SYNC-68.3', () => {
   });
 });
 
-describe('SYNC-69.2', () => {
+describe('SYNC-69.3', () => {
   /** Casey has uploaded Lunch and its change to Brunch; Taylor's phone has synced once. */
   async function withBrunch() {
     const setup = await twoPhones();
@@ -270,7 +270,7 @@ describe('SYNC-69.2', () => {
     return { ...setup, from };
   }
 
-  test('[SYNC-69.2] downloads from its cursor, applies the page and moves the cursor to its last event', async () => {
+  test('[SYNC-69.3] downloads from its cursor, applies the page and moves the cursor to its last event', async () => {
     const { a, from } = await withBrunch();
 
     expect(await downloads(a, from)).toEqual(['after=0']);
@@ -282,7 +282,7 @@ describe('SYNC-69.2', () => {
     expect(await downloads(a, next)).toEqual(['after=2']);
   });
 
-  test('[SYNC-69.2] downloads page after page until one says no events follow', async () => {
+  test('[SYNC-69.3] downloads page after page until one says no events follow', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     await uploadAs(b, key, await manyExpenses(setup, 250));
@@ -305,7 +305,7 @@ describe('SYNC-69.2', () => {
     expect(await downloads(a, next)).toEqual(['after=250']);
   });
 
-  test('[SYNC-69.2] asks for no third page when the second says no events follow', async () => {
+  test('[SYNC-69.3] asks for no third page when the second says no events follow', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     await uploadAs(b, key, await manyExpenses(setup, 200));
@@ -317,7 +317,7 @@ describe('SYNC-69.2', () => {
     expect((await ledgerOf(a)).expenses).toHaveLength(200);
   });
 
-  test('[SYNC-69.2] downloads the events it uploaded itself, which change nothing', async () => {
+  test('[SYNC-69.3] downloads the events it uploaded itself, which change nothing', async () => {
     const { a } = await twoPhones();
     await addExpense(a);
     const ledger = await ledgerOf(a);
@@ -338,7 +338,7 @@ describe('SYNC-69.2', () => {
     expect(await ledgerOf(a)).toEqual(ledger);
   });
 
-  test('[SYNC-69.2] keeps its cursor while the group has nothing new', async () => {
+  test('[SYNC-69.3] keeps its cursor while the group has nothing new', async () => {
     const { a } = await withBrunch();
     const from = mark();
 
@@ -349,7 +349,7 @@ describe('SYNC-69.2', () => {
     expect(await downloads(a, from)).toEqual(['after=2', 'after=2', 'after=2']);
   });
 
-  test('[SYNC-69.2] takes a page with no events for the last one, though it says more follow, and goes on to upload', async () => {
+  test('[SYNC-69.3] takes a page with no events for the last one, though it says more follow, and goes on to upload', async () => {
     const { a, brisbane } = await twoPhones();
     await addExpense(a);
     answerNext('GET', 200, { events: [], more: true });
@@ -367,7 +367,7 @@ describe('SYNC-69.2', () => {
     expect(await storedEvents(brisbane)).toHaveLength(1);
   });
 
-  test('[SYNC-69.2] judges an event by the device the API says uploaded it', async () => {
+  test('[SYNC-69.3] judges an event by the device the API says uploaded it', async () => {
     const setup = await twoPhones();
     const { a, b, B, key } = setup;
     // Casey's phone uploads an event whose stamp names Taylor's phone.
@@ -387,7 +387,7 @@ describe('SYNC-69.2', () => {
     ).toEqual([[id, B, 'device']]);
   });
 
-  test('[SYNC-69.2] judges an event by the time the API received it, whenever the phone downloads it', async () => {
+  test('[SYNC-69.3] judges an event by the time the API received it, whenever the phone downloads it', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     // Stamped 11 minutes after the API receives it.
@@ -737,7 +737,7 @@ describe('SYNC-72.1', () => {
   });
 });
 
-describe('SYNC-73.1', () => {
+describe('SYNC-73.2', () => {
   /** Casey uploaded Lunch under key epoch 1, then Taxi and Coffee under key epoch 2, whose key Taylor's phone lacks. */
   async function afterARotation() {
     const setup = await twoPhones();
@@ -754,7 +754,7 @@ describe('SYNC-73.1', () => {
     return { ...setup, second };
   }
 
-  test('[SYNC-73.1] stops at an event in a key epoch it has no key for, with its cursor before it', async () => {
+  test('[SYNC-73.2] stops at an event in a key epoch it has no key for, with its cursor before it', async () => {
     const { a } = await afterARotation();
     const from = mark();
 
@@ -768,7 +768,7 @@ describe('SYNC-73.1', () => {
     expect(await refusals(a)).toEqual([]);
   });
 
-  test('[SYNC-73.1] carries on from there once it has the key', async () => {
+  test('[SYNC-73.2] carries on from there once it has the key', async () => {
     const { a, brisbane, second } = await afterARotation();
     await sync(a);
     await saveKey(a, brisbane, 2, second);
@@ -784,7 +784,7 @@ describe('SYNC-73.1', () => {
     expect(await refusals(a)).toEqual([]);
   });
 
-  test('[SYNC-73.1] still uploads its own events while it is stopped there', async () => {
+  test('[SYNC-73.2] still uploads its own events while it is stopped there', async () => {
     const setup = await twoPhones();
     const { a, b, brisbane, key } = setup;
     const second = randomKey();
@@ -816,7 +816,7 @@ describe('SYNC-73.1', () => {
   });
 });
 
-describe('SYNC-74.1', () => {
+describe('SYNC-74.2', () => {
   /** Casey uploaded Lunch, an event in format version 2, and Taxi. */
   async function withANewerEvent(options = {}) {
     const setup = await twoPhones(options);
@@ -829,7 +829,7 @@ describe('SYNC-74.1', () => {
     return setup;
   }
 
-  test('[SYNC-74.1] stops at an event in a format version it does not know, and still uploads', async () => {
+  test('[SYNC-74.2] stops at an event in a format version it does not know, and still uploads', async () => {
     const { a, brisbane } = await withANewerEvent();
     await addExpense(a);
     const [dinner] = await unsent(a);
@@ -848,7 +848,7 @@ describe('SYNC-74.1', () => {
     ).toBe(dinner.id);
   });
 
-  test('[SYNC-74.1] stops at an event whose ciphertext is in a format version it does not know', async () => {
+  test('[SYNC-74.2] stops at an event whose ciphertext is in a format version it does not know', async () => {
     const setup = await twoPhones();
     const { a, b, B, brisbane, key } = setup;
     const id = randomId();
@@ -871,7 +871,7 @@ describe('SYNC-74.1', () => {
     expect(await downloads(a, from)).toEqual(['after=0']);
   });
 
-  test('[SYNC-74.1] keeps recording and uploading in the ledger that is stopped', async () => {
+  test('[SYNC-74.2] keeps recording and uploading in the ledger that is stopped', async () => {
     const { a, brisbane, key } = await withANewerEvent();
     await sync(a);
 
@@ -886,7 +886,7 @@ describe('SYNC-74.1', () => {
     );
   });
 
-  test('[SYNC-74.1] syncs its other ledgers as usual', async () => {
+  test('[SYNC-74.2] syncs its other ledgers as usual', async () => {
     const setup = await withANewerEvent({ tokyoShared: true });
     const { a, b, tokyo } = setup;
     await uploadAs(

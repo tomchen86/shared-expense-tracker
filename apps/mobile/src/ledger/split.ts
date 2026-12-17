@@ -310,7 +310,7 @@ const leftOverSetting = (
 /**
  * The way an expense has (LEDGER-287.4). Outside a shared ledger, the one the phone stores
  * for it. In a shared ledger, the one its record's money gives (SYNC-391.2), unless the
- * stored way was never sent (SYNC-437.2): written as another split than that money carries.
+ * stored way was never sent (SYNC-490.1): written as another split than that money carries.
  * A stored way written as the same split is not shown as stored, which an edited export can
  * make differ (an item's blanks, an unnamed item of 0, Equally beside uneven shares). With
  * no way given either, Equally when its shares are the even split of its amount in their
@@ -334,7 +334,7 @@ export function expenseSplit(
     : undefined;
 }
 
-/** Whether `way`, stored for `expense`, is written as another split than its record's money `held` carries (SYNC-437.2). */
+/** Whether `way`, stored for `expense`, is written as another split than its record's money `held` carries (SYNC-437.3). */
 function isUnsent(
   expense: { amountMinor: number; shares: Share<string>[] },
   way: ExpenseSplit,

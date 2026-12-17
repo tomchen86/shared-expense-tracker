@@ -119,7 +119,7 @@ async function supperBySync() {
   return { app, brisbane, dinner, supper };
 }
 
-test('[SYNC-202.1] marks an alike expense that a sync downloaded', async () => {
+test('[SYNC-202.2] marks an alike expense that a sync downloaded', async () => {
   await supperBySync();
 
   await expectDuplicates('Brisbane', ['Supper']);

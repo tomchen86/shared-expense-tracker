@@ -1482,7 +1482,7 @@ test("[LEDGER-288.3] keeps the way when another phone's amount group is the earl
   ]);
 });
 
-test("[LEDGER-288.3] [SYNC-127.3] forgets the way once a snapshot replaces the amount group with another phone's", async () => {
+test("[LEDGER-288.3] [SYNC-127.4] forgets the way once a snapshot replaces the amount group with another phone's", async () => {
   const { brisbane, dinner } = await withPercentDinner();
   const ids = await members('Brisbane');
   const theirs = {

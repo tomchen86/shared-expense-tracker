@@ -105,8 +105,8 @@ const notes = async (phone: Phone) =>
 const snapshotFor = (setup: Setup): Promise<SyncSnapshot> =>
   contentFor(setup.a, setup.key);
 
-describe('SYNC-164.1', () => {
-  test('[SYNC-164.1] a phone that is told it needs a snapshot asks for one, and while there is none uploads nothing and keeps what is unsent', async () => {
+describe('SYNC-164.2', () => {
+  test('[SYNC-164.2] a phone that is told it needs a snapshot asks for one, and while there is none uploads nothing and keeps what is unsent', async () => {
     const { a } = await taylorBehind();
     await addExpense(a);
     const from = mark();
@@ -122,7 +122,7 @@ describe('SYNC-164.1', () => {
     expect(await titles(a)).toEqual(['Dinner']);
   });
 
-  test('[SYNC-164.1] takes the snapshot in, downloads on from the number it covers, and uploads what was unsent', async () => {
+  test('[SYNC-164.2] takes the snapshot in, downloads on from the number it covers, and uploads what was unsent', async () => {
     const setup = await taylorBehind();
     const { a, b, brisbane } = setup;
     await addExpense(a);
@@ -153,7 +153,7 @@ describe('SYNC-164.1', () => {
     expect(await fetched(a)).toBeUndefined();
   });
 
-  test('[SYNC-164.1] does not download a snapshot that covers no more than its cursor', async () => {
+  test('[SYNC-164.2] does not download a snapshot that covers no more than its cursor', async () => {
     const setup = await taylorBehind();
     const { a, b, key } = setup;
     await sentSnapshot(b, a);
@@ -177,7 +177,7 @@ describe('SYNC-164.1', () => {
     expect(await titles(a)).toEqual(['Lunch']);
   });
 
-  test('[SYNC-164.1] ends the sync when the download after the snapshot needs a snapshot again, and takes in one snapshot a sync', async () => {
+  test('[SYNC-164.2] ends the sync when the download after the snapshot needs a snapshot again, and takes in one snapshot a sync', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     await addExpense(b, { title: 'Lunch' });
@@ -237,7 +237,7 @@ describe('SYNC-164.1', () => {
       async () => noAnswerTo('GET', 0),
     ],
   ])(
-    '[SYNC-164.1] keeps waiting, with what is unsent, when the snapshot %s',
+    '[SYNC-164.2] keeps waiting, with what is unsent, when the snapshot %s',
     async (_case, arrange) => {
       const setup = await taylorBehind();
       const { a, b } = setup;
@@ -744,8 +744,8 @@ describe('SYNC-167.1', () => {
   );
 });
 
-describe('SYNC-92.2', () => {
-  test('[SYNC-92.2] a phone whose local data went back behind the cleared events is told it needs a snapshot, and catches up from one', async () => {
+describe('SYNC-92.3', () => {
+  test('[SYNC-92.3] a phone whose local data went back behind the cleared events is told it needs a snapshot, and catches up from one', async () => {
     const setup = await twoPhones();
     const { b, brisbane } = setup;
     const copy = await copyOfData(setup.a);
@@ -936,8 +936,8 @@ describe('SYNC-169.1', () => {
   });
 });
 
-describe('SYNC-170.1', () => {
-  test('[SYNC-170.1] waits while it has no key of the snapshot’s key epoch, and once it has one takes the snapshot in and uploads under that epoch', async () => {
+describe('SYNC-170.2', () => {
+  test('[SYNC-170.2] waits while it has no key of the snapshot’s key epoch, and once it has one takes the snapshot in and uploads under that epoch', async () => {
     const setup = await taylorBehind();
     const { a, b, brisbane } = setup;
     await addExpense(a);
@@ -953,7 +953,7 @@ describe('SYNC-170.1', () => {
 
     await sync(a);
 
-    // It may go on to ask the API for the key (SHARING-278.1); it takes no chunk and uploads nothing.
+    // It may go on to ask the API for the key (SHARING-278.2); it takes no chunk and uploads nothing.
     const asked = await requestsOf(a, from);
     expect(asked.slice(0, 2)).toEqual(['download after=0', 'ask']);
     expect(

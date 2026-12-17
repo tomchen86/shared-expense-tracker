@@ -707,8 +707,8 @@ describe('SHARING-274.2', () => {
   );
 });
 
-describe('SHARING-275.1', () => {
-  test('[SHARING-275.1] rotates for the group when the API says it needs a rotation, and writes down who left', async () => {
+describe('SHARING-275.2', () => {
+  test('[SHARING-275.2] rotates for the group when the API says it needs a rotation, and writes down who left', async () => {
     const { brisbane, device } = await inMembersWithDana();
     groupNeedsRotation(brisbane, [device]);
     const from = mark();
@@ -727,7 +727,7 @@ describe('SHARING-275.1', () => {
     expect(alertsShown().slice(before)).toEqual([]);
   });
 
-  test('[SHARING-275.1] sends no rotation when the API lists a device the phone’s roster does not name', async () => {
+  test('[SHARING-275.2] sends no rotation when the API lists a device the phone’s roster does not name', async () => {
     const { brisbane, device } = await inMembersWithDana();
     groupNeedsRotation(brisbane, [
       device,
@@ -849,8 +849,8 @@ describe('GROUPS-152.2', () => {
   });
 });
 
-describe('SHARING-276.2', () => {
-  test('[SHARING-276.2] syncs, leaves on the API, closes Members and shows the group as a copy you left', async () => {
+describe('SHARING-276.3', () => {
+  test('[SHARING-276.3] syncs, leaves on the API, closes Members and shows the group as a copy you left', async () => {
     const { brisbane } = await inMembersWithDana();
     await askToLeave();
     const from = mark();
@@ -1059,7 +1059,7 @@ describe('SHARING-286.1', () => {
     await releaseRemovals();
   });
 
-  test('[SHARING-286.1] [SHARING-278.1] gives a question for keys up after 60 seconds without an answer: that sync goes no further, and the next one does not wait for it', async () => {
+  test('[SHARING-286.1] [SHARING-278.2] gives a question for keys up after 60 seconds without an answer: that sync goes no further, and the next one does not wait for it', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     // The download stops at an event under key epoch 2, whose key the phone lacks.
@@ -1077,7 +1077,7 @@ describe('SHARING-286.1', () => {
     await secondsPass(50);
 
     // At 50 seconds the question is still open: a sync asked for now waits for that one
-    // to end (SYNC-90.1), so nothing more is sent for Brisbane.
+    // to end (SYNC-90.2), so nothing more is sent for Brisbane.
     const again = mark();
     await syncs();
     expect(ofBrisbane(again)).toEqual([]);
