@@ -128,7 +128,18 @@ export function openTransfer(
         WHERE digest = sha256(decode(${transferId}, 'hex'))`;
       if (opened) return { error: 'no-transfer' };
       // Deleting a transfer deletes its approval and its groups. The insert stores the
-      // ID's digest with the transfer, in a trigger.
+      // ID's digest with the transfer, in a trigger. The transfers, then their groups'
+      // rows, are locked first, in the order a leave that deletes those groups takes the
+      // rows (`leaveGroups`): the delete takes them in an order of its own, and a leave
+      // of two of the groups would wait for it in a ring.
+      await tx`
+        SELECT FROM live_transfers
+        WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL
+        ORDER BY id FOR UPDATE`;
+      await tx`
+        SELECT FROM live_transfer_groups tg JOIN live_transfers t ON t.id = tg.transfer_id
+        WHERE t.opened_by = ${deviceId} AND t.finished_at_ms IS NULL
+        ORDER BY tg.transfer_id, tg.group_id FOR UPDATE OF tg`;
       await tx`
         DELETE FROM live_transfers
         WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL`;

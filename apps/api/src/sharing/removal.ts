@@ -126,6 +126,13 @@ export async function leaveGroups(
       DELETE FROM group_snapshots WHERE group_id = ANY (ARRAY(${ids}))
     )
     DELETE FROM group_events WHERE group_id = ANY (ARRAY(${ids}))`;
+  // Deleting a group marks the transfers' rows of it (sharing/0012), group by group.
+  // They are locked first, in the order the opening of a transfer that deletes them
+  // takes them (`openTransfer`), or the two would wait for each other in a ring.
+  await tx`
+    SELECT FROM live_transfer_groups
+    WHERE group_id = ANY (ARRAY(${ids})) AND NOT deleted_or_unknown
+    ORDER BY transfer_id, group_id FOR NO KEY UPDATE`;
   await tx`DELETE FROM groups WHERE id = ANY (ARRAY(${ids}))`;
   return emptied.map(({ id }) => id);
 }
