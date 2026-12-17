@@ -458,7 +458,7 @@ test('[CATEGORIES-8.4] [CATEGORIES-66.2] [CATEGORIES-74.2] [CATEGORIES-78.1] an 
   await switchToChinese();
   expect(screen.queryByDisplayValue('帳單與公用事業費')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: automaticIcon })).toHaveTextContent(
-    '⚡️',
+    /^(?:自動\s*⚡️|⚡️\s*自動)$/u,
   );
 });
 
