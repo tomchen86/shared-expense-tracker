@@ -7999,7 +7999,7 @@ The mobile app SHALL give the expense list and each group's screen a filter of i
 
 ### Requirement: LEDGER-130.2 The conditions' options
 
-The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency list the options that the expenses this screen can list use, regardless of the period, the search and the other conditions, and in addition only the options selected in this screen's filter: Category's are the current stored names of these expenses' categories, each listed once under its display label (LEDGER-431.1), sorted by display label, ignoring case; Ledger's are the ledgers these expenses belong to, the personal space being "Personal" and first, followed by the groups' current names, sorted by name from A to Z, archived groups listed too; Paid by's are these expenses' payers, you being "You" and first, followed by the others' current names, a former member being the name stored for them, sorted by name from A to Z; Currency's are these expenses' currency codes, sorted by code, with an extra option "All" at the very top, which, when selected, means no limit on currency. Names use the display collation (SHELL-84.1), ignoring case but distinguishing accents, with ties keeping their original order. In English, for example, "Éclair" comes before "Eggs" and after "Dinner". For an option selected in this screen's filter that no expense the screen can list uses (LEDGER-141.2), the mobile app SHALL list it in its list in the same order, marked as selected, so that the user can deselect it: for Category, it is the selected name, for Ledger and Paid by, that group's and that person's current name, and for Currency, that code; once the user deselects it, the list does not have it the next time it is opened. WHILE the expenses this screen can list use fewer than two currencies, and no currency is selected under Currency, the mobile app SHALL have no Currency condition: Filters has no row for it, and the capsule row has no capsule for it; while a currency is selected under Currency, the condition is always there, and only after "All" is selected does the number of currencies used decide.
+The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency list the options that the expenses this screen can list use, regardless of the period, the search and the other conditions, and in addition only the options selected in this screen's filter: Category's are the current stored names of these expenses' categories, each listed once under its display label (LEDGER-431.2), sorted by display label, ignoring case; Ledger's are the ledgers these expenses belong to, the personal space being "Personal" and first, followed by the groups' current names, sorted by name from A to Z, archived groups listed too; Paid by's are these expenses' payers, you being "You" and first, followed by the others' current names, a former member being the name stored for them, sorted by name from A to Z; Currency's are these expenses' currency codes, sorted by code, with an extra option "All" at the very top, which, when selected, means no limit on currency. Names use the display collation (SHELL-84.1), ignoring case but distinguishing accents, with ties keeping their original order. In English, for example, "Éclair" comes before "Eggs" and after "Dinner". For an option selected in this screen's filter that no expense the screen can list uses (LEDGER-141.2), the mobile app SHALL list it in its list in the same order, marked as selected, so that the user can deselect it: for Category, it is the selected name, for Ledger and Paid by, that group's and that person's current name, and for Currency, that code; once the user deselects it, the list does not have it the next time it is opened. WHILE the expenses this screen can list use fewer than two currencies, and no currency is selected under Currency, the mobile app SHALL have no Currency condition: Filters has no row for it, and the capsule row has no capsule for it; while a currency is selected under Currency, the condition is always there, and only after "All" is selected does the number of currencies used decide.
 
 #### Scenario: categories
 
@@ -11141,18 +11141,33 @@ WHILE the interface is in Traditional Chinese, the mobile app SHALL name calenda
 - **WHEN** February 2026 is the current month and the user selects Last 3 Months
 - **THEN** the period name is "2025年12月至2026年2月"
 
-### Requirement: LEDGER-431.1 Category names offered in a filter
+### Requirement: LEDGER-431.2 Category names offered in a filter
 
-The mobile app SHALL label each Category option with the display names for its one exact stored name, using CATEGORIES-73.1 and CATEGORIES-75.1. When both a translation and the original occur, the single label shows the translation, "／" and the original, in that order. A selected name without a listed expense uses the categories still in scope or the original if none remain. The filter and its saved copies continue to match by the stored name (LEDGER-129.1).
+The mobile app SHALL label each Category option with the display names for its one exact stored name, using CATEGORIES-73.2 and CATEGORIES-75.2. When both a translation and the original occur, the single label shows the translation, "／" and the original, in that order. For a selected name without a listed expense, use the categories still in scope. Drop a name that has disappeared from that scope as LEDGER-141.2 requires. Both active and saved filters store and match the exact comparison value (CATEGORIES-79.1, LEDGER-129.1), through a change of language and on reapplication.
+
+#### Scenario: one option for two templates
+
+- **WHEN** Coffee in Personal and Tea in Trips use the Shopping template, Bus uses Transportation, and the user selects "購物" and saves the filter as Weekend in Traditional Chinese
+- **THEN** there is one "購物" option, only Coffee and Tea match, and Weekend stores "Shopping"
 
 #### Scenario: one option for two display names
 
 - **WHEN** personal and group expenses use the stored name Shopping, the personal category has its default name, the other is custom and the user opens the Category filter in Traditional Chinese
 - **THEN** there is one "購物／Shopping" option, selecting it includes both expenses and the saved filter holds "Shopping"
 
-### Requirement: LEDGER-432.1 The category text searched on each card
+#### Scenario: no expenses using the selection
 
-WHEN matching the category part of a search (LEDGER-125.2), the mobile app SHALL use the current display name of that card's category (CATEGORIES-73.1), without an archive suffix, a disambiguating label or a second-language alias.
+- **WHEN** the last Shopping expense changes to Transportation while the Shopping template remains selected and in scope in Traditional Chinese
+- **THEN** "購物" is still listed and selected and no card matches
+
+#### Scenario: a selected name no longer exists
+
+- **WHEN** the last category with the comparison value "Shopping" changes to Goods with only "Shopping" selected in the active filter and Weekend
+- **THEN** neither filter has any conditions and Weekend is still listed
+
+### Requirement: LEDGER-432.2 The category text searched on each card
+
+WHEN matching the category part of a search (LEDGER-125.2), the mobile app SHALL use the current display name of that card's category (CATEGORIES-73.2), without an archive suffix, a disambiguating label or a second-language alias. Re-evaluate the current query against the newly displayed names on a language change (LEDGER-433.1).
 
 #### Scenario: the same stored name
 
@@ -11163,3 +11178,12 @@ WHEN matching the category part of a search (LEDGER-125.2), the mobile app SHALL
 
 - **WHEN** the same two expenses Coffee in default Shopping and Tea in custom Shopping have no notes or group name containing 購 and the search in Traditional Chinese is "購"
 - **THEN** Coffee appears and Tea does not
+
+### Requirement: LEDGER-433.1 Changing language during search
+
+WHEN the interface language changes with a search active (SHELL-82.2, SHELL-86.1), the mobile app SHALL keep the query and refresh its results under LEDGER-125.2 and LEDGER-432.2.
+
+#### Scenario: the only match was a category
+
+- **WHEN** "shop" finds a Taxi expense only through the Shopping template and the interface switches to Traditional Chinese
+- **THEN** the query is still "shop" and Taxi no longer matches

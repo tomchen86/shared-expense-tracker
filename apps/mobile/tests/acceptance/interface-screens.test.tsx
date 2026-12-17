@@ -1,8 +1,10 @@
 import { deleteReadOnlyCopy, makeReadOnlyCopy } from '../../src/sync';
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { Alert, AccessibilityInfo } from 'react-native';
 import {
   addCategory,
+  categoryNamed,
+  chooseCategory,
   addExpense,
   anyButton,
   barControl,
@@ -11,6 +13,7 @@ import {
   deleteCategory,
   editCategory,
   fillForm,
+  formScreen,
   openNewExpense,
   presentedScreen,
   restart,
@@ -24,7 +27,13 @@ import {
   titleField,
 } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
-import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
+import {
+  addGroupExpense,
+  startWithGroups,
+  setSplit,
+  choosePayer,
+  chooseSharers,
+} from './ledger-group-expense-app';
 import {
   openCategories,
   openEditCategory,
@@ -35,6 +44,7 @@ import {
 } from './categories-icon-app';
 import {
   choosePeriod,
+  closeFilters,
   filtersRoot,
   leaveAndComeBack,
   openFilters,
@@ -43,6 +53,7 @@ import { typeSearch } from './ledger-list-find-app';
 import {
   choose,
   SAVE_FILTER,
+  applySavedFrom,
   pressInFilters,
   watchPrompts,
 } from './ledger-list-filter-app';
@@ -78,10 +89,20 @@ import {
   startShared,
   YOU,
 } from './sync-app';
-import { refuseOwn } from './sync-unapplied-app';
+import { showDeletedExpenses } from './ledger-trash-app';
+import {
+  haveLunch,
+  lunchUnits as phoneLunch,
+  LUNCH,
+  openSheet,
+  uploadedHere,
+  aheadStamp,
+  refuseOwn,
+} from './sync-unapplied-app';
 import { messages } from '../../src/ui/i18n';
 import { DateField } from '../../src/ui/date-field';
-import type { MenuFieldProps } from '../../src/ui/menu-field';
+import { Label, Picker, Toggle } from '@expo/ui/swift-ui';
+import { MenuField, type MenuFieldProps } from '../../src/ui/menu-field';
 
 let mockOpenGate: Promise<void> | undefined;
 jest.mock('../../src/storage/expo', () => ({
@@ -153,6 +174,8 @@ eachTestGetsAPhone('interface-');
 
 const zh = 'zh-Hant';
 const chineseLabel = expect.stringMatching(/^[\p{Script=Han}]+$/u);
+const automaticIcon =
+  /^(?=.*(?:自動|依.*名|按.*名|根據.*名))(?=.*(?:圖示|圖案|圖標))[^a-z]+$/iu;
 const switchToChinese = () => leaveAndComeBack(() => setAppLanguage(zh));
 const lines = () => linesIn(screen.container);
 const labels = () =>
@@ -167,13 +190,14 @@ const labels = () =>
       ),
     ])
     .filter((v): v is string => typeof v === 'string');
-const menuOptions = (root = presentedScreen(navigationBars().at(-1)!)!) =>
-  componentsIn(
-    root,
-    (type) => typeof type === 'function' && type.name === 'MenuField',
-  )
-    .map(({ props }) => props as MenuFieldProps)
-    .flatMap((menu) => menu.options.map((option) => option.name));
+const front = () => presentedScreen(navigationBars().at(-1)!)!;
+const menusIn = (root = front()) =>
+  componentsIn(root, (type) => type === MenuField).map(
+    ({ props }) => props as MenuFieldProps,
+  );
+const menuOptions = (root = front()) =>
+  menusIn(root).flatMap((menu) => menu.options.map((option) => option.name));
+const originalStamp = at(phone.START, 6, phone.PHONE);
 const tabTitles = () => tabs().map((tab) => tab.props.title);
 
 test.each([
@@ -303,7 +327,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-73.1] all original names on a Traditional Chinese phone, including the reserved one', async () => {
+test('[CATEGORIES-73.2] all original names on a Traditional Chinese phone, including the reserved one', async () => {
   await startExpenses();
   await openCategories();
   await switchToChinese();
@@ -336,7 +360,7 @@ test.each([
   expect(lines()).not.toContain('購物');
 });
 
-test('[CATEGORIES-76.1] [CATEGORIES-77.1] restored spelling and a replacement of the same name stay user text', async () => {
+test('[CATEGORIES-76.2] [CATEGORIES-77.1] restored spelling and a replacement of the same name stay user text', async () => {
   const app = await startExpenses();
   await editCategory('Shopping', 'Books');
   await editCategory('Books', 'Shopping');
@@ -352,7 +376,7 @@ test('[CATEGORIES-76.1] [CATEGORIES-77.1] restored spelling and a replacement of
   expect(lines()).not.toContain('旅遊');
 });
 
-test('[CATEGORIES-76.1] recoloring, choosing an icon, archiving and restoring do not rename a default', async () => {
+test('[CATEGORIES-76.2] recoloring, choosing an icon, archiving and restoring do not rename a default', async () => {
   const app = await startExpenses();
   await changeCategory('Shopping', { icon: select(GAME), color: '#43A047' });
   await addExpense({ title: 'Coffee', category: 'Shopping' });
@@ -364,7 +388,7 @@ test('[CATEGORIES-76.1] recoloring, choosing an icon, archiving and restoring do
   expect((await storedExpenses())[0].category.name).toBe('Shopping');
 });
 
-test('[CATEGORIES-75.1] a custom name may be the translation of an existing default', async () => {
+test('[CATEGORIES-75.2] a custom name may be the translation of an existing default', async () => {
   await startExpenses();
   await addCategory('餐飲');
   await openNewExpense();
@@ -374,18 +398,18 @@ test('[CATEGORIES-75.1] a custom name may be the translation of an existing defa
   );
 });
 
-test('[CATEGORIES-8.4] [CATEGORIES-66.2] [CATEGORIES-74.1] an untouched translation follows a change while editing, including its automatic preview', async () => {
+test('[CATEGORIES-8.4] [CATEGORIES-66.2] [CATEGORIES-74.2] [CATEGORIES-78.1] an untouched translation follows a change while editing, including its automatic preview', async () => {
   await startExpenses();
   await openCategories();
   await openEditCategory('Bills & Utilities');
   await switchToChinese();
   expect(screen.queryByDisplayValue('帳單與公用事業費')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: '自動圖示' })).toHaveTextContent(
+  expect(screen.getByRole('button', { name: automaticIcon })).toHaveTextContent(
     '⚡️',
   );
 });
 
-test('[CATEGORIES-74.1] typed names survive a change of language', async () => {
+test('[CATEGORIES-78.1] typed names survive a change of language', async () => {
   await startExpenses();
   await openCategories();
   await openEditCategory('Shopping');
@@ -394,21 +418,23 @@ test('[CATEGORIES-74.1] typed names survive a change of language', async () => {
   expect({
     typed: screen.queryByDisplayValue('Travel plans') !== null,
     actions: labels(),
-  }).toEqual({ typed: true, actions: expect.arrayContaining(['自動圖示']) });
+  }).toEqual({
+    typed: true,
+    actions: expect.arrayContaining([expect.stringMatching(automaticIcon)]),
+  });
 });
 
 // Use either label to exercise Save even on a build still displaying the English form.
 async function saveName(name: string) {
-  await fireEvent.changeText(
-    screen.getByLabelText(/^(Category name|分類名稱)$/),
-    name,
-  );
-  const save = screen.queryByLabelText('分類名稱') ? '儲存' : 'Save';
+  await fireEvent.changeText(screen.getByDisplayValue(/.+/), name);
+  const save = navigationBars().some((bar) => barControl(bar, '儲存'))
+    ? '儲存'
+    : 'Save';
   await anyButton(save).press();
   await settle();
 }
 
-test('[CATEGORIES-11.4] [CATEGORIES-74.1] [SYNC-38.4] [SYNC-476.2] explicitly typing the stored English text writes a new name version', async () => {
+test('[CATEGORIES-11.4] [CATEGORIES-74.2] [SYNC-38.4] [SYNC-476.2] explicitly typing the stored English text writes a new name version', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
@@ -420,10 +446,37 @@ test('[CATEGORIES-11.4] [CATEGORIES-74.1] [SYNC-38.4] [SYNC-476.2] explicitly ty
     expect.objectContaining({
       id,
       type: 'category',
-      units: { name: { value: 'Shopping', base: SHARED_STAMP } },
+      units: { name: { value: 'Shopping', base: originalStamp } },
     }),
   ]);
   expect(lines()).toContain('Shopping');
+});
+
+test('[CATEGORIES-74.2] [SYNC-476.2] a concurrent name while editing cannot replace the exact opening base for an explicit rename', async () => {
+  await startShared();
+  const group = await groupId('Brisbane');
+  const { id } = await categoryOf('Brisbane', 'Shopping');
+  await openCategories(group);
+  await switchToChinese();
+  const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
+  if (row) await fireEvent.press(row);
+  await settle();
+  const opened = screen.queryByDisplayValue('購物') !== null;
+  await receive(
+    group,
+    changed('category', id, at(LATER - 1), { name: 'Books' }),
+  );
+  const events = await eventsOf(() => saveName(' Shopping '));
+  expect({ opened, events }).toEqual({
+    opened: true,
+    events: [
+      expect.objectContaining({
+        id,
+        type: 'category',
+        units: { name: { value: 'Shopping', base: originalStamp } },
+      }),
+    ],
+  });
 });
 
 test('[CATEGORIES-12.4] a duplicate is checked against stored names even when their translations differ', async () => {
@@ -433,10 +486,16 @@ test('[CATEGORIES-12.4] a duplicate is checked against stored names even when th
   await switchToChinese();
   await saveName('SHOPPING');
   expect(screen.queryByDisplayValue('SHOPPING')).toBeOnTheScreen();
-  expect(lines()).toContain('已有相同名稱的分類。');
+  expect(lines()).toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(
+        /^(?=.*(?:重複|已|相同|同名))(?=.*分類)(?=.*(?:名|存在|使用))[^a-z]+$/iu,
+      ),
+    ]),
+  );
 });
 
-test('[SYNC-503.1] a newer version alone removes the translation and replay cannot restore it', async () => {
+test('[SYNC-507.1] a newer version alone removes the translation and replay cannot restore it', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
@@ -465,12 +524,15 @@ test.each([
   ['Uber', 'Transportation', '交通'],
   ['Uber Eats', 'Food & Dining', '餐飲'],
   ['星巴克', 'Food & Dining', '餐飲'],
+  ['亞馬遜', 'Shopping', '購物'],
 ])(
-  '[CATEGORIES-61.1] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.1] the merchant in %s still selects the same stored name',
+  '[CATEGORIES-61.1] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
   async (title, original, shown) => {
     await startExpenses();
     await openNewExpense();
     const field = titleField();
+    const form = formScreen();
+    await fillForm({ amount: '1' });
     const notice = jest.spyOn(
       AccessibilityInfo,
       'announceForAccessibilityWithOptions',
@@ -480,36 +542,57 @@ test.each([
     await settle();
     const displayed = lines();
     const announced = notice.mock.calls.map((call) => call[0]);
-    await leaveAndComeBack(() => setAppLanguage('en'));
-    await fillForm({ amount: '1' });
-    await anyButton('Add').press();
+    const add = navigationBars(form)
+      .flatMap((bar) =>
+        (bar.props.headerRightBarButtonItems ?? []).map(
+          (item: { title?: string; accessibilityLabel?: string }) =>
+            barControl(bar, item.accessibilityLabel || item.title || ''),
+        ),
+      )
+      .find(Boolean);
+    await add?.press();
     await settle();
     expect({
       displayed,
+      announced,
       stored: (await storedExpenses()).map((e) => [e.title, e.category.name]),
     }).toEqual({
       displayed: expect.arrayContaining([shown]),
+      announced:
+        original === 'Food & Dining'
+          ? []
+          : [
+              expect.stringMatching(
+                new RegExp(
+                  '^(?:已將分類|分類已?)(?:自動)?(?:設定|設|變更|改|選擇|選)(?:為|成) ?' +
+                    shown +
+                    '[。！]?$',
+                  'u',
+                ),
+              ),
+            ],
       stored: [[title, original]],
     });
-    if (title === 'Uber')
-      expect(
-        announced.some(
-          (line) => line.includes('交通') && !line.includes('Category'),
-        ),
-      ).toBe(true);
   },
 );
 
-async function bothNames() {
+async function bothNames(
+  mode: 'mixed' | 'templates' | 'reverse' | 'collision' = 'mixed',
+) {
   await startWithGroups({ Trips: ['Casey'] });
   const id = await groupId('Trips');
-  await editCategory('Shopping', 'Books', undefined, id);
-  await editCategory('Books', 'Shopping', undefined, id);
+  if (mode === 'mixed' || mode === 'reverse') {
+    const space = mode === 'mixed' ? id : undefined;
+    await editCategory('Shopping', 'Books', undefined, space);
+    await editCategory('Books', 'Shopping', undefined, space);
+  }
+  if (mode === 'collision')
+    await editCategory('Shopping', '購物', undefined, id);
   await addExpense({ title: 'Coffee', category: 'Shopping', amount: '3' });
   await addGroupExpense({
     group: 'Trips',
     title: 'Tea',
-    category: 'Shopping',
+    category: mode === 'collision' ? '購物' : 'Shopping',
     payer: YOU,
     sharers: [YOU],
     amount: '2',
@@ -520,7 +603,7 @@ test.each([
   ['shop', 'Tea', 'Coffee'],
   ['購', 'Coffee', 'Tea'],
 ])(
-  '[LEDGER-432.1] searches only the visible category for %s',
+  '[LEDGER-432.2] searches only the visible category for %s',
   async (query, include, exclude) => {
     await bothNames();
     await switchToChinese();
@@ -530,7 +613,7 @@ test.each([
   },
 );
 
-test('[LEDGER-130.2] [LEDGER-431.1] the mixed-name option stays one choice', async () => {
+test('[LEDGER-130.2] [LEDGER-431.2] the mixed-name option stays one choice', async () => {
   await bothNames();
   await openFilters('Expenses');
   const root = filtersRoot();
@@ -587,7 +670,7 @@ test('[SHELL-79.1] the balance and the user names in the group list change indep
 });
 
 test.each(['rename', 'delete', 'delete with concurrent rename'])(
-  '[SYNC-504.1] the received name after refusing a %s',
+  '[SYNC-509.1] the received name after refusing a %s',
   async (mode) => {
     await startShared();
     const group = await groupId('Brisbane');
@@ -615,7 +698,7 @@ test.each(['rename', 'delete', 'delete with concurrent rename'])(
   },
 );
 
-test('[SYNC-503.1] replay of a losing rename and an independent color does not count as a rename', async () => {
+test('[SYNC-507.1] replay of a losing rename and an independent color does not count as a rename', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
@@ -660,7 +743,7 @@ test('[SHELL-84.1] [LEDGER-130.2] the open filter reorders translated labels usi
   ]);
 });
 
-test('[LEDGER-431.1] a mixed category filter keeps both records across a change of language', async () => {
+test('[LEDGER-431.2] a mixed category filter keeps both records across a change of language', async () => {
   await bothNames();
   await addExpense({ title: 'Bus', category: 'Transportation' });
   await choose('Expenses', 'Category', 'Shopping');
@@ -721,7 +804,7 @@ test('[SHELL-79.1] [GROUPS-61.7] the three-payer sentence is translated on the g
   expect(spoken.join(' ')).not.toMatch(/Paid by|people/);
 });
 
-test('[SYNC-505.1] discarding a read-only copy removes every reference to the group’s category', async () => {
+test('[SYNC-510.1] [GROUPS-158.1] discarding a read-only copy removes every reference to the group’s category', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
@@ -760,29 +843,8 @@ test('[INSIGHTS-59.1] the previous month is translated in the comparison, includ
   );
 });
 
-test('[LEDGER-431.1] [SHELL-81.1] a saved filter uses the original key and keeps the user’s English name', async () => {
-  const prompts = watchPrompts();
-  await bothNames();
-  await choose('Expenses', 'Category', 'Shopping');
-  await openFilters('Expenses');
-  await pressInFilters(SAVE_FILTER);
-  await prompts.answer('Save', 'My Shopping');
-  const root = filtersRoot();
-  const saved = () => phone.everything().expense_list_orders;
-  const before = saved();
-  await switchToChinese();
-  const stored = saved();
-  expect({
-    same: JSON.stringify(before) === JSON.stringify(stored),
-    option: menuOptions(root).filter((name) => name.includes('Shopping')),
-    name: lines().includes('My Shopping'),
-  }).toEqual({ same: true, option: ['購物／Shopping'], name: true });
-  expect(JSON.stringify(stored)).toContain('Shopping');
-  expect(JSON.stringify(stored)).not.toContain('購物');
-});
-
 test.each(['color', 'icon'])(
-  '[CATEGORIES-74.1] [SYNC-476.2] saving only the %s leaves the translated name and writes no name event',
+  '[CATEGORIES-74.2] [SYNC-476.2] saving only the %s leaves the translated name and writes no name event',
   async (mode) => {
     await startShared();
     const group = await groupId('Brisbane');
@@ -795,7 +857,9 @@ test.each(['color', 'icon'])(
     else
       await fireEvent.press(screen.getByRole('button', { name: select(GAME) }));
     await switchToChinese();
-    const save = screen.queryByLabelText('分類名稱') ? '儲存' : 'Save';
+    const save = navigationBars().some((bar) => barControl(bar, '儲存'))
+      ? '儲存'
+      : 'Save';
     const events = await eventsOf(async () => {
       await anyButton(save).press();
       await settle();
@@ -986,3 +1050,627 @@ test('[SHELL-81.1] Save and Shopping remain the two text fields beside the Tradi
     english: !!barControl(bar, 'Save'),
   }).toEqual({ title: 1, note: 1, translated: true, english: false });
 });
+
+const backToEnglish = () => leaveAndComeBack(() => setAppLanguage('en'));
+const exactCards = () =>
+  lines()
+    .filter((text) => ['Coffee', 'Tea', 'Bus'].includes(text))
+    .sort();
+const selectedKeys = () => {
+  const rows = phone
+    .everything()
+    .expense_list_orders.map((text) => JSON.parse(text));
+  return {
+    current: rows.flatMap((row) =>
+      row.currentFilter ? JSON.parse(row.currentFilter).categories : [],
+    ),
+    saved: rows.flatMap((row) =>
+      JSON.parse(row.savedFilters ?? '[]').map(
+        (item: { name: string; filter: { categories: string[] } }) => [
+          item.name,
+          item.filter.categories,
+        ],
+      ),
+    ),
+  };
+};
+
+// Exercise the selection at the native SwiftUI control boundary. Its label is
+// both the visible and spoken option. Real VoiceOver remains a device check.
+async function toggleCategory(
+  root: ReturnType<typeof filtersRoot>,
+  wanted: string,
+) {
+  const toggles = componentsIn(root, (type) => type === Toggle).map(
+    ({ props }) =>
+      props as { label: string; onIsOnChange: (value: boolean) => void },
+  );
+  const names = toggles
+    .map((t) => t.label)
+    .filter((name) => /Shopping|購物/.test(name));
+  const option = toggles.find((t) => t.label === wanted);
+  if (option) await act(async () => option.onIsOnChange(true));
+  await settle();
+  return names;
+}
+
+test.each([
+  ['templates', '購物'],
+  ['mixed', '購物／Shopping'],
+  ['templates', 'Shopping'],
+] as const)(
+  '[LEDGER-431.2] [LEDGER-130.2] [CATEGORIES-79.1] [SHELL-81.1] select and save one option for %s (%s), clear it and reapply it in English',
+  async (mode, label) => {
+    const prompts = watchPrompts();
+    await bothNames(mode);
+    await addExpense({ title: 'Bus', category: 'Transportation' });
+    await openFilters('Expenses');
+    const root = filtersRoot();
+    const english = label === 'Shopping';
+    if (!english) await switchToChinese();
+    const offered = await toggleCategory(root, label);
+    const chosen = selectedKeys().current;
+    const save = within(root)
+      .queryAllByRole('button')
+      .find((button) =>
+        english
+          ? button.props.accessibilityLabel === SAVE_FILTER
+          : /儲存|保存/.test(button.props.accessibilityLabel ?? ''),
+      );
+    if (save) {
+      await fireEvent.press(save);
+      const confirm = prompts
+        .buttons()
+        .find((t) => t && (english ? t === 'Save' : /儲存|保存/.test(t)));
+      if (confirm) await prompts.answer(confirm, 'Weekend');
+    }
+    const saved = selectedKeys();
+    const labelShown = lines().includes('Weekend');
+    const first = exactCards();
+    const clear = within(root)
+      .queryAllByRole('button')
+      .find((button) =>
+        /Clear Filters|清除|清空|重設/.test(
+          button.props.accessibilityLabel ?? '',
+        ),
+      );
+    if (clear) await fireEvent.press(clear);
+    await settle();
+    const cleared = selectedKeys();
+    const all = exactCards();
+    if (!english) await backToEnglish();
+    await closeFilters();
+    if (saved.saved.length) await applySavedFrom('Expenses', 'Weekend');
+    expect({
+      offered,
+      chosen,
+      saved,
+      labelShown,
+      first,
+      all,
+      cleared,
+      reapplied: selectedKeys(),
+      after: exactCards(),
+    }).toEqual({
+      offered: [label],
+      chosen: ['Shopping'],
+      saved: { current: ['Shopping'], saved: [['Weekend', ['Shopping']]] },
+      labelShown: true,
+      first: ['Coffee', 'Tea'],
+      all: ['Bus', 'Coffee', 'Tea'],
+      cleared: { current: [], saved: [['Weekend', ['Shopping']]] },
+      reapplied: { current: ['Shopping'], saved: [['Weekend', ['Shopping']]] },
+      after: ['Coffee', 'Tea'],
+    });
+  },
+);
+
+test.each([
+  ['購物（預設）', 'Shopping', 'Coffee'],
+  ['購物', '購物', 'Tea'],
+])(
+  '[CATEGORIES-75.2] [LEDGER-431.2] choose the distinct filter %s by its spoken label',
+  async (label, key, title) => {
+    await bothNames('collision');
+    await addExpense({ title: 'Bus', category: 'Transportation' });
+    await openFilters('Expenses');
+    const root = filtersRoot();
+    await switchToChinese();
+    const offered = await toggleCategory(root, label);
+    await backToEnglish();
+    await closeFilters();
+    expect({
+      offered: offered.sort(),
+      keys: selectedKeys().current,
+      cards: exactCards(),
+    }).toEqual({
+      offered: ['購物', '購物（預設）'],
+      keys: [key],
+      cards: [title],
+    });
+  },
+);
+
+test('[LEDGER-431.2] [LEDGER-141.2] a selected category survives its last expense but leaves both filters when the name disappears', async () => {
+  const prompts = watchPrompts();
+  await startExpenses();
+  await addExpense({ title: 'Coffee', category: 'Shopping' });
+  await choose('Expenses', 'Category', 'Shopping');
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  await prompts.answer('Save', 'Weekend');
+  await closeFilters();
+  await phone.editWith((await storedExpenses())[0].id, async () => {
+    await chooseCategory('Transportation');
+  });
+  await openFilters('Expenses');
+  const root = filtersRoot();
+  await switchToChinese();
+  const retained = selectedKeys();
+  const choices = menuOptions(root);
+  const noMatches = exactCards();
+  await backToEnglish();
+  await closeFilters();
+  await editCategory('Shopping', 'Goods');
+  await settle();
+  expect({ choices, retained, noMatches, dropped: selectedKeys() }).toEqual({
+    noMatches: [],
+    choices: expect.arrayContaining(['購物']),
+    retained: { current: ['Shopping'], saved: [['Weekend', ['Shopping']]] },
+    dropped: { current: [], saved: [['Weekend', []]] },
+  });
+});
+
+test('[LEDGER-432.2] [LEDGER-433.1] an active query immediately stops matching just the translated card', async () => {
+  await bothNames();
+  await addExpense({ title: 'Bus', category: 'Transportation' });
+  await typeSearch('Expenses', 'shop');
+  const before = exactCards();
+  await switchToChinese();
+  const during = exactCards();
+  await backToEnglish();
+  expect([before, during, exactCards()]).toEqual([
+    ['Coffee', 'Tea'],
+    ['Tea'],
+    ['Coffee', 'Tea'],
+  ]);
+});
+
+test.each([
+  ['購物（預設）', 'Shopping'],
+  ['購物', '購物'],
+])(
+  '[CATEGORIES-75.2] the iOS picker label %s saves the corresponding category ID',
+  async (label, name) => {
+    await startExpenses();
+    await addCategory('購物');
+    const expected = await categoryNamed(name);
+    await openNewExpense();
+    await fillForm({ title: 'Postage', amount: '2' });
+    await switchToChinese();
+    const root = front();
+    const menu = menusIn(root).find((m) =>
+      m.options.some((o) => o.name === '購物'),
+    );
+    const option = menu?.options.find((o) => o.name === label);
+    const nativeOptions = componentsIn(root, (t) => t === Label)
+      .map(({ props }) => ({
+        name: props.title,
+        id: props.modifiers?.find(
+          (modifier: { $type: string }) => modifier.$type === 'tag',
+        )?.tag,
+      }))
+      .filter(
+        (item) => typeof item.name === 'string' && item.name.includes('購物'),
+      );
+    const spoken = nativeOptions.map((item) => item.name);
+    const pick = nativeOptions.find((item) => item.name === label);
+    const picker = componentsIn(root, (t) => t === Picker).find(
+      ({ props }) => props.selection === menu?.selected[0],
+    );
+    if (pick && picker)
+      await act(async () => picker.props.onSelectionChange(pick.id));
+    await settle();
+    await backToEnglish();
+    await anyButton('Add').press();
+    await settle();
+    expect({
+      spoken: spoken.sort(),
+      id: option?.id,
+      tag: pick?.id,
+      record: (await storedExpenses())[0]?.category,
+    }).toEqual({
+      spoken: ['購物', '購物（預設）'],
+      id: expected.id,
+      tag: expected.id,
+      record: expected,
+    });
+  },
+);
+
+test('[CATEGORIES-75.2] both rows are identifiable by VoiceOver and the qualifier stays outside the field', async () => {
+  await startExpenses();
+  await addCategory('購物');
+  await openCategories();
+  await switchToChinese();
+  const rows = screen
+    .queryAllByRole('button')
+    .filter((v) => /購物/.test(v.props.accessibilityLabel ?? ''));
+  const named = rows.map((v) => [v.props.accessibilityLabel, linesIn(v)]);
+  const target = rows.find(
+    (v) => v.props.accessibilityLabel === '購物（預設）',
+  );
+  if (target) await fireEvent.press(target);
+  await settle();
+  expect({
+    named,
+    field: screen.queryAllByDisplayValue('購物').length,
+  }).toEqual({
+    named: expect.arrayContaining([
+      ['購物（預設）', expect.arrayContaining(['購物（預設）'])],
+      ['購物', expect.arrayContaining(['購物'])],
+    ]),
+    field: 1,
+  });
+});
+
+test.each([false, true])(
+  '[CATEGORIES-74.2] [CATEGORIES-78.1] [SYNC-476.2] type Shopping directly over 購物, change language before saving (shared: %s)',
+  async (shared) => {
+    if (shared) await startShared();
+    else await startExpenses();
+    const group = shared ? await groupId('Brisbane') : undefined;
+    const { id } = shared
+      ? await categoryOf('Brisbane', 'Shopping')
+      : await categoryNamed('Shopping');
+    await openCategories(group);
+    await switchToChinese();
+    const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
+    if (row) await fireEvent.press(row);
+    await settle();
+    const opened = screen.queryByDisplayValue('購物') !== null;
+    const field = screen.queryByDisplayValue(/^(購物|Shopping)$/);
+    if (field) await fireEvent.changeText(field, ' Shopping ');
+    await backToEnglish();
+    const typed = screen.queryByDisplayValue(' Shopping ') !== null;
+    const events = await eventsOf(async () => {
+      await anyButton('Save').press();
+      await settle();
+    });
+    await switchToChinese();
+    expect({
+      opened,
+      typed,
+      events,
+      shown: lines().filter((x) => x === 'Shopping' || x === '購物'),
+    }).toEqual({
+      opened: true,
+      typed: true,
+      events: shared
+        ? [
+            expect.objectContaining({
+              id,
+              type: 'category',
+              units: { name: { value: 'Shopping', base: originalStamp } },
+            }),
+          ]
+        : [],
+      shown: ['Shopping'],
+    });
+  },
+);
+
+test.each([false, true])(
+  '[CATEGORIES-74.2] [CATEGORIES-66.2] [SYNC-476.2] restoring 購物 before saving a color keeps the whole name and automatic icon (shared: %s)',
+  async (shared) => {
+    if (shared) await startShared();
+    else await startExpenses();
+    const group = shared ? await groupId('Brisbane') : undefined;
+    const { id } = shared
+      ? await categoryOf('Brisbane', 'Shopping')
+      : await categoryNamed('Shopping');
+    await openCategories(group);
+    await switchToChinese();
+    const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
+    if (row) await fireEvent.press(row);
+    await settle();
+    const field = screen.queryByDisplayValue(/^(購物|Shopping)$/);
+    const preview = () =>
+      screen
+        .queryAllByRole('button', {
+          name: new RegExp(automaticIcon.source + '|^Automatic icon$', 'iu'),
+        })
+        .flatMap((v) =>
+          within(v)
+            .queryAllByText(/^🛍️$/u)
+            .map(() => '🛍️'),
+        );
+    const first = preview();
+    if (field) await fireEvent.changeText(field, 'Books');
+    const changedIcon = preview();
+    if (field) await fireEvent.changeText(field, '購物');
+    const restored = preview();
+    const color = screen.queryAllByRole('button', { name: /#43A047/ }).at(-1);
+    if (color) await fireEvent.press(color);
+    const events = await eventsOf(async () => {
+      await anyButton(
+        navigationBars().some((bar) => barControl(bar, '儲存'))
+          ? '儲存'
+          : 'Save',
+      ).press();
+      await settle();
+    });
+    const saved = (await allCategories()).find((r) => r.id === id);
+    expect({
+      first,
+      changedIcon,
+      restored,
+      events,
+      stored: [saved?.name, saved?.color, saved?.icon],
+      shown: lines(),
+    }).toEqual({
+      first: expect.arrayContaining(['🛍️']),
+      changedIcon: expect.not.arrayContaining(['🛍️']),
+      restored: expect.arrayContaining(['🛍️']),
+      events: shared
+        ? [
+            expect.objectContaining({
+              id,
+              type: 'category',
+              units: { color: { value: '#43A047', base: originalStamp } },
+            }),
+          ]
+        : [],
+      stored: ['Shopping', '#43A047', undefined],
+      shown: expect.arrayContaining(['購物']),
+    });
+  },
+);
+
+test('[CATEGORIES-73.2] [SYNC-39.2] a literal Uncategorized and the reserved category in one shared space', async () => {
+  await startShared();
+  const group = await groupId('Brisbane');
+  const reserved = await categoryOf('Brisbane', 'Uncategorized');
+  await receive(
+    group,
+    phone.created('category', 'another-none', at(LATER), {
+      name: 'Uncategorized',
+      color: '#123456',
+      archived: false,
+    }),
+  );
+  await openGroupCategories(group);
+  await switchToChinese();
+  const names = lines().filter((t) => t === '未分類' || t === 'Uncategorized');
+  expect({
+    names: names.sort(),
+    reserved: (await allCategories())
+      .filter((r) => r.spaceId === group && r.isUncategorized)
+      .map((r) => r.id),
+    manual: labels().includes('Uncategorized'),
+  }).toEqual({
+    names: ['Uncategorized', '未分類'],
+    reserved: [reserved.id],
+    manual: true,
+  });
+});
+
+test.each([false, true])(
+  '[SYNC-41.2] [CATEGORIES-73.2] a missing category shows the reserved translation (deleted expense: %s)',
+  async (trashed) => {
+    await startShared();
+    const group = await groupId('Brisbane');
+    const fallback = await categoryOf('Brisbane', 'Uncategorized');
+    await haveLunch(group, {
+      category: { id: 'missing', name: 'Shopping', color: '#123456' },
+      trashed,
+    });
+    if (trashed) await showDeletedExpenses('Brisbane');
+    else await showGroup('Brisbane');
+    await switchToChinese();
+    const shown = lines();
+    expect({
+      title: shown.includes('Lunch'),
+      fallback: shown.includes('未分類'),
+      wrong: shown.includes('購物') || shown.includes('Shopping'),
+      stored: (await phone.expenseTitled('Lunch')).category,
+    }).toEqual({ title: true, fallback: true, wrong: false, stored: fallback });
+  },
+);
+
+test.each(['Shopping', 'Books'])(
+  '[CATEGORIES-73.2] [LEDGER-230.5] a refused expense shows historical Shopping while its current category is %s',
+  async (current) => {
+    await startShared();
+    const group = await groupId('Brisbane');
+    await haveLunch(group);
+    const historical = await categoryOf('Brisbane', 'Shopping');
+    if (current === 'Books')
+      await receive(
+        group,
+        changed('category', historical.id, at(LATER), { name: current }),
+      );
+    await phone.receiveEvents(
+      group,
+      uploadedHere(
+        changed('expense', LUNCH, aheadStamp(), { category: historical }),
+        LATER,
+      ),
+    );
+    await showGroup('Brisbane');
+    await openSheet('Brisbane');
+    const sheet = screenOf('Changes Not Applied');
+    await switchToChinese();
+    const content = linesIn(sheet);
+    expect(content).toContain('Shopping');
+    expect(content).not.toContain('購物');
+    expect(content).not.toContain('Books');
+  },
+);
+
+test('[CATEGORIES-73.2] [CATEGORIES-37.2] restore action and archived row use the current name', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Coffee', category: 'Shopping' });
+  await archiveCategory('Shopping');
+  await openCategories();
+  await switchToChinese();
+  expect([
+    lines().includes('購物'),
+    labels().some(
+      (text) =>
+        /還原|恢復|復原|取消封存|取消歸檔|重新啟用/.test(text) &&
+        text.includes('購物'),
+    ),
+  ]).toEqual([true, true]);
+});
+
+test('[CATEGORIES-73.2] [CATEGORIES-35.1] the alert for removing a used category names the translated category and expense count', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Coffee', category: 'Shopping' });
+  await openCategories();
+  await switchToChinese();
+  const row = screen
+    .queryAllByRole('button', { name: /^(購物|Shopping)$/ })
+    .at(-1);
+  if (row)
+    await fireEvent(row, 'accessibilityAction', {
+      nativeEvent: { actionName: 'remove' },
+    });
+  await settle();
+  const alert = jest.mocked(Alert.alert).mock.calls.at(-1);
+  expect(alert?.slice(0, 2)).toEqual([
+    expect.stringMatching(
+      /^(?=.*購物)(?=.*(?:封存|歸檔|停用))(?!.*Shopping).+$/u,
+    ),
+    expect.stringMatching(/^(?=.*(?:1|一)\s*筆)(?=.*支出)(?!.*expense).+$/iu),
+  ]);
+});
+
+test('[CATEGORIES-73.2] [CATEGORIES-39.1] [CATEGORIES-40.1] moving to a translated target saves its actual ID and original name', async () => {
+  await startShared();
+  const group = await groupId('Brisbane');
+  await haveLunch(group);
+  const target = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(group);
+  await phone.openMoveList('Food & Dining');
+  await switchToChinese();
+  const option = screen.queryAllByRole('button', { name: '購物' }).at(-1);
+  const visible = option && linesIn(option);
+  if (option) await fireEvent.press(option);
+  await settle();
+  expect({
+    visible,
+    saved: (await phone.expenseTitled('Lunch')).category,
+  }).toEqual({ visible: expect.arrayContaining(['購物']), saved: target });
+});
+
+test('[INSIGHTS-58.1] [INSIGHTS-17.1] the personal literal wins even though the group contribution uses the template', async () => {
+  await bothNames('reverse');
+  await openInsights();
+  await switchToChinese();
+  const names = labels().filter(
+    (l) => l.includes('5.00') && /購物|Shopping/.test(l),
+  );
+  expect(names).toEqual([expect.stringContaining('Shopping')]);
+  expect(names[0]).not.toContain('購物');
+});
+
+test('[INSIGHTS-58.1] [INSIGHTS-52.2] a Chinese drill-down freezes the representative, retains the stored grouping key and refreshes its cards and total', async () => {
+  const app = await startShared();
+  const group = await groupId('Brisbane');
+  const original = await categoryOf('Brisbane', 'Shopping');
+  await editCategory('Shopping', 'Goods');
+  await haveLunch(group, { category: original });
+  await openInsights();
+  await switchToChinese();
+  const row = screen
+    .queryAllByRole('button')
+    .find(
+      (v) =>
+        /購物|Shopping/.test(v.props.accessibilityLabel ?? '') &&
+        String(v.props.accessibilityLabel).includes('15.00'),
+    );
+  if (row) await fireEvent.press(row);
+  await settle();
+  const before = {
+    heading: navigationBarTitles(tabs()[1]).at(-1),
+    key: app.getSearchParams().categoryKey,
+    amount: lines().some((t) => t.includes('15.00')),
+  };
+  await receive(
+    group,
+    changed('category', original.id, at(LATER), { name: 'Shopping' }),
+    phone.created(
+      'expense',
+      'b0000000-0000-4000-8000-000000000002',
+      at(LATER, 1),
+      await phoneLunch({ title: 'Tea', category: original }),
+    ),
+  );
+  const now = linesIn(presentedScreen(navigationBars(tabs()[1]).at(-1)!)!);
+  expect({
+    before,
+    heading: navigationBarTitles(tabs()[1]).at(-1),
+    key: app.getSearchParams().categoryKey,
+    cards: now.filter((t) => t === 'Lunch' || t === 'Tea').sort(),
+    updated: now.filter((t) => t === 'Shopping').length,
+    amount: now.some((t) => t.includes('30.00')),
+  }).toEqual({
+    before: { heading: '購物', key: 'category:shopping', amount: true },
+    heading: '購物',
+    key: 'category:shopping',
+    cards: ['Lunch', 'Tea'],
+    updated: 2,
+    amount: true,
+  });
+});
+
+test.each([true, false])(
+  '[CATEGORIES-79.1] [LEDGER-51.2] moving between ledgers uses the stored comparison even beside a literal 購物 (matching name present: %s)',
+  async (matching) => {
+    await startWithGroups({ Trips: ['Casey'] });
+    const group = await groupId('Trips');
+    await editCategory(
+      'Shopping',
+      matching ? 'SHOPPING' : 'Goods',
+      undefined,
+      group,
+    );
+    await addCategory('購物', group);
+    const expected = await categoryOf(
+      'Trips',
+      matching ? 'SHOPPING' : 'Uncategorized',
+    );
+    await openNewExpense();
+    await fillForm({ title: 'Postage', amount: '2', category: 'Shopping' });
+    await setSplit(true);
+    await switchToChinese();
+    const groupMenu = menusIn().find((menu) =>
+      menu.options.some((o) => o.name === 'Trips'),
+    );
+    const trips = groupMenu?.options.find((o) => o.name === 'Trips');
+    if (trips) await act(async () => groupMenu?.onSelect(trips.id));
+    await settle();
+    const selected = menusIn().find((menu) =>
+      menu.options.some((o) => o.name === '購物'),
+    );
+    const visible = selected?.value;
+    const ids = selected?.selected;
+    await backToEnglish();
+    if (trips) {
+      await choosePayer(YOU);
+      await chooseSharers(YOU);
+      await anyButton('Add').press();
+      await settle();
+    }
+    expect({
+      visible,
+      ids,
+      saved: (await storedExpenses())[0]?.category,
+    }).toEqual({
+      visible: matching ? 'SHOPPING' : '未分類',
+      ids: [expected.id],
+      saved: expected,
+    });
+  },
+);

@@ -170,7 +170,7 @@ import {
   restoreFromTrash,
 } from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
-import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
+import { navigationBarTitles, push, tab, tabs, tapTab } from './shell-tabs-app';
 import {
   appDatabase,
   everything,
@@ -1266,6 +1266,19 @@ describe('SHARING-216.1', () => {
 });
 
 describe('SHARING-217.2', () => {
+  test('[SHARING-217.2] [SYNC-506.1] only the case of the template is wrong and the retry supplies a literal name', async () => {
+    await waiting();
+    memberApproves({ shopping: { template: 'shopping' } });
+    await tapTab('Groups');
+    await openRequest('Brisbane');
+    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    expect(hasBrisbane()).toBe(false);
+    memberApproves({ shopping: 'Shopping' });
+    await pressInJoin('Try Again');
+    await aMomentPasses();
+    expect(hasBrisbane()).toBe(true);
+  });
+
   test('[SHARING-217.2] does not take in a snapshot the key of its box does not open', async () => {
     await waiting();
     memberApproves({ snapshotKey: new Uint8Array(32).fill(3) });
@@ -1691,40 +1704,52 @@ describe('SHARING-289.6', () => {
     'Add Member',
   ];
 
-  test('[SYNC-505.1] [SYNC-502.1] a read-only copy keeps its default until a rejoin supplies the same ID as a manual name', async () => {
-    await waiting();
-    memberApproves({ shopping: 'default' });
-    await comesBack();
-    await aMomentPasses();
-    expect(hasBrisbane()).toBe(true);
-    memberRemovesThePhone();
-    await act(async () => {
-      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
-    });
-    await settle();
-    await openCategories(BRISBANE_ID);
-    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-    const before = linesIn(tab('設定'));
-    await leaveAndComeBack(() => setAppLanguage('en'));
-    await closeCategories();
-    await tapTab('Settings');
-    await openLink(BRISBANE_LINK);
-    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
-    await send();
-    await closeJoin();
-    memberApproves({ shopping: 'manual' });
-    await comesBack();
-    await aMomentPasses();
-    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
-    await openCategories(BRISBANE_ID);
-    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-    const after = linesIn(tab('設定'));
-    expect([before, after]).toEqual([
-      expect.arrayContaining(['購物']),
-      expect.arrayContaining(['Shopping']),
-    ]);
-    expect(after).not.toContain('購物');
-  });
+  test.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])(
+    '[SYNC-510.1] [SYNC-124.2] [SHARING-289.6] a rejoin replaces the name for the same ID (template in copy: %s, in approval: %s)',
+    async (templateFirst, templateAfter) => {
+      await waiting();
+      memberApproves({
+        shopping: templateFirst ? { template: 'Shopping' } : 'Shopping',
+      });
+      await comesBack();
+      await aMomentPasses();
+      expect(hasBrisbane()).toBe(true);
+      memberRemovesThePhone();
+      await act(async () => {
+        await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+      });
+      await settle();
+      await openCategories(BRISBANE_ID);
+      await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+      const before = linesIn(tabs()[2]);
+      await leaveAndComeBack(() => setAppLanguage('en'));
+      await closeCategories();
+      await tapTab('Settings');
+      await openLink(BRISBANE_LINK);
+      await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+      await send();
+      await closeJoin();
+      memberApproves({
+        shopping: templateAfter ? { template: 'Shopping' } : 'Shopping',
+      });
+      await comesBack();
+      await aMomentPasses();
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+      await openCategories(BRISBANE_ID);
+      await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+      const after = linesIn(tabs()[2]);
+      expect([before, after]).toEqual([
+        expect.arrayContaining([templateFirst ? '購物' : 'Shopping']),
+        expect.arrayContaining([templateAfter ? '購物' : 'Shopping']),
+      ]);
+      expect(before).not.toContain(templateFirst ? 'Shopping' : '購物');
+      expect(after).not.toContain(templateAfter ? 'Shopping' : '購物');
+    },
+  );
 
   test('[SHARING-289.6] [SHARING-226.4] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();

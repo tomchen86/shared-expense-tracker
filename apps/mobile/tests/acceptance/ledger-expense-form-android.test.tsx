@@ -6,6 +6,9 @@ import { fireEvent, within, screen } from '@testing-library/react-native';
 import {
   DISCARD_CHANGES,
   amountField,
+  addCategory,
+  addExpense,
+  categoryNamed,
   cancelCategoryList,
   categoryButton,
   categoryListView,
@@ -37,7 +40,7 @@ import {
   watchAlerts,
   chooseCategory,
 } from './ledger-expense-app';
-import { dotColors, PALETTE } from './ledger-expense-list-app';
+import { linesIn, dotColors, PALETTE } from './ledger-expense-list-app';
 import {
   allowWrites,
   colorsInBoth,
@@ -49,8 +52,17 @@ import {
   textsWithoutColor,
 } from './shell-appearance-app';
 import { selectedTab, tabs } from './shell-tabs-app';
-import { leaveAndComeBack } from './ledger-list-period-app';
-import { startWithGroups, storedGroup } from './ledger-group-expense-app';
+import { openList, closeList } from './ledger-list-filter-app';
+import {
+  closeFilters,
+  openFilters,
+  leaveAndComeBack,
+} from './ledger-list-period-app';
+import {
+  addGroupExpense,
+  startWithGroups,
+  storedGroup,
+} from './ledger-group-expense-app';
 import { pushNewRepayment, repaymentCurrency } from './ledger-repayment-app';
 import type { androidLocaleSettings } from '../../src/ui/i18n/system-locales';
 
@@ -419,3 +431,82 @@ test('[SHELL-77.1] [SHELL-82.2] Android respects an explicit choice absent from 
     ['Groups', 'Expenses', 'Settings'],
   ]);
 });
+
+test.each([
+  ['購物（預設）', 'Shopping'],
+  ['購物', '購物'],
+])(
+  '[CATEGORIES-75.2] TalkBack and the visible Android choice %s select one specific expense category',
+  async (label, name) => {
+    await startExpenses();
+    await addCategory('購物');
+    const expected = await categoryNamed(name);
+    await openNewExpense();
+    await fillForm({ title: 'Postage', amount: '2' });
+    await openCategoryList();
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    const choices = screen
+      .queryAllByRole('button')
+      .filter((v) => /購物/.test(v.props.accessibilityLabel ?? ''));
+    const shown = choices.map((v) => [v.props.accessibilityLabel, linesIn(v)]);
+    const target = choices.find((v) => v.props.accessibilityLabel === label);
+    if (target) await fireEvent.press(target);
+    await settle();
+    await leaveAndComeBack(() => setAppLanguage('en'));
+    if (isCategoryListOpen()) await cancelCategoryList();
+    await press('Add');
+    await settle();
+    expect({ shown, category: (await storedExpenses())[0]?.category }).toEqual({
+      shown: expect.arrayContaining([
+        ['購物（預設）', expect.arrayContaining(['購物（預設）'])],
+        ['購物', expect.arrayContaining(['購物'])],
+      ]),
+      category: expected,
+    });
+  },
+);
+
+test.each([
+  ['購物（預設）', 'Coffee'],
+  ['購物', 'Tea'],
+])(
+  '[CATEGORIES-75.2] [LEDGER-431.2] the spoken and visible Android filter %s selects just its ledger’s matching expense',
+  async (label, title) => {
+    await startWithGroups({ Trips: ['Casey'] });
+    await addCategory('購物');
+    await addExpense({ title: 'Tea', category: '購物' });
+    await addExpense({ title: 'Bus', category: 'Transportation' });
+    await addGroupExpense({
+      group: 'Trips',
+      title: 'Coffee',
+      category: 'Shopping',
+      payer: 'Taylor (You)',
+      sharers: ['Taylor (You)'],
+    });
+    await openFilters('Expenses');
+    const sheet = await openList('Category');
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    const choices = within(sheet)
+      .queryAllByRole('button')
+      .filter((v) => /購物/.test(v.props.accessibilityLabel ?? ''));
+    const shown = choices.map((v) => [v.props.accessibilityLabel, linesIn(v)]);
+    const target = choices.find((v) => v.props.accessibilityLabel === label);
+    if (target) await fireEvent.press(target);
+    await settle();
+    await leaveAndComeBack(() => setAppLanguage('en'));
+    await closeList('Category');
+    await closeFilters();
+    expect({
+      shown,
+      titles: linesIn(screen.container).filter((t) =>
+        ['Tea', 'Coffee', 'Bus'].includes(t),
+      ),
+    }).toEqual({
+      shown: expect.arrayContaining([
+        ['購物（預設）', expect.arrayContaining(['購物（預設）'])],
+        ['購物', expect.arrayContaining(['購物'])],
+      ]),
+      titles: [title],
+    });
+  },
+);

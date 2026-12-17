@@ -885,7 +885,7 @@ test.each([
   },
 );
 
-// SYNC-98.8: a snapshot that holds repayments
+// SYNC-98.9: a snapshot that holds repayments
 
 const SNAPSHOT_AT = at(1000, 0, 'phone-a');
 const always = (type: string, id: string, values: object) => ({
@@ -908,7 +908,6 @@ const BASE_RECORDS = [
 const snapshotWith = (...records: unknown[]) => ({
   version: 1,
   eventVersion: 1,
-  defaultCategoryIds: [],
   groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
@@ -924,7 +923,7 @@ const repaymentRecord = (units: object, more: object = {}) => ({
   ...more,
 });
 
-test('[SYNC-98.8] a snapshot may hold a repayment: whole, with one unit, as a tombstone, or naming someone the snapshot has no member for', () => {
+test('[SYNC-98.9] a snapshot may hold a repayment: whole, with one unit, as a tombstone, or naming someone the snapshot has no member for', () => {
   const contents = [
     snapshotWith(repaymentRecord(unitsAt(REPAYMENT, REPAID))),
     snapshotWith(repaymentRecord(unitsAt({ date: '2025-03-20' }, REPAID))),
@@ -975,7 +974,7 @@ test.each<[string, unknown]>([
     'a tombstone and units',
     repaymentRecord(unitsAt(REPAYMENT, REPAID), { deleted: at(2000) }),
   ],
-])('[SYNC-98.8] refuses a snapshot whose repayment has %s', (_name, record) => {
+])('[SYNC-98.9] refuses a snapshot whose repayment has %s', (_name, record) => {
   expect({
     valid: checkSyncSnapshot(
       snapshotWith(repaymentRecord(unitsAt(REPAYMENT, REPAID))),

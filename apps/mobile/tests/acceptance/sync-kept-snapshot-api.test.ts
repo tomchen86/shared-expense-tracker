@@ -98,7 +98,7 @@ async function throughSnapshots(
   return { first, second: await contentFor(a, key), c: newPhone };
 }
 
-test('[SYNC-389.3] [SYNC-114.4] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
+test('[SYNC-389.3] [SYNC-114.5] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const ids = await memberIds(a);
@@ -220,7 +220,7 @@ test('[SYNC-389.3] [SYNC-125.4] a new phone that takes a snapshot in stores its 
   expect(await syncedRepaymentsOf(c)).toEqual(await syncedRepaymentsOf(a));
 });
 
-test("[SYNC-390.3] [SYNC-114.4] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
+test("[SYNC-390.3] [SYNC-114.5] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const { expenses } = await ledgerOf(a);
@@ -252,7 +252,7 @@ test("[SYNC-390.3] [SYNC-114.4] [SYNC-124.2] a snapshot holds an expense's store
   expect((await ledgerOf(c)).expenses).toEqual(expenses);
 });
 
-test("[SYNC-391.2] [SYNC-114.4] [SYNC-124.2] a snapshot holds the split in an expense's money, every row of it, a new phone stores it, and both phones hold the amount, payments and shares as before", async () => {
+test("[SYNC-391.2] [SYNC-114.5] [SYNC-124.2] a snapshot holds the split in an expense's money, every row of it, a new phone stores it, and both phones hold the amount, payments and shares as before", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);

@@ -37,6 +37,8 @@ import {
   twoPhones,
   uploadAs,
   uploads,
+  unsent,
+  type Phone,
   utf8,
   noAnswerTo as noAnswerToEvents,
   whenAnswered as whenEventsAnswered,
@@ -114,8 +116,8 @@ const FAILED = { outcome: 'failed' };
 const unitsOf = (record: { units: object } | undefined) =>
   record?.units as Record<string, { value: unknown; stamp: unknown }>;
 
-describe('SYNC-114.4', () => {
-  test('[SYNC-114.4] holds every record of the ledger with its stamps, tombstones and creation stamps, and the cursor it covers', async () => {
+describe('SYNC-114.5', () => {
+  test('[SYNC-114.5] holds every record of the ledger with its stamps, tombstones and creation stamps, and the cursor it covers', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b, A, B, key, brisbane } = setup;
     const lunch = await created(b, 'Lunch', await stampOf(b, NOW));
@@ -126,6 +128,7 @@ describe('SYNC-114.4', () => {
       brisbane,
       (await memberIds(a)).Blake,
     );
+    const shopping = await categoryOf(a, 'Shopping');
     await archiveCategory(a, 'Shopping');
     await deleteCategory(a, 'Other');
     await moveToTrash(a, 'Dinner');
@@ -168,8 +171,11 @@ describe('SYNC-114.4', () => {
       unitsOf(recordWith(content, 'member', 'name', 'Blake')).removed.value,
     ).toBe(true);
     expect(
-      unitsOf(recordWith(content, 'category', 'name', 'Shopping')).archived
-        .value,
+      unitsOf(
+        content.records.find(
+          (row) => row.type === 'category' && row.id === shopping.id,
+        ),
+      ).archived.value,
     ).toBe(true);
     const gone = content.records.filter((record) => record.deleted);
     expect(gone).toHaveLength(1);
@@ -205,7 +211,7 @@ describe('SYNC-114.4', () => {
     ]);
   });
 
-  test('[SYNC-114.4] holds only the invites that are neither revoked nor expired', async () => {
+  test('[SYNC-114.5] holds only the invites that are neither revoked nor expired', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const kept = newInvite(T + WEEK);
@@ -251,7 +257,7 @@ describe('SYNC-114.4', () => {
     expect(checkSyncSnapshot(content).status).toBe('valid');
   });
 
-  test('[SYNC-114.4] leaves out an invite that has expired by the corrected time, though not by the phone’s clock', async () => {
+  test('[SYNC-114.5] leaves out an invite that has expired by the corrected time, though not by the phone’s clock', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const kept = newInvite(T + WEEK);
@@ -275,7 +281,7 @@ describe('SYNC-114.4', () => {
     expect(JSON.stringify(content)).not.toContain(expired.code);
   });
 
-  test('[SYNC-114.4] holds a record whose units have not all arrived', async () => {
+  test('[SYNC-114.5] holds a record whose units have not all arrived', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const id = randomId();
@@ -300,7 +306,7 @@ describe('SYNC-114.4', () => {
     expect(Object.keys(unitsOf(brunch))).toEqual(['title']);
   });
 
-  test('[SYNC-114.4] covers the cursor, and still holds what the phone uploaded after it', async () => {
+  test('[SYNC-114.5] covers the cursor, and still holds what the phone uploaded after it', async () => {
     const setup = await twoPhones();
     const { a, key } = setup;
     await addExpense(a);
@@ -317,7 +323,7 @@ describe('SYNC-114.4', () => {
     expect(recordWith(content, 'expense', 'title', 'Dinner')).toBeDefined();
   });
 
-  test('[SYNC-501.1] [SYNC-114.4] holds nothing the phone keeps to itself, and nothing of its other data', async () => {
+  test('[SYNC-114.5] holds nothing the phone keeps to itself, and nothing of its other data', async () => {
     const setup = await twoPhones({ tokyoShared: true });
     const { a, b, A, key, brisbane, tokyo } = setup;
     await a.groups.setGroupArchived(a.database, brisbane, true);
@@ -354,7 +360,6 @@ describe('SYNC-114.4', () => {
       snapshot: content,
     });
     expect(Object.keys(content).sort()).toEqual([
-      'defaultCategoryIds',
       'eventVersion',
       'groupId',
       'records',
@@ -888,88 +893,275 @@ const editable = [
   'Travel',
   'Other',
 ];
-const origins = (snapshot: SyncSnapshot) =>
-  (
-    snapshot as SyncSnapshot & { defaultCategoryIds?: string[] }
-  ).defaultCategoryIds
-    ?.slice()
-    .sort();
 
-test('[SYNC-501.1] identifies the untouched versions, including archived ones, never a replacement or the same name restored by hand', async () => {
-  const setup = await twoPhones({ tokyoShared: true });
-  const { a, key } = setup;
-  const c = await newcomer(setup);
-  await renameCategory(a, 'Shopping', 'Books');
-  await addCategory(a, 'Shopping');
-  await renameCategory(a, 'Health', 'Clinic');
-  await renameCategory(a, 'Clinic', 'Health');
-  await archiveCategory(a, 'Travel');
-  await sync(a);
-  await sentSnapshot(a, c);
-  const content = await contentFor(c, key);
-  const expected = editable
-    .filter((name) => !['Health', 'Shopping'].includes(name))
-    .map((name) => recordWith(content, 'category', 'name', name)!.id);
-  expect(origins(content)).toEqual(expected.sort());
+const shopping = { template: 'Shopping' };
+const namedUnit = (content: SyncSnapshot, id: string) => {
+  const row = content.records.find((r) => r.type === 'category' && r.id === id);
+  return row && unitsOf(row).name;
+};
+const localRecord = (p: Phone, id: string, group = p.brisbane) => {
+  const rows = everythingIn(p).sync_records.map((line) => JSON.parse(line));
+  const row = rows.find(
+    (row) => row.groupId === group && row.id === id && row.type === 'category',
+  );
+  return row && JSON.parse(row.record);
+};
+
+test('[SYNC-508.1] the first stamps in a newly shared group keep pre-sharing edits, a delete and recreation and untouched names distinct', async () => {
+  const { a, tokyo, A } = await twoPhones();
+  await renameCategory(a, 'Shopping', 'Books', tokyo);
+  await renameCategory(a, 'Books', 'Shopping', tokyo);
+  const original = await categoryOf(a, 'Health', tokyo);
+  await deleteCategory(a, 'Health', tokyo);
+  await addCategory(a, 'Health', original.color, tokyo);
+  const rows = await a.categories.listCategories(a.database, tokyo);
+  await a.sync.shareGroup(a.database, { groupId: tokyo, device: A });
+  const results = rows.map(({ id }) => localRecord(a, id, tokyo)?.units.name);
+  expect(rows.map((row) => row.name).sort()).toEqual(
+    [...editable, 'Uncategorized'].sort(),
+  );
+  expect(await unsent(a, tokyo)).toEqual([]);
+  expect(localRecord(a, original.id, tokyo)).toBeUndefined();
+  expect(results).toEqual(
+    rows.map(({ name }, index) => ({
+      value: ['Shopping', 'Health', 'Uncategorized'].includes(name)
+        ? name
+        : { template: name },
+      stamp: { ms: NOW, device: A, counter: index + 4 },
+    })),
+  );
 });
 
-test('[SYNC-501.1] an empty list when all editable names have changed', async () => {
-  const setup = await twoPhones();
-  const { a, key } = setup;
-  const c = await newcomer(setup);
-  for (const name of editable) await renameCategory(a, name, `My ${name}`);
-  await sync(a);
-  await sentSnapshot(a, c);
-  expect(origins(await contentFor(c, key))).toEqual([]);
-});
-
-async function delivery() {
-  const setup = await twoPhones({ expenses: ['Dinner'] });
-  const { a, key } = setup;
-  const c = await newcomer(setup);
-  await sentSnapshot(a, c);
-  const content = await contentFor(c, key);
-  const shopping = recordWith(content, 'category', 'name', 'Shopping')!.id;
-  const unmarked = { ...content, defaultCategoryIds: [] as string[] };
-  return { setup, a, key, c, shopping, unmarked };
-}
-
-test.each(['listed', 'absent', 'unlisted on replay'])(
-  '[SYNC-502.1] [SYNC-501.1] the next recipient receives exactly the original proof (%s)',
-  async (mode) => {
-    const { setup, a, key, c, shopping, unmarked } = await delivery();
-    const d = await newcomer(setup, { name: 'next' });
-    const proof = { ...unmarked, defaultCategoryIds: [shopping] };
-    await plant(a, c, key, mode === 'absent' ? unmarked : proof);
-    const first = await takeSnapshot(c);
-    expect(first).toEqual({ outcome: 'imported' });
-    if (mode === 'unlisted on replay') {
-      await plant(a, c, key, unmarked);
-      expect(await takeSnapshot(c)).toEqual({ outcome: 'imported' });
+test.each([true, false])(
+  '[SYNC-114.5] ordinary upload with renamed categories, including archived Travel and Shopping renamed back (all edited: %s)',
+  async (all) => {
+    const setup = await twoPhones({ tokyoShared: true });
+    const { a, key } = setup;
+    const c = await newcomer(setup);
+    const expected = [];
+    for (const name of editable) {
+      const { id } = await categoryOf(a, name);
+      const edited = all || name === 'Shopping' || name === 'Health';
+      if (edited) {
+        await renameCategory(a, name, 'Books');
+        await renameCategory(a, 'Books', name);
+      }
+      expected.push([id, edited ? name : { template: name }]);
     }
-    await sentSnapshot(c, d);
-    const forwarded = await contentFor(d, key);
-    expect({
-      name: recordWith(forwarded, 'category', 'name', 'Shopping')?.id,
-      ids: origins(forwarded),
-    }).toEqual({ name: shopping, ids: mode === 'absent' ? [] : [shopping] });
+    await archiveCategory(a, 'Travel');
+    await sync(a);
+    await sentSnapshot(a, c);
+    const content = await contentFor(c, key);
+    expect(
+      content.records
+        .flatMap((row) =>
+          row.type === 'category' && row.id !== content.uncategorized
+            ? [[row.id, unitsOf(row).name.value]]
+            : [],
+        )
+        .sort(),
+    ).toEqual(expected.sort());
   },
 );
 
-test.each(['duplicate', 'unknown', 'reserved', 'wrong type'])(
-  '[SYNC-502.1] [SYNC-123.1] an invalid association (%s) leaves all tables including the cursor alone',
-  async (problem) => {
-    const { a, key, c, shopping, unmarked } = await delivery();
+async function delivery() {
+  const setup = await twoPhones();
+  const { a, key } = setup;
+  const c = await newcomer(setup);
+  const { id } = await categoryOf(a, 'Shopping');
+  await sentSnapshot(a, c);
+  const source = await contentFor(c, key);
+  const original = source.records.find(
+    (row) => row.type === 'category' && row.id === id,
+  )!;
+  const stamp = unitsOf(original).name.stamp as typeof original.created;
+  const rest = source.records.filter(
+    (row) => row.type !== 'category' || row.id === source.uncategorized,
+  );
+  const named = (value: unknown, at = stamp, category = id) => ({
+    ...original,
+    id: category,
+    units: { ...original.units, name: { value, stamp: at } },
+  });
+  const packet = (...rows: unknown[]) => ({
+    ...source,
+    records: [...rest, ...rows],
+  });
+  const deliver = async (...rows: unknown[]) => {
+    await plant(a, c, key, packet(...rows));
+    return takeSnapshot(c);
+  };
+  return { setup, a, c, key, id, stamp, named, deliver, packet };
+}
+
+test.each([
+  'Shopping',
+  'Travel',
+  'user',
+  'template after text',
+  'literal only',
+  'partial',
+  'another ID',
+])(
+  '[SYNC-507.1] [SYNC-124.2] after receiving the original version, import %s twice and forward the merged result',
+  async (mode) => {
+    const { setup, c, key, id, stamp, named, deliver } = await delivery();
+    const d = await newcomer(setup, { name: 'next' });
+    const textFirst = mode === 'template after text' || mode === 'literal only';
+    const first = await deliver(named(textFirst ? 'Shopping' : shopping));
+    const incoming =
+      mode === 'partial'
+        ? {
+            ...named(shopping),
+            created: { ...stamp, ms: stamp.ms - 1 },
+            units: { color: { value: '#123456', stamp } },
+          }
+        : mode === 'another ID'
+          ? named(shopping, stamp, 'second')
+          : named(
+              mode === 'Travel'
+                ? { template: 'Travel' }
+                : mode === 'user' || mode === 'literal only'
+                  ? 'Shopping'
+                  : shopping,
+            );
+    const deliveries = [
+      first,
+      await deliver(incoming),
+      await deliver(incoming),
+    ];
+    expect(deliveries).toEqual([
+      { outcome: 'imported' },
+      { outcome: 'imported' },
+      { outcome: 'imported' },
+    ]);
+    const sent = await sendSnapshot(c, d);
+    expect(sent.outcome).toBe('uploaded');
+    const next = await contentFor(d, key);
+    const winner = namedUnit(next, id);
+    const expected = {
+      value:
+        textFirst || mode === 'user'
+          ? 'Shopping'
+          : mode === 'Travel'
+            ? { template: 'Travel' }
+            : shopping,
+      stamp,
+    };
+    expect(winner).toEqual(expected);
+    if (mode === 'another ID')
+      expect(namedUnit(next, 'second')).toEqual({ value: shopping, stamp });
+    if (mode === 'partial')
+      expect(next.records.find((r) => r.id === id)).toMatchObject({
+        created: { ...stamp, ms: stamp.ms - 1 },
+        units: { color: { value: '#123456', stamp } },
+      });
+    expect(await takeSnapshot(d)).toEqual({ outcome: 'imported' });
+    expect(localRecord(d, id)?.units.name).toEqual(expected);
+  },
+);
+
+test('[SYNC-507.1] [SYNC-124.2] separately seeded phones have distinct stamps, and exchanging a snapshot preserves the later complete name', async () => {
+  const setup = await twoPhones();
+  const { a, b, A, B, key } = setup;
+  const { id } = await categoryOf(a, 'Shopping');
+  const own = localRecord(b, id).units.name.stamp;
+  const peer = localRecord(a, id).units.name.stamp;
+  expect([peer.device, own.device]).toEqual([A, B]);
+  await sentSnapshot(a, b);
+  expect(await takeSnapshot(b)).toEqual({ outcome: 'imported' });
+  await sentSnapshot(b, a);
+  expect(namedUnit(await contentFor(a, key), id)).toEqual({
+    value: shopping,
+    stamp: A > B ? peer : own,
+  });
+});
+
+test.each([
+  'rename',
+  'delete',
+  'surviving rename',
+  'same spelling',
+  'permanent deletion',
+])(
+  '[SYNC-509.1] [SYNC-351.1] received template under a pending %s survives independently of the visible row',
+  async (action) => {
+    const { c, id, stamp, named, deliver } = await delivery();
+    expect(await deliver(named('Shopping'))).toEqual({ outcome: 'imported' });
+    setClock(c, NOW + 10000);
+    if (action === 'delete') await deleteCategory(c, 'Shopping');
+    else await renameCategory(c, 'Shopping', 'Books');
+    if (action === 'surviving rename' || action === 'same spelling')
+      await renameCategory(
+        c,
+        'Books',
+        action === 'same spelling' ? 'Shopping' : 'Library',
+      );
+    const pending = await unsent(c);
+    const first = pending[0];
+    const applied = await deliver(named(shopping, { ...stamp, ms: T + 1 }));
+    const visible = localRecord(c, id);
+    const queued = await unsent(c);
+    if (action === 'permanent deletion') {
+      const gone = {
+        ...named('Shopping'),
+        deleted: { ...stamp, ms: NOW },
+        units: {},
+      };
+      expect(await deliver(gone)).toEqual({ outcome: 'imported' });
+    }
+    await c.sync.applySyncEvents(c.database, c.brisbane, [
+      {
+        id: first.id,
+        device: first.content.stamp.device,
+        receivedAtMs: first.content.stamp.ms - 3600000,
+        content: first.content,
+      },
+    ]);
+    const restored = localRecord(c, id);
+    const later =
+      action === 'same spelling'
+        ? 'Shopping'
+        : action === 'surviving rename'
+          ? 'Library'
+          : undefined;
+    expect({
+      applied,
+      queued,
+      visible: visible.deleted ? 'deleted' : visible.units.name.value,
+      remaining: await unsent(c),
+      restored: restored.deleted ? 'deleted' : restored.units.name.value,
+    }).toEqual({
+      applied: { outcome: 'imported' },
+      queued: pending,
+      visible: action === 'delete' ? 'deleted' : (later ?? 'Books'),
+      remaining: pending.slice(1),
+      restored:
+        action === 'permanent deletion' ? 'deleted' : (later ?? shopping),
+    });
+  },
+);
+
+test.each([
+  { template: 'shopping' },
+  { template: 'Uncategorized' },
+  { template: 'Shopping', extra: true },
+  { template: 1 },
+])(
+  '[SYNC-123.1] rejects a bad category name %j without touching the cursor, received state, pending events or any row',
+  async (bad) => {
+    const { a, c, key, named, deliver, packet } = await delivery();
+    expect(await deliver(named('Shopping'))).toEqual({ outcome: 'imported' });
+    await renameCategory(c, 'Shopping', 'Books');
+    await renameGroup(a, 'Brissie');
+    await sync(a);
     const before = everythingIn(c);
-    const bad =
-      problem === 'duplicate'
-        ? [shopping, shopping]
-        : problem === 'unknown'
-          ? [shopping, 'different']
-          : problem === 'reserved'
-            ? [shopping, unmarked.uncategorized]
-            : [shopping, 9];
-    await plant(a, c, key, { ...unmarked, defaultCategoryIds: bad });
+    expect(before.sync_groups.map((line) => JSON.parse(line).cursor)).toEqual([
+      0,
+    ]);
+    expect(before.sync_received.length).toBeGreaterThan(0);
+    expect(await unsent(c)).toHaveLength(1);
+    await plant(a, c, key, { ...packet(named(bad)), sequence: 1 });
     const result = await takeSnapshot(c);
     expect({ result, data: everythingIn(c) }).toEqual({
       result: { outcome: 'unusable' },
@@ -978,83 +1170,26 @@ test.each(['duplicate', 'unknown', 'reserved', 'wrong type'])(
   },
 );
 
-test('[SYNC-502.1] [SYNC-128.3] the sender’s default collides with a personal ID and cannot be forwarded', async () => {
-  const { a, key, c, shopping, unmarked } = await delivery();
+test('[SYNC-128.3] a template with a personal ID cannot cross spaces or be forwarded', async () => {
+  const { a, c, key, deliver, named } = await delivery();
   const personal = await c.categories.listCategories(
     c.database,
     c.identity.personalSpaceId,
   );
-  const mine = personal.find((row) => row.name === 'Travel')!;
-  const other = recordWith(unmarked, 'category', 'name', 'Health')!.id;
-  const conflict = {
-    ...unmarked,
-    defaultCategoryIds: [mine.id, other],
-    records: unmarked.records.map((record) =>
-      record.type === 'category' && record.id === shopping
-        ? { ...record, id: mine.id }
-        : record,
+  const mine = personal.find((r) => r.name === 'Travel')!;
+  expect(
+    await deliver(
+      { ...named(shopping), id: mine.id },
+      { ...named({ template: 'Health' }), id: 'health' },
     ),
-  };
-  await plant(a, c, key, conflict);
-  expect(await takeSnapshot(c)).toEqual({ outcome: 'imported' });
+  ).toEqual({ outcome: 'imported' });
   expect(
     await c.categories.listCategories(c.database, c.identity.personalSpaceId),
   ).toEqual(personal);
   await sentSnapshot(c, a);
-  const result = await contentFor(a, key);
-  expect({
-    forwarded: origins(result),
-    collision: result.records.some(
-      (row) => row.type === 'category' && row.id === mine.id,
-    ),
-  }).toEqual({ forwarded: [other], collision: false });
-});
-
-test('[SYNC-502.1] a missing list invalidates the whole envelope, with no cursor advance', async () => {
-  const { a, key, c, unmarked } = await delivery();
-  const { defaultCategoryIds, ...incomplete } = unmarked;
-  void defaultCategoryIds;
-  const before = everythingIn(c);
-  await plant(a, c, key, incomplete);
-  const result = await takeSnapshot(c);
-  const after = everythingIn(c);
-  expect({
-    result,
-    changed: Object.keys({ ...before, ...after }).filter(
-      (table) => JSON.stringify(before[table]) !== JSON.stringify(after[table]),
-    ),
-  }).toEqual({ result: { outcome: 'unusable' }, changed: [] });
-});
-
-test('[SYNC-502.1] two different default names claimed for one initial version cannot change either the data or the cursor', async () => {
-  const { a, b, key } = await twoPhones();
-  await addExpense(a, { title: 'Lunch' });
-  await sync(a);
-  await sentSnapshot(a, b);
-  const content = await contentFor(b, key);
-  const id = recordWith(content, 'category', 'name', 'Shopping')!.id;
-  const conflict = {
-    ...content,
-    defaultCategoryIds: [id],
-    records: content.records.map((row) => {
-      if (row.type !== 'category' || row.id !== id) return row;
-      return {
-        ...row,
-        units: { ...row.units, name: { ...row.units.name!, value: 'Travel' } },
-      };
-    }),
-  };
-  const before = everythingIn(b);
-  await plant(a, b, key, conflict);
-  const outcome = await takeSnapshot(b);
-  // This is valid in isolation. The conflict is with the receiver's proof.
-  expect({
-    envelope: checkSyncSnapshot(conflict).status,
-    outcome,
-    unchanged: JSON.stringify(everythingIn(b)) === JSON.stringify(before),
-  }).toEqual({
-    envelope: 'valid',
-    outcome: { outcome: 'unusable' },
-    unchanged: true,
-  });
+  const next = await contentFor(a, key);
+  expect(
+    next.records.some((row) => row.type === 'category' && row.id === mine.id),
+  ).toBe(false);
+  expect(namedUnit(next, 'health')?.value).toEqual({ template: 'Health' });
 });

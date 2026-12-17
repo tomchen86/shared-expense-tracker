@@ -53,6 +53,7 @@ import {
   textsOn,
 } from './group-details-app';
 import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { listCategories, updateCategory } from '../../src/categories';
 import { openCategories } from './categories-icon-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { isDisabled } from './ledger-group-expense-app';
@@ -951,7 +952,7 @@ describe('SHARING-380.1', () => {
     expect(textsSent()).toEqual([{ type: 'wrong-code' }]);
   });
 
-  test('[SHARING-380.1] [SHARING-349.2] ends the move at the fifth box that does not open, without a fifth wrong-code', async () => {
+  test('[SHARING-380.1] [SHARING-349.3] ends the move at the fifth box that does not open, without a fifth wrong-code', async () => {
     const { pairing, old } = await showingDigits();
     const before = alertsShown().length;
 
@@ -1052,7 +1053,7 @@ describe('SHARING-348.2', () => {
   });
 });
 
-describe('SHARING-349.2', () => {
+describe('SHARING-349.3', () => {
   /** Does `drive`, then expects the alert that says why the data cannot be moved, with nothing written. */
   async function expectCannotMove(
     message: string,
@@ -1078,7 +1079,7 @@ describe('SHARING-349.2', () => {
   }
 
   test.each([['{"type":"ready"}'], ['not json']])(
-    '[SHARING-349.2] says the data cannot be used, and stops, when the first message is %s and not hello',
+    '[SHARING-349.3] says the data cannot be used, and stops, when the first message is %s and not hello',
     async (message) => {
       await expectCannotMove(UNUSABLE, await ready(), async () => {
         await showQr();
@@ -1087,7 +1088,7 @@ describe('SHARING-349.2', () => {
     },
   );
 
-  test('[SHARING-349.2] says the data cannot be used when a second hello comes while the digits are shown', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a second hello comes while the digits are shown', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       await showQr();
       const old = oldPhone();
@@ -1096,7 +1097,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when start comes while the digits are shown', async () => {
+  test('[SHARING-349.3] says the data cannot be used when start comes while the digits are shown', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       await showQr();
       await hello(oldPhone());
@@ -1104,7 +1105,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when a chunk comes before start', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a chunk comes before start', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       const pairing = await showQr();
       const old = oldPhone();
@@ -1113,7 +1114,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when a chunk was replaced', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a chunk was replaced', async () => {
     const made = await ready();
     await expectCannotMove(UNUSABLE, made, async () => {
       await showQr();
@@ -1123,7 +1124,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when two chunks changed places', async () => {
+  test('[SHARING-349.3] says the data cannot be used when two chunks changed places', async () => {
     const made = await ready({ seed: { expenses: THREE } });
     await expectCannotMove(UNUSABLE, made, async () => {
       await showQr();
@@ -1136,7 +1137,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when what the chunks hold is a bundle of another version', async () => {
+  test('[SHARING-349.3] says the data cannot be used when what the chunks hold is a bundle of another version', async () => {
     const made = await ready({
       change: ({ file, keys }) => {
         const bundle = bundleOf(file, keys);
@@ -1150,7 +1151,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the export file in the bundle is no database', async () => {
+  test('[SHARING-349.3] says the data cannot be used when the export file in the bundle is no database', async () => {
     const made = await ready({
       change: () => ({ file: new Uint8Array(Buffer.from('not a database')) }),
     });
@@ -1160,7 +1161,28 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the export file has a table the app does not have', async () => {
+  test('[SHARING-349.3] [BACKUP-81.1] rejects a damaged template before replacing data or group keys', async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'transfer-'));
+    try {
+      const made = await ready({
+        change: ({ file }) => ({
+          file: editedFile(
+            file,
+            directory,
+            "UPDATE categories SET name='Books' WHERE name='Shopping'",
+          ),
+        }),
+      });
+      await expectCannotMove(UNUSABLE, made, async () => {
+        await showQr();
+        await danaSendsData(made.dana);
+      });
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test('[SHARING-349.3] says the data cannot be used when the export file has a table the app does not have', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'transfer-'));
     const made = await ready({
       change: ({ file }) => ({
@@ -1174,7 +1196,7 @@ describe('SHARING-349.2', () => {
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the bundle lacks the key of the key epoch the file records for a ledger', async () => {
+  test('[SHARING-349.3] says the data cannot be used when the bundle lacks the key of the key epoch the file records for a ledger', async () => {
     const made = await ready({
       then: (database, { groups }) =>
         saveGroupKey(database, {
@@ -1189,7 +1211,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says to update the app when the old phone’s export file is from a newer version', async () => {
+  test('[SHARING-349.3] says to update the app when the old phone’s export file is from a newer version', async () => {
     const made = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1205,7 +1227,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] [SHARING-352.2] asks to replace for an export file of an older version, and moves it upgraded', async () => {
+  test('[SHARING-349.3] [SHARING-352.2] asks to replace for an export file of an older version, and moves it upgraded', async () => {
     const { dana, brisbane, phone } = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1327,7 +1349,28 @@ describe('SHARING-351.2', () => {
 });
 
 describe('SHARING-352.2', () => {
-  test('[BACKUP-79.1] the new phone displays the source ledger’s default names in its own language', async () => {
+  test('[BACKUP-79.2] a manual Shopping remains literal next to a translated Travel after moving', async () => {
+    const { dana, brisbane } = await ready({
+      then: async (database, { groups }) => {
+        const { id, color } = (
+          await listCategories(database, groups.Brisbane)
+        ).find((c) => c.name === 'Shopping')!;
+        for (const name of ['Books', 'Shopping'])
+          await updateCategory(database, { id, name, color });
+      },
+    });
+    noNetworkFor(isFinish);
+    await toConfirmation(dana);
+    await replace();
+    await openCategories(brisbane);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      ['Shopping', '購物', '旅遊'].map(
+        (name) => screen.queryAllByText(name).length,
+      ),
+    ).toEqual([1, 0, 1]);
+  });
+  test('[BACKUP-79.2] the new phone displays the source ledger’s default names in its own language', async () => {
     const { dana, brisbane } = await ready();
     noNetworkFor(isFinish);
     await toConfirmation(dana);

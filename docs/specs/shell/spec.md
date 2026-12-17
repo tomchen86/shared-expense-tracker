@@ -1501,7 +1501,7 @@ IF the selected language has no usable translation for a message, THEN the mobil
 
 ### Requirement: SHELL-81.1 Data inside messages
 
-The mobile app SHALL leave data in its original language in either interface, including names, titles, notes, items, named filters, store names and addresses, map results, codes, links and filenames. This applies to the data in an accessibility label or an error too. The surrounding message, including a label denoting the current user, follows SHELL-79.1. Category display names follow CATEGORIES-73.1.
+The mobile app SHALL leave data in its original language in either interface, including names, titles, notes, items, named filters, store names and addresses, map results, codes, links and filenames. This applies to the data in an accessibility label or an error too. The surrounding message, including a label denoting the current user, follows SHELL-79.1. Category display names follow CATEGORIES-73.2.
 
 #### Scenario: a name that looks like an action
 

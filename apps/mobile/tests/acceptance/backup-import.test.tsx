@@ -55,7 +55,7 @@ import {
   writeSamsData,
   type Phone,
 } from './backup-app';
-import { openCategories } from './categories-icon-app';
+import { openCategories, closeCategories } from './categories-icon-app';
 import { rowsIn } from './backup-stored-json-app';
 import { openGroup } from './group-details-app';
 import {
@@ -1180,7 +1180,7 @@ const AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(AGAINST_THE_RULES)(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used for %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used for %s',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const app = await startWithSamsData();
@@ -1684,7 +1684,7 @@ test('[BACKUP-11.4] [SHELL-82.2] [SHELL-87.1] an import started in English finis
   });
 });
 
-test('[BACKUP-79.1] a replacement of the same name still belongs to the user after export and import', async () => {
+test('[BACKUP-79.2] a replacement of the same name still belongs to the user after export and import', async () => {
   const source = newPhone();
   const app = await startOn(source);
   await deleteCategory('Shopping');
@@ -1706,7 +1706,7 @@ test('[BACKUP-79.1] a replacement of the same name still belongs to the user aft
   ]);
 });
 
-test('[BACKUP-79.1] replacing an export preserves a rename back to the original in just one space', async () => {
+test('[BACKUP-79.2] replacing an export preserves a rename back to the original in just one space', async () => {
   const source = newPhone();
   await writeData(source, { groups: [{ name: 'Holiday' }] });
   const app = await startOn(source);
@@ -1720,11 +1720,19 @@ test('[BACKUP-79.1] replacing an export preserves a rename back to the original 
   await importFile(file);
   await openCategories(group);
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-  expect({
-    default: screen.queryAllByText('餐飲').length,
-    user: screen.queryAllByText('Shopping').length,
-    wrong: screen.queryAllByText('購物').length,
-  }).toEqual({ default: 1, user: 1, wrong: 0 });
+  const names = () =>
+    ['餐飲', 'Shopping', '購物'].map(
+      (name) => screen.queryAllByText(name).length,
+    );
+  const groupNames = names();
+  await leaveAndComeBack(() => setAppLanguage('en'));
+  await closeCategories();
+  await openCategories();
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  expect({ groupNames, personal: names() }).toEqual({
+    groupNames: [1, 1, 0],
+    personal: [1, 0, 1],
+  });
 });
 
 test.each([
@@ -1737,20 +1745,11 @@ test.each([
     "UPDATE categories SET name='SHOPPING' WHERE name='Shopping'",
   ],
   [
-    'another template',
-    "UPDATE categories SET name='Travel' WHERE name='Shopping'",
-  ],
-  ['a missing category', "DELETE FROM categories WHERE name='Shopping'"],
-  [
-    'a different ID',
-    "UPDATE categories SET id='another-' || id WHERE name='Shopping'",
-  ],
-  [
-    'a category in another space',
-    "UPDATE categories SET spaceId=(SELECT spaceId FROM categories WHERE name='Flights') WHERE name='Shopping' AND spaceId=(SELECT spaceId FROM categories WHERE name='Gym')",
+    'a reserved identity',
+    "UPDATE categories SET isUncategorized=0 WHERE isUncategorized=1; UPDATE categories SET isUncategorized=1 WHERE name='Shopping'",
   ],
 ])(
-  '[BACKUP-80.1] refuses a default associated with %s before replacing any table',
+  '[BACKUP-81.1] [BACKUP-16.8] refuses an editable template with %s before replacing any table',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const altered = edited(file, sql);

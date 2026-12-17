@@ -1,8 +1,10 @@
 import * as fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
-import { waitFor } from '@testing-library/react-native';
-import { listCategories } from '../../src/categories';
+import { screen, waitFor } from '@testing-library/react-native';
+import { openCategories } from './categories-icon-app';
+import { deleteCategory } from '../../src/categories/repository';
+import { listCategories, updateCategory } from '../../src/categories';
 import {
   listFormerMembers,
   listGroups,
@@ -444,7 +446,7 @@ test('[GROUPS-175.3] counts as seen every expense in the trash when the phone it
   await expectLunchSeen();
 });
 
-test('[BACKUP-16.7] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.8] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
   const { taylors, file, data } = await exportNamingSomeoneWhoIsNoMember();
   expect(await refusedOn(taylors)).toMatchObject([
     { id: expect.any(String), device: OTHER, reason: 'clock' },
@@ -458,7 +460,7 @@ test('[BACKUP-16.7] imports, on the phone that exported it, the file of a phone 
   await expectLunchNamesSomeoneWhoIsNoMember(taylors);
 });
 
-test('[BACKUP-16.7] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.8] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
   const { file, data } = await exportNamingSomeoneWhoIsNoMember();
 
   await importOn(phone, file);
@@ -468,7 +470,7 @@ test('[BACKUP-16.7] imports that file on a new phone, with the expense still pai
   await expectLunchNamesSomeoneWhoIsNoMember(phone);
 });
 
-test("[BACKUP-16.7] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
+test("[BACKUP-16.8] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await receiveOn(taylors, T + MINUTE, async (database) => [
@@ -510,7 +512,7 @@ const STILL_AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(STILL_AGAINST_THE_RULES)(
-  "[BACKUP-16.7] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
+  "[BACKUP-16.8] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
   async (_what, sql) => {
     const { file } = await exportNamingSomeoneWhoIsNoMember();
     await writeSamsData(phone);
@@ -543,7 +545,7 @@ const OUTSIDE_THE_SHARED_LEDGER: [string, string][] = [
 ];
 
 test.each(OUTSIDE_THE_SHARED_LEDGER)(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
   async (_what, sql) => {
     const taylors = newPhone();
     jest.useFakeTimers();
@@ -1705,42 +1707,6 @@ describe('BACKUP-49.2', () => {
   );
 });
 
-test.each([
-  ['not seeded', 'seeded=0'],
-  [
-    'creation on another device',
-    `created=json_set(created,'$.device','another-phone')`,
-  ],
-  [
-    'creation in a different millisecond',
-    `created=json_set(created,'$.ms',json_extract(created,'$.ms')+1)`,
-  ],
-  [
-    'a different creation counter',
-    `created=json_set(created,'$.counter',json_extract(created,'$.counter')+1)`,
-  ],
-])(
-  '[BACKUP-80.1] the initial version of Shopping disagrees with the export (%s)',
-  async (_case, change) => {
-    const { file } = await exportWithLunch();
-    const altered = edited(
-      file,
-      `UPDATE sync_records SET ${change} WHERE type='category' AND json_extract(record,'$.units.name.value')='Shopping'`,
-    );
-    expect(dataIn(altered).sync_records).not.toEqual(dataIn(file).sync_records);
-    await writeSamsData(phone);
-    await startOn(phone);
-    const before = dataIn(phone.database);
-    await chooseFile(altered);
-    const alert = await nextAlert(1);
-    expect({
-      alert,
-      unchanged:
-        JSON.stringify(dataIn(phone.database)) === JSON.stringify(before),
-    }).toEqual({ alert: CANNOT_USE_FILE, unchanged: true });
-  },
-);
-
 test.each([1, 3])(
   '[BACKUP-11.4] [SHELL-87.1] the Traditional Chinese confirmation warns about all %i unsent changes and how to send them before replacing anything',
   async (count) => {
@@ -1801,6 +1767,113 @@ test.each([1, 3])(
       ),
       namesCancel: true,
       extra: [],
+    });
+  },
+);
+
+async function pendingCategory(deleting: boolean) {
+  const owner = newPhone();
+  await writeSharedBrisbane(owner);
+  const group = await onPhone(owner, T + MINUTE, async (database) => {
+    const group = await groupNamed(database, 'Brisbane');
+    const { id, color } = (await listCategories(database, group.id)).find(
+      (category) => category.name === 'Shopping',
+    )!;
+    if (deleting) await deleteCategory(database, id);
+    else await updateCategory(database, { id, name: 'Books', color });
+    return group.id;
+  });
+  const pending = await unsentOn(owner);
+  const { file } = await exportFrom(owner, iso(T + 2 * MINUTE));
+  return { owner, group, pending, file };
+}
+
+test.each([true, false])(
+  '[BACKUP-79.2] [SYNC-509.1] rejection on the authorized restored phone recovers the received template (delete: %s)',
+  async (deleting) => {
+    const { owner, group, pending, file } = await pendingCategory(deleting);
+    await receiveOn(owner, T + 3 * MINUTE, async () =>
+      pending.map(({ id, content }) =>
+        relayed(content, {
+          id,
+          device: PHONE,
+          receivedAtMs: content.stamp.ms - HOUR,
+        }),
+      ),
+    );
+    expect(await unsentOn(owner)).toEqual([]);
+    await importOn(owner, file, T + 4 * MINUTE);
+    const restored = await unsentOn(owner);
+    expect(restored).toEqual(pending);
+    expect(restored).toHaveLength(1);
+    const [event] = restored;
+    const current = await read(owner, (db) => listCategories(db, group));
+    expect(
+      current.filter((c) => c.id === event.content.id).map((c) => c.name),
+    ).toEqual(deleting ? [] : ['Books']);
+    await receiveOn(owner, T + 5 * MINUTE, async () => [
+      relayed(event.content, {
+        id: event.id,
+        device: PHONE,
+        receivedAtMs: event.content.stamp.ms - HOUR,
+      }),
+    ]);
+    expect(await unsentOn(owner)).toEqual([]);
+    const recovered = await read(owner, (db) => listCategories(db, group));
+    expect(recovered.find((c) => c.id === event.content.id)?.name).toBe(
+      'Shopping',
+    );
+    await startOn(owner);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      ['購物', 'Shopping', 'Books'].map(
+        (name) => screen.queryAllByText(name).length,
+      ),
+    ).toEqual([1, 0, 0]);
+  },
+);
+
+test.each([
+  [
+    'received under a deletion',
+    true,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+  ],
+  [
+    'received under a rename',
+    false,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+  ],
+  ['merged name', false, 'sync_records', 'record', '$.units.name.value'],
+  ['pending change', false, 'sync_outbox', 'content', '$.units.name.value'],
+] as const)(
+  '[BACKUP-81.1] [BACKUP-16.8] one malformed %s leaves all data intact',
+  async (_case, deleting, table, column, path) => {
+    const { file, pending } = await pendingCategory(deleting);
+    const id = table === 'sync_outbox' ? pending[0].id : pending[0].content.id;
+    const altered = edited(
+      file,
+      `UPDATE ${table} SET ${column}=json_set(${column},'${path}',json('{"template":"Shopping","extra":true}')) WHERE id='${id}'`,
+    );
+    expect(
+      rowsIn(
+        altered,
+        `SELECT json_extract(${column},'${path}.extra') AS edited FROM ${table} WHERE id='${id}'`,
+      ),
+    ).toEqual([{ edited: 1 }]);
+    await writeSamsData(phone);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+    await chooseFile(altered);
+    const response = await nextAlert(1);
+    expect({ response, data: dataIn(phone.database) }).toEqual({
+      response: CANNOT_USE_FILE,
+      data: before,
     });
   },
 );

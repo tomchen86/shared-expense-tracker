@@ -1167,7 +1167,7 @@ test.each<[string, string, string, unknown, unknown]>([
     '#43A047',
   ],
 ])(
-  '[SYNC-19.2] two events with one stamp leave %s',
+  '[SYNC-19.3] two events with one stamp leave %s',
   (_case, key, name, smaller, larger) => {
     const [type, id] = key.split('/');
     const record = merged([FIRST_EVENTS[key]]);
@@ -1185,7 +1185,7 @@ test.each<[string, string, string, unknown, unknown]>([
   },
 );
 
-test('[SYNC-19.2] three events with one stamp leave the largest value in all six orders', () => {
+test('[SYNC-19.3] three events with one stamp leave the largest value in all six orders', () => {
   const [supper, lateDinner, atEight] = [
     'Supper',
     'Late dinner',

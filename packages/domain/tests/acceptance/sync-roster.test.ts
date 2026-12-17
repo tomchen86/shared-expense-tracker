@@ -265,7 +265,6 @@ const rosterRecord = (member: unknown = REPRESENTS, id = 'phone-b') =>
 const snapshot = (records: unknown[]) => ({
   version: 1,
   eventVersion: 1,
-  defaultCategoryIds: [],
   groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
@@ -297,7 +296,7 @@ test.each<[string, unknown[]]>([
     ],
   ],
   ['a roster entry that represents nobody', [rosterRecord(null)]],
-])('[SYNC-98.8] a snapshot with %s can be imported', (_case, records) => {
+])('[SYNC-98.9] a snapshot with %s can be imported', (_case, records) => {
   const content = snapshot(records);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -338,7 +337,7 @@ test.each<[string, unknown]>([
   ],
   ['the same device twice', [rosterRecord(), rosterRecord()]],
 ])(
-  '[SYNC-98.8] refuses a snapshot whose roster entry has %s',
+  '[SYNC-98.9] refuses a snapshot whose roster entry has %s',
   (_case, wrong) => {
     // Otherwise every snapshot with a roster entry is refused.
     expect({
