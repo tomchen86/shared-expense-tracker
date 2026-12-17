@@ -1233,7 +1233,7 @@ IF the request the caller wants to send has the method `GET` or `HEAD` but carri
 
 ### Requirement: SHARING-46.2 Importing an export file replaces the device ID and the registered flag with the file's
 
-WHEN the user imports an export file (BACKUP-13.4), the mobile app SHALL replace this phone's device ID and registered flag with the export file's, like the rest of the local data, and when the export file has none of them, the phone has none of them; the clock offset stays this phone's own (backup's BACKUP-86.1); the entries in the secure store are left untouched, and no network request at all is made during the process. The export file carries these two and the clock offset of the phone that exported it (BACKUP-3.1), and carries neither the seed nor the signing private key. So after the import: if the export file's device ID has a seed in this phone's secure store, this phone has a device identity; if not, its authorization has lapsed (SHARING-29.1); if the export file has no device ID, the phone has no device identity, and a new one is created the next time a request is sent (SHARING-20.1). This phone's original seed stays in the secure store and is no longer used (SHARING-24.1).
+WHEN the user imports an export file (BACKUP-13.4), the mobile app SHALL replace this phone's device ID and registered flag with the export file's, like the rest of the local data, and when the export file has none of them, the phone has none of them; the clock offset is as backup's BACKUP-86.1 says; the entries in the secure store are left untouched, and no network request at all is made during the process. The export file carries these two and the clock offset of the phone that exported it (BACKUP-3.1), and carries neither the seed nor the signing private key. So after the import: if the export file's device ID has a seed in this phone's secure store, this phone has a device identity; if not, its authorization has lapsed (SHARING-29.1); if the export file has no device ID, the phone has no device identity, and a new one is created the next time a request is sent (SHARING-20.1). This phone's original seed stays in the secure store and is no longer used (SHARING-24.1).
 
 #### Scenario: the export file's contents
 
@@ -7946,11 +7946,6 @@ WHILE a shared ledger is waiting for the move to finish, the mobile app SHALL se
 
 - **WHEN** Brisbane is waiting for the move to finish; this phone's local data is copied to another phone, whose secure store is empty; the app is opened on that phone
 - **THEN** Brisbane is a read-only copy with the reason authorization lapsed, and the local data no longer keeps the move ID; the app makes no network request, and there is no alert; Move to a New Phone is the new phone's side, with "Show QR Code" and without "Try Again"
-
-#### Scenario: a file with no device identity
-
-- **WHEN** "Export Data" is tapped while Brisbane is waiting for the move to finish; in that export file, the device identity's record was removed; a phone with no device identity imports it; afterwards there is a network, and Brisbane is to sync
-- **THEN** after the import, Brisbane is still waiting for the move to finish (backup's BACKUP-29.1); the phone creates a device identity and registers it (SHARING-20.1, SHARING-22.1), then sends the finish request with the move ID the file keeps; the API refuses it with the reason no such move, as it was not sent by the phone that started the move (SHARING-313.3), so Brisbane becomes a read-only copy with the reason not a member, the local data no longer keeps the move ID, and "Shared Groups Weren't Moved" shows (SHARING-356.2)
 
 #### Scenario: exporting while waiting, importing on another phone
 

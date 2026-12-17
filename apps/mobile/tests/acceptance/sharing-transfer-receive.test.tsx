@@ -72,7 +72,6 @@ import {
   failSecureStoreWritesExcept,
   goOffline,
   goOnline,
-  isRegistration,
   mistakes,
   nextFourBytesAre,
   received,
@@ -1987,44 +1986,6 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual(NEW_SIDE);
   });
 
-  test('[SHARING-355.2] [SHARING-356.2] gets a device identity and sends the request that finishes for a file with none, and makes the ledger a read-only copy when the API answers that there is no such move', async () => {
-    const { brisbane, app, restore, transferId } = await waiting();
-    await tapTab('Settings');
-    const exported = await exportData();
-    await close(app);
-    restore();
-    // The file without the device identity's record: no phone that imports it has lapsed.
-    const file = edited(exported.copy, 'DELETE FROM device_identity');
-    expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toEqual([]);
-    const { phone } = await startNewPhone();
-    expect(await deviceOn(phone)).toBeUndefined();
-
-    await importFile(file);
-
-    expect(await copyOn(phone, brisbane)).toBeUndefined();
-    expect(localDataHolds(phone, transferId)).toBe(true);
-    const from = mark();
-    const alerts = alertsShown().length;
-    await syncs();
-
-    await waitFor(() => expect(finishes(from)).toHaveLength(1));
-    const device = await deviceOn(phone);
-    expect(device).toBeDefined();
-    const sent = received().slice(from);
-    const registered = sent.findIndex(isRegistration);
-    expect(registered).toBeGreaterThanOrEqual(0);
-    expect(sent[registered].deviceId).toBe(device);
-    expect(sent.findIndex(isFinish)).toBeGreaterThan(registered);
-    const [finish] = finishes(from);
-    expect(finish.transferId).toBe(transferId);
-    expect(finish.deviceId).toBe(device);
-    expect(await alertNumber(alerts + 1)).toEqual(NOT_MOVED);
-    expect(await copyOn(phone, brisbane)).toMatchObject({
-      reason: 'not-a-member',
-    });
-    expect(localDataHolds(phone, transferId)).toBe(false);
-  });
-
   test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
     const { brisbane, phone } = await waiting();
     await askToLeave();
@@ -2085,7 +2046,7 @@ describe('SHARING-355.2', () => {
   });
 });
 
-describe('BACKUP-83.1', () => {
+describe('BACKUP-83.2', () => {
   /**
    * Dana's data is moved to this phone while the request that finishes the move never
    * reaches the API, and the phone exports, with Lunch added to Brisbane meanwhile when
@@ -2154,7 +2115,7 @@ describe('BACKUP-83.1', () => {
     expect((await alertNumber(alerts + 1))[0]).toBe(REPLACE);
   }
 
-  test('[BACKUP-83.1] asks to replace with a file exported while Brisbane waited for the move to finish, whose move ID and event are as the phone wrote them, and Brisbane waits again', async () => {
+  test('[BACKUP-83.2] asks to replace with a file exported while Brisbane waited for the move to finish, whose move ID and event are as the phone wrote them, and Brisbane waits again', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting();
     expect(waiting).toHaveLength(1);
     const [{ transferEvent, device }] = waiting;
@@ -2184,7 +2145,7 @@ describe('BACKUP-83.1', () => {
       "'../' || substr(transferId, 1, 61)",
     ],
   ])(
-    '[BACKUP-83.1] writes nothing and says the file cannot be used when Brisbane waits for the move to finish with its move ID %s',
+    '[BACKUP-83.2] writes nothing and says the file cannot be used when Brisbane waits for the move to finish with its move ID %s',
     async (_what, sql) => {
       const { phone, file, waiting } = await exportedWhileWaiting();
       const changed = edited(
@@ -2206,14 +2167,14 @@ describe('BACKUP-83.1', () => {
     shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
   };
 
-  test('[BACKUP-83.1] asks to replace with a file in which Brisbane and Tokyo wait for the same move to finish', async () => {
+  test('[BACKUP-83.2] asks to replace with a file in which Brisbane and Tokyo wait for the same move to finish', async () => {
     const { file, waiting } = await exportedWhileWaiting(TWO_LEDGERS);
     expect(waiting).toHaveLength(2);
 
     await expectReplace(file);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when Tokyo waits for the move to finish with another move ID than Brisbane', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when Tokyo waits for the move to finish with another move ID than Brisbane', async () => {
     const { phone, file, dana } = await exportedWhileWaiting(TWO_LEDGERS);
     const other = 'ab'.repeat(32);
     const changed = edited(
@@ -2230,7 +2191,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the events recorded for Brisbane and Tokyo are each the other’s', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the events recorded for Brisbane and Tokyo are each the other’s', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting(TWO_LEDGERS);
     const [first, second] = waiting;
     const changed = edited(
@@ -2244,7 +2205,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the event recorded for Brisbane is one no event in the file has', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane is one no event in the file has', async () => {
     const { phone, file } = await exportedWhileWaiting();
     const changed = edited(
       file,
@@ -2254,7 +2215,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the event recorded for Brisbane is that of Lunch, added while it waited', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane is that of Lunch, added while it waited', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting(
       undefined,
       true,
@@ -2273,7 +2234,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the API has confirmed the event recorded for Brisbane and the phone still keeps it', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the API has confirmed the event recorded for Brisbane and the phone still keeps it', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting();
     const changed = edited(
       file,
@@ -2283,7 +2244,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the event recorded for Brisbane names phone-z as its record', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane names phone-z as its record', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting();
     const changed = edited(file, 'SELECT 1');
     rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) =>
@@ -2293,7 +2254,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used when the event recorded for Brisbane writes a member as its record’s kind, with this phone’s device ID as its record ID', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane writes a member as its record’s kind, with this phone’s device ID as its record ID', async () => {
     const { phone, file, waiting } = await exportedWhileWaiting();
     const changed = edited(file, 'SELECT 1');
     rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) => {
@@ -2305,7 +2266,7 @@ describe('BACKUP-83.1', () => {
     await expectCannotUse(phone, changed);
   });
 
-  test('[BACKUP-83.1] writes nothing and says the file cannot be used on a phone with none of the first phone’s secure store, when Brisbane’s move ID is in uppercase', async () => {
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used on a phone with none of the first phone’s secure store, when Brisbane’s move ID is in uppercase', async () => {
     const { app, file } = await exportedWhileWaiting();
     const changed = edited(
       file,
@@ -2314,6 +2275,28 @@ describe('BACKUP-83.1', () => {
     await close(app);
     emptySecureStore();
     const { phone } = await startNewPhone();
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the file in which Brisbane waits for the move to finish has no device identity’s record, on the phone that exported it', async () => {
+    const { phone, file } = await exportedWhileWaiting();
+    const changed = edited(file, 'DELETE FROM device_identity');
+    expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toHaveLength(
+      1,
+    );
+    expect(rowsIn(changed, 'SELECT deviceId FROM device_identity')).toEqual([]);
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the file in which Brisbane waits for the move to finish has no device identity’s record, on a phone with no device identity', async () => {
+    const { app, file } = await exportedWhileWaiting();
+    const changed = edited(file, 'DELETE FROM device_identity');
+    await close(app);
+    emptySecureStore();
+    const { phone } = await startNewPhone();
+    expect(await deviceOn(phone)).toBeUndefined();
 
     await expectCannotUse(phone, changed);
   });

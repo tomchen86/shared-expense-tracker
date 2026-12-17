@@ -405,6 +405,21 @@ test('[BACKUP-86.1] a phone that imports its own earlier export file keeps the c
   expect(await clockOffsetOn(phone)).toBe(HOUR);
 });
 
+test('[BACKUP-86.1] a phone with a clock offset that imports an export file with no device identity has none, and records no clock offset', async () => {
+  const without = newPhone();
+  await writeData(without, {});
+  const { file } = await exportFrom(without);
+  expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toEqual([]);
+  const casey = await phoneWithOffset(-HOUR);
+
+  await importOn(casey.phone, file);
+
+  expect(await identityOn(casey.phone)).toEqual({ status: 'none' });
+  expect(
+    rowsIn(casey.phone.database, 'SELECT clockOffsetMs FROM device_identity'),
+  ).toEqual([]);
+});
+
 /** The clock offset `phone` records, read as text, so that no integer is too large to read. */
 const offsetTextOn = (phone: Phone) =>
   rowsIn<{ text: string }>(
