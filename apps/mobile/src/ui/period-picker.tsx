@@ -149,7 +149,7 @@ export function PeriodPicker({
                     years.map((year) =>
                       option(
                         t('period.selectYearValue', { year }),
-                        year,
+                        t('period.year', { year }),
                         year === viewedYear,
                         () => setViewedYear(year),
                         false,

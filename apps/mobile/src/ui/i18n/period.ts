@@ -53,7 +53,7 @@ export const period = {
   'period.selectYearValue': phrase(
     { year: 'text' },
     ({ year }) => `Year ${year}`,
-    ({ year }) => `${year} 年`,
+    ({ year }) => `${year}年`,
   ),
   'period.january': label('January', '1月'),
   'period.shortJanuary': label('Jan', '1月'),

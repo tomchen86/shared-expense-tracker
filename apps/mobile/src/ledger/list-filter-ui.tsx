@@ -1,4 +1,5 @@
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
+import type { Translate } from '../ui/i18n';
 import { useState } from 'react';
 import {
   Alert,
@@ -53,16 +54,16 @@ function setAmount(side: 'min' | 'max', text: string) {
     filter[side] === amount ? filter : { ...filter, [side]: amount };
 }
 
-function menuText(menu: FilterMenu) {
+function menuText(menu: FilterMenu, t: Translate) {
   return menu.field === 'payers' && menu.selected.length === 1
-    ? currentMessage('filters.paidBy', { name: menu.value })
+    ? t('filters.paidBy', { name: menu.value })
     : menu.value;
 }
 
-function amountText({ min, max }: ListFilter) {
+function amountText({ min, max }: ListFilter, t: Translate) {
   if (min && max) return `${min} – ${max}`;
-  if (min) return currentMessage('filters.minAmount', { amount: min });
-  if (max) return currentMessage('filters.maxAmount', { amount: max });
+  if (min) return t('filters.minAmount', { amount: min });
+  if (max) return t('filters.maxAmount', { amount: max });
   return '';
 }
 
@@ -240,10 +241,10 @@ export function FilterRows({
           accessibilityState={{ disabled: !canSave }}
           onPress={() => {
             const suggestion = [
-              menuText(state.category),
-              menuText(state.scope),
+              menuText(state.category, t),
+              menuText(state.scope, t),
               filter.paidByMe && t('filters.paidByMe'),
-              amountText(filter),
+              amountText(filter, t),
               filter.currency,
             ]
               .filter(Boolean)
@@ -298,7 +299,9 @@ export function FilterCapsules({
 
   const { filter, change } = state;
   function capsule(menu: FilterMenu) {
-    return <CapsuleMenu {...menuProps(menu, change)} text={menuText(menu)} />;
+    return (
+      <CapsuleMenu {...menuProps(menu, change)} text={menuText(menu, t)} />
+    );
   }
   return (
     <ScrollView
@@ -322,7 +325,7 @@ export function FilterCapsules({
       )}
       <AmountCapsule
         label={t('ledger.amount')}
-        value={amountText(filter)}
+        value={amountText(filter, t)}
         min={filter.min}
         max={filter.max}
         onAmount={(side, text) => change(setAmount(side, text))}

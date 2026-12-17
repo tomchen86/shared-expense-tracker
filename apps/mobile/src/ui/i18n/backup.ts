@@ -67,7 +67,7 @@ export const backup = {
     { count: 'count' },
     sendChanges,
     ({ count }) =>
-      `你的共用群組中有 ${count} 項變更尚未送出，匯入後將會遺失。如要先送出其中可以同步的變更，請點一下「取消」，連上網路後重新開啟應用程式。`,
+      `你的共用群組中有 ${count} 項變更尚未送出，匯入後將會遺失。如要先送出這些變更，請點一下「取消」，連上網路後重新開啟應用程式。`,
   ),
   'backup.list': phrase(
     { others: 'text', last: 'text' },
