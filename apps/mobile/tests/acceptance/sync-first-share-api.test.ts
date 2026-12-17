@@ -297,7 +297,7 @@ test.each([300_000, 300_001])(
   },
 );
 
-test('[SYNC-202.2] [SYNC-483.1] a losing note changes the creation stamp in the actual shared snapshot', async () => {
+test('[SYNC-114.3] a losing note changes the creation stamp in the actual shared snapshot', async () => {
   const setup = await twoPhones();
   const { a, b, A, B, brisbane, key } = setup;
   await addExpense(a);
