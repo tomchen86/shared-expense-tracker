@@ -37,7 +37,6 @@ module.exports = {
     './apps/mobile/src/categories/display.ts': { branches: 91.66 },
     './packages/domain/src/categories/categories.ts': { branches: 100 },
     './apps/mobile/src/categories/migrations.ts': { branches: 100 },
-    './apps/mobile/src/shell/migrations.ts': { branches: 100 },
     './apps/mobile/src/backup/category-names.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
@@ -84,30 +83,31 @@ module.exports = {
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
-    // that completes a record, or restamps a repayment with no own change.
+    // that completes a record.
     './apps/mobile/src/ledger/merged-repayment.ts': { branches: 98.27 },
-    './apps/mobile/src/sync/own-repayment-money.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/own-repayment-money.ts': { branches: 100 },
     './apps/mobile/src/sync/repayment-records.ts': { branches: 100 },
     './apps/mobile/src/ledger/repayment-review-block.tsx': { branches: 100 },
     './apps/mobile/src/ledger/repayment-changes.ts': { branches: 100 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
-    './apps/mobile/src/sync/index.ts': { branches: 87.5 },
+    './apps/mobile/src/sync/index.ts': { branches: 90 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.5 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.68 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
     // No acceptance test presses Use Mine on an expense that is settled already, which
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
+    './apps/mobile/src/sync/pending-money.ts': { branches: 92.85 },
     './apps/mobile/src/ledger/review.ts': { branches: 75 },
     './apps/mobile/src/ledger/review-block.tsx': { branches: 95.83 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 90 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
-    './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
+    './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.29 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
@@ -116,8 +116,11 @@ module.exports = {
     './apps/mobile/src/sync/loop.ts': { branches: 100 },
     './apps/mobile/src/sync/notices.ts': { branches: 100 },
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
+    './apps/mobile/src/shell/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 98.33 },
+    './apps/mobile/src/sync/upload-state.ts': { branches: 100 },
+    './apps/mobile/src/sync/write-order.ts': { branches: 94.04 },
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
@@ -209,7 +212,7 @@ module.exports = {
     './packages/domain/src/api/group-snapshots.ts': { branches: 100 },
     './packages/domain/src/sync/snapshot.ts': { branches: 100 },
     './apps/api/src/sync/snapshots.ts': { branches: 100 },
-    './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 98.14 },
+    './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 98.3 },
     './apps/mobile/src/sync/snapshots.ts': { branches: 99.01 },
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet

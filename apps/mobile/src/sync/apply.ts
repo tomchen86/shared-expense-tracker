@@ -16,6 +16,7 @@ import type { Database, SqlExecutor } from '../storage';
 import { applyMergedInvite } from './invites';
 import { isMarked, markIfOverridden } from './own-money';
 import { markRepaymentIfOverridden } from './own-repayment-money';
+import { pendingMoney } from './pending-money';
 import { orderSyncedRows } from './positions';
 import { applyRoster } from './roster';
 import {
@@ -113,11 +114,19 @@ export async function applyReceivedEvents(
   groupId: string,
   events: readonly ReceivedSyncEvent[],
   leftTrash: Set<string>,
+  settle?: () => Promise<
+    readonly {
+      record: SyncRecord;
+      previous: SyncRecord;
+      ms: number;
+    }[]
+  >,
 ): Promise<boolean> {
   const group = await sharedGroup(tx, groupId);
   if (!group) throw new Error('Not a shared ledger');
   // Sharing seeds at least the group's own stamp in the same transaction.
   const initial = (await latestStamp(tx))!;
+  const compareMoney = pendingMoney(tx, groupId);
   const uncategorized = await groupUncategorized(tx, groupId);
   let seen = initial;
   let visibleChange = false;
@@ -238,9 +247,15 @@ export async function applyReceivedEvents(
       mergeRecordEvent(held, event),
     );
     const { changes } = await storeSyncRecord(tx, groupId, record, created);
+    if (
+      (event.type === 'expense' || event.type === 'repayment') &&
+      'units' in event &&
+      event.units.money
+    )
+      await compareMoney(event.type, event.id, event.stamp, event.units.money);
     if (record.type === 'expense') {
-      // An earlier event may change who recorded the expense without winning a unit.
-      if (previous && created !== previous.created) visibleChange = true;
+      // Even a change of stamp alone can give or take away evidence (SYNC-483.1).
+      if (changes > 0) visibleChange = true;
       // Newly marked, or marked already: the screens read the review again, which an
       // event can end or change without changing the stored expense (LEDGER-152.5).
       await markIfOverridden(tx, event);
@@ -259,6 +274,15 @@ export async function applyReceivedEvents(
     if (await project(record, previous?.record, event.stamp.ms))
       visibleChange = true;
   }
+  // The page's stamps participate in the choice of a new counter. Project
+  // any changed winners before ordering the rows, even on an empty last page.
+  if (compareSyncStamps(seen, initial) > 0) await saveLatestStamp(tx, seen);
+  if (settle) {
+    for (const { record, previous, ms } of await settle()) {
+      await project(record, previous, ms);
+      visibleChange = true;
+    }
+  }
   // Whichever arrived first, a member or the roster entry that names it (SYNC-251.2).
   if (
     (rosterChanged || toOrder.has('member')) &&
@@ -267,7 +291,6 @@ export async function applyReceivedEvents(
     visibleChange = true;
   for (const type of toOrder)
     if (await orderSyncedRows(tx, groupId, type)) visibleChange = true;
-  if (compareSyncStamps(seen, initial) > 0) await saveLatestStamp(tx, seen);
   return visibleChange;
 }
 

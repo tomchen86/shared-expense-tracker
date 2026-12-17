@@ -106,8 +106,8 @@ test('[SYNC-21.1] stamps a change with the corrected time once the API has told 
   expect(await unsentStamps(a)).toEqual([at(NOW, 0, A)]);
 });
 
-describe('SYNC-84.1', () => {
-  test('[SYNC-84.1] leaves the stamp of an event written with an accurate clock', async () => {
+describe('SYNC-84.2', () => {
+  test('[SYNC-84.2] leaves the stamp of an event written with an accurate clock', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a);
     expect(await unsentStamps(a)).toEqual([at(NOW, 0, A)]);
@@ -119,7 +119,7 @@ describe('SYNC-84.1', () => {
     ]);
   });
 
-  test('[SYNC-84.1] leaves a stamp that is exactly 5 minutes ahead of the corrected time', async () => {
+  test('[SYNC-84.2] leaves a stamp that is exactly 5 minutes ahead of the corrected time', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     setClock(a, NOW + FIVE_MINUTES);
     await addExpense(a);
@@ -132,7 +132,7 @@ describe('SYNC-84.1', () => {
     ]);
   });
 
-  test('[SYNC-84.1] replaces a stamp that is one millisecond more than 5 minutes ahead', async () => {
+  test('[SYNC-84.2] replaces a stamp that is one millisecond more than 5 minutes ahead', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     setClock(a, NOW + FIVE_MINUTES + 1);
     await addExpense(a);
@@ -150,7 +150,7 @@ describe('SYNC-84.1', () => {
     ).toEqual([written.id]);
   });
 
-  test('[SYNC-84.1] leaves a stamp that is behind the corrected time, however far', async () => {
+  test('[SYNC-84.2] leaves a stamp that is behind the corrected time, however far', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a);
     const threeDaysLater = NOW + 72 * HOUR;
@@ -164,7 +164,7 @@ describe('SYNC-84.1', () => {
     ]);
   });
 
-  test('[SYNC-84.1] checks an event saved in the middle of a sync before it sends it, in that sync or the next', async () => {
+  test('[SYNC-84.2] checks an event saved in the middle of a sync before it sends it, in that sync or the next', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     for (let index = 0; index < 150; index += 1) {
       await renameGroup(a, `Trip ${index + 1}`);
@@ -195,7 +195,7 @@ describe('SYNC-84.1', () => {
     ).toEqual([]);
   });
 
-  test("[SYNC-84.1] checks the unsent events of the phone's other shared ledgers in the same check", async () => {
+  test("[SYNC-84.2] checks the unsent events of the phone's other shared ledgers in the same check", async () => {
     const { a, A, brisbane, tokyo, key } = await twoPhones({
       tokyoShared: true,
     });
@@ -221,7 +221,7 @@ describe('SYNC-84.1', () => {
     ]);
   });
 
-  test('[SYNC-84.1] checks before it merges the page, so a downloaded event is compared with the new stamp', async () => {
+  test('[SYNC-84.2] checks before it merges the page, so a downloaded event is compared with the new stamp', async () => {
     const { a, b, A, B, brisbane, key } = await twoPhones({
       expenses: ['Dinner'],
     });
@@ -248,7 +248,7 @@ describe('SYNC-84.1', () => {
   });
 });
 
-describe('SYNC-85.2', () => {
+describe('SYNC-85.3', () => {
   /**
    * Taylor's phone, its clock set an hour ahead, has added Dinner, renamed it Supper and
    * renamed Brisbane to Brissie, and then synced while the API's time is NOW.
@@ -271,7 +271,7 @@ describe('SYNC-85.2', () => {
     return { ...setup, written, from };
   }
 
-  test('[SYNC-85.2] gives events stamped an hour ahead new stamps from the corrected time on, a millisecond apart, with the bases that name them', async () => {
+  test('[SYNC-85.3] gives events stamped an hour ahead new stamps from the corrected time on, a millisecond apart, with the bases that name them', async () => {
     const { a, A, brisbane, key, written, from } = await afterAnHourAhead();
 
     // The download is refused for the clock first, and accepted at the API's time; the
@@ -303,7 +303,7 @@ describe('SYNC-85.2', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-85.2] the other phone applies the events with their new stamps', async () => {
+  test('[SYNC-85.3] the other phone applies the events with their new stamps', async () => {
     const { b } = await afterAnHourAhead();
 
     await sync(b);
@@ -313,7 +313,7 @@ describe('SYNC-85.2', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test("[SYNC-85.2] the phone's next change is stamped after the new stamps, and names the new stamp as its base", async () => {
+  test("[SYNC-85.3] the phone's next change is stamped after the new stamps, and names the new stamp as its base", async () => {
     const { a, A } = await afterAnHourAhead();
 
     await editExpense(a, 'Supper', { title: 'Late supper' });
@@ -325,7 +325,7 @@ describe('SYNC-85.2', () => {
     expect(baseOf(next.content, 'title')).toEqual(at(NOW + 1, 0, A));
   });
 
-  test('[SYNC-85.2] replaces only the stamps that are too far ahead', async () => {
+  test('[SYNC-85.3] replaces only the stamps that are too far ahead', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a, { title: 'Lunch' });
     setClock(a, FAST);
@@ -341,7 +341,7 @@ describe('SYNC-85.2', () => {
     ]);
   });
 
-  test('[SYNC-85.2] replaces the stamp a record was created with, so every phone lists it in the same place', async () => {
+  test('[SYNC-85.3] replaces the stamp a record was created with, so every phone lists it in the same place', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     setClock(a, FAST);
     await addCategory(a, 'Flights');
@@ -364,7 +364,7 @@ describe('SYNC-85.2', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-85.2] replaces the stamp of the tombstone a replaced deletion left', async () => {
+  test('[SYNC-85.3] replaces the stamp of the tombstone a replaced deletion left', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     setClock(a, FAST);
     await deleteCategory(a, 'Shopping');
@@ -387,7 +387,7 @@ describe('SYNC-85.2', () => {
     ]);
   });
 
-  test('[SYNC-85.2] does not keep a latest stamp that no record holds', async () => {
+  test('[SYNC-85.3] does not keep a latest stamp that no record holds', async () => {
     const { a, b, A, B, brisbane, key } = await twoPhones();
     const id = randomId();
     // An expense deleted for good, and then a change to it stamped 9 minutes ahead:
@@ -417,7 +417,7 @@ describe('SYNC-85.2', () => {
     ]);
   });
 
-  test('[SYNC-85.2] does not count the latest stamp it had stored, once nothing holds that stamp', async () => {
+  test('[SYNC-85.3] does not count the latest stamp it had stored, once nothing holds that stamp', async () => {
     const setup = await twoPhones({ tokyoShared: true });
     const { b, A, brisbane, tokyo, key } = setup;
     setClock(setup.a, FAST);
@@ -433,7 +433,7 @@ describe('SYNC-85.2', () => {
     ]);
 
     // Three minutes later the phone, still an hour ahead, is back at the copy. Dinner
-    // takes the stamp the API holds (SYNC-96.1), so nothing holds the stamp the phone has
+    // takes the stamp the API holds (SYNC-96.2), so nothing holds the stamp the phone has
     // stored as its latest any more: Dinner's old one.
     setApiTime(NOW + 180_000);
     const a = await restoreData(setup.a, copy);
@@ -448,7 +448,7 @@ describe('SYNC-85.2', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-85.2] gives a new stamp that is later than the base of the event, when the base is ahead of the corrected time', async () => {
+  test('[SYNC-85.3] gives a new stamp that is later than the base of the event, when the base is ahead of the corrected time', async () => {
     const { a, b, A, B, brisbane, key } = await twoPhones({
       expenses: ['Dinner'],
     });
@@ -479,7 +479,7 @@ describe('SYNC-85.2', () => {
     expect(await titles(a)).toEqual(['Supper']);
   });
 
-  test('[SYNC-85.2] replaces the stamp of an event saved as large as it may be, after ten others, and it still uploads', async () => {
+  test('[SYNC-85.3] replaces the stamp of an event saved as large as it may be, after ten others, and it still uploads', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     // How long a note makes an event exactly 65,536 bytes with the 18 bytes of room for
     // its stamp (SYNC-27.3), measured on the other phone: the events differ only in what
@@ -511,7 +511,7 @@ describe('SYNC-85.2', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-85.2] puts in milliseconds that have a digit more, and an event saved as large as it may be still uploads', async () => {
+  test('[SYNC-85.3] puts in milliseconds that have a digit more, and an event saved as large as it may be still uploads', async () => {
     const { a, b, A, brisbane, key } = await twoPhones({
       expenses: ['Dinner'],
     });
@@ -561,7 +561,7 @@ describe('SYNC-85.2', () => {
   });
 });
 
-describe('SYNC-86.1', () => {
+describe('SYNC-86.2', () => {
   /**
    * Taylor's phone runs 4 minutes ahead of the API. Dinner is stamped 4 minutes ahead of
    * that, the first sync checks it (240,000 ms ahead) and its upload is not confirmed;
@@ -582,7 +582,7 @@ describe('SYNC-86.1', () => {
     return { ...setup, dinner };
   }
 
-  test('[SYNC-86.1] sends a checked event again unchanged after an answer was lost, though its stamp is now more than 5 minutes ahead', async () => {
+  test('[SYNC-86.2] sends a checked event again unchanged after an answer was lost, though its stamp is now more than 5 minutes ahead', async () => {
     const { a, b, brisbane, key, dinner } = await checkedThenSetRight(() =>
       loseAnswerTo('POST'),
     );
@@ -603,7 +603,7 @@ describe('SYNC-86.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-86.1] sends a checked event unchanged when its first upload never reached the API', async () => {
+  test('[SYNC-86.2] sends a checked event unchanged when its first upload never reached the API', async () => {
     const { a, brisbane, key, dinner } = await checkedThenSetRight(() =>
       noAnswerTo('POST'),
     );
@@ -614,7 +614,7 @@ describe('SYNC-86.1', () => {
     expect(await storedContents(brisbane, key)).toEqual([dinner.content]);
   });
 
-  test('[SYNC-86.1] keeps a checked stamp across a restart', async () => {
+  test('[SYNC-86.2] keeps a checked stamp across a restart', async () => {
     const { a, brisbane, key, dinner } = await checkedThenSetRight(() =>
       noAnswerTo('POST'),
     );
@@ -626,8 +626,8 @@ describe('SYNC-86.1', () => {
   });
 });
 
-describe('SYNC-87.1', () => {
-  test('[SYNC-87.1] checks the events of an upload again when the API refuses it for its clock, and sends them with stamps the corrected time allows', async () => {
+describe('SYNC-87.2', () => {
+  test('[SYNC-87.2] checks the events of an upload again when the API refuses it for its clock, and sends them with stamps the corrected time allows', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     // As the answer to the download arrives, the clock jumps an hour and Dinner is saved.
     whenAnswered('GET', async () => {
@@ -663,7 +663,7 @@ describe('SYNC-87.1', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-87.1] sends the events again as they are when the corrected time allows their stamps', async () => {
+  test('[SYNC-87.2] sends the events again as they are when the corrected time allows their stamps', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a);
     whenAnswered('GET', async () => setClock(a, FAST));
@@ -688,7 +688,7 @@ describe('SYNC-87.1', () => {
     ]);
   });
 
-  test('[SYNC-87.1] keeps the events when the upload is refused for its clock a second time', async () => {
+  test('[SYNC-87.2] keeps the events when the upload is refused for its clock a second time', async () => {
     const { a, brisbane } = await twoPhones();
     await addExpense(a);
     const [dinner] = await unsent(a);

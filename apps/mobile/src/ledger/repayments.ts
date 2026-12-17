@@ -394,7 +394,7 @@ export interface RepaymentRow extends Repayment, RepaymentPeople {
   /** Whether an event of this phone that changes it is not uploaded yet (LEDGER-388.1). */
   unsent: boolean;
   /**
-   * The money the user entered, while the repayment needs review (SYNC-424.1): it is marked as
+   * The money the user entered, while the repayment needs review (SYNC-424.2): it is marked as
    * overridden, it is out of the trash, its group is no read-only copy, and the money it
    * holds now is not the user's.
    */

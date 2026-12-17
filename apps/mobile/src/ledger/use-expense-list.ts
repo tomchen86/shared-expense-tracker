@@ -151,7 +151,7 @@ export function useGroupReview(groupId: string) {
 /**
  * The group's repayments that need review (GROUPS-197.1), whatever its list shows of them, in
  * the order Newest First lists them (LEDGER-350.3): undefined until read. A read-only copy has
- * none (SYNC-424.1).
+ * none (SYNC-424.2).
  */
 export function useRepaymentsToReview(groupId: string) {
   return useExpenseRead(

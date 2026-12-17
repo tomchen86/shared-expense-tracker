@@ -275,7 +275,7 @@ test('[SYNC-39.2] still lists the categories as merged after a restart', async (
   );
 });
 
-test('[SYNC-28.3] leaves the local data as it is when the same category events arrive again', async () => {
+test('[SYNC-28.4] leaves the local data as it is when the same category events arrive again', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');

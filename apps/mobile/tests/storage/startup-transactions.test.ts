@@ -210,6 +210,7 @@ test('development reset clears views, triggers, quoted names, and foreign-key cy
     { name: 'seen_deletions' },
     { name: 'sync_clock' },
     { name: 'sync_groups' },
+    { name: 'sync_money_comparisons' },
     { name: 'sync_outbox' },
     { name: 'sync_own_money' },
     { name: 'sync_received' },

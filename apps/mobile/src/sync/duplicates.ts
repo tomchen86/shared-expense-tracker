@@ -10,7 +10,7 @@ import { writeLocalChange, type SharedGroup } from './records';
 import { storedJson } from './stored-json';
 
 interface DuplicateLedger extends SharedGroup {
-  /** As JSON: each expense, with the stamp its record was created with as stored. */
+  /** Each expense with the evidence in its merged record (SYNC-202.2). */
   expenses: string;
   /** As JSON: the ledger's "not a duplicate" records, each as stored. */
   distinctRecords: string;
@@ -24,7 +24,7 @@ function readLedgers(tx: SqlExecutor, editableGroupId?: string) {
   return tx.all<DuplicateLedger>(
     `SELECT s.groupId, s.device,
        (SELECT json_group_array(json_object(
-          'id', e.id, 'created', r.created, 'date', e.date,
+          'id', e.id, 'created', r.created, 'seeded', r.seeded, 'record', r.record, 'date', e.date,
           'amountMinor', e.amountMinor, 'currency', e.currency, 'trashed', json('false')))
         FROM sync_records r JOIN expenses e ON e.id = r.id AND e.spaceId = r.groupId
         WHERE r.groupId = s.groupId AND r.type = 'expense' AND e.trashOrder IS NULL) AS expenses,
@@ -37,17 +37,33 @@ function readLedgers(tx: SqlExecutor, editableGroupId?: string) {
   );
 }
 
+type ExpenseRow = Omit<
+  SyncDuplicateCandidate,
+  'created' | 'seeded' | 'unitStamps'
+> & {
+  created: string;
+  seeded: number;
+  record: string;
+};
+
 function pairsIn(ledger: DuplicateLedger) {
   return possibleSyncDuplicates({
     device: ledger.device,
-    expenses: (
-      JSON.parse(ledger.expenses) as (SyncDuplicateCandidate & {
-        created: string;
-      })[]
-    ).map((expense) => ({
-      ...expense,
-      created: JSON.parse(expense.created) as SyncStamp,
-    })),
+    expenses: (JSON.parse(ledger.expenses) as ExpenseRow[]).map(
+      ({ created, seeded, record, ...expense }) => ({
+        ...expense,
+        created: JSON.parse(created) as SyncStamp,
+        seeded: seeded === 1,
+        unitStamps: Object.fromEntries(
+          Object.entries({ ...(storedJson(record, 'units') as object) }).map(
+            ([name, unit]) => [
+              name,
+              (unit as { stamp: SyncStamp } | null)?.stamp,
+            ],
+          ),
+        ),
+      }),
+    ),
     // A record that holds no pair settles none.
     distinct: (JSON.parse(ledger.distinctRecords) as string[])
       .map(

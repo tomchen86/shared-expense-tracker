@@ -400,8 +400,8 @@ describe('SYNC-89.4', () => {
   });
 });
 
-describe('SYNC-90.1', () => {
-  test('[SYNC-90.1] runs one sync of a ledger at a time, and one more after it for what was saved meanwhile', async () => {
+describe('SYNC-90.2', () => {
+  test('[SYNC-90.2] runs one sync of a ledger at a time, and one more after it for what was saved meanwhile', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     holdAnswers();
@@ -439,7 +439,7 @@ describe('SYNC-90.1', () => {
     expect(fetchCalls()).toBe(calls);
   });
 
-  test("[SYNC-90.1] a sync that waits does not hold back another ledger's sync", async () => {
+  test("[SYNC-90.2] a sync that waits does not hold back another ledger's sync", async () => {
     await startSynced(WITH_TOKYO, ['Brisbane', 'Tokyo']);
     const brisbane = await groupId('Brisbane');
     const tokyo = await groupId('Tokyo');
@@ -487,7 +487,7 @@ describe('SYNC-97.1', () => {
 
     await secondsPass(15);
 
-    // It gave the request up, and the sync that was asked for meanwhile has started (SYNC-90.1).
+    // It gave the request up, and the sync that was asked for meanwhile has started (SYNC-90.2).
     await waitFor(() =>
       expect(eventRequests(from)).toEqual([
         download(brisbane),
@@ -621,7 +621,7 @@ describe('SYNC-75.2', () => {
     expect(textsOn('Tokyo')).not.toContain(UPDATE_NOTICE);
   });
 
-  test('[SYNC-74.1] says so too at an event whose ciphertext it does not know, in a key epoch it has no key for', async () => {
+  test('[SYNC-74.2] says so too at an event whose ciphertext it does not know, in a key epoch it has no key for', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, await lunchCreated());
@@ -685,7 +685,7 @@ describe('SYNC-75.2', () => {
     otherPhoneUploadsUnderEpoch2(brisbane, '01');
     const from = mark();
     await leaveAndComeBack();
-    // One download; the phone may go on to ask the API for the key of that epoch (SHARING-278.1).
+    // One download; the phone may go on to ask the API for the key of that epoch (SHARING-278.2).
     await waitFor(() =>
       expect(
         eventRequests(from).filter((request) => !request.includes('/keys?')),

@@ -29,7 +29,7 @@ import {
 } from './shell-appearance-app';
 
 // The stamp of an own money change is a text of its own, beside the money unit the change
-// carries (SYNC-129.1, SYNC-424.1). The whole of that text is the JSON of a stamp inside the
+// carries (SYNC-129.1, SYNC-424.2). The whole of that text is the JSON of a stamp inside the
 // rules, or the file is not imported (BACKUP-61.1), as for the creation stamp recorded
 // beside a record (BACKUP-48.5). Each test edits one stamp of the export file of
 // backup-stored-json-file-app, reads the edit back from the file, picks the file with Import

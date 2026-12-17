@@ -22,6 +22,7 @@ import { canMergeInGroup } from './apply';
 import { applyMergedInvite } from './invites';
 import { markSnapshotMoney } from './own-money';
 import { markSnapshotRepaymentMoney } from './own-repayment-money';
+import { pendingMoney } from './pending-money';
 import { orderSyncedRows } from './positions';
 import { applyRoster } from './roster';
 import {
@@ -104,7 +105,9 @@ async function openSnapshotGroup(
     )
       return false;
     await tx.run(
-      'UPDATE sync_groups SET cursor = MAX(cursor, ?), epoch = MAX(epoch, ?) WHERE groupId = ?',
+      // Only a jump over unread history rules out proving absence later (SYNC-485.1).
+      `UPDATE sync_groups SET cursor = MAX(cursor, ?1), epoch = MAX(epoch, ?2),
+       skippedThrough = CASE WHEN cursor < ?1 THEN ?1 ELSE skippedThrough END WHERE groupId = ?3`,
       [sequence, epoch, groupId],
     );
     await requeueConfirmedEvents(tx, groupId);
@@ -159,7 +162,7 @@ async function applyExpensesAndRepayments(
   );
   for (const { record, previous } of expenses.sort(byCreation)) {
     // An expense the phone already stores takes the stamps of the units that change it,
-    // and one that is new the latest of its stamps (SYNC-127.3, SYNC-125.4).
+    // and one that is new the latest of its stamps (SYNC-127.4, SYNC-125.4).
     await applyMergedExpense(
       tx,
       groupId,
@@ -230,6 +233,7 @@ export async function importSnapshot(
   const expenses: Merged<'expense'>[] = [];
   const repayments: Merged<'repayment'>[] = [];
   const invites: Extract<SyncRecord, { type: 'invite' }>[] = [];
+  const compareMoney = pendingMoney(tx, groupId);
   let seen = await latestStamp(tx);
   for (const incoming of snapshot.records) {
     const previous = await readSyncRecord(
@@ -251,6 +255,16 @@ export async function importSnapshot(
     const merged = merge(previous);
     seen = merged.seen;
     if (foreign.has(incoming)) continue;
+    if (
+      (incoming.type === 'expense' || incoming.type === 'repayment') &&
+      incoming.units.money
+    )
+      await compareMoney(
+        incoming.type,
+        incoming.id,
+        incoming.units.money.stamp,
+        incoming.units.money,
+      );
     if (incoming.type === 'expense' && incoming.units.money)
       await markSnapshotMoney(tx, incoming.id, incoming.units.money);
     if (incoming.type === 'repayment' && incoming.units.money)

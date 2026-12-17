@@ -327,7 +327,7 @@ const lunchOn = (on: Phone) =>
     (await listExpenses(database)).find((expense) => expense.id === LUNCH),
   );
 
-/** `data` without the one row an import does not copy: the latest stamp the phone has seen (BACKUP-27.1). */
+/** `data` without the one row an import does not copy: the latest stamp the phone has seen (BACKUP-27.2). */
 function exceptLatestStamp(data: Data): Data {
   const rest = { ...data };
   delete rest.sync_clock;
@@ -731,7 +731,7 @@ const receiveLunchStampedAhead = (on: Phone) =>
     ),
   ]);
 
-test('[BACKUP-27.1] stamps a change made after an import later than the changes the phone wrote before it', async () => {
+test('[BACKUP-27.2] stamps a change made after an import later than the changes the phone wrote before it', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   const { file } = await exportFrom(taylors, iso(T + MINUTE));
@@ -756,7 +756,7 @@ test('[BACKUP-27.1] stamps a change made after an import later than the changes 
   });
 });
 
-test("[BACKUP-27.1] follows the file's latest stamp on a phone whose local data is new", async () => {
+test("[BACKUP-27.2] follows the file's latest stamp on a phone whose local data is new", async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await receiveLunchStampedAhead(taylors);
@@ -781,7 +781,7 @@ async function shareAndRenameBrisbane(on: Phone) {
   return events[0].content;
 }
 
-test('[BACKUP-27.1] keeps the latest stamp the phone has seen when the file has no shared ledger', async () => {
+test('[BACKUP-27.2] keeps the latest stamp the phone has seen when the file has no shared ledger', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
@@ -799,7 +799,7 @@ test('[BACKUP-27.1] keeps the latest stamp the phone has seen when the file has 
   });
 });
 
-test('[BACKUP-27.1] has no latest stamp after an import when neither the phone nor the file had one', async () => {
+test('[BACKUP-27.2] has no latest stamp after an import when neither the phone nor the file had one', async () => {
   const { file } = await taylorsExport();
 
   await importOn(phone, file);

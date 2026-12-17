@@ -495,7 +495,7 @@ async function openBrisbane() {
 
 // What the screens show right after the import
 
-test('[BACKUP-14.1] [SYNC-202.1] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
+test('[BACKUP-14.1] [SYNC-202.2] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
   const file = withKeyTwice(
     await taylorsFile(),
     'distinct',

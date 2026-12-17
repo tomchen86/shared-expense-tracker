@@ -8,6 +8,7 @@ import {
   waits,
 } from './sync-catch-up-app';
 import {
+  HOUR,
   MINUTE,
   NOW,
   addExpense,
@@ -22,6 +23,7 @@ import {
   restart,
   restoreData,
   sentBy,
+  setApiTime,
   setClock,
   stampOf,
   storedEvents,
@@ -74,7 +76,7 @@ afterEach(endSnapshotWorld);
 
 const IMPORTED = { outcome: 'imported' };
 
-/** How far ahead of the corrected time a stamp may be and stay (SYNC-84.1). */
+/** How far ahead of the corrected time a stamp may be and stay (SYNC-84.2). */
 const FIVE_MINUTES = 5 * MINUTE;
 
 /** A sync that uploads from cursor 0: the download, the upload, and the download after it. */
@@ -136,8 +138,8 @@ async function caseyUploaded(
   await uploadAs(b, key, events);
 }
 
-describe('SYNC-173.1', () => {
-  test('[SYNC-173.1] with [SYNC-171.1] a phone alone in its ledger whose local data went back moves its cursor to the number the API names, and syncs on', async () => {
+describe('SYNC-173.2', () => {
+  test('[SYNC-173.2] with [SYNC-171.1] a phone alone in its ledger whose local data went back moves its cursor to the number the API names, and syncs on', async () => {
     const setup = await twoPhones();
     const { tokyo } = setup;
     await tokyoAlone(setup);
@@ -173,7 +175,7 @@ describe('SYNC-173.1', () => {
     expect(await waits(a, tokyo)).toBe(false);
   });
 
-  test('[SYNC-173.1] with [SYNC-171.1] goes on from the number the group is cleared to, and downloads the events the group still stores after it', async () => {
+  test('[SYNC-173.2] with [SYNC-171.1] goes on from the number the group is cleared to, and downloads the events the group still stores after it', async () => {
     const setup = await twoPhones();
     const { tokyo } = setup;
     await tokyoAlone(setup);
@@ -210,7 +212,7 @@ describe('SYNC-173.1', () => {
     expect(await unsent(a, tokyo)).toEqual([]);
   });
 
-  test('[SYNC-173.1] with [SYNC-161.1] uploads again the event the API confirmed and cleared before the phone’s cursor covered it', async () => {
+  test('[SYNC-173.2] with [SYNC-161.1] uploads again the event the API confirmed and cleared before the phone’s cursor covered it', async () => {
     const setup = await twoPhones();
     const { a, tokyo } = setup;
     const key = await tokyoAlone(setup);
@@ -240,7 +242,7 @@ describe('SYNC-173.1', () => {
     expect(await requestsOf(a, next)).toEqual(['download after=2']);
   });
 
-  test('[SYNC-173.1] with [SYNC-171.1] and [SYNC-161.1] when every phone is behind, the one told to go on makes the snapshot for the other, and no change is left on one phone alone', async () => {
+  test('[SYNC-173.2] with [SYNC-171.1] and [SYNC-161.1] when every phone is behind, the one told to go on makes the snapshot for the other, and no change is left on one phone alone', async () => {
     const setup = await twoPhones();
     const { a, b, A, brisbane } = setup;
     await uploadedAndNotCovered(a);
@@ -294,7 +296,7 @@ describe('SYNC-173.1', () => {
     expect([await waits(a), await waits(b)]).toEqual([false, false]);
   });
 
-  test('[SYNC-173.1] applies none of the events before that number, keeps its records and its unsent events, and syncs on from it', async () => {
+  test('[SYNC-173.2] applies none of the events before that number, keeps its records and its unsent events, and syncs on from it', async () => {
     const setup = await twoPhones();
     const { a, brisbane } = setup;
     await caseyUploaded(setup);
@@ -319,7 +321,7 @@ describe('SYNC-173.1', () => {
     expect(await waits(a)).toBe(false);
   });
 
-  test('[SYNC-173.1] does not move its cursor back', async () => {
+  test('[SYNC-173.2] does not move its cursor back', async () => {
     const setup = await twoPhones();
     const { a } = setup;
     await caseyUploaded(setup);
@@ -340,7 +342,7 @@ describe('SYNC-173.1', () => {
     expect(await ledgerOf(a)).toEqual(before);
   });
 
-  test('[SYNC-173.1] moves its cursor once a sync: a second such answer ends the sync with nothing uploaded', async () => {
+  test('[SYNC-173.2] moves its cursor once a sync: a second such answer ends the sync with nothing uploaded', async () => {
     const setup = await twoPhones();
     const { a } = setup;
     await caseyUploaded(setup, ['Lunch', 'Taxi', 'Coffee', 'Tea', 'Fuel']);
@@ -383,7 +385,7 @@ describe('SYNC-173.1', () => {
     ],
     ['status 200 and the answer', 200, { error: 'continue', after: 3 }],
   ])(
-    '[SYNC-173.1] with [SYNC-172.1] takes %s for no answer to go on from: it moves nothing and uploads nothing',
+    '[SYNC-173.2] with [SYNC-172.1] takes %s for no answer to go on from: it moves nothing and uploads nothing',
     async (_case, status, body) => {
       const setup = await twoPhones();
       const { a } = setup;
@@ -412,7 +414,7 @@ describe('SYNC-173.1', () => {
     },
   );
 
-  test('[SYNC-173.1] a ledger that waited for a snapshot waits until the download after the move gets a page', async () => {
+  test('[SYNC-173.2] a ledger that waited for a snapshot waits until the download after the move gets a page', async () => {
     const setup = await taylorBehind();
     const { a } = setup;
     const first = mark();
@@ -566,7 +568,7 @@ describe('SYNC-161.1', () => {
     expect((await ledgerOf(b)).name).toBe('Later');
   });
 
-  test('[SYNC-161.1] with [SYNC-84.1] the event is unsent again as checked: its stamp stays, however far ahead it now is', async () => {
+  test('[SYNC-161.1] with [SYNC-84.2] the event is unsent again as checked: its stamp stays, however far ahead it now is', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     // Saved with the clock five minutes ahead: the furthest a stamp may be ahead and stay.
@@ -589,9 +591,39 @@ describe('SYNC-161.1', () => {
 
     await sync(a);
 
-    // Checked again, it would have got a new stamp (SYNC-85.2).
+    // Checked again, it would have got a new stamp (SYNC-85.3).
     await expectUploadedAgain(a, key, from, written);
     expect(await unsent(a)).toEqual([]);
+  });
+
+  test('[SYNC-87.2] [SYNC-161.1] a clock refusal cannot change a confirmed event put back in the queue by a snapshot', async () => {
+    const { a, b, key, brisbane } = await twoPhones();
+    setClock(a, NOW + FIVE_MINUTES);
+    await addExpense(a);
+    const [written] = await unsent(a);
+    setClock(a, NOW);
+    whenAnswered('POST', async () => noAnswerTo('GET'));
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    await sync(b);
+    await sentSnapshot(b, a);
+    expect(await takeSnapshot(a)).toEqual(IMPORTED);
+    expect(await unsent(a)).toEqual([written]);
+
+    setApiTime(NOW - 1);
+    const from = mark();
+    whenAnswered('GET', async () => setClock(a, NOW + HOUR));
+    await sync(a);
+    const attempts = await uploads(a, from);
+    expect(attempts.map((upload) => upload.status)).toEqual([401, 200]);
+    expect(await numbersOf(brisbane)).toEqual([1]);
+    expect(await unsent(a)).toEqual([]);
+    for (const attempt of attempts) {
+      expect(attempt.events.map((each) => each.id)).toEqual([written.id]);
+      expect(await uploadedContent(a, key, attempt, 0)).toEqual(
+        written.content,
+      );
+    }
   });
 
   test('[SYNC-161.1] with [SYNC-139.1] an event the cleanup took before the phone’s cursor covered it goes up again as a new event once the phone has caught up', async () => {

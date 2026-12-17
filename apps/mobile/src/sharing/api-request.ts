@@ -41,6 +41,8 @@ export interface ApiRequest {
    * once, after the new clock offset is saved and before the one resend (SHARING-27.2).
    */
   bodyAfterClockCorrection?: () => Promise<Uint8Array | string>;
+  /** Before the first attempt, after registration and the identity check (SYNC-87.2). */
+  beforeSend?: () => Promise<void>;
   /**
    * How long each request sent may take to be answered in full, in milliseconds: one that
    * takes longer is given up and has no answer, whatever arrives later (SYNC-97.1). Each
@@ -135,7 +137,7 @@ function jsonIn(bytes: Uint8Array): unknown {
 }
 
 /** The refusal that an answer is, when its status and its body both say so. */
-function refusalIn(answer: Answer): Refusal | undefined {
+export function refusalIn(answer: Answer): Refusal | undefined {
   const said = jsonIn(answer.body);
   return isRefusal(said) && REFUSAL_STATUS[said.error] === answer.status
     ? said
@@ -379,6 +381,7 @@ export async function sendApiRequest(
     },
   );
   if ('outcome' in device) return device;
+  await request.beforeSend?.();
 
   const answer = await exchange(
     database,

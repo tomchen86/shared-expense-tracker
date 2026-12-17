@@ -166,7 +166,13 @@ export interface ApprovalChanges {
   /** The group the phone is approved for, when it is not Brisbane of the scenarios: one whose ID the phone already holds. */
   groupId?: string;
   /** Expenses the snapshot holds besides its other records, each written by the approving phone, by its ID and units. */
-  expenses?: { id: string; units: Record<string, unknown> }[];
+  expenses?: {
+    id: string;
+    units: Record<string, unknown>;
+    seeded?: boolean;
+    createdBy?: string;
+    titleBy?: string;
+  }[];
   /** Repayments the snapshot holds, each written by the approving phone, by its ID and units. */
   repayments?: { id: string; units: Record<string, unknown> }[];
   /** Records the snapshot holds as deleted for good (SYNC-13.1), by their type and ID. */
@@ -229,7 +235,7 @@ export function memberApproves(changes: ApprovalChanges = {}) {
 /**
  * Later, a member's phone uploads a snapshot of Brisbane that covers the events up to
  * `sequence`, and the API has cleared those events: the phone's next download is told it
- * needs a snapshot (SYNC-136.2), and takes this one in (SYNC-164.1). `changes` say what
+ * needs a snapshot (SYNC-136.2), and takes this one in (SYNC-164.2). `changes` say what
  * it holds besides the approval's records, as for memberApproves.
  */
 export function memberUploadsSnapshot(
@@ -315,8 +321,13 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
       7,
       false,
     ),
-    ...(changes.expenses ?? []).map(({ id, units }, index) =>
-      whole('expense', id, units, 8 + index, false),
+    ...(changes.expenses ?? []).map(
+      ({ id, units, seeded, createdBy, titleBy }, index) => {
+        const record = whole('expense', id, units, 8 + index, seeded ?? false);
+        if (createdBy) record.created.device = createdBy;
+        if (titleBy) record.units.title.stamp.device = titleBy;
+        return record;
+      },
     ),
     ...(changes.repayments ?? []).map(({ id, units }, index) =>
       whole('repayment', id, units, 100 + index, false),

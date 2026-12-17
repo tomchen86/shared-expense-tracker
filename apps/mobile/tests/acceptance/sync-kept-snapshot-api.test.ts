@@ -407,7 +407,7 @@ test('[SYNC-125.4] on a new phone the stamp of the money counts when its last ch
   expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([LATER]);
 });
 
-test("[SYNC-390.3] [SYNC-127.3] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
+test("[SYNC-390.3] [SYNC-127.4] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;
@@ -437,7 +437,7 @@ test("[SYNC-390.3] [SYNC-127.3] [LEDGER-120.1] a snapshot that brings only a sto
   });
 });
 
-test('[SYNC-391.2] [SYNC-127.3] [SYNC-435.1] [LEDGER-120.1] a snapshot whose money differs from the stored one only by a split this app does not write leaves the stored expense and the time it was last edited as they were', async () => {
+test('[SYNC-391.2] [SYNC-127.4] [SYNC-435.1] [LEDGER-120.1] a snapshot whose money differs from the stored one only by a split this app does not write leaves the stored expense and the time it was last edited as they were', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);
@@ -488,7 +488,7 @@ async function heldOfDinner(setup: Setup) {
   };
 }
 
-test('[SYNC-127.3] [SYNC-391.2] [LEDGER-120.1] a snapshot that gives a stored expense the items another phone wrote sets the time it was last edited to the stamp of its money, as applying the event does, and both phones open it By item', async () => {
+test('[SYNC-127.4] [SYNC-391.2] [LEDGER-120.1] a snapshot that gives a stored expense the items another phone wrote sets the time it was last edited to the stamp of its money, as applying the event does, and both phones open it By item', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const ids = await memberIds(a);
@@ -537,7 +537,7 @@ test('[SYNC-127.3] [SYNC-391.2] [LEDGER-120.1] a snapshot that gives a stored ex
   }
 });
 
-test("[SYNC-127.3] [LEDGER-120.1] a phone that takes a snapshot in holds the same time of last edit as the phone that applied the events: that of a change of the title, not that of a later change of the money's split to one this app does not write", async () => {
+test("[SYNC-127.4] [LEDGER-120.1] a phone that takes a snapshot in holds the same time of last edit as the phone that applied the events: that of a change of the title, not that of a later change of the money's split to one this app does not write", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);
