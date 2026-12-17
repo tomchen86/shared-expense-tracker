@@ -42,7 +42,8 @@ import {
 // results store, the events this phone uploads with the versions they are based on and the
 // stamps they must follow, the own money changes and the store stamps; not what the records
 // of events not applied hold. So does a version such an event is based on that is not a
-// stamp (BACKUP-85.1).
+// stamp (BACKUP-85.1), and units such an event writes as neither an object nor a list, or a
+// unit it writes as null (BACKUP-87.1).
 // Each test edits one stamp of the export file of backup-stored-json-file-app, whose
 // stamps are no later than T+180000, picks it with Import Data on a phone whose clock is
 // held at the given time, and reads the alert.
@@ -556,6 +557,148 @@ test('[BACKUP-85.1] asks to replace when, in the content in the record of Taylor
   const file = inJson<Event>(await taylorsFile(), OWN_NOT_APPLIED, (event) => {
     expect(event.units.title).toBeDefined();
     (event.units.title as { base?: unknown }).base = 'soon';
+  });
+
+  await expectReplace(file);
+});
+
+/** `file` with the event waiting to upload writing its units as a list of the same units, in order; `change` is handed the list. */
+function unitsAsAList(
+  file: string,
+  change: (units: unknown[]) => void = () => {},
+) {
+  return inJson<Event>(file, UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    const units = Object.values(event.units);
+    change(units);
+    (event as { units: unknown }).units = units;
+  });
+}
+
+/** In a list `unitsAsAList` made, the money unit: the one based on Brunch's version. */
+const moneyIn = (units: unknown[]) => {
+  const money = units.filter(
+    (unit) =>
+      JSON.stringify((unit as { base?: unknown }).base) ===
+      JSON.stringify(BRUNCHS_BASE),
+  );
+  expect(money).toHaveLength(1);
+  return money[0] as { base?: unknown };
+};
+
+test.each<[string, unknown]>([
+  ['the text soon', 'soon'],
+  ['a stamp a year ahead', { ...BRUNCHS_BASE, ms: T + YEAR }],
+])(
+  '[BACKUP-85.1] writes nothing and says the file cannot be used when the event waiting to upload writes its units as a list, and the money unit is based on %s',
+  async (_what, to) => {
+    const file = unitsAsAList(await taylorsFile(), (units) => {
+      moneyIn(units).base = to;
+    });
+
+    await expectCannotUse(file);
+  },
+);
+
+test('[BACKUP-85.1] asks to replace when the event waiting to upload writes its units as a list, and the money unit is based on the version the app wrote', async () => {
+  await expectReplace(unitsAsAList(await taylorsFile()));
+});
+
+// BACKUP-87.1
+
+/** `file` with the units of the event waiting to upload changed to `to`. */
+function unitsOf(file: string, to: unknown) {
+  return inJson<Event>(file, UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    (event as { units: unknown }).units = to;
+  });
+}
+
+/** `file` with the money unit of the event waiting to upload changed to `to`. */
+function moneyUnit(file: string, to: unknown) {
+  return inJson<Event>(file, UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    (event.units as Record<string, unknown>).money = to;
+  });
+}
+
+test.each<[string, unknown]>([
+  ['null', null],
+  ['the number 5', 5],
+  ['the text units', 'units'],
+  ['true', true],
+  ['false', false],
+])(
+  '[BACKUP-87.1] writes nothing and says the file cannot be used when the units of the event waiting to upload are %s',
+  async (_what, to) => {
+    await expectCannotUse(unitsOf(await taylorsFile(), to));
+  },
+);
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the money unit of the event waiting to upload is null', async () => {
+  await expectCannotUse(moneyUnit(await taylorsFile(), null));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload writes its units as a list whose first element is null', async () => {
+  const file = unitsAsAList(await taylorsFile(), (units) => {
+    units[0] = null;
+  });
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the units of an event the API has confirmed and the phone still keeps are null', async () => {
+  await expectCannotUse(unitsOf(withConfirmed(await taylorsFile()), null));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when, in a read-only copy, the units of the event waiting to upload are null', async () => {
+  await expectCannotUse(unitsOf(asACopy(await taylorsFile()), null));
+});
+
+/** `file` with the event waiting to upload writing its units twice: `first`, then `last`; each undefined for the units the app wrote. */
+function unitsTwice(file: string, first?: unknown, last?: unknown) {
+  rewriteStored(file, UNSENT_EVENT, [], (text) => {
+    const event = JSON.parse(text) as Event;
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    const wrote = JSON.stringify(event.units);
+    (event as { units: unknown }).units = 'UNITS';
+    const written = JSON.stringify(event).replace(
+      '"units":"UNITS"',
+      `"units":${first === undefined ? wrote : JSON.stringify(first)},"units":${last === undefined ? wrote : JSON.stringify(last)}`,
+    );
+    expect(JSON.stringify((JSON.parse(written) as Event).units)).toBe(
+      last === undefined ? wrote : JSON.stringify(last),
+    );
+    return written;
+  });
+  return file;
+}
+
+test('[BACKUP-87.1] asks to replace when the event waiting to upload writes its units first as null, then as the units the app wrote', async () => {
+  await expectReplace(unitsTwice(await taylorsFile(), null, undefined));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload writes its units first as the units the app wrote, then as null', async () => {
+  await expectCannotUse(unitsTwice(await taylorsFile(), undefined, null));
+});
+
+test.each<[string, (file: string) => string]>([
+  ['its money unit is the number 5', (file) => moneyUnit(file, 5)],
+  ['its money unit is the text money', (file) => moneyUnit(file, 'money')],
+  ['its money unit is an empty list', (file) => moneyUnit(file, [])],
+  ['its units are an empty object', (file) => unitsOf(file, {})],
+  ['its units are an empty list', (file) => unitsOf(file, [])],
+])(
+  '[BACKUP-87.1] asks to replace when the event waiting to upload has units that are an object or a list and no unit that is null: %s',
+  async (_what, change) => {
+    await expectReplace(change(await taylorsFile()));
+  },
+);
+
+test('[BACKUP-87.1] asks to replace when, in the content in the record of Taylor’s event not applied, the units are null', async () => {
+  const file = inJson<Event>(await taylorsFile(), OWN_NOT_APPLIED, (event) => {
+    expect(event.units.title).toBeDefined();
+    (event as { units: unknown }).units = null;
   });
 
   await expectReplace(file);

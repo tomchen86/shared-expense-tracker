@@ -655,7 +655,7 @@ async function exportThenChangeTheSharedLedgers() {
   return { taylors, atExport, ...exported };
 }
 
-test('[BACKUP-13.3] takes the shared ledgers, the unsent events and the refused events of a phone back to what its export file holds', async () => {
+test('[BACKUP-13.4] takes the shared ledgers, the unsent events and the refused events of a phone back to what its export file holds', async () => {
   const { taylors, atExport, file, data } =
     await exportThenChangeTheSharedLedgers();
   expect(atExport.unsent).toHaveLength(1);
@@ -698,7 +698,7 @@ test('[BACKUP-13.3] takes the shared ledgers, the unsent events and the refused 
 // A phone whose local data is new, as after the app was installed again. These phones
 // have no device identity, so an import leaves none of them with a lapsed authorization
 // (BACKUP-29.1 has its own file).
-test("[BACKUP-13.3] gives a phone whose local data is new the exporting phone's shared ledgers, unsent events and refused events, and the device ID it stamps with", async () => {
+test("[BACKUP-13.4] gives a phone whose local data is new the exporting phone's shared ledgers, unsent events and refused events, and the device ID it stamps with", async () => {
   const { atExport, file, data } = await exportThenChangeTheSharedLedgers();
 
   await importOn(phone, file, T + 4 * MINUTE);
@@ -812,7 +812,7 @@ test('[BACKUP-27.2] has no latest stamp after an import when neither the phone n
 
 // A copy in the file stays a copy
 
-test('[BACKUP-13.3] keeps a read-only copy of the export file a read-only copy, for the same reason', async () => {
+test('[BACKUP-13.4] keeps a read-only copy of the export file a read-only copy, for the same reason', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await onPhone(taylors, T + MINUTE, async (database) =>

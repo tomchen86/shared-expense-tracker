@@ -72,6 +72,7 @@ import {
   failSecureStoreWritesExcept,
   goOffline,
   goOnline,
+  isRegistration,
   mistakes,
   nextFourBytesAre,
   received,
@@ -1984,6 +1985,44 @@ describe('SHARING-355.2', () => {
     expect(localDataHolds(phone, transferId)).toBe(false);
     await showMove();
     expect(moveLines()).toEqual(NEW_SIDE);
+  });
+
+  test('[SHARING-355.2] [SHARING-356.2] gets a device identity and sends the request that finishes for a file with none, and makes the ledger a read-only copy when the API answers that there is no such move', async () => {
+    const { brisbane, app, restore, transferId } = await waiting();
+    await tapTab('Settings');
+    const exported = await exportData();
+    await close(app);
+    restore();
+    // The file without the device identity's record: no phone that imports it has lapsed.
+    const file = edited(exported.copy, 'DELETE FROM device_identity');
+    expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toEqual([]);
+    const { phone } = await startNewPhone();
+    expect(await deviceOn(phone)).toBeUndefined();
+
+    await importFile(file);
+
+    expect(await copyOn(phone, brisbane)).toBeUndefined();
+    expect(localDataHolds(phone, transferId)).toBe(true);
+    const from = mark();
+    const alerts = alertsShown().length;
+    await syncs();
+
+    await waitFor(() => expect(finishes(from)).toHaveLength(1));
+    const device = await deviceOn(phone);
+    expect(device).toBeDefined();
+    const sent = received().slice(from);
+    const registered = sent.findIndex(isRegistration);
+    expect(registered).toBeGreaterThanOrEqual(0);
+    expect(sent[registered].deviceId).toBe(device);
+    expect(sent.findIndex(isFinish)).toBeGreaterThan(registered);
+    const [finish] = finishes(from);
+    expect(finish.transferId).toBe(transferId);
+    expect(finish.deviceId).toBe(device);
+    expect(await alertNumber(alerts + 1)).toEqual(NOT_MOVED);
+    expect(await copyOn(phone, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+    });
+    expect(localDataHolds(phone, transferId)).toBe(false);
   });
 
   test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
