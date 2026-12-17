@@ -243,7 +243,7 @@ export async function letDetailsRead() {
 /**
  * Has the app take in a snapshot of the shared ledger `groupId`: what this phone holds of
  * it, with the money unit of the record `id` replaced by `money`, as a phone that had
- * applied another phone's change of it sends it (SYNC-168.1, SYNC-424.1). Only the unit's
+ * applied another phone's change of it sends it (SYNC-168.1, SYNC-424.2). Only the unit's
  * stamp says which phone wrote the money: a snapshot's records name no uploader.
  */
 export async function takeSnapshotWith(

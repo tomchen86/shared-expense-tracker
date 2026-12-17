@@ -1484,7 +1484,7 @@ export async function restoreRepayment(phone: Phone, id: string) {
 
 /**
  * Leaves the repayment as a build from before repayments synced kept it: stored for its
- * group, with no record and no event to send (SYNC-427.2).
+ * group, with no record and no event to send (SYNC-427.3).
  */
 export async function asRecordedBeforeSync(phone: Phone, id: string) {
   await phone.database.transaction(async (transaction) => {

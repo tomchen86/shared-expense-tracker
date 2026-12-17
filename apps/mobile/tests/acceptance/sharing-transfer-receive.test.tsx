@@ -348,7 +348,7 @@ type Pairing = ReturnType<typeof pairingShown>;
 /**
  * Brisbane's roster on Dana's phone also has the phone that let Dana's in, standing for
  * Taylor. The API names that phone among the member devices when the group needs a
- * rotation, and a phone rotates only for devices its roster knows (SHARING-275.1).
+ * rotation, and a phone rotates only for devices its roster knows (SHARING-275.2).
  */
 const withTaylorsPhone: Options = {
   then: async (database, { groups }) => {
@@ -1795,7 +1795,7 @@ describe('SHARING-355.2', () => {
     return { ...made, restore, transferId: pairing.transferId };
   }
 
-  test('[SHARING-355.2] [SYNC-68.3] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
     const { brisbane, phone, from } = await waiting();
 
     expect(selectedTab()).toBe('Expenses');
@@ -1810,7 +1810,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-355.2] [SYNC-68.3] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
     const { brisbane, phone, app, restore, from, transferId } = await waiting();
     const [first] = await unsentOn(phone);
     await close(app);
@@ -1982,7 +1982,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual(NEW_SIDE);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
     const { brisbane, phone } = await waiting();
     await askToLeave();
     const from = mark();
@@ -1998,7 +1998,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] sends no leave request and says something went wrong when the request that finishes is answered 500', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says something went wrong when the request that finishes is answered 500', async () => {
     const { brisbane, phone, restore } = await waiting();
     await askToLeave();
     restore();
@@ -2016,7 +2016,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] finishes the transfer, downloads, and only then leaves, when Leave is pressed once there is a network', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] finishes the transfer, downloads, and only then leaves, when Leave is pressed once there is a network', async () => {
     const { brisbane, phone, restore } = await waiting();
     await askToLeave();
     restore();

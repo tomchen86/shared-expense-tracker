@@ -8,6 +8,7 @@ import {
   sameSyncUnitValue,
   syncRecordValues,
   type SyncChange,
+  type SyncStamp,
   type SyncUnits,
 } from './sync';
 
@@ -24,18 +25,25 @@ const event = {
 const parsed = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 test('orders matching expenses with identical creation stamps by ID, regardless of input order', () => {
-  const common = {
+  const expense = (id: string, created: SyncStamp) => ({
+    id,
+    created,
+    seeded: false,
+    unitStamps: {
+      title: created,
+      date: created,
+      category: created,
+      note: created,
+      money: created,
+      trashed: created,
+    },
     date: '2026-10-30',
     amountMinor: 1000,
     currency: 'USD',
     trashed: false,
-  };
-  const mine = { ...common, id: 'mine', created: { ...stamp, ms: 2000 } };
-  const first = {
-    ...common,
-    id: 'a,b',
-    created: { ...stamp, device: 'other' },
-  };
+  });
+  const mine = expense('mine', { ...stamp, ms: 2000 });
+  const first = expense('a,b', { ...stamp, device: 'other' });
   const next = { ...first, id: 'b' };
   for (const expenses of [
     [mine, next, first],

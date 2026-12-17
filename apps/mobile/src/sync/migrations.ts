@@ -8,6 +8,10 @@
  * `transferEvent` is the roster event that finishes a transfer and `transferId` the
  * transfer, while the ledger waits to finish it (SHARING-352.2, SHARING-353.1,
  * SHARING-355.2).
+ *
+ * Ordering evidence stays with the outbox event (ADR-0070). A jump in the ledger's
+ * cursor skips only the writes already waiting. The preceding stamp is of this
+ * device; fixed bases name the units already following a recovered version.
  */
 export const syncMigration = `
   CREATE TABLE sync_groups (
@@ -15,6 +19,7 @@ export const syncMigration = `
     device TEXT NOT NULL,
     ownMemberId TEXT,
     lastSyncedAt INTEGER,
+    skippedThrough INTEGER NOT NULL DEFAULT 0 CHECK (skippedThrough >= 0),
     waitsForSnapshot INTEGER NOT NULL DEFAULT 0 CHECK (waitsForSnapshot IN (0, 1)),
     snapshotNeedingUpdate TEXT,
     readOnly TEXT CHECK (readOnly IN ('not-a-member', 'left', 'lapsed')),
@@ -43,7 +48,15 @@ export const syncMigration = `
     position INTEGER PRIMARY KEY,
     id TEXT NOT NULL UNIQUE,
     groupId TEXT NOT NULL REFERENCES sync_groups(groupId),
-    content TEXT NOT NULL
+    content TEXT NOT NULL,
+    writtenAtCursor INTEGER NOT NULL DEFAULT 0 CHECK (writtenAtCursor >= 0),
+    sent INTEGER NOT NULL DEFAULT 0 CHECK (sent IN (0, 1)),
+    held INTEGER NOT NULL DEFAULT 0 CHECK (held IN (0, 1)),
+    kept INTEGER NOT NULL DEFAULT 0 CHECK (kept IN (0, 1)),
+    earlierMs INTEGER CHECK (earlierMs BETWEEN 0 AND 9007199254740991),
+    earlierCounter INTEGER CHECK (earlierCounter BETWEEN 0 AND 9007199254740991),
+    fixedBases TEXT NOT NULL DEFAULT '',
+    CHECK ((earlierMs IS NULL) = (earlierCounter IS NULL))
   );
   CREATE TABLE sync_refusals (
     position INTEGER PRIMARY KEY,
@@ -127,4 +140,24 @@ export const syncUploadedEventsMigration = `
     eventId TEXT PRIMARY KEY NOT NULL REFERENCES sync_outbox(id) ON DELETE CASCADE,
     resendPosition INTEGER
   );
+`;
+
+/**
+ * The intervals in which a different amount overrides one pending write (SYNC-484.1).
+ * A missing base is below every legal time. The device columns give the order relative
+ * to the writer, which never changes when its stamp moves. One row per distinct interval.
+ */
+export const syncMoneyComparisonsMigration = `
+  CREATE TABLE sync_money_comparisons (
+    position INTEGER NOT NULL REFERENCES sync_outbox(position) ON DELETE CASCADE,
+    incomingMs INTEGER NOT NULL CHECK (incomingMs BETWEEN 0 AND 9007199254740991),
+    incomingCounter INTEGER NOT NULL CHECK (incomingCounter BETWEEN 0 AND 9007199254740991),
+    incomingDeviceOrder INTEGER NOT NULL CHECK (incomingDeviceOrder IN (-1, 0, 1)),
+    baseMs INTEGER NOT NULL CHECK (baseMs BETWEEN -1 AND 9007199254740991),
+    baseCounter INTEGER NOT NULL CHECK (baseCounter BETWEEN 0 AND 9007199254740991),
+    baseDeviceOrder INTEGER NOT NULL CHECK (baseDeviceOrder IN (-1, 0, 1)),
+    CHECK (baseMs >= 0 OR (baseCounter = 0 AND baseDeviceOrder = 0)),
+    PRIMARY KEY (position, incomingMs, incomingCounter, incomingDeviceOrder,
+                 baseMs, baseCounter, baseDeviceOrder)
+  ) WITHOUT ROWID;
 `;

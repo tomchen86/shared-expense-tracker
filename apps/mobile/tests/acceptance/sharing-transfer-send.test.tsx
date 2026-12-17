@@ -462,7 +462,7 @@ const ROTATION = 'shared-expense/group-key/rotation/v1';
 /**
  * Another member's phone gave Brisbane a new key, of key epoch 2: the API holds an event
  * under it, which this phone has yet to download, and the box of that key for this phone,
- * which its next question for keys gets (SHARING-272.1, SHARING-278.1).
+ * which its next question for keys gets (SHARING-272.1, SHARING-278.2).
  */
 function anotherPhoneRotated(dana: SharedPhone) {
   const brisbane = dana.groups.Brisbane;
@@ -783,8 +783,8 @@ describe('SHARING-347.2', () => {
   });
 });
 
-describe('SHARING-341.2', () => {
-  test('[SHARING-341.2] syncs every shared ledger the phone is in before it connects to the room', async () => {
+describe('SHARING-341.3', () => {
+  test('[SHARING-341.3] syncs every shared ledger the phone is in before it connects to the room', async () => {
     const dana = await startDana({
       shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
     });
@@ -800,7 +800,7 @@ describe('SHARING-341.2', () => {
     }
   });
 
-  test('[SHARING-341.2] says to connect, stays on the old phone’s side and does not connect when the phone has no network', async () => {
+  test('[SHARING-341.3] says to connect, stays on the old phone’s side and does not connect when the phone has no network', async () => {
     await startDana();
     await openMove();
     const before = alertsShown().length;
@@ -815,7 +815,7 @@ describe('SHARING-341.2', () => {
     expect(connections()).toEqual([]);
   });
 
-  test('[SHARING-341.2] says to connect when the build names no API', async () => {
+  test('[SHARING-341.3] says to connect when the build names no API', async () => {
     const dana = await danasPhone();
     delete process.env.EXPO_PUBLIC_API_URL;
     await startOn(dana.phone);
@@ -831,7 +831,7 @@ describe('SHARING-341.2', () => {
     expect(connections()).toEqual([]);
   });
 
-  test('[SHARING-341.2] says to connect when the sync after the phone got the new key gets no answer', async () => {
+  test('[SHARING-341.3] says to connect when the sync after the phone got the new key gets no answer', async () => {
     const dana = await startDana();
     const { brisbane } = dana;
     anotherPhoneRotated(dana);
@@ -851,7 +851,7 @@ describe('SHARING-341.2', () => {
     expect(connections()).toEqual([]);
   });
 
-  test('[SHARING-341.2] syncs twice, then says a change cannot be sent yet, does not connect and leaves no temporary file', async () => {
+  test('[SHARING-341.3] syncs twice, then says a change cannot be sent yet, does not connect and leaves no temporary file', async () => {
     const dana = await danasPhone({
       then: async (database, { identity }) => {
         await applySeed(database, identity, { expenses: [LUNCH] });
@@ -879,7 +879,7 @@ describe('SHARING-341.2', () => {
     expect(temporaryFiles(dana.phone)).toEqual([]);
   });
 
-  test('[SHARING-341.2][SHARING-284.1] goes on without an alert when the first sync writes the deletion of an invite and the second uploads it', async () => {
+  test('[SHARING-341.3][SHARING-284.1] goes on without an alert when the first sync writes the deletion of an invite and the second uploads it', async () => {
     const dana = await startDana({
       then: (database, { groups }) =>
         applySyncEvents(database, groups.Brisbane, [
@@ -944,7 +944,7 @@ describe('SHARING-341.2', () => {
     expect(alertsShown()).toHaveLength(before);
   });
 
-  test('[SHARING-341.2] uploads a change the phone made offline in the first sync, and connects without another sync', async () => {
+  test('[SHARING-341.3] uploads a change the phone made offline in the first sync, and connects without another sync', async () => {
     const dana = await danasPhone({
       then: async (database, { identity }) => {
         await applySeed(database, identity, { expenses: [LUNCH] });
@@ -972,7 +972,7 @@ describe('SHARING-341.2', () => {
     expect(await unsentOn(dana.phone)).toEqual([]);
   });
 
-  test('[SHARING-341.2] after another member’s move rotated the key, stops its download before key epoch 2, gets that key and syncs again before it connects', async () => {
+  test('[SHARING-341.3] after another member’s move rotated the key, stops its download before key epoch 2, gets that key and syncs again before it connects', async () => {
     const dana = await startDana();
     const { brisbane } = dana;
     const { key } = anotherPhoneRotated(dana);
@@ -999,7 +999,7 @@ describe('SHARING-341.2', () => {
     ).toBe(hex(key));
   });
 
-  test('[SHARING-341.2] shows no alert, changes to the new phone’s side and does not connect when the sync finds the phone removed', async () => {
+  test('[SHARING-341.3] shows no alert, changes to the new phone’s side and does not connect when the sync finds the phone removed', async () => {
     const dana = await startDana();
     await openMove();
     const before = alertsShown().length;
@@ -1016,7 +1016,7 @@ describe('SHARING-341.2', () => {
     expect(connections()).toEqual([]);
   });
 
-  test('[SHARING-341.2] connects while only a read-only copy has changes that were never sent', async () => {
+  test('[SHARING-341.3] connects while only a read-only copy has changes that were never sent', async () => {
     const dana = await startDana({
       shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
       then: async (database, { groups }) => {

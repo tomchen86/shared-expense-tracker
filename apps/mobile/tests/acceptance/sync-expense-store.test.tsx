@@ -419,7 +419,7 @@ test('[SYNC-23.5] writes the store when a save changes only its address and loca
   expect(await storedStoreOf(dinner.id)).toEqual(moved);
 });
 
-// SYNC-23.5 and SYNC-411.2: a save of an expense that keeps a stamp for its store
+// SYNC-23.5 and SYNC-411.3: a save of an expense that keeps a stamp for its store
 
 /**
  * The expense's row holds `store` and keeps the stamp `kept` for it, while its record stays
@@ -453,7 +453,7 @@ async function keptStampOf(id: string) {
   return row.storeStamp;
 }
 
-test('[SYNC-23.5] [SYNC-411.2] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
+test('[SYNC-23.5] [SYNC-411.3] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');

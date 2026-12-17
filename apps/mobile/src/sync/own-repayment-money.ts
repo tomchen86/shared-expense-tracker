@@ -9,7 +9,7 @@ import {
 import type { SqlExecutor } from '../storage';
 
 // This phone's own change of a repayment's money and the mark that an event or a snapshot
-// has overridden it (SYNC-424.1), as own-money.ts keeps them for an expense. The
+// has overridden it (SYNC-424.2), as own-money.ts keeps them for an expense. The
 // repayment's own row keeps both, so they go with it when it is deleted for good.
 // Everything here runs inside the caller's transaction.
 
@@ -34,7 +34,7 @@ async function readOwnRepaymentMoney(
 /**
  * Keeps the money of an event this phone wrote, stamped `stamp`, as its own money change
  * of the repayment, in place of the one it kept, and takes the repayment's mark off
- * (SYNC-424.1).
+ * (SYNC-424.2).
  */
 export async function keepOwnRepaymentMoney(
   tx: SqlExecutor,
@@ -67,7 +67,7 @@ async function markOwnRepaymentMoney(
 
 /**
  * Marks this phone's money as overridden when an applied repayment event overrides it
- * (SYNC-424.1). Resolves with whether the repayment is marked now, newly or already: the
+ * (SYNC-424.2). Resolves with whether the repayment is marked now, newly or already: the
  * screens then read its review again, which an event can change without changing the
  * stored repayment (LEDGER-415.1).
  */
@@ -85,7 +85,7 @@ export async function markRepaymentIfOverridden(
   return marked.length > 0;
 }
 
-/** As markSnapshotMoney, for the money a snapshot holds of a repayment (SYNC-424.1). */
+/** As markSnapshotMoney, for the money a snapshot holds of a repayment (SYNC-424.2). */
 export function markSnapshotRepaymentMoney(
   tx: SqlExecutor,
   repaymentId: string,
@@ -100,18 +100,20 @@ export function markSnapshotRepaymentMoney(
   );
 }
 
-/** As renameOwnMoney, for the own money change of a repayment (SYNC-424.1). */
+/** As renameOwnMoney, for the own money change of a repayment (SYNC-424.2). */
 export async function renameOwnRepaymentMoney(
   tx: SqlExecutor,
   repaymentId: string,
   renamed: (stamp: SyncStamp) => SyncStamp,
+  overridden: number | null,
 ) {
   const own = await readOwnRepaymentMoney(tx, repaymentId);
   if (!own) return;
   const stamp = JSON.stringify(renamed(own.stamp));
   await tx.run(
-    'UPDATE repayments SET ownMoneyStamp = ? WHERE id = ? AND ownMoneyStamp <> ?',
-    [stamp, repaymentId, stamp],
+    `UPDATE repayments SET ownMoneyStamp = ?, overridden = COALESCE(?, overridden)
+     WHERE id = ? AND ownMoneyStamp <> ?`,
+    [stamp, overridden, repaymentId, stamp],
   );
 }
 

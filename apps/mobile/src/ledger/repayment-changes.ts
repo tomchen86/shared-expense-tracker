@@ -14,7 +14,7 @@ import {
 /** A group's repayment, in the trash or not. */
 export interface GroupRepayment extends Repayment {
   trashed: boolean;
-  /** Whether the phone marks it: its own change of the money was replaced (SYNC-424.1). */
+  /** Whether the phone marks it: its own change of the money was replaced (SYNC-424.2). */
   needsReview: boolean;
 }
 

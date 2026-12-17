@@ -907,7 +907,7 @@ const localRecord = (p: Phone, id: string, group = p.brisbane) => {
   return row && JSON.parse(row.record);
 };
 
-test('[SYNC-508.1] [SYNC-20.1] the first stamps in a newly shared group keep pre-sharing edits, a delete and recreation and untouched names distinct', async () => {
+test('[SYNC-508.1] [SYNC-20.2] the first stamps in a newly shared group keep pre-sharing edits, a delete and recreation and untouched names distinct', async () => {
   const { a, tokyo, A } = await twoPhones();
   await renameCategory(a, 'Shopping', 'Books', tokyo);
   await renameCategory(a, 'Books', 'Shopping', tokyo);
