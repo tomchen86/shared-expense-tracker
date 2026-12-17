@@ -722,7 +722,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(a, 'Brunch')).toEqual(named(fits + 1));
   });
 
-  test("[SYNC-411.3] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
+  test("[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const huge: Store = { ...STALL, name: 'a'.repeat(70_000) };

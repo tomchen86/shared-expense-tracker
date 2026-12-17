@@ -12,6 +12,8 @@ import {
 import {
   MINUTE,
   Prepared,
+  answerNext,
+  sentBy,
   editExpense,
   mark,
   unsent,
@@ -19,7 +21,6 @@ import {
   uploads,
   uploadedContent,
   sealed,
-  downloads,
   renameGroup,
   NOW,
   addExpense,
@@ -384,64 +385,82 @@ describe('SHARING-360.2', () => {
   });
 });
 
-test('[SHARING-341.3] [SYNC-486.1] move preflight sends the whole eligible queue on its first pass but cannot pack uncovered confirmations', async () => {
-  const { dana, D, brisbane } = await danaIn();
-  const key = keyOf(dana, brisbane);
-  setClock(dana, LATER + 1);
-  await addExpense(dana, { title: 'Flight', note: 'Window seat' });
-  const [flight] = await unsent(dana);
-  setClock(dana, LATER + 2);
-  await editExpense(dana, 'Flight', { note: 'Aisle' });
-  await renameGroup(dana, 'Trip');
-  const queue = await unsent(dana);
-  const [, edit, trip] = queue;
-  const held = { ms: LATER + 300_000, counter: 0, device: D };
-  const original = { ...flight.content, stamp: held };
-  const envelope = {
-    deviceId: D,
-    eventId: flight.id,
-    groupId: brisbane,
-    epoch: 1,
-  };
-  await uploadAs(dana, key, [
-    new Prepared(flight.id, sealed(key, envelope, original)),
-    {
-      version: 2,
-      type: 'group',
-      id: brisbane,
-      stamp: held,
-      units: { name: { value: 'Later' } },
-    },
-  ]);
-  const cursor = (await storedEvents(brisbane)).at(-2)!.sequence;
-  const start = mark();
-  // A valid pairing code is enough: the old phone must stop before opening the room.
-  const pairing = 'semove1-' + 'a'.repeat(64) + '-' + 'b'.repeat(64);
-  const result = await on(dana, () =>
-    dana.sharing.sendMove(dana.database, pairing, {
-      askCode: async () => {
-        throw new Error('Unexpected room');
+test.each([1, 2])(
+  '[SHARING-341.3] [SYNC-486.1] move preflight first uploads on pass %i and cannot pack uncovered confirmations',
+  async (pass) => {
+    const { dana, D, brisbane } = await danaIn();
+    const key = keyOf(dana, brisbane);
+    setClock(dana, LATER + 1);
+    await addExpense(dana, { title: 'Flight', note: 'Window seat' });
+    const [flight] = await unsent(dana);
+    setClock(dana, LATER + 2);
+    await editExpense(dana, 'Flight', { note: 'Aisle' });
+    await renameGroup(dana, 'Trip');
+    const queue = await unsent(dana);
+    const [, edit, trip] = queue;
+    const held = { ms: LATER + 300_000, counter: 0, device: D };
+    expect(edit.content.stamp.ms).toBeLessThan(held.ms);
+    const original = { ...flight.content, stamp: held };
+    const envelope = {
+      deviceId: D,
+      eventId: flight.id,
+      groupId: brisbane,
+      epoch: 1,
+    };
+    await uploadAs(dana, key, [
+      new Prepared(flight.id, sealed(key, envelope, original)),
+      {
+        version: 2,
+        type: 'group',
+        id: brisbane,
+        stamp: held,
+        units: { name: { value: 'Later' } },
       },
-    }),
-  );
-  expect(result).toEqual({ outcome: 'failed', reason: 'unsent' });
-  expect(await downloads(dana, start)).toEqual([
-    'after=' + (cursor - 1),
-    'after=' + cursor,
-    'after=' + cursor,
-  ]);
-  const batches = await uploads(dana, start);
-  expect(batches.map((batch) => batch.events.map((row) => row.id))).toEqual([
-    queue.map((row) => row.id),
-  ]);
-  expect(await uploadedContent(dana, key, batches[0], 0)).toEqual(original);
-  expect(await uploadedContent(dana, key, batches[0], 1)).toEqual({
-    ...edit.content,
-    units: { note: { value: 'Aisle', base: held } },
-  });
-  expect(await uploadedContent(dana, key, batches[0], 2)).toEqual(trip.content);
-  expect(await unsent(dana)).toEqual([]);
-  expect(
-    (await storedEvents(brisbane)).slice(-2).map((row) => row.eventId),
-  ).toEqual([edit.id, trip.id]);
-});
+    ]);
+    const cursor = (await storedEvents(brisbane)).at(-2)!.sequence;
+    const start = mark();
+    // A response ends this sync without uploading. No response would end the move.
+    if (pass === 2) answerNext('GET', 503, { error: 'unavailable' });
+    // A valid pairing code is enough: the old phone must stop before opening the room.
+    const pairing = 'semove1-' + 'a'.repeat(64) + '-' + 'b'.repeat(64);
+    const result = await on(dana, () =>
+      dana.sharing.sendMove(dana.database, pairing, {
+        askCode: async () => {
+          throw new Error('Unexpected room');
+        },
+      }),
+    );
+    expect(result).toEqual({ outcome: 'failed', reason: 'unsent' });
+    const path = `/groups/${brisbane}/events`;
+    const first = path + '?after=' + (cursor - 1);
+    const blocked = path + '?after=' + cursor;
+    expect(
+      (await sentBy(dana, start)).map((r) => [r.method, r.path, r.status]),
+    ).toEqual([
+      ...(pass === 2 ? [['GET', first, 503]] : []),
+      ['GET', first, 200],
+      ['POST', path, 200],
+      ['GET', blocked, 200],
+      ...(pass === 1 ? [['GET', blocked, 200]] : []),
+    ]);
+    const batches = await uploads(dana, start);
+    expect(batches.map((batch) => batch.events.map((row) => row.id))).toEqual([
+      queue.map((row) => row.id),
+    ]);
+    expect(await uploadedContent(dana, key, batches[0], 0)).toEqual(original);
+    expect(await uploadedContent(dana, key, batches[0], 1)).toEqual({
+      ...edit.content,
+      units: { note: { value: 'Aisle', base: held } },
+    });
+    expect(await uploadedContent(dana, key, batches[0], 2)).toEqual(
+      trip.content,
+    );
+    expect(await unsent(dana)).toEqual([]);
+    expect((await storedEvents(brisbane)).slice(-4)).toMatchObject([
+      { sequence: cursor, deviceId: D, eventId: flight.id, epoch: 1 },
+      { sequence: cursor + 1, epoch: 1 },
+      { sequence: cursor + 2, deviceId: D, eventId: edit.id, epoch: 1 },
+      { sequence: cursor + 3, deviceId: D, eventId: trip.id, epoch: 1 },
+    ]);
+  },
+);

@@ -20,6 +20,10 @@ import {
 import { DAY, cleanUpAt, requestsOf, waits } from './sync-catch-up-app';
 import {
   MINUTE,
+  Prepared,
+  editExpense,
+  sealed,
+  uploadedContent,
   NOW,
   addExpense,
   answerNext,
@@ -987,6 +991,83 @@ async function evanRemoved() {
 }
 
 describe('SHARING-278.2', () => {
+  test('[SHARING-278.2] [SHARING-276.3] [SYNC-486.1] leaving first gets the new key, then sends past a version barrier on the follow-up', async () => {
+    const { dana, taylor, D, brisbane } = await evanRemoved();
+    const key = keyOf(taylor, brisbane, 2);
+    const prior = await storedEvents(brisbane);
+    const cursor = prior.findLast((row) => row.epoch === 1)!.sequence;
+    expect(prior.at(-1)?.epoch).toBe(2);
+    setClock(dana, LATER + 1);
+    await addExpense(dana, {
+      title: 'Flight',
+      note: 'Window seat',
+      ...STILL_MEMBERS,
+    });
+    setClock(dana, LATER + 2);
+    await editExpense(dana, 'Flight', { note: 'Aisle' });
+    const [flight, edit] = await unsent(dana);
+    const held = { ms: LATER + 300_000, counter: 0, device: D };
+    expect(edit.content.stamp.ms).toBeLessThan(held.ms);
+    const original = { ...flight.content, stamp: held };
+    const envelope = {
+      groupId: brisbane,
+      epoch: 2,
+      deviceId: D,
+      eventId: flight.id,
+    };
+    await uploadAs(
+      dana,
+      key,
+      [
+        new Prepared(flight.id, sealed(key, envelope, original)),
+        {
+          version: 2,
+          type: 'group',
+          id: brisbane,
+          stamp: held,
+          units: { name: { value: 'Later' } },
+        },
+      ],
+      { epoch: 2 },
+    );
+    const recovered = prior.at(-1)!.sequence + 1;
+    // Epoch 2 is missing. The old upload key is unreadable until the box
+    // arrives, so the initial sync cannot have attempted any of these IDs.
+    failSecureStoreReadsOf(dana, keyEntry(brisbane, 1));
+    whenAnswered('GET', async () =>
+      whenAnswered('GET', async () => failSecureStoreReadsOf(dana, null)),
+    );
+    const start = mark();
+    expect(await leave(dana, brisbane)).toEqual({ outcome: 'left' });
+    const group = `/groups/${brisbane}`;
+    const first = group + '/events?after=' + cursor;
+    expect(
+      (await sentBy(dana, start)).map((r) => [r.method, r.path, r.status]),
+    ).toEqual([
+      ['GET', first, 200],
+      ['GET', group + '/keys?after=1', 200],
+      ['GET', first, 200],
+      ['POST', group + '/events', 200],
+      ['GET', group + '/events?after=' + recovered, 200],
+      ['POST', group + '/leave', 200],
+    ]);
+    const [post] = await uploads(dana, start);
+    expect(post.epoch).toBe(2);
+    expect(post.events.map((row) => row.id)).toEqual([flight.id, edit.id]);
+    expect(await uploadedContent(dana, key, post, 0)).toEqual(original);
+    expect(await uploadedContent(dana, key, post, 1)).toEqual({
+      ...edit.content,
+      units: { note: { value: 'Aisle', base: held } },
+    });
+    expect((await storedEvents(brisbane)).slice(-3)).toMatchObject([
+      { sequence: recovered, deviceId: D, eventId: flight.id, epoch: 2 },
+      { sequence: recovered + 1, epoch: 2 },
+      { sequence: recovered + 2, deviceId: D, eventId: edit.id, epoch: 2 },
+    ]);
+    expect(await unsent(dana)).toEqual([]);
+    expect(await copyOn(dana, brisbane)).toMatchObject({ reason: 'left' });
+  });
+
   test('[SHARING-278.2] asks for the keys after its own epoch when a download stops at an event under a newer one, and syncs again', async () => {
     const { taylor, dana, brisbane } = await evanRemoved();
     const from = mark();

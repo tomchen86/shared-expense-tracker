@@ -40,7 +40,12 @@ import {
   whenAnswered,
   type Phone,
 } from './sync-loop-app';
-import { keepCurrent } from './sync-catch-up-app';
+import {
+  AWAY,
+  cleanUpAt,
+  everyClockAt,
+  keepCurrent,
+} from './sync-catch-up-app';
 import {
   on,
   startApprovalWorld,
@@ -1584,8 +1589,65 @@ test('[SYNC-481.1] [SYNC-86.2] recovering the key after an unanswered fallback c
 
 const gaps = [
   { path: 'snapshot', rule: '[SYNC-127.4]' },
-  { path: 'continue', rule: '[SYNC-173.2]' },
+  {
+    path: 'continue',
+    rule: '[SYNC-171.1] [SYNC-173.2] [SYNC-138.1] [SYNC-139.1]',
+  },
 ];
+
+/** B has read through the last page but the last cursor it sent was 100. */
+async function skipHistory(a: Phone, b: Phone, path: string) {
+  const from = mark();
+  await sync(b);
+  expect(await downloads(b, from)).toEqual(['after=0', 'after=100']);
+  expect((await ledgerOf(b)).name).toBe('Trip 99');
+  const through = (await storedEvents(a.brisbane)).at(-1)!.sequence;
+  if (path === 'snapshot') {
+    expect(await sentSnapshot(b, a)).toMatchObject({ sequence: through });
+    expect(await takeSnapshot(a)).toEqual({ outcome: 'imported' });
+  } else {
+    everyClockAt({ a, b }, AWAY);
+    await cleanUpAt(AWAY);
+    expect(await storedEvents(a.brisbane)).toEqual([]);
+    // Asking sets B's waiting flag without advancing its recorded progress.
+    expect(await takeSnapshot(b)).toEqual({ outcome: 'none' });
+    const atGap = mark();
+    whenAnswered('GET', async () => noAnswerTo('GET'));
+    await sync(a);
+    expect((await sentBy(a, atGap)).map((r) => [r.path, r.status])).toEqual([
+      [`/groups/${a.brisbane}/events?after=100`, 410],
+      [`/groups/${a.brisbane}/events?after=${through}`, undefined],
+    ]);
+  }
+  return through;
+}
+
+/** Only A's saves, in the API's sequence order, including the decrypted bases. */
+async function storedBy(group: string, device: string, key: Uint8Array) {
+  const contents = await storedContents(group, key);
+  return (await storedEvents(group))
+    .map(({ sequence, eventId, deviceId, epoch }, i) => ({
+      sequence,
+      id: eventId,
+      deviceId,
+      epoch,
+      content: contents[i],
+    }))
+    .filter((row) => row.deviceId === device);
+}
+
+const storedAt = (
+  event: { id: string; content: unknown },
+  deviceId: string,
+  sequence: number,
+) => ({
+  id: event.id,
+  content: event.content,
+  deviceId,
+  epoch: 1,
+  sequence,
+});
+
 test.each(gaps)(
   '[SYNC-485.1] $rule [SYNC-115.1] $path skips an unread page permanently before the first eligible upload',
   async ({ path }) => {
@@ -1602,18 +1664,7 @@ test.each(gaps)(
       stamp(A, BETWEEN),
       stamp(A, BETWEEN, 1),
     ]);
-    await sync(b);
-    if (path === 'snapshot') {
-      await sentSnapshot(b, a);
-      expect(await takeSnapshot(a)).toEqual({ outcome: 'imported' });
-    } else {
-      answerNext('GET', 410, { error: 'continue', after: 101 });
-      noAnswerTo('GET');
-      const atGap = mark();
-      await sync(a);
-      expect(await downloads(a, atGap)).toEqual(['after=100', 'after=101']);
-      expect(await uploads(a, atGap)).toEqual([]);
-    }
+    expect(await skipHistory(a, b, path)).toBe(101);
     expect(await unsent(a)).toEqual(pending);
     const again = await restart(a);
     const start = mark();
@@ -1648,29 +1699,42 @@ test.each(gaps)(
       'after=101',
     ]);
     expect(await unsent(last)).toEqual([]);
-    expect(
-      (await storedEvents(brisbane)).slice(101).map((event) => event.eventId),
-    ).toEqual([edit.id, rename.id]);
+    const kept = path === 'snapshot';
+    const finalCursor = kept ? 103 : 104;
+    expect(posted.map((batch) => batch.status)).toEqual([undefined, 200]);
+    expect(await storedBy(brisbane, A, key)).toEqual([
+      storedAt(expected[0], A, kept ? 1 : 102),
+      storedAt(expected[1], A, finalCursor - 1),
+      storedAt(expected[2], A, finalCursor),
+    ]);
+    expect(await storedEvents(brisbane)).toHaveLength(kept ? 103 : 3);
     await sync(b);
     for (const phone of [last, b])
       expect(await ledgerOf(phone)).toMatchObject({
         name: 'Journey',
         expenses: [{ note: 'Window seat' }],
       });
+    expect(await ledgerOf(last)).toEqual(await ledgerOf(b));
     const end = mark();
     await sync(last);
-    expect(await downloads(last, end)).toEqual(['after=103']);
+    await sync(b);
+    for (const phone of [last, b]) {
+      expect(await downloads(phone, end)).toEqual(['after=' + finalCursor]);
+      expect(await uploads(phone, end)).toEqual([]);
+    }
   },
 );
 
 test.each(gaps)(
   '[SYNC-485.1] [SYNC-161.1] $rule a $path gap requeues a confirmed prefix ahead of the waiting suffix',
   async ({ path }) => {
-    const { a, b, B, key, held, before } = await windowSeat();
+    const { a, b, A, B, key, held, before, brisbane } = await windowSeat();
     setClock(a, BETWEEN);
     await addExpense(a, { title: 'Lunch' });
     await editExpense(a, 'Dinner', { note: 'Aisle' });
     const [, lunch, edit] = await unsent(a);
+    expect(lunch.content.stamp).toEqual(stamp(A, BETWEEN));
+    expect(edit.content.stamp).toEqual(stamp(A, BETWEEN, 1));
     await padPage(b, key, B);
     whenAnswered('GET', async () =>
       answerNext('GET', 200, { events: [], more: true }),
@@ -1683,17 +1747,12 @@ test.each(gaps)(
       'after=100',
       'after=100',
     ]);
-    const first = await sentIds(a, from);
+    const [prefix] = await uploads(a, from);
+    expect(prefix.status).toBe(200);
+    const first = await openedBatch(a, key, prefix);
     const waiting = ids(await unsent(a));
-    await sync(b);
-    if (path === 'snapshot') {
-      await sentSnapshot(b, a);
-      expect(await takeSnapshot(a)).toEqual({ outcome: 'imported' });
-    } else {
-      answerNext('GET', 410, { error: 'continue', after: 102 });
-      noAnswerTo('GET');
-      await sync(a);
-    }
+    const initial = await storedBy(brisbane, A, key);
+    const through = await skipHistory(a, b, path);
     const again = await restart(a);
     const expected = [
       lunch,
@@ -1709,21 +1768,102 @@ test.each(gaps)(
     const next = mark();
     await sync(again);
     const reads = await downloads(again, next);
-    expect(await sentIds(again, next)).toEqual([ids(expected)]);
-    expect(
-      await openedBatch(again, key, (await uploads(again, next))[0]),
-    ).toEqual(expected);
+    const retry = await uploads(again, next);
+    expect(retry.map((post) => [post.status, ids(post.events)])).toEqual([
+      [200, ids(expected)],
+    ]);
+    expect(await openedBatch(again, key, retry[0])).toEqual(expected);
     await sync(b);
+    const kept = path === 'snapshot';
+    const peer = await ledgerOf(b);
+    expect(peer.name).toBe('Trip 99');
     expect(await titles(b)).toEqual(['Dinner', 'Lunch']);
-    expect({ first, waiting, reads }).toEqual({
-      first: [[before[0].id, lunch.id]],
-      waiting: [edit.id],
-      reads: ['after=102', 'after=102'],
-    });
-    expect(await ledgerOf(again)).toEqual(await ledgerOf(b));
+    expect(peer.expenses.find((item) => item.title === 'Dinner')?.note).toBe(
+      'Window seat',
+    );
+    // Continue changes only the cursor. A did not receive B's last rename.
+    expect(await ledgerOf(again)).toEqual(
+      kept ? peer : { ...peer, name: 'Trip 98' },
+    );
     expect(await unsent(again)).toEqual([]);
+    const stored = await storedBy(brisbane, A, key);
+    const count = (await storedEvents(brisbane)).length;
+    const end = mark();
+    await sync(again);
+    await sync(b);
+    const cursors = [await downloads(again, end), await downloads(b, end)];
+    for (const phone of [again, b])
+      expect(await uploads(phone, end)).toEqual([]);
+    const finalCursor = kept ? 103 : 104;
+    expect({
+      first,
+      waiting,
+      initial,
+      through,
+      reads,
+      stored,
+      count,
+      cursors,
+    }).toEqual({
+      first: [before[0], lunch],
+      waiting: [edit.id],
+      initial: [storedAt(before[0], A, 1), storedAt(lunch, A, 102)],
+      through: 102,
+      reads: ['after=102', 'after=102'],
+      stored: [
+        ...(kept ? [storedAt(before[0], A, 1)] : []),
+        storedAt(lunch, A, kept ? 102 : 103),
+        storedAt(expected[1], A, finalCursor),
+      ],
+      count: kept ? 103 : 2,
+      cursors: [['after=' + finalCursor], ['after=' + finalCursor]],
+    });
   },
 );
+
+test('[SYNC-486.1] [SYNC-479.1] [SHARING-276.3] leaving after a complete download still puts Aisle after Window seat', async () => {
+  const { a, b, A, key, brisbane, held, before } = await windowSeat();
+  setClock(a, BETWEEN);
+  await editExpense(a, 'Dinner', { note: 'Aisle' });
+  const [, edit] = await unsent(a);
+  expect(edit.content.stamp).toEqual(stamp(A, BETWEEN));
+  const from = mark();
+  expect(
+    await on(a, () => a.sharing.leaveSharedGroup(a.database, brisbane)),
+  ).toEqual({ outcome: 'left' });
+  const events = `/groups/${brisbane}/events`;
+  expect(
+    (await sentBy(a, from)).map((r) => [r.method, r.path, r.status]),
+  ).toEqual([
+    ['GET', events + '?after=0', 200],
+    ['POST', events, 200],
+    ['GET', events + '?after=1', 200],
+    ['POST', `/groups/${brisbane}/leave`, 200],
+  ]);
+  expect(await unsent(a)).toEqual([]);
+  const [post] = await uploads(a, from);
+  const raised = {
+    ...edit,
+    content: {
+      ...edit.content,
+      stamp: stamp(A, HIGH, 1),
+      units: { note: { value: 'Aisle', base: held } },
+    },
+  };
+  await sync(b);
+  expect({
+    upload: await openedBatch(a, key, post),
+    stored: await storedBy(brisbane, A, key),
+    notes: [
+      (await ledgerOf(a)).expenses[0].note,
+      (await ledgerOf(b)).expenses[0].note,
+    ],
+  }).toEqual({
+    upload: [before[0], raised],
+    stored: [storedAt(before[0], A, 1), storedAt(raised, A, 2)],
+    notes: ['Aisle', 'Aisle'],
+  });
+});
 
 test.each([false, true])(
   '[SYNC-486.1] [SHARING-276.3] [SYNC-90.2] the sync before leaving sends the eligible suffix even behind a queued ordinary sync (coalesced %s)',
