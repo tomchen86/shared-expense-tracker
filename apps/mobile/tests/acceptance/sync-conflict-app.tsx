@@ -261,6 +261,7 @@ export async function takeSnapshotWith(
         {
           version: 1,
           eventVersion: 1,
+          ...{ defaultCategoryIds: [] },
           groupId,
           sequence: 0,
           uncategorized: (await groupUncategorized(tx, groupId)).id,

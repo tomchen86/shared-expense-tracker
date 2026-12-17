@@ -715,8 +715,16 @@ export function withForgedStamp(
       record.type === 'category' && record.id !== content.uncategorized,
   );
   if (!category) throw new Error('the snapshot holds no category');
+  // Changing creation or replacing the row by a tombstone leaves no initial
+  // name to attest. Keep the fixture valid apart from the stamp under test.
+  const ids = (
+    content as SyncSnapshot & { defaultCategoryIds?: readonly string[] }
+  ).defaultCategoryIds;
   return {
     ...content,
+    ...(ids && place !== 'name unit'
+      ? { defaultCategoryIds: ids.filter((id) => id !== category.id) }
+      : {}),
     records: content.records.map((record): SyncSnapshotRecord => {
       if (place === 'name unit' && record.type === 'group')
         return {

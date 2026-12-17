@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -1397,3 +1397,114 @@ WHEN the user types or pastes text in a text field that is saved as a name, titl
 
 - **WHEN** `D`, NUL and `i` are typed into "Expense title" in turn, and with each character typed, the field gets all the text up to then
 - **THEN** the field is "D", "D" and "Di", in turn
+
+### Requirement: SHELL-77.1 Choosing the interface language
+
+WHEN launched, the mobile app SHALL use the language selected for it in the phone's settings from the first screen, including while opening the local data. Without a selection it uses the first supported entry in the phone's language preferences, in their order, or English if none qualifies. Any English variety qualifies as English. Chinese qualifies as Traditional Chinese (Taiwan wording) with an explicit Hant script, or, if no script is in the tag, with a reported traditional script for that language. Only when neither gives a script does the language's own region TW, HK or MO qualify it. Hans never qualifies. The phone's formatting region plays no part in this match.
+
+#### Scenario: a second preference
+
+- **WHEN** the preferences are French, Traditional Chinese, English and there is no selection for this app
+- **THEN** the Expenses tab says "支出"
+
+#### Scenario: a script outweighs a region
+
+- **WHEN** the only preference is `zh-Hans-TW` on a phone set to Taiwan
+- **THEN** the tab says "Expenses"
+
+#### Scenario: no script
+
+- **WHEN** the phone supplies `zh-HK` without a script and its formatting region is Australia
+- **THEN** the tab says "支出"
+
+### Requirement: SHELL-78.1 (manual) The phone's language settings
+
+The mobile app SHALL offer English and Traditional Chinese as its only language choices in iOS's per-app language settings where available and Android's app languages from Android 13 on, with no language selector inside the app. On earlier Android versions the phone's language preferences apply.
+
+#### Scenario: the phone and the app use different languages
+
+- **WHEN** English is first on a multilingual iPhone or Android 13 phone and the user selects Traditional Chinese for this app in Settings
+- **THEN** on reopening the app its tabs include "支出" and "群組", the phone's own settings remain in English and there is no language row in the app's Settings
+
+#### Scenario: Android 12
+
+- **WHEN** the only phone language is Japanese on Android 12 and the app opens
+- **THEN** the selected tab is "Expenses" and there is no in-app language choice
+
+### Requirement: SHELL-79.1 The whole interface in each language
+
+The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views, and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1 and SHELL-81.1. Both layouts are left to right.
+
+#### Scenario: before any ledger is available
+
+- **WHEN** opening the database fails offline with Traditional Chinese selected
+- **THEN** the heading is "無法載入本機資料" and the message is "你的資料未變更。"
+
+#### Scenario: three payers and a count
+
+- **WHEN** three people paid for a group expense and its card is shown in the group in Traditional Chinese
+- **THEN** the payer line reads "由 3 人付款" and the card's spoken description includes "由 3 人付款"
+
+#### Scenario: a new expense
+
+- **WHEN** the user opens the add action from "支出" with Traditional Chinese selected
+- **THEN** the action is named "新增支出", the form is titled "新增支出" and the date field is named "日期"
+
+### Requirement: SHELL-80.1 One missing translation
+
+IF the selected language has no usable translation for a message, THEN the mobile app SHALL show or speak that message in English with the same arguments. Missing, empty and whitespace-only text count as missing, including the result for just one count. Only this message changes language. Its formatted values keep their display formats.
+
+#### Scenario: a missing plural
+
+- **WHEN** the Traditional Chinese message for three people paying is blank but the action for adding an expense has its translation
+- **THEN** the group card says "Paid by 3 people" and the add action is still named "新增支出"
+
+### Requirement: SHELL-81.1 Data inside messages
+
+The mobile app SHALL leave data in its original language in either interface, including names, titles, notes, items, named filters, store names and addresses, map results, codes, links and filenames. This applies to the data in an accessibility label or an error too. The surrounding message, including a label denoting the current user, follows SHELL-79.1. Category display names follow CATEGORIES-73.1.
+
+#### Scenario: a name that looks like an action
+
+- **WHEN** a Traditional Chinese expense form contains the title "Save" and a note "Shopping"
+- **THEN** the title is "Save" and the note is "Shopping", and the button for saving the edit is "儲存"
+
+### Requirement: SHELL-82.1 Settings change while the app is running
+
+WHEN a language or region change is reported or the app becomes active again, the mobile app SHALL reread the settings and apply the current selection by SHELL-77.1 and formats by SHELL-84.1 throughout the open interface, retaining the user's input, selection and place. This includes content that finishes loading afterwards. A dialog already handed to the operating system takes the new settings the next time it opens.
+
+#### Scenario: a change without a region change
+
+- **WHEN** the running app returns to the foreground with Traditional Chinese selected instead of English, the region still Australia and "Coffee" typed in New Expense
+- **THEN** the form is still open, its title is "新增支出", its date label is "日期" and its title field still holds "Coffee"
+
+### Requirement: SHELL-83.1 (manual) Text supplied to the operating system
+
+The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.1), dialog actions and native menu items. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+
+#### Scenario: scanning a code for the first time
+
+- **WHEN** the app in Traditional Chinese first asks for camera access to scan the new phone's code on iOS
+- **THEN** the explanation reads "移轉資料時，相機會掃描新手機上的 QR 碼。"
+
+### Requirement: SHELL-84.1 Language and region for display
+
+The mobile app SHALL use the interface language with the phone's region for date, time, currency, number and percentage formats and display collation, independently for each use. The region is the region set on the phone, independent of any region in the app language. With no region or no matching format it uses the interface language alone, preserving the traditional script. For Traditional Chinese without a base format it uses the Traditional Chinese Taiwan format, supplied offline if necessary. A platform fallback into a different language or script does not count as a match. The platform's default calendar applies to formatted dates, subject to the native control's calendar choice. Stored calendar days, accounting periods, amount entry and the currency of an expense do not change with the language.
+
+#### Scenario: no regional Traditional Chinese date format
+
+- **WHEN** the interface is Traditional Chinese, the phone's region is Australia, the platform has only the base Traditional Chinese date format and the day is `2026-10-30`
+- **THEN** the day is displayed as "2026年10月30日"
+
+#### Scenario: no regional English format
+
+- **WHEN** the interface is English, the phone's region is Vietnam, the platform offers Vietnamese but no English format for Vietnam and the date is `2026-11-07`
+- **THEN** the date reads "Nov 7, 2026"
+
+### Requirement: SHELL-85.1 (manual) Reading the phone's region separately
+
+WHEN the system language selection for the app differs from the phone's, the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
+
+#### Scenario: an app language without a country
+
+- **WHEN** an Android 13 phone is set to English (Australia), Traditional Chinese is selected for the app without a country and New Expense opens
+- **THEN** the form shows AUD and its amount field is named "金額（AUD）"

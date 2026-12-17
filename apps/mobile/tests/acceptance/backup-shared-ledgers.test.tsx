@@ -990,7 +990,7 @@ test.each([
   [1, ['Brissie']],
   [3, ['Bris', 'Brissie', 'Sydney']],
 ])(
-  '[BACKUP-11.3] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
+  '[BACKUP-11.4] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
   async (count, names) => {
     const taylors = newPhone();
     await writeSharedBrisbane(taylors);
@@ -1009,7 +1009,7 @@ test.each([
   },
 );
 
-test('[BACKUP-11.3] does not count an unsent change that the export file holds too', async () => {
+test('[BACKUP-11.4] does not count an unsent change that the export file holds too', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await renameOn(taylors, T + MINUTE, 'Brisbane', 'Brissie');
@@ -1022,7 +1022,7 @@ test('[BACKUP-11.3] does not count an unsent change that the export file holds t
   expect(written).toBe(`${EXPORTED_AT_1433}\n\n${lost(1)}`);
 });
 
-test('[BACKUP-11.3] does not count the unsent changes of a read-only copy', async () => {
+test('[BACKUP-11.4] does not count the unsent changes of a read-only copy', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
@@ -1700,3 +1700,39 @@ describe('BACKUP-49.2', () => {
     },
   );
 });
+
+test.each([
+  ['not seeded', 'seeded=0'],
+  [
+    'creation on another device',
+    `created=json_set(created,'$.device','another-phone')`,
+  ],
+  [
+    'creation in a different millisecond',
+    `created=json_set(created,'$.ms',json_extract(created,'$.ms')+1)`,
+  ],
+  [
+    'a different creation counter',
+    `created=json_set(created,'$.counter',json_extract(created,'$.counter')+1)`,
+  ],
+])(
+  '[BACKUP-80.1] the initial version of Shopping disagrees with the export (%s)',
+  async (_case, change) => {
+    const { file } = await exportWithLunch();
+    const altered = edited(
+      file,
+      `UPDATE sync_records SET ${change} WHERE type='category' AND json_extract(record,'$.units.name.value')='Shopping'`,
+    );
+    expect(dataIn(altered).sync_records).not.toEqual(dataIn(file).sync_records);
+    await writeSamsData(phone);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+    await chooseFile(altered);
+    const alert = await nextAlert(1);
+    expect({
+      alert,
+      unchanged:
+        JSON.stringify(dataIn(phone.database)) === JSON.stringify(before),
+    }).toEqual({ alert: CANNOT_USE_FILE, unchanged: true });
+  },
+);

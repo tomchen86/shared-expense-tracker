@@ -1,3 +1,6 @@
+import { openCategories, closeCategories } from './categories-icon-app';
+import { setAppLanguage } from './ledger-expense-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
@@ -1687,6 +1690,41 @@ describe('SHARING-289.6', () => {
     'Dana (You)',
     'Add Member',
   ];
+
+  test('[SYNC-505.1] [SYNC-502.1] a read-only copy keeps its default until a rejoin supplies the same ID as a manual name', async () => {
+    await waiting();
+    memberApproves({ shopping: 'default' });
+    await comesBack();
+    await aMomentPasses();
+    expect(hasBrisbane()).toBe(true);
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await openCategories(BRISBANE_ID);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    const before = linesIn(tab('設定'));
+    await leaveAndComeBack(() => setAppLanguage('en'));
+    await closeCategories();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    memberApproves({ shopping: 'manual' });
+    await comesBack();
+    await aMomentPasses();
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    await openCategories(BRISBANE_ID);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    const after = linesIn(tab('設定'));
+    expect([before, after]).toEqual([
+      expect.arrayContaining(['購物']),
+      expect.arrayContaining(['Shopping']),
+    ]);
+    expect(after).not.toContain('購物');
+  });
 
   test('[SHARING-289.6] [SHARING-226.4] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();

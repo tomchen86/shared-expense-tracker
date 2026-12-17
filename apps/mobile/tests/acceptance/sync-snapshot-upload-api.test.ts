@@ -3,6 +3,8 @@ import {
   NOW,
   T,
   addExpense,
+  addCategory,
+  renameCategory,
   addPersonalExpense,
   apiDatabaseHolds,
   archiveCategory,
@@ -63,6 +65,8 @@ import {
   recordWith,
   sendSnapshot,
   sentSnapshot,
+  plant,
+  takeSnapshot,
   snapshotRequests,
   startSnapshotWorld,
   uploadedChunks,
@@ -110,8 +114,8 @@ const FAILED = { outcome: 'failed' };
 const unitsOf = (record: { units: object } | undefined) =>
   record?.units as Record<string, { value: unknown; stamp: unknown }>;
 
-describe('SYNC-114.3', () => {
-  test('[SYNC-114.3] holds every record of the ledger with its stamps, tombstones and creation stamps, and the cursor it covers', async () => {
+describe('SYNC-114.4', () => {
+  test('[SYNC-114.4] holds every record of the ledger with its stamps, tombstones and creation stamps, and the cursor it covers', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b, A, B, key, brisbane } = setup;
     const lunch = await created(b, 'Lunch', await stampOf(b, NOW));
@@ -201,7 +205,7 @@ describe('SYNC-114.3', () => {
     ]);
   });
 
-  test('[SYNC-114.3] holds only the invites that are neither revoked nor expired', async () => {
+  test('[SYNC-114.4] holds only the invites that are neither revoked nor expired', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const kept = newInvite(T + WEEK);
@@ -247,7 +251,7 @@ describe('SYNC-114.3', () => {
     expect(checkSyncSnapshot(content).status).toBe('valid');
   });
 
-  test('[SYNC-114.3] leaves out an invite that has expired by the corrected time, though not by the phone’s clock', async () => {
+  test('[SYNC-114.4] leaves out an invite that has expired by the corrected time, though not by the phone’s clock', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const kept = newInvite(T + WEEK);
@@ -271,7 +275,7 @@ describe('SYNC-114.3', () => {
     expect(JSON.stringify(content)).not.toContain(expired.code);
   });
 
-  test('[SYNC-114.3] holds a record whose units have not all arrived', async () => {
+  test('[SYNC-114.4] holds a record whose units have not all arrived', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     const id = randomId();
@@ -296,7 +300,7 @@ describe('SYNC-114.3', () => {
     expect(Object.keys(unitsOf(brunch))).toEqual(['title']);
   });
 
-  test('[SYNC-114.3] covers the cursor, and still holds what the phone uploaded after it', async () => {
+  test('[SYNC-114.4] covers the cursor, and still holds what the phone uploaded after it', async () => {
     const setup = await twoPhones();
     const { a, key } = setup;
     await addExpense(a);
@@ -313,7 +317,7 @@ describe('SYNC-114.3', () => {
     expect(recordWith(content, 'expense', 'title', 'Dinner')).toBeDefined();
   });
 
-  test('[SYNC-114.3] holds nothing the phone keeps to itself, and nothing of its other data', async () => {
+  test('[SYNC-501.1] [SYNC-114.4] holds nothing the phone keeps to itself, and nothing of its other data', async () => {
     const setup = await twoPhones({ tokyoShared: true });
     const { a, b, A, key, brisbane, tokyo } = setup;
     await a.groups.setGroupArchived(a.database, brisbane, true);
@@ -350,6 +354,7 @@ describe('SYNC-114.3', () => {
       snapshot: content,
     });
     expect(Object.keys(content).sort()).toEqual([
+      'defaultCategoryIds',
       'eventVersion',
       'groupId',
       'records',
@@ -871,4 +876,185 @@ describe('SYNC-120.1', () => {
 
     expect(sent().slice(from)).toEqual([]);
   }, 120_000);
+});
+
+const editable = [
+  'Food & Dining',
+  'Transportation',
+  'Shopping',
+  'Entertainment',
+  'Bills & Utilities',
+  'Health',
+  'Travel',
+  'Other',
+];
+const origins = (snapshot: SyncSnapshot) =>
+  (
+    snapshot as SyncSnapshot & { defaultCategoryIds?: string[] }
+  ).defaultCategoryIds
+    ?.slice()
+    .sort();
+
+test('[SYNC-501.1] identifies the untouched versions, including archived ones, never a replacement or the same name restored by hand', async () => {
+  const setup = await twoPhones({ tokyoShared: true });
+  const { a, key } = setup;
+  const c = await newcomer(setup);
+  await renameCategory(a, 'Shopping', 'Books');
+  await addCategory(a, 'Shopping');
+  await renameCategory(a, 'Health', 'Clinic');
+  await renameCategory(a, 'Clinic', 'Health');
+  await archiveCategory(a, 'Travel');
+  await sync(a);
+  await sentSnapshot(a, c);
+  const content = await contentFor(c, key);
+  const expected = editable
+    .filter((name) => !['Health', 'Shopping'].includes(name))
+    .map((name) => recordWith(content, 'category', 'name', name)!.id);
+  expect(origins(content)).toEqual(expected.sort());
+});
+
+test('[SYNC-501.1] an empty list when all editable names have changed', async () => {
+  const setup = await twoPhones();
+  const { a, key } = setup;
+  const c = await newcomer(setup);
+  for (const name of editable) await renameCategory(a, name, `My ${name}`);
+  await sync(a);
+  await sentSnapshot(a, c);
+  expect(origins(await contentFor(c, key))).toEqual([]);
+});
+
+async function delivery() {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, key } = setup;
+  const c = await newcomer(setup);
+  await sentSnapshot(a, c);
+  const content = await contentFor(c, key);
+  const shopping = recordWith(content, 'category', 'name', 'Shopping')!.id;
+  const unmarked = { ...content, defaultCategoryIds: [] as string[] };
+  return { setup, a, key, c, shopping, unmarked };
+}
+
+test.each(['listed', 'absent', 'unlisted on replay'])(
+  '[SYNC-502.1] [SYNC-501.1] the next recipient receives exactly the original proof (%s)',
+  async (mode) => {
+    const { setup, a, key, c, shopping, unmarked } = await delivery();
+    const d = await newcomer(setup, { name: 'next' });
+    const proof = { ...unmarked, defaultCategoryIds: [shopping] };
+    await plant(a, c, key, mode === 'absent' ? unmarked : proof);
+    const first = await takeSnapshot(c);
+    expect(first).toEqual({ outcome: 'imported' });
+    if (mode === 'unlisted on replay') {
+      await plant(a, c, key, unmarked);
+      expect(await takeSnapshot(c)).toEqual({ outcome: 'imported' });
+    }
+    await sentSnapshot(c, d);
+    const forwarded = await contentFor(d, key);
+    expect({
+      name: recordWith(forwarded, 'category', 'name', 'Shopping')?.id,
+      ids: origins(forwarded),
+    }).toEqual({ name: shopping, ids: mode === 'absent' ? [] : [shopping] });
+  },
+);
+
+test.each(['duplicate', 'unknown', 'reserved', 'wrong type'])(
+  '[SYNC-502.1] [SYNC-123.1] an invalid association (%s) leaves all tables including the cursor alone',
+  async (problem) => {
+    const { a, key, c, shopping, unmarked } = await delivery();
+    const before = everythingIn(c);
+    const bad =
+      problem === 'duplicate'
+        ? [shopping, shopping]
+        : problem === 'unknown'
+          ? [shopping, 'different']
+          : problem === 'reserved'
+            ? [shopping, unmarked.uncategorized]
+            : [shopping, 9];
+    await plant(a, c, key, { ...unmarked, defaultCategoryIds: bad });
+    const result = await takeSnapshot(c);
+    expect({ result, data: everythingIn(c) }).toEqual({
+      result: { outcome: 'unusable' },
+      data: before,
+    });
+  },
+);
+
+test('[SYNC-502.1] [SYNC-128.3] the sender’s default collides with a personal ID and cannot be forwarded', async () => {
+  const { a, key, c, shopping, unmarked } = await delivery();
+  const personal = await c.categories.listCategories(
+    c.database,
+    c.identity.personalSpaceId,
+  );
+  const mine = personal.find((row) => row.name === 'Travel')!;
+  const other = recordWith(unmarked, 'category', 'name', 'Health')!.id;
+  const conflict = {
+    ...unmarked,
+    defaultCategoryIds: [mine.id, other],
+    records: unmarked.records.map((record) =>
+      record.type === 'category' && record.id === shopping
+        ? { ...record, id: mine.id }
+        : record,
+    ),
+  };
+  await plant(a, c, key, conflict);
+  expect(await takeSnapshot(c)).toEqual({ outcome: 'imported' });
+  expect(
+    await c.categories.listCategories(c.database, c.identity.personalSpaceId),
+  ).toEqual(personal);
+  await sentSnapshot(c, a);
+  const result = await contentFor(a, key);
+  expect({
+    forwarded: origins(result),
+    collision: result.records.some(
+      (row) => row.type === 'category' && row.id === mine.id,
+    ),
+  }).toEqual({ forwarded: [other], collision: false });
+});
+
+test('[SYNC-502.1] a missing list invalidates the whole envelope, with no cursor advance', async () => {
+  const { a, key, c, unmarked } = await delivery();
+  const { defaultCategoryIds, ...incomplete } = unmarked;
+  void defaultCategoryIds;
+  const before = everythingIn(c);
+  await plant(a, c, key, incomplete);
+  const result = await takeSnapshot(c);
+  const after = everythingIn(c);
+  expect({
+    result,
+    changed: Object.keys({ ...before, ...after }).filter(
+      (table) => JSON.stringify(before[table]) !== JSON.stringify(after[table]),
+    ),
+  }).toEqual({ result: { outcome: 'unusable' }, changed: [] });
+});
+
+test('[SYNC-502.1] two different default names claimed for one initial version cannot change either the data or the cursor', async () => {
+  const { a, b, key } = await twoPhones();
+  await addExpense(a, { title: 'Lunch' });
+  await sync(a);
+  await sentSnapshot(a, b);
+  const content = await contentFor(b, key);
+  const id = recordWith(content, 'category', 'name', 'Shopping')!.id;
+  const conflict = {
+    ...content,
+    defaultCategoryIds: [id],
+    records: content.records.map((row) => {
+      if (row.type !== 'category' || row.id !== id) return row;
+      return {
+        ...row,
+        units: { ...row.units, name: { ...row.units.name!, value: 'Travel' } },
+      };
+    }),
+  };
+  const before = everythingIn(b);
+  await plant(a, b, key, conflict);
+  const outcome = await takeSnapshot(b);
+  // This is valid in isolation. The conflict is with the receiver's proof.
+  expect({
+    envelope: checkSyncSnapshot(conflict).status,
+    outcome,
+    unchanged: JSON.stringify(everythingIn(b)) === JSON.stringify(before),
+  }).toEqual({
+    envelope: 'valid',
+    outcome: { outcome: 'unusable' },
+    unchanged: true,
+  });
 });

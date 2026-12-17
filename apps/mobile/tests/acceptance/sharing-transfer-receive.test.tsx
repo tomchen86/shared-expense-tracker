@@ -52,7 +52,9 @@ import {
   openMembers,
   textsOn,
 } from './group-details-app';
-import { resetPhone } from './ledger-expense-app';
+import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { openCategories } from './categories-icon-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import { isDisabled } from './ledger-group-expense-app';
 import {
   API,
@@ -1325,6 +1327,16 @@ describe('SHARING-351.2', () => {
 });
 
 describe('SHARING-352.2', () => {
+  test('[BACKUP-79.1] the new phone displays the source ledger’s default names in its own language', async () => {
+    const { dana, brisbane } = await ready();
+    noNetworkFor(isFinish);
+    await toConfirmation(dana);
+    await replace();
+    await openCategories(brisbane);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(screen.queryAllByText('購物')).toHaveLength(1);
+    expect(screen.queryAllByText('Shopping')).toHaveLength(0);
+  });
   test('[SHARING-352.2] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
@@ -1859,7 +1871,7 @@ describe('SHARING-355.2', () => {
     await tapTab('Settings');
     await importFile(exported.copy);
 
-    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.3).
+    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.4).
     expect(localDataHolds(phone, finishes()[0].transferId)).toBe(true);
     await showMove();
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
@@ -2927,7 +2939,7 @@ describe('SHARING-210.2', () => {
     await comesToRest();
     await msPass(HOUR);
 
-    // The import connects to no server (BACKUP-11.3), and showing its data is no opening.
+    // The import connects to no server (BACKUP-11.4), and showing its data is no opening.
     expect(asking()).toBe(asked);
 
     await syncs();

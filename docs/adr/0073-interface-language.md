@@ -1,0 +1,30 @@
+# ADR-0073: Use the system's app language and a bundled pair of typed message catalogs
+
+- Date: 2026-12-17
+- Status: Accepted
+
+## Context
+
+People sharing a ledger can use different languages. A language setting must work before the database opens, offline, and while the user edits a payment. The phone may have a different region and currency from the language selected for this app. The date picker, cards and backup confirmation already have regional formatting rules (#102). An expense's calendar day and currency have accounting meaning independent of its presentation.
+
+## Decision
+
+Declare English and Traditional Chinese with the `expo-localization` config plugin. Use English as the development language. Bundle one Taiwan Traditional Chinese translation for all traditional-script regions. Both interfaces run left to right. The system owns the preference. There is no language choice in app settings or in a ledger, export or account.
+
+Take a single reading for the whole app at startup, on settings changes and on returning to the foreground. A system choice for this app takes precedence. Otherwise walk the system preferences in order, skipping unrecognized entries. An explicit Chinese script outranks the locale's reported script. Without a script, use only the language's own region to recognize TW, HK and MO. A formatting region cannot turn Simplified Chinese into Traditional Chinese. Take English when the list has no match. An OS restart uses the normal launch path.
+
+- On iOS the installed Expo module reads `Locale.preferredLanguages` and the region and currency of `Locale.current`. The system can put the app choice first. Use the per-app preferences, independently of the region.
+- On Android the module reads `LocaleListCompat.getDefault()`. On Android 13 and later the effective list can put a regionless app choice ahead of, or combine it with, the system locales. Its first entry's currency cannot reliably give the phone's currency. Use Expo where it exposes the needed inputs. Only if Android's app selection or the system region and currency cannot be obtained separately there, use a small local Expo module (ADR-0059) to read them, using `LocaleManager.applicationLocales` and `systemLocales` on API 33 and later. Earlier Android follows the phone. Keep matching in TypeScript.
+- Supply the current settings at the root, including startup and recovery screens. Update open navigation, menus, labels, ordering and newly produced alerts without remounting a form. Keep raw state and format it at display time. Non-React paths pass the current settings or return data and a reason for the screen to render. Never branch on translated prose.
+
+Use the runtime's `Intl`. Resolve dates, numbers and collation separately. Try the interface language and script with the phone region, then the language and script alone. Check the locale actually resolved, since a runtime can accept an identifier but silently choose a different language or script. Fall back to verified Taiwan Traditional Chinese and ultimately offline formatting for that script when the base format is unavailable. Keep platform calendars, local day boundaries, medium dates, short times, currency precision and explicit list ordering rules. A ledger period describes Gregorian months. Pass a supported display locale to native controls that accept it. In particular, an unavailable iOS locale such as English in Vietnam must fall back before reaching the compact picker. An explicitly selected native calendar can affect that picker. A system keyboard, file chooser, share sheet and the system's own permission buttons use their platform resources.
+
+Under `apps/mobile/src/ui/i18n/`, split TypeScript messages by feature, with one shared contract for both languages. Give different meanings different keys. A message is a complete label, sentence or utterance, static or a pure function of named, typed arguments such as a name, count and formatted amount. English has singular at one and plural at zero and two. Chinese uses the appropriate measure word. Keep existing distinctions such as grouping large list counts and leaving backup counts ungrouped. Resolve each message with the same arguments in English if the selected form is missing or blank. Keep data intact, including text that happens to match an English action. Default category names have their own provenance (ADR-0074).
+
+Localize app-supplied native resources too, including the camera purpose in the iOS bundle. Supply translated alert actions even where a library would supply an English default. The operating system can keep an already presented dialog until dismissal. Push delivery and the API's download page are separate from this interface.
+
+## Consequences
+
+The build carries both languages. Acceptance tests enumerate the public catalogs, exercise individual fallbacks, display real screens and check stored values. A separate tooling test discovers the source files on each run, including new routes, shared components and native code. It checks literals reaching visible and spoken output, with positive and negative fixtures. This also checks messages added after the spec was published. Review new output APIs and dynamic paths alongside that check. Static analysis cannot establish translation quality or the system's actual language choice. Check system selection, regional defaults, native dialogs and layout on both platforms.
+
+Using the first language only would disagree with system resource matching for a French preference followed by Traditional Chinese. Using the phone's first locale for everything could change a currency with a language. An in-app preference would duplicate system state. Keeping strings beside individual screens would make completeness and shared phrasing harder to check. i18next or an ICU message library would help with more plural systems but add runtime dependencies, message syntax, type integration and offline loading for two languages. Bundling all locale data would increase the binary and require its own updates. A custom date picker would also take on platform interaction and accessibility work.

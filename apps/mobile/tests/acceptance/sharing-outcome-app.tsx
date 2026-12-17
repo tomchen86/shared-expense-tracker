@@ -1,3 +1,4 @@
+import { checkSyncSnapshot } from '@shared-expense/domain';
 import { Buffer } from 'node:buffer';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -138,6 +139,8 @@ const whole = (
 });
 
 export interface ApprovalChanges {
+  /** Include a Shopping record and have the sender identify it as a default or a manual name. */
+  shopping?: 'default' | 'manual';
   /** The key the snapshot is sealed with, when it is not the one in the box. */
   snapshotKey?: Uint8Array;
   /** The secret the box's salt is derived from, when it is not the invite's. */
@@ -251,6 +254,16 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
   named.units.name.stamp.ms = changes.nameStampedAt ?? T;
   const records = [
     named,
+    ...(changes.shopping
+      ? [
+          whole(
+            'category',
+            'cat-shop',
+            { name: 'Shopping', color: '#00ACC1', archived: false },
+            500,
+          ),
+        ]
+      : []),
     whole(
       'category',
       UNCATEGORIZED,
@@ -329,6 +342,32 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
           }
         : record,
     );
+  // Existing approval scenarios exercise the handover with a valid, empty set of
+  // defaults. Ask the domain which empty envelope it can open, independently of
+  // any deliberately bad records in the scenario. The format tests send literal
+  // payloads, as do all approvals that exercise a category here.
+  const empty = checkSyncSnapshot({
+    version: 1,
+    eventVersion: 1,
+    groupId: BRISBANE_ID,
+    sequence: 0,
+    uncategorized: UNCATEGORIZED,
+    defaultCategoryIds: [],
+    records: [
+      whole('group', BRISBANE_ID, { name: 'Brisbane' }, 0),
+      whole(
+        'category',
+        UNCATEGORIZED,
+        { name: 'Uncategorized', color: '#757575', archived: false },
+        1,
+      ),
+    ],
+  });
+  const defaults = changes.shopping
+    ? { defaultCategoryIds: changes.shopping === 'default' ? ['cat-shop'] : [] }
+    : empty.status === 'valid'
+      ? { defaultCategoryIds: [] }
+      : {};
   const snapshotId = randomUUID();
   const chunk = toHex(
     encrypt({
@@ -341,6 +380,7 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
           groupId,
           sequence,
           uncategorized: UNCATEGORIZED,
+          ...defaults,
           records,
         }),
       ),

@@ -1503,6 +1503,7 @@ test("[LEDGER-288.3] [SYNC-127.3] forgets the way once a snapshot replaces the a
       {
         version: 1,
         eventVersion: 1,
+        ...{ defaultCategoryIds: [] },
         groupId: brisbane,
         sequence: 0,
         uncategorized: (await groupUncategorized(tx, brisbane)).id,

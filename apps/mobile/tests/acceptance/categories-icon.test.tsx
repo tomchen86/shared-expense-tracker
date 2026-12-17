@@ -121,9 +121,9 @@ const spendInBrisbane = (category: string, title: string) =>
     category,
   });
 
-// CATEGORIES-66.1: the icons on the form
+// CATEGORIES-66.2: the icons on the form
 
-test('[CATEGORIES-66.1] puts Automatic and the 40 icons under ICON, below the colors, with only Automatic selected and none disabled', async () => {
+test('[CATEGORIES-66.2] puts Automatic and the 40 icons under ICON, below the colors, with only Automatic selected and none disabled', async () => {
   await startWithGroups();
   await openCategories();
 
@@ -144,7 +144,7 @@ test('[CATEGORIES-66.1] puts Automatic and the 40 icons under ICON, below the co
   ).toBe(true);
 });
 
-test('[CATEGORIES-66.1] selects the button tapped instead of the one selected before', async () => {
+test('[CATEGORIES-66.2] selects the button tapped instead of the one selected before', async () => {
   await startWithGroups();
   await openCategories();
   await openNewCategory();
@@ -159,7 +159,7 @@ test('[CATEGORIES-66.1] selects the button tapped instead of the one selected be
   expect(selectedIcons()).toEqual([AUTOMATIC]);
 });
 
-test('[CATEGORIES-66.1] shows on Automatic the emoji the name in the field gives, as it is typed', async () => {
+test('[CATEGORIES-66.2] shows on Automatic the emoji the name in the field gives, as it is typed', async () => {
   await startWithGroups();
   await openCategories();
   await openNewCategory();
@@ -177,7 +177,7 @@ test('[CATEGORIES-66.1] shows on Automatic the emoji the name in the field gives
   expect(automaticEmoji()).toBe(TAG);
 });
 
-test('[CATEGORIES-66.1] keeps showing the name’s emoji on Automatic while an icon is selected', async () => {
+test('[CATEGORIES-66.2] keeps showing the name’s emoji on Automatic while an icon is selected', async () => {
   await startWithGroups();
   await openCategories();
   await openNewCategory();
@@ -189,7 +189,7 @@ test('[CATEGORIES-66.1] keeps showing the name’s emoji on Automatic while an i
   expect(selectedIcons()).toEqual([select(GAME)]);
 });
 
-test('[CATEGORIES-66.1] offers an icon that another category of the scope has', async () => {
+test('[CATEGORIES-66.2] offers an icon that another category of the scope has', async () => {
   await startWithGroups();
   await addCategoryWithIcon('Gym', select(GAME));
   await openCategories();
@@ -201,7 +201,7 @@ test('[CATEGORIES-66.1] offers an icon that another category of the scope has', 
   expect(selectedIcons()).toEqual([select(GAME)]);
 });
 
-test('[CATEGORIES-66.1] has the same buttons on Edit Category, with the emoji of the category’s name on Automatic', async () => {
+test('[CATEGORIES-66.2] has the same buttons on Edit Category, with the emoji of the category’s name on Automatic', async () => {
   await startWithGroups();
   await openCategories();
 

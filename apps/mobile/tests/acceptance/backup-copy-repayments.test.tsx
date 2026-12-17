@@ -44,7 +44,7 @@ import { selectedTab } from './shell-tabs-app';
 import { MINUTE, PHONE } from './sync-app';
 
 // What Import Data says before it replaces a read-only copy that holds repayments the phone
-// never sent (BACKUP-11.3): a rejoin would keep those and send them (LEDGER-354.4), and an
+// never sent (BACKUP-11.4): a rejoin would keep those and send them (LEDGER-354.4), and an
 // import drops them with the copy. Each test starts the whole app on phones of its own, as
 // backup-shared-ledgers.test.tsx does. While the app is closed, the tests record, change
 // and delete repayments through the ledger capability, as the repayment form and its
@@ -376,7 +376,7 @@ const NOT_WHOLE: [
   ],
 ];
 
-test('[BACKUP-11.3] counts a repayment a read-only copy never sent among what the import would lose, without saying how to send it first, and no other unsent change of the copy', async () => {
+test('[BACKUP-11.4] counts a repayment a read-only copy never sent among what the import would lose, without saying how to send it first, and no other unsent change of the copy', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeGroups(taylors);
@@ -398,7 +398,7 @@ test('[BACKUP-11.3] counts a repayment a read-only copy never sent among what th
   expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(1)}`);
 });
 
-test('[BACKUP-11.3] counts each such repayment once, however many of its events wait, one in the trash too', async () => {
+test('[BACKUP-11.4] counts each such repayment once, however many of its events wait, one in the trash too', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeGroups(taylors);
@@ -419,7 +419,7 @@ test('[BACKUP-11.3] counts each such repayment once, however many of its events 
   expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(2)}`);
 });
 
-test('[BACKUP-11.3] counts a repayment the copy never sent whose every unit a later unsent event wrote again: its amount and its date changed, then moved to the trash', async () => {
+test('[BACKUP-11.4] counts a repayment the copy never sent whose every unit a later unsent event wrote again: its amount and its date changed, then moved to the trash', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeGroups(taylors);
@@ -440,7 +440,7 @@ test('[BACKUP-11.3] counts a repayment the copy never sent whose every unit a la
 });
 
 test.each(NOT_WHOLE)(
-  '[BACKUP-11.3] counts a repayment of a read-only copy that the group does not have whole: %s',
+  '[BACKUP-11.4] counts a repayment of a read-only copy that the group does not have whole: %s',
   async (_which, leave, held) => {
     const { file } = await taylorsExport();
     const taylors = newPhone();
@@ -456,7 +456,7 @@ test.each(NOT_WHOLE)(
   },
 );
 
-test('[BACKUP-11.3] counts a repayment of a read-only copy whose record is whole when the group has only some of its units: the events of the others were not sent', async () => {
+test('[BACKUP-11.4] counts a repayment of a read-only copy whose record is whole when the group has only some of its units: the events of the others were not sent', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeGroups(taylors);
@@ -478,7 +478,7 @@ test('[BACKUP-11.3] counts a repayment of a read-only copy whose record is whole
   expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(1)}`);
 });
 
-test('[BACKUP-11.3] does not count the unsent change of a repayment the group already has', async () => {
+test('[BACKUP-11.4] does not count the unsent change of a repayment the group already has', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeGroups(taylors);
@@ -494,7 +494,7 @@ test('[BACKUP-11.3] does not count the unsent change of a repayment the group al
   expect([title, message]).toEqual([REPLACE, TAYLORS_FILE]);
 });
 
-test('[BACKUP-11.3] does not count a repayment the copy never sent when the export file holds the same repayment', async () => {
+test('[BACKUP-11.4] does not count a repayment the copy never sent when the export file holds the same repayment', async () => {
   const taylors = newPhone();
   await writeGroups(taylors);
   await repaysOn(taylors, 'Taylor', 'Casey', 2000);
@@ -517,7 +517,7 @@ test.each<[string, (on: Phone, id: string) => Promise<unknown>]>([
   ['in another currency', (on, id) => changesOn(on, id, { currency: 'EUR' })],
   ['out of the trash, while the phone has it in the trash', deletesOn],
 ])(
-  '[BACKUP-11.3] counts a repayment the copy never sent when the export file holds it %s',
+  '[BACKUP-11.4] counts a repayment the copy never sent when the export file holds it %s',
   async (_what, change) => {
     const taylors = newPhone();
     await writeGroups(taylors);
@@ -535,7 +535,7 @@ test.each<[string, (on: Phone, id: string) => Promise<unknown>]>([
   },
 );
 
-test('[BACKUP-11.3] counts a repayment the copy never sent when the export file holds only another one with the same payer, receiver, amount, currency, date and trash state', async () => {
+test('[BACKUP-11.4] counts a repayment the copy never sent when the export file holds only another one with the same payer, receiver, amount, currency, date and trash state', async () => {
   const taylors = newPhone();
   await writeGroups(taylors);
   await repaysOn(taylors, 'Taylor', 'Casey', 2000);
@@ -559,7 +559,7 @@ test('[BACKUP-11.3] counts a repayment the copy never sent when the export file 
   );
 });
 
-test('[BACKUP-11.3] adds the repayments of every read-only copy to the unsent changes of the shared ledgers the phone is in, counts a repayment waiting in such a ledger by its event only, and then says how to send them first', async () => {
+test('[BACKUP-11.4] adds the repayments of every read-only copy to the unsent changes of the shared ledgers the phone is in, counts a repayment waiting in such a ledger by its event only, and then says how to send them first', async () => {
   const taylors = newPhone();
   const all = { ...TWO_GROUPS, Tokyo: ['Dana'], Paris: ['Erin'] };
   await writeGroups(taylors, all, Object.keys(all));
@@ -585,7 +585,7 @@ describe('in a shared ledger the phone is in', () => {
   const NO_EVENT = NOT_WHOLE.filter(([, , { waiting }]) => waiting === 0);
 
   test.each(NO_EVENT)(
-    '[BACKUP-11.3] counts a repayment the group does not have whole and no unsent event points at, and says how to send it first: %s',
+    '[BACKUP-11.4] counts a repayment the group does not have whole and no unsent event points at, and says how to send it first: %s',
     async (_which, leave, held) => {
       const taylors = newPhone();
       await writeGroups(taylors);
@@ -604,7 +604,7 @@ describe('in a shared ledger the phone is in', () => {
     },
   );
 
-  test('[BACKUP-11.3] does not count such a repayment when the export file holds the same repayment', async () => {
+  test('[BACKUP-11.4] does not count such a repayment when the export file holds the same repayment', async () => {
     const taylors = newPhone();
     await writeGroups(taylors);
     const id = await repaysOn(taylors, 'Taylor', 'Casey', 2000);
@@ -638,7 +638,7 @@ describe('once the confirmation has said so', () => {
     return { taylors, app, before, message: written() };
   }
 
-  test('[BACKUP-11.3] [BACKUP-13.3] Replace then loses the repayment the confirmation counted', async () => {
+  test('[BACKUP-11.4] [BACKUP-13.3] Replace then loses the repayment the confirmation counted', async () => {
     const { taylors, app, message } = await warned();
 
     await pressAlertButton('Replace');
@@ -655,7 +655,7 @@ describe('once the confirmation has said so', () => {
     expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(1)}`);
   });
 
-  test('[BACKUP-11.3] [BACKUP-12.1] Cancel then keeps the repayment the confirmation counted, its unsent event, and the read-only copy', async () => {
+  test('[BACKUP-11.4] [BACKUP-12.1] Cancel then keeps the repayment the confirmation counted, its unsent event, and the read-only copy', async () => {
     const { taylors, app, before, message } = await warned();
 
     await pressAlertButton('Cancel');

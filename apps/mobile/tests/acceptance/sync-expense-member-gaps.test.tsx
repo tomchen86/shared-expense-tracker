@@ -243,7 +243,7 @@ test('[LEDGER-410.1] [LEDGER-242.2] shows that ID on the read-only details of th
   expect(shownInOrder(expenseLines('Groups'), paid)).toEqual(paid);
 });
 
-test('[LEDGER-410.1] [LEDGER-130.1] offers that ID under Paid by in Filters', async () => {
+test('[LEDGER-410.1] [LEDGER-130.2] offers that ID under Paid by in Filters', async () => {
   await startWithLunch();
   await showGroup('Brisbane');
 

@@ -24,6 +24,7 @@ import {
   restart,
   restoreCategory,
   setPhoneClock,
+  setAppLanguage,
   setPhoneLanguage,
   setPhoneRegion,
   setRegionCurrency,
@@ -1074,7 +1075,7 @@ test('[LEDGER-39.1] never shows Expense not found. while details opened at their
 
 // Formats
 
-test('[LEDGER-40.2] shows amounts and dates the way a phone in the United States does', async () => {
+test('[LEDGER-40.3] shows amounts and dates the way a phone in the United States does', async () => {
   setPhoneLanguage('en-US');
   await startExpenses();
 
@@ -1108,9 +1109,10 @@ test.each([
     '30 Oct 2026',
   ],
 ])(
-  '[LEDGER-40.2] shows amounts and dates in English with the region of a phone in %s',
+  '[LEDGER-40.3] shows amounts and dates in English with the region of a phone in %s',
   async (_phone, language, currency, amount, shownAmount, shownDate) => {
     setPhoneLanguage(language);
+    if (language === 'zh-Hant-AU') setAppLanguage('en');
     setRegionCurrency(currency);
     await startExpenses();
 
@@ -1127,7 +1129,7 @@ test.each([
   },
 );
 
-test('[LEDGER-40.2] uses the region the phone is set to, not the one in its language', async () => {
+test('[LEDGER-40.3] uses the region the phone is set to, not the one in its language', async () => {
   setPhoneLanguage('en-US');
   setPhoneRegion('AU');
   setRegionCurrency('AUD');
@@ -1140,7 +1142,7 @@ test('[LEDGER-40.2] uses the region the phone is set to, not the one in its lang
   expect(linesIn(expensesRoot())).toContain('30 Oct 2026');
 });
 
-test("[LEDGER-40.2] shows the currency's own decimals where the region rounds them away", async () => {
+test("[LEDGER-40.3] shows the currency's own decimals where the region rounds them away", async () => {
   setPhoneLanguage('en-US');
   await startExpenses();
 
@@ -1151,7 +1153,7 @@ test("[LEDGER-40.2] shows the currency's own decimals where the region rounds th
   expect(linesIn(card('Tea'))).toContain('IQD 1.234');
 });
 
-test('[LEDGER-40.2] shows the largest amount in full on the card and the details', async () => {
+test('[LEDGER-40.3] shows the largest amount in full on the card and the details', async () => {
   await startExpenses();
 
   await addExpense({ amount: '9999999999.99' });
@@ -1161,7 +1163,7 @@ test('[LEDGER-40.2] shows the largest amount in full on the card and the details
   expect(detailLines()).toContain('$9,999,999,999.99');
 });
 
-test('[LEDGER-40.2] shows the date of an expense on a phone west of UTC', async () => {
+test('[LEDGER-40.3] shows the date of an expense on a phone west of UTC', async () => {
   // jest.config.cjs runs the tests in America/Los_Angeles, where a date read
   // as UTC midnight falls on the day before.
   expect(new Date(2026, 9, 25).getTimezoneOffset()).toBeGreaterThan(0);
@@ -1193,7 +1195,7 @@ test('[SHELL-13.1] shows only a back arrow named Back on the details', async () 
   );
 });
 
-test('[SHELL-25.1] [LEDGER-108.2] puts the period row, the total and the cards in the scroll view the Expenses large title follows', async () => {
+test('[SHELL-25.1] [LEDGER-108.3] puts the period row, the total and the cards in the scroll view the Expenses large title follows', async () => {
   await startExpenses();
   await addExpense();
 

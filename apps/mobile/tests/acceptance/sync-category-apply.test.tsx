@@ -295,7 +295,7 @@ test('[SYNC-28.3] leaves the local data as it is when the same category events a
 
 // Deleted categories
 
-test("[SYNC-40.1] [SYNC-41.1] deletes a category another phone deleted, and shows the group's Uncategorized on the expenses that used it, in the trash too", async () => {
+test("[SYNC-40.1] [SYNC-41.2] deletes a category another phone deleted, and shows the group's Uncategorized on the expenses that used it, in the trash too", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);
@@ -325,7 +325,7 @@ test("[SYNC-40.1] [SYNC-41.1] deletes a category another phone deleted, and show
   await waitFor(() => expect(categoryNames()).toEqual(DEFAULT_NAMES));
 });
 
-test('[SYNC-41.1] shows Uncategorized on an expense another phone added under a category this phone deleted, and under one the group never had', async () => {
+test('[SYNC-41.2] shows Uncategorized on an expense another phone added under a category this phone deleted, and under one the group never had', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -351,7 +351,7 @@ test('[SYNC-41.1] shows Uncategorized on an expense another phone added under a 
   expect(linesIn(card('Lunch'))).toContain('Uncategorized');
 });
 
-test("[SYNC-41.1] shows the expense's own category once that category arrives after the expense", async () => {
+test("[SYNC-41.2] shows the expense's own category once that category arrives after the expense", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const hotels = { id: HOTELS, name: 'Hotels', color: '#00ACC1' };
@@ -370,7 +370,7 @@ test("[SYNC-41.1] shows the expense's own category once that category arrives af
   expect((await expenseTitled('Lunch')).category).toEqual(hotels);
 });
 
-test('[SYNC-23.5] [SYNC-41.1] writes no category for an edit of an expense that shows Uncategorized, until the expense is moved to a category', async () => {
+test('[SYNC-23.5] [SYNC-41.2] writes no category for an edit of an expense that shows Uncategorized, until the expense is moved to a category', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);
@@ -431,7 +431,7 @@ test('[SYNC-40.1] keeps a category deleted whatever arrives afterwards', async (
   );
 });
 
-test('[SYNC-38.3] keeps a category this phone deleted deleted when an event with all three of its units arrives', async () => {
+test('[SYNC-38.4] keeps a category this phone deleted deleted when an event with all three of its units arrives', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, categoryCreated(HOTELS, 'Hotels', '#00ACC1'));

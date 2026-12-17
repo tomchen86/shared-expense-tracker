@@ -79,6 +79,7 @@ const snapshot = (
 ): Record<string, unknown> => ({
   version: 1,
   eventVersion: 1,
+  defaultCategoryIds: [],
   groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
@@ -119,7 +120,7 @@ const invite = (
 const REFUSED = { status: 'refused' };
 const UNSUPPORTED = { status: 'unsupported' };
 
-describe('SYNC-98.7', () => {
+describe('SYNC-98.8', () => {
   const EVERY_KIND = [DINNER_RECORD, BLAKE, TAXI, FUEL_GONE, HOTELS_GONE];
 
   test.each<[string, unknown]>([
@@ -139,7 +140,7 @@ describe('SYNC-98.7', () => {
       'an expense and a category that share an ID',
       snapshot([DINNER_RECORD, whole('category', 'dinner', FUEL_CATEGORY)]),
     ],
-  ])('[SYNC-98.7] a snapshot with %s can be imported', (_case, content) => {
+  ])('[SYNC-98.8] a snapshot with %s can be imported', (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual({
       status: 'valid',
       snapshot: content,
@@ -153,7 +154,7 @@ describe('SYNC-98.7', () => {
       'format version 3, an unknown field and a record that is not valid',
       { ...snapshot([{ type: 'settlement' }], { version: 3 }), extra: true },
     ],
-  ])('[SYNC-98.7] reports %s as a version it does not know', (_c, content) => {
+  ])('[SYNC-98.8] reports %s as a version it does not know', (_c, content) => {
     expect(checkSyncSnapshot(content)).toEqual(UNSUPPORTED);
   });
 
@@ -162,7 +163,7 @@ describe('SYNC-98.7', () => {
     ['a text', 'snapshot'],
     ['a number', 7],
     ['an array', [snapshot()]],
-  ])('[SYNC-98.7] %s is no snapshot', (_case, content) => {
+  ])('[SYNC-98.8] %s is no snapshot', (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual(REFUSED);
   });
 
@@ -176,7 +177,7 @@ describe('SYNC-98.7', () => {
     ['event version 1.5', snapshot([], { eventVersion: 1.5 })],
     ['event version "1"', snapshot([], { eventVersion: '1' })],
     ['no event version', without(snapshot(), 'eventVersion')],
-  ])('[SYNC-98.7] refuses a snapshot with %s', (_case, content) => {
+  ])('[SYNC-98.8] refuses a snapshot with %s', (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual(REFUSED);
   });
 
@@ -204,7 +205,7 @@ describe('SYNC-98.7', () => {
         }),
       ]),
     ],
-  ])('[SYNC-98.7] refuses a snapshot with %s', (_case, content) => {
+  ])('[SYNC-98.8] refuses a snapshot with %s', (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual(REFUSED);
   });
 
@@ -215,7 +216,7 @@ describe('SYNC-98.7', () => {
     ['sequence number 1.5', { sequence: 1.5 }],
     ['sequence number 2^53', { sequence: Number.MAX_SAFE_INTEGER + 1 }],
     ['sequence number "0"', { sequence: '0' }],
-  ])('[SYNC-98.7] refuses a snapshot with %s', (_case, changes) => {
+  ])('[SYNC-98.8] refuses a snapshot with %s', (_case, changes) => {
     expect(
       checkSyncSnapshot(snapshot([], changes as Record<string, unknown>)),
     ).toEqual(REFUSED);
@@ -232,7 +233,7 @@ describe('SYNC-98.7', () => {
         withUnit(DINNER_RECORD, 'title', { value: 'Supper', stamp: at(2000) }),
       ],
     ],
-  ])('[SYNC-98.7] refuses a snapshot with %s', (_case, records) => {
+  ])('[SYNC-98.8] refuses a snapshot with %s', (_case, records) => {
     expect(checkSyncSnapshot(snapshot(records))).toEqual(REFUSED);
   });
 
@@ -245,7 +246,7 @@ describe('SYNC-98.7', () => {
       withUnit(BLAKE, 'archived', { value: false, stamp: CREATED }),
     ],
     ['a seeded flag that is a text', { ...BLAKE, seeded: 'yes' }],
-  ])('[SYNC-98.7] refuses a record with %s', (_case, record) => {
+  ])('[SYNC-98.8] refuses a record with %s', (_case, record) => {
     expect(checkSyncSnapshot(snapshot([record]))).toEqual(REFUSED);
   });
 
@@ -281,22 +282,22 @@ describe('SYNC-98.7', () => {
       'a removed flag that is a text',
       withUnit(BLAKE, 'removed', { value: 'true', stamp: CREATED }),
     ],
-  ])('[SYNC-98.7] refuses a record with %s', (_case, record) => {
+  ])('[SYNC-98.8] refuses a record with %s', (_case, record) => {
     expect(checkSyncSnapshot(snapshot([record]))).toEqual(REFUSED);
   });
 
-  test('[SYNC-98.7] refuses a tombstone on the group record', () => {
-    expect(checkSyncSnapshot(snapshot()).status).toBe('valid');
-    expect(
-      checkSyncSnapshot(
+  test('[SYNC-98.8] refuses a tombstone on the group record', () => {
+    expect({
+      intact: checkSyncSnapshot(snapshot()).status,
+      withTombstone: checkSyncSnapshot(
         snapshot([], {
           records: [{ ...GROUP, units: {}, deleted: at(3000) }, UNCATEGORIZED],
         }),
       ),
-    ).toEqual(REFUSED);
+    }).toEqual({ intact: 'valid', withTombstone: REFUSED });
   });
 
-  test('[SYNC-98.7] takes the money of a record that adds up in a supported currency', () => {
+  test('[SYNC-98.8] takes the money of a record that adds up in a supported currency', () => {
     expect(DINNER_MONEY.currency).toBe('USD');
     expect(checkSyncSnapshot(snapshot([DINNER_RECORD])).status).toBe('valid');
   });
@@ -314,7 +315,7 @@ describe('SYNC-98.7', () => {
       "a tombstone's stamp with a fraction",
       { ...FUEL_GONE, deleted: at(1000.5) },
     ],
-  ])('[SYNC-98.7] refuses a record with %s', (_case, record) => {
+  ])('[SYNC-98.8] refuses a record with %s', (_case, record) => {
     expect(checkSyncSnapshot(snapshot([record]))).toEqual(REFUSED);
   });
 
@@ -328,7 +329,7 @@ describe('SYNC-98.7', () => {
       'a group record of another group',
       [whole('group', TOKYO, { name: 'Tokyo' }), UNCATEGORIZED],
     ],
-  ])('[SYNC-98.7] refuses a snapshot with %s', (_case, records) => {
+  ])('[SYNC-98.8] refuses a snapshot with %s', (_case, records) => {
     expect(checkSyncSnapshot(snapshot([], { records }))).toEqual(REFUSED);
   });
 
@@ -385,19 +386,19 @@ describe('SYNC-98.7', () => {
       },
     ],
   ])(
-    '[SYNC-98.7] refuses a snapshot whose Uncategorized %s',
+    '[SYNC-98.8] refuses a snapshot whose Uncategorized %s',
     (_case, changes) => {
       expect(checkSyncSnapshot(snapshot([], changes))).toEqual(REFUSED);
     },
   );
   test.each([null, 'Dinner', 7, [DINNER_RECORD]])(
-    '[SYNC-98.7] a snapshot cannot be taken in when a record is %p and no object',
+    '[SYNC-98.8] a snapshot cannot be taken in when a record is %p and no object',
     (record) => {
       expect(checkSyncSnapshot(snapshot([record]))).toEqual(REFUSED);
     },
   );
 
-  test('[SYNC-98.7] a snapshot with an invite that is not revoked can be taken in', () => {
+  test('[SYNC-98.8] a snapshot with an invite that is not revoked can be taken in', () => {
     for (const records of [
       [invite()],
       [invite(link(0))],
@@ -441,7 +442,7 @@ describe('SYNC-98.7', () => {
       ),
     ],
   ])(
-    '[SYNC-98.7] a snapshot with an invite cannot be taken in when %s',
+    '[SYNC-98.8] a snapshot with an invite cannot be taken in when %s',
     (_, record) => {
       expect(checkSyncSnapshot(snapshot([record]))).toEqual(REFUSED);
     },
@@ -831,5 +832,170 @@ describe('SYNC-99.1', () => {
         expect(phone.seen).toEqual(seen);
       }
     }
+  });
+});
+
+describe('SYNC-500.1', () => {
+  const names = [
+    'Food & Dining',
+    'Transportation',
+    'Shopping',
+    'Entertainment',
+    'Bills & Utilities',
+    'Health',
+    'Travel',
+    'Other',
+  ];
+  const category = (id: string, name = 'Shopping') =>
+    whole('category', id, { name, color: '#00ACC1', archived: false });
+  const shopping = category('cat-shop');
+  const all = names.map((name, index) => category(`cat-${index}`, name));
+  const list = (...records: SyncSnapshotRecord[]) =>
+    records.map((record) => record.id);
+  const later = at(2000);
+  const changedLook = {
+    ...shopping,
+    units: {
+      ...shopping.units,
+      ...unitsAt({ color: '#757575', icon: '🏨', archived: true }, later),
+    },
+  };
+  const renamedVersion = (stamp: SyncStamp) =>
+    withUnit(shopping, 'name', { value: 'Shopping', stamp });
+
+  test.each<[string, unknown[], string[]]>([
+    [
+      'one, with a second unmarked record of the same name',
+      [shopping, category('copy')],
+      list(shopping),
+    ],
+    ['all eight in a different order', all, list(...all).reverse()],
+    ['a new color, icon and archive stamp', [changedLook], list(shopping)],
+    [
+      'the ID also belongs to an expense',
+      [category('dinner'), DINNER_RECORD],
+      ['dinner'],
+    ],
+  ])(
+    'accepts %s and preserves the association',
+    (_case, records, defaultCategoryIds) => {
+      const content = snapshot(records, { defaultCategoryIds });
+      expect(checkSyncSnapshot(content)).toEqual({
+        status: 'valid',
+        snapshot: content,
+      });
+    },
+  );
+
+  test.each<[string, unknown[], unknown]>([
+    ['null', [shopping], null],
+    ['a single string', [shopping], shopping.id],
+    ['an object', [shopping], { [shopping.id]: true }],
+    ['a number in the list', [shopping], [1]],
+    ['an empty ID', [shopping], ['']],
+    ['a padded ID', [shopping], [' ' + shopping.id]],
+    ['a case-folded ID', [shopping], [shopping.id.toUpperCase()]],
+    ['one valid and one invalid ID', [shopping], [shopping.id, 'missing']],
+    [
+      'a missing color',
+      [
+        {
+          ...shopping,
+          units: unitsAt({ name: 'Shopping', archived: false }, CREATED),
+        },
+      ],
+      [shopping.id],
+    ],
+    [
+      'a missing archive state',
+      [
+        {
+          ...shopping,
+          units: unitsAt({ name: 'Shopping', color: '#00ACC1' }, CREATED),
+        },
+      ],
+      [shopping.id],
+    ],
+    [
+      'a missing name',
+      [
+        {
+          ...shopping,
+          units: unitsAt({ archived: false, color: '#00ACC1' }, CREATED),
+        },
+      ],
+      [shopping.id],
+    ],
+    ['a nested list', [shopping], [[shopping.id]]],
+    [
+      'a record with extra instructions',
+      [shopping],
+      [{ id: shopping.id, name: 'Shopping' }],
+    ],
+    ['a duplicate ID', [shopping], [shopping.id, shopping.id]],
+    ['another group’s ID', [shopping], ['cat-elsewhere']],
+    ['an expense ID', [DINNER_RECORD], ['dinner']],
+    ['the reserved category', [], ['cat-none']],
+    ['a tombstone', [{ ...HOTELS_GONE, seeded: true }], [HOTELS_GONE.id]],
+    [
+      'a partial record',
+      [{ ...shopping, units: unitsAt({ name: 'Shopping' }, CREATED) }],
+      [shopping.id],
+    ],
+    ['created after sharing', [{ ...shopping, seeded: false }], [shopping.id]],
+    [
+      'a new millisecond',
+      [renamedVersion(at(1001, 0, 'phone-a'))],
+      [shopping.id],
+    ],
+    ['a new counter', [renamedVersion(at(1000, 1, 'phone-a'))], [shopping.id]],
+    [
+      'a different author',
+      [renamedVersion(at(1000, 0, 'phone-b'))],
+      [shopping.id],
+    ],
+    ['uppercase', [category('cat-shop', 'SHOPPING')], [shopping.id]],
+    ['a translated name', [category('cat-shop', '購物')], [shopping.id]],
+    ['a different template', [category('cat-shop', 'Books')], [shopping.id]],
+    [
+      'two IDs for one template',
+      [shopping, category('copy')],
+      [shopping.id, 'copy'],
+    ],
+    ['nine entries', [...all, shopping], list(...all, shopping)],
+  ])(
+    'refuses %s in an otherwise valid snapshot',
+    (_case, records, defaultCategoryIds) => {
+      expect({
+        unmarked: checkSyncSnapshot(snapshot(records)).status,
+        marked: checkSyncSnapshot(snapshot(records, { defaultCategoryIds })),
+      }).toEqual({ unmarked: 'valid', marked: REFUSED });
+    },
+  );
+
+  test('even a snapshot with no editable categories must supply the list', () => {
+    expect(
+      checkSyncSnapshot(without(snapshot(), 'defaultCategoryIds')),
+    ).toEqual(REFUSED);
+  });
+  test('an extra top-level field is still refused', () => {
+    expect(
+      checkSyncSnapshot(
+        snapshot([shopping], {
+          defaultCategoryIds: list(shopping),
+          language: 'en',
+        }),
+      ),
+    ).toEqual(REFUSED);
+  });
+  test('a future event version still calls for an upgrade', () => {
+    expect(
+      checkSyncSnapshot(
+        snapshot([shopping], {
+          defaultCategoryIds: list(shopping),
+          eventVersion: 2,
+        }),
+      ),
+    ).toEqual(UNSUPPORTED);
   });
 });

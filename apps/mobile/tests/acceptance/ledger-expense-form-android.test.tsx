@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { processColor } from 'react-native';
-import { fireEvent, within } from '@testing-library/react-native';
+import { fireEvent, within, screen } from '@testing-library/react-native';
 import {
   DISCARD_CHANGES,
   amountField,
@@ -28,6 +28,7 @@ import {
   press,
   pressBack,
   resetPhone,
+  setAppLanguage,
   setPhoneLanguage,
   setPhoneRegion,
   startExpenses,
@@ -249,7 +250,7 @@ test('[LEDGER-13.2] names the date field Date on Android, leaving the date out o
   expect(dateFieldForScreenReaders().name).toBe('Date');
 });
 
-test("[LEDGER-30.2] shows today in the phone region's date format and reads it with the name Date", async () => {
+test("[LEDGER-30.3] shows today in the phone region's date format and reads it with the name Date", async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -267,10 +268,11 @@ test.each([
   ['Japanese with no region', 'ja', 'Oct 30, 2026'],
   ['Vietnamese in Vietnam', 'vi-VN', 'Oct 30, 2026'],
 ])(
-  '[LEDGER-30.2] shows the date in English with the region of a phone in %s',
+  '[LEDGER-30.3] shows the date in English with the region of a phone in %s',
   async (_phone, language, shown) => {
-    await startExpenses();
     setPhoneLanguage(language);
+    if (language === 'zh-Hant-AU') setAppLanguage('en');
+    await startExpenses();
 
     await openNewExpense();
 
@@ -279,7 +281,7 @@ test.each([
   },
 );
 
-test('[LEDGER-30.2] uses the region the phone is set to, not the one in its language', async () => {
+test('[LEDGER-30.3] uses the region the phone is set to, not the one in its language', async () => {
   await startExpenses();
   setPhoneLanguage('en-US');
   setPhoneRegion('AU');
@@ -290,7 +292,7 @@ test('[LEDGER-30.2] uses the region the phone is set to, not the one in its lang
   expect(dateFieldForScreenReaders().value).toBe('30 Oct 2026');
 });
 
-test('[LEDGER-30.2] shows a chosen date in the same format', async () => {
+test('[LEDGER-30.3] shows a chosen date in the same format', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -321,4 +323,19 @@ test('[LEDGER-245.1] [LEDGER-246.1] follows the title on Android until a categor
   await fireEvent.changeText(titleField(), 'Netflix');
 
   expect(formCategory()).toBe('Travel');
+});
+
+test('[LEDGER-30.3] [SHELL-84.1] Android displays and reads the day in Traditional Chinese over an English system', async () => {
+  setPhoneLanguage('en-AU');
+  setAppLanguage('zh-Hant');
+  await startExpenses();
+  await fireEvent.press(
+    screen.getByRole('button', { name: /^(Add expense|新增支出)$/ }),
+  );
+  await settle();
+  const date = '2026年10月30日';
+  expect({
+    text: screen.queryAllByText(date).length,
+    spoken: screen.queryByLabelText('日期')?.props.accessibilityValue?.text,
+  }).toEqual({ text: 1, spoken: date });
 });

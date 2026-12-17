@@ -88,7 +88,7 @@ const userIds = async (phone: Phone) =>
     ).map(({ name, userId }) => [name, userId]),
   );
 
-test('[SYNC-114.3] a snapshot holds the roster entries of its shared ledger', async () => {
+test('[SYNC-114.4] a snapshot holds the roster entries of its shared ledger', async () => {
   const setup = await twoPhones();
   const { a, key } = setup;
   const { Casey } = await memberIds(a);

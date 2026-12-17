@@ -69,7 +69,7 @@ async function added(id: string, title: string, date: string, counter: number) {
   });
 }
 
-test("[INSIGHTS-52.1] shows an expense another phone added on a category's expenses that are open, without a restart, and none dated outside the period", async () => {
+test("[INSIGHTS-52.2] shows an expense another phone added on a category's expenses that are open, without a restart, and none dated outside the period", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   // Dinner for 100.01: Casey pays, split between Blake, Taylor and Casey in that order.

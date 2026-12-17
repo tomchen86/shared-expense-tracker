@@ -154,9 +154,9 @@ The mobile app SHALL list the scope's unarchived categories under "CATEGORIES" o
 - **WHEN** Health, which expenses use, is archived
 - **THEN** under "CATEGORIES" are, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Travel, Other, Uncategorized, without Health
 
-### Requirement: CATEGORIES-8.3 Opening the category form
+### Requirement: CATEGORIES-8.4 Opening the category form
 
-WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.1): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", and the form is filled in with the category's name and color.
+WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.1): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", and the form is filled in with the category's display name (CATEGORIES-73.1) and color.
 
 #### Scenario: add
 
@@ -241,9 +241,9 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 - **WHEN** 51 "a" characters are typed into the name field one at a time
 - **THEN** the field holds only 50 "a" characters
 
-### Requirement: CATEGORIES-11.3 Add or Save saves the category
+### Requirement: CATEGORIES-11.4 Add or Save saves the category
 
-WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves the name and color as sync's SYNC-476.1 says.
+WHEN the user taps Add or Save and CATEGORIES-12.4 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name (keeping the stored name when the field is unchanged by CATEGORIES-74.1) and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves the name and color as sync's SYNC-476.2 says.
 
 #### Scenario: add
 
@@ -280,9 +280,9 @@ WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name a
 - **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Shopping "Groceries", and then "Select color #43A047" is tapped and Save is tapped
 - **THEN** the form closes, and the third row is "Groceries" with a `#43A047` dot
 
-### Requirement: CATEGORIES-12.3 A duplicate name is pointed out under the name field
+### Requirement: CATEGORIES-12.4 A duplicate name is pointed out under the name field
 
-IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add is tapped, or when Save is tapped and the user changed the name from what Edit Category opened with, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed. Whether the user changed the name is decided by comparing it, trimmed, with the trimmed name the form opened with, so a change of case alone is a change (CATEGORIES-11.3). A name left as Edit Category opened with is not checked: in a shared ledger, another phone's event can give another category that name while the form is open (sync's SYNC-39.2), and Save does not save the name (sync's SYNC-476.1).
+IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add is tapped, or when Save is tapped and the user changed the name from what Edit Category opened with, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed. The comparison uses the stored names of the other categories, even when one is displayed in translation. CATEGORIES-74.1 determines whether the user changed the field. A name left as Edit Category opened with is not checked: in a shared ledger, another phone's event can give another category that name while the form is open (sync's SYNC-39.2), and Save does not save the name (sync's SYNC-476.2).
 
 #### Scenario: adding a category of the same name
 
@@ -1277,9 +1277,9 @@ IF a category's chosen icon is not one of the icons the app offers (CATEGORIES-6
 - **WHEN** an export file in which the personal category Gym has the chosen icon 🦖 is imported, and the phone exports again
 - **THEN** the emoji on the card of a Gym expense is 🏃, and in the new export file Gym's chosen icon is still 🦖
 
-### Requirement: CATEGORIES-66.1 The icons on the category form
+### Requirement: CATEGORIES-66.2 The icons on the category form
 
-The mobile app SHALL put on the category form, under "ICON" below the colors, a button with the accessibility label "Automatic icon" and after it 40 icon buttons in the order of CATEGORIES-64.1, each showing its icon and with the accessibility label "Select icon <icon>"; tapping one of these 41 buttons selects it instead of the one selected before, and the selected one is marked as selected. "Automatic icon" stands for no chosen icon: it shows "Automatic" and the emoji that the name now in the name field gives (CATEGORIES-63.4), which changes as the name is typed. No icon button is disabled: categories of one scope may have the same icon.
+The mobile app SHALL put on the category form, under "ICON" below the colors, a button with the accessibility label "Automatic icon" and after it 40 icon buttons in the order of CATEGORIES-64.1, each showing its icon and with the accessibility label "Select icon <icon>"; tapping one of these 41 buttons selects it instead of the one selected before, and the selected one is marked as selected. "Automatic icon" stands for no chosen icon: it shows "Automatic" and the emoji of the stored name at opening for an unchanged translated field (CATEGORIES-74.1), otherwise the emoji of the text as it is typed (CATEGORIES-63.4). No icon button is disabled: categories of one scope may have the same icon.
 
 #### Scenario: New Category
 
@@ -1313,7 +1313,7 @@ The mobile app SHALL put on the category form, under "ICON" below the colors, a 
 
 ### Requirement: CATEGORIES-67.1 The category form opens with the category's icon
 
-WHEN the category form opens, the mobile app SHALL mark as selected the icon button of the category's chosen icon; "Automatic icon" when the category has no chosen icon, which is so for every "New Category"; and none of the 41 buttons (CATEGORIES-66.1) when the chosen icon is one the app does not offer (CATEGORIES-65.1).
+WHEN the category form opens, the mobile app SHALL mark as selected the icon button of the category's chosen icon; "Automatic icon" when the category has no chosen icon, which is so for every "New Category"; and none of the 41 buttons (CATEGORIES-66.2) when the chosen icon is one the app does not offer (CATEGORIES-65.1).
 
 #### Scenario: New Category
 
@@ -1337,7 +1337,7 @@ WHEN the category form opens, the mobile app SHALL mark as selected the icon but
 
 ### Requirement: CATEGORIES-68.2 Add or Save saves the icon selected in the form, unless it is the one the form opened with
 
-WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.3), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
+WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.4), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
 
 #### Scenario: adding with an icon
 
@@ -1439,7 +1439,7 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 ### Requirement: CATEGORIES-71.1 The category form keeps its selected color when another category gets it
 
-WHILE the category form is open, the mobile app SHALL keep its selected color until the user taps another color (CATEGORIES-9.3), also when another phone's event gives that color to another category of the scope; Add or Save then saves it (CATEGORIES-11.3). This holds on "Edit Category" and on "New Category", for the color the form opened with and for one the user tapped since, also when it was the last color no other category used (CATEGORIES-13.4). From that event on, CATEGORIES-9.3 says how the color looks: disabled, and marked as selected. "New Category" opened from the expense form (ledger's LEDGER-62.2) compares with the categories that form lists, which the event does not change while it is open (sync's Purpose), so there the color stays one no other category uses, marked as selected.
+WHILE the category form is open, the mobile app SHALL keep its selected color until the user taps another color (CATEGORIES-9.3), also when another phone's event gives that color to another category of the scope; Add or Save then saves it (CATEGORIES-11.4). This holds on "Edit Category" and on "New Category", for the color the form opened with and for one the user tapped since, also when it was the last color no other category used (CATEGORIES-13.4). From that event on, CATEGORIES-9.3 says how the color looks: disabled, and marked as selected. "New Category" opened from the expense form (ledger's LEDGER-62.2) compares with the categories that form lists, which the event does not change while it is open (sync's Purpose), so there the color stays one no other category uses, marked as selected.
 
 #### Scenario: another category gets the color Edit Category opened with
 
@@ -1479,3 +1479,58 @@ WHILE a color of the category form is both disabled and marked as selected (CATE
 
 - **WHEN** two phones share Brisbane, and while both are offline one changes Shopping to `#43A047` and the other changes Travel to `#43A047`; after both have synced, Shopping's "Edit Category" is opened on an iPhone and on an Android phone, in light and in dark appearance
 - **THEN** `#43A047` is dimmed like `#D81B60`, and the mark of the selection around it is as strong as the one around `#F4511E` on Health's "Edit Category", and shows at a glance that `#43A047` is the selected color
+
+### Requirement: CATEGORIES-73.1 A category's display name
+
+The mobile app SHALL display and speak an unchanged default name in its own interface language everywhere the category is identified, including forms, archived rows, move targets, stored expenses, trash, suggestions and notices. In CATEGORIES-2.1 order, their Traditional Chinese names are "餐飲", "交通", "購物", "娛樂", "帳單與公用事業費", "健康", "旅遊", "其他" and "未分類". The last applies only to the reserved category with its reserved name. Other names, including custom names, successful renames and historical text without an identified current category, are data. Translation leaves stored names, category IDs, saved expense values, colors, chosen icons and the inputs to CATEGORIES-61.1, CATEGORIES-62.3 and CATEGORIES-63.4 unchanged.
+
+#### Scenario: merchant suggestion and data
+
+- **WHEN** the title "Uber" selects the unchanged Transportation in Traditional Chinese
+- **THEN** the category shows "交通", the title is "Uber" and the saved category name is "Transportation"
+
+#### Scenario: a different category using a default name
+
+- **WHEN** Travel was renamed Trips and Shopping was renamed Travel
+- **THEN** the Traditional Chinese list shows "Trips" and "Travel"
+
+### Requirement: CATEGORIES-74.1 Editing a translated name
+
+The mobile app SHALL treat a trimmed name as changed exactly when it differs, case included, from the trimmed display name the form opened with. A language change updates an untouched translated field and its comparison text together. Edited text and its comparison text stay as entered and opened. Returning to the comparison text before saving leaves the name unchanged.
+
+#### Scenario: the user explicitly chooses English text
+
+- **WHEN** Edit Category opens showing "購物" for Shopping and the user types " Shopping " and saves
+- **THEN** the name shown after saving is "Shopping"
+
+#### Scenario: a different choice of color
+
+- **WHEN** Edit Category opens showing "購物", the user types "Books", types "購物" again and saves with a new color
+- **THEN** the name stored is "Shopping" and the row shows "購物" in the new color
+
+### Requirement: CATEGORIES-75.1 Choices with identical displayed names
+
+WHILE different stored names in a choice list have the same display name because of translation, the mobile app SHALL distinguish the translated default with a visible and spoken "Default" qualifier ("預設" in Traditional Chinese). The qualifier is outside the name and absent from the edit field.
+
+#### Scenario: a custom name matches a translation
+
+- **WHEN** the category picker in Traditional Chinese offers the default Food & Dining and a custom 餐飲
+- **THEN** one choice shows and reads "餐飲（預設）" and the other "餐飲", with two different category IDs
+
+### Requirement: CATEGORIES-76.1 Keeping a default name
+
+WHEN creating a space's default categories, the mobile app SHALL remember each editable default name as belonging to that category in that space, in the same transaction. The association lasts across restarts, changes to color or icon, archiving and restoring. A later category created by the user, even after deleting the original, never inherits it.
+
+#### Scenario: replacement
+
+- **WHEN** the user deletes unused Shopping, adds a new Shopping in the same color and reopens the app in Traditional Chinese
+- **THEN** the new category shows "Shopping"
+
+### Requirement: CATEGORIES-77.1 A saved rename
+
+WHEN a changed name (CATEGORIES-74.1) is saved successfully, the mobile app SHALL treat the resulting name as user text, even after another save restores the original spelling. In a shared ledger the winning name version determines the result (SYNC-503.1).
+
+#### Scenario: changing just the case and changing it back
+
+- **WHEN** Shopping is saved as SHOPPING, then saved as Shopping in a separate edit and the language changes to Traditional Chinese
+- **THEN** the name is "Shopping"
