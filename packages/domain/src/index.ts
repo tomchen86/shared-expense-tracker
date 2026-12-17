@@ -14,6 +14,8 @@ export {
   compareSyncStamps,
   hasSyncTexts,
   hasUuidForId,
+  isColor,
+  isInviteSecret,
   isStamp,
   isSyncId,
   isSyncUuid,
