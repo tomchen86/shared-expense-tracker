@@ -26,6 +26,7 @@ import {
   syncOwnMoneyMigration,
   unappliedChangesMigration,
   syncUploadedEventsMigration,
+  syncMoneyComparisonsMigration,
 } from '../sync/migrations';
 
 /** Every capability's SQL migrations, in the order they run (ADR-0006). */
@@ -71,4 +72,5 @@ export const appMigrations: readonly string[] = [
   expenseItemSplitMigration,
   repaymentSyncMigration,
   categoryIconMigration,
+  syncMoneyComparisonsMigration,
 ];

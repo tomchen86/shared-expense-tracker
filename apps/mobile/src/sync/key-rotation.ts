@@ -158,7 +158,7 @@ function keyIn(
 /**
  * Asks the API for the boxes it keeps for this phone after `after` and opens them one
  * after another, the lowest epoch first, each with the key of the epoch before it, which
- * the secure store holds (SHARING-278.1, SHARING-279.1). `save` stores the key of each
+ * the secure store holds (SHARING-278.2, SHARING-279.1). `save` stores the key of each
  * box that passes; the first that does not ends it. Resolves with how many were saved.
  */
 async function fetchBoxes(
@@ -218,7 +218,7 @@ async function fetchBoxes(
 
 /**
  * Fetches the boxes the API keeps for this phone and saves the key of each that passes
- * (SHARING-278.1 to SHARING-280.1). `stoppedAt` is the event the phone's download stopped
+ * (SHARING-278.2 to SHARING-280.1). `stoppedAt` is the event the phone's download stopped
  * at for the lack of a key: the key of its epoch is saved only when it decrypts that
  * event. Resolves with how many keys it saved.
  */
@@ -517,7 +517,7 @@ export async function rotateGroupKey(
 
 /**
  * Rotates the key for a group the API says needs it, whose member devices are `devices`
- * (SHARING-275.1). Resolves with whether a sync of the ledger should follow: the phone
+ * (SHARING-275.2). Resolves with whether a sync of the ledger should follow: the phone
  * rotated, or found that another phone had, in which case it has fetched the key it lacked.
  */
 export async function rotateForGroup(

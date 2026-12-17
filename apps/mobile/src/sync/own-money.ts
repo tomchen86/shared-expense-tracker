@@ -69,7 +69,7 @@ async function markOwnMoney(
   return true;
 }
 
-/** Whether an applied expense event newly marked this phone's money as overridden (SYNC-130.1). */
+/** Whether an applied expense event newly marked this phone's money as overridden (SYNC-130.2). */
 export function markIfOverridden(tx: SqlExecutor, event: SyncEvent) {
   return markOwnMoney(tx, event.id, (own) =>
     overridesSyncMoney(event, { id: event.id, ...own }),
@@ -112,13 +112,15 @@ export async function renameOwnMoney(
   tx: SqlExecutor,
   expenseId: string,
   renamed: (stamp: SyncStamp) => SyncStamp,
+  overridden: number | null,
 ) {
   const own = await readOwnMoney(tx, expenseId);
   if (!own) return;
   const stamp = JSON.stringify(renamed(own.stamp));
   await tx.run(
-    'UPDATE sync_own_money SET stamp = ? WHERE expenseId = ? AND stamp <> ?',
-    [stamp, expenseId, stamp],
+    `UPDATE sync_own_money SET stamp = ?, overridden = COALESCE(?, overridden)
+     WHERE expenseId = ? AND stamp <> ?`,
+    [stamp, overridden, expenseId, stamp],
   );
 }
 

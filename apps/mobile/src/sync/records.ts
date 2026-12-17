@@ -373,7 +373,7 @@ async function writeEvent(
   change: { type: SyncRecordType; id: string } & (
     { units: object } | { deleted: true }
   ),
-  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.2). */
+  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.3). */
   at?: SyncStamp,
 ) {
   const stamp = at ?? (await nextStamp(tx, group));
@@ -402,14 +402,17 @@ async function writeEvent(
     ],
   );
   // The last event of this phone that held the expense's money (SYNC-129.1), or the
-  // repayment's (SYNC-424.1).
+  // repayment's (SYNC-424.2).
   if (event.type === 'expense' && 'units' in event && event.units.money)
     await keepOwnMoney(tx, event.id, stamp, event.units.money.value);
   if (event.type === 'repayment' && 'units' in event && event.units.money)
     await keepOwnRepaymentMoney(tx, event.id, stamp, event.units.money.value);
+  // A later cursor jump can skip evidence for this write (SYNC-485.1).
+  // Queuing an existing version is not a later write (SYNC-479.1).
   const { lastInsertRowId } = await tx.run(
-    'INSERT INTO sync_outbox (id, groupId, content) VALUES (?, ?, ?)',
-    [await createUuid(tx), group.groupId, content],
+    `INSERT INTO sync_outbox (id, groupId, content, writtenAtCursor, kept)
+     SELECT ?, groupId, ?, cursor, ? FROM sync_groups WHERE groupId = ?`,
+    [await createUuid(tx), content, Number(at !== undefined), group.groupId],
   );
   // A kept stamp can be earlier than the latest the phone has seen (SYNC-15.1).
   const seen = at && (await latestStamp(tx));
@@ -449,7 +452,7 @@ export async function writeLocalChange<T extends SyncRecordType>(
 
 /**
  * Writes the event that gives the expense `store`, or no store, with no base: at `at`, or
- * at the phone's next stamp (SYNC-411.2). Rejects with `SyncEventTooLargeError`, having
+ * at the phone's next stamp (SYNC-411.3). Rejects with `SyncEventTooLargeError`, having
  * written nothing, when the event is too large.
  */
 export async function writeStoreEvent(

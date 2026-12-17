@@ -30,10 +30,10 @@ type StoreUnit = { value: SyncStore; stamp: SyncStamp };
 /**
  * Settles the stores the app that did not sync stores left unsent in the shared ledger
  * `groupId`, in one transaction, after the download that comes before a sync's upload
- * (SYNC-411.2): each is written as an event, or gives way to the store unit its record
+ * (SYNC-411.3): each is written as an event, or gives way to the store unit its record
  * holds. Only expenses whose stored store differs from that unit, or that keep a stamp,
  * are settled. Then, in the same transaction, the ways that app left unsent are written as
- * events (SYNC-437.2). Rejects, having written nothing, when the local data cannot be
+ * events (SYNC-437.3). Rejects, having written nothing, when the local data cannot be
  * written. Resolves with whether it changed anything.
  * ponytail: every sync reads each expense of the ledger with its record, and the code
  * compares the two (storedJson: no statement reads what a record holds); keep a column of
@@ -103,6 +103,7 @@ export async function sendKeptStores(
           await writeStoreEvent(tx, group, row.id, stored, mine?.stamp);
         } catch (error) {
           // It stays on this phone only, as it is, and is tried again at every sync.
+          // An oversized event leaves the stored value and stamp here for the next sync (SYNC-488.1).
           if (error instanceof SyncEventTooLargeError) continue;
           throw error;
         }
