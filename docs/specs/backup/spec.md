@@ -610,7 +610,7 @@ IF the database file the user picked has anything besides the tables and indexes
 
 ### Requirement: BACKUP-16.8 An export file whose contents break the rules is not written to the local data
 
-IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.2, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.3, the IDs and stamps of the records shared ledgers store those of BACKUP-48.5, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.2, the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1, each category's chosen icon those of BACKUP-56.2, the texts shared ledgers store as JSON those of BACKUP-58.1, the record ID and stamp of the events this phone wrote those of BACKUP-59.1, the stamp of each own money change those of BACKUP-61.1, the size of the events this phone uploads those of BACKUP-62.1, whether each text is UTF-8 those of BACKUP-63.1, whether a text holds NUL those of BACKUP-64.1, the event ID of the events this phone uploads those of BACKUP-65.1, and category names those of BACKUP-81.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.4), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.3): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
+IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.2, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.3, the IDs and stamps of the records shared ledgers store those of BACKUP-48.5, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.2, the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1, each category's chosen icon those of BACKUP-56.2, the texts shared ledgers store as JSON those of BACKUP-58.1, the record ID and stamp of the events this phone wrote those of BACKUP-59.1, the stamp of each own money change those of BACKUP-61.1, the size of the events this phone uploads those of BACKUP-62.1, whether each text is UTF-8 those of BACKUP-63.1, whether a text holds NUL those of BACKUP-64.1, the event ID of the events this phone uploads those of BACKUP-65.1, colors, other IDs, invites and requests, store stamps, the latest stamp's device, reasons for events not applied and list filters those of BACKUP-66.1 through BACKUP-78.1, and category names those of BACKUP-81.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.4), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.3): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
 
 #### Scenario: shares not adding up to the amount
 
@@ -1220,6 +1220,175 @@ IF, in the export file, the event ID of an event this phone uploads, one waiting
 
 - **WHEN** the export file is that file with nothing changed, in which every event ID is as the app gave it, that of the event waiting to upload and that of the event the API has confirmed among them; or in it the event ID of the event waiting to upload is `00000000-0000-4000-8000-000000000000`; or `01234567-89ab-4cde-9f01-23456789abcd`; or `fedcba98-7654-4321-a987-6543210fedcb`; or `ffffffff-ffff-4fff-bfff-ffffffffffff`, whose fourth parts begin with `8`, `9`, `a` and `b`; or in it the event ID in the record of the event of Casey's phone that was not applied (SYNC-31.2), a lowercase version 4 UUID, is `event-1` instead, and every event ID of an event this phone uploads is as the app gave it; and the file is picked on an iPhone or on an Android phone
 - **THEN** none of these breaks the rules, and on either phone what shows is "Replace All Data?"
+
+### Requirement: BACKUP-66.1 A category's current color and the color saved with an expense follow the same color rules
+
+IF, in the export file, a category's color or the category color saved with an expense is outside the rules for color in SYNC-6.3 and SYNC-5.2, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The whole text must be a color, with hexadecimal digits in either case. It need not be on the palette, and the two colors need not match. This covers every space, including archived groups and read-only copies, every category, including archived ones, and every expense, including those in the trash.
+
+#### Scenario: a short color or an extra character
+
+- **WHEN** Taylor picks an export file in which the archived personal category Travel has the color `#abc`, or the color saved with Lunch in the trash is `#012345` followed by a line feed
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a previous color
+
+- **WHEN** Taylor picks an export file in which Flights has the color `#aBcDeF` and Dinner, saved under Flights, has `#123ABC`
+- **THEN** "Replace All Data?" shows and after Replace the colors are still `#aBcDeF` and `#123ABC` respectively
+
+### Requirement: BACKUP-67.1 The IDs kept for the phone, people, lists and join requests must be lowercase version 4 UUIDs
+
+IF any of the following IDs in the export file is present and is not a lowercase version 4 UUID as SYNC-467.1 defines one, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says.
+
+- The user ID of a category's creator and the user ID of a group member, including an archived category and a former member.
+- The device ID of the phone's device identity, even before registration, and the local identity's personal participant ID, even without personal expenses.
+- The space ID under which the expense list's order is kept and the phone's own member ID kept for a shared ledger, including a read-only copy.
+- The chosen member ID and the ID of the copy's group kept with a join request, whatever its outcome.
+
+The whole text is the ID. Only SQL NULL counts as absent where BACKUP-16.8 allows it. This checks the form of the IDs without requiring a matching user, member or space. BACKUP-69.1 covers when a request must hold neither ID.
+
+#### Scenario: an ID in a later row
+
+- **WHEN** in the file with a row in each table in BACKUP-63.1, the first join request, for Tokyo, has no chosen member and the second, for Osaka, has the chosen member ID `member-1` or the copy's group ID `01234567-89AB-4CDE-9F01-23456789ABCD`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a list kept for a space no longer present
+
+- **WHEN** Taylor picks that file with the list order kept under `01234567-89ab-4cde-9f01-23456789abcd` and no space with that ID
+- **THEN** "Replace All Data?" shows and after Replace the list order is still under `01234567-89ab-4cde-9f01-23456789abcd`
+
+### Requirement: BACKUP-68.1 A creator ID kept with a received category must be a lowercase version 4 UUID
+
+IF a received result in the export file (SYNC-351.1) is for a category and the creator ID kept beside it is neither SQL NULL nor a whole lowercase version 4 UUID (SYNC-467.1), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The type recorded for the row decides this, even when its state is SQL NULL and even in a read-only copy. For every other type the creator can be SQL NULL or any text, including empty text, subject to BACKUP-16.8.
+
+#### Scenario: a category without a received state
+
+- **WHEN** Taylor picks an export file with a received row of type `category` whose state is SQL NULL and whose creator ID is empty text
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a received expense
+
+- **WHEN** the creator kept beside Brunch's received result of type `expense` is `user-1`
+- **THEN** "Replace All Data?" shows and after Replace that text is still `user-1`
+
+### Requirement: BACKUP-69.1 A declined request or one whose invite is no longer valid keeps neither ID
+
+IF a join request in the export file has the outcome `declined` (SHARING-213.1) or `invalid` (SHARING-214.1) and either its chosen member ID or its copy's group ID is anything other than SQL NULL, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For any other outcome or no outcome, either ID can be absent or present as BACKUP-16.8 and BACKUP-67.1 allow.
+
+#### Scenario: one ID left behind
+
+- **WHEN** the request for Osaka has outcome `declined` or `invalid`, no code, secret or applicant name, and just one ID left, either the chosen member ID or the copy's group ID, `01234567-89ab-4cde-9f01-23456789abcd`
+- **THEN** in each of the four cases "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: both IDs cleared
+
+- **WHEN** the request for Osaka has outcome `declined` or `invalid`, no code, secret or applicant name, and SQL NULL for both IDs
+- **THEN** "Replace All Data?" shows
+
+### Requirement: BACKUP-70.1 An invite code must encode 16 bytes
+
+IF any invite code in the export file kept for a group's invite, a pending invite or a join request is outside the rules for a code in SHARING-94.1 and SYNC-80.2, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The group's invite uses its ID as the code. The whole text must be the unpadded base64url encoding, including zero unused bits in the last character. This includes expired invites, read-only copies and requests waiting to be sent again. SQL NULL where BACKUP-16.8 allows no code is no code to check.
+
+#### Scenario: 22 characters with nonzero unused bits
+
+- **WHEN** Brisbane's invite ID, the pending invite's code or Osaka's join request code is `3q2-7wEjRWeJq83vEjRWeB`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+### Requirement: BACKUP-71.1 An invite secret must encode 32 bytes
+
+IF any secret in the export file kept for a group's invite, a pending invite or a join request is outside the rules for a secret in SHARING-94.1 and SYNC-80.2, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The whole text must be the unpadded base64url encoding, including zero unused bits in the last character. The same invites and requests count as in BACKUP-70.1, with no secret to check where BACKUP-16.8 allows SQL NULL.
+
+#### Scenario: a short secret
+
+- **WHEN** the secret of Brisbane's invite, its pending invite, the request for Tokyo or the request for Osaka is `c2VjcmV0`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+### Requirement: BACKUP-72.1 The digest kept for an invite card must be 64 lowercase hexadecimal digits
+
+IF the digest kept for a group's invite card (SHARING-109.2) in the export file is anything other than exactly 64 lowercase hexadecimal digits, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. This checks only the form of the stored digest, even for an expired invite, a read-only copy or a card awaiting upload. The digest need not match the current card.
+
+#### Scenario: a short digest
+
+- **WHEN** the digest kept for Brisbane's invite is `abcd`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a previous digest
+
+- **WHEN** the card is awaiting upload and its stored digest is 64 zeros
+- **THEN** "Replace All Data?" shows and after Replace the digest is still 64 zeros
+
+### Requirement: BACKUP-73.1 An expense's store stamp must be a stamp
+
+IF an expense's store stamp in the export file is neither SQL NULL nor the JSON of a stamp as SYNC-4.5 defines one, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. As for an own money stamp (BACKUP-61.1), the whole text must be JSON (BACKUP-58.1), the last value of a repeated key counts, and the object must have exactly the fields of a stamp. This covers expenses in every space, including read-only copies, expenses in the trash and expenses with no store. The stamp's device need not be this phone's.
+
+#### Scenario: the last device is empty
+
+- **WHEN** Dinner's store stamp in the file is `{"ms":1,"counter":0,"device":"phone-a","device":""}` or the JSON text `null`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: no store and a stamp
+
+- **WHEN** Brunch has no store and its store stamp is `{"ms":1,"counter":0,"device":"","device":"!~"}`
+- **THEN** "Replace All Data?" shows and after Replace the stored text is still `{"ms":1,"counter":0,"device":"","device":"!~"}`
+
+### Requirement: BACKUP-74.1 The latest stamp seen must carry a device ID
+
+IF the device ID in the latest stamp seen (SYNC-15.1) in the export file is outside SYNC-4.5's rules for a stamp's device ID, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. This applies to the whole text even in a file with no shared ledger and even if the phone has seen a later stamp (BACKUP-27.1).
+
+#### Scenario: a space inside the device ID
+
+- **WHEN** the latest stamp in the file has device ID `phone a`
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a device ID other than a UUID
+
+- **WHEN** the latest stamp in the file has device ID `!~` and the phone has seen no stamp
+- **THEN** "Replace All Data?" shows and after Replace the latest stamp seen has device ID `!~`
+
+### Requirement: BACKUP-75.1 A repayment's place after an expense must use an expense ID
+
+IF a repayment in the export file records which expense it was added after and that ID does not follow SYNC-451.1, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. As with an expense's own ID (BACKUP-46.2), the whole text counts. SQL NULL records no such ID. This also covers read-only copies. The expense can be missing or belong to another space.
+
+#### Scenario: an empty ID
+
+- **WHEN** the expense ID Brisbane's repayment records for its place in the list is empty text
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: an expense no longer in the file
+
+- **WHEN** that ID is `!~` and no expense has that ID
+- **THEN** "Replace All Data?" shows and after Replace the repayment still records `!~`
+
+### Requirement: BACKUP-76.1 A record of an event not applied must give a known reason
+
+IF the reason in any record of an event not applied (SYNC-31.2) in the export file is outside the reasons of SYNC-10.2 and SYNC-304.1, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The whole text must be `structure`, `device`, `clock`, `currency`, `sum` or `epoch`. This checks the recorded reason without judging the event again or requiring the reason to match its content or a notice, in read-only copies too.
+
+#### Scenario: a different spelling
+
+- **WHEN** the reason kept for Casey's event is `Clock` or the reason kept for Taylor's event is `clock` followed by a space
+- **THEN** "Unable to Import Data" shows and the local data does not change
+
+#### Scenario: a known reason
+
+- **WHEN** the reason kept for Casey's event in BACKUP-63.1's file is `sum` with the content unchanged
+- **THEN** "Replace All Data?" shows and after Replace the reason is still `sum`
+
+### Requirement: BACKUP-77.1 The group name on a request and the two IDs kept for an event not applied can be any text
+
+WHEN checking an export file, the mobile app SHALL accept any text that meets BACKUP-16.8 for the group name kept with a join request and for both the event ID and the uploading device ID in a record of an event not applied (SYNC-31.2). This includes empty text, spaces and line feeds. The group's name here is the one kept from the invite card, distinct from the applicant's name (BACKUP-54.2). The event ID here is distinct from the ID of an event this phone uploads (BACKUP-65.1). BACKUP-53.2, BACKUP-63.1 and BACKUP-64.1 still apply.
+
+#### Scenario: an empty group name and the IDs kept for Casey's event
+
+- **WHEN** Tokyo's request has empty text for the group name, Casey's event not applied has ID `event-1` and uploading device ID `phone-b`, and every event this phone uploads has the ID the app gave it
+- **THEN** "Replace All Data?" shows and after Replace the group name is still empty text and the IDs are still `event-1` and `phone-b`
+
+### Requirement: BACKUP-78.1 The stored list filters need only meet the file's constraints
+
+WHEN checking the current filter and the saved filters kept with an expense list's order, the mobile app SHALL accept what BACKUP-16.8 allows without testing whether the screen would use the decoded conditions or names. The database checks the current filter's JSON and the types of its conditions, using the first occurrence of a repeated key, or allows SQL NULL. For saved filters it requires a JSON array. BACKUP-64.1 concerns the stored text, so the JSON escape `\u0000` is allowed. BACKUP-13.3 preserves the text itself, including entries the screen leaves out under LEDGER-416.2, LEDGER-417.2 and LEDGER-425.1.
+
+#### Scenario: the first and last values differ
+
+- **WHEN** the current filter is `{"categories":[],"categories":7,"ledgers":[],"payers":[],"paidByMe":false,"min":"","max":"","currency":""}` and the saved filters are `[7,{"name":"Pine\u0000Oak"}]`
+- **THEN** "Replace All Data?" shows and after Replace the current filter still has `"categories":[],"categories":7` in that order and the saved filters are still `[7,{"name":"Pine\u0000Oak"}]`
 
 ### Requirement: BACKUP-17.1 An export file newer than the app is not written to the local data, and the user is asked to update the app
 
