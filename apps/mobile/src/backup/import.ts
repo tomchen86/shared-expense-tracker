@@ -22,11 +22,19 @@ import {
   type Database,
   type SqlExecutor,
 } from '../storage';
-import { readDeviceIdentity } from '../sharing/device-identity';
+import {
+  readCorrectedTime,
+  readDeviceIdentity,
+} from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import { openDatabaseFile } from '../storage/expo-files';
 import { deleteGroupKeys } from '../sync/read-only-copy';
-import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
+import {
+  UNSENT_EVENTS,
+  latestStamp,
+  saveLatestStamp,
+  stampRoom,
+} from '../sync/records';
 import { countLocalDataReplacement } from '../sync/replacements';
 import { storedJson } from '../sync/stored-json';
 import { eventPlaintext, readGroupKey } from '../sync/transport';
@@ -215,7 +223,13 @@ const BROKEN_RULES = `
   -- The recorded reason alone, even without a notice. The event and device IDs here
   -- may be any text (BACKUP-76.1, BACKUP-77.1).
   SELECT 1 FROM sync_refusals
-    WHERE reason NOT IN ('structure', 'device', 'clock', 'currency', 'sum', 'epoch')`;
+    WHERE reason NOT IN ('structure', 'device', 'clock', 'currency', 'sum', 'epoch')
+  UNION ALL
+  -- The latest stamp seen is a stamp SYNC-4.5 takes (BACKUP-74.2), its device among OWN_IDS.
+  -- Compared here, not read: a phone reads an integer past the largest as another number.
+  SELECT 1 FROM sync_clock
+    WHERE ms NOT BETWEEN 0 AND 9007199254740991
+      OR counter NOT BETWEEN 0 AND 9007199254740991`;
 
 /**
  * One query for each table of the file, which reads a row where a column of the table
@@ -310,7 +324,7 @@ const peopleIn = (...tables: string[]) =>
  * kept with its split, used or not, in a group that is no shared ledger too, since sharing
  * it keeps the rows; everyone a shared ledger's or a read-only copy's expense names in its
  * payments and shares; and the device ID the phone syncs each of them as. A personal
- * expense never syncs. The latest stamp's device (BACKUP-74.1) and the expense a
+ * expense never syncs. The latest stamp's device (BACKUP-74.2) and the expense a
  * repayment follows (BACKUP-75.1) take the same visible ASCII characters.
  */
 const OWN_IDS = `
@@ -350,6 +364,7 @@ const OWN_IDS = `
  * The file's IDs that are lowercase version-4 UUIDs, each `inHex`: every group's own and
  * every member's, former ones too, in a group that is no shared ledger, a shared ledger
  * and a read-only copy alike (BACKUP-50.1), the local identity's user ID (BACKUP-51.1),
+ * its personal space ID (BACKUP-84.1),
  * and the event ID of every event this phone uploads, waiting or confirmed and still kept,
  * of a shared ledger and a read-only copy alike (BACKUP-65.1): the API takes an event ID
  * in no other form. The IDs of BACKUP-67.1 and BACKUP-68.1 need only have this form
@@ -366,6 +381,8 @@ const OWN_UUIDS = `
   SELECT ${inHex('userId')} FROM local_identity
   UNION ALL
   SELECT ${inHex('personalParticipantId')} FROM local_identity
+  UNION ALL
+  SELECT ${inHex('personalSpaceId')} FROM local_identity
   UNION ALL
   SELECT ${inHex('deviceId')} FROM device_identity
   UNION ALL
@@ -507,19 +524,37 @@ interface StoredText {
   event: 'uploaded' | 'unapplied' | null;
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * The versions the units of an event's content are based on, one for each unit that
+ * writes one, each the last written (BACKUP-60.1, BACKUP-85.1): content that writes no
+ * units, and a unit that is no object, give none.
+ */
+const basesOf = (content: unknown) =>
+  isObject(content) && isObject(content.units)
+    ? Object.values(content.units)
+        .filter((unit) => isObject(unit) && Object.hasOwn(unit, 'base'))
+        .map((unit) => (unit as { base: unknown }).base)
+    : [];
+
 /**
  * Whether one of those texts is JSON as `JSON.parse` reads it (BACKUP-58.1), and, where it
  * is an event's content, writes the record ID and the stamp its rule asks for
  * (BACKUP-59.1), each the last one written (BACKUP-60.1): an event this phone uploads
  * writes both, an ID of SYNC-451.1 and a stamp of SYNC-4.5, so content that is no object
  * fails; a change not applied writes no other ID or stamp, and one it does not write is
- * not judged. An event this phone uploads is also no larger, as the phone sends it, than
- * the API stores (BACKUP-62.1): the bytes of its plaintext are counted, not those of the
- * text the file stores. A change not applied is never uploaded.
+ * not judged. An event this phone uploads is also based only on stamps (BACKUP-85.1),
+ * none of them, its own neither, `ahead` (BACKUP-82.1), and is no larger than the API
+ * stores, counted as the phone counts a change it saves (BACKUP-62.2, SYNC-27.3): the bytes
+ * of its plaintext, not those of the text the file stores, with room for each of those
+ * stamps to grow. A change not applied is never uploaded.
  */
 function isStoredJson(
   { text, event }: StoredText,
   reserved: string | undefined,
+  ahead: (stamp: unknown) => boolean,
 ): boolean {
   const content = storedJson(text);
   if (content === undefined) return false;
@@ -528,12 +563,16 @@ function isStoredJson(
   if (event === null) return true;
   const follows = (value: unknown, rule: (value: unknown) => boolean) =>
     (event === 'unapplied' && value === undefined) || rule(value);
-  return (
-    follows(storedJson(text, 'id'), isSyncId) &&
-    follows(storedJson(text, 'stamp'), isStamp) &&
-    (event === 'unapplied' ||
-      eventPlaintext(text).length <= MAX_SYNC_PLAINTEXT_BYTES)
-  );
+  if (
+    !follows(storedJson(text, 'id'), isSyncId) ||
+    !follows(storedJson(text, 'stamp'), isStamp)
+  )
+    return false;
+  if (event === 'unapplied') return true;
+  const stamps = [storedJson(text, 'stamp'), ...basesOf(content)];
+  if (!stamps.every(isStamp) || stamps.some(ahead)) return false;
+  const room = stamps.reduce<number>((sum, stamp) => sum + stampRoom(stamp), 0);
+  return eventPlaintext(text).length + room <= MAX_SYNC_PLAINTEXT_BYTES;
 }
 
 /**
@@ -542,6 +581,25 @@ function isStoredJson(
  * BACKUP-73.1).
  */
 const isStoredStamp = ({ text }: { text: string }) => isStamp(storedJson(text));
+
+/**
+ * The stamps a stored record or a received result holds: `created`, its creation's, its
+ * deletion's and every unit's, as far as it can be read (BACKUP-48.5).
+ */
+function recordStamps(record: unknown, created: unknown): unknown[] {
+  const stamps = [created];
+  try {
+    const { units, deleted } = record as {
+      deleted?: unknown;
+      units: Record<string, { stamp?: unknown } | null>;
+    };
+    stamps.push(deleted);
+    for (const unit of Object.values(units)) stamps.push(unit?.stamp);
+  } catch {
+    // Of another shape.
+  }
+  return stamps;
+}
 
 /** What was found among `values`: one that is absent is not judged. */
 const found = (values: unknown[]) =>
@@ -577,19 +635,15 @@ function syncs(
   const ids: unknown[] = [];
   const uuids: unknown[] = [];
   let texts = true;
-  const stamps = [created];
   try {
     const { units, ...own } = record as {
       id?: unknown;
       type?: unknown;
-      deleted?: unknown;
-      units: Record<string, { value?: unknown; stamp?: unknown } | null>;
+      units: Record<string, { value?: unknown } | null>;
     };
     written.push(own.id);
     types.push(own.type);
-    stamps.push(own.deleted);
     for (const [name, unit] of Object.entries(units)) {
-      stamps.push(unit?.stamp);
       // One at a time: a unit's list can be longer than a call takes arguments.
       for (const of of types) {
         for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
@@ -610,7 +664,7 @@ function syncs(
     found(ids).every((held) => isSyncId(held)) &&
     found(uuids).every((held) => isSyncUuid(held)) &&
     texts &&
-    found(stamps).every((stamp) => isStamp(stamp))
+    found(recordStamps(record, created)).every((stamp) => isStamp(stamp))
   );
 }
 
@@ -802,17 +856,54 @@ export async function readExportFile(
           (cardHash === null || /^[0-9a-f]{64}$/.test(cardHash)),
       ),
     );
+    // No stamp is more than 10 minutes ahead of this phone's corrected time, not the
+    // file's (BACKUP-82.1): the latest seen and each later write's are compared in SQL,
+    // the others where they are read below. Whether each is a stamp is judged apart.
+    const latestAllowed = (await readCorrectedTime(database)) + 600_000;
+    const ahead = (stamp: unknown) =>
+      isStamp(stamp) && stamp.ms > latestAllowed;
+    check(
+      (
+        await file.all(
+          `SELECT 1 FROM sync_clock WHERE ms > ?
+           UNION ALL SELECT 1 FROM sync_outbox WHERE earlierMs > ?`,
+          [latestAllowed, latestAllowed],
+        )
+      ).length === 0,
+    );
     // Every text a shared ledger stores as JSON is JSON (BACKUP-58.1), and an event of
-    // this phone writes the record ID and the stamp it must (BACKUP-59.1) and is one the
-    // API stores (BACKUP-62.1). What reads one of these texts below reads JSON.
+    // this phone writes the record ID and the stamp it must (BACKUP-59.1), is based on
+    // stamps (BACKUP-85.1) and is one the API stores (BACKUP-62.2). What reads one of
+    // these texts below reads JSON.
     const stored = await file.all<StoredText>(STORED_JSON);
     check(
       stored.every((row) =>
         isStoredJson(
           row,
           row.groupId === null ? undefined : reserved.get(row.groupId),
+          ahead,
         ),
       ),
+    );
+    // A shared ledger that waits for a move to finish can finish it (BACKUP-83.1): one move
+    // ID for all of them, and the event of each a roster record of this phone, waiting.
+    const moves = await file.all<{
+      transferId: string;
+      device: string;
+      content: string | null;
+    }>(
+      `SELECT s.transferId, s.device, o.content FROM sync_groups s
+         LEFT JOIN ${UNSENT_EVENTS} o ON o.id = s.transferEvent AND o.groupId = s.groupId
+         WHERE s.transferId IS NOT NULL`,
+    );
+    check(
+      new Set(moves.map(({ transferId }) => transferId)).size <= 1 &&
+        moves.every(
+          ({ transferId, device, content }) =>
+            /^[0-9a-f]{64}$/.test(transferId) &&
+            storedJson(content, 'type') === 'device' &&
+            storedJson(content, 'id') === device,
+        ),
     );
     // An own money change that lacks a part holds no ID there, and no name of a split's
     // row, which no event takes with a character SYNC-468.1 refuses (BACKUP-55.1).
@@ -841,13 +932,21 @@ export async function readExportFile(
       record: string;
     }>(STORED_RECORDS);
     check(
-      records.every(({ groupId, type, id, record }) =>
-        syncs(type, id, storedJson(record), undefined, reserved.get(groupId)),
-      ),
+      records.every(({ groupId, type, id, record }) => {
+        const content = storedJson(record);
+        return (
+          syncs(type, id, content, undefined, reserved.get(groupId)) &&
+          !recordStamps(content, undefined).some(ahead)
+        );
+      }),
     );
     // Creation, own money and store stamps must each be a whole stamp as stored.
     const stamps = await file.all<{ text: string }>(STORED_STAMPS);
-    check(stamps.every(isStoredStamp));
+    check(
+      stamps.every(
+        (stamp) => isStoredStamp(stamp) && !ahead(storedJson(stamp.text)),
+      ),
+    );
     const received = await file.all<{
       groupId: string;
       type: string;
@@ -858,12 +957,14 @@ export async function readExportFile(
       received.every(({ groupId, type, id, state }) => {
         const result = storedJson(state) as
           { record?: unknown; created?: unknown } | null | undefined;
-        return syncs(
-          type,
-          id,
-          result?.record,
-          result?.created,
-          reserved.get(groupId),
+        return (
+          syncs(
+            type,
+            id,
+            result?.record,
+            result?.created,
+            reserved.get(groupId),
+          ) && !recordStamps(result?.record, result?.created).some(ahead)
         );
       }),
     );
