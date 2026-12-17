@@ -26,6 +26,10 @@ export function displayLocale(
   return 'en';
 }
 
+// The argument contract belongs to the message, independently of either translation.
+export const parameters: Readonly<
+  Record<string, Readonly<Record<string, 'count' | 'text'>>>
+> = {};
 type Entry = string | ((...args: never[]) => string);
 export const messages: Record<Language, Readonly<Record<string, Entry>>> = {
   en: {},

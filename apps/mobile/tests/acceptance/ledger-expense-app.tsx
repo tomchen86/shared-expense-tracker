@@ -325,7 +325,7 @@ interface BarItem {
 const itemName = (item: BarItem) => item.accessibilityLabel || item.title;
 
 /** A button in `bar`: an iOS bar item, or a view as on Android. */
-function barControl(bar: HostView, name: string): Control | undefined {
+export function barControl(bar: HostView, name: string): Control | undefined {
   const item = [
     ...((bar.props.headerLeftBarButtonItems as BarItem[] | undefined) ?? []),
     ...((bar.props.headerRightBarButtonItems as BarItem[] | undefined) ?? []),

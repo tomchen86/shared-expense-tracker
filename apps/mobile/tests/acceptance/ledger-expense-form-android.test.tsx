@@ -48,7 +48,17 @@ import {
   switchPhoneTo,
   textsWithoutColor,
 } from './shell-appearance-app';
-import { selectedTab } from './shell-tabs-app';
+import { selectedTab, tabs } from './shell-tabs-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
+import { startWithGroups, storedGroup } from './ledger-group-expense-app';
+import { pushNewRepayment, repaymentCurrency } from './ledger-repayment-app';
+import type { androidLocaleSettings } from '../../src/ui/i18n/system-locales';
+
+let mockAndroid: ReturnType<typeof androidLocaleSettings> = null;
+
+jest.mock('../../src/ui/i18n/system-locales', () => ({
+  androidLocaleSettings: () => mockAndroid,
+}));
 import type { Database } from '../../src/storage';
 
 // Runs on Android only (apps/mobile/jest.config.cjs), as the expense form tests do
@@ -67,11 +77,29 @@ jest.mock('expo-localization', () => {
     jest.requireActual<typeof import('./ledger-expense-app')>(
       './ledger-expense-app',
     );
+  const locales = () => {
+    const entries = phone().phoneLocales();
+    if (!mockAndroid) return entries;
+    // The first effective locale has *its own* region and currency.
+    // A more specific system locale need not appear in this combined list.
+    const region = entries[0].languageRegionCode;
+    const currency = region === 'US' ? 'USD' : region === 'AU' ? 'AUD' : null;
+    return [
+      {
+        ...entries[0],
+        regionCode: region,
+        currencyCode: currency,
+        currencySymbol: currency,
+        languageCurrencyCode: currency,
+        languageCurrencySymbol: currency,
+      },
+    ];
+  };
   return {
     ...jest.requireActual<object>('expo-localization'),
-    getLocales: () => phone().phoneLocales(),
+    getLocales: locales,
     getCalendars: () => phone().phoneCalendars(),
-    useLocales: () => phone().phoneLocales(),
+    useLocales: locales,
     useCalendars: () => phone().phoneCalendars(),
   };
 });
@@ -98,6 +126,7 @@ beforeEach(() => {
   mockOpen = async () => phoneDatabase(file);
   allowWrites();
   resetPhone();
+  mockAndroid = null;
   alerts = watchAlerts();
 });
 
@@ -338,4 +367,55 @@ test('[LEDGER-30.3] [SHELL-84.1] Android displays and reads the day in Tradition
     text: screen.queryAllByText(date).length,
     spoken: screen.queryByLabelText('日期')?.props.accessibilityValue?.text,
   }).toEqual({ text: 1, spoken: date });
+});
+
+// Neither the app language nor the first entry of the merged list gives
+// the Australian defaults. These readings come from the phone independently.
+function australianPhone(selection: string | null) {
+  setPhoneLanguage('zh-Hant-AU');
+  setAppLanguage(selection);
+  mockAndroid = {
+    appLanguage: selection,
+    systemLanguages: ['zh-Hant-AU'],
+    region: 'AU',
+    currency: 'AUD',
+  };
+}
+
+test.each(['en', 'en-US'])(
+  '[LEDGER-15.1] [LEDGER-30.3] [SHELL-84.1] Android uses the system region for a new expense with app language %s',
+  async (selection) => {
+    australianPhone(selection);
+    await startExpenses();
+    await openNewExpense();
+    expect({
+      amount: amountField().props.accessibilityLabel,
+      date: dateFieldForScreenReaders().value,
+    }).toEqual({ amount: 'Amount in AUD', date: '30 Oct 2026' });
+  },
+);
+
+test('[LEDGER-342.2] Android starts a repayment in an empty group in the system currency despite en-US for the app', async () => {
+  australianPhone('en-US');
+  await startWithGroups({ Tokyo: ['Casey'] });
+  const group = await storedGroup(path.join(directory, 'app.db'), 'Tokyo');
+  await pushNewRepayment(group.id);
+  expect(repaymentCurrency()).toBe('AUD');
+});
+
+test('[SHELL-77.1] [SHELL-82.2] Android respects an explicit choice absent from the effective list, then its removal', async () => {
+  australianPhone('zh-Hant');
+  // Expo still reports the phone language. Only the app-specific input changes.
+  setPhoneLanguage('en-AU');
+  setAppLanguage(null);
+  mockAndroid = { ...mockAndroid!, systemLanguages: ['en-AU'] };
+  await startExpenses();
+  const first = tabs().map((t) => t.props.title);
+  await leaveAndComeBack(() => {
+    mockAndroid = { ...mockAndroid!, appLanguage: null };
+  });
+  expect([first, tabs().map((t) => t.props.title)]).toEqual([
+    ['群組', '支出', expect.stringMatching(/^[\p{Script=Han}]+$/u)],
+    ['Groups', 'Expenses', 'Settings'],
+  ]);
 });

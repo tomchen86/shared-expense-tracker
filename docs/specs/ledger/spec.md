@@ -875,17 +875,17 @@ WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's dat
 
 #### Scenario: local time a day ahead of UTC
 
-- **WHEN** the phone's time zone is set to `Pacific/Auckland`, and New Expense is opened in the local morning (still the day before in UTC)
-- **THEN** the date is today locally
+- **WHEN** New Expense opens at `2026-10-29T19:00:00Z` in `Pacific/Auckland` with the interface in English and the region New Zealand
+- **THEN** it is 08:00 on October 30 locally and the date field shows "30 Oct 2026"
 
 #### Scenario: local time a day behind UTC
 
-- **WHEN** the phone's time zone is set to `America/Los_Angeles`, and New Expense is opened in the local evening (already the next day in UTC)
-- **THEN** the date is today locally
+- **WHEN** New Expense opens at `2026-10-31T02:00:00Z` in `America/Los_Angeles` with the interface in English and the region United States
+- **THEN** it is 19:00 on October 30 locally and the date field shows "Oct 30, 2026"
 
 #### Scenario: the phone region's currency
 
-- **WHEN** the phone's region is set to Japan, and New Expense is opened
+- **WHEN** the phone's region is set to Japan and New Expense is opened in English
 - **THEN** the form shows "JPY", and the amount field's accessibility label is "Amount in JPY"
 
 #### Scenario: each of the two platforms uses its own date format
@@ -895,8 +895,8 @@ WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's dat
 
 #### Scenario: choosing a date
 
-- **WHEN** the date picker is opened and the day before yesterday is chosen
-- **THEN** no day from tomorrow on can be chosen; once it is chosen, the date field shows the day before yesterday
+- **WHEN** New Expense opens at `2026-10-30T04:00:00Z` in `Asia/Taipei` in English with the region United States and the user picks `2026-10-28`
+- **THEN** the last selectable day is `2026-10-30` and the field shows "Oct 28, 2026"
 
 ### Requirement: LEDGER-30.3 The date field uses the phone region's date format
 
@@ -914,32 +914,32 @@ The mobile app SHALL make the date field show the date in the phone region's dat
 
 #### Scenario: Japan
 
-- **WHEN** the phone's first preferred language and region are Japanese (Japan), and today is `2026-10-30`
+- **WHEN** the phone's first preferred language and region are Japanese (Japan), the interface is English and today is `2026-10-30`
 - **THEN** the date field shows "Oct 30, 2026", not "2026/10/30"
 
 #### Scenario: Vietnam
 
-- **WHEN** the phone's first preferred language and region are Vietnamese (Vietnam), and today is `2026-10-30`
+- **WHEN** the phone's first preferred language and region are Vietnamese (Vietnam), the interface is English and today is `2026-10-30`
 - **THEN** the date field, like the date above the cards, shows "Oct 30, 2026"
 
 #### Scenario: the phone reports no region
 
-- **WHEN** the phone's first preferred language is Japanese, with no region, and today is `2026-10-30`
+- **WHEN** the phone's first preferred language is Japanese, with no region, the interface is English and today is `2026-10-30`
 - **THEN** the date field shows "Oct 30, 2026"
 
 #### Scenario: the region in the language differs from the region set on the phone
 
-- **WHEN** the phone's first preferred language is English (United States), the region set on the phone is Australia, and today is `2026-10-30`
+- **WHEN** the phone's first preferred language is English (United States), the region set on the phone is Australia, the interface is English and today is `2026-10-30`
 - **THEN** the date field shows "30 Oct 2026"
 
 #### Scenario: Android's date picker
 
-- **WHEN** an Android phone's language is Traditional Chinese, the app language is English, the date picker is opened, and a day is chosen
-- **THEN** the text in the picker may be Traditional Chinese; once the day is chosen, the date field still shows that day in English with the phone's region
+- **WHEN** the Android phone uses Traditional Chinese, its region is Australia, the app uses English and the user picks `2024-12-25` at `2026-10-30T04:00:00Z` in `Australia/Sydney`
+- **THEN** the closed field displays "25 Dec 2024" and its accessible name is "Date"
 
 #### Scenario: another day chosen
 
-- **WHEN** the phone's first preferred language and region are English (United States), and `2024-12-25` is chosen in the date field
+- **WHEN** the interface is English, the phone region is the United States and at `2026-10-30T04:00:00Z` in `Asia/Taipei` the user chooses `2024-12-25` in the date field
 - **THEN** the date field shows "Dec 25, 2024"
 
 ### Requirement: LEDGER-31.5 The expense list lists, in its sort order, the personal expenses in the period that pass the filter
@@ -1407,7 +1407,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: the region's default calendar is not the Gregorian calendar
 
-- **WHEN** an iPhone's region is set to Thailand, with the region's default calendar, the Buddhist calendar, and today is `2026-11-07`; an Android phone is set to the same region
+- **WHEN** the app uses English on an iPhone and an Android phone set to Thailand at `2026-11-07T04:00:00Z` in `Asia/Bangkok`, the iPhone uses the default Buddhist calendar and an expense dated `2026-11-07` is saved on both
 - **THEN** on the iPhone, the date field and the date above the cards are "7 Nov BE 2569", the same as elsewhere on this phone; Android has no English format for this region, so it is "Nov 7, 2026"; the stored dates are all `2026-11-07`
 
 #### Scenario: only the language changed
@@ -1417,13 +1417,13 @@ WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates
 
 #### Scenario: the region changed
 
-- **WHEN** with an expense of 8.75 USD dated `2026-10-30`, the phone's region is changed from the United States to Australia, and the app is opened
+- **WHEN** with the interface in English and an expense of 8.75 USD dated `2026-10-30`, the phone's region is changed from the United States to Australia and the app is opened
 - **THEN** the USD amount changes from "$8.75" to English (Australia)'s format, "USD 8.75", and the date changes from "Oct 30, 2026" to "30 Oct 2026"
 
 #### Scenario: a time zone east of UTC
 
-- **WHEN** the phone's time zone is set to `Asia/Tokyo`, and an expense dated `2026-10-25` is added
-- **THEN** the date above the cards and on the details screen is October 25, 2026, not the day before
+- **WHEN** at `2026-10-24T22:00:00Z` in `Asia/Tokyo` the app uses English, the phone region is the United States and an expense dated `2026-10-25` is added
+- **THEN** the date above the cards and on the details screen is "Oct 25, 2026"
 
 ### Requirement: LEDGER-42.1 (manual) The + button does not cover the last card
 

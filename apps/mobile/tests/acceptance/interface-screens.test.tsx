@@ -5,6 +5,8 @@ import {
   addCategory,
   addExpense,
   anyButton,
+  barControl,
+  openEditExpense,
   archiveCategory,
   deleteCategory,
   editCategory,
@@ -45,6 +47,7 @@ import {
   watchPrompts,
 } from './ledger-list-filter-app';
 import * as phone from './sync-app';
+import { screenOf } from './group-details-app';
 import { showGroup } from './group-balances-app';
 import { openInsights } from './insights-app';
 import { openCategory } from './insights-category-app';
@@ -52,6 +55,8 @@ import {
   componentsIn,
   nativeViews,
   navigationBars,
+  openApp,
+  selectedTab,
   navigationBarTitles,
   tabs,
   tapTab,
@@ -74,12 +79,30 @@ import {
   YOU,
 } from './sync-app';
 import { refuseOwn } from './sync-unapplied-app';
+import { messages } from '../../src/ui/i18n';
+import { DateField } from '../../src/ui/date-field';
 import type { MenuFieldProps } from '../../src/ui/menu-field';
 
+let mockOpenGate: Promise<void> | undefined;
 jest.mock('../../src/storage/expo', () => ({
-  openPhoneDatabase: async () =>
-    jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
+  openPhoneDatabase: async () => {
+    if (mockOpenGate) await mockOpenGate;
+    return jest
+      .requireActual<typeof import('./sync-app')>('./sync-app')
+      .openPhone();
+  },
 }));
+
+// Expo's hook is invalidated by a locale notification independently of
+// React Native AppState. No component is remounted to send one.
+const mockLocaleListeners = new Set<() => void>();
+async function reportChange(change: () => void) {
+  await act(() => {
+    change();
+    for (const listener of mockLocaleListeners) listener();
+  });
+  await settle();
+}
 
 // Not virtual, as in ledger-expense-form.test.tsx.
 jest.mock('expo-localization', () => {
@@ -87,11 +110,41 @@ jest.mock('expo-localization', () => {
     jest.requireActual<typeof import('./ledger-expense-app')>(
       './ledger-expense-app',
     );
+  const locales = () =>
+    phone()
+      .phoneLocales()
+      .map((entry) => {
+        // iOS distinguishes the preferred language's currency from the
+        // independently configured currency of Locale.current.
+        const languageCurrency =
+          entry.languageRegionCode === 'US'
+            ? 'USD'
+            : entry.languageRegionCode === 'JP'
+              ? 'JPY'
+              : entry.languageRegionCode === 'AU'
+                ? 'AUD'
+                : null;
+        return {
+          ...entry,
+          languageCurrencyCode: languageCurrency,
+          languageCurrencySymbol: languageCurrency,
+        };
+      });
   return {
     ...jest.requireActual<object>('expo-localization'),
-    getLocales: () => phone().phoneLocales(),
+    getLocales: locales,
     getCalendars: () => phone().phoneCalendars(),
-    useLocales: () => phone().phoneLocales(),
+    useLocales() {
+      const react = jest.requireActual<typeof import('react')>('react');
+      const [, refresh] = react.useReducer((n: number) => n + 1, 0);
+      react.useEffect(() => {
+        mockLocaleListeners.add(refresh);
+        return () => {
+          mockLocaleListeners.delete(refresh);
+        };
+      }, [refresh]);
+      return locales();
+    },
     useCalendars: () => phone().phoneCalendars(),
   };
 });
@@ -99,6 +152,7 @@ jest.mock('expo-localization', () => {
 eachTestGetsAPhone('interface-');
 
 const zh = 'zh-Hant';
+const chineseLabel = expect.stringMatching(/^[\p{Script=Han}]+$/u);
 const switchToChinese = () => leaveAndComeBack(() => setAppLanguage(zh));
 const lines = () => linesIn(screen.container);
 const labels = () =>
@@ -136,7 +190,7 @@ test.each([
     await startExpenses();
     expect(tabTitles()).toEqual(
       expected === '支出'
-        ? ['群組', '支出', '設定']
+        ? ['群組', '支出', chineseLabel]
         : ['Groups', 'Expenses', 'Settings'],
     );
   },
@@ -152,12 +206,12 @@ test('[SHELL-79.1] the empty Traditional Chinese screen contains no English inte
     ...labels(),
   ];
   expect(copy.filter((text) => /[A-Za-z]/.test(text))).toEqual([]);
-  expect(copy).toEqual(
-    expect.arrayContaining(['群組', '設定', '支出', '新增支出']),
-  );
+  expect(tabTitles()).toEqual(['群組', '支出', chineseLabel]);
+  expect(new Set(tabTitles()).size).toBe(3);
+  expect(copy).toContain('新增支出');
 });
 
-test('[SHELL-82.1] changing only the app language keeps the open form and draft', async () => {
+test('[SHELL-82.2] changing only the app language keeps the open form and draft', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Coffee', note: 'Shopping' });
@@ -211,7 +265,7 @@ test('[SHELL-84.1] [LEDGER-40.3] the same AU region changes date and USD amount 
   );
 });
 
-test('[SHELL-82.1] changing the region alone updates the visible amount and date', async () => {
+test('[SHELL-82.2] changing the region alone updates the visible amount and date', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee' });
   await leaveAndComeBack(() => setPhoneRegion('AU'));
@@ -525,7 +579,9 @@ test('[SHELL-79.1] the balance and the user names in the group list change indep
   expect(lines()).toEqual(
     expect.arrayContaining([
       'Brisbane',
-      expect.stringMatching(/你應付.*30\.00/),
+      expect.stringMatching(
+        /^(?=.*(?:應付|要付|需付|欠))(?=.*30\.00)(?!.*(?:You|應收|欠你|欠您)).+$/u,
+      ),
     ]),
   );
 });
@@ -616,7 +672,7 @@ test('[LEDGER-431.1] a mixed category filter keeps both records across a change 
   expect(shown).not.toContain('Bus');
 });
 
-test('[SHELL-82.1] going back to the phone language restores its first supported preference', async () => {
+test('[SHELL-82.2] going back to the phone language restores its first supported preference', async () => {
   setPhoneLanguage('fr-AU', 'zh-Hant', 'en');
   setAppLanguage('en');
   await startExpenses();
@@ -624,7 +680,7 @@ test('[SHELL-82.1] going back to the phone language restores its first supported
   await leaveAndComeBack(() => setAppLanguage(null));
   expect([original, tabTitles()]).toEqual([
     ['Groups', 'Expenses', 'Settings'],
-    ['群組', '支出', '設定'],
+    ['群組', '支出', chineseLabel],
   ]);
 });
 
@@ -753,3 +809,180 @@ test.each(['color', 'icon'])(
     }).toEqual({ units: [[mode]], display: true, raw: true });
   },
 );
+
+async function holdStartup() {
+  let release!: () => void;
+  mockOpenGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await openApp();
+  return async () => {
+    mockOpenGate = undefined;
+    await act(async () => {
+      release();
+    });
+    await settle();
+  };
+}
+
+test('[SHELL-1.2] [SHELL-77.1] the initial loading indicator is already in Traditional Chinese before local data opens', async () => {
+  setPhoneLanguage('zh-Hant');
+  const release = await holdStartup();
+  const spoken = nativeViews(/ActivityIndicator/).map(
+    (v) => v.props.accessibilityLabel,
+  );
+  await release();
+  expect(spoken).toEqual([
+    expect.stringMatching(/^(?=.*(?:載入|還原|恢復|復原))(?=.*資料)[^a-z]+$/iu),
+  ]);
+});
+
+test('[SHELL-86.1] [SHELL-87.1] switching while local data is still opening updates the indicator and the resulting screen', async () => {
+  setPhoneLanguage('en-US');
+  const release = await holdStartup();
+  const restoring = () =>
+    nativeViews(/ActivityIndicator/).map((v) => v.props.accessibilityLabel);
+  const first = restoring();
+  await reportChange(() => setAppLanguage(zh));
+  const pending = restoring();
+  await release();
+  expect({
+    first,
+    pending,
+    selected: selectedTab(),
+    add: labels().includes('新增支出'),
+  }).toEqual({
+    first: ['Restoring local data'],
+    pending: [expect.stringMatching(/^[^a-z]*資料[^a-z]*$/iu)],
+    selected: '支出',
+    add: true,
+  });
+});
+
+test('[SHELL-86.1] [SHELL-81.1] Save is title data in the active edit, the note and selected day survive and the action is translated', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Save', note: 'Shopping' });
+  const before = await storedExpenses();
+  await openEditExpense(before[0].id);
+  await fillForm({ note: 'Coffee', date: '2024-12-25' });
+  await reportChange(() => setAppLanguage(zh));
+  const bar = navigationBars().at(-1)!;
+  const day = componentsIn(
+    presentedScreen(bar)!,
+    (type) => type === DateField,
+  ).map((v) => [v.props.label, v.props.value]);
+  expect({
+    title: screen.queryAllByDisplayValue('Save').length,
+    note: screen.queryAllByDisplayValue('Coffee').length,
+    day,
+    save: barControl(bar, '儲存')?.disabled,
+    english: barControl(bar, 'Save') !== undefined,
+    stored: await storedExpenses(),
+  }).toEqual({
+    title: 1,
+    note: 1,
+    day: [['日期', '2024-12-25']],
+    save: false,
+    english: false,
+    stored: before,
+  });
+});
+
+test('[SHELL-86.1] changing only the region on the active screen reformats the same stored expense without a resume', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Coffee' });
+  const before = await storedExpenses();
+  const initial = lines();
+  await reportChange(() => setPhoneRegion('AU'));
+  expect({ initial, updated: lines(), data: await storedExpenses() }).toEqual({
+    initial: expect.arrayContaining(['Oct 30, 2026', '$8.75']),
+    updated: expect.arrayContaining(['30 Oct 2026', 'USD 8.75']),
+    data: before,
+  });
+});
+
+test('[SHELL-84.1] [LEDGER-15.1] an iPhone with an explicit American preference and Australian region opens an AUD form', async () => {
+  setPhoneLanguage('ja-JP');
+  setAppLanguage('en-US');
+  setPhoneRegion('AU');
+  setRegionCurrency('AUD');
+  await startExpenses();
+  await openNewExpense();
+  expect(labels()).toContain('Amount in AUD');
+});
+
+test('[SHELL-80.1] [GROUPS-61.7] blanking just the three-payer form changes the displayed and spoken sentence but leaves its siblings Chinese', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake', 'Dana'] });
+  for (const count of [4, 3]) {
+    await addGroupExpense({
+      group: 'Brisbane',
+      title: count === 3 ? 'Dinner' : 'Tea',
+      amount: '12',
+      payers: [YOU, 'Casey', 'Blake', 'Dana']
+        .slice(0, count)
+        .map((name) => [name, '']),
+      sharers: ['Casey'],
+    });
+  }
+  await showGroup('Brisbane');
+  const catalog = messages['zh-Hant'];
+  const key = 'groups.payers';
+  const original = catalog[key];
+  const descriptor = Object.getOwnPropertyDescriptor(catalog, key);
+  // Change the shipped translation, leaving the English lookup and all screen
+  // code untouched. There is no replacement for the other count.
+  Object.defineProperty(catalog, key, {
+    configurable: true,
+    value: (args: { count: number }) =>
+      args.count === 3
+        ? '   '
+        : typeof original === 'function'
+          ? original(args as never)
+          : original,
+  });
+  try {
+    await switchToChinese();
+    const group = screenOf('Brisbane');
+    const spoken = nativeViews(/./, group)
+      .map((v) => v.props.accessibilityLabel)
+      .filter((v): v is string => typeof v === 'string');
+    const dinner = spoken.find((s) => s.includes('Dinner'));
+    const tea = spoken.find((s) => s.includes('Tea'));
+    expect({
+      lines: linesIn(group),
+      dinner,
+      tea,
+      add: spoken.filter((s) => s === '新增支出').length,
+    }).toEqual({
+      lines: expect.arrayContaining([
+        'Dinner',
+        'Tea',
+        'Paid by 3 people',
+        expect.stringMatching(/^(?!.*Paid by)(?=.*4)(?=.*付).+$/u),
+      ]),
+      dinner: expect.stringMatching(
+        /^(?=.*Dinner)(?=.*US\$12\.00)(?=.*Paid by 3 people)(?=.*2026年10月30日).+$/u,
+      ),
+      tea: expect.stringMatching(/^(?!.*Paid by)(?=.*4)(?=.*付).+$/u),
+      add: 1,
+    });
+  } finally {
+    if (descriptor) Object.defineProperty(catalog, key, descriptor);
+    else Reflect.deleteProperty(catalog, key);
+  }
+});
+
+test('[SHELL-81.1] Save and Shopping remain the two text fields beside the Traditional Chinese save action', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Save', note: 'Shopping' });
+  const [row] = await storedExpenses();
+  await openEditExpense(row.id);
+  await switchToChinese();
+  const bar = navigationBars().at(-1)!;
+  expect({
+    title: screen.queryAllByDisplayValue('Save').length,
+    note: screen.queryAllByDisplayValue('Shopping').length,
+    translated: !!barControl(bar, '儲存'),
+    english: !!barControl(bar, 'Save'),
+  }).toEqual({ title: 1, note: 1, translated: true, english: false });
+});

@@ -21,6 +21,18 @@ name: '[SHELL-79.1] [LEDGER-30.3] [LEDGER-40.3] Traditional Chinese in Taiwan on
     selected: true
 - assertVisible: '.*Coffee\W+\$8\.75\W.*\d{4}年\d{1,2}月\d{1,2}日.*'
 - assertVisible: '\d{4}年\d{1,2}月\d{1,2}日'
+# An empty list has neither a dated card nor a section heading.
+- launchApp:
+    clearState: true
+    arguments:
+      AppleLanguages: '(zh-Hant-TW)'
+      AppleLocale: zh_TW
+- extendedWaitUntil:
+    visible: 新增支出
+    timeout: 30000
+- waitForAnimationToEnd
+- assertNotVisible: '\d{4}年\d{1,2}月\d{1,2}日'
 - tapOn: 新增支出
+- assertVisible: 日期
 - assertVisible: 新增支出
 - assertVisible: '\d{4}年\d{1,2}月\d{1,2}日'

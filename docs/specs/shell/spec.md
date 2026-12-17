@@ -1407,6 +1407,16 @@ WHEN launched, the mobile app SHALL use the language selected for it in the phon
 - **WHEN** the preferences are French, Traditional Chinese, English and there is no selection for this app
 - **THEN** the Expenses tab says "支出"
 
+#### Scenario: a script supplied separately
+
+- **WHEN** the only preference is `zh-HK` with a reported Hans script
+- **THEN** the selected tab reads "Expenses"
+
+#### Scenario: a traditional script outside Taiwan, Hong Kong and Macao
+
+- **WHEN** the only preference is `zh-CN` with a reported Hant script
+- **THEN** the selected tab reads "支出"
+
 #### Scenario: a script outweighs a region
 
 - **WHEN** the only preference is `zh-Hans-TW` on a phone set to Taiwan
@@ -1421,19 +1431,49 @@ WHEN launched, the mobile app SHALL use the language selected for it in the phon
 
 The mobile app SHALL offer English and Traditional Chinese as its only language choices in iOS's per-app language settings where available and Android's app languages from Android 13 on, with no language selector inside the app. On earlier Android versions the phone's language preferences apply.
 
-#### Scenario: the phone and the app use different languages
+#### Scenario: iOS selection and reset
 
-- **WHEN** English is first on a multilingual iPhone or Android 13 phone and the user selects Traditional Chinese for this app in Settings
-- **THEN** on reopening the app its tabs include "支出" and "群組", the phone's own settings remain in English and there is no language row in the app's Settings
+- **WHEN** an iPhone has English then Traditional Chinese in its preferred languages, the app opens on "Expenses" and the user chooses Traditional Chinese for the app in iOS Settings and reopens it
+- **THEN** the language choices include only English and Traditional Chinese, the tabs include "支出" and "群組", the phone remains in English and there is no language selector in the app
 
-#### Scenario: Android 12
+#### Scenario: returning to the iPhone's first preference
 
-- **WHEN** the only phone language is Japanese on Android 12 and the app opens
-- **THEN** the selected tab is "Expenses" and there is no in-app language choice
+- **WHEN** on that English-first iPhone with the app in Traditional Chinese the user returns the app to English in iOS Settings and opens it again
+- **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
+
+#### Scenario: iOS without the override
+
+- **WHEN** an iPhone no longer has a language override for the app, the user puts Traditional Chinese ahead of English in the phone's language list and opens the app
+- **THEN** the selected tab is "支出" and the action reads "新增支出"
+
+#### Scenario: Android app language
+
+- **WHEN** an Android 13 or later phone uses English, the user opens App languages in Settings, selects Traditional Chinese for this app instead of the system default and reopens it
+- **THEN** the only app languages offered are English and Traditional Chinese, the tabs include "群組" and "支出", the phone remains in English and there is no selector inside the app
+
+#### Scenario: clearing the Android selection
+
+- **WHEN** the same Android phone uses English, the user resets this app from Traditional Chinese to the system default and opens it again
+- **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
+
+#### Scenario: Android 12 follows a supported preference
+
+- **WHEN** Android 12 uses English and the user changes the phone to Traditional Chinese (Taiwan) and opens the app
+- **THEN** the selected tab reads "支出" and there is no in-app language choice
+
+#### Scenario: no supported preference
+
+- **WHEN** on iOS with no app override, on Android 13 or later using the system default, or on Android 12, the user makes Japanese the only phone language and opens the app
+- **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
 
 ### Requirement: SHELL-79.1 The whole interface in each language
 
-The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views, and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1 and SHELL-81.1. Both layouts are left to right.
+The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.1), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1 and SHELL-81.1. Both layouts are left to right.
+
+#### Scenario: first announcement
+
+- **WHEN** the app starts in Traditional Chinese with the database still opening
+- **THEN** the only visible control is SHELL-1.2's indicator and its accessible label describes restoring local data in Traditional Chinese
 
 #### Scenario: before any ledger is available
 
@@ -1457,7 +1497,7 @@ IF the selected language has no usable translation for a message, THEN the mobil
 #### Scenario: a missing plural
 
 - **WHEN** the Traditional Chinese message for three people paying is blank but the action for adding an expense has its translation
-- **THEN** the group card says "Paid by 3 people" and the add action is still named "新增支出"
+- **THEN** the group card displays and speaks "Paid by 3 people" and the add action is still named "新增支出"
 
 ### Requirement: SHELL-81.1 Data inside messages
 
@@ -1468,9 +1508,9 @@ The mobile app SHALL leave data in its original language in either interface, in
 - **WHEN** a Traditional Chinese expense form contains the title "Save" and a note "Shopping"
 - **THEN** the title is "Save" and the note is "Shopping", and the button for saving the edit is "儲存"
 
-### Requirement: SHELL-82.1 Settings change while the app is running
+### Requirement: SHELL-82.2 Returning to the foreground
 
-WHEN a language or region change is reported or the app becomes active again, the mobile app SHALL reread the settings and apply the current selection by SHELL-77.1 and formats by SHELL-84.1 throughout the open interface, retaining the user's input, selection and place. This includes content that finishes loading afterwards. A dialog already handed to the operating system takes the new settings the next time it opens.
+WHEN the app returns to the foreground, the mobile app SHALL reread the settings and apply the current selection by SHELL-77.1 and formats by SHELL-84.1 throughout the open interface, retaining the user's input, selection and place. For a dialog already handed to the operating system the settings apply on its next opening (SHELL-83.1).
 
 #### Scenario: a change without a region change
 
@@ -1500,6 +1540,21 @@ The mobile app SHALL use the interface language with the phone's region for date
 - **WHEN** the interface is English, the phone's region is Vietnam, the platform offers Vietnamese but no English format for Vietnam and the date is `2026-11-07`
 - **THEN** the date reads "Nov 7, 2026"
 
+#### Scenario: different support for numbers and dates
+
+- **WHEN** Traditional Chinese is selected in Hong Kong, a card is dated `2026-10-30` for 8.75 TWD, the Hong Kong number format uses "NT$" and the only date formats available from the platform use Arabic
+- **THEN** the card shows "NT$8.75" and its date reads "2026年10月30日"
+
+#### Scenario: a platform with no Traditional Chinese formats
+
+- **WHEN** the phone is in Australia, the interface is Traditional Chinese, the platform substitutes Arabic dates and numbers and Simplified Chinese sorting, and the ledgers 一, 乙 and 丁 each have an expense of 8.75 USD on `2026-10-30`
+- **THEN** the amounts are "US$8.75", the day is "2026年10月30日" and the Ledger choices list 一, 乙, 丁 in that order
+
+#### Scenario: a short time with no Traditional Chinese formatter
+
+- **WHEN** a file exported at `2026-11-18T06:32:00Z` is picked for import in `America/Los_Angeles`, the interface is Traditional Chinese, the region is Australia and the platform has no Traditional Chinese date or time format
+- **THEN** the export time in the confirmation (BACKUP-11.4) is "2026年11月17日 晚上10:32"
+
 ### Requirement: SHELL-85.1 (manual) Reading the phone's region separately
 
 WHEN the system language selection for the app differs from the phone's, the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
@@ -1508,3 +1563,31 @@ WHEN the system language selection for the app differs from the phone's, the mob
 
 - **WHEN** an Android 13 phone is set to English (Australia), Traditional Chinese is selected for the app without a country and New Expense opens
 - **THEN** the form shows AUD and its amount field is named "金額（AUD）"
+
+#### Scenario: an app selection with its own country
+
+- **WHEN** an Android 13 phone's language is Traditional Chinese (Australia), its system currency is AUD, the app selection is English (United States) and New Expense opens on `2026-10-30`
+- **THEN** the amount field reads "Amount in AUD" and the date reads "30 Oct 2026"
+
+#### Scenario: a different iPhone region
+
+- **WHEN** an iPhone uses English (United States) as its preferred language, the region is Australia and the app is opened in English on `2026-10-30`
+- **THEN** New Expense shows AUD and the date "30 Oct 2026"
+
+### Requirement: SHELL-86.1 A settings change while active
+
+WHEN the phone reports a language or region change while the app is active, the mobile app SHALL update the open interface immediately as on a return to the foreground (SHELL-82.2), without requiring a trip to the background.
+
+#### Scenario: a draft on an active screen
+
+- **WHEN** the user is editing an expense in English with "Save" in the title, an unsaved "Coffee" in the note and `2024-12-25` chosen, and the phone reports a switch to Traditional Chinese
+- **THEN** the edit stays open with "Save", "Coffee" and December 25 still selected, the date label reads "日期" and the save action reads "儲存"
+
+### Requirement: SHELL-87.1 Content that arrives after a settings change
+
+WHEN content finishes loading, the mobile app SHALL use the settings in effect at completion for its visible and spoken text (SHELL-77.1, SHELL-84.1).
+
+#### Scenario: still opening
+
+- **WHEN** opening local data begins in English, the phone reports Traditional Chinese and the data then finishes opening
+- **THEN** the selected tab is "支出" and the add action is "新增支出"

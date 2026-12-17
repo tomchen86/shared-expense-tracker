@@ -1646,7 +1646,7 @@ test('[LEDGER-244.3] folds an expense with no time of its last change, from a fi
   expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });
 
-test('[BACKUP-11.4] [SHELL-82.1] an import started in English finishes in Traditional Chinese', async () => {
+test('[BACKUP-11.4] [SHELL-82.2] [SHELL-87.1] an import started in English finishes in Traditional Chinese', async () => {
   const { file } = await taylorsExport();
   setPhoneLanguage('en-AU');
   await startOn(phone);
@@ -1654,17 +1654,34 @@ test('[BACKUP-11.4] [SHELL-82.1] an import started in English finishes in Tradit
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
   await answerPicker(file);
   const [title, message] = await nextAlert(1);
-  expect({ title, message, choices: lastAlertButtons() }).toEqual({
-    title: expect.stringMatching(/取代.*資料/),
+  expect({
+    title,
+    message,
+    choices: lastAlertButtons(),
+    exportDate: message,
+    wholePhone: message,
+    irreversible: message,
+  }).toEqual({
+    title: expect.stringMatching(
+      /^(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*資料)[^a-z]+$/iu,
+    ),
     message: expect.stringMatching(
-      /2026年11月18日 下午2:32.*2 ?個群組.*3 ?筆支出/u,
+      /^(?=.*2\s*個?群組)(?=.*3\s*筆支出)[^a-z]+$/iu,
+    ),
+    exportDate: expect.stringMatching(
+      /^(?=.*匯出)(?=.*2026年11月18日 下午2:32)/u,
+    ),
+    wholePhone: expect.stringMatching(
+      /^(?=.*匯入)(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*(?:本機|這部|手機|裝置))(?=.*(?:所有|全部|整部|全數).{0,8}資料)/u,
+    ),
+    irreversible: expect.stringMatching(
+      /(?:無法|不能|不可|沒辦法).{0,8}(?:復原|還原|撤銷|回復|取消|復原此操作)/u,
     ),
     choices: [
-      ['取消', 'cancel'],
-      ['取代', 'destructive'],
+      [expect.stringMatching(/^[\p{Script=Han}]+$/u), 'cancel'],
+      [expect.stringMatching(/取代|替換|覆寫|覆蓋/u), 'destructive'],
     ],
   });
-  expect(message).not.toMatch(/[a-z]/i);
 });
 
 test('[BACKUP-79.1] a replacement of the same name still belongs to the user after export and import', async () => {

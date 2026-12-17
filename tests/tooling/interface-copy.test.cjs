@@ -59,6 +59,7 @@ function leaks(files) {
     allowJs: true,
     jsx: ts.JsxEmit.Preserve,
     noLib: true,
+    moduleSuffixes: ['', '.ios', '.android', '.native'],
     types: [],
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
     module: ts.ModuleKind.NodeNext,
@@ -95,29 +96,82 @@ function leaks(files) {
       symbol = checker.getAliasedSymbol(symbol);
     return symbol?.declarations ?? [];
   };
-  function indexCalls(node) {
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      for (const target of declarations(node.tagName)) {
-        const fn = ts.isVariableDeclaration(target)
-          ? target.initializer
-          : target;
-        if (!fn || !ts.isFunctionLike(fn)) continue;
-        const calls = invocations.get(fn) ?? [];
-        calls.push(node.attributes);
-        invocations.set(fn, calls);
+  // Resolve actual functions, including re-exports and components wrapped in
+  // memo/forwardRef. A platform re-export may point at a different suffix from
+  // the one rendered by Metro. Index the matching exports of both variants.
+  function functions(expression, seen = new Set()) {
+    if (!expression || seen.has(expression)) return [];
+    seen.add(expression);
+    if (ts.isFunctionLike(expression)) return [expression];
+    if (ts.isCallExpression(expression))
+      return expression.arguments.flatMap((a) => functions(a, seen));
+    const targets = declarations(expression);
+    const variants = [];
+    for (const decl of targets) {
+      const file = decl.getSourceFile();
+      const source = file.fileName.replace(
+        /(?:\.(?:ios|android|native))?\.[cm]?[jt]sx?$/,
+        '',
+      );
+      for (const suffix of ['ios', 'android', 'native']) {
+        for (const ext of ['tsx', 'ts', 'jsx', 'js']) {
+          const sibling = program.getSourceFile(
+            source + '.' + suffix + '.' + ext,
+          );
+          if (!sibling || sibling === file) continue;
+          const mod = checker.getSymbolAtLocation(sibling);
+          const exported =
+            mod &&
+            checker
+              .getExportsOfModule(mod)
+              .find((s) => s.name === property(decl));
+          if (exported) variants.push(...(exported.declarations ?? []));
+        }
       }
     }
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      for (const target of declarations(node.expression)) {
-        const fn = ts.isVariableDeclaration(target)
-          ? target.initializer
-          : target;
-        if (!fn || !ts.isFunctionLike(fn)) continue;
-        fn.parameters.forEach((p, index) => {
-          const list = inputs.get(p) ?? [];
-          list.push(node.arguments[index]);
-          inputs.set(p, list);
-        });
+    return [...targets, ...variants].flatMap((d) =>
+      functions(ts.isFunctionLike(d) ? d : d.initializer, seen),
+    );
+  }
+  const writes = new Map();
+  const record = (map, key, value) => {
+    if (!key || !value) return;
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(value);
+  };
+  const operation = (node) =>
+    ts.isIdentifier(node) ? node.text : node.name?.text;
+  const transforms = new Set(['map', 'flatMap', 'forEach', 'filter']);
+  function indexCalls(node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      for (const fn of functions(node.tagName))
+        record(invocations, fn, node.attributes);
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      [
+        ts.SyntaxKind.EqualsToken,
+        ts.SyntaxKind.PlusEqualsToken,
+        ts.SyntaxKind.QuestionQuestionEqualsToken,
+        ts.SyntaxKind.BarBarEqualsToken,
+      ].includes(node.operatorToken.kind)
+    ) {
+      for (const decl of declarations(node.left))
+        record(writes, decl, node.right);
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const op = operation(callee);
+      if (ts.isIdentifier(callee))
+        for (const fn of functions(callee))
+          fn.parameters.forEach((p, i) => record(inputs, p, node.arguments[i]));
+      if (ts.isPropertyAccessExpression(callee)) {
+        if (['push', 'unshift'].includes(op))
+          for (const d of declarations(callee.expression))
+            node.arguments.forEach((arg) => record(writes, d, arg));
+        if (transforms.has(op))
+          for (const callback of functions(node.arguments[0]))
+            record(inputs, callback.parameters[0], callee.expression);
       }
     }
     ts.forEachChild(node, indexCalls);
@@ -140,30 +194,34 @@ function leaks(files) {
     }
     walk(body);
   }
-  // Only follow values flowing into output. An unrelated path, enum, event,
-  // comparison, expense title or test ID can legitimately contain English.
+  // Project only the output field of a row. Reading option.label must not
+  // turn its route, icon, ID, selection discriminator or callback into copy.
+  // Track the projection through object patterns, component calls and maps.
   function follow(start, kind = 'text') {
-    const seen = new Set();
-    function props(parameter, name, read) {
-      if (!parameter || !ts.isParameter(parameter)) return;
-      for (const attrs of invocations.get(parameter.parent) ?? []) {
-        for (const input of attrs.properties) {
-          if (ts.isJsxSpreadAttribute(input))
-            inspect(input.expression, 'props');
-          else if (property(input) === name) read(input.initializer);
-        }
+    const seen = new Map();
+    const active = new Set();
+    function inspect(node, mode = kind, fields = []) {
+      if (!node || active.has(node)) return;
+      const path = [mode, ...fields].join('.');
+      if (seen.get(node)?.has(path)) return;
+      record(seen, node, path);
+      active.add(node);
+      try {
+        visit(node, mode, fields);
+      } finally {
+        active.delete(node);
       }
     }
-    function inspect(node, mode = kind) {
-      if (!node || seen.has(node)) return;
-      seen.add(node);
-      const read = (child) => inspect(child, mode);
+    function visit(node, mode, fields) {
+      const read = (child) => inspect(child, mode, fields);
+      const field = (child, name) => inspect(child, mode, [name, ...fields]);
       if (ts.isStringLiteralLike(node) || ts.isJsxText(node)) {
-        if (hasWords(node.text)) flag(node, 'literal');
+        if (!fields.length && hasWords(node.text)) flag(node, 'literal');
       } else if (ts.isTemplateExpression(node)) {
         if (
-          [node.head, ...node.templateSpans.map((span) => span.literal)].some(
-            (part) => hasWords(part.text),
+          !fields.length &&
+          [node.head, ...node.templateSpans.map((s) => s.literal)].some((p) =>
+            hasWords(p.text),
           )
         )
           flag(node, 'template');
@@ -173,6 +231,14 @@ function leaks(files) {
         read(node.whenFalse);
       } else if (ts.isBinaryExpression(node)) {
         const op = node.operatorToken.kind;
+        if (
+          [
+            ts.SyntaxKind.QuestionQuestionToken,
+            ts.SyntaxKind.BarBarToken,
+          ].includes(op) &&
+          catalogFallback(node.left, node.right)
+        )
+          return;
         if (
           [
             ts.SyntaxKind.PlusToken,
@@ -203,111 +269,138 @@ function leaks(files) {
         read(node.expression);
       } else if (ts.isArrayLiteralExpression(node)) {
         for (const element of node.elements) read(element);
-      } else if (ts.isObjectLiteralExpression(node)) {
+      } else if (
+        ts.isObjectLiteralExpression(node) ||
+        ts.isJsxAttributes(node)
+      ) {
         for (const item of node.properties) {
-          if (ts.isSpreadAssignment(item)) {
+          if (ts.isSpreadAssignment(item) || ts.isJsxSpreadAttribute(item)) {
             read(item.expression);
             continue;
           }
           const name = property(item);
-          if (mode === 'actions' && name !== 'label') continue;
+          if (fields.length && fields[0] !== '*' && name !== fields[0])
+            continue;
+          if (!fields.length && mode === 'actions' && name !== 'label')
+            continue;
           if (
+            !fields.length &&
             mode === 'props' &&
-            !(copy.test(name) || structured.test(name) || name === 'name')
+            !(
+              copy.test(name) ||
+              structured.test(name) ||
+              ['name', 'line', 'lines', 'badgeLabel'].includes(name)
+            )
           )
             continue;
+          const next = (child) =>
+            inspect(
+              child,
+              fields.length ? mode : structured.test(name) ? 'props' : 'text',
+              fields.slice(1),
+            );
           if (ts.isShorthandPropertyAssignment(item)) {
             const symbol = checker.getShorthandAssignmentValueSymbol(item);
-            for (const d of symbol?.declarations ?? []) read(d.initializer);
-          } else if (ts.isMethodDeclaration(item)) returns(item.body, read);
-          else
-            inspect(item.initializer, structured.test(name) ? 'props' : 'text');
+            for (const decl of symbol?.declarations ?? []) next(decl);
+          } else if (ts.isMethodDeclaration(item)) returns(item.body, next);
+          else next(item.initializer);
         }
-      } else if (
-        ts.isArrowFunction(node) ||
-        ts.isFunctionExpression(node) ||
-        ts.isFunctionDeclaration(node) ||
-        ts.isMethodDeclaration(node)
-      ) {
+      } else if (ts.isFunctionLike(node)) {
         returns(node.body, read);
-      } else if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
-        const key = ts.isIdentifier(node) ? node : node.name;
-        if (ts.isPropertyAccessExpression(node)) {
-          for (const d of declarations(node.expression))
-            props(d, key.text, read);
-        }
-        for (const decl of declarations(key)) {
-          if (ts.isParameter(decl))
-            for (const value of inputs.get(decl) ?? []) read(value);
-          if (ts.isBindingElement(decl)) {
-            const binding = decl.parent.parent;
-            props(binding, decl.propertyName?.text ?? key.text, read);
-            if (ts.isVariableDeclaration(binding)) {
-              const value = binding.initializer;
-              if (value && ts.isObjectLiteralExpression(value)) {
-                const field = value.properties.find(
-                  (p) => property(p) === (decl.propertyName?.text ?? key.text),
-                );
-                read(field?.initializer);
-              } else read(value);
-            }
-          }
-          if (ts.isFunctionLike(decl)) read(decl);
-          else read(decl.initializer);
-        }
+      } else if (ts.isPropertyAccessExpression(node)) {
+        field(node.expression, node.name.text);
+        // Imported namespace members and static class fields.
+        for (const decl of declarations(node.name))
+          if (ts.isVariableDeclaration(decl) || ts.isPropertyDeclaration(decl))
+            read(decl);
+      } else if (ts.isIdentifier(node)) {
+        for (const decl of declarations(node)) read(decl);
+      } else if (ts.isBindingElement(node)) {
+        const root = node.parent.parent;
+        if (ts.isObjectBindingPattern(node.parent))
+          field(root, node.propertyName?.text ?? property(node));
+        else read(root);
+        read(node.initializer);
+      } else if (
+        ts.isVariableDeclaration(node) ||
+        ts.isParameter(node) ||
+        ts.isPropertyDeclaration(node)
+      ) {
+        read(node.initializer);
+        for (const write of writes.get(node) ?? []) read(write);
+        for (const input of inputs.get(node) ?? []) read(input);
+        if (ts.isParameter(node))
+          for (const attrs of invocations.get(node.parent) ?? []) read(attrs);
       } else if (ts.isElementAccessExpression(node)) {
-        // A dynamic index may select any member of the map.
-        read(node.expression);
+        // Only a dynamic language selection over a paired catalog is a lookup.
+        // A fixed .en/key access or an arbitrary map is still traced.
+        const index = node.argumentExpression;
+        if (ts.isStringLiteralLike(index)) field(node.expression, index.text);
+        else if (!paired(node.expression)) field(node.expression, '*');
       } else if (ts.isCallExpression(node)) {
         const callee = node.expression;
-        const name = ts.isIdentifier(callee) ? callee : callee.name;
-        if (
-          name &&
-          ['renderMessage', 'message'].includes(name.text) &&
-          declarations(name).some((d) =>
-            d.getSourceFile().fileName.includes('/ui/i18n/'),
-          )
-        )
-          return;
-        if (
-          name &&
+        const op = operation(callee);
+        if (transforms.has(op)) {
+          read(node.arguments[0]);
+          if (op === 'filter') read(callee.expression);
+        } else if (
           [
-            'map',
-            'flatMap',
             'join',
             'concat',
             'trim',
             'toUpperCase',
             'toLowerCase',
             'replace',
-            'useMemo',
-            'useCallback',
-          ].includes(name.text)
+            'slice',
+          ].includes(op)
         ) {
           read(callee.expression);
-          for (const argument of node.arguments) read(argument);
-        }
-        if (name)
-          for (const d of declarations(name)) {
-            const fn = ts.isFunctionLike(d) ? d : d.initializer;
-            if (!fn) continue;
-            read(fn);
-            if (ts.isFunctionLike(fn))
-              fn.parameters.forEach((p, i) => {
-                // A wrapper returning its parameter passes the caller's literal through.
-                if (
-                  ts.isIdentifier(p.name) &&
-                  fn.body &&
-                  new RegExp('\\b' + p.name.text + '\\b').test(
-                    fn.body.getText(),
-                  )
-                )
-                  read(node.arguments[i]);
-              });
-          }
+          for (const arg of node.arguments) read(arg);
+        } else if (['useMemo', 'useCallback', 'useState'].includes(op))
+          read(node.arguments[0]);
+        else for (const fn of functions(callee)) read(fn);
       }
     }
     inspect(start);
+  }
+  // Recognize the shape of the bilingual catalog, regardless of its exported
+  // name or which function reads it. Completeness is exercised at runtime too.
+  function paired(node, seen = new Set()) {
+    if (!node || seen.has(node)) return false;
+    seen.add(node);
+    if (ts.isObjectLiteralExpression(node)) {
+      const keys = node.properties.map(property);
+      return keys.includes('en') && keys.includes('zh-Hant');
+    }
+    if (
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isParenthesizedExpression(node)
+    )
+      return paired(node.expression, seen);
+    if (ts.isIdentifier(node))
+      return declarations(node).some((d) => paired(d.initializer, seen));
+    return false;
+  }
+  // A catalog's own fallback to the same English key is legitimate. A
+  // hard-coded fallback, a fixed English lookup or a different key is not.
+  function catalogFallback(left, right) {
+    if (
+      !ts.isElementAccessExpression(left) ||
+      !ts.isElementAccessExpression(right) ||
+      left.argumentExpression.getText() !== right.argumentExpression.getText()
+    )
+      return false;
+    const dynamic = left.expression;
+    const fallback = right.expression;
+    return (
+      ts.isElementAccessExpression(dynamic) &&
+      !ts.isStringLiteralLike(dynamic.argumentExpression) &&
+      ts.isPropertyAccessExpression(fallback) &&
+      fallback.name.text === 'en' &&
+      fallback.expression.getText() === dynamic.expression.getText() &&
+      paired(dynamic.expression)
+    );
   }
   function walk(node) {
     if (
@@ -315,6 +408,34 @@ function leaks(files) {
       (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent))
     )
       follow(node);
+    if (ts.isObjectLiteralExpression(node)) {
+      const forms = node.properties.filter((item) =>
+        ['en', 'zh-Hant'].includes(property(item)),
+      );
+      if (forms.length && !paired(node)) flag(node, 'incomplete language pair');
+      // Match standalone inline pairs too, even when the helper is
+      // external and there is no implementation in this program to inspect.
+      if (forms.length === 2) {
+        const values = forms.map((item) => {
+          const fn = item.initializer;
+          const value = fn && ts.isFunctionLike(fn) ? fn.body : fn;
+          return value && ts.isStringLiteralLike(value)
+            ? value.text.trim()
+            : undefined;
+        });
+        if (values[0] && values[0] === values[1])
+          flag(node, 'identical translations');
+      }
+      for (const item of forms) {
+        const check = (value) => {
+          if (value && ts.isStringLiteralLike(value) && !value.text.trim())
+            flag(value, 'blank translation');
+        };
+        check(item.initializer);
+        if (item.initializer && ts.isFunctionLike(item.initializer))
+          returns(item.initializer.body, check);
+      }
+    }
     if (ts.isJsxAttribute(node)) {
       const name = property(node);
       if (copy.test(name))
@@ -330,7 +451,7 @@ function leaks(files) {
     }
     if (
       ts.isPropertyAssignment(node) &&
-      /^(?:accessibility(?:Label|Hint|Actions|Value)|headerTitle|headerBackTitle|tabBarLabel|cameraPermission|NS\w+UsageDescription)$/.test(
+      /^(?:accessibility(?:Label|Hint|Actions|Value)|headerTitle|headerBackTitle|tabBarLabel|contentDescription|cameraPermission|NS\w+UsageDescription)$/.test(
         property(node),
       )
     )
@@ -340,7 +461,13 @@ function leaks(files) {
       );
     if (ts.isCallExpression(node)) {
       const target = node.expression;
-      const name = ts.isIdentifier(target) ? target.text : target.name?.text;
+      const imported =
+        ts.isIdentifier(target) &&
+        checker
+          .getSymbolAtLocation(target)
+          ?.declarations?.find(ts.isImportSpecifier);
+      const name =
+        (imported && imported.propertyName?.text) || operation(target);
       const args = node.arguments;
       if (
         [
@@ -352,7 +479,7 @@ function leaks(files) {
           'setError',
           'setErrorMessage',
           'setAlert',
-          'setNotice',
+          'navigationTitle',
           'setTitle',
           'setMessage',
           'announceForAccessibility',
@@ -404,6 +531,7 @@ function leaks(files) {
       }
       if (
         [
+          'setNotice',
           'setOptions',
           'showActionSheetWithOptions',
           'showShareActionSheetWithOptions',
@@ -415,6 +543,7 @@ function leaks(files) {
     ts.forEachChild(node, walk);
   }
   for (const file of program.getSourceFiles()) walk(file);
+  const pairedFiles = nativePairs(files, hits);
   for (const [name, content] of Object.entries(files)) {
     if (code.test(name)) continue;
     // App-supplied native copy lives in paired Expo locale resources.
@@ -433,18 +562,55 @@ function leaks(files) {
         )
       )
         hits.add(name + ':' + (index + 1) + ' native text');
-      if (/\.strings$/.test(name) && /"[^"]+"\s*=\s*"[^"]*\p{L}/u.test(line))
+      if (
+        !pairedFiles.has(name) &&
+        /\.strings$/.test(name) &&
+        /"[^"]+"\s*=\s*"[^"]*\p{L}/u.test(line)
+      )
         hits.add(name + ':' + (index + 1) + ' native text');
       if (
         /\.xml$/.test(name) &&
-        /(?:android:(?:text|contentDescription|hint|label)="(?!@)[^"]*\p{L}|<string\b[^>]*>[^<]*\p{L})/u.test(
+        (/android:(?:text|contentDescription|hint|label)="(?!@)[^"]*\p{L}/u.test(
           line,
-        )
+        ) ||
+          (!pairedFiles.has(name) && /<string\b[^>]*>[^<]*\p{L}/u.test(line)))
       )
         hits.add(name + ':' + (index + 1) + ' native resource');
     }
   }
   return [...hits].sort();
+}
+
+// Compare per bundle, language and key. Matching keys in another module do
+// not count. Keep checking hard-coded layout text inside resource files.
+function nativePairs(files, hits) {
+  const entries = new Map();
+  const pairedFiles = new Set();
+  for (const [file, source] of Object.entries(files)) {
+    const ios = file.match(
+      /^(.*)\/(Base|en|zh-Hant|zh-TW)\.lproj\/([^/]+\.strings)$/,
+    );
+    const android = file.match(
+      /^(.*)\/values(-en|-b\+zh\+Hant|-zh-rTW)?\/([^/]+\.xml)$/,
+    );
+    const match = ios ?? android;
+    if (!match) continue;
+    const lang = match[2]?.includes('zh') ? 'zh' : 'en';
+    pairedFiles.add(file);
+    const pairs = ios
+      ? /"([^"]+)"\s*=\s*"((?:[^"\\]|\\.)*)"/gu
+      : /<string\b[^>]*\bname="([^"]+)"[^>]*>([\s\S]*?)<\/string>/gu;
+    for (const [, name, value] of source.matchAll(pairs)) {
+      const key = match[1] + '/' + match[3] + ':' + name;
+      const pair = entries.get(key) ?? {};
+      pair[lang] = value.trim();
+      entries.set(key, pair);
+    }
+  }
+  for (const [key, { en, zh }] of entries)
+    if (!en || !zh || en === zh || !/\p{Script=Han}/u.test(zh))
+      hits.add(key + ' native translation');
+  return pairedFiles;
 }
 
 function resourceGaps(files) {
@@ -499,6 +665,41 @@ function resourceGaps(files) {
 }
 
 test.each([
+  [
+    'a renamed imported modifier',
+    "import {navigationTitle as heading} from '@expo/ui/swift-ui/modifiers'; heading('Period')",
+  ],
+  ['a navigation modifier', "navigationTitle('Period')"],
+  ['a Compose modifier', "semantics({contentDescription:'Save'})"],
+  [
+    'a reassigned error',
+    "let msg=translated; switch(status){case 1:msg='Failed'; break} Alert.alert(title,msg,[{text:ok}])",
+  ],
+  [
+    'a pushed line in a returned object',
+    "function describe(){const lines=[];if(bad)lines.push(data ?? 'No store'); return {lines}} const {lines}=describe(); lines.map(line=><Text>{line}</Text>)",
+  ],
+  [
+    'a new one-language message',
+    "<Text>{renderMessage(lang, {en: () => 'Retry'})}</Text>",
+  ],
+  [
+    'a blank inline form',
+    "const pair={en: ()=>'Retry','zh-Hant':()=> '  '}; <Text>{lookup(lang,pair)}</Text>",
+  ],
+  ['a literal inside a notice', "setNotice({table:'expenses',line:'Error'})"],
+  [
+    'a mapped label',
+    "const rows=[{label:'Dark',value:'dark'}]; rows.map(({label})=><Text>{label}</Text>)",
+  ],
+  [
+    'a fixed catalog language',
+    "const book={en:{act:'Save'},'zh-Hant':{act:'儲存'}}; <Text>{book.en.act}</Text>",
+  ],
+  [
+    'untranslated inline alternatives',
+    "show(lang,{en:()=>'Done','zh-Hant':()=>'Done'})",
+  ],
   ['short and lowercase', '<Text>ok</Text>'],
   [
     'a destructured pair',
@@ -638,6 +839,87 @@ test('the permission and new nested native messages need both languages', () => 
   }
 });
 
+const wrapper = {
+  '/mobile/src/panel.ios.tsx': `
+    export const Panel=memo(forwardRef(({control: choices},ref)=>
+      <Native title={choices.title}>{choices.options.map(o=><Text>{o.label}</Text>)}</Native>
+    ));`,
+  '/mobile/src/panel.android.tsx': 'export function Panel(){return null}',
+  '/mobile/src/panel.ts': 'export {Panel} from "./panel.android"',
+  '/mobile/src/host.tsx':
+    'import {Panel} from "./panel"; export function Host(props){return <Panel {...props}/>}',
+};
+test.each([
+  ['heading', "title:'Visualization', options:[{label:translated}]"],
+  ['action', "title:translated, options:[{label:'Donut'}]"],
+])(
+  'follows the %s through the imported wrapper, spread and platform implementation',
+  (_case, fields) => {
+    const hits = leaks({
+      ...wrapper,
+      '/mobile/app/new.tsx': `import {Host} from "../src/host"; const data = {control: enabled ? {${fields}} : undefined}; <Host {...data}/>`,
+    });
+    expect(hits).toEqual(['/mobile/app/new.tsx:1 literal']);
+  },
+);
+
+test.each(['wordFor', 'renderMessage', 'labelFrom'])(
+  'allows a typed paired catalog through %s, but follows its own hardcoded fallback',
+  (name) => {
+    const file = '/mobile/src/words.ts';
+    const files = {
+      ...wrapper,
+      [file]: `const data = {en:{save:"Save"}, "zh-Hant":{save:"儲存"}} as const;
+      export function ${name}(language:keyof typeof data, key:'save'){return data[language][key]}`,
+      '/mobile/app/new.tsx': `import {${name}} from "../src/words"; import {Host} from "../src/host";
+      const label=${name}(language,'save');
+      const rows=[{value:'system',label},{value:'dark',label},{value:'light',label}];
+      rows.map(option=><Text key={option.value}>{option.label}</Text>);
+      setNotice({table:'expenses',line:label,undo:()=>persist('deleted')});
+      Alert.alert(label,label,[{text:label,style:'cancel'}]);
+      semantics({contentDescription:label});navigationTitle(label);
+      <Host control={{title:label,icon:'chart',options:rows}}/>`,
+    };
+    expect(leaks(files)).toEqual([]);
+    expect(
+      leaks({
+        ...files,
+        [file]: files[file].replace(
+          'data[language][key]',
+          'data[language][key] ?? data.en[key]',
+        ),
+      }),
+    ).toEqual([]);
+    expect(
+      leaks({
+        ...files,
+        [file]: files[file].replace(
+          'data[language][key]',
+          "data[language][key] ?? 'Retry'",
+        ),
+      }),
+    ).toEqual([file + ':2 literal']);
+  },
+);
+
+test('compares native strings with their own bundle and key, including a new key in an existing bundle', () => {
+  const ios = '/module/zh-Hant.lproj/Localizable.strings';
+  const android = '/other/res/values-b+zh+Hant/strings.xml';
+  const pair = {
+    '/module/en.lproj/Localizable.strings': '"next" = "Next";',
+    [ios]: '"next" = "下一步";',
+    '/other/res/values/strings.xml':
+      '<resources><string name="next">Next</string></resources>',
+    [android]: '<resources><string name="next">下一步</string></resources>',
+  };
+  expect(leaks(pair)).toEqual([]);
+  expect(
+    leaks({ ...pair, [ios]: '"next" = "Next";', [android]: '' }),
+  ).toHaveLength(2);
+  expect(
+    leaks({ ...pair, [ios]: pair[ios] + ' "only" = "僅有";' }),
+  ).toHaveLength(1);
+});
 const shipping = {};
 beforeAll(() => {
   sources(path.resolve(__dirname, '../../apps/mobile'), '/mobile', shipping);
@@ -659,8 +941,5 @@ test('the current app and its shared components send no untranslated copy to the
       names.some((name) => name.startsWith(entry) && code.test(name)),
     ).toBe(true);
   const found = leaks(shipping);
-  expect({ count: found.length, first: found.slice(0, 30) }).toEqual({
-    count: 0,
-    first: [],
-  });
+  expect(found).toEqual([]);
 });

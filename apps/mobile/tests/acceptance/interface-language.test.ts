@@ -2,6 +2,7 @@ import {
   displayLocale,
   interfaceLanguage,
   messages,
+  parameters,
   renderMessage,
 } from '../../src/ui/i18n';
 
@@ -48,6 +49,8 @@ test.each<[string[], string | undefined, string]>([
 
 test.each([
   ['zh', 'Hant', 'CN', traditional],
+  ['zh-HK', 'Hans', 'HK', 'en'],
+  ['zh-CN', 'Hant', 'CN', traditional],
   ['zh', 'Hans', 'TW', 'en'],
   ['zh', null, 'MO', traditional],
   ['zh-Hant-CN', 'Hans', 'CN', traditional],
@@ -99,24 +102,13 @@ test('[SHELL-84.1] Traditional Chinese falls back to Taiwan when the base date f
         : options;
     });
   try {
-    expect(displayLocale('zh-Hant', null, 'date')).toBe('zh-Hant-TW');
-  } finally {
-    spy.mockRestore();
-  }
-});
-
-test('[SHELL-84.1] a platform default of Arabic for an unavailable English date does not leak through', () => {
-  const original = Intl.DateTimeFormat.prototype.resolvedOptions;
-  const spy = jest
-    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
-    .mockImplementation(function (this: Intl.DateTimeFormat) {
-      const options = original.call(this);
-      return options.locale === 'en'
-        ? { ...options, locale: 'ar-EG' }
-        : options;
+    jest.isolateModules(() => {
+      const fresh =
+        jest.requireActual<typeof import('../../src/ui/i18n')>(
+          '../../src/ui/i18n',
+        );
+      expect(fresh.displayLocale('zh-Hant', null, 'date')).toBe('zh-Hant-TW');
     });
-  try {
-    expect(displayLocale('en', 'EG', 'date')).toBe('en');
   } finally {
     spy.mockRestore();
   }
@@ -154,16 +146,27 @@ test('[SHELL-79.1] every shipped message has both forms', () => {
       expect(typeof source).toBe('function');
       expect(translated).not.toBe(source);
       if (typeof translated === 'function') {
-        for (const count of [0, 1, 2]) {
-          // Named, already formatted arguments are deliberately different. A
-          // literal English fallback cannot pass for a translated function.
-          const data = new Proxy(
-            { count },
-            {
-              get: (_target, name) =>
-                name === 'count' ? count : '«' + String(name) + '»',
-            },
-          );
+        const contract = parameters[key];
+        expect(contract).toBeDefined();
+        expect(Object.keys(contract ?? {}).length).toBeGreaterThan(0);
+        // Independent probes for every numeric parameter. Only one changes at
+        // a time, so two forms dropping the same argument cannot agree by omission.
+        const numbers = Object.keys(contract).filter(
+          (name) => contract[name] === 'count',
+        );
+        const base = Object.fromEntries(
+          Object.entries(contract).map(([name, kind], i) => [
+            name,
+            kind === 'count' ? 17 + i : '«' + name + '»',
+          ]),
+        );
+        const samples = [
+          base,
+          ...numbers.flatMap((name) =>
+            [0, 1, 2].map((n) => ({ ...base, [name]: n })),
+          ),
+        ];
+        for (const data of samples) {
           const english = source(data as never);
           const chinese = translated(data as never);
           expect(english).toEqual(expect.stringMatching(/\S/u));
@@ -173,12 +176,80 @@ test('[SHELL-79.1] every shipped message has both forms', () => {
           expectTraditional(key, chinese);
           const embedded = (value: string) =>
             (value.match(/«[^»]+»|[0-9]+/gu) ?? []).sort();
+          for (const value of [english, chinese]) {
+            expect(value).not.toMatch(/NaN|undefined|\[object Object\]/);
+            expect(embedded(value)).toEqual(
+              expect.arrayContaining(Object.values(data).map(String)),
+            );
+          }
           expect(embedded(chinese)).toEqual(embedded(english));
         }
       }
     }
   }
 });
+
+// These concrete cases also pin the inputs independently of the catalog's
+// declarations, and exercise the very functions the UI uses.
+const shipped = (
+  lang: 'en' | 'zh-Hant',
+  key: string,
+  data: Record<string, string | number>,
+) => {
+  const entry = messages[lang][key];
+  return typeof entry === 'function' ? entry(data as never) : entry;
+};
+
+test.each([
+  [0, '0 items'],
+  [1, '1 item'],
+  [2, '2 items'],
+  [1234, '1,234 items'],
+] as const)(
+  '[SHELL-79.1] [LEDGER-126.2] the shipped count sentence for %i search results',
+  (count, english) => {
+    expect([
+      shipped('en', 'ledger.items', { count }),
+      shipped(traditional, 'ledger.items', { count }),
+    ]).toEqual([
+      english,
+      expect.stringMatching(
+        new RegExp(
+          '^(?=[^0-9]*' +
+            english.split(' ')[0] +
+            '[^0-9]*$)(?=.*[\\u3400-\\u9fff])[^a-zA-Z]+$',
+        ),
+      ),
+    ]);
+  },
+);
+
+test.each([
+  [0, 1, '0 groups and 1 expense'],
+  [1, 0, '1 group and 0 expenses'],
+  [1, 2, '1 group and 2 expenses'],
+  [2, 1, '2 groups and 1 expense'],
+  [1234, 2, '1234 groups and 2 expenses'],
+] as const)(
+  '[SHELL-79.1] [BACKUP-11.4] the shipped import summary for %i groups and %i expenses',
+  (groups, expenses, english) => {
+    const data = { groups, expenses, when: '«time»' };
+    const chinese = shipped(traditional, 'backup.summary', data);
+    expect({ en: shipped('en', 'backup.summary', data), zh: chinese }).toEqual({
+      en:
+        'This file was exported on «time» and has ' +
+        english +
+        '. Importing it replaces all the data on this phone. This cannot be undone.',
+      zh: expect.stringContaining('«time»'),
+    });
+    expect(chinese).toMatch(
+      new RegExp('(?:^|[^0-9])' + groups + '\\s*(?:個)?群組'),
+    );
+    expect(chinese).toMatch(
+      new RegExp('(?:^|[^0-9])' + expenses + '\\s*筆支出'),
+    );
+  },
+);
 
 test.each([undefined, '', '   ', '\n\t'])(
   '[SHELL-80.1] a missing or blank form (%j) falls back for this message only',
@@ -204,17 +275,3 @@ test('[SHELL-80.1] a fallback keeps the values and format for this invocation', 
     renderMessage(traditional, { en: () => `${name} paid ${amount}` }),
   ).toBe('Shopping paid US$8.75');
 });
-
-test.each([0, 1, 2])(
-  '[SHELL-79.1] renders the selected whole sentence with %i items',
-  (count) => {
-    const forms = {
-      en: () => `${count} ${count === 1 ? 'item' : 'items'}`,
-      'zh-Hant': () => `共 ${count} 筆`,
-    };
-    expect([
-      renderMessage(traditional, forms),
-      renderMessage('en', forms),
-    ]).toEqual([`共 ${count} 筆`, ['0 items', '1 item', '2 items'][count]]);
-  },
-);

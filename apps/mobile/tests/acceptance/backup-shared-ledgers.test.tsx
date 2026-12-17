@@ -23,6 +23,9 @@ import {
 } from '../../src/sync';
 import {
   CANNOT_USE_FILE,
+  answerPicker,
+  openPicker,
+  lastAlertButtons,
   REPLACE,
   alertsShown,
   chooseFile,
@@ -45,7 +48,8 @@ import {
   type Data,
   type Phone,
 } from './backup-app';
-import { resetPhone } from './ledger-expense-app';
+import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -1734,5 +1738,69 @@ test.each([
       unchanged:
         JSON.stringify(dataIn(phone.database)) === JSON.stringify(before),
     }).toEqual({ alert: CANNOT_USE_FILE, unchanged: true });
+  },
+);
+
+test.each([1, 3])(
+  '[BACKUP-11.4] [SHELL-87.1] the Traditional Chinese confirmation warns about all %i unsent changes and how to send them before replacing anything',
+  async (count) => {
+    const device = newPhone();
+    await writeSharedBrisbane(device);
+    const { file } = await exportFrom(device, iso(T + MINUTE));
+    let previous = 'Brisbane';
+    for (const next of ['Sydney', 'Perth', 'Darwin'].slice(0, count)) {
+      await renameOn(device, T + 2 * MINUTE, previous, next);
+      previous = next;
+    }
+    await startOn(device);
+    const before = dataIn(device.database);
+    await openPicker();
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    await answerPicker(file);
+    await nextAlert(1);
+    // The alert helper normalizes whitespace. Read the actual native message
+    // to distinguish a missing paragraph break from a missing warning.
+    const message = jest.mocked(Alert.alert).mock.calls[0][1];
+    const [summary, warning, ...extra] = (message ?? '').split('\n\n');
+    const cancel = lastAlertButtons().find(
+      ([, style]) => style === 'cancel',
+    )?.[0];
+    expect({
+      beforeReplacement: dataIn(device.database),
+      summary,
+      irreversible: summary,
+      exportInfo: summary,
+      warning,
+      lost: warning,
+      recovery: warning,
+      number: warning,
+      namesCancel: !!cancel && warning?.includes(cancel),
+      extra,
+    }).toEqual({
+      beforeReplacement: before,
+      summary: expect.stringMatching(
+        /^(?=.*匯入)(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*(?:本機|這部|手機|裝置))(?=.*(?:所有|全部|整部|全數).{0,8}資料)[^a-z]+$/iu,
+      ),
+      irreversible: expect.stringMatching(
+        /(?:無法|不能|不可|沒辦法).{0,8}(?:復原|還原|撤銷|回復|取消)/u,
+      ),
+      exportInfo: expect.stringMatching(
+        /^(?=.*2026年11月18日 下午2:33)(?=.*2\s*個?群組)(?=.*0\s*筆支出)/u,
+      ),
+      warning: expect.stringMatching(
+        /^(?=.*(?:群組|共用帳本))(?=.*(?:未|尚未|還沒).{0,6}(?:傳送|送出|上傳|同步))[^a-z]+$/iu,
+      ),
+      lost: expect.stringMatching(
+        /(?:遺失|消失|失去|丟失|不見|刪除|捨棄|流失)/u,
+      ),
+      recovery: expect.stringMatching(
+        /^(?=.*(?:網路|上網|連線))(?=.*(?:再|重新).{0,4}(?:打開|開啟|啟動))(?=.*(?:傳送|送出|上傳|同步).*(?:傳送|送出|上傳|同步))/u,
+      ),
+      number: expect.stringMatching(
+        new RegExp('(?:^|[^0-9])' + count + '(?:[^0-9]|$)'),
+      ),
+      namesCancel: true,
+      extra: [],
+    });
   },
 );
