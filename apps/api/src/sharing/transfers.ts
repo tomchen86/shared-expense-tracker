@@ -167,7 +167,23 @@ export function approveTransfer(
     'isolation level read committed',
     async (tx) => {
       await lockDevice(tx, deviceId);
-      // The row's lock: of two devices that approve together, the second sees the first.
+      // The unfinished transfers this approval locks, before any group: the one asked
+      // about and the ones it replaces. The cleanup locks in the order of their IDs
+      // within each of its two statements, the expired unfinished transfers first and
+      // the finished ones after, and the groups last; this takes the first statement's
+      // kind of row in the same order, so neither waits for the other in a ring. A
+      // finished transfer is left out: the cleanup may hold it while this holds an
+      // expired one, and it is answered `transfer-used` without a lock. The device's
+      // lock keeps any other approval of it from adding one meanwhile.
+      await tx`
+        SELECT FROM live_transfers
+        WHERE finished_at_ms IS NULL
+          AND (id = ${transferId} OR approved_by = ${deviceId})
+        ORDER BY id FOR UPDATE`;
+      // Read under its lock: of two devices that approve together, the second sees the
+      // first, even for a transfer opened while the statement above waited, which it
+      // did not lock. A cleanup that holds a finished transfer has already locked every
+      // expired one it found, so this waits in no ring.
       const transfer = await findTransfer(tx, transferId, true);
       const time = now();
       if (!transfer || transfer.opened_by === deviceId) {
@@ -185,12 +201,6 @@ export function approveTransfer(
       }
 
       const groups = JSON.stringify(approval.groups);
-      // The transfers this approval replaces, before any group: the cleanup deletes
-      // transfers and then locks the groups, so neither waits for the other in a ring.
-      await tx`
-        SELECT FROM live_transfers
-        WHERE approved_by = ${deviceId} AND finished_at_ms IS NULL
-        FOR UPDATE`;
       // The named groups, shared as a download shares them, until the commit. One that
       // is deleted after this waits, and then finds this approval's row to mark
       // (sharing/0012, SHARING-313.3). One that is not there, or was deleted while this
