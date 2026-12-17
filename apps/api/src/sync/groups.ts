@@ -187,7 +187,8 @@ const GROUP_CREATION_LOCKS = 4;
  * already and changes nothing (SYNC-46.1). Resolves with nothing when the device is a
  * member device of the group now, and otherwise with why it is not: the group is another
  * device's (SYNC-47.3), the device has created too many groups (SYNC-378.1), or the API
- * creates no new group now (SYNC-461.1). `now` is the API's time. `refusesNewGroups` is
+ * creates no new group now (SYNC-461.1). `now` reads the API's time, once the device's
+ * records of creating groups have been read (SYNC-379.1). `refusesNewGroups` is
  * asked only when the group would be new and nothing before it in SYNC-60.4 refuses, on
  * this creation's transaction; it measures the database's usage.
  */
@@ -195,7 +196,7 @@ export function createGroup(
   sql: Sql,
   groupId: string,
   deviceId: string,
-  now: number,
+  now: () => number,
   refusesNewGroups: (transaction: TransactionSql) => Promise<boolean>,
 ): Promise<GroupRefusal | undefined> {
   return sql.begin<GroupRefusal | undefined>(
@@ -213,21 +214,27 @@ export function createGroup(
       const [group] = await transaction`
         SELECT 1 FROM groups WHERE id = ${groupId}`;
       if (!group) {
-        // The fifth newest record that still counts: while there is one, the device
-        // waits until that one is 24 hours old.
+        // The fifth newest record, whatever its time, and then the API's time. The
+        // cleanup deletes a record once it no longer counts at the cleanup's own time,
+        // so a creation either reads the record or is recorded at a time when it no
+        // longer counts, and no place frees early (SYNC-379.1). While that record still
+        // counts, the device waits until it is 24 hours old.
         const [fifth] = await transaction<{ created_at_ms: string }[]>`
           SELECT created_at_ms FROM group_creations
           WHERE device_id = ${deviceId}
-            AND created_at_ms > ${now - GROUP_CREATION_WINDOW_MS}
           ORDER BY created_at_ms DESC
           OFFSET ${GROUP_CREATION_LIMIT - 1} LIMIT 1`;
-        if (fifth) {
+        const time = now();
+        if (
+          fifth &&
+          Number(fifth.created_at_ms) > time - GROUP_CREATION_WINDOW_MS
+        ) {
           return {
             error: 'too-many-groups',
             // Never more than the phone takes for a wait (SYNC-62.4), also when a
             // record is ahead of this request's time.
             retryAfterMs: Math.min(
-              Number(fifth.created_at_ms) + GROUP_CREATION_WINDOW_MS - now,
+              Number(fifth.created_at_ms) + GROUP_CREATION_WINDOW_MS - time,
               GROUP_CREATION_WINDOW_MS,
             ),
           };
@@ -247,7 +254,7 @@ export function createGroup(
             SELECT id, ${deviceId}::uuid FROM created
           )
           INSERT INTO group_creations (device_id, created_at_ms)
-          SELECT ${deviceId}::uuid, ${now}::bigint FROM created`;
+          SELECT ${deviceId}::uuid, ${time}::bigint FROM created`;
       }
       // A statement of its own, so that it sees what was committed while the last waited.
       return (await isMemberDevice(transaction, groupId, deviceId))

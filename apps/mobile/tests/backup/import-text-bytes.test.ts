@@ -38,25 +38,34 @@ afterEach(async () => {
 });
 
 /**
- * An export file with one join request, whose secret and group name, two text columns
- * next to each other, are the bytes given as hexadecimal digits.
+ * Use the adjacent group and applicant names for the two byte sequences. The code
+ * and secret must be valid even when the UTF-8 check misses a broken character.
  */
-async function exportWithRequest(secret: string, groupName: string) {
+async function exportWithRequest(groupName: string, name: string) {
+  const code = Buffer.alloc(16, 1).toString('base64url');
+  const secret = Buffer.alloc(32, 2).toString('base64url');
   const file = openNodeDatabase(path);
   try {
     await initializeDatabase(file, appMigrations, false, ensureLocalIdentity);
     await file.exec(
       `INSERT INTO join_requests (code, secret, groupName, name)
-         VALUES ('code', CAST(X'${secret}' AS TEXT), CAST(X'${groupName}' AS TEXT), 'Taylor');
+         VALUES ('${code}', '${secret}', CAST(X'${groupName}' AS TEXT), CAST(X'${name}' AS TEXT));
        ${CREATE_EXPORT_TABLE}; INSERT INTO ${EXPORT_TABLE} VALUES (0)`,
     );
     expect(
       await file.all(
-        `SELECT typeof(secret) AS secret, typeof(groupName) AS groupName,
-           hex(secret || groupName) AS both FROM join_requests`,
+        `SELECT typeof(groupName) AS groupType, typeof(name) AS nameType,
+           hex(groupName) AS groupName, hex(name) AS name,
+           hex(groupName || name) AS both FROM join_requests`,
       ),
     ).toEqual([
-      { secret: 'text', groupName: 'text', both: `${secret}${groupName}` },
+      {
+        groupType: 'text',
+        nameType: 'text',
+        groupName,
+        name,
+        both: `${groupName}${name}`,
+      },
     ]);
   } finally {
     await file.close();
@@ -85,12 +94,12 @@ test('refuses a file in which one text ends inside a character and the next text
 });
 
 test.each([
-  ['the first text of the row', 'FF', hexOf('Tokyo')],
-  ['the last text of the row that holds one', hexOf('k'), 'FF'],
+  ['the group name', 'FF', hexOf('Tokyo')],
+  ["the applicant's name", hexOf('k'), 'FF'],
 ])(
   'refuses a file in which %s is a byte that begins no character',
-  async (_which, secret, groupName) => {
-    await exportWithRequest(secret, groupName);
+  async (_which, groupName, name) => {
+    await exportWithRequest(groupName, name);
 
     await expect(readExportFile(phone, path)).rejects.toThrow(
       'The file cannot be used',

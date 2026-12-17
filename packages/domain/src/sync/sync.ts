@@ -463,11 +463,20 @@ export function isStamp(value: unknown): value is SyncStamp {
   );
 }
 
-function isColor(value: unknown): boolean {
+/** The color of a category and the one saved with an expense (SYNC-6.2, SYNC-5.2). */
+export function isColor(value: unknown): boolean {
   return (
     typeof value === 'string' &&
     value.length === 7 &&
     /^#[0-9a-f]{6}$/i.test(value)
+  );
+}
+
+/** Exactly 32 bytes in unpadded base64url, including zero unused bits (SYNC-80.2). */
+export function isInviteSecret(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value)
   );
 }
 
@@ -675,8 +684,7 @@ const unitValidators: {
   invite: {
     link: (value) =>
       hasFields(value, ['secret', 'expiresAtMs']) &&
-      typeof value.secret === 'string' &&
-      /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value.secret) &&
+      isInviteSecret(value.secret) &&
       isClockInteger(value.expiresAtMs),
   },
   device: {

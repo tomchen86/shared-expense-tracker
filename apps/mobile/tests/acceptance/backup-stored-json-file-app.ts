@@ -423,15 +423,15 @@ export const withARowInEachTable = (file: string) =>
   edited(
     file,
     `INSERT INTO join_requests (code, secret, groupName, name)
-       VALUES ('3q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Tokyo', 'Taylor');
+       VALUES ('3q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 1).toString('base64url')}', 'Tokyo', 'Taylor');
      INSERT INTO join_requests (code, secret, groupName, name, memberId, outcome, copyGroupId)
-       VALUES ('6q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Osaka', 'Taylor',
+       VALUES ('6q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 2).toString('base64url')}', 'Osaka', 'Taylor',
          'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d', 'choose-again',
          'e4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
      INSERT INTO pending_invites (groupId, code, secret)
-       SELECT id, '4q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0' FROM groups WHERE name = 'Brisbane';
+       SELECT id, '4q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 3).toString('base64url')}' FROM groups WHERE name = 'Brisbane';
      INSERT INTO group_invites (id, groupId, secret, expiresAtMs, cardHash)
-       SELECT '5q2-7wEjRWeJq83vEjRWeA', id, 'c2VjcmV0', 1900000000000, 'abcd'
+       SELECT '5q2-7wEjRWeJq83vEjRWeA', id, '${Buffer.alloc(32, 4).toString('base64url')}', 1900000000000, '${'abcd'.repeat(16)}'
          FROM groups WHERE name = 'Brisbane';
      INSERT INTO device_identity (singleton, deviceId)
        VALUES (1, 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
