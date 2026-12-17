@@ -49,16 +49,21 @@ async function client() {
   return { sql, pid };
 }
 
-/** Resolves once PostgreSQL says that `waiting` waits for `holder`. Each turn is a round trip: no timer. */
-async function waitsFor(tx: TransactionSql, waiting: number, holder: number) {
+/** Resolves once PostgreSQL says that `waiting` waits for one of `holders`. Each turn is a round trip: no timer. */
+async function waitsFor(
+  tx: TransactionSql,
+  waiting: number,
+  ...holders: number[]
+) {
   const deadline = Date.now() + WAIT_MS;
   for (;;) {
-    const [{ blocked }] = await tx<{ blocked: boolean }[]>`
-      SELECT ${holder}::integer = ANY (pg_blocking_pids(${waiting}::integer))
-        AS blocked`;
-    if (blocked) return;
+    const [{ pids }] = await tx<{ pids: string }[]>`
+      SELECT array_to_string(pg_blocking_pids(${waiting}::integer), ',') AS pids`;
+    if (pids.split(',').some((pid) => holders.includes(Number(pid)))) return;
     if (Date.now() > deadline) {
-      throw new Error(`${waiting} did not wait for ${holder} in ${WAIT_MS} ms`);
+      throw new Error(
+        `${waiting} did not wait for ${holders.join(' or ')} in ${WAIT_MS} ms`,
+      );
     }
   }
 }
@@ -189,4 +194,153 @@ test('an approval that replaces an older one and a cleanup at the new move’s e
   const kept = await database.sql<{ id: string; approved_by: string }[]>`
     SELECT id, approved_by FROM live_transfers`;
   expect(kept).toEqual([{ id: newer, approved_by: dana.deviceId }]);
+});
+
+// An approval of a finished move, and a cleanup that deletes it, at once. The cleanup
+// locks the expired moves first and the finished ones in a second statement; an approval
+// that took the finished move and then the device's expired approval would wait for it
+// in a ring when the finished move's ID comes first.
+test('an approval of a finished move and a cleanup that deletes it both end', async () => {
+  const [dana, earlier, fresh, taylor] = [
+    newPhone(),
+    newPhone(),
+    newPhone(),
+    newPhone(),
+  ];
+  for (const { deviceId, publicKey } of [dana, earlier, fresh, taylor]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  const [finished, expired, open] = [newId(), newId(), newId()].sort();
+  // Finished, and its new phone is in none of its groups: the cleanup's second statement.
+  await database.sql`
+    INSERT INTO live_transfers
+      (id, opened_by, opened_at_ms, approved_by, approved_at_ms, finished_at_ms)
+    VALUES (${finished}, ${fresh.deviceId}, ${T}, ${taylor.deviceId}, ${T + 500},
+      ${T + 1_000})`;
+  // Dana's approval, and a move nobody approved: both expired, the cleanup's first.
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${expired}, ${earlier.deviceId}, ${T}, ${dana.deviceId}, ${T + 500})`;
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+    VALUES (${open}, ${taylor.deviceId}, ${T})`;
+  const now = T + 500 + HOUR;
+  const [approving, sweeping] = [await client(), await client()];
+
+  let approved = outcome(Promise.resolve());
+  let swept = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    // Holds the cleanup back at the last expired move, once it has Dana's approval.
+    await tx`SELECT FROM live_transfers WHERE id = ${open} FOR UPDATE`;
+    swept = outcome(cleanUp(sweeping.sql, now));
+    await waitsFor(tx, sweeping.pid, pid);
+    approved = outcome(
+      approveTransfer(
+        approving.sql,
+        finished,
+        dana.deviceId,
+        { groups: [] },
+        () => now,
+      ),
+    );
+    await waitsFor(tx, approving.pid, sweeping.pid);
+  });
+
+  expect({ approved: await approved, swept: await swept }).toEqual({
+    approved: { status: 'fulfilled', value: { error: 'no-transfer' } },
+    swept: { status: 'fulfilled', value: undefined },
+  });
+  const [{ transfers }] = await database.sql<{ transfers: number }[]>`
+    SELECT count(*)::int AS transfers FROM live_transfers`;
+  expect(transfers).toBe(0);
+});
+
+// Two devices that approve a move opened while both waited in their first statement, which
+// did not see it. Each must read the move under its lock, or both find it unapproved.
+test('of two approvals of a move opened while they waited, the second is told it is taken', async () => {
+  const [dana, erin, earlier, fresh] = [
+    newPhone(),
+    newPhone(),
+    newPhone(),
+    newPhone(),
+  ];
+  for (const { deviceId, publicKey } of [dana, erin, earlier, fresh]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  await database.sql`INSERT INTO groups (id) VALUES (${BRISBANE})`;
+  await database.sql`
+    INSERT INTO group_members (group_id, device_id)
+    VALUES (${BRISBANE}, ${dana.deviceId}), (${BRISBANE}, ${erin.deviceId})`;
+  // Each device's own approval of an earlier move: what holds its approval back.
+  const [danas, erins, move] = [newId(), newId(), newId()];
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${danas}, ${earlier.deviceId}, ${T}, ${dana.deviceId}, ${T + 500}),
+      (${erins}, ${earlier.deviceId}, ${T}, ${erin.deviceId}, ${T + 500})`;
+  const [first, second, group] = [
+    await client(),
+    await client(),
+    await client(),
+  ];
+  const approval = { groups: [{ groupId: BRISBANE, epoch: 1, cursor: 0 }] };
+
+  let approvals = [outcome(Promise.resolve())];
+  // Holds both approvals back at the group, once they have read the move.
+  await group.sql.begin(async (held) => {
+    await held`SELECT FROM groups WHERE id = ${BRISBANE} FOR UPDATE`;
+    await database.sql.begin(async (tx) => {
+      const [{ pid }] = await tx<{ pid: number }[]>`
+        SELECT pg_backend_pid() AS pid`;
+      await tx`
+        SELECT FROM live_transfers WHERE id IN (${danas}, ${erins}) FOR UPDATE`;
+      approvals = [
+        approveTransfer(
+          first.sql,
+          move,
+          dana.deviceId,
+          approval,
+          () => T + 1_000,
+        ),
+        approveTransfer(
+          second.sql,
+          move,
+          erin.deviceId,
+          approval,
+          () => T + 1_000,
+        ),
+      ].map(outcome);
+      await waitsFor(tx, first.pid, pid);
+      await waitsFor(tx, second.pid, pid);
+      await tx`
+        INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+        VALUES (${move}, ${fresh.deviceId}, ${T + 900})`;
+    });
+    // At the group, or behind the approval that waits there.
+    await waitsFor(held, first.pid, group.pid, second.pid);
+    await waitsFor(held, second.pid, group.pid, first.pid);
+  });
+
+  const ended = await Promise.all(approvals);
+  expect(ended).toEqual(
+    expect.arrayContaining([
+      {
+        status: 'fulfilled',
+        value: { expiresAtMs: T + 1_000 + TRANSFER_APPROVED_MS },
+      },
+      { status: 'fulfilled', value: { error: 'transfer-taken' } },
+    ]),
+  );
+  const [{ approvedBy }] = await database.sql<{ approvedBy: string }[]>`
+    SELECT approved_by AS "approvedBy" FROM live_transfers WHERE id = ${move}`;
+  const winner = ended.findIndex(
+    (end) =>
+      end.status === 'fulfilled' && 'expiresAtMs' in (end.value as object),
+  );
+  expect(approvedBy).toBe([dana, erin][winner].deviceId);
 });

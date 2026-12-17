@@ -167,17 +167,24 @@ export function approveTransfer(
     'isolation level read committed',
     async (tx) => {
       await lockDevice(tx, deviceId);
-      // The row's lock: of two devices that approve together, the second sees the first.
-      // With it, the transfers this approval replaces, before any group: the cleanup
-      // locks the transfers it deletes in the order of their IDs and then the groups, so
-      // in that order neither waits for the other in a ring. The device's lock keeps any
-      // other approval of it from adding one meanwhile.
+      // The unfinished transfers this approval locks, before any group: the one asked
+      // about and the ones it replaces. The cleanup locks in the order of their IDs
+      // within each of its two statements, the expired unfinished transfers first and
+      // the finished ones after, and the groups last; this takes the first statement's
+      // kind of row in the same order, so neither waits for the other in a ring. A
+      // finished transfer is left out: the cleanup may hold it while this holds an
+      // expired one, and it is answered `transfer-used` without a lock. The device's
+      // lock keeps any other approval of it from adding one meanwhile.
       await tx`
         SELECT FROM live_transfers
-        WHERE id = ${transferId}
-          OR (approved_by = ${deviceId} AND finished_at_ms IS NULL)
+        WHERE finished_at_ms IS NULL
+          AND (id = ${transferId} OR approved_by = ${deviceId})
         ORDER BY id FOR UPDATE`;
-      const transfer = await findTransfer(tx, transferId);
+      // Read under its lock: of two devices that approve together, the second sees the
+      // first, even for a transfer opened while the statement above waited, which it
+      // did not lock. A cleanup that holds a finished transfer has already locked every
+      // expired one it found, so this waits in no ring.
+      const transfer = await findTransfer(tx, transferId, true);
       const time = now();
       if (!transfer || transfer.opened_by === deviceId) {
         return { error: 'no-transfer' };
