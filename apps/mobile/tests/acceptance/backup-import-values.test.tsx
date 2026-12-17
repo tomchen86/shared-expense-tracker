@@ -344,6 +344,64 @@ test('[BACKUP-67.1] keeps a personal participant with matching payments and shar
   );
 });
 
+/**
+ * Taylor's personal file with the personal space ID `id`, and with every personal category,
+ * expense, repayment and list order under it: a file edited by hand, consistent everywhere.
+ */
+async function withPersonalSpace(id: string) {
+  const file = await personal();
+  const [{ before }] = rowsIn<{ before: string }>(
+    file,
+    'SELECT personalSpaceId AS before FROM local_identity',
+  );
+  const to = `CAST(X'${hexOf(id)}' AS TEXT)`;
+  const result = edited(
+    file,
+    [
+      ...['categories', 'expenses', 'repayments', 'expense_list_orders'].map(
+        (table) =>
+          `UPDATE ${table} SET spaceId = ${to} WHERE spaceId = '${before}'`,
+      ),
+      `UPDATE local_identity SET personalSpaceId = ${to}`,
+    ].join(';\n'),
+  );
+  expectStored(result, ['local_identity.personalSpaceId', id]);
+  const under = (space: string) =>
+    rowsIn<{ count: number }>(
+      result,
+      `SELECT count(*) AS count FROM (SELECT spaceId FROM categories UNION ALL SELECT spaceId FROM expenses)
+        WHERE spaceId = ?`,
+      space,
+    )[0].count;
+  expect(under(before)).toBe(0);
+  expect(under(id)).toBeGreaterThan(0);
+  expectIntact(result);
+  return { result, before };
+}
+
+test('[BACKUP-84.1] refuses the personal space ID space-1, with every personal category and expense under it', async () => {
+  const { result } = await withPersonalSpace('space-1');
+
+  await expectCannotUse(phone, result);
+});
+
+test('[BACKUP-84.1] refuses the personal space ID the file had, in uppercase, with every personal category and expense under it', async () => {
+  const { before } = await withPersonalSpace(UUID);
+  const { result } = await withPersonalSpace(before.toUpperCase());
+  expect(before.toUpperCase()).not.toBe(before);
+
+  await expectCannotUse(phone, result);
+});
+
+test('[BACKUP-84.1] keeps another lowercase version 4 UUID as the personal space ID, with every personal category and expense under it', async () => {
+  const { result } = await withPersonalSpace(UUID);
+
+  await startOn(phone);
+  await importFile(result);
+
+  expectStored(phone.database, ['local_identity.personalSpaceId', UUID]);
+});
+
 test('[BACKUP-67.1] keeps IDs without matching members, users or spaces, including a copy and a request without an outcome', async () => {
   const file = await copy();
   expect(
