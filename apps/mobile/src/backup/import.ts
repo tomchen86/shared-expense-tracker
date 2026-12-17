@@ -530,10 +530,13 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 /**
  * The versions the units of an event's content are based on, one for each unit that
  * writes one, each the last written (BACKUP-60.1, BACKUP-85.1): content that writes no
- * units, and a unit that is no object, give none.
+ * units, and a unit that is no object, give none. Units written as an array are its
+ * elements, as the phone reads them.
  */
 const basesOf = (content: unknown) =>
-  isObject(content) && isObject(content.units)
+  isObject(content) &&
+  typeof content.units === 'object' &&
+  content.units !== null
     ? Object.values(content.units)
         .filter((unit) => isObject(unit) && Object.hasOwn(unit, 'base'))
         .map((unit) => (unit as { base: unknown }).base)
