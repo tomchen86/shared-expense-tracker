@@ -510,9 +510,9 @@ async function check(base: string): Promise<boolean> {
 /**
  * Removes what the check's phones stored. Only a local database can be reached: on a
  * deployed API the unapproved transfer goes with the daily cleanup once it is ten minutes
- * old (SYNC-321.2), the group went when its last member device left, the code of its
- * invite stays used, as every deleted group's does (SHARING-255.1), and the two
- * registered devices stay, as any phone's does.
+ * old (SYNC-321.2), and the digest of its ID stays for good. The group went when
+ * its last member device left. Its invite code stays used, as every deleted group's
+ * does (SHARING-255.1), and the two registered devices stay, as any phone's does.
  */
 async function remove(
   base: string,
@@ -532,7 +532,14 @@ async function remove(
   });
   try {
     const ids = phones.map(({ deviceId }) => deviceId);
-    await sql`DELETE FROM live_transfers WHERE opened_by = ANY (${ids}::uuid[])`;
+    // Delete only the digests of the transfers this check actually removes.
+    await sql`
+      WITH gone AS (
+        DELETE FROM live_transfers WHERE opened_by = ANY (${ids}::uuid[])
+        RETURNING id
+      )
+      DELETE FROM live_transfer_digests
+      WHERE digest IN (SELECT sha256(decode(id, 'hex')) FROM gone)`;
     // What a step that failed may have left of the group, which leaving deletes.
     await sql`DELETE FROM invite_join_requests WHERE code = ${code}`;
     await sql`DELETE FROM group_invites WHERE code = ${code}`;

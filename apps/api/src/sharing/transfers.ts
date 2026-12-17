@@ -17,7 +17,7 @@ import { forgetDevices } from './removal';
 // A transfer (ADR-0051): a new device opens it, an old device approves it, naming its
 // groups, and the new device takes the old one's place in every one of them with one
 // request. The bundle goes between the two through the transfer's room and never comes
-// here (SHARING-329.2).
+// here (SHARING-329.3).
 
 export type TransferApiRefusal =
   | TransferRefusal
@@ -27,7 +27,7 @@ export type TransferApiRefusal =
 
 // A device's opening of a transfer, its approval of one, and the finish of a transfer it
 // approved take turns on a lock of that device: a device has one transfer open and one
-// approved, and a finish sees the approval it read (SHARING-337.2).
+// approved, and a finish sees the approval it read (SHARING-337.3).
 const TRANSFER_LOCKS = 3;
 /** A lock's number for an ID written in hexadecimal: a device's, or a transfer's. */
 const lockKey = (id: string) => Number.parseInt(id.slice(0, 8), 16) | 0;
@@ -54,13 +54,13 @@ const findTransfer = async (
       ${forUpdate ? sql`FOR UPDATE` : sql``}`
   )[0];
 
-/** When an unfinished transfer stops being usable (SHARING-313.2). */
+/** When an unfinished transfer stops being usable (SHARING-313.3). */
 const expiresAtMs = (transfer: Transfer) =>
   transfer.approved_at_ms === null
     ? Number(transfer.opened_at_ms) + TRANSFER_OPEN_MS
     : Number(transfer.approved_at_ms) + TRANSFER_APPROVED_MS;
 
-/** "Used" before "expired", for a transfer that is stored (SHARING-313.2, SHARING-319.2). */
+/** "Used" before "expired", for a transfer that is stored (SHARING-313.3, SHARING-319.2). */
 function unusable(
   transfer: Transfer,
   now: number,
@@ -70,14 +70,20 @@ function unusable(
 }
 
 /**
- * Whether transfer `t` is stale (SHARING-313.2): the groups its approver is a member
+ * Whether transfer `t` is stale (SHARING-313.3): the groups its approver is a member
  * device of are no longer the ones it named, each at that key epoch and none needing a
- * rotation. A part of a statement.
+ * rotation; or one of them was deleted since the approval, whatever was created under
+ * its ID afterwards, or the Worker deployed before recorded the approval and nobody
+ * knows (sharing/0012). A part of a statement.
  */
 const stale = (sql: Sql | TransactionSql) => sql`(
   (SELECT array_agg(group_id ORDER BY group_id) FROM group_members WHERE device_id = t.approved_by)
     IS DISTINCT FROM
   (SELECT array_agg(group_id ORDER BY group_id) FROM live_transfer_groups WHERE transfer_id = t.id)
+  OR EXISTS (
+    SELECT FROM live_transfer_groups tg
+    WHERE tg.transfer_id = t.id AND tg.deleted_or_unknown
+  )
   OR EXISTS (
     SELECT FROM live_transfer_groups tg JOIN groups g ON g.id = tg.group_id
     WHERE tg.transfer_id = t.id AND (g.epoch <> tg.epoch OR g.rotation_needed)
@@ -89,7 +95,10 @@ const approvedGroups = (tx: Sql | TransactionSql, transferId: string) =>
     SELECT group_id, epoch, cursor FROM live_transfer_groups
     WHERE transfer_id = ${transferId} ORDER BY position`;
 
-/** Opens the transfer of this ID for the device, or answers its repeat (SHARING-367.1). */
+/**
+ * Opens the transfer of this ID for the device, or answers its repeat (SHARING-367.2).
+ * An ID whose transfer was deleted is never opened again (SHARING-421.1).
+ */
 export function openTransfer(
   sql: Sql,
   transferId: string,
@@ -112,7 +121,14 @@ export function openTransfer(
           expiresAtMs: Number(transfer.opened_at_ms) + TRANSFER_OPEN_MS,
         };
       }
-      // Deleting a transfer deletes its approval and its groups.
+      // The digest of an ID outlives its transfer (sharing/0012): this ID was opened
+      // before, and its transfer deleted since. Nothing is deleted for it.
+      const [opened] = await tx`
+        SELECT 1 FROM live_transfer_digests
+        WHERE digest = sha256(decode(${transferId}, 'hex'))`;
+      if (opened) return { error: 'no-transfer' };
+      // Deleting a transfer deletes its approval and its groups. The insert stores the
+      // ID's digest with the transfer, in a trigger.
       await tx`
         DELETE FROM live_transfers
         WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL`;
@@ -169,6 +185,25 @@ export function approveTransfer(
       }
 
       const groups = JSON.stringify(approval.groups);
+      // The transfers this approval replaces, before any group: the cleanup deletes
+      // transfers and then locks the groups, so neither waits for the other in a ring.
+      await tx`
+        SELECT FROM live_transfers
+        WHERE approved_by = ${deviceId} AND finished_at_ms IS NULL
+        FOR UPDATE`;
+      // The named groups, shared as a download shares them, until the commit. One that
+      // is deleted after this waits, and then finds this approval's row to mark
+      // (sharing/0012, SHARING-313.3). One that is not there, or was deleted while this
+      // waited for it, is not among the rows: the check below wants a row for every
+      // named group, so a group created under that ID before the check, which nothing
+      // here holds, does not pass for it.
+      const held = await tx`
+        SELECT id FROM groups
+        WHERE id IN (
+          SELECT (g->>'groupId')::uuid
+          FROM jsonb_array_elements(${groups}::text::jsonb) AS g
+        )
+        ORDER BY id FOR SHARE`;
       // Exactly the groups the device is a member device of, each at its epoch, none
       // past its last number and none that needs a rotation (SHARING-311.2).
       const [check] = await tx<{ fresh: boolean }[]>`
@@ -185,7 +220,8 @@ export function approveTransfer(
             SELECT FROM sent JOIN groups g ON g.id = sent.group_id
             WHERE g.epoch <> sent.epoch OR g.rotation_needed
               OR sent.cursor > g.last_sequence
-          ) AS fresh`;
+          )
+          AND (SELECT count(*) FROM sent) = ${held.length}::bigint AS fresh`;
       if (!check.fresh) return { error: 'transfer-stale' };
 
       await tx`
@@ -196,9 +232,10 @@ export function approveTransfer(
           UPDATE live_transfers SET approved_by = ${deviceId}, approved_at_ms = ${time}
           WHERE id = ${transferId}
         )
-        INSERT INTO live_transfer_groups (transfer_id, position, group_id, epoch, cursor)
+        INSERT INTO live_transfer_groups
+          (transfer_id, position, group_id, epoch, cursor, deleted_or_unknown)
         SELECT ${transferId}, g.position - 1, (g.value->>'groupId')::uuid,
-          (g.value->>'epoch')::bigint, (g.value->>'cursor')::bigint
+          (g.value->>'epoch')::bigint, (g.value->>'cursor')::bigint, false
         FROM jsonb_array_elements(${groups}::text::jsonb)
           WITH ORDINALITY AS g (value, position)`;
       return { expiresAtMs: time + TRANSFER_APPROVED_MS };
@@ -208,7 +245,7 @@ export function approveTransfer(
 
 /**
  * Whether the device may connect to the transfer's room, and as which side: the device
- * that opened it receives, any other sends (SHARING-369.1, SHARING-313.2).
+ * that opened it receives, any other sends (SHARING-369.1, SHARING-313.3).
  */
 export async function transferRoomSide(
   sql: Sql,
@@ -235,7 +272,9 @@ type FinishResult = FinishTransferResponse | TransferApiRefusal;
  * Finishes a transfer in one transaction (SHARING-314.2 to 316.2): for each of its
  * groups it stores the request's events, replaces the device that approved it with the
  * one that opened it and sends this, and marks the group as needing a rotation; it keeps
- * what a repeat of the request is answered with.
+ * what a repeat of the request is answered with. It deletes the requests to join that
+ * the device has in those groups, and has the connections kept for them closed
+ * (SHARING-420.1, SHARING-422.1).
  */
 export async function finishTransfer(
   sql: Sql,
@@ -243,7 +282,7 @@ export async function finishTransfer(
   deviceId: string,
   finish: FinishTransferRequest,
   now: () => number,
-  /** Gets the notices of each group it finishes (SYNC-361.1, SYNC-362.1). */
+  /** Gets the notices of each group it finishes, and what it closes there (SYNC-361.1, SYNC-362.1, SHARING-422.1). */
   news: RoomNews,
 ): Promise<FinishResult> {
   // Kept apart until the transaction is done: a refusal that undoes it tells nobody.
@@ -300,6 +339,18 @@ export async function finishTransfer(
         }
         if (state.member) return { error: 'already-a-member' };
 
+        // The device's own request to join one of these groups holds its invite's row
+        // from its first statement to its commit. The finish takes that row too, after
+        // its groups as an approval to join does: the request is stored before the
+        // delete below reads, or it waits and finds the device a member device
+        // (SHARING-337.3).
+        const entered = tx`SELECT jsonb_array_elements_text(
+          ${JSON.stringify([...cursors.keys()])}::text::jsonb)::uuid`;
+        await tx`
+          SELECT FROM group_invites
+          WHERE group_id = ANY (ARRAY(${entered})) AND card IS NOT NULL
+          ORDER BY code FOR UPDATE`;
+
         const locked = new Map(groups.map((group) => [group.id, group]));
         const answer: FinishTransferResponse = { groups: [] };
         for (const { groupId, events } of finish.groups) {
@@ -323,6 +374,20 @@ export async function finishTransfer(
             UPDATE groups SET rotation_needed = true WHERE id = ${groupId}`;
           finished.outOfGroup(groupId, transfer.approved_by);
           await finished.ledgerIfNew(tx, groupId, group, stored, deviceId);
+        }
+        // The device has no request left in the groups it enters (SHARING-420.1). The
+        // connection it kept for one is closed once this has committed, and nobody is
+        // told of a request (SHARING-422.1).
+        const asked = await tx<{ group_id: string }[]>`
+          WITH gone AS (
+            DELETE FROM invite_join_requests r USING group_invites i
+            WHERE r.code = i.code AND i.group_id = ANY (ARRAY(${entered}))
+              AND r.device_id = ${deviceId}
+            RETURNING i.group_id
+          )
+          SELECT DISTINCT group_id FROM gone`;
+        for (const { group_id } of asked) {
+          finished.closeApplicants(group_id, { deviceId });
         }
         await tx`
           WITH kept AS (
