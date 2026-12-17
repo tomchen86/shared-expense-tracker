@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 import type { SyncMoney, SyncSplit } from '@shared-expense/domain';
 import { listCategories, type Category } from '../categories';
+import { displayName } from '../categories/display';
+import type { Translate } from '../ui/i18n';
 import { listGroups, type Group, type GroupMember } from '../groups';
 import {
   useLocalDatabase,
@@ -39,7 +41,8 @@ export interface ExpenseView extends Expense {
   duplicateOf?: string;
   /** The assignment as stored, even after the category used for display changes. */
   categorySnapshot: Expense['category'];
-  categoryLabel: string;
+  category: Expense['category'] &
+    Partial<Pick<Category, 'isArchived' | 'isUncategorized' | 'nameTemplate'>>;
   /** The emoji of the category as it is now (LEDGER-33.5, CATEGORIES-64.1). */
   categoryEmoji: string;
   group?: Group;
@@ -48,6 +51,13 @@ export interface ExpenseView extends Expense {
   yourPaid: number;
   yourShare: number;
   involved: boolean;
+}
+
+/** The archived suffix belongs on the card and details, never in the
+ * saved category snapshot or the words searched on a card. */
+export function expenseCategory({ category }: ExpenseView, t: Translate) {
+  const name = displayName(category, t);
+  return category.isArchived ? t('categories.archivedName', { name }) : name;
 }
 
 /** What turns stored expenses into cards: the categories, the groups and the possible duplicates. */
@@ -123,9 +133,6 @@ export function expenseViews(
       duplicateOf: duplicates.get(expense.id),
       categorySnapshot: expense.category,
       category: cardCategory,
-      categoryLabel: category?.isArchived
-        ? `${cardCategory.name} (Archived)`
-        : cardCategory.name,
       categoryEmoji: categoryEmoji(cardCategory),
       group,
       members,

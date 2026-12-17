@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SymbolView } from 'expo-symbols';
@@ -19,6 +20,8 @@ export function PeriodName({
   slideStyle,
   onSelect,
 }: PeriodNameProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View style={styles.name}>
@@ -42,8 +45,8 @@ export function PeriodName({
         />
       </Animated.View>
       <MenuOverlay
-        accessibilityLabel={`Choose period. ${name}`}
-        label="Period"
+        accessibilityLabel={t('period.choose', { name })}
+        label={t('period.title')}
         options={options}
         selected={selected === undefined ? [] : [selected]}
         onSelect={onSelect}

@@ -4,7 +4,7 @@ import {
   type SyncRecordType,
   type SyncUnits,
 } from '@shared-expense/domain';
-import { listCategories } from '../categories/repository';
+import { categoryNameUnit, listCategories } from '../categories/repository';
 import { listExpensesWithSplits, syncStore } from '../ledger/expenses';
 import { readStoredRepayments, repaymentMoney } from '../ledger/repayments';
 import { readCorrectedTime } from '../sharing/device-identity';
@@ -119,7 +119,7 @@ export async function shareGroup(
       });
     for (const category of await listCategories(tx, groupId))
       await seed('category', category.id, {
-        name: category.name,
+        name: categoryNameUnit(category),
         color: category.color,
         archived: category.isArchived,
         // A chosen icon is a unit too, one the app does not offer included; a category

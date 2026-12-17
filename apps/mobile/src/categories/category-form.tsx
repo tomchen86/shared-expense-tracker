@@ -1,3 +1,5 @@
+import { displayName } from './display';
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -24,8 +26,8 @@ import { IconSection } from './icon-section';
 import type { Category } from './repository';
 import { fontSizes, circle } from '../ui/sizes';
 
-const ALREADY_EXISTS = 'A category with this name already exists.';
-const ALL_COLORS_USED = 'All category colors are already in use.';
+const ALREADY_EXISTS = 'categories.duplicate';
+const ALL_COLORS_USED = 'categories.colorsFull';
 
 export interface CategoryFormProps {
   /** The category Edit Category opened with, which stays the same while the form is open. */
@@ -39,6 +41,7 @@ export interface CategoryFormProps {
    */
   onSave: (input: {
     name: string;
+    nameChanged?: boolean;
     color: string;
     icon: string | null;
   }) => Promise<void>;
@@ -50,11 +53,16 @@ export function CategoryForm({
   onCancel,
   onSave,
 }: CategoryFormProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const freeColors = availableCategoryColors(otherCategories);
   const freeColorSet = new Set(freeColors);
 
-  const [name, setName] = useState(editingCategory ? editingCategory.name : '');
+  const opening = editingCategory ? displayName(editingCategory, t) : '';
+  const [comparison, setComparison] = useState(opening);
+  const [name, setName] = useState(opening);
+  const [lastOpening, setLastOpening] = useState(opening);
   const [selectedColor, setSelectedColor] = useState<string | undefined>(() => {
     if (editingCategory) {
       return (
@@ -72,6 +80,16 @@ export function CategoryForm({
   // before them.
   const typedName = useRef(name);
   const chosenColor = useRef(selectedColor);
+  // On a language change keep a draft and the text it is being compared to
+  // together. A changed draft can equal the translation in the new language.
+  if (lastOpening !== opening) {
+    setLastOpening(opening);
+    if (name.trim() === comparison.trim()) {
+      setComparison(opening);
+      setName(opening);
+      typedName.current = opening;
+    }
+  }
   // The icon selected under ICON: the category's chosen icon as the form opened, null for
   // none, until a button is pressed. Events applied while the form is open do not change
   // it (SYNC-474.2).
@@ -104,15 +122,17 @@ export function CategoryForm({
 
     // A name left as Edit Category opened with is not checked against the other categories:
     // another phone can give one of them that name while the form is open, and Save does
-    // not save the name then (CATEGORIES-12.3).
-    const unchanged = editingCategory?.name.trim() === trimmed;
+    // not save the name then (CATEGORIES-12.4).
+    const unchanged = editingCategory !== null && comparison.trim() === trimmed;
     const problem = categoryNameProblem(
       trimmed,
       unchanged ? [] : otherCategories,
     );
     if (problem === 'duplicate') {
       setDuplicateError(true);
-      AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);
+      AccessibilityInfo.announceForAccessibility(
+        currentMessage(ALREADY_EXISTS),
+      );
       return;
     }
     if (problem !== undefined) return;
@@ -120,15 +140,21 @@ export function CategoryForm({
     savingRef.current = true;
     setIsSaving(true);
     try {
-      await onSave({ name: trimmed, color, icon: chosenIcon.current });
+      await onSave({
+        name: unchanged ? editingCategory.name : trimmed,
+        color,
+        icon: chosenIcon.current,
+        ...(editingCategory && { nameChanged: !unchanged }),
+      });
     } catch (error) {
       // The form stays open with what it holds, in Group Categories and in an expense's
       // form alike (SYNC-460.1).
       if (error instanceof ReadOnlyCopyError) alertReadOnlyCopy('categories');
       else
         Alert.alert(
-          'Unable to Save Category',
-          'Your category could not be saved. Please try again.',
+          currentMessage('categories.saveError'),
+          currentMessage('categories.saveFailed'),
+          [{ text: currentMessage('common.ok') }],
         );
     } finally {
       savingRef.current = false;
@@ -138,8 +164,8 @@ export function CategoryForm({
     }
   }
 
-  const title = editingCategory ? 'Edit Category' : 'New Category';
-  const submitLabel = editingCategory ? 'Save' : 'Add';
+  const title = editingCategory ? t('categories.edit') : t('categories.new');
+  const submitLabel = editingCategory ? t('common.save') : t('common.add');
   const submitDisabled = isSaving || name.trim().length === 0 || !selectedColor;
   // Read from the colors that are free now, so it goes when one becomes free, and never
   // shown beside a selected color, which another category can have too (CATEGORIES-13.4).
@@ -151,7 +177,11 @@ export function CategoryForm({
       title={title}
       onClose={handleCancel}
       dismissible={!isSaving}
-      cancel={{ label: 'Cancel', disabled: isSaving, onPress: handleCancel }}
+      cancel={{
+        label: t('common.cancel'),
+        disabled: isSaving,
+        onPress: handleCancel,
+      }}
       confirm={{
         label: submitLabel,
         disabled: submitDisabled,
@@ -159,11 +189,11 @@ export function CategoryForm({
       }}
     >
       <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-        NAME
+        {t('categories.nameHeader')}
       </Text>
       <GroupedSection>
         <TextInput
-          accessibilityLabel="Category name"
+          accessibilityLabel={t('categories.name')}
           editable={!isSaving}
           maxLength={MAX_CATEGORY_NAME_LENGTH}
           onChangeText={(typed) => {
@@ -173,7 +203,7 @@ export function CategoryForm({
             setName(next);
             if (duplicateError) setDuplicateError(false);
           }}
-          placeholder="Category name"
+          placeholder={t('categories.name')}
           placeholderTextColor={colors.placeholder}
           style={[styles.input, { color: colors.text }]}
           value={name}
@@ -181,7 +211,7 @@ export function CategoryForm({
       </GroupedSection>
       {duplicateError && (
         <Text style={[styles.error, { color: colors.error }]}>
-          {ALREADY_EXISTS}
+          {t(ALREADY_EXISTS)}
         </Text>
       )}
 
@@ -192,7 +222,7 @@ export function CategoryForm({
           { color: colors.textMuted },
         ]}
       >
-        COLOR
+        {t('categories.color')}
       </Text>
       <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
@@ -207,8 +237,8 @@ export function CategoryForm({
                 key={color}
                 accessibilityLabel={
                   unavailable
-                    ? `Color ${color} already in use`
-                    : `Select color ${color}`
+                    ? t('categories.colorInUse', { color })
+                    : t('categories.selectColor', { color })
                 }
                 accessibilityRole="button"
                 accessibilityState={{ disabled: unavailable, selected }}
@@ -246,7 +276,7 @@ export function CategoryForm({
       </GroupedSection>
       {allColorsUsed && (
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          {ALL_COLORS_USED}
+          {t(ALL_COLORS_USED)}
         </Text>
       )}
 
@@ -257,10 +287,14 @@ export function CategoryForm({
           { color: colors.textMuted },
         ]}
       >
-        ICON
+        {t('categories.icon')}
       </Text>
       <IconSection
-        name={name}
+        name={
+          editingCategory && name.trim() === comparison.trim()
+            ? editingCategory.name
+            : name
+        }
         selected={selectedIcon}
         onSelect={(icon) => {
           // Locked while the category is being saved (CATEGORIES-69.1).

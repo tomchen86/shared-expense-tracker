@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import {
   createContext,
   useContext,
@@ -16,6 +17,8 @@ const Backdrop = createContext<Dispatch<SetStateAction<Dismiss | null>> | null>(
 
 /** Keep the touch target above the whole navigation stack and below its native presentations. */
 export function PopoverBackdropProvider({ children }: { children: ReactNode }) {
+  const t = useMessages();
+
   const [dismiss, setDismiss] = useState<Dismiss | null>(null);
   return (
     <Backdrop.Provider value={setDismiss}>
@@ -23,7 +26,7 @@ export function PopoverBackdropProvider({ children }: { children: ReactNode }) {
       {dismiss && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss popover"
+          accessibilityLabel={t('shell.dismiss')}
           style={styles.backdrop}
           onPress={dismiss}
         />

@@ -163,7 +163,7 @@ test('[BACKUP-13.3] [LEDGER-287.4] keeps how an expense was split through an exp
   await expectFormClosed();
 });
 
-test('[BACKUP-16.7] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
+test('[BACKUP-16.8] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -217,7 +217,7 @@ test.each([
     `UPDATE ${PERCENTAGES} SET participant = ${MEMBER('Blake')} WHERE ${OF_LUNCH} AND participant = ${MEMBER('Casey')}`,
   ],
 ])(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used for an expense split by percentage with %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used for an expense split by percentage with %s',
   async (_what, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -406,7 +406,7 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = NULL WHERE ${SHARE_OF('Blake')}`,
   ],
   [
-    // On its own, a stored Equally breaks no rule (BACKUP-16.7): the two ways together do.
+    // On its own, a stored Equally breaks no rule (BACKUP-16.8): the two ways together do.
     'another way stored for it as well',
     {},
     [4667, 2667, 2667],
@@ -742,9 +742,9 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
   // row of expense_splits_by_amount whose way is 'item', with its items in
   // expense_split_items, the people of each in expense_split_item_people, and its Left over
   // setting in LEFT_OVER_PEOPLE, as By amount's. An amount out of range and one person twice
-  // in an item are refused by those tables' own CHECK and primary key (BACKUP-16.7).
+  // in an item are refused by those tables' own CHECK and primary key (BACKUP-16.8).
   [
-    // On its own, a stored Equally breaks no rule (BACKUP-16.7): the two ways together do.
+    // On its own, a stored Equally breaks no rule (BACKUP-16.8): the two ways together do.
     'another way stored for it as well',
     {},
     [3834, 3834, 2333],

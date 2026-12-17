@@ -1,8 +1,15 @@
 import * as fs from 'node:fs';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { encrypt } from '@shared-expense/domain/crypto';
+import * as api from '../../src/sharing/api-request';
+import * as keys from '../../src/sharing/group-key';
 import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
-import { waitFor } from '@testing-library/react-native';
-import { listCategories } from '../../src/categories';
+import { screen, waitFor } from '@testing-library/react-native';
+import { openCategories } from './categories-icon-app';
+import { deleteCategory } from '../../src/categories/repository';
+import { listCategories, updateCategory } from '../../src/categories';
 import {
   listFormerMembers,
   listGroups,
@@ -20,9 +27,13 @@ import {
   makeReadOnlyCopy,
   readOnlyCopyOf,
   shareGroup,
+  takeSnapshot,
 } from '../../src/sync';
 import {
   CANNOT_USE_FILE,
+  answerPicker,
+  openPicker,
+  lastAlertButtons,
   REPLACE,
   alertsShown,
   chooseFile,
@@ -45,7 +56,8 @@ import {
   type Data,
   type Phone,
 } from './backup-app';
-import { resetPhone } from './ledger-expense-app';
+import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -440,7 +452,7 @@ test('[GROUPS-175.3] counts as seen every expense in the trash when the phone it
   await expectLunchSeen();
 });
 
-test('[BACKUP-16.7] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.8] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
   const { taylors, file, data } = await exportNamingSomeoneWhoIsNoMember();
   expect(await refusedOn(taylors)).toMatchObject([
     { id: expect.any(String), device: OTHER, reason: 'clock' },
@@ -454,7 +466,7 @@ test('[BACKUP-16.7] imports, on the phone that exported it, the file of a phone 
   await expectLunchNamesSomeoneWhoIsNoMember(taylors);
 });
 
-test('[BACKUP-16.7] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.8] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
   const { file, data } = await exportNamingSomeoneWhoIsNoMember();
 
   await importOn(phone, file);
@@ -464,7 +476,7 @@ test('[BACKUP-16.7] imports that file on a new phone, with the expense still pai
   await expectLunchNamesSomeoneWhoIsNoMember(phone);
 });
 
-test("[BACKUP-16.7] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
+test("[BACKUP-16.8] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await receiveOn(taylors, T + MINUTE, async (database) => [
@@ -506,7 +518,7 @@ const STILL_AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(STILL_AGAINST_THE_RULES)(
-  "[BACKUP-16.7] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
+  "[BACKUP-16.8] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
   async (_what, sql) => {
     const { file } = await exportNamingSomeoneWhoIsNoMember();
     await writeSamsData(phone);
@@ -539,7 +551,7 @@ const OUTSIDE_THE_SHARED_LEDGER: [string, string][] = [
 ];
 
 test.each(OUTSIDE_THE_SHARED_LEDGER)(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
   async (_what, sql) => {
     const taylors = newPhone();
     jest.useFakeTimers();
@@ -990,7 +1002,7 @@ test.each([
   [1, ['Brissie']],
   [3, ['Bris', 'Brissie', 'Sydney']],
 ])(
-  '[BACKUP-11.3] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
+  '[BACKUP-11.4] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
   async (count, names) => {
     const taylors = newPhone();
     await writeSharedBrisbane(taylors);
@@ -1009,7 +1021,7 @@ test.each([
   },
 );
 
-test('[BACKUP-11.3] does not count an unsent change that the export file holds too', async () => {
+test('[BACKUP-11.4] does not count an unsent change that the export file holds too', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await renameOn(taylors, T + MINUTE, 'Brisbane', 'Brissie');
@@ -1022,7 +1034,7 @@ test('[BACKUP-11.3] does not count an unsent change that the export file holds t
   expect(written).toBe(`${EXPORTED_AT_1433}\n\n${lost(1)}`);
 });
 
-test('[BACKUP-11.3] does not count the unsent changes of a read-only copy', async () => {
+test('[BACKUP-11.4] does not count the unsent changes of a read-only copy', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
@@ -1700,3 +1712,528 @@ describe('BACKUP-49.2', () => {
     },
   );
 });
+
+test.each([1, 3])(
+  '[BACKUP-11.4] [SHELL-87.1] the Traditional Chinese confirmation warns about all %i unsent changes and how to send them before replacing anything',
+  async (count) => {
+    const device = newPhone();
+    await writeSharedBrisbane(device);
+    const { file } = await exportFrom(device, iso(T + MINUTE));
+    let previous = 'Brisbane';
+    for (const next of ['Sydney', 'Perth', 'Darwin'].slice(0, count)) {
+      await renameOn(device, T + 2 * MINUTE, previous, next);
+      previous = next;
+    }
+    await startOn(device);
+    const before = dataIn(device.database);
+    await openPicker();
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    await answerPicker(file);
+    await nextAlert(1);
+    // The alert helper normalizes whitespace. Read the actual native message
+    // to distinguish a missing paragraph break from a missing warning.
+    const message = jest.mocked(Alert.alert).mock.calls[0][1];
+    const [summary, warning, ...extra] = (message ?? '').split('\n\n');
+    const cancel = lastAlertButtons().find(
+      ([, style]) => style === 'cancel',
+    )?.[0];
+    expect({
+      beforeReplacement: dataIn(device.database),
+      summary,
+      irreversible: summary,
+      exportInfo: summary,
+      warning,
+      lost: warning,
+      recovery: warning,
+      number: warning,
+      namesCancel: !!cancel && warning?.includes(cancel),
+      extra,
+    }).toEqual({
+      beforeReplacement: before,
+      summary: expect.stringMatching(
+        /^(?=.*匯入)(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*(?:本機|這部|手機|裝置))(?=.*(?:所有|全部|整部|全數).{0,8}資料)[^a-z]+$/iu,
+      ),
+      irreversible: expect.stringMatching(
+        /(?:無法|不能|不可|沒辦法).{0,8}(?:復原|還原|撤銷|回復|取消)/u,
+      ),
+      exportInfo: expect.stringMatching(
+        /^(?=.*2026年11月18日 下午2:33)(?=.*2\s*個?群組)(?=.*0\s*筆支出)/u,
+      ),
+      warning: expect.stringMatching(
+        /^(?=.*(?:群組|共用帳本))(?=.*(?:未|尚未|還沒).{0,6}(?:傳送|送出|上傳|同步))[^a-z]+$/iu,
+      ),
+      lost: expect.stringMatching(
+        /(?:遺失|消失|失去|丟失|不見|刪除|捨棄|流失)/u,
+      ),
+      recovery: expect.stringMatching(
+        /^(?=.*(?:網路|上網|連線))(?=.*(?:再|重新).{0,4}(?:打開|開啟|啟動))(?=.*(?:傳送|送出|上傳|同步).*(?:傳送|送出|上傳|同步))/u,
+      ),
+      number: expect.stringMatching(
+        new RegExp('(?:^|[^0-9])' + count + '(?:[^0-9]|$)'),
+      ),
+      namesCancel: true,
+      extra: [],
+    });
+  },
+);
+
+async function pendingCategory(deleting: boolean) {
+  const owner = newPhone();
+  await writeSharedBrisbane(owner);
+  const group = await onPhone(owner, T + MINUTE, async (database) => {
+    const group = await groupNamed(database, 'Brisbane');
+    const { id, color } = (await listCategories(database, group.id)).find(
+      (category) => category.name === 'Shopping',
+    )!;
+    if (deleting) await deleteCategory(database, id);
+    else await updateCategory(database, { id, name: 'Books', color });
+    return group.id;
+  });
+  const pending = await unsentOn(owner);
+  const { file } = await exportFrom(owner, iso(T + 2 * MINUTE));
+  return { owner, group, pending, file };
+}
+
+test.each([true, false])(
+  '[BACKUP-79.2] [SYNC-509.1] rejection on the authorized restored phone recovers the received template (delete: %s)',
+  async (deleting) => {
+    const { owner, group, pending, file } = await pendingCategory(deleting);
+    await receiveOn(owner, T + 3 * MINUTE, async () =>
+      pending.map(({ id, content }) =>
+        relayed(content, {
+          id,
+          device: PHONE,
+          receivedAtMs: content.stamp.ms - HOUR,
+        }),
+      ),
+    );
+    expect(await unsentOn(owner)).toEqual([]);
+    await importOn(owner, file, T + 4 * MINUTE);
+    const restored = await unsentOn(owner);
+    expect(restored).toEqual(pending);
+    expect(restored).toHaveLength(1);
+    const [event] = restored;
+    const current = await read(owner, (db) => listCategories(db, group));
+    expect(
+      current.filter((c) => c.id === event.content.id).map((c) => c.name),
+    ).toEqual(deleting ? [] : ['Books']);
+    await receiveOn(owner, T + 5 * MINUTE, async () => [
+      relayed(event.content, {
+        id: event.id,
+        device: PHONE,
+        receivedAtMs: event.content.stamp.ms - HOUR,
+      }),
+    ]);
+    expect(await unsentOn(owner)).toEqual([]);
+    const recovered = await read(owner, (db) => listCategories(db, group));
+    expect(recovered.find((c) => c.id === event.content.id)?.name).toBe(
+      'Shopping',
+    );
+    await startOn(owner);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      ['購物', 'Shopping', 'Books'].map(
+        (name) => screen.queryAllByText(name).length,
+      ),
+    ).toEqual([1, 0, 0]);
+  },
+);
+
+const extra = { template: 'Shopping', extra: true };
+test.each([
+  [
+    'received under a deletion',
+    true,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    extra,
+  ],
+  [
+    'received under a rename',
+    false,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    extra,
+  ],
+  ['merged name', false, 'sync_records', 'record', '$.units.name.value', extra],
+  [
+    'pending change',
+    false,
+    'sync_outbox',
+    'content',
+    '$.units.name.value',
+    extra,
+  ],
+  [
+    'unknown template under a deletion',
+    true,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    { template: 'Books' },
+  ],
+  [
+    'wrong case in received name',
+    false,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    { template: 'shopping' },
+  ],
+  [
+    'wrong case in merged name',
+    false,
+    'sync_records',
+    'record',
+    '$.units.name.value',
+    { template: 'shopping' },
+  ],
+  [
+    'wrong spelling in queued name',
+    false,
+    'sync_outbox',
+    'content',
+    '$.units.name.value',
+    { template: 'Shopping ' },
+  ],
+  [
+    'reserved name',
+    false,
+    'sync_records',
+    'record',
+    '$.units.name.value',
+    { template: 'Shopping' },
+  ],
+] as const)(
+  '[BACKUP-81.1] [BACKUP-16.8] one malformed %s leaves all data intact',
+  async (which, deleting, table, column, path, bad) => {
+    const { file, pending, group } = await pendingCategory(deleting);
+    const reserved = rowsIn(
+      file,
+      `SELECT id FROM categories WHERE spaceId='${group}' AND isUncategorized=1`,
+    )[0].id;
+    const id =
+      which === 'reserved name'
+        ? reserved
+        : table === 'sync_outbox'
+          ? pending[0].id
+          : pending[0].content.id;
+    const json = JSON.stringify(bad);
+    const altered = edited(
+      file,
+      `UPDATE ${table} SET ${column}=json_set(${column},'${path}',json('${json}')) WHERE id='${id}' AND groupId='${group}'`,
+    );
+    expect(
+      rowsIn(
+        altered,
+        `SELECT json_extract(${column},'${path}') AS edited FROM ${table} WHERE id='${id}' AND groupId='${group}'`,
+      ),
+    ).toEqual([{ edited: json }]);
+    expect(rowsIn(altered, 'SELECT * FROM categories ORDER BY id')).toEqual(
+      rowsIn(file, 'SELECT * FROM categories ORDER BY id'),
+    );
+    if (deleting)
+      expect(
+        rowsIn(altered, `SELECT id FROM categories WHERE id='${id}'`),
+      ).toEqual([]);
+    await writeSamsData(phone);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+    await chooseFile(altered);
+    const response = await nextAlert(1);
+    expect({ response, data: dataIn(phone.database) }).toEqual({
+      response: CANNOT_USE_FILE,
+      data: before,
+    });
+  },
+);
+
+// A one-chunk delivery to the public sync entry point. Only the two
+// transport replies and the secure store reading are supplied by the test.
+async function deliverNames(
+  db: Database,
+  groupId: string,
+  records: unknown[],
+  sequence = 1,
+) {
+  const reserved = (await listCategories(db, groupId)).find(
+    (row) => row.isUncategorized,
+  )!;
+  const created = at(T, 0, OTHER);
+  const fixed = (value: unknown) => ({ value, stamp: created });
+  const packet = {
+    version: 1,
+    eventVersion: 1,
+    groupId,
+    sequence,
+    uncategorized: reserved.id,
+    records: [
+      {
+        type: 'group',
+        id: groupId,
+        created,
+        seeded: true,
+        units: { name: fixed('Brisbane') },
+      },
+      {
+        type: 'category',
+        id: reserved.id,
+        created,
+        seeded: true,
+        units: {
+          name: fixed('Uncategorized'),
+          color: fixed('#757575'),
+          archived: fixed(false),
+        },
+      },
+      ...records,
+    ],
+  };
+  const snapshotId = randomUUID();
+  const deviceId = randomUUID();
+  const envelope = { snapshotId, deviceId, epoch: 1, sequence, count: 1 };
+  const key = new Uint8Array(randomBytes(32));
+  const content = bytesToHex(
+    encrypt({
+      key,
+      nonce: new Uint8Array(randomBytes(24)),
+      associatedData: utf8ToBytes(
+        [
+          'shared-expense/snapshot/v1',
+          groupId,
+          snapshotId,
+          deviceId,
+          1,
+          0,
+          1,
+        ].join('\n'),
+      ),
+      plaintext: utf8ToBytes(JSON.stringify(packet)),
+    }),
+  );
+  const readKey = jest
+    .spyOn(keys, 'readGroupKeyEntry')
+    .mockResolvedValue(bytesToHex(key));
+  const reply = (body: object) => ({
+    outcome: 'answered' as const,
+    status: 200,
+    body: utf8ToBytes(JSON.stringify(body)),
+  });
+  const send = jest
+    .spyOn(api, 'sendApiRequest')
+    .mockResolvedValueOnce(reply(envelope))
+    .mockResolvedValueOnce(reply({ content }));
+  try {
+    return await takeSnapshot(db, {
+      groupId,
+      apiUrl: 'https://api.example.test',
+    });
+  } finally {
+    send.mockRestore();
+    readKey.mockRestore();
+  }
+}
+
+const incomingStamp = at(T + 2);
+const originalCreation = at(T);
+function namedCategory(id: string, value: unknown) {
+  return {
+    type: 'category',
+    id,
+    seeded: true,
+    created: originalCreation,
+    units: {
+      name: { stamp: incomingStamp, value },
+      color: { stamp: originalCreation, value: '#00ACC1' },
+      archived: { stamp: originalCreation, value: false },
+    },
+  };
+}
+
+async function nameRecord(on: Phone, group: string, id: string) {
+  return read(on, async (db) => {
+    const [row] = await db.all<{ created: string; record: string }>(
+      "SELECT created,record FROM sync_records WHERE type='category' AND groupId=? AND id=?",
+      [group, id],
+    );
+    return { created: JSON.parse(row.created), ...JSON.parse(row.record) };
+  });
+}
+
+test.each([
+  'literal control',
+  'partial',
+  'another ID',
+  'partial and another ID',
+])(
+  '[BACKUP-79.2] [BACKUP-81.1] [SYNC-507.1] exports and replaces a valid merged category state with %s',
+  async (mode) => {
+    const owner = newPhone();
+    await writeSharedBrisbane(owner);
+    const value =
+      mode === 'literal control' ? 'Shopping' : { template: 'Shopping' };
+    const partial = mode !== 'another ID';
+    const duplicate = mode !== 'partial';
+    const earlier = at(T - 1);
+    const second = randomUUID();
+    const { group, id, outcomes } = await onPhone(
+      owner,
+      T + MINUTE,
+      async (db) => {
+        const group = (await groupNamed(db, 'Brisbane')).id;
+        const id = (await listCategories(db, group)).find(
+          (c) => c.name === 'Shopping',
+        )!.id;
+        const outcomes = [
+          await deliverNames(db, group, [namedCategory(id, value)]),
+        ];
+        const more: unknown[] = [];
+        if (partial)
+          more.push({
+            type: 'category',
+            id,
+            seeded: true,
+            created: earlier,
+            units: { color: { value: '#123456', stamp: at(T + 3) } },
+          });
+        if (duplicate) more.push(namedCategory(second, value));
+        outcomes.push(await deliverNames(db, group, more, 2));
+        return { group, id, outcomes };
+      },
+    );
+    expect(outcomes).toEqual([
+      { outcome: 'imported' },
+      { outcome: 'imported' },
+    ]);
+    const first = await nameRecord(owner, group, id);
+    const wanted = { value, stamp: incomingStamp };
+    expect(first.units.name).toEqual(wanted);
+    if (partial) {
+      expect(first.created).toEqual(earlier);
+      expect(first.units.color).toEqual({ value: '#123456', stamp: at(T + 3) });
+    }
+    const ids = duplicate ? [id, second] : [id];
+    const records = await Promise.all(
+      ids.map((key) => nameRecord(owner, group, key)),
+    );
+    expect(records.map((row) => row.units.name)).toEqual(ids.map(() => wanted));
+    const { file } = await exportFrom(owner, iso(T + 2 * MINUTE));
+    await writeSamsData(phone);
+    await importOn(phone, file, T + 3 * MINUTE);
+    expect(
+      await Promise.all(ids.map((key) => nameRecord(phone, group, key))),
+    ).toEqual(records);
+    const categories = await read(phone, (db) => listCategories(db, group));
+    expect(
+      categories.filter((row) => ids.includes(row.id)).map((row) => row.name),
+    ).toEqual(ids.map(() => 'Shopping'));
+    await startOn(phone);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      screen.queryAllByText(mode === 'literal control' ? 'Shopping' : '購物'),
+    ).toHaveLength(ids.length);
+  },
+);
+
+test.each([
+  'literal control',
+  'rename',
+  'delete',
+  'surviving rename',
+  'same spelling',
+  'permanent deletion',
+])(
+  '[SYNC-509.1] [CATEGORIES-73.2] restores the projected name in Traditional Chinese after a snapshot beneath a pending %s',
+  async (action) => {
+    const owner = newPhone();
+    await writeSharedBrisbane(owner);
+    const { group, id } = await onPhone(owner, T + MINUTE, async (db) => {
+      const group = (await groupNamed(db, 'Brisbane')).id;
+      const { id, color } = (await listCategories(db, group)).find(
+        (c) => c.name === 'Shopping',
+      )!;
+      await applySyncEvents(db, group, [
+        relayed(changed('category', id, at(T + 1), { name: 'Shopping' })),
+      ]);
+      if (action === 'delete') await deleteCategory(db, id);
+      else await updateCategory(db, { id, color, name: 'Books' });
+      if (action === 'same spelling' || action === 'surviving rename')
+        await updateCategory(db, {
+          id,
+          color,
+          name: action === 'same spelling' ? 'Shopping' : 'Library',
+        });
+      return { group, id };
+    });
+    const pending = await unsentOn(owner);
+    const literal = action === 'literal control';
+    const value = literal ? 'Shopping' : { template: 'Shopping' };
+    const imported = await onPhone(owner, T + 2 * MINUTE, (db) =>
+      deliverNames(db, group, [namedCategory(id, value)]),
+    );
+    const gone = action === 'permanent deletion';
+    if (gone) {
+      const deleted = {
+        type: 'category',
+        id,
+        seeded: true,
+        created: originalCreation,
+        units: {},
+        deleted: at(T + 4),
+      };
+      expect(
+        await onPhone(owner, T + 2 * MINUTE, (db) =>
+          deliverNames(db, group, [deleted], 2),
+        ),
+      ).toEqual({ outcome: 'imported' });
+    }
+    const queued = await unsentOn(owner);
+    const [event] = pending;
+    await receiveOn(owner, T + 3 * MINUTE, async () => [
+      relayed(event.content, {
+        id: event.id,
+        device: PHONE,
+        receivedAtMs: event.content.stamp.ms - HOUR,
+      }),
+    ]);
+    const record = await nameRecord(owner, group, id);
+    const projected = await read(owner, (db) => listCategories(db, group));
+    const remaining = await unsentOn(owner);
+    const later =
+      action === 'same spelling'
+        ? 'Shopping'
+        : action === 'surviving rename'
+          ? 'Library'
+          : undefined;
+    await startOn(owner);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect({
+      imported,
+      queued,
+      remaining,
+      unit: record.units.name,
+      deleted: !!record.deleted,
+      row: projected.filter((row) => row.id === id).map((row) => row.name),
+      shown: ['購物', 'Shopping', 'Books', 'Library'].flatMap((name) =>
+        screen.queryAllByText(name).map(() => name),
+      ),
+    }).toEqual({
+      imported: { outcome: 'imported' },
+      queued: pending,
+      remaining: pending.slice(1),
+      unit: gone
+        ? undefined
+        : later
+          ? { value: later, stamp: pending[1]?.content.stamp }
+          : { value, stamp: incomingStamp },
+      deleted: gone,
+      row: gone ? [] : [later ?? 'Shopping'],
+      shown: gone ? [] : [later ?? (literal ? 'Shopping' : '購物')],
+    });
+  },
+);

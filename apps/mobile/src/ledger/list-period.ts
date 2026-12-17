@@ -1,3 +1,5 @@
+import { translate, type Translate } from '../ui/i18n';
+import { monthOnly } from '../ui/i18n/months';
 import { toLocalDate } from '@shared-expense/domain';
 import { formatExpenseDate } from './format-date';
 
@@ -32,28 +34,17 @@ type ShownDates = Pick<ListPeriod, 'period' | 'range'>;
 
 /** The periods a list offers by name, in the order of the Date list (LEDGER-109.2). */
 export const PERIOD_OPTIONS = [
-  { id: 'thisMonth', name: 'This Month' },
-  { id: 'lastMonth', name: 'Last Month' },
-  { id: 'last3Months', name: 'Last 3 Months' },
-  { id: 'thisYear', name: 'This Year' },
-  { id: 'all', name: 'All Time' },
-  { id: 'custom', name: 'Custom Range' },
-];
+  { id: 'thisMonth', name: 'period.thisMonth' },
+  { id: 'lastMonth', name: 'period.lastMonth' },
+  { id: 'last3Months', name: 'period.lastThree' },
+  { id: 'thisYear', name: 'period.thisYear' },
+  { id: 'all', name: 'period.all' },
+  { id: 'custom', name: 'period.custom' },
+] as const;
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+export function periodOptions(t: Translate) {
+  return PERIOD_OPTIONS.map(({ id, name }) => ({ id, name: t(name) }));
+}
 
 /** Today where the phone is, as YYYY-MM-DD. */
 export function today(): string {
@@ -77,8 +68,19 @@ const lastDayOf = (month: string) =>
     .toISOString()
     .slice(0, 10);
 
-export const monthName = (month: string) =>
-  `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+export function monthName(month: string, locale = 'en') {
+  const t = translate(locale);
+  return t('period.monthYear', {
+    year: month.slice(0, 4),
+    month: monthOnly(Number(month.slice(5, 7)), t),
+  });
+}
+
+export function calendarLabel(key: string, locale: string) {
+  return key.length === 4
+    ? translate(locale)('period.year', { year: key })
+    : monthName(key, locale);
+}
 
 /** The month a date is in, as a period. */
 export const monthOf = (date: string): Period => ({
@@ -170,27 +172,36 @@ export function datesOf(
   }
 }
 
-/** The name on the period row (LEDGER-108.2); `allName` is what all dates are called there. */
+/** The name on the period row (LEDGER-108.3); `allName` is what all dates are called there. */
 export function periodName(
   period: Period,
   day: string,
   allName: string,
+  locale = 'en',
 ): string {
+  const t = translate(locale);
   switch (period.kind) {
     case 'all':
       return allName;
     case 'month':
-      return monthName(period.key);
     case 'year':
-      return period.key;
+      return calendarLabel(period.key, locale);
     case 'custom':
-      return 'Custom Range';
+      return t('period.custom');
     case 'last3Months': {
       const first = monthAfter(day.slice(0, 7), -2);
-      const short = (month: string) => monthName(month).slice(0, 3);
+      const short = (month: string) =>
+        monthOnly(Number(month.slice(5, 7)), t, true);
       const firstYear = first.slice(0, 4);
       const year = day.slice(0, 4);
-      return `${short(first)}${firstYear === year ? '' : ` ${firstYear}`} – ${short(day)} ${year}`;
+      return firstYear === year
+        ? t('period.sameYear', { from: short(first), to: short(day), year })
+        : t('period.otherYear', {
+            from: short(first),
+            first: firstYear,
+            to: short(day),
+            last: year,
+          });
     }
   }
 }
@@ -203,8 +214,11 @@ export function emptyPeriodName(
 ): string {
   const dates = datesOf(list, day);
   return list.period.kind === 'custom' && dates
-    ? `${formatExpenseDate(dates.from, locale)} – ${formatExpenseDate(dates.to, locale)}`
-    : periodName(list.period, day, '');
+    ? translate(locale)('period.range', {
+        from: formatExpenseDate(dates.from, locale),
+        to: formatExpenseDate(dates.to, locale),
+      })
+    : periodName(list.period, day, '', locale);
 }
 
 /** The month or year before (`by` -1) or after (1) a month or a year. */

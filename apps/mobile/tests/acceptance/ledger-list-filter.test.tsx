@@ -678,7 +678,7 @@ test("[GROUPS-61.7] [LEDGER-141.2] keeps the payer chosen when an edit leaves th
 
 // The options of each condition
 
-test("[LEDGER-130.1] offers the categories the list's expenses use, by name, whatever the period", async () => {
+test("[LEDGER-130.2] offers the categories the list's expenses use, by name, whatever the period", async () => {
   await startExpenses();
   await spend('Train', { date: '2026-09-12', category: 'Travel' });
   await spend('Shoes', { category: 'Shopping' });
@@ -694,7 +694,7 @@ test("[LEDGER-130.1] offers the categories the list's expenses use, by name, wha
   ]);
 });
 
-test('[LEDGER-130.1] orders the categories by name without regard to case', async () => {
+test('[LEDGER-130.2] orders the categories by name without regard to case', async () => {
   await startExpenses();
   await addCategory('apples');
   await addCategory('Zoo');
@@ -711,7 +711,7 @@ test('[LEDGER-130.1] orders the categories by name without regard to case', asyn
   ]);
 });
 
-test('[LEDGER-130.1] orders a name with an accented letter next to the same letter without the accent', async () => {
+test('[LEDGER-130.2] orders a name with an accented letter next to the same letter without the accent', async () => {
   await startExpenses();
   await addCategory('Eggs');
   await addCategory('Éclair');
@@ -729,7 +729,7 @@ test('[LEDGER-130.1] orders a name with an accented letter next to the same lett
   ]);
 });
 
-test('[LEDGER-130.1] offers Personal first, then the groups with an expense that concerns you, by name, archived ones too', async () => {
+test('[LEDGER-130.2] offers Personal first, then the groups with an expense that concerns you, by name, archived ones too', async () => {
   await startWithGroups({
     Tokyo: ['Casey'],
     Brisbane: ['Casey'],
@@ -758,7 +758,7 @@ test('[LEDGER-130.1] offers Personal first, then the groups with an expense that
   ]);
 });
 
-test('[LEDGER-130.1] offers no Personal while the list has no personal expense', async () => {
+test('[LEDGER-130.2] offers no Personal while the list has no personal expense', async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
 
@@ -767,7 +767,7 @@ test('[LEDGER-130.1] offers no Personal while the list has no personal expense',
   expect(await rowOptionNames('Ledger')).toEqual(['Brisbane']);
 });
 
-test("[LEDGER-130.1] offers You first, then the others who paid one of the group's expenses, by name, a former member too", async () => {
+test("[LEDGER-130.2] offers You first, then the others who paid one of the group's expenses, by name, a former member too", async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake', 'Avery'] });
   await brisbaneSpends('Taxi', { payer: 'Casey' });
   await brisbaneSpends('Dinner');
@@ -785,7 +785,7 @@ test("[LEDGER-130.1] offers You first, then the others who paid one of the group
   expect(await rowOptionNames('Paid by')).toEqual(['You', 'Blake', 'Casey']);
 });
 
-test('[LEDGER-130.1] offers each of the people who paid an expense together', async () => {
+test('[LEDGER-130.2] offers each of the people who paid an expense together', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -803,7 +803,7 @@ test('[LEDGER-130.1] offers each of the people who paid an expense together', as
   expect(await rowOptionNames('Paid by')).toEqual(['You', 'Casey']);
 });
 
-test("[LEDGER-130.1] offers All and then the currencies the list's expenses use, by code, with All marked while none is chosen", async () => {
+test("[LEDGER-130.2] offers All and then the currencies the list's expenses use, by code, with All marked while none is chosen", async () => {
   await startExpenses();
   await spendIn('USD', 'Coffee run', '8.75');
   await spendIn('JPY', 'Ramen', '500');
@@ -819,7 +819,7 @@ test("[LEDGER-130.1] offers All and then the currencies the list's expenses use,
   ]);
 });
 
-test("[LEDGER-130.1] has no Currency condition while the list's expenses use fewer than two currencies, those in the Trash not counted", async () => {
+test("[LEDGER-130.2] has no Currency condition while the list's expenses use fewer than two currencies, those in the Trash not counted", async () => {
   await startExpenses();
   await spend('Coffee run');
   await setAmounts('Expenses', '1');
@@ -841,7 +841,7 @@ test("[LEDGER-130.1] has no Currency condition while the list's expenses use few
   expect(conditionRow('Currency')).toBeUndefined();
 });
 
-test('[LEDGER-130.1] [LEDGER-141.2] keeps a category that is chosen on its list, marked, once no expense uses it, until it is taken off', async () => {
+test('[LEDGER-130.2] [LEDGER-141.2] keeps a category that is chosen on its list, marked, once no expense uses it, until it is taken off', async () => {
   await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
   await spend('Coffee run');
@@ -862,7 +862,7 @@ test('[LEDGER-130.1] [LEDGER-141.2] keeps a category that is chosen on its list,
   expect(await rowOptions('Category')).toEqual([[FOOD, false]]);
 });
 
-test('[LEDGER-130.1] [LEDGER-141.2] keeps the Currency condition, with the currency chosen on its list, once the list is left with one other currency, and has none once All is chosen', async () => {
+test('[LEDGER-130.2] [LEDGER-141.2] keeps the Currency condition, with the currency chosen on its list, once the list is left with one other currency, and has none once All is chosen', async () => {
   await startExpenses();
   await spendIn('USD', 'Coffee run', '8.75');
   await spendIn('JPY', 'Ramen', '500');
@@ -1307,7 +1307,7 @@ test('[LEDGER-133.2] shows the amounts on the Amount capsule: both, the lowest a
   expect(capsuleOf(expensesRoot(), 'Amount')).toBe('50 or less');
 });
 
-test('[LEDGER-133.2] [LEDGER-130.1] shows the Currency capsule last, with the code chosen, and hides the row when All is chosen again', async () => {
+test('[LEDGER-133.2] [LEDGER-130.2] shows the Currency capsule last, with the code chosen, and hides the row when All is chosen again', async () => {
   const { accent } = await themeColors();
   await startExpenses();
   await spendIn('USD', 'Coffee run', '8.75');

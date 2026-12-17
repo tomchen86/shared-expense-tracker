@@ -4,7 +4,8 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { toLocalDate } from '@shared-expense/domain';
 import type { DateFieldProps } from './date-field';
 import { useThemeColors } from './theme';
-import { useDisplayLocale } from './use-display-locale';
+import { formatDay } from './i18n/formats';
+import { useLocale } from './i18n/provider';
 import { fontSizes } from './sizes';
 
 export function DateField({
@@ -18,9 +19,11 @@ export function DateField({
   const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const date = new Date(`${value}T12:00:00`);
-  const formattedDate = new Intl.DateTimeFormat(useDisplayLocale(), {
-    dateStyle: 'medium',
-  }).format(date);
+  const formattedDate = formatDay(
+    new Date(`${value}T00:00:00Z`),
+    useLocale(),
+    'UTC',
+  );
   return (
     <View>
       <Pressable

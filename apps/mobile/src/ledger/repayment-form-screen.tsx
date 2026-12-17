@@ -1,3 +1,4 @@
+import { useMessages, message as currentMessage } from '../ui/i18n/provider';
 import { useRef, useState } from 'react';
 import {
   Alert,
@@ -42,6 +43,8 @@ export function NewRepaymentScreen() {
 
 /** Edit Repayment of the repayment in the URL, which is not in the trash (LEDGER-372.1). */
 export function EditRepaymentScreen() {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const read = useRepayment(id);
   // The repayment as the first read found it: the form opens with it and stays as it is,
@@ -53,7 +56,7 @@ export function EditRepaymentScreen() {
   if (repayment === undefined)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (repayment === null || repayment.trashOrder !== null)
-    return <Missing text="Repayment not found." />;
+    return <Missing text={t('repayments.missing')} />;
   return (
     <GroupRepaymentForm groupId={repayment.spaceId} repayment={repayment} />
   );
@@ -61,6 +64,8 @@ export function EditRepaymentScreen() {
 
 /** What a form shows in place of its fields, with only Cancel in its bar. */
 function Missing({ text }: { text: string }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <>
@@ -68,7 +73,7 @@ function Missing({ text }: { text: string }) {
         options={{ contentStyle: { backgroundColor: colors.background } }}
       />
       <HeaderActions
-        cancel={{ label: 'Cancel', onPress: () => router.back() }}
+        cancel={{ label: t('common.cancel'), onPress: () => router.back() }}
       />
       <ScrollView
         contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
@@ -89,10 +94,12 @@ function GroupRepaymentForm({
   groupId: string;
   repayment?: RepaymentDetails;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [group] = useGroup(groupId);
   const amounts = useGroupAmounts(group ? [group] : undefined)?.get(groupId);
-  if (group === null) return <Missing text="Group not found." />;
+  if (group === null) return <Missing text={t('groups.missing')} />;
   // The form starts from the group's members and currencies, so it waits for both.
   if (!group || !amounts)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
@@ -104,16 +111,16 @@ function GroupRepaymentForm({
 /** What the two forms say differently: New Repayment's words, and Edit Repayment's (LEDGER-376.1). */
 const WORDS = {
   new: {
-    confirm: 'Add',
-    copy: "This group is a read-only copy. Repayments can't be recorded.",
-    archived: 'Restore this group before recording a repayment.',
+    confirm: 'common.add',
+    copy: 'repayments.cannotRecord',
+    archived: 'repayments.restoreToRecord',
   },
   edit: {
-    confirm: 'Save',
-    copy: "This group is a read-only copy. Repayments can't be changed.",
-    archived: 'Restore this group before editing this repayment.',
+    confirm: 'common.save',
+    copy: 'repayments.cannotChange',
+    archived: 'repayments.restoreToEdit',
   },
-};
+} as const;
 
 function RepaymentEditor({
   group,
@@ -125,6 +132,8 @@ function RepaymentEditor({
   /** The repayment Edit Repayment changes; New Repayment has none. */
   repayment?: RepaymentDetails;
 }) {
+  const t = useMessages();
+
   const words = WORDS[editing ? 'edit' : 'new'];
   const colors = useThemeColors();
   const database = useLocalDatabase();
@@ -136,7 +145,7 @@ function RepaymentEditor({
   const day = today();
   // What the lists offer is what they offered when the form opened: events applied while it
   // is open change neither them nor who is chosen (LEDGER-390.1).
-  const [{ people, currencies }] = useState(() => {
+  const [{ people: openedPeople, currencies }] = useState(() => {
     // As a block of Balances lists them: the members, then the former members any block has,
     // in the order they were removed (LEDGER-341.2).
     const listed = [
@@ -149,7 +158,8 @@ function RepaymentEditor({
         ),
     ].map((member) => ({
       id: member.id,
-      name: member.name + (member.userId === userId ? ' (You)' : ''),
+      name: member.name,
+      yours: member.userId === userId,
     }));
     // Edit Repayment also lists, last, who paid or received its repayment and is not among
     // them, by the name the row shows: the ID that is no member's (LEDGER-389.1).
@@ -167,8 +177,13 @@ function RepaymentEditor({
       currencies: amounts.map(({ currency }) => currency),
     };
   });
+  const people = openedPeople.map((person) =>
+    'yours' in person && person.yours
+      ? { id: person.id, name: t('groups.youSuffix', { name: person.name }) }
+      : person,
+  );
   const nameOf = (id: string | undefined) =>
-    people.find((person) => person.id === id)?.name ?? 'not selected';
+    people.find((person) => person.id === id)?.name ?? t('ledger.notSelected');
   const [initial] = useState(() => {
     // Edit Repayment opens with the repayment as it is stored (LEDGER-372.1).
     if (editing)
@@ -238,10 +253,18 @@ function RepaymentEditor({
       leave();
       return;
     }
-    Alert.alert('Discard Changes?', 'Your changes will not be saved.', [
-      { text: 'Keep Editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: leave },
-    ]);
+    Alert.alert(
+      currentMessage('common.discardTitle'),
+      currentMessage('common.discardWarning'),
+      [
+        { text: currentMessage('common.keepEditing'), style: 'cancel' },
+        {
+          text: currentMessage('common.discard'),
+          style: 'destructive',
+          onPress: leave,
+        },
+      ],
+    );
   });
 
   function close() {
@@ -268,13 +291,22 @@ function RepaymentEditor({
     } catch (error) {
       // A copy that is archived too is a copy first (LEDGER-349.1, LEDGER-376.1).
       if (error instanceof ReadOnlyCopyError)
-        Alert.alert('Read-only Copy', words.copy);
+        Alert.alert(
+          currentMessage('groups.copyTitle'),
+          currentMessage(words.copy),
+          [{ text: currentMessage('common.ok') }],
+        );
       else if (error instanceof ArchivedExpenseError)
-        Alert.alert('Archived Group', words.archived);
+        Alert.alert(
+          currentMessage('groups.archivedTitle'),
+          currentMessage(words.archived),
+          [{ text: currentMessage('common.ok') }],
+        );
       else
         Alert.alert(
-          'Unable to Save Repayment',
-          'Your repayment could not be saved. Please try again.',
+          currentMessage('repayments.saveError'),
+          currentMessage('repayments.saveFailed'),
+          [{ text: currentMessage('common.ok') }],
         );
     } finally {
       savingRef.current = false;
@@ -283,7 +315,7 @@ function RepaymentEditor({
   }
 
   const [dateOpen, setDateOpen] = useState(false);
-  const person = (label: 'From' | 'To', field: 'payer' | 'receiver') => (
+  const person = (label: string, field: 'payer' | 'receiver') => (
     <MenuField
       title={label}
       label={label}
@@ -303,9 +335,9 @@ function RepaymentEditor({
         }}
       />
       <HeaderActions
-        cancel={{ label: 'Cancel', disabled: saving, onPress: close }}
+        cancel={{ label: t('common.cancel'), disabled: saving, onPress: close }}
         confirm={{
-          label: words.confirm,
+          label: t(words.confirm),
           disabled: saving || !repaymentOf(form),
           onPress: () => void save(),
         }}
@@ -320,12 +352,12 @@ function RepaymentEditor({
         ]}
       >
         <GroupedSection>
-          {person('From', 'payer')}
-          {person('To', 'receiver')}
+          {person(t('repayments.from'), 'payer')}
+          {person(t('repayments.to'), 'receiver')}
           {currencies.length > 1 && (
             <MenuField
-              title="Currency"
-              label="Currency"
+              title={t('common.currency')}
+              label={t('common.currency')}
               value={form.currency}
               disabled={saving}
               options={currencies.map((code) => ({ id: code, name: code }))}
@@ -340,7 +372,9 @@ function RepaymentEditor({
               {form.currency}
             </Text>
             <TextInput
-              accessibilityLabel={`Amount in ${form.currency}`}
+              accessibilityLabel={t('ledger.amountIn', {
+                currency: form.currency,
+              })}
               keyboardType="decimal-pad"
               editable={!saving}
               placeholder="0"
@@ -351,7 +385,7 @@ function RepaymentEditor({
             />
           </View>
           <DateField
-            label="Date"
+            label={t('common.date')}
             value={form.date}
             maximumDate={day}
             disabled={saving}

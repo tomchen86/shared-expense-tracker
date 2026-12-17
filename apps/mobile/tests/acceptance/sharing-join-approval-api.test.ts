@@ -30,6 +30,8 @@ import {
   MINUTE,
   NOW,
   addExpense,
+  renameCategory,
+  categoryOf,
   answerNext,
   copyOfData,
   deviceId,
@@ -856,6 +858,44 @@ describe('SHARING-196.2', () => {
 });
 
 describe('SHARING-197.1', () => {
+  test.each([true, false])(
+    '[SHARING-197.1] [SYNC-114.5] approval carries exactly the names still using templates (all renamed: %s)',
+    async (all) => {
+      const { invite, taylor, dana, brisbane, key, request } =
+        await danaListed();
+      const names = [
+        'Food & Dining',
+        'Transportation',
+        'Shopping',
+        'Entertainment',
+        'Bills & Utilities',
+        'Health',
+        'Travel',
+        'Other',
+      ];
+      const expected = [];
+      for (const name of names) {
+        const { id } = await categoryOf(taylor, name, brisbane);
+        const changed = all || name === 'Shopping';
+        if (changed) {
+          await renameCategory(taylor, name, 'Books', brisbane);
+          await renameCategory(taylor, 'Books', name, brisbane);
+        }
+        expected.push([id, changed ? name : { template: name }]);
+      }
+      expect(await approve(invite, request)).toEqual(APPROVED);
+      const snapshot = await contentFor(dana, key, brisbane);
+      expect(
+        snapshot.records
+          .flatMap((row) =>
+            row.type === 'category' && row.id !== snapshot.uncategorized
+              ? [[row.id, row.units.name?.value]]
+              : [],
+          )
+          .sort(),
+      ).toEqual(expected.sort());
+    },
+  );
   test("[SHARING-197.1] the snapshot holds the approval's records beside every record the phone had", async () => {
     const { invite, taylor, dana, brisbane, key, request } = await danaListed();
     const had = everythingIn(taylor).sync_records.length;

@@ -138,6 +138,8 @@ const whole = (
 });
 
 export interface ApprovalChanges {
+  /** Include a Shopping record and have the sender identify it as a default or a manual name. */
+  shopping?: 'Shopping' | { template: string };
   /** The key the snapshot is sealed with, when it is not the one in the box. */
   snapshotKey?: Uint8Array;
   /** The secret the box's salt is derived from, when it is not the invite's. */
@@ -257,6 +259,20 @@ function snapshotOf(changes: ApprovalChanges, sequence: number) {
   named.units.name.stamp.ms = changes.nameStampedAt ?? T;
   const records = [
     named,
+    ...(changes.shopping
+      ? [
+          whole(
+            'category',
+            'cat-shop',
+            {
+              name: changes.shopping,
+              color: '#00ACC1',
+              archived: false,
+            },
+            500,
+          ),
+        ]
+      : []),
     whole(
       'category',
       UNCATEGORIZED,

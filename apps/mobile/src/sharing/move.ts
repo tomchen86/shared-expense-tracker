@@ -712,7 +712,7 @@ export function receiveMove(
 ): Promise<ReceiveMoveResult> {
   const held: ReceiveHeld = { failure: 'error' };
   // Whatever fails before the data is replaced, the move ends as one that cannot go on
-  // does (SHARING-349.2): the old phone is told, and its screen does not wait for nothing.
+  // does (SHARING-349.3): the old phone is told, and its screen does not wait for nothing.
   return receiveThrough(database, steps, held).catch(() => {
     held.room?.send({ type: 'stop' });
     held.room?.close();
@@ -882,7 +882,7 @@ async function receiveThrough(
         failed(error instanceof files.NewerExportFile ? 'newer' : 'unusable'),
       );
     }
-    // Every ledger the file is in needs the key of the epoch it records (SHARING-349.2).
+    // Every ledger the file is in needs the key of the epoch it records (SHARING-349.3).
     if (
       !summary.ledgers.every(({ groupId, epoch }) =>
         bundle.keys.some(

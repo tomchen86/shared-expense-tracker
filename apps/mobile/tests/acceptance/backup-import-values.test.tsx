@@ -884,7 +884,7 @@ test.each([
   [SAVED, '{}', 'json_type(savedFilters)', 'object'],
   [SAVED, 'null', 'json_type(savedFilters)', 'null'],
 ])(
-  '[BACKUP-16.7] refuses %s holding %s because the table CHECK fails',
+  '[BACKUP-16.8] refuses %s holding %s because the table CHECK fails',
   async (field, value, read, kind) => {
     const file = changed(await shared(), [[field, value]]);
     expect(

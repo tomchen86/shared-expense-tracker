@@ -1,3 +1,5 @@
+import { translate } from '../ui/i18n';
+import { currentLocale } from '../ui/i18n/current';
 import {
   useCallback,
   useEffect,
@@ -35,11 +37,15 @@ import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { Sheet } from '../ui/sheet';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 
-import { yourBalanceLines } from './format-balance';
+import { outstandingBalances } from './format-balance';
 import { readGroupAmounts } from './group-amounts';
 import {
   addGroupMember,
@@ -57,20 +63,21 @@ import { readGroupDetails, useGroup } from './use-group';
 import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
-const ALREADY_EXISTS = 'A member with this name already exists.';
-const CONNECT = 'Connect to the internet and try again.';
-const WENT_WRONG = 'Something went wrong. Try again later.';
+const ALREADY_EXISTS = 'groups.duplicateMember';
+const CONNECT = 'common.offline';
+const WENT_WRONG = 'common.failed';
 
 function memberSyncLine(ms: number | undefined, locale: string) {
-  if (ms === undefined) return 'Joined';
+  const t = translate(locale);
+  if (ms === undefined) return t('groups.joined');
   const now = new Date();
   // Future times also say today, including times past the range of a JavaScript Date.
-  if (ms >= now.getTime()) return 'Last synced today';
+  if (ms >= now.getTime()) return t('groups.syncedToday');
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const day = toLocalDate(new Date(ms), zone);
   return day === toLocalDate(now, zone)
-    ? 'Last synced today'
-    : `Last synced ${formatExpenseDate(day, locale)}`;
+    ? t('groups.syncedToday')
+    : t('groups.synced', { date: formatExpenseDate(day, locale) });
 }
 
 export function MembersScreen({
@@ -78,6 +85,8 @@ export function MembersScreen({
 }: {
   inSettings?: boolean;
 }) {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const database = useLocalDatabase();
   const identity = useLocalIdentity();
@@ -88,7 +97,7 @@ export function MembersScreen({
   );
   const sheetScrollProps: ScrollViewProps = sheetScroll.scrollProps;
 
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const [group, setGroup, pendingRead] = useGroup(id, {
     startFromLatest: true,
   });
@@ -141,7 +150,7 @@ export function MembersScreen({
   // The member whose phones are being removed, or you while you leave (GROUPS-151.1).
   const [working, setWorking] = useState<{
     memberId: string;
-    line: 'Removing…' | 'Leaving…';
+    line: 'groups.removing' | 'groups.leaving';
   }>();
   // Members closes once you have left, when nothing keeps it from closing any more.
   const [left, setLeft] = useState(false);
@@ -164,7 +173,7 @@ export function MembersScreen({
 
   function showDuplicate() {
     setDuplicate(true);
-    AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);
+    AccessibilityInfo.announceForAccessibility(currentMessage(ALREADY_EXISTS));
   }
 
   /**
@@ -208,8 +217,9 @@ export function MembersScreen({
       else if (error instanceof ReadOnlyCopyError) await refusedForCopy();
       else
         Alert.alert(
-          'Unable to Add Member',
+          currentMessage('groups.addMemberError'),
           nameSaveErrorMessage(error, 'member'),
+          [{ text: currentMessage('common.ok') }],
         );
     } finally {
       busyRef.current = false;
@@ -241,11 +251,14 @@ export function MembersScreen({
     );
     if (former) {
       Alert.alert(
-        `Add ${former.name} Back?`,
-        `${former.name} was in this group before. Adding them back reconnects their past payments and shares.`,
+        currentMessage('join.addBackTitle', { name: former.name }),
+        currentMessage('join.addBackWarning', { name: former.name }),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Add Back', onPress: () => void add(text, former) },
+          { text: currentMessage('common.cancel'), style: 'cancel' },
+          {
+            text: currentMessage('join.addBack'),
+            onPress: () => void add(text, former),
+          },
         ],
         { cancelable: true },
       );
@@ -272,8 +285,9 @@ export function MembersScreen({
       if (error instanceof ReadOnlyCopyError) await refusedForCopy();
       else
         Alert.alert(
-          'Unable to Remove Member',
-          'The member could not be removed. Please try again.',
+          currentMessage('groups.removeMemberError'),
+          currentMessage('groups.removeMemberFailed'),
+          [{ text: currentMessage('common.ok') }],
         );
     } finally {
       busyRef.current = false;
@@ -305,23 +319,26 @@ export function MembersScreen({
   /** Asks first: the member's phones lose access at once, and it needs the network (GROUPS-150.1). */
   function confirmRemove(member: GroupMember) {
     Alert.alert(
-      `Remove ${member.name}?`,
-      `${member.name}'s phone will lose access to this group right away. Their past payments and shares will be kept.`,
+      currentMessage('groups.removeName', { name: member.name }),
+      currentMessage('groups.removeWarning', { name: member.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: currentMessage('common.cancel'), style: 'cancel' },
         {
-          text: 'Remove',
+          text: currentMessage('common.remove'),
           style: 'destructive',
           onPress: () =>
-            void locked({ memberId: member.id, line: 'Removing…' }, () =>
+            void locked({ memberId: member.id, line: 'groups.removing' }, () =>
               removeMemberDevices(database, id, member.id),
             ).then((result) => {
               if (result?.outcome === 'read-only-copy')
                 alertReadOnlyCopy('members');
               else if (result && result.outcome !== 'removed')
                 Alert.alert(
-                  'Unable to Remove Member',
-                  result.outcome === 'no-answer' ? CONNECT : WENT_WRONG,
+                  currentMessage('groups.removeMemberError'),
+                  result.outcome === 'no-answer'
+                    ? currentMessage(CONNECT)
+                    : currentMessage(WENT_WRONG),
+                  [{ text: currentMessage('common.ok') }],
                 );
             }),
         },
@@ -334,38 +351,37 @@ export function MembersScreen({
   async function confirmLeave(you: GroupMember) {
     if (!group) return;
     const amounts = (await readGroupAmounts(database, [group])).get(group.id)!;
-    const balance = yourBalanceLines(amounts, you.id, locale).filter(
-      (line) => line !== 'Settled up',
-    );
+    const balance = outstandingBalances(amounts, you.id, currentLocale());
     const message = [
-      "This phone keeps a read-only copy. You won't see new expenses or be able to change this group.",
+      currentMessage('groups.leaveWarning'),
       balance.join('\n'),
       ...(group.phones.length === 0
-        ? [
-            'No other phone has joined this group, so nobody else will have its expenses.',
-          ]
+        ? [currentMessage('groups.lastPhone')]
         : []),
     ]
       .filter(Boolean)
       .join('\n\n');
     Alert.alert(
-      `Leave ${group.name}?`,
+      currentMessage('groups.leaveName', { name: group.name }),
       message,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: currentMessage('common.cancel'), style: 'cancel' },
         {
-          text: 'Leave',
+          text: currentMessage('groups.leaveAction'),
           style: 'destructive',
           onPress: () =>
-            void locked({ memberId: you.id, line: 'Leaving…' }, () =>
+            void locked({ memberId: you.id, line: 'groups.leaving' }, () =>
               leaveSharedGroup(database, id),
             ).then((result) => {
               if (!result) return;
               if (result.outcome === 'left') setLeft(true);
               else
                 Alert.alert(
-                  'Unable to Leave Group',
-                  result.outcome === 'no-answer' ? CONNECT : WENT_WRONG,
+                  currentMessage('groups.leaveError'),
+                  result.outcome === 'no-answer'
+                    ? currentMessage(CONNECT)
+                    : currentMessage(WENT_WRONG),
+                  [{ text: currentMessage('common.ok') }],
                 );
             }),
         },
@@ -381,12 +397,10 @@ export function MembersScreen({
     const hasPhone = group.phones.some((phone) => phone.memberId === member.id);
     showActionMenu({
       title: member.name,
-      message: own
-        ? undefined
-        : 'If removed, their historical payments and shares will be retained.',
+      message: own ? undefined : t('groups.removeHint'),
       actions: [
         {
-          label: 'Rename',
+          label: t('common.rename'),
           onPress: () => {
             if (!busyRef.current)
               router.navigate({
@@ -399,7 +413,7 @@ export function MembersScreen({
           ? group.shared
             ? [
                 {
-                  label: 'Leave Group',
+                  label: t('groups.leave'),
                   destructive: true,
                   onPress: () =>
                     void confirmLeave(member).catch(() => undefined),
@@ -408,7 +422,7 @@ export function MembersScreen({
             : []
           : [
               {
-                label: 'Remove from Group',
+                label: t('groups.remove'),
                 destructive: true,
                 onPress: () =>
                   hasPhone ? confirmRemove(member) : void remove(member),
@@ -436,7 +450,7 @@ export function MembersScreen({
 
       <HeaderActions
         cancel={{
-          label: 'Close',
+          label: t('common.close'),
           disabled: busy,
           onPress: () => {
             if (!busyRef.current) router.back();
@@ -461,7 +475,7 @@ export function MembersScreen({
           <GroupedSection style={{ marginBottom: 20 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Invite with Link"
+              accessibilityLabel={t('join.inviteLink')}
               disabled={busy}
               onPress={() => {
                 field.current?.blur();
@@ -476,7 +490,7 @@ export function MembersScreen({
               <Text
                 style={[styles.label, styles.name, { color: colors.accent }]}
               >
-                Invite with Link
+                {t('join.inviteLink')}
               </Text>
               <Text accessible={false} style={{ color: colors.textMuted }}>
                 ›
@@ -494,12 +508,14 @@ export function MembersScreen({
         <GroupedSection>
           {group?.members.map((member) => {
             const you = member.userId === identity.userId;
-            const label = member.name + (you ? ' (You)' : '');
+            const label = you
+              ? t('groups.youSuffix', { name: member.name })
+              : member.name;
             // Someone else whose own phone is in the shared ledger (GROUPS-24.5), unless
             // the row says what is being done about him or you (GROUPS-151.1).
             const second =
               working?.memberId === member.id
-                ? working.line
+                ? t(working.line)
                 : group.shared && !you && member.userId !== null
                   ? memberSyncLine(memberTimes.get(member.id), locale)
                   : undefined;
@@ -548,8 +564,8 @@ export function MembersScreen({
               <View>
                 <TextInput
                   ref={field}
-                  accessibilityLabel="Member name"
-                  placeholder="Enter member name"
+                  accessibilityLabel={t('groups.memberName')}
+                  placeholder={t('groups.enterMember')}
                   placeholderTextColor={colors.textMuted}
                   value={name}
                   autoFocus
@@ -573,14 +589,14 @@ export function MembersScreen({
                 />
                 {duplicate && (
                   <Text style={[styles.error, { color: colors.error }]}>
-                    {ALREADY_EXISTS}
+                    {t(ALREADY_EXISTS)}
                   </Text>
                 )}
               </View>
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add Member"
+                accessibilityLabel={t('groups.addMember')}
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => {
@@ -594,21 +610,25 @@ export function MembersScreen({
                 <Text
                   style={[styles.label, styles.name, { color: colors.accent }]}
                 >
-                  Add Member
+                  {t('groups.addMember')}
                 </Text>
               </Pressable>
             ))}
         </GroupedSection>
         {editable && !canAdd && (
           <Text style={[styles.footer, { color: colors.textMuted }]}>
-            {`A shared group can have up to ${MAX_SHARED_GROUP_MEMBERS} members.`}
+            {t('groups.limit', { count: MAX_SHARED_GROUP_MEMBERS })}
           </Text>
         )}
       </ScrollView>
       <Sheet
         visible={inviteOpen}
-        title="Invite"
-        cancel={{ label: 'Close', icon: 'close', onPress: closeInvite }}
+        title={t('groups.invite')}
+        cancel={{
+          label: t('common.close'),
+          icon: 'close',
+          onPress: closeInvite,
+        }}
         onClose={closeInvite}
         measureDetent
       >

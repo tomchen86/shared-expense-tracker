@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { ReviewIcon } from '../ledger/review-mark';
@@ -44,10 +45,6 @@ function NoticeButton({
   );
 }
 
-/** What a button says of `count` expenses or repayments that need review. */
-const needReview = (count: number, what: 'expense' | 'repayment') =>
-  count === 1 ? `1 ${what} needs review` : `${count} ${what}s need review`;
-
 /**
  * The button that says how many of the group's expenses need review, and opens the
  * first (GROUPS-107.3).
@@ -59,10 +56,16 @@ export function ReviewButton({
   count: number;
   onPress: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <NoticeButton
-      label={needReview(count, 'expense')}
-      hint="Opens the first one"
+      label={
+        count === 1
+          ? t('sync.reviewExpenses.one')
+          : t('sync.reviewExpenses.other', { count })
+      }
+      hint={t('sync.openFirst')}
       icon={<ReviewIcon size={18} />}
       onPress={onPress}
     />
@@ -80,10 +83,16 @@ export function RepaymentReviewButton({
   count: number;
   onPress: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <NoticeButton
-      label={needReview(count, 'repayment')}
-      hint="Opens the first one"
+      label={
+        count === 1
+          ? t('sync.reviewRepayments.one')
+          : t('sync.reviewRepayments.other', { count })
+      }
+      hint={t('sync.openFirst')}
       icon={<ReviewIcon size={18} />}
       onPress={onPress}
     />
@@ -101,14 +110,16 @@ export function UnappliedButton({
   count: number;
   onPress: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <NoticeButton
       label={
         count === 1
-          ? "1 change wasn't applied"
-          : `${count} changes weren't applied`
+          ? t('sync.rejected.one')
+          : t('sync.rejected.other', { count })
       }
-      hint="Opens the list"
+      hint={t('sync.openList')}
       icon={<ReviewIcon size={18} />}
       onPress={onPress}
     />
@@ -126,12 +137,16 @@ export function JoinRequestsButton({
   count: number;
   onPress: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <NoticeButton
       label={
-        count === 1 ? '1 person wants to join' : `${count} people want to join`
+        count === 1
+          ? t('join.requestsCount.one')
+          : t('join.requestsCount.other', { count })
       }
-      hint="Opens Members"
+      hint={t('sync.openMembers')}
       onPress={onPress}
     />
   );
@@ -139,10 +154,12 @@ export function JoinRequestsButton({
 
 /** The row above the blocks of Balances that opens the group's New Repayment (GROUPS-178.1). */
 export function RecordRepaymentButton({ onPress }: { onPress: () => void }) {
+  const t = useMessages();
+
   return (
     <NoticeButton
-      label="Record Repayment"
-      hint="Opens New Repayment"
+      label={t('repayments.record')}
+      hint={t('repayments.openNew')}
       onPress={onPress}
     />
   );

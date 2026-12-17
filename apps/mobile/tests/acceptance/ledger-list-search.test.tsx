@@ -582,7 +582,7 @@ test("[LEDGER-125.2] does not keep a search when the app starts again or a group
 
 // What gives way while searching
 
-test('[LEDGER-126.2] [LEDGER-108.2] [LEDGER-35.6] hides the period row and the total while searching, and says how many expenses match to the left of the sort button', async () => {
+test('[LEDGER-126.2] [LEDGER-108.3] [LEDGER-35.6] hides the period row and the total while searching, and says how many expenses match to the left of the sort button', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30', '8.75');
   await spend('Lunch', '2026-10-30', '12.50');

@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { seedCategoriesBeforeTemplates } from '../../tests/categories/seed-before-templates';
 import { exportData } from '../backup/export';
 import { importData, readExportFile } from '../backup/import';
 import { ensureDefaultCategories } from '../categories/repository';
@@ -44,7 +45,11 @@ test.each(['current', 'before filters'] as const)(
         false,
         async (tx) => {
           const identity = await ensureLocalIdentity(tx);
-          await ensureDefaultCategories(tx, identity.personalSpaceId);
+          const seed =
+            version === 'current'
+              ? ensureDefaultCategories
+              : seedCategoriesBeforeTemplates;
+          await seed(tx, identity.personalSpaceId);
           return identity;
         },
       );

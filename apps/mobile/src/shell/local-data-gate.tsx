@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import {
   createContext,
   Fragment,
@@ -74,7 +75,7 @@ async function readLocalData(transaction: SqlExecutor) {
 interface LocalDataContextValue extends LocalData {
   /**
    * Whether everything inside started again on the data an import wrote, which is not the app
-   * opening (SHARING-210.2, BACKUP-11.3): false when the app started, and after a transfer.
+   * opening (SHARING-210.2, BACKUP-11.4): false when the app started, and after a transfer.
    */
   imported: boolean;
   /**
@@ -133,6 +134,8 @@ export function LocalDataGate({
   seed,
   children,
 }: LocalDataGateProps): ReactElement {
+  const t = useMessages();
+
   const transparency = useReduceTransparencyController();
   const { waitUntilReady } = transparency;
   const colors = useThemeColors();
@@ -305,16 +308,16 @@ export function LocalDataGate({
     <View style={[styles.center, { backgroundColor: colors.background }]}>
       {startup.status === 'loading' ? (
         <ActivityIndicator
-          accessibilityLabel="Restoring local data"
+          accessibilityLabel={t('shell.loading')}
           color={colors.textMuted}
         />
       ) : (
         <>
           <Text accessibilityRole="header" style={{ color: colors.text }}>
-            Unable to Load Local Data
+            {t('shell.loadError')}
           </Text>
           <Text style={{ color: colors.textMuted }}>
-            Your data was not changed.
+            {t('shell.unchanged')}
           </Text>
         </>
       )}

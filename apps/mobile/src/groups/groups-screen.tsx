@@ -8,7 +8,11 @@ import { BottomNotice } from '../ui/bottom-notice';
 import { useThemeColors } from '../ui/theme';
 import { useTabRootBack } from '../ui/use-tab-root-back';
 import { SwipeScrollView } from '../ui/swipe-action';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { groupCardLines } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
 import { GroupCard } from './group-card';
@@ -19,12 +23,14 @@ import { useRequireName } from './use-require-name';
 import { fontSizes } from '../ui/sizes';
 
 export function GroupsScreen() {
+  const t = useMessages();
+
   useTabRootBack('/');
   const colors = useThemeColors();
   const requireName = useRequireName();
   const [groups, setGroups] = useGroups();
   const { userId } = useLocalIdentity();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const { pending, save } = useGroupArchive();
   const [notice, setNotice] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -41,7 +47,7 @@ export function GroupsScreen() {
       );
       setNotice(true);
       AccessibilityInfo.announceForAccessibility(
-        'Group archived · Find it in Settings',
+        currentMessage('groups.archivedNotice'),
       );
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setNotice(false), 4500);
@@ -60,7 +66,7 @@ export function GroupsScreen() {
         <JoinRequestCards />
         {activeGroups?.length === 0 ? (
           <Text style={[styles.empty, { color: colors.textMuted }]}>
-            No groups yet. Tap + to create a group.
+            {t('groups.none')}
           </Text>
         ) : (
           activeGroups?.map((group) => (
@@ -84,11 +90,9 @@ export function GroupsScreen() {
           ))
         )}
       </SwipeScrollView>
-      {notice && (
-        <BottomNotice message="Group archived · Find it in Settings" />
-      )}
+      {notice && <BottomNotice message={t('groups.archivedNotice')} />}
       <AddButton
-        label="Add group"
+        label={t('groups.add')}
         onPress={() => {
           if (!requireName()) router.navigate('/groups/new');
         }}

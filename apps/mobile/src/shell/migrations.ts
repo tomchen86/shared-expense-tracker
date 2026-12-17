@@ -1,5 +1,6 @@
 import {
   categoryIconMigration,
+  categoryNameMigration,
   categoryMigrations,
 } from '../categories/migrations';
 import { groupArchiveMigration, groupMigrations } from '../groups/migrations';
@@ -73,4 +74,5 @@ export const appMigrations: readonly string[] = [
   repaymentSyncMigration,
   categoryIconMigration,
   syncMoneyComparisonsMigration,
+  categoryNameMigration,
 ];

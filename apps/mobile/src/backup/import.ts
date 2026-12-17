@@ -15,7 +15,7 @@ import {
 } from '@shared-expense/domain';
 import { isInviteCode } from '@shared-expense/domain/api';
 import { hexToBytes } from '@noble/hashes/utils.js';
-import { appMigrations } from '../shell';
+import { appMigrations } from '../shell/migrations';
 import {
   compareMigrations,
   runMigrations,
@@ -35,9 +35,10 @@ import {
   listUnsentRepayments,
 } from '../sync/unsent-repayments';
 import { utf8Text } from '../sync/utf8';
+import { readCategoryIdentities, validCategoryName } from './category-names';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
-/** What the confirmation says about an export file (BACKUP-11.3). */
+/** What the confirmation says about an export file (BACKUP-11.4). */
 export interface ExportFileSummary {
   exportedAt: Date;
   /** Archived groups too. */
@@ -108,7 +109,7 @@ const PROGRAMS = `
    WHERE lower(substr(CAST(type AS TEXT), 1,
            instr(CAST(type AS TEXT) || char(0), char(0)) - 1)) IN ('view', 'trigger')`;
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.7). */
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.8). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL
@@ -453,7 +454,7 @@ const OWN_MONEY = `
   SELECT 'repayment', ownMoney FROM repayments WHERE ownMoney IS NOT NULL`;
 
 /** What the shared ledgers' and read-only copies' records hold, with each ID column `inHex`. */
-const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record FROM sync_records`;
+const STORED_RECORDS = `SELECT groupId, type, ${inHex('id')} AS id, record FROM sync_records`;
 
 /**
  * Every stamp kept as a text of its own. The creation stamp beside a record (BACKUP-48.5)
@@ -473,7 +474,7 @@ const STORED_STAMPS = `
 
 /** The received results kept beside those records (SYNC-351.1), with each ID column `inHex`. */
 const RECEIVED_RESULTS = `
-  SELECT type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
+  SELECT groupId, type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
 
 /**
  * Every text the shared ledgers and read-only copies store as JSON (BACKUP-58.1): a
@@ -486,21 +487,22 @@ const RECEIVED_RESULTS = `
  * (BACKUP-78.1), which reads the first occurrence of a repeated key.
  */
 const STORED_JSON = `
-  SELECT text, event FROM (
-    SELECT record AS text, NULL AS event FROM sync_records
+  SELECT text, event, groupId FROM (
+    SELECT record AS text, NULL AS event, groupId FROM sync_records
     UNION ALL
-    SELECT state, NULL FROM sync_received WHERE state IS NOT NULL
+    SELECT state, NULL, groupId FROM sync_received WHERE state IS NOT NULL
     UNION ALL
-    SELECT money, NULL FROM sync_own_money
+    SELECT money, NULL, NULL FROM sync_own_money
     UNION ALL
-    SELECT ownMoney, NULL FROM repayments WHERE ownMoney IS NOT NULL
+    SELECT ownMoney, NULL, NULL FROM repayments WHERE ownMoney IS NOT NULL
     UNION ALL
-    SELECT content, 'uploaded' FROM sync_outbox
+    SELECT content, 'uploaded', groupId FROM sync_outbox
     UNION ALL
-    SELECT content, iif(position IN (SELECT refusal FROM sync_unapplied), 'unapplied', NULL)
+    SELECT content, iif(position IN (SELECT refusal FROM sync_unapplied), 'unapplied', NULL), NULL
       FROM sync_refusals)`;
 
 interface StoredText {
+  groupId: string | null;
   text: string;
   event: 'uploaded' | 'unapplied' | null;
 }
@@ -515,8 +517,14 @@ interface StoredText {
  * the API stores (BACKUP-62.1): the bytes of its plaintext are counted, not those of the
  * text the file stores. A change not applied is never uploaded.
  */
-function isStoredJson({ text, event }: StoredText): boolean {
-  if (storedJson(text) === undefined) return false;
+function isStoredJson(
+  { text, event }: StoredText,
+  reserved: string | undefined,
+): boolean {
+  const content = storedJson(text);
+  if (content === undefined) return false;
+  if (event === 'uploaded' && !validCategoryName(content, reserved))
+    return false;
   if (event === null) return true;
   const follows = (value: unknown, rule: (value: unknown) => boolean) =>
     (event === 'unapplied' && value === undefined) || rule(value);
@@ -561,7 +569,9 @@ function syncs(
   id: string,
   record: unknown,
   created: unknown,
+  reserved: string | undefined,
 ): boolean {
+  if (!validCategoryName(record, reserved, type, idOf(id))) return false;
   const types: unknown[] = [type];
   const written: unknown[] = [];
   const ids: unknown[] = [];
@@ -631,7 +641,7 @@ async function lacksTheFilesKey(
  * which of them the file does not hold as this phone's shared ledger, and how many of
  * their unsent events it does not hold either. A read-only copy is not one the phone is in,
  * and none of its unsent events counts: it could not send them, and a rejoin drops them.
- * What a rejoin keeps of a copy does count (BACKUP-11.3): each repayment its group does not
+ * What a rejoin keeps of a copy does count (BACKUP-11.4): each repayment its group does not
  * have whole, once, however many unsent events point at it. In a shared ledger the phone is
  * in, such a repayment counts when no unsent event points at it, as one a build from before
  * repayments synced left: with one, its events are counted already. A repayment the file
@@ -767,6 +777,8 @@ export async function readExportFile(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
     check(names.every(({ name }) => name.trim() !== ''));
+    const reserved = await readCategoryIdentities(file);
+    check(reserved !== undefined);
     // Check both colors independently of each other and the palette (BACKUP-66.1).
     const colors = await file.all<{ color: string }>(
       'SELECT color FROM categories UNION SELECT categoryColor FROM expenses',
@@ -794,7 +806,14 @@ export async function readExportFile(
     // this phone writes the record ID and the stamp it must (BACKUP-59.1) and is one the
     // API stores (BACKUP-62.1). What reads one of these texts below reads JSON.
     const stored = await file.all<StoredText>(STORED_JSON);
-    check(stored.every(isStoredJson));
+    check(
+      stored.every((row) =>
+        isStoredJson(
+          row,
+          row.groupId === null ? undefined : reserved.get(row.groupId),
+        ),
+      ),
+    );
     // An own money change that lacks a part holds no ID there, and no name of a split's
     // row, which no event takes with a character SYNC-468.1 refuses (BACKUP-55.1).
     const changes = await file.all<{ type: string; money: string }>(OWN_MONEY);
@@ -816,28 +835,36 @@ export async function readExportFile(
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
     // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.2).
     const records = await file.all<{
+      groupId: string;
       type: string;
       id: string;
       record: string;
     }>(STORED_RECORDS);
     check(
-      records.every(({ type, id, record }) =>
-        syncs(type, id, storedJson(record), undefined),
+      records.every(({ groupId, type, id, record }) =>
+        syncs(type, id, storedJson(record), undefined, reserved.get(groupId)),
       ),
     );
     // Creation, own money and store stamps must each be a whole stamp as stored.
     const stamps = await file.all<{ text: string }>(STORED_STAMPS);
     check(stamps.every(isStoredStamp));
     const received = await file.all<{
+      groupId: string;
       type: string;
       id: string;
       state: string;
     }>(RECEIVED_RESULTS);
     check(
-      received.every(({ type, id, state }) => {
+      received.every(({ groupId, type, id, state }) => {
         const result = storedJson(state) as
           { record?: unknown; created?: unknown } | null | undefined;
-        return syncs(type, id, result?.record, result?.created);
+        return syncs(
+          type,
+          id,
+          result?.record,
+          result?.created,
+          reserved.get(groupId),
+        );
       }),
     );
     const used = await file.all<{ currency: string; date: string }>(

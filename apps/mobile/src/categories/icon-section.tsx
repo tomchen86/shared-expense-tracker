@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CATEGORY_ICONS, nameEmoji } from '../ui/category-emoji';
 import { GroupedSection } from '../ui/grouped-section';
@@ -17,12 +18,14 @@ export interface IconSectionProps {
 }
 
 /**
- * The buttons under ICON on the category form (CATEGORIES-66.1): Automatic, with the emoji
+ * The buttons under ICON on the category form (CATEGORIES-66.2): Automatic, with the emoji
  * the name gives, then the icons the app offers, in their order. An emoji draws its own
  * colors, on no fill; the selected button has the ring a selected color has. None is ever
  * disabled: categories of one scope may have the same icon.
  */
 export function IconSection({ name, selected, onSelect }: IconSectionProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const ring = (isSelected: boolean) =>
     isSelected && [styles.selected, { borderColor: colors.accent }];
@@ -30,7 +33,7 @@ export function IconSection({ name, selected, onSelect }: IconSectionProps) {
     <GroupedSection style={styles.section}>
       <View style={styles.grid}>
         <Pressable
-          accessibilityLabel="Automatic icon"
+          accessibilityLabel={t('categories.automaticIcon')}
           accessibilityRole="button"
           accessibilityState={{ selected: selected === null }}
           hitSlop={4}
@@ -38,7 +41,7 @@ export function IconSection({ name, selected, onSelect }: IconSectionProps) {
           style={[styles.button, styles.automatic, ring(selected === null)]}
         >
           <Text style={[styles.automaticLabel, { color: colors.text }]}>
-            Automatic
+            {t('categories.automatic')}
           </Text>
           <Text style={[styles.emoji, { color: colors.text }]}>
             {nameEmoji(name)}
@@ -47,7 +50,7 @@ export function IconSection({ name, selected, onSelect }: IconSectionProps) {
         {CATEGORY_ICONS.map((icon) => (
           <Pressable
             key={icon}
-            accessibilityLabel={`Select icon ${icon}`}
+            accessibilityLabel={t('categories.selectIcon', { icon })}
             accessibilityRole="button"
             accessibilityState={{ selected: selected === icon }}
             hitSlop={4}

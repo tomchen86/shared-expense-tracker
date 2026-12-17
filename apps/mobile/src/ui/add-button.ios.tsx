@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { Pressable, StyleSheet } from 'react-native';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
@@ -6,14 +7,16 @@ import type { AddButtonProps } from './add-button';
 import { GlassSurface } from './glass-surface';
 import { useThemeColors } from './theme';
 
-export function AddButton({ label = 'Add expense', onPress }: AddButtonProps) {
+export function AddButton({ label, onPress }: AddButtonProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { bottom } = useSafeAreaInsets();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t('ledger.add')}
       onPress={() => {
         void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
         onPress();

@@ -1,3 +1,5 @@
+import type { Translate } from '../ui/i18n';
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { useCallback, useState } from 'react';
 import {
   Alert,
@@ -26,22 +28,26 @@ import { fontSizes } from '../ui/sizes';
 type Side = 'send' | 'receive' | 'waiting';
 
 /** The line that says how far a move is (SHARING-382.2). */
-function progressOf(stage: MoveStage): string | undefined {
+function progressOf(stage: MoveStage, t: Translate): string | undefined {
   switch (stage.at) {
     case 'preparing':
-      return 'Preparing…';
+      return t('move.preparing');
     case 'waiting-for-old':
-      return 'Waiting for your old phone…';
+      return t('move.waitingOld');
     case 'receiving':
-      return `Receiving… ${Math.floor((stage.received * 100) / stage.count)}%`;
+      return t('move.receiving', {
+        percent: Math.floor((stage.received * 100) / stage.count),
+      });
     case 'finishing':
-      return 'Finishing…';
+      return t('move.finishing');
     case 'starting':
-      return 'Starting…';
+      return t('move.starting');
     case 'sending':
-      return `Sending… ${Math.floor((stage.acknowledged * 100) / stage.count)}%`;
+      return t('move.sending', {
+        percent: Math.floor((stage.acknowledged * 100) / stage.count),
+      });
     case 'waiting-for-new':
-      return 'Waiting for your new phone…';
+      return t('move.waitingNew');
   }
 }
 
@@ -53,8 +59,9 @@ async function openScanner() {
   if (permission.granted) router.push('/move-scan');
   else
     Alert.alert(
-      'Camera Access Needed',
-      'To scan, allow camera access for this app in the Settings app. You can also paste the code instead.',
+      currentMessage('move.cameraTitle'),
+      currentMessage('move.cameraHelp'),
+      [{ text: currentMessage('common.ok') }],
     );
 }
 
@@ -64,6 +71,8 @@ async function openScanner() {
  * Try Again. It follows the local data while it is open, and a move in progress.
  */
 export function MoveScreen() {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const colors = useThemeColors();
   const move = useMove();
@@ -116,34 +125,28 @@ export function MoveScreen() {
       </Pressable>
     </GroupedSection>
   );
-  const cancel = button('Cancel', move.cancel);
+  const cancel = button(t('common.cancel'), move.cancel);
 
   let content = null;
   if (stage?.at === 'qr')
     content = (
       <>
         <View style={styles.qr}>
-          <QrCode value={stage.pairing} accessibilityLabel="Move QR code" />
+          <QrCode value={stage.pairing} accessibilityLabel={t('move.qr')} />
         </View>
-        <Text style={text}>
-          On your old phone, go to Settings &gt; Move to a New Phone and scan
-          this code.
-        </Text>
+        <Text style={text}>{t('move.scanHere')}</Text>
         {button(
-          'Share Code',
+          t('move.share'),
           () => void Share.share({ message: stage.pairing }).catch(() => {}),
         )}
-        <Text style={muted}>
-          If the old phone can&apos;t scan, share the code to it and paste it
-          there.
-        </Text>
+        <Text style={muted}>{t('move.shareHint')}</Text>
         {cancel}
       </>
     );
   else if (stage?.at === 'digits')
     content = (
       <>
-        <Text style={text}>Enter this code on your old phone.</Text>
+        <Text style={text}>{t('move.enterOld')}</Text>
         <Text selectable style={[text, styles.digits]}>
           {`${stage.code.slice(0, 3)} ${stage.code.slice(3)}`}
         </Text>
@@ -153,10 +156,10 @@ export function MoveScreen() {
   else if (stage?.at === 'entering')
     content = (
       <>
-        <Text style={text}>Enter the code shown on your new phone.</Text>
+        <Text style={text}>{t('move.enterNew')}</Text>
         <GroupedSection>
           <TextInput
-            accessibilityLabel="Verification Code"
+            accessibilityLabel={t('move.verification')}
             value={move.digits}
             onChangeText={move.setDigits}
             editable={!stage.checking}
@@ -166,7 +169,7 @@ export function MoveScreen() {
           />
         </GroupedSection>
         {button(
-          'Move to New Phone',
+          t('move.move'),
           move.submitDigits,
           !stage.checking && isTransferVerificationCode(move.digits),
         )}
@@ -176,7 +179,7 @@ export function MoveScreen() {
   else if (stage)
     content = (
       <>
-        <Text style={text}>{progressOf(stage)}</Text>
+        <Text style={text}>{progressOf(stage, t)}</Text>
         {/* Once the new phone has it all, what happens next is its user's: on the old
             phone nothing, on the new one the confirmation (SHARING-382.2). */}
         {stage.at !== 'waiting-for-new' &&
@@ -188,34 +191,21 @@ export function MoveScreen() {
   else if (side === 'waiting')
     content = (
       <>
-        <Text style={text}>
-          Your data is on this phone. Connect to the internet to finish moving
-          your shared groups.
-        </Text>
-        {button('Try Again', move.tryAgain, !move.busy)}
+        <Text style={text}>{t('move.finishOffline')}</Text>
+        {button(t('common.retry'), move.tryAgain, !move.busy)}
       </>
     );
   else if (side === 'send')
     content = (
       <>
-        <Text style={text}>
-          Move everything on this phone to a new phone, including your place in
-          your shared groups. Afterward, this phone keeps your personal expenses
-          and a read-only copy of each shared group.
-        </Text>
-        <Text style={text}>
-          On the new phone, go to Settings &gt; Move to a New Phone and tap Show
-          QR Code. Then scan it here.
-        </Text>
-        {button('Scan QR Code', () => void openScanner(), !move.busy)}
-        <Text style={muted}>
-          Can&apos;t scan? On the new phone, tap Share Code, send the code to
-          this phone, and paste it here.
-        </Text>
+        <Text style={text}>{t('move.sendWarning')}</Text>
+        <Text style={text}>{t('move.instructions')}</Text>
+        {button(t('move.scan'), () => void openScanner(), !move.busy)}
+        <Text style={muted}>{t('move.cannotScan')}</Text>
         <GroupedSection>
           <TextInput
-            accessibilityLabel="Code from New Phone"
-            placeholder="Paste code"
+            accessibilityLabel={t('move.code')}
+            placeholder={t('move.paste')}
             placeholderTextColor={colors.textMuted}
             value={move.text}
             onChangeText={move.setText}
@@ -227,7 +217,7 @@ export function MoveScreen() {
           />
         </GroupedSection>
         {button(
-          'Continue',
+          t('common.continue'),
           move.sendTyped,
           !move.busy && readTransferPairingCode(move.text) !== undefined,
         )}
@@ -236,20 +226,10 @@ export function MoveScreen() {
   else if (side === 'receive')
     content = (
       <>
-        <Text style={text}>
-          Move everything from your old phone to this one, including your place
-          in your shared groups.
-        </Text>
-        <Text style={text}>
-          Tap Show QR Code. Then, on your old phone, go to Settings &gt; Move to
-          a New Phone and scan it.
-        </Text>
-        {button('Show QR Code', move.showQr, !move.busy)}
-        <Text style={muted}>
-          This moves a phone that is in a shared group. To move only personal
-          expenses, use Export Data on the old phone and Import Data on this
-          one.
-        </Text>
+        <Text style={text}>{t('move.receive')}</Text>
+        <Text style={text}>{t('move.receiveInstructions')}</Text>
+        {button(t('move.show'), move.showQr, !move.busy)}
+        <Text style={muted}>{t('move.personal')}</Text>
       </>
     );
 

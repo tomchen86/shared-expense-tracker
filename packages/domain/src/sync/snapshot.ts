@@ -29,7 +29,7 @@ export type SyncSnapshotRecord = SyncRecord & {
   seeded: boolean;
 };
 
-/** What a snapshot of format version 1 holds (SYNC-98.7). */
+/** What a snapshot of format version 1 holds (SYNC-98.9). */
 export interface SyncSnapshot {
   /** The snapshot's own format version. */
   version: 1;
@@ -67,7 +67,7 @@ function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
   const entries = Object.entries(units);
   if (tombstone)
     return (
-      // A revoked invite is not in a snapshot at all (SYNC-114.3).
+      // A revoked invite is not in a snapshot at all (SYNC-114.5).
       isDeletableRecordType(type) &&
       type !== 'invite' &&
       entries.length === 0 &&
@@ -133,7 +133,7 @@ function isSnapshot(content: unknown): content is SyncSnapshot {
   return groupFound && uncategorizedFound;
 }
 
-/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.7). */
+/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.9). */
 export function checkSyncSnapshot(content: unknown): SyncSnapshotVerdict {
   if (
     isObject(content) &&

@@ -209,7 +209,7 @@ test.each<[string, unknown]>([
     ),
   ],
 ])(
-  '[SYNC-98.7] a snapshot with a "not a duplicate" record %s can be imported',
+  '[SYNC-98.9] a snapshot with a "not a duplicate" record %s can be imported',
   (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual({
       status: 'valid',
@@ -239,16 +239,13 @@ test.each<[string, unknown]>([
     { ...heldDistinct(), units: {}, deleted: at(3000, 0, 'phone-b') },
   ],
 ])(
-  '[SYNC-98.7] a snapshot cannot be imported when its "not a duplicate" record %s',
+  '[SYNC-98.9] a snapshot cannot be imported when its "not a duplicate" record %s',
   (_case, record) => {
     // Otherwise the snapshot is refused for holding such a record at all.
-    expect(checkSyncSnapshot(snapshotWith(heldDistinct())).status).toBe(
-      'valid',
-    );
-
-    expect(checkSyncSnapshot(snapshotWith(record))).toEqual({
-      status: 'refused',
-    });
+    expect({
+      valid: checkSyncSnapshot(snapshotWith(heldDistinct())).status,
+      invalid: checkSyncSnapshot(snapshotWith(record)),
+    }).toEqual({ valid: 'valid', invalid: { status: 'refused' } });
   },
 );
 

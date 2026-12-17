@@ -1,3 +1,5 @@
+import { categoryLabels, displayName } from './display';
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { Fragment, useCallback, useRef, useState } from 'react';
 import {
   Alert,
@@ -54,6 +56,8 @@ export function ManageCategoriesScreen({
 }: {
   asSheet?: boolean;
 } = {}) {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const identity = useLocalIdentity();
   const colors = useThemeColors();
@@ -154,7 +158,7 @@ export function ManageCategoriesScreen({
    * Opens Edit Category on `listed`, with the name, the color and the icon as they are
    * stored at that moment. What the list read can be older: an applied event that changes a
    * category's record and not its row, as one that gives the name or the icon it has a later
-   * stamp does, tells no screen (SYNC-476.1, SYNC-472.3).
+   * stamp does, tells no screen (SYNC-476.2, SYNC-472.3).
    */
   function openEdit(listed: Category) {
     void readOpened(database, listed).then(
@@ -164,6 +168,7 @@ export function ManageCategoriesScreen({
           category: {
             ...listed,
             name: opened.name,
+            nameTemplate: opened.nameTemplate,
             color: opened.color,
             icon: opened.icon,
           },
@@ -199,10 +204,11 @@ export function ManageCategoriesScreen({
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
       // The name, the color and the icon are each saved against what the form opened with
-      // (SYNC-476.1, CATEGORIES-68.2).
+      // (SYNC-476.2, CATEGORIES-68.2).
       const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
+        nameChanged: input.nameChanged,
         color: input.color,
         spaceId: formState.category.spaceId,
         opened: formState.opened,
@@ -227,8 +233,9 @@ export function ManageCategoriesScreen({
 
   function updateFailed() {
     Alert.alert(
-      'Unable to Update Category',
-      'Your change could not be saved. Please try again.',
+      currentMessage('categories.updateError'),
+      currentMessage('common.saveFailed'),
+      [{ text: currentMessage('common.ok') }],
     );
   }
 
@@ -273,12 +280,12 @@ export function ManageCategoriesScreen({
       const count = counts.get(category.id) ?? 0;
       if (count === 0) {
         Alert.alert(
-          'Delete Category?',
-          'This permanently removes the category.',
+          currentMessage('categories.deleteTitle'),
+          currentMessage('categories.deleteWarning'),
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: currentMessage('common.cancel'), style: 'cancel' },
             {
-              text: 'Delete',
+              text: currentMessage('common.delete'),
               style: 'destructive',
               onPress: () =>
                 void update(
@@ -293,15 +300,22 @@ export function ManageCategoriesScreen({
         );
       } else if (!category.isArchived) {
         Alert.alert(
-          `Archive “${category.name}”?`,
-          `This category is used by ${count} ${count === 1 ? 'expense' : 'expenses'}. Existing expenses will keep their category, but it will no longer appear for new expenses.`,
+          currentMessage('categories.archive', {
+            name: displayName(category, currentMessage),
+          }),
+          count === 1
+            ? currentMessage('categories.archiveWarning.one')
+            : currentMessage('categories.archiveWarning.other', { count }),
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: currentMessage('common.cancel'), style: 'cancel' },
             {
-              text: 'Move Expenses…',
+              text: currentMessage('categories.move'),
               onPress: () => setMovingCategory(category),
             },
-            { text: 'Archive', onPress: () => archive(category, true) },
+            {
+              text: currentMessage('common.archive'),
+              onPress: () => archive(category, true),
+            },
           ],
         );
       }
@@ -349,6 +363,7 @@ export function ManageCategoriesScreen({
     (category) => category.isArchived,
   );
 
+  const labels = categoryLabels(categories, t);
   function rows(items: Category[]) {
     return items.map((category, index) => (
       <Fragment key={`${category.id}-${groupArchived}`}>
@@ -359,6 +374,7 @@ export function ManageCategoriesScreen({
         )}
         <CategoryRow
           category={category}
+          label={labels.get(category.id)!}
           used={(expenseCounts.get(category.id) ?? 0) > 0}
           readOnly={groupArchived}
           onPress={
@@ -394,7 +410,7 @@ export function ManageCategoriesScreen({
     >
       <Stack.Screen
         options={{
-          title: groupId ? 'Group Categories' : 'Manage Categories',
+          title: groupId ? t('categories.group') : t('categories.manage'),
           fullScreenGestureEnabled: false,
           // As a sheet, the sheet's own background, not the navigation theme's (SHELL-67.5).
           ...(asSheet && {
@@ -407,7 +423,7 @@ export function ManageCategoriesScreen({
         cancel={
           asSheet
             ? {
-                label: 'Close',
+                label: t('common.close'),
                 onPress: () =>
                   router.canGoBack() ? router.back() : router.replace('/'),
               }
@@ -416,7 +432,7 @@ export function ManageCategoriesScreen({
         add={
           groupExists && !groupArchived
             ? {
-                label: 'Add category',
+                label: t('categories.add'),
                 onPress: () => afterRead(() => setFormState({ kind: 'add' })),
               }
             : undefined
@@ -431,7 +447,7 @@ export function ManageCategoriesScreen({
             { paddingBottom: 32 + sheetScroll.bottomPadding },
           ]}
         >
-          <Text style={{ color: colors.text }}>Group not found.</Text>
+          <Text style={{ color: colors.text }}>{t('groups.missing')}</Text>
         </ScrollView>
       )}
       {groupExists && (
@@ -447,8 +463,8 @@ export function ManageCategoriesScreen({
           {groupArchived && (
             <Text style={[styles.readOnlyNotice, { color: colors.text }]}>
               {groupIsCopy
-                ? 'Read-only copy. Categories are read-only.'
-                : 'Archived group. Categories are read-only.'}
+                ? t('categories.copy')
+                : t('categories.archivedGroup')}
             </Text>
           )}
           <View style={styles.sectionHeader}>
@@ -459,18 +475,19 @@ export function ManageCategoriesScreen({
                 { marginBottom: 0, color: colors.textMuted },
               ]}
             >
-              CATEGORIES
+              {t('categories.section')}
             </Text>
             {!groupArchived && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="About categories"
+                accessibilityLabel={t('categories.aboutAction')}
                 hitSlop={8}
                 style={styles.about}
                 onPress={() =>
                   Alert.alert(
-                    'About Categories',
-                    'Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed.',
+                    currentMessage('categories.about'),
+                    currentMessage('categories.description'),
+                    [{ text: currentMessage('common.ok') }],
                   )
                 }
               >
@@ -487,12 +504,11 @@ export function ManageCategoriesScreen({
                 accessibilityRole="header"
                 style={[styles.sectionLabel, { color: colors.textMuted }]}
               >
-                ARCHIVED
+                {t('categories.archived')}
               </Text>
               <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
               <Text style={[styles.footer, { color: colors.textMuted }]}>
-                Archived categories remain on historical expenses and in
-                Insights.
+                {t('categories.archiveHint')}
               </Text>
             </View>
           )}

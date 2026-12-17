@@ -314,7 +314,7 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.7: a snapshot that holds stores
+// SYNC-98.9: a snapshot that holds stores
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -342,7 +342,7 @@ const snapshotWith = (...records: unknown[]) => ({
   ],
 });
 
-test('[SYNC-98.7] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
+test('[SYNC-98.9] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
   const contents = [
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: STARBUCKS })),
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: null })),
@@ -380,13 +380,14 @@ test.each<[string, unknown]>([
     'a store on a member',
     always('member', BLAKE_ID, { name: 'Blake', removed: false, store: STALL }),
   ],
-])('[SYNC-98.7] refuses a snapshot with %s', (_name, record) => {
-  expect(
-    checkSyncSnapshot(
+])('[SYNC-98.9] refuses a snapshot with %s', (_name, record) => {
+  expect({
+    valid: checkSyncSnapshot(
       snapshotWith(always('expense', 'dinner', { ...DINNER, store: STALL })),
     ),
-  ).toMatchObject({ status: 'valid' });
-  expect(checkSyncSnapshot(snapshotWith(record))).toEqual({
-    status: 'refused',
+    invalid: checkSyncSnapshot(snapshotWith(record)),
+  }).toEqual({
+    valid: expect.objectContaining({ status: 'valid' }),
+    invalid: { status: 'refused' },
   });
 });

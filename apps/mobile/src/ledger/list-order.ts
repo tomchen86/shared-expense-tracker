@@ -1,11 +1,11 @@
 import type { SqlExecutor } from '../storage';
 
 export const ORDER_NAMES = {
-  newest: 'Newest First',
-  oldest: 'Oldest First',
-  edited: 'Recently Edited',
-  highest: 'Highest Amount',
-  lowest: 'Lowest Amount',
+  newest: 'filters.newest',
+  oldest: 'filters.oldest',
+  edited: 'filters.recent',
+  highest: 'filters.highestFirst',
+  lowest: 'filters.lowestFirst',
 } as const;
 
 export type ListOrder = keyof typeof ORDER_NAMES;

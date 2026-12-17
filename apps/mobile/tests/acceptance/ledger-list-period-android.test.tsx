@@ -84,7 +84,7 @@ afterEach(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('[LEDGER-108.2] steps to the month before with Previous period on Android', async () => {
+test('[LEDGER-108.3] steps to the month before with Previous period on Android', async () => {
   await startExpenses();
 
   await pressPreviousPeriod(expensesRoot());

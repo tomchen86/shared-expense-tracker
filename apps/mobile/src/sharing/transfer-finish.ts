@@ -1,3 +1,4 @@
+import { message as currentMessage } from '../ui/i18n/current';
 import {
   FINISH_TRANSFER_SHARED_REFUSAL_STATUS,
   REFUSAL_STATUS,
@@ -70,8 +71,9 @@ const held = new WeakSet<Database>();
 export function showTransferRefusal(database: Database) {
   if (held.has(database) || !refusals.delete(database)) return;
   Alert.alert(
-    "Shared Groups Weren't Moved",
-    "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.",
+    currentMessage('move.groupsFailed'),
+    currentMessage('move.groupsFailedBody'),
+    [{ text: currentMessage('common.ok') }],
   );
 }
 

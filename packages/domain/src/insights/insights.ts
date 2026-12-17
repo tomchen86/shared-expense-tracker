@@ -1,4 +1,7 @@
-import { categoryNameKey } from '../categories/categories';
+import {
+  categoryNameKey,
+  type CategoryTemplate,
+} from '../categories/categories';
 import { isLocalDate } from '../ledger/dates';
 import type { Share } from '../ledger/money';
 
@@ -21,7 +24,14 @@ export interface InsightExpense {
   categorySnapshot?: { name: string; color: string };
 }
 
-export interface InsightCategory {
+/** Presentation follows the category chosen by the merge, never a fallback
+ * expense snapshot with the same spelling. */
+interface CategoryOrigin {
+  nameTemplate?: CategoryTemplate;
+  isUncategorized?: boolean;
+}
+
+export interface InsightCategory extends CategoryOrigin {
   id: string;
   name: string;
   color: string;
@@ -42,7 +52,7 @@ export type InsightContext =
       ownMemberId?: string;
     };
 
-export interface InsightCategoryTotal {
+export interface InsightCategoryTotal extends CategoryOrigin {
   name: string;
   color: string;
   amountMinor: number;
@@ -262,6 +272,7 @@ function orderedCategories<E extends InsightExpense>(
       color,
       amountMinor: total.amountMinor,
       expenses: total.expenses,
+      representative: total.category,
     };
   }).sort(
     (left, right) =>
@@ -284,8 +295,10 @@ function buildPeriods(
         const total = totals.get(currency)!;
         const { totalMinor, yourShareMinor } = total;
         const categories = orderedCategories(total).map(
-          ({ name, color, amountMinor }) => ({
+          ({ name, color, amountMinor, representative }) => ({
             name,
+            nameTemplate: representative?.nameTemplate,
+            isUncategorized: representative?.isUncategorized,
             color,
             amountMinor,
             percent: (amountMinor / totalMinor) * 100,

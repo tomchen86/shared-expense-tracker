@@ -54,6 +54,8 @@ const REGIONS: Partial<Record<string, string>> = {
 const phone = {
   currency: 'USD' as string | null,
   language: null as string | null,
+  appLanguage: null as string | null,
+  later: [] as string[],
   region: null as string | null,
   timeZone: 'Asia/Taipei',
 };
@@ -61,6 +63,8 @@ const phone = {
 export function resetPhone() {
   phone.currency = 'USD';
   phone.language = null;
+  phone.appLanguage = null;
+  phone.later = [];
   phone.region = null;
   phone.timeZone = 'Asia/Taipei';
 }
@@ -74,8 +78,14 @@ export function setRegionCurrency(currency: string | null) {
  * The phone's first preferred language and region, as a BCP 47 tag such as
  * `ja-JP`; unless set, English in the region of the currency.
  */
-export function setPhoneLanguage(tag: string) {
+export function setPhoneLanguage(tag: string, ...later: string[]) {
   phone.language = tag;
+  phone.later = later;
+}
+
+/** The effective per-app preference precedes the phone's own languages. */
+export function setAppLanguage(tag: string | null) {
+  phone.appLanguage = tag;
 }
 
 /** The region the phone is set to; unless set, the one in its language. */
@@ -87,28 +97,31 @@ export function setPhoneRegion(region: string) {
 export function phoneLocales() {
   const currencyRegion =
     phone.currency === null ? null : (REGIONS[phone.currency] ?? null);
-  const languageTag =
+  const first =
     phone.language ?? (currencyRegion === null ? 'en' : `en-${currencyRegion}`);
-  const [languageCode, ...rest] = languageTag.split('-');
-  const region = rest.find((part) => /^[A-Z]{2}$/.test(part)) ?? null;
-  return [
-    {
-      languageTag,
-      languageCode,
-      languageScriptCode: null,
-      regionCode: phone.region ?? region,
-      languageRegionCode: region,
-      currencyCode: phone.currency,
-      currencySymbol: phone.currency,
-      languageCurrencyCode: phone.currency,
-      languageCurrencySymbol: phone.currency,
-      decimalSeparator: '.',
-      digitGroupingSeparator: ',',
-      textDirection: 'ltr',
-      measurementSystem: 'metric',
-      temperatureUnit: 'celsius',
-    },
-  ];
+  const regionOf = (tag: string) =>
+    tag
+      .split('-')
+      .slice(1)
+      .find((part) => /^[A-Z]{2}$/.test(part)) ?? null;
+  const preferences = [first, ...phone.later];
+  if (phone.appLanguage) preferences.unshift(phone.appLanguage);
+  return preferences.map((languageTag) => ({
+    languageCode: languageTag.split('-')[0],
+    languageTag,
+    languageScriptCode: null,
+    regionCode: phone.region ?? regionOf(first),
+    languageRegionCode: regionOf(languageTag),
+    currencyCode: phone.currency,
+    currencySymbol: phone.currency,
+    languageCurrencyCode: phone.currency,
+    languageCurrencySymbol: phone.currency,
+    decimalSeparator: '.',
+    digitGroupingSeparator: ',',
+    textDirection: 'ltr',
+    measurementSystem: 'metric',
+    temperatureUnit: 'celsius',
+  }));
 }
 
 /** What expo-localization's getCalendars reports. */
@@ -312,7 +325,7 @@ interface BarItem {
 const itemName = (item: BarItem) => item.accessibilityLabel || item.title;
 
 /** A button in `bar`: an iOS bar item, or a view as on Android. */
-function barControl(bar: HostView, name: string): Control | undefined {
+export function barControl(bar: HostView, name: string): Control | undefined {
   const item = [
     ...((bar.props.headerLeftBarButtonItems as BarItem[] | undefined) ?? []),
     ...((bar.props.headerRightBarButtonItems as BarItem[] | undefined) ?? []),

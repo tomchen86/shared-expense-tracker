@@ -1,3 +1,5 @@
+import { monthOnly } from './i18n/months';
+import { useMessages } from './i18n/provider';
 import { useState } from 'react';
 import {
   Modal,
@@ -27,6 +29,8 @@ export function PeriodPicker({
   selectedKey,
   onSelect,
 }: PeriodPickerProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   // The year whose months the open dialog lists; undefined while it is closed.
   const [viewedYear, setViewedYear] = useState<string>();
@@ -34,7 +38,8 @@ export function PeriodPicker({
   if (periods.length < 2)
     return <Text style={[styles.name, { color: colors.text }]}>{label}</Text>;
 
-  const title = kind === 'month' ? 'Select Month' : 'Select Year';
+  const title =
+    kind === 'month' ? t('period.selectMonth') : t('period.selectYear');
   const newestFirst = [...periods].reverse();
   const years = [...new Set(newestFirst.map(({ key }) => key.slice(0, 4)))];
   const close = () => setViewedYear(undefined);
@@ -83,7 +88,7 @@ export function PeriodPicker({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Choose period. ${label}`}
+        accessibilityLabel={t('period.choose', { name: label! })}
         onPress={() => setViewedYear(selectedKey.slice(0, 4))}
         style={styles.nameButton}
       >
@@ -117,7 +122,7 @@ export function PeriodPicker({
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Close ${title}`}
+                accessibilityLabel={t('period.close', { title })}
                 android_ripple={{ borderless: true, radius: 24 }}
                 onPress={close}
                 style={styles.close}
@@ -132,34 +137,34 @@ export function PeriodPicker({
             <ScrollView>
               {kind === 'year' ? (
                 <>
-                  {section('YEAR')}
+                  {section(t('period.yearHeading'))}
                   {newestFirst.map(({ key, label: name }) =>
                     option(name, name, key === selectedKey, () => choose(key)),
                   )}
                 </>
               ) : (
                 <>
-                  {years.length > 1 && section('YEAR')}
+                  {years.length > 1 && section(t('period.yearHeading'))}
                   {years.length > 1 &&
                     years.map((year) =>
                       option(
-                        `Year ${year}`,
-                        year,
+                        t('period.selectYearValue', { year }),
+                        t('period.year', { year }),
                         year === viewedYear,
                         () => setViewedYear(year),
                         false,
                       ),
                     )}
-                  {section('MONTH')}
+                  {section(t('period.monthHeading'))}
                   <Text style={[styles.year, { color: colors.text }]}>
-                    {viewedYear}
+                    {viewedYear ? t('period.year', { year: viewedYear }) : ''}
                   </Text>
                   {newestFirst
                     .filter(({ key }) => key.startsWith(`${viewedYear}-`))
                     .map(({ key, label: name }) =>
                       option(
                         name,
-                        name.slice(0, name.lastIndexOf(' ')),
+                        monthOnly(Number(key.slice(5)), t),
                         key === selectedKey,
                         () => choose(key),
                       ),

@@ -1,3 +1,4 @@
+import { useMessages, message as currentMessage } from '../ui/i18n/provider';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -31,15 +32,15 @@ import { useGroup } from './use-group';
 import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
-type Form = 'Rename Member' | 'Rename Group';
-const ALREADY_EXISTS = 'A member with this name already exists.';
+type Form = 'groups.renameMember' | 'groups.rename';
+const ALREADY_EXISTS = 'groups.duplicateMember';
 
 export function RenameMemberScreen() {
-  return <GroupNameScreen form="Rename Member" />;
+  return <GroupNameScreen form="groups.renameMember" />;
 }
 
 export function RenameGroupScreen() {
-  return <GroupNameScreen form="Rename Group" />;
+  return <GroupNameScreen form="groups.rename" />;
 }
 
 function GroupNameScreen({ form }: { form: Form }) {
@@ -69,6 +70,8 @@ function NameEditor({
   group: Group & { formerMembers: GroupMember[] };
   member?: GroupMember;
 }) {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const navigation = useNavigation();
   const colors = useThemeColors();
@@ -76,7 +79,7 @@ function NameEditor({
   const keyboardScroll = useKeyboardScroll(
     sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
   );
-  const isGroup = form === 'Rename Group';
+  const isGroup = form === 'groups.rename';
   const initialName = isGroup ? group.name : member!.name;
   const [name, setName] = useState(initialName);
   // What the field holds now, which Return and Save save. `name` can be older: when the
@@ -98,7 +101,7 @@ function NameEditor({
 
   function showDuplicate() {
     setDuplicate(true);
-    AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);
+    AccessibilityInfo.announceForAccessibility(currentMessage(ALREADY_EXISTS));
   }
 
   async function save(text: string) {
@@ -119,8 +122,11 @@ function NameEditor({
         alertReadOnlyCopy(isGroup ? 'name' : 'members');
       else
         Alert.alert(
-          `Unable to ${form}`,
+          currentMessage('groups.saveNameError', {
+            action: currentMessage(form),
+          }),
           nameSaveErrorMessage(error, isGroup ? 'group' : 'member'),
+          [{ text: currentMessage('common.ok') }],
         );
     }
   }
@@ -153,14 +159,14 @@ function NameEditor({
       />
       <HeaderActions
         cancel={{
-          label: 'Cancel',
+          label: t('common.cancel'),
           disabled: saving,
           onPress: () => {
             if (!submitting.current) navigation.goBack();
           },
         }}
         confirm={{
-          label: 'Save',
+          label: t('common.save'),
           disabled: saving || !canSave(name),
           onPress: submit,
         }}
@@ -179,16 +185,20 @@ function NameEditor({
             accessibilityRole="header"
             style={[styles.sectionLabel, { color: colors.textMuted }]}
           >
-            GROUP DETAILS
+            {t('groups.detailsHeading')}
           </Text>
         )}
         <GroupedSection>
           <View style={styles.row}>
             {isGroup && (
-              <Text style={[styles.label, { color: colors.text }]}>Name</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                {t('common.name')}
+              </Text>
             )}
             <TextInput
-              accessibilityLabel={isGroup ? 'Group name' : 'Member name'}
+              accessibilityLabel={
+                isGroup ? t('groups.name') : t('groups.memberName')
+              }
               autoCapitalize="words"
               autoCorrect={false}
               autoFocus
@@ -203,7 +213,7 @@ function NameEditor({
                 }
               }}
               onSubmitEditing={submit}
-              placeholder={isGroup ? 'Group name' : 'Enter member name'}
+              placeholder={isGroup ? t('groups.name') : t('groups.enterMember')}
               placeholderTextColor={colors.placeholder}
               returnKeyType="done"
               style={[
@@ -217,7 +227,7 @@ function NameEditor({
         </GroupedSection>
         {duplicate && (
           <Text style={[styles.error, { color: colors.error }]}>
-            {ALREADY_EXISTS}
+            {t(ALREADY_EXISTS)}
           </Text>
         )}
       </ScrollView>

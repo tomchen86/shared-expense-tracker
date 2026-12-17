@@ -288,7 +288,7 @@ test.each<[string, Stored, string]>([
 );
 
 // A stored list filter is no text of BACKUP-58.1: its table's CHECK already takes only JSON
-// (BACKUP-16.7), and JSON of a form the app does not write reads as no filter (LEDGER-416.2).
+// (BACKUP-16.8), and JSON of a form the app does not write reads as no filter (LEDGER-416.2).
 
 /** SQL that stores, for Brisbane's list, the current filter and the saved filters given as SQL values. */
 const listFilters = (current: string, saved: string) =>
@@ -309,7 +309,7 @@ test.each([
     listFilters('NULL', "'[1,]'"),
   ],
 ])(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used when %s, as JSON5 allows',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used when %s, as JSON5 allows',
   async (_what, sql) => {
     const file = edited(await taylorsFile(), sql);
     expect(
@@ -325,7 +325,7 @@ test.each([
   },
 );
 
-test('[BACKUP-16.7] asks to replace when the current filter of a list is the JSON the app writes for no filter', async () => {
+test('[BACKUP-16.8] asks to replace when the current filter of a list is the JSON the app writes for no filter', async () => {
   const file = edited(await taylorsFile(), listFilters(NO_FILTER, "'[]'"));
   expect(
     rowsIn(file, 'SELECT count(*) AS lists FROM expense_list_orders'),

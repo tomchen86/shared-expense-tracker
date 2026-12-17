@@ -358,7 +358,7 @@ test('[LEDGER-32.2] shows no empty list text while expenses are only in other pe
 
 // The period row
 
-test('[LEDGER-108.2] shows Previous period, the month on one line and a disabled Next period above the cards', async () => {
+test('[LEDGER-108.3] shows Previous period, the month on one line and a disabled Next period above the cards', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30');
 
@@ -379,7 +379,7 @@ test('[LEDGER-108.2] shows Previous period, the month on one line and a disabled
   );
 });
 
-test('[LEDGER-108.2] steps to the month before and back, and not past this month', async () => {
+test('[LEDGER-108.3] steps to the month before and back, and not past this month', async () => {
   await startExpenses();
 
   await pressPreviousPeriod(expensesRoot());
@@ -399,7 +399,7 @@ test('[LEDGER-108.2] steps to the month before and back, and not past this month
   expect(periodName(expensesRoot())).toBe('October 2026');
 });
 
-test('[LEDGER-108.2] steps from January to December of the year before', async () => {
+test('[LEDGER-108.3] steps from January to December of the year before', async () => {
   await startExpenses('Asia/Taipei', '2026-01-15T04:00:00Z');
   await waitFor(() => expect(periodName(expensesRoot())).toBe('January 2026'));
 
@@ -408,7 +408,7 @@ test('[LEDGER-108.2] steps from January to December of the year before', async (
   await expectPeriod(expensesRoot, 'December 2025');
 });
 
-test('[LEDGER-108.2] steps to months that hold no expense', async () => {
+test('[LEDGER-108.3] steps to months that hold no expense', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-01');
 
@@ -420,7 +420,7 @@ test('[LEDGER-108.2] steps to months that hold no expense', async () => {
   expect(enabledArrows(expensesRoot())).toContain('Previous period');
 });
 
-test('[LEDGER-108.2] names a year by its number and steps between years, not past this year', async () => {
+test('[LEDGER-108.3] names a year by its number and steps between years, not past this year', async () => {
   await startExpenses();
 
   await choosePeriod('Expenses', 'This Year');
@@ -435,7 +435,7 @@ test('[LEDGER-108.2] names a year by its number and steps between years, not pas
   ]);
 });
 
-test('[LEDGER-108.2] keeps Next period disabled on the months after this one', async () => {
+test('[LEDGER-108.3] keeps Next period disabled on the months after this one', async () => {
   // An expense dated after today is in the Trash: it was added while the phone's date was
   // December 5, as one from a phone whose date is ahead would be.
   const app = await startExpenses('Asia/Taipei', '2026-12-05T04:00:00Z');
@@ -476,7 +476,7 @@ test.each([
   ['in October', '2026-10-30T04:00:00Z', 'Aug – Oct 2026'],
   ['in January', '2026-01-15T04:00:00Z', 'Nov 2025 – Jan 2026'],
 ])(
-  '[LEDGER-108.2] names the last three months %s by their first and last month, without arrows',
+  '[LEDGER-108.3] names the last three months %s by their first and last month, without arrows',
   async (_when, now, name) => {
     await startExpenses('Asia/Taipei', now);
 
@@ -487,7 +487,7 @@ test.each([
   },
 );
 
-test('[LEDGER-108.2] names a custom range Custom Range and all dates All Time, without arrows', async () => {
+test('[LEDGER-108.3] names a custom range Custom Range and all dates All Time, without arrows', async () => {
   await startExpenses();
 
   await choosePeriod('Expenses', 'Custom Range');
@@ -499,7 +499,7 @@ test('[LEDGER-108.2] names a custom range Custom Range and all dates All Time, w
   expect(arrows(expensesRoot())).toEqual([]);
 });
 
-test("[LEDGER-108.2] names all dates Group Total on a group's screen, without arrows", async () => {
+test("[LEDGER-108.3] names all dates Group Total on a group's screen, without arrows", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-10-29');
 

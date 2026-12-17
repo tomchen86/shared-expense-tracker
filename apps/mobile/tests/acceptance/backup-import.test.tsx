@@ -55,6 +55,7 @@ import {
   writeSamsData,
   type Phone,
 } from './backup-app';
+import { openCategories, closeCategories } from './categories-icon-app';
 import { rowsIn } from './backup-stored-json-app';
 import { openGroup } from './group-details-app';
 import {
@@ -69,7 +70,11 @@ import {
 import { cardNames } from './groups-app';
 import {
   editExpense,
+  editCategory,
+  addCategory,
+  deleteCategory,
   resetPhone,
+  setAppLanguage,
   setPhoneLanguage,
 } from './ledger-expense-app';
 import { cardTitles, expensesRoot } from './ledger-expense-list-app';
@@ -87,6 +92,7 @@ import {
 } from './ledger-list-filter-app';
 import {
   closeFilters,
+  leaveAndComeBack,
   expectPeriod,
   openFilters,
   periodName,
@@ -238,7 +244,7 @@ test('[BACKUP-26.1] says the data could not be imported when the file picker can
   expect(dataIn(phone.database)).toEqual(before);
 });
 
-test("[BACKUP-11.3] asks before writing anything, with the file's export time and its counts", async () => {
+test("[BACKUP-11.4] asks before writing anything, with the file's export time and its counts", async () => {
   const { file } = await taylorsExport();
   await startWithSamsData();
   const before = dataIn(phone.database);
@@ -256,9 +262,10 @@ test("[BACKUP-11.3] asks before writing anything, with the file's export time an
   expect(dataIn(phone.database)).toEqual(before);
 });
 
-test("[BACKUP-11.3] writes the export time in English with the phone's region when the phone's language is not English", async () => {
+test("[BACKUP-11.4] writes the export time in English with the phone's region when the phone's language is not English", async () => {
   const { file } = await taylorsExport();
   setPhoneLanguage('zh-Hant-AU');
+  setAppLanguage('en');
   await startOn(phone);
 
   await chooseFile(file);
@@ -269,7 +276,7 @@ test("[BACKUP-11.3] writes the export time in English with the phone's region wh
   ]);
 });
 
-test('[BACKUP-11.3] writes the export time in plain English when the phone reports no region', async () => {
+test('[BACKUP-11.4] writes the export time in plain English when the phone reports no region', async () => {
   const { file } = await taylorsExport();
   setPhoneLanguage('ja');
   await startOn(phone);
@@ -282,7 +289,7 @@ test('[BACKUP-11.3] writes the export time in plain English when the phone repor
   ]);
 });
 
-test('[BACKUP-11.3] writes the export time in the time zone the device is in', async () => {
+test('[BACKUP-11.4] writes the export time in the time zone the device is in', async () => {
   const { file } = await taylorsExport();
   await startOn(phone, { timeZone: 'America/Los_Angeles' });
 
@@ -294,7 +301,7 @@ test('[BACKUP-11.3] writes the export time in the time zone the device is in', a
   ]);
 });
 
-test('[BACKUP-11.3] leaves expenses in the Trash out of the count, and writes one group and one expense in the singular', async () => {
+test('[BACKUP-11.4] leaves expenses in the Trash out of the count, and writes one group and one expense in the singular', async () => {
   // Sam's data has one group, the expense Bus, and Tea in the Trash.
   const sams = newPhone();
   await writeSamsData(sams);
@@ -309,7 +316,7 @@ test('[BACKUP-11.3] leaves expenses in the Trash out of the count, and writes on
   ]);
 });
 
-test('[BACKUP-11.3] writes 0 groups and 0 expenses for a file exported before anything was recorded', async () => {
+test('[BACKUP-11.4] writes 0 groups and 0 expenses for a file exported before anything was recorded', async () => {
   const { file } = await exportFrom(newPhone());
   await startOn(phone);
 
@@ -1173,7 +1180,7 @@ const AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(AGAINST_THE_RULES)(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used for %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used for %s',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const app = await startWithSamsData();
@@ -1638,3 +1645,119 @@ test('[LEDGER-244.3] folds an expense with no time of its last change, from a fi
   const lines = deletedLines();
   expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });
+
+test('[BACKUP-11.4] [SHELL-82.2] [SHELL-87.1] an import started in English finishes in Traditional Chinese', async () => {
+  const { file } = await taylorsExport();
+  setPhoneLanguage('en-AU');
+  await startOn(phone);
+  await openPicker();
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  await answerPicker(file);
+  const [title, message] = await nextAlert(1);
+  expect({
+    title,
+    message,
+    choices: lastAlertButtons(),
+    exportDate: message,
+    wholePhone: message,
+    irreversible: message,
+  }).toEqual({
+    title: expect.stringMatching(
+      /^(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*資料)[^a-z]+$/iu,
+    ),
+    message: expect.stringMatching(
+      /^(?=.*2\s*個?群組)(?=.*3\s*筆支出)[^a-z]+$/iu,
+    ),
+    exportDate: expect.stringMatching(
+      /^(?=.*匯出)(?=.*2026年11月18日 下午2:32)/u,
+    ),
+    wholePhone: expect.stringMatching(
+      /^(?=.*匯入)(?=.*(?:取代|替換|覆寫|覆蓋))(?=.*(?:本機|這部|手機|裝置))(?=.*(?:所有|全部|整部|全數).{0,8}資料)/u,
+    ),
+    irreversible: expect.stringMatching(
+      /(?:無法|不能|不可|沒辦法).{0,8}(?:復原|還原|撤銷|回復|取消|復原此操作)/u,
+    ),
+    choices: [
+      [expect.stringMatching(/^[\p{Script=Han}]+$/u), 'cancel'],
+      [expect.stringMatching(/取代|替換|覆寫|覆蓋/u), 'destructive'],
+    ],
+  });
+});
+
+test('[BACKUP-79.2] a replacement of the same name still belongs to the user after export and import', async () => {
+  const source = newPhone();
+  const app = await startOn(source);
+  await deleteCategory('Shopping');
+  await addCategory('Shopping');
+  await editCategory('Travel', 'TRAVEL');
+  await close(app);
+  const { file } = await exportFrom(source);
+  await startWithSamsData();
+  await importFile(file);
+  await openCategories();
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  const present = (name: string) => screen.queryAllByText(name).length > 0;
+  expect(['餐飲', '購物', 'Shopping', '旅遊', 'TRAVEL'].map(present)).toEqual([
+    true,
+    false,
+    true,
+    false,
+    true,
+  ]);
+});
+
+test('[BACKUP-79.2] replacing an export preserves a rename back to the original in just one space', async () => {
+  const source = newPhone();
+  await writeData(source, { groups: [{ name: 'Holiday' }] });
+  const app = await startOn(source);
+  const group = dataIn(source.database).groups.map((row) => JSON.parse(row))[0]
+    .id as string;
+  await editCategory('Shopping', 'Books', undefined, group);
+  await editCategory('Books', 'Shopping', undefined, group);
+  await close(app);
+  const { file } = await exportFrom(source);
+  await startWithSamsData();
+  await importFile(file);
+  await openCategories(group);
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  const names = () =>
+    ['餐飲', 'Shopping', '購物'].map(
+      (name) => screen.queryAllByText(name).length,
+    );
+  const groupNames = names();
+  await leaveAndComeBack(() => setAppLanguage('en'));
+  await closeCategories();
+  await openCategories();
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  expect({ groupNames, personal: names() }).toEqual({
+    groupNames: [1, 1, 0],
+    personal: [1, 0, 1],
+  });
+});
+
+test.each([
+  [
+    'a different name',
+    "UPDATE categories SET name='Books' WHERE name='Shopping'",
+  ],
+  [
+    'different case',
+    "UPDATE categories SET name='SHOPPING' WHERE name='Shopping'",
+  ],
+  [
+    'a reserved identity',
+    "UPDATE categories SET isUncategorized=0 WHERE isUncategorized=1; UPDATE categories SET isUncategorized=1 WHERE name='Shopping'",
+  ],
+])(
+  '[BACKUP-81.1] [BACKUP-16.8] refuses an editable template with %s before replacing any table',
+  async (_what, sql) => {
+    const { file } = await taylorsExport();
+    const altered = edited(file, sql);
+    const app = await startWithSamsData();
+    const before = dataIn(phone.database);
+    await chooseFile(altered);
+    const response = await nextAlert(1);
+    expectNothingChanged(app, before);
+    expect(response).toEqual(CANNOT_USE_FILE);
+  },
+);

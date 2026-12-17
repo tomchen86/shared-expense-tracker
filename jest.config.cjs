@@ -34,6 +34,10 @@ module.exports = {
     './packages/domain/src/sync/text.ts': { branches: 100 },
     // Checks imported amounts and keeps the latest sync stamp across an import.
     './apps/mobile/src/backup/import.ts': { branches: 100 },
+    './apps/mobile/src/categories/display.ts': { branches: 91.66 },
+    './packages/domain/src/categories/categories.ts': { branches: 100 },
+    './apps/mobile/src/categories/migrations.ts': { branches: 100 },
+    './apps/mobile/src/backup/category-names.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
     './apps/mobile/src/groups/group-screen.tsx': { branches: 98 },
@@ -50,8 +54,8 @@ module.exports = {
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
     './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 98.21 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
@@ -74,7 +78,7 @@ module.exports = {
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
     // back that changes nothing, and a press while a save runs.
     './apps/mobile/src/ledger/repayments.ts': { branches: 97.56 },
-    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
+    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.2 },
     './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
@@ -101,11 +105,11 @@ module.exports = {
     './apps/mobile/src/ledger/review.ts': { branches: 75 },
     './apps/mobile/src/ledger/review-block.tsx': { branches: 95.83 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
-    './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
+    './apps/mobile/src/groups/review-button.tsx': { branches: 90 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.15 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.29 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -135,9 +139,9 @@ module.exports = {
     // LEDGER-392.3). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
-    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.93 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 95.65 },
+    './apps/mobile/src/categories/repository.ts': { branches: 96.51 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
@@ -158,7 +162,7 @@ module.exports = {
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
-    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 80 },
+    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 86.48 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
@@ -214,8 +218,8 @@ module.exports = {
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
     './apps/mobile/src/sync/undo-refused.ts': { branches: 94.36 },
-    './apps/mobile/src/sync/unapplied.ts': { branches: 87.5 },
-    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.95 },
+    './apps/mobile/src/sync/unapplied.ts': { branches: 90 },
+    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 96.03 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
     // read-only copy with its deletion, the keys of a join that has not finished, and what
@@ -251,7 +255,7 @@ module.exports = {
     './apps/mobile/src/sync/unsent-repayments.ts': { branches: 95.83 },
     './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
     './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
-    './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },
+    './apps/mobile/src/categories/category-form.tsx': { branches: 92.75 },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,
     // the Node room, the two sides of the move on the phone, the request that finishes

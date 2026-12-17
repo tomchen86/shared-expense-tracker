@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import {
   StyleSheet,
   Text,
@@ -43,6 +44,7 @@ export function PayerFields({
   cursor: PayerCursor;
   onChange: (id: string, paid: string) => void;
 }) {
+  const t = useMessages();
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   return (
@@ -63,7 +65,10 @@ export function PayerFields({
           </View>
           <TextInput
             ref={cursor.field(payer.id)}
-            accessibilityLabel={`${payer.name} ${suffix}`}
+            accessibilityLabel={t(
+              suffix === 'paid' ? 'ledger.paidField' : 'ledger.amountField',
+              { name: payer.name },
+            )}
             keyboardType="decimal-pad"
             editable={!disabled}
             placeholder={payer.hint}

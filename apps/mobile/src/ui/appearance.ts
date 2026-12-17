@@ -8,12 +8,12 @@ import {
 export type AppearanceOption = 'system' | 'light' | 'dark';
 
 export const APPEARANCE_OPTIONS: readonly {
-  label: string;
+  label: import('./i18n').LabelKey;
   value: AppearanceOption;
 }[] = [
-  { label: 'System', value: 'system' },
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
+  { label: 'shell.system', value: 'system' },
+  { label: 'shell.light', value: 'light' },
+  { label: 'shell.dark', value: 'dark' },
 ];
 
 export function applyAppearanceOption(option: AppearanceOption): void {

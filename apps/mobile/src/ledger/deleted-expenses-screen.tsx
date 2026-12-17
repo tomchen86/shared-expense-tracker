@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -23,6 +24,8 @@ export function DeletedExpensesScreen({
 }: {
   inSettings?: boolean;
 }) {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useThemeColors();
   const database = useLocalDatabase();
@@ -52,7 +55,7 @@ export function DeletedExpensesScreen({
     ) : (
       <ExpenseCard
         expense={item}
-        trailing={paidBy(item, userId)}
+        trailing={paidBy(item, userId, t)}
         onPress={() => router.navigate(`${base}/deleted/${item.id}`)}
       />
     );
@@ -66,7 +69,7 @@ export function DeletedExpensesScreen({
       >
         {read?.items.length === 0 && (
           <Text style={[styles.empty, { color: colors.textMuted }]}>
-            No deleted expenses.
+            {t('trash.empty')}
           </Text>
         )}
         {recent && <DatedCards expenses={recent} card={card} />}
@@ -74,7 +77,7 @@ export function DeletedExpensesScreen({
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Older"
+              accessibilityLabel={t('trash.older')}
               accessibilityState={{ expanded: olderOpen }}
               onPress={() => setOlderOpen((open) => !open)}
               style={[
@@ -83,7 +86,7 @@ export function DeletedExpensesScreen({
               ]}
             >
               <Text style={[styles.olderTitle, { color: colors.text }]}>
-                Older
+                {t('trash.older')}
               </Text>
               <SymbolView
                 name={

@@ -1,4 +1,5 @@
 import {
+  categorySpelling,
   checkSyncSnapshot,
   compareSyncStamps,
   mergeSyncSnapshotRecord,
@@ -226,7 +227,7 @@ export async function importSnapshot(
     return false;
   const reserved = {
     id: uncategorized,
-    name: reservedRecord.units.name!.value,
+    name: categorySpelling(reservedRecord.units.name!.value),
     color: reservedRecord.units.color!.value,
   };
   const expenses: Merged<'expense'>[] = [];

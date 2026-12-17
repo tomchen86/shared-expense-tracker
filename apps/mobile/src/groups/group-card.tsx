@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import {
   Pressable,
   StyleSheet,
@@ -26,31 +27,37 @@ export function GroupCard({
   onPress: () => void;
   onArchive: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   // iOS's accessibility text sizes start at 1.786, after 1.353; Android's 150% is 1.5, after 1.3.
   const stacked = useWindowDimensions().fontScale >= 1.5;
   // A read-only copy says so where the others say how many members they have (GROUPS-153.1).
   const count = group.readOnlyCopy
-    ? 'Read-only copy'
-    : `${group.members.length} ${group.members.length === 1 ? 'member' : 'members'}`;
+    ? t('groups.copy')
+    : group.members.length === 1
+      ? t('groups.membersCount.one')
+      : t('groups.membersCount.other', { count: group.members.length });
   return (
     <View style={styles.card}>
       <SwipeAction
-        caption="Archive"
+        caption={t('common.archive')}
         icon={{ ios: 'archivebox.fill', android: 'archive' }}
-        accessibilityLabel={`Archive ${group.name}`}
+        accessibilityLabel={t('groups.archiveName', { name: group.name })}
         disabled={archiving}
         onPress={onArchive}
       >
         <GroupedSection>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Open ${group.name}`}
+            accessibilityLabel={t('groups.open', { name: group.name })}
             accessibilityValue={{
-              text: [count, ...lines].filter(Boolean).join(', '),
+              text: [count, ...lines]
+                .filter(Boolean)
+                .join(t('common.speechSeparator')),
             }}
             accessibilityActions={
-              archiving ? [] : [{ name: 'archive', label: 'Archive group' }]
+              archiving ? [] : [{ name: 'archive', label: t('groups.archive') }]
             }
             onAccessibilityAction={(event) => {
               if (event.nativeEvent.actionName === 'archive') onArchive();

@@ -1,3 +1,5 @@
+import type { LabelKey } from '../ui/i18n';
+import { message as currentMessage } from '../ui/i18n/provider';
 import {
   createContext,
   useCallback,
@@ -62,7 +64,7 @@ type Page =
   | {
       kind: 'request';
       request: JoinRequest;
-      reason?: string;
+      reason?: LabelKey;
       link: InviteCredentials;
       /** The request as the local data holds it, when `request` is a new choice for it. */
       stored?: JoinRequest;
@@ -253,7 +255,11 @@ export function useJoinGroup() {
       const next = await job;
       if (active.current !== link) return;
       if (next.kind === 'blocked') {
-        Alert.alert('Unable to Send Request', next.message);
+        Alert.alert(
+          currentMessage('join.sendError'),
+          currentMessage(next.message),
+          [{ text: currentMessage('common.ok') }],
+        );
         if (previous) setPage(previous);
         else await read(link);
       } else if (next.kind === 'refused')
@@ -274,7 +280,11 @@ export function useJoinGroup() {
       const result = await job;
       if (active.current !== link) return;
       if (result.kind === 'failed')
-        Alert.alert('Unable to Cancel Request', result.message);
+        Alert.alert(
+          currentMessage('join.cancelError'),
+          currentMessage(result.message),
+          [{ text: currentMessage('common.ok') }],
+        );
       else if (result.kind === 'cancelled') close();
     },
     [close],
@@ -362,7 +372,7 @@ export function useJoinGroup() {
   // When the app opens, which is when it starts and when it comes back from the
   // background, it asks about every request it holds that has not ended (SHARING-210.2).
   // Coming back to the loaded app after an import is no opening: an import connects to no
-  // server (BACKUP-11.3), so what it brought is asked about at the next opening.
+  // server (BACKUP-11.4), so what it brought is asked about at the next opening.
   useEffect(() => {
     const askAll = () =>
       void listJoinRequests(db).then(
@@ -423,12 +433,12 @@ export function useJoinGroup() {
   function askToCancel(link: InviteCredentials, request: JoinRequest) {
     if (active.current !== link || cancelling.has(request.code)) return;
     Alert.alert(
-      'Cancel Request?',
-      "You'll need the invite link to ask again.",
+      currentMessage('join.cancelTitle'),
+      currentMessage('join.cancelWarning'),
       [
-        { text: 'Keep Waiting', style: 'cancel' },
+        { text: currentMessage('join.keepWaiting'), style: 'cancel' },
         {
-          text: 'Cancel Request',
+          text: currentMessage('join.cancel'),
           style: 'destructive',
           onPress: () => {
             if (
@@ -511,28 +521,40 @@ export function useJoinGroup() {
         return;
       }
       function alertIfOpen(...args: Parameters<typeof Alert.alert>) {
-        if (active.current === link) Alert.alert(...args);
+        const [title, body, actions, options] = args;
+        if (active.current === link)
+          Alert.alert(
+            title,
+            body,
+            actions ?? [{ text: currentMessage('common.ok') }],
+            options,
+          );
       }
       void renewBeforeCopyConfirmation(db).then(
         (renewed) => {
           if (renewed) changed();
-          const lost =
-            copy.unsent === 1
-              ? '1 change made on this phone was never sent to the group and will be lost.'
-              : `${copy.unsent} changes made on this phone were never sent to the group and will be lost.`;
           alertIfOpen(
-            copy.own ? 'Replace Your Copy?' : 'Replace This Copy?',
             copy.own
-              ? `This phone has its own copy of ${card.name}. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.`
-              : `If your request is approved, the group's version replaces the read-only copy on this phone. ${lost}`,
+              ? currentMessage('join.replaceYours')
+              : currentMessage('join.replaceCopy'),
+            copy.own
+              ? currentMessage('join.replaceWarning', { name: card.name })
+              : currentMessage('join.replaceUnsent', { count: copy.unsent }),
             [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Send Request', onPress: () => send(form, request) },
+              { text: currentMessage('common.cancel'), style: 'cancel' },
+              {
+                text: currentMessage('join.send'),
+                onPress: () => send(form, request),
+              },
             ],
             { cancelable: true },
           );
         },
-        () => alertIfOpen('Unable to Send Request', wentWrong),
+        () =>
+          alertIfOpen(
+            currentMessage('join.sendError'),
+            currentMessage(wentWrong),
+          ),
       );
     },
     retry() {

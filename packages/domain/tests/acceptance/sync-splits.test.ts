@@ -425,7 +425,7 @@ test('[SYNC-14.2] [SYNC-388.1] money with the same split as yours, in every part
   expect(overridden(EQUAL_SPLIT, structuredClone(EQUAL_SPLIT))).toBe(false);
 });
 
-// SYNC-19.2 and SYNC-388.1: equal stamps
+// SYNC-19.3 and SYNC-388.1: equal stamps
 
 const TIED = at(2000, 0, 'phone-a');
 const inSnapshot = (record: SyncRecord): SyncSnapshotRecord => ({
@@ -484,7 +484,7 @@ test('[SYNC-381.1] [SYNC-14.2] [SYNC-388.1] two phones that write the same amoun
   expectRefused(byAmount([...rows].reverse(), equally(['casey'])));
 });
 
-test('[SYNC-19.2] at one stamp the larger amount is kept over a smaller amount that has a split: the amount is compared first', () => {
+test('[SYNC-19.3] at one stamp the larger amount is kept over a smaller amount that has a split: the amount is compared first', () => {
   const smaller = split(EQUAL_SPLIT, {
     amountMinor: 10000,
     payments: [{ participant: 'casey', amountMinor: 10000 }],
@@ -498,7 +498,7 @@ test('[SYNC-19.2] at one stamp the larger amount is kept over a smaller amount t
   expect(tiedMoney(smaller, DINNER_MONEY)).toEqual(DINNER_MONEY);
 });
 
-test('[SYNC-19.2] [SYNC-388.1] at one stamp money with a split is kept over the same money with none', () => {
+test('[SYNC-19.3] [SYNC-388.1] at one stamp money with a split is kept over the same money with none', () => {
   expect(tiedWinner(undefined, EQUAL_SPLIT)).toEqual(EQUAL_SPLIT);
   expect(tiedWinner(ITEMS, undefined)).toEqual(ITEMS);
 });
@@ -578,7 +578,7 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.7: a snapshot that holds splits
+// SYNC-98.9: a snapshot that holds splits
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -606,7 +606,7 @@ const snapshotWith = (dinnerMoney: unknown) => ({
   ],
 });
 
-test('[SYNC-98.7] a snapshot may hold money with a split', () => {
+test('[SYNC-98.9] a snapshot may hold money with a split', () => {
   const content = snapshotWith(split(ITEMS));
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -621,12 +621,13 @@ test.each<[string, unknown]>([
     'rows that add up to more than the amount',
     byItem([row(4002, [], 'Pizza'), row(6000, [], 'Drinks')]),
   ],
-])('[SYNC-98.7] refuses a snapshot whose money holds %s', (_name, value) => {
-  expect(checkSyncSnapshot(snapshotWith(split(ITEMS)))).toMatchObject({
-    status: 'valid',
-  });
-  expect(checkSyncSnapshot(snapshotWith(split(value)))).toEqual({
-    status: 'refused',
+])('[SYNC-98.9] refuses a snapshot whose money holds %s', (_name, value) => {
+  expect({
+    valid: checkSyncSnapshot(snapshotWith(split(ITEMS))),
+    invalid: checkSyncSnapshot(snapshotWith(split(value))),
+  }).toEqual({
+    valid: expect.objectContaining({ status: 'valid' }),
+    invalid: { status: 'refused' },
   });
 });
 

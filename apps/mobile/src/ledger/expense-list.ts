@@ -1,3 +1,4 @@
+import type { CategoryTemplate } from '@shared-expense/domain';
 import { currencyCodes, currencyDecimals } from '@shared-expense/domain';
 import type { SqlExecutor, SqlValue } from '../storage';
 import { boundInMinor, type ListFilter } from './list-filter';
@@ -299,6 +300,8 @@ export interface ExpenseTexts {
   note: string | null;
   /** The name on its card. */
   categoryName: string;
+  nameTemplate?: CategoryTemplate | null;
+  isUncategorized?: number;
   /** Its group's, if it is in one. */
   groupName: string | null;
 }
@@ -314,27 +317,56 @@ export function readListTexts(
   const inGroup = selection.groupId !== undefined;
   return database.all<ExpenseTexts>(
     `SELECT e.id AS id, e.title AS title, e.note AS note,
-       COALESCE((SELECT name FROM categories WHERE id = e.categoryId), e.categoryName) AS categoryName,
+       COALESCE(c.name, e.categoryName) AS categoryName, c.nameTemplate, c.isUncategorized,
        (SELECT name FROM groups WHERE id = e.spaceId) AS groupName
-     FROM expenses AS e
+     FROM expenses AS e LEFT JOIN categories c ON c.id=e.categoryId
      WHERE ${where(sql, identity, { ...selection, dates: undefined })}
      ORDER BY ${ordering(sql, identity, order, inGroup)}`,
     sql.values,
   );
 }
 
+type OptionRow = {
+  category: string;
+  categoryId: string;
+  currency: string;
+  spaceId: string;
+  seen: string;
+};
+
 /**
- * What the filter offers, from every expense the list can show on any date (LEDGER-130.1): each
- * in the order the list's expenses first have it, from the top of the list (LEDGER-28.1).
+ * The four lists of stable filter values, in first appearance order (LEDGER-130.2).
+ * Keep the source IDs with the result so an open filter can relabel its choices
+ * on a language change, without a second scan of the expenses (LEDGER-431.3).
  */
-export interface ListOptions {
-  /** The names on the cards. */
-  categories: string[];
-  currencies: string[];
-  /** The expense list's spaces. */
-  ledgers: string[];
-  /** A group's payers. */
-  payers: string[];
+export class ListOptions {
+  readonly categories: string[];
+  readonly currencies: string[];
+  readonly ledgers: string[];
+  readonly payers: string[];
+  readonly #sources = new Map<string, Set<string>>();
+
+  constructor(
+    rows: OptionRow[],
+    groupId: string | undefined,
+    payers: string[],
+  ) {
+    const options = (key: 'category' | 'currency' | 'spaceId') =>
+      inFirstOrder(rows.map((row) => ({ value: row[key], seen: row.seen })));
+    this.categories = options('category');
+    this.currencies = options('currency');
+    this.ledgers = groupId === undefined ? options('spaceId') : [];
+    this.payers = payers;
+    for (const { category, categoryId } of rows) {
+      const ids = this.#sources.get(category) ?? new Set<string>();
+      ids.add(categoryId);
+      this.#sources.set(category, ids);
+    }
+  }
+
+  categoryIds(name: string): ReadonlySet<string> | undefined {
+    return this.#sources.get(name);
+  }
 }
 
 /**
@@ -357,26 +389,21 @@ function inFirstOrder(rows: { value: string; seen: string }[]) {
   ];
 }
 
+/** Preserve the identities behind a filter value, including the distinction
+ * between a current template and the literal spelling saved on an expense. */
 export async function readListOptions(
   database: SqlExecutor,
   identity: ListIdentity,
   groupId: string | undefined,
 ): Promise<ListOptions> {
   const sql = new Parameters();
-  const rows = await database.all<{
-    category: string;
-    currency: string;
-    spaceId: string;
-    seen: string;
-  }>(
+  const rows = await database.all<OptionRow>(
     `SELECT COALESCE((SELECT name FROM categories WHERE id = e.categoryId), e.categoryName) AS category,
-       e.currency AS currency, e.spaceId AS spaceId, ${latest()} AS seen
+       e.currency AS currency, e.spaceId AS spaceId, e.categoryId AS categoryId, ${latest()} AS seen
      FROM expenses AS e WHERE ${inList(sql, identity, groupId)}
-     GROUP BY 1, 2, 3`,
+     GROUP BY 1, 2, 3, 4`,
     sql.values,
   );
-  const options = (key: 'category' | 'currency' | 'spaceId') =>
-    inFirstOrder(rows.map((row) => ({ value: row[key], seen: row.seen })));
   let payers: string[] = [];
   if (groupId !== undefined) {
     const group = new Parameters();
@@ -389,12 +416,7 @@ export async function readListOptions(
       ),
     );
   }
-  return {
-    categories: options('category'),
-    currencies: options('currency'),
-    ledgers: groupId === undefined ? options('spaceId') : [],
-    payers,
-  };
+  return new ListOptions(rows, groupId, payers);
 }
 
 /** The dates of those of `ids`, expenses and repayments, that the list can show on some date. */

@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
@@ -12,13 +13,15 @@ export function GroupSummary({
   balances: string[];
   onOpenBalances: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <GroupedSection>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={balances.join(', ')}
-        accessibilityHint="Opens Balances"
+        accessibilityLabel={balances.join(t('common.speechSeparator'))}
+        accessibilityHint={t('groups.openBalances')}
         onPress={onOpenBalances}
         style={({ pressed }) => [
           styles.row,

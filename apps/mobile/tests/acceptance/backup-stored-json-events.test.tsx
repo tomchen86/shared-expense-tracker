@@ -472,7 +472,7 @@ test.each<[string, (file: string) => Twice]>([
   ['its stamp twice, the first no stamp', () => [['stamp'], 'bad']],
   ['its units twice, the first no units', () => [['units'], 'none']],
 ])(
-  '[BACKUP-11.3] counts a repayment a read-only copy never sent as a change the next import would lose, after an import in which the unsent event that recorded it writes %s',
+  '[BACKUP-11.4] counts a repayment a read-only copy never sent as a change the next import would lose, after an import in which the unsent event that recorded it writes %s',
   async (_, twice) => {
     const { copy } = await taylorsFiles();
     const file = withEventKeyTwice(

@@ -1,0 +1,108 @@
+import { label, phrase } from './contract';
+
+export const filters = {
+  'filters.saved': label('Filter Saved', '已儲存篩選條件'),
+  'filters.saveCurrent': label('Save Current Filter…', '儲存目前篩選條件…'),
+  'filters.ledger': label('Ledger', '帳本'),
+  'filters.paidByMe': label('Paid by Me', '由我付款'),
+  'filters.lowest': label('Lowest amount', '最低金額'),
+  'filters.min': label('Min', '最低'),
+  'filters.highest': label('Highest amount', '最高金額'),
+  'filters.max': label('Max', '最高'),
+  'filters.clear': label('Clear Filters', '清除篩選條件'),
+  'filters.newest': label('Newest First', '日期由新到舊'),
+  'filters.oldest': label('Oldest First', '日期由舊到新'),
+  'filters.recent': label('Recently Edited', '最近編輯'),
+  'filters.highestFirst': label('Highest Amount', '金額由高到低'),
+  'filters.lowestFirst': label('Lowest Amount', '金額由低到高'),
+  'filters.groupTotal': label('Group Total', '群組總額'),
+  'filters.on': label('Filters, on', '篩選條件，已開啟'),
+  'filters.title': label('Filters', '篩選條件'),
+  'filters.sort': label('Sort By', '排序方式'),
+  'filters.openInsights': label('Opens Insights', '開啟統計'),
+  'filters.filteredSearch': label(
+    'Filters are on too. Check the spelling, or clear the filters to search every expense.',
+    '已套用篩選條件。請檢查拼字，或清除篩選條件以搜尋所有支出。',
+  ),
+  'filters.searchHint': label(
+    'Check the spelling or try a new search.',
+    '請檢查拼字或嘗試其他搜尋內容。',
+  ),
+  'filters.search': label('Search', '搜尋'),
+  'filters.noMatches': label('No Matching Expenses', '沒有符合條件的支出'),
+  'filters.filtered': label(
+    'Your expenses are still here. No expense matches the filters that are on.',
+    '你的支出都還在，目前沒有支出符合已套用的篩選條件。',
+  ),
+  'filters.any': label('Any', '不限'),
+  'filters.personal': label('Personal', '個人'),
+  'filters.all': label('All', '全部'),
+  'filters.anyone': label('Anyone', '任何人'),
+  'filters.save': label('Save Filter', '儲存篩選條件'),
+  'filters.filterName': label('Filter name', '篩選條件名稱'),
+  'filters.nameHint': label(
+    'Name this filter to use it again later.',
+    '為這組篩選條件命名，方便日後再次使用。',
+  ),
+  'filters.savedHeading': label('SAVED FILTERS', '已儲存的篩選條件'),
+  'filters.paidBy': phrase(
+    { name: 'text' },
+    ({ name }) => `Paid by ${name}`,
+    ({ name }) => `由${name}付款`,
+  ),
+  'filters.minAmount': phrase(
+    { amount: 'text' },
+    ({ amount }) => `${amount} or more`,
+    ({ amount }) => `${amount} 以上`,
+  ),
+  'filters.maxAmount': phrase(
+    { amount: 'text' },
+    ({ amount }) => `${amount} or less`,
+    ({ amount }) => `${amount} 以下`,
+  ),
+  'filters.delete': phrase(
+    { name: 'text' },
+    ({ name }) => `Delete “${name}”?`,
+    ({ name }) => `要刪除「${name}」嗎？`,
+  ),
+  'filters.apply': phrase(
+    { name: 'text' },
+    ({ name }) => `Apply saved filter ${name}`,
+    ({ name }) => `套用已儲存的篩選條件「${name}」`,
+  ),
+  'filters.deleteName': phrase(
+    { name: 'text' },
+    ({ name }) => `Delete saved filter ${name}`,
+    ({ name }) => `刪除已儲存的篩選條件「${name}」`,
+  ),
+  'filters.noResults': phrase(
+    { query: 'text' },
+    ({ query }) => `No Results for “${query}”`,
+    ({ query }) => `找不到「${query}」的搜尋結果`,
+  ),
+  'filters.empty': phrase(
+    { period: 'text' },
+    ({ period }) => `No Expenses in ${period}`,
+    ({ period }) => `${period} 沒有支出`,
+  ),
+  'filters.earlier': phrase(
+    { period: 'text' },
+    ({ period }) => `Show ${period}`,
+    ({ period }) => `顯示 ${period}`,
+  ),
+  'filters.categoriesCount': phrase(
+    { count: 'count' },
+    ({ count }) => `${count} ${count === 1 ? 'Category' : 'Categories'}`,
+    ({ count }) => `${count} 個分類`,
+  ),
+  'filters.ledgersCount': phrase(
+    { count: 'count' },
+    ({ count }) => `${count} ${count === 1 ? 'Ledger' : 'Ledgers'}`,
+    ({ count }) => `${count} 個帳本`,
+  ),
+  'filters.payersCount': phrase(
+    { count: 'count' },
+    ({ count }) => `${count} ${count === 1 ? 'Payer' : 'Payers'}`,
+    ({ count }) => `${count} 位付款人`,
+  ),
+};

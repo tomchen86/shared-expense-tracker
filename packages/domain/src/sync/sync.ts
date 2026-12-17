@@ -1,4 +1,8 @@
 import { isInviteCode } from '../api/invites';
+import {
+  isCategoryTemplate,
+  type CategoryTemplate,
+} from '../categories/categories';
 import { isLocalDate } from '../ledger/dates';
 import { currencyDecimals, type Share } from '../ledger/money';
 import { isSyncText } from './text';
@@ -85,7 +89,7 @@ export type SyncStore = {
   longitude: number | null;
 } | null;
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.2, SYNC-250.2). */
+/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.3, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -103,7 +107,7 @@ export interface SyncUnits {
   };
   repayment: SyncRepaymentUnits;
   category: {
-    name: string;
+    name: string | { template: CategoryTemplate };
     color: string;
     archived: boolean;
     /**
@@ -400,7 +404,7 @@ export function syncRecordValues<R extends SyncRecord>(
   return values as SyncUnits[R['type']];
 }
 
-/** Whether two values of the unit named `unit` are the same, compared as a merge compares them (SYNC-19.2). */
+/** Whether two values of the unit named `unit` are the same, compared as a merge compares them (SYNC-19.3). */
 export function sameSyncUnitValue(
   unit: string,
   a: unknown,
@@ -463,7 +467,7 @@ export function isStamp(value: unknown): value is SyncStamp {
   );
 }
 
-/** The color of a category and the one saved with an expense (SYNC-6.2, SYNC-5.2). */
+/** The color of a category and the one saved with an expense (SYNC-6.3, SYNC-5.2). */
 export function isColor(value: unknown): boolean {
   return (
     typeof value === 'string' &&
@@ -670,7 +674,9 @@ const unitValidators: {
   },
   repayment: { date: isDate, money: isRepaymentMoney, trashed: isBoolean },
   category: {
-    name: isNonemptyString,
+    name: (value) =>
+      isNonemptyString(value) ||
+      (hasFields(value, ['template']) && isCategoryTemplate(value.template)),
     color: isColor,
     archived: (value) => typeof value === 'boolean',
     // No chosen icon, or a text, which `hasSyncTexts` judges (SYNC-469.1).
@@ -1052,7 +1058,21 @@ function compareStores(
   );
 }
 
+export function categorySpelling(name: SyncUnits['category']['name']): string {
+  return typeof name === 'string' ? name : name.template;
+}
+
 function compareUnitValues(name: string, a: unknown, b: unknown): number {
+  if (name === 'name') {
+    // A category's template and its spelling have one stamp. Only a full
+    // tie on stamp and UTF-16 spelling favors literal text (ADR-0074).
+    const first = a as SyncUnits['category']['name'];
+    const second = b as SyncUnits['category']['name'];
+    return (
+      compare(categorySpelling(first), categorySpelling(second)) ||
+      compare(typeof first === 'string', typeof second === 'string')
+    );
+  }
   if (name === 'expenses') {
     const first = a as SyncUnits['distinct']['expenses'];
     const second = b as SyncUnits['distinct']['expenses'];
@@ -1099,7 +1119,7 @@ function compareUnitValues(name: string, a: unknown, b: unknown): number {
     );
   }
   // A text, a boolean, or null: a note that is none, and an icon that is none, are smaller
-  // than any text (SYNC-19.2, SYNC-471.1).
+  // than any text (SYNC-19.3, SYNC-471.1).
   if (a === b) return 0;
   if (a === null) return -1;
   if (b === null) return 1;

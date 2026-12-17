@@ -504,9 +504,14 @@ test('sharing seeds the stored units of just the group, including removed member
   );
   const categories = await listCategories(database, trip.id);
   expect(ofType('category')).toEqual(
-    categories.map(({ id, name, color, isArchived }) => [
+    // Only the original defaults are present. Archiving one does not rename it.
+    categories.map(({ id, name, color, isArchived, isUncategorized }) => [
       id,
-      { name, color, archived: isArchived },
+      {
+        name: isUncategorized ? name : { template: name },
+        color,
+        archived: isArchived,
+      },
     ]),
   );
   expect(ofType('expense')).toEqual([
