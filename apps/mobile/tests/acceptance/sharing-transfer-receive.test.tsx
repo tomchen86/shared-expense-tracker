@@ -1740,7 +1740,7 @@ describe('SHARING-355.2', () => {
     return { ...made, restore, transferId: pairing.transferId };
   }
 
-  test('[SHARING-355.2] [SYNC-68.3] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
     const { brisbane, phone, from } = await waiting();
 
     expect(selectedTab()).toBe('Expenses');
@@ -1755,7 +1755,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-355.2] [SYNC-68.3] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
     const { brisbane, phone, app, restore, from, transferId } = await waiting();
     const [first] = await unsentOn(phone);
     await close(app);

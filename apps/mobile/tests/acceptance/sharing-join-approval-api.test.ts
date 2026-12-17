@@ -819,7 +819,7 @@ describe('SHARING-196.2', () => {
     const copy = await copyOfData(invite.taylor);
     await sync(invite.taylor);
     // Three minutes later the phone, still an hour ahead, is back at the copy: Late takes
-    // the stamp the API holds (SYNC-96.1), and nothing holds the stamp it had stored.
+    // the stamp the API holds (SYNC-96.2), and nothing holds the stamp it had stored.
     const THEN = NOW + 3 * MINUTE;
     setApiTime(THEN);
     const taylor = await restoreData(invite.taylor, copy);
@@ -1046,7 +1046,7 @@ describe('SHARING-200.2', () => {
     await addExpense(taylor, { title: 'Lunch' });
     goOnline();
     // 101 changes are saved while the first sync downloads again, so the second sync
-    // uploads them in two requests (SYNC-76.1). The API confirms the first; the second
+    // uploads them in two requests (SYNC-76.2). The API confirms the first; the second
     // gets no answer, and the download that follows the uploads is answered.
     whenAnswered('POST', async () =>
       whenAnswered('GET', async () => {

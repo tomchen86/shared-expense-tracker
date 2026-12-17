@@ -621,7 +621,7 @@ describe('SYNC-75.2', () => {
     expect(textsOn('Tokyo')).not.toContain(UPDATE_NOTICE);
   });
 
-  test('[SYNC-74.1] says so too at an event whose ciphertext it does not know, in a key epoch it has no key for', async () => {
+  test('[SYNC-74.2] says so too at an event whose ciphertext it does not know, in a key epoch it has no key for', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, await lunchCreated());

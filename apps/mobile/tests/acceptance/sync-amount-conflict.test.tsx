@@ -971,7 +971,7 @@ test('[SYNC-130.1] marks only that expense: not one whose change the other phone
     await theirChange(taxi.id, { stamp: at(T120, 1), base: taxi.change }),
     // Stamped before it, and after the event that added Hotel: that event's counter,
     // from phone-b. An earlier stamp would become Hotel's creation stamp, and Hotel
-    // would count as recorded by phone-b (SYNC-202.1).
+    // would have different evidence for pairing (SYNC-483.1).
     await theirChange(hotel.id, {
       stamp: at(hotel.added.ms, hotel.added.counter),
       base: null,

@@ -40,10 +40,12 @@ import {
   chooseGroup,
   deleteFromGroup,
   groupLines,
+  groupCardTitles,
   listOptions,
   openRow,
   rowValue,
 } from './ledger-group-expense-app';
+import { duplicatesOn } from './sync-duplicate-app';
 import {
   T,
   apiAnswersNext,
@@ -947,6 +949,66 @@ describe('SHARING-215.1', () => {
     },
   );
 });
+
+test.each([
+  { seeded: true, matchingTitle: false, marks: [] },
+  { seeded: true, matchingTitle: true, marks: [] },
+  { seeded: false, matchingTitle: false, marks: [] },
+  { seeded: false, matchingTitle: true, marks: ['Supper'] },
+])(
+  '[SYNC-202.2] [SYNC-483.1] accepts both expenses on joining and checks the creation device against the snapshot (both initial $seeded, title matches $matchingTitle)',
+  async ({ seeded, matchingTitle, marks }) => {
+    await waiting();
+    const units = {
+      date: '2026-11-17',
+      note: null,
+      trashed: false,
+      category: { id: UNCATEGORIZED, name: 'Uncategorized', color: '#757575' },
+      money: {
+        amountMinor: 3000,
+        currency: 'USD',
+        payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
+        shares: [
+          { participant: TAYLOR_ID, amountMinor: 1500 },
+          { participant: CASEY_ID, amountMinor: 1500 },
+        ],
+      },
+    };
+    // Both originally carry Taylor's device on every stamp. The joining phone
+    // has only this snapshot, including the changed device on Supper.
+    memberApproves({
+      expenses: [
+        {
+          id: 'c0000000-0000-4000-8000-000000000001',
+          seeded,
+          units: { ...units, title: 'Dinner' },
+        },
+        {
+          id: 'c0000000-0000-4000-8000-000000000002',
+          seeded,
+          units: { ...units, title: 'Supper' },
+          createdBy: phoneDevice(),
+          ...(matchingTitle ? { titleBy: phoneDevice() } : {}),
+        },
+      ],
+    });
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Groups'))).toEqual([
+        'Groups',
+        'Brisbane',
+      ]),
+    );
+    await waitFor(() =>
+      expect([...groupCardTitles('Brisbane')].sort()).toEqual([
+        'Dinner',
+        'Supper',
+      ]),
+    );
+    expect(duplicatesOn('Brisbane')).toEqual(marks);
+  },
+);
 
 describe('GROUPS-175.3', () => {
   test('[GROUPS-175.3] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
@@ -1899,7 +1961,7 @@ describe('SHARING-289.6', () => {
     // The snapshot did not hold it, and the event the copy never sent went with the copy's
     // other events: it is a repayment only this phone holds. The API answers this member's
     // download with an empty page, so the sync after the rejoin writes its first event
-    // (SYNC-427.2): its own values, three units, no base. The API takes no upload here.
+    // (SYNC-427.3): its own values, three units, no base. The API takes no upload here.
     const [{ id, date, amountMinor, currency, payer, receiver }] = recorded;
     const first = {
       version: 1,
@@ -2048,7 +2110,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['Dinner', PAID]);
   });
 
-  test('[SHARING-289.6] [SYNC-411.2] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
+  test('[SHARING-289.6] [SYNC-411.3] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
@@ -2197,7 +2259,7 @@ describe('SHARING-289.6', () => {
     return { own, id };
   }
 
-  test("[SHARING-289.6] [SYNC-411.2] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
+  test("[SHARING-289.6] [SYNC-411.3] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
@@ -2220,7 +2282,7 @@ describe('SHARING-289.6', () => {
     expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
   });
 
-  test("[SHARING-289.6] [SYNC-411.2] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
+  test("[SHARING-289.6] [SYNC-411.3] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({

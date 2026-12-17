@@ -77,6 +77,7 @@ import {
   YOU,
   appDatabase,
   at,
+  categoryOf,
   changed,
   deleted,
   eachTestGetsAPhone,
@@ -94,6 +95,7 @@ import {
   share,
   stamped,
   startShared,
+  tryShare,
   unsent,
 } from './sync-app';
 import {
@@ -244,21 +246,21 @@ const isTrashed = async (title: string) =>
 
 // Which expenses are possible duplicates
 
-test('[SYNC-202.1] marks an alike expense another phone added after yours, and not your own', async () => {
+test('[SYNC-202.2] marks an alike expense another phone added after yours, and not your own', async () => {
   await withSupper();
 
   await expectDuplicates('Brisbane', ['Supper']);
   expect(linesIn(groupCard('Brisbane', 'Dinner'))).not.toContain(DUPLICATE);
 });
 
-test('[SYNC-202.1] marks your own expense when the alike one another phone added was recorded before it', async () => {
+test('[SYNC-202.2] marks your own expense when the alike one another phone added was recorded before it', async () => {
   await withEarlierSupper();
 
   await expectDuplicates('Brisbane', ['Dinner']);
   expect(linesIn(groupCard('Brisbane', 'Supper'))).not.toContain(DUPLICATE);
 });
 
-test('[SYNC-202.1] marks an expense you add that is alike to one another phone had added, as soon as it is saved', async () => {
+test('[SYNC-202.2] marks an expense you add that is alike to one another phone had added, as soon as it is saved', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, await alikeCreated({ stamp: at(T30) }));
@@ -276,7 +278,7 @@ test.each<[string, Alike]>([
   ['another currency', { currency: 'JPY' }],
   ['another date', { date: '2026-10-29' }],
 ])(
-  '[SYNC-202.1] does not mark an expense with %s, though it marks one that is alike',
+  '[SYNC-202.2] does not mark an expense with %s, though it marks one that is alike',
   async (_case, difference) => {
     const { brisbane } = await withDinner();
 
@@ -292,7 +294,7 @@ test.each<[string, Alike]>([
   },
 );
 
-test('[SYNC-202.1] does not pair two alike expenses that other phones recorded, and pairs each with the one you then add', async () => {
+test('[SYNC-202.2] does not pair two alike expenses that other phones recorded, and pairs each with the one you then add', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(
@@ -310,7 +312,118 @@ test('[SYNC-202.1] does not pair two alike expenses that other phones recorded, 
   await expectDuplicates('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-202.1] does not pair two alike expenses you added yourself', async () => {
+test('[SYNC-202.2] [SYNC-483.1] an earlier losing note from its own uploader cannot turn two local additions into a pair', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await addDinner('Brunch');
+  await showGroup('Brisbane');
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toHaveLength(2));
+  expect(duplicatesOn('Brisbane')).toEqual([]);
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T30), { note: 'Window seat' }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect(await expenseTitled('Dinner')).toEqual(dinner);
+  expect(groupCardTitles('Brisbane')).toHaveLength(2);
+  expect(duplicatesOn('Brisbane')).toEqual([]);
+  expect(reviewCount('Brisbane')).toBeUndefined();
+});
+
+test('[SYNC-202.2] [SYNC-483.1] a real pair stays through edits until even the last required unit has changed', async () => {
+  const { brisbane, created } = await withSupper();
+  await expectDuplicates('Brisbane', ['Supper']);
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      created.id,
+      at(T150),
+      {
+        title: 'Lunch',
+        note: 'Window seat',
+        category: await categoryOf('Brisbane', 'Shopping'),
+        date: '2026-10-29',
+        money: await moneyOf(9000),
+      },
+      {
+        title: created.stamp,
+        note: created.stamp,
+        category: created.stamp,
+        date: created.stamp,
+        money: created.stamp,
+      },
+    ),
+    changed(
+      'expense',
+      created.id,
+      at(T150, 1),
+      { date: created.units.date.value, money: created.units.money.value },
+      { date: at(T150), money: at(T150) },
+    ),
+  );
+  await expectDuplicates('Brisbane', ['Lunch']);
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      created.id,
+      at(T180),
+      { trashed: true },
+      { trashed: created.stamp },
+    ),
+  );
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      created.id,
+      at(T180, 1),
+      { trashed: false },
+      { trashed: at(T180) },
+    ),
+  );
+  await waitFor(() =>
+    expect([...groupCardTitles('Brisbane')].sort()).toEqual([
+      'Dinner',
+      'Lunch',
+    ]),
+  );
+  expect(await refused()).toEqual([]);
+  expect((await expenseTitled('Lunch')).note).toBe('Window seat');
+  expect(duplicatesOn('Brisbane')).toEqual([]);
+  expect(reviewCount('Brisbane')).toBeUndefined();
+});
+
+test('[SYNC-482.1] [SYNC-20.2] only a committed first share of Tokyo changes the mark on the open Brisbane screen', async () => {
+  await startShared({ ...BRISBANE, Tokyo: ['Casey', 'Blake'] });
+  setClock(LATER + 300_001);
+  await addDinner();
+  setClock(LATER);
+  const brisbane = await groupId('Brisbane');
+  await receiveEvents(
+    brisbane,
+    relayed(await alikeCreated({ stamp: at(LATER + 300_002) }), {
+      receivedAtMs: LATER,
+    }),
+  );
+  await expectDuplicates('Brisbane', ['Supper']);
+
+  failWritesAfter(1);
+  const failure = await tryShare('Tokyo');
+  allowWrites();
+  expect(failure).toBeDefined();
+  expect(duplicatesOn('Brisbane')).toEqual(['Supper']);
+  await share('Tokyo');
+  expect(duplicatesOn('Brisbane')).toEqual(['Dinner']);
+  expect((await unsent())[0].content.stamp).toEqual(
+    stamped(0, LATER + 300_003),
+  );
+});
+
+test('[SYNC-202.2] does not pair two alike expenses you added yourself', async () => {
   const { brisbane } = await withDinner();
   await addDinner('Brunch');
 
@@ -321,7 +434,7 @@ test('[SYNC-202.1] does not pair two alike expenses you added yourself', async (
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[SYNC-202.1] counts an expense that was there when the group became a shared ledger as recorded by this phone', async () => {
+test('[SYNC-202.2] counts an expense that was there when the group became a shared ledger as recorded by this phone', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addDinner('Brunch');
@@ -337,7 +450,7 @@ test('[SYNC-202.1] counts an expense that was there when the group became a shar
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[SYNC-202.1] takes the mark off when you change the amount or the date of one of the two, and puts it back when they are alike again', async () => {
+test('[SYNC-202.2] takes the mark off when you change the amount or the date of one of the two, and puts it back when they are alike again', async () => {
   const { dinner } = await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
 
@@ -351,7 +464,7 @@ test('[SYNC-202.1] takes the mark off when you change the amount or the date of 
   await expectDuplicates('Brisbane', []);
 });
 
-test("[SYNC-202.1] follows the events it applies: another phone's change makes two expenses alike, and a later one makes them differ", async () => {
+test("[SYNC-202.2] follows the events it applies: another phone's change makes two expenses alike, and a later one makes them differ", async () => {
   const { brisbane, dinner, supper } = await withSupper({ amountMinor: 9000 });
   await showGroup('Brisbane');
   await waitFor(() => expect(groupCardTitles('Brisbane')).toHaveLength(2));
@@ -385,7 +498,7 @@ test("[SYNC-202.1] follows the events it applies: another phone's change makes t
   await expectDuplicates('Brisbane', []);
 });
 
-test('[SYNC-202.1] leaves no pair while one of the two is in the trash, and pairs them again once it is back', async () => {
+test('[SYNC-202.2] leaves no pair while one of the two is in the trash, and pairs them again once it is back', async () => {
   await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
   await tapTab('Expenses');
@@ -406,7 +519,7 @@ test.each<[string, 'trash' | 'supper' | 'dinner']>([
   ['moves the later one to the trash', 'trash'],
   ['deletes the later one for good', 'supper'],
   ['deletes the earlier one for good', 'dinner'],
-])('[SYNC-202.1] leaves no pair once another phone %s', async (_case, what) => {
+])('[SYNC-202.2] leaves no pair once another phone %s', async (_case, what) => {
   const { brisbane, dinner, supper } = await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
 
@@ -429,7 +542,7 @@ test.each<[string, 'trash' | 'supper' | 'dinner']>([
   ]);
 });
 
-test('[SYNC-202.1] [LEDGER-157.1] of three alike expenses from three phones, marks the two that others added, each compared with yours', async () => {
+test('[SYNC-202.2] [LEDGER-157.1] of three alike expenses from three phones, marks the two that others added, each compared with yours', async () => {
   const { brisbane } = await withSupper();
   await receive(
     brisbane,
@@ -447,7 +560,7 @@ test('[SYNC-202.1] [LEDGER-157.1] of three alike expenses from three phones, mar
   expect(otherOn('Groups')?.[0]).toBe('Dinner');
 });
 
-test('[SYNC-202.1] pairs no expense of a shared ledger with an expense of another ledger or with a personal expense', async () => {
+test('[SYNC-202.2] pairs no expense of a shared ledger with an expense of another ledger or with a personal expense', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const brisbane = await groupId('Brisbane');
   await share('Tokyo');
@@ -477,7 +590,7 @@ test('[SYNC-202.1] pairs no expense of a shared ledger with an expense of anothe
   expect(linesIn(card('Solo'))).not.toContain(DUPLICATE);
 });
 
-test('[SYNC-202.1] changes nothing when the same events arrive again, its own among them', async () => {
+test('[SYNC-202.2] changes nothing when the same events arrive again, its own among them', async () => {
   const { brisbane, created } = await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
   const before = await merged();
@@ -493,7 +606,7 @@ test('[SYNC-202.1] changes nothing when the same events arrive again, its own am
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[SYNC-202.1] [LEDGER-156.1] still marks it after a restart, on the expense list and on the group', async () => {
+test('[SYNC-202.2] [LEDGER-156.1] still marks it after a restart, on the expense list and on the group', async () => {
   const { app } = await withSupper();
 
   await restart(app);

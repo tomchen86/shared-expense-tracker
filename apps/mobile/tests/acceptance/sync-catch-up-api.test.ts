@@ -744,8 +744,8 @@ describe('SYNC-167.1', () => {
   );
 });
 
-describe('SYNC-92.2', () => {
-  test('[SYNC-92.2] a phone whose local data went back behind the cleared events is told it needs a snapshot, and catches up from one', async () => {
+describe('SYNC-92.3', () => {
+  test('[SYNC-92.3] a phone whose local data went back behind the cleared events is told it needs a snapshot, and catches up from one', async () => {
     const setup = await twoPhones();
     const { b, brisbane } = setup;
     const copy = await copyOfData(setup.a);

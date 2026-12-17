@@ -8,6 +8,7 @@ import {
   waits,
 } from './sync-catch-up-app';
 import {
+  HOUR,
   MINUTE,
   NOW,
   addExpense,
@@ -22,6 +23,7 @@ import {
   restart,
   restoreData,
   sentBy,
+  setApiTime,
   setClock,
   stampOf,
   storedEvents,
@@ -74,7 +76,7 @@ afterEach(endSnapshotWorld);
 
 const IMPORTED = { outcome: 'imported' };
 
-/** How far ahead of the corrected time a stamp may be and stay (SYNC-84.1). */
+/** How far ahead of the corrected time a stamp may be and stay (SYNC-84.2). */
 const FIVE_MINUTES = 5 * MINUTE;
 
 /** A sync that uploads from cursor 0: the download, the upload, and the download after it. */
@@ -566,7 +568,7 @@ describe('SYNC-161.1', () => {
     expect((await ledgerOf(b)).name).toBe('Later');
   });
 
-  test('[SYNC-161.1] with [SYNC-84.1] the event is unsent again as checked: its stamp stays, however far ahead it now is', async () => {
+  test('[SYNC-161.1] with [SYNC-84.2] the event is unsent again as checked: its stamp stays, however far ahead it now is', async () => {
     const setup = await twoPhones();
     const { a, b, key } = setup;
     // Saved with the clock five minutes ahead: the furthest a stamp may be ahead and stay.
@@ -589,9 +591,39 @@ describe('SYNC-161.1', () => {
 
     await sync(a);
 
-    // Checked again, it would have got a new stamp (SYNC-85.2).
+    // Checked again, it would have got a new stamp (SYNC-85.3).
     await expectUploadedAgain(a, key, from, written);
     expect(await unsent(a)).toEqual([]);
+  });
+
+  test('[SYNC-87.2] [SYNC-161.1] a clock refusal cannot change a confirmed event put back in the queue by a snapshot', async () => {
+    const { a, b, key, brisbane } = await twoPhones();
+    setClock(a, NOW + FIVE_MINUTES);
+    await addExpense(a);
+    const [written] = await unsent(a);
+    setClock(a, NOW);
+    whenAnswered('POST', async () => noAnswerTo('GET'));
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    await sync(b);
+    await sentSnapshot(b, a);
+    expect(await takeSnapshot(a)).toEqual(IMPORTED);
+    expect(await unsent(a)).toEqual([written]);
+
+    setApiTime(NOW - 1);
+    const from = mark();
+    whenAnswered('GET', async () => setClock(a, NOW + HOUR));
+    await sync(a);
+    const attempts = await uploads(a, from);
+    expect(attempts.map((upload) => upload.status)).toEqual([401, 200]);
+    expect(await numbersOf(brisbane)).toEqual([1]);
+    expect(await unsent(a)).toEqual([]);
+    for (const attempt of attempts) {
+      expect(attempt.events.map((each) => each.id)).toEqual([written.id]);
+      expect(await uploadedContent(a, key, attempt, 0)).toEqual(
+        written.content,
+      );
+    }
   });
 
   test('[SYNC-161.1] with [SYNC-139.1] an event the cleanup took before the phone’s cursor covered it goes up again as a new event once the phone has caught up', async () => {

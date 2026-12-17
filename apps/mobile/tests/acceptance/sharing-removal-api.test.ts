@@ -2001,7 +2001,7 @@ describe('SHARING-289.6', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
-  test('[SHARING-289.6] [SYNC-411.2] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
+  test('[SHARING-289.6] [SYNC-411.3] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
     const world = await danaIn();
     const { taylor, dana, D, brisbane, ids } = world;
     await addExpense(taylor, { title: 'Dinner' });
@@ -2102,7 +2102,7 @@ describe('SHARING-289.6', () => {
     ).toMatchObject({ outcome: 'joined' });
   }
 
-  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.2] a phone approved again keeps a repayment of its copy that the snapshot holds only partly: it takes the units the snapshot holds, sends those it lacks, and both phones end with the same repayment', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.3] a phone approved again keeps a repayment of its copy that the snapshot holds only partly: it takes the units the snapshot holds, sends those it lacks, and both phones end with the same repayment', async () => {
     const world = await danaIn();
     const { taylor, dana, ids, key } = world;
     await repay(dana, 'Dana', 'Taylor', 2000);
@@ -2156,7 +2156,7 @@ describe('SHARING-289.6', () => {
     expect(await refusals(taylor)).toEqual([]);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.2] a phone approved again keeps no repayment of its copy that the snapshot holds as deleted for good, and sends nothing for it', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.3] a phone approved again keeps no repayment of its copy that the snapshot holds as deleted for good, and sends nothing for it', async () => {
     const world = await danaIn();
     const { taylor, dana, D, brisbane, key } = world;
     await repay(dana, 'Dana', 'Taylor', 2000);

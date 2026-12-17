@@ -406,7 +406,7 @@ describe('SYNC-160.2', () => {
 });
 
 describe('SYNC-316.2', () => {
-  /** Taylor's phone with 101 unsent events, which a sync uploads in two requests (SYNC-76.1). */
+  /** Taylor's phone with 101 unsent events, which a sync uploads in two requests (SYNC-76.2). */
   async function hundredAndOneUnsent() {
     const setup = await twoPhones();
     for (let index = 0; index < 101; index += 1) {

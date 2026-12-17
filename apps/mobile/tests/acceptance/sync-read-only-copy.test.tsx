@@ -249,7 +249,7 @@ async function withLunch() {
 
 /**
  * The phone's own tables hold By amount for Lunch, each sharer's share as their amount,
- * while its money carries no split: a way never sent (SYNC-437.2), as the app that did not
+ * while its money carries no split: a way never sent (SYNC-437.3), as the app that did not
  * sync splits left it. Lunch has no pending event.
  */
 async function lunchWayOnlyHere(lunch?: { id: string; shares: Share[] }) {
@@ -669,7 +669,7 @@ describe('GROUPS-155.5', () => {
     },
   );
 
-  test('[GROUPS-155.5] [SYNC-437.2] counts an expense whose way was never sent among the changes never sent', async () => {
+  test('[GROUPS-155.5] [SYNC-437.3] counts an expense whose way was never sent among the changes never sent', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await lunchWayOnlyHere();
@@ -690,7 +690,7 @@ describe('GROUPS-155.5', () => {
     ]);
   });
 
-  test('[GROUPS-155.5] [SYNC-437.2] adds the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
+  test('[GROUPS-155.5] [SYNC-437.3] adds the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
     await twoUnsentAndOneSent();
 
     await copyIsOpen();
@@ -891,7 +891,7 @@ describe('GROUPS-157.2', () => {
     },
   );
 
-  test('[GROUPS-157.2] [SYNC-437.2] counts an expense whose way was never sent among the changes the alert says were never sent', async () => {
+  test('[GROUPS-157.2] [SYNC-437.3] counts an expense whose way was never sent among the changes the alert says were never sent', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await lunchWayOnlyHere();
@@ -905,7 +905,7 @@ describe('GROUPS-157.2', () => {
     ]);
   });
 
-  test('[GROUPS-157.2] [SYNC-437.2] adds in the alert the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
+  test('[GROUPS-157.2] [SYNC-437.3] adds in the alert the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
     await twoUnsentAndOneSent();
     await copyIsOpen();
     const shown = alertsShown().length;

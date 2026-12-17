@@ -274,8 +274,8 @@ describe('SYNC-91.1', () => {
   });
 });
 
-describe('SYNC-92.2', () => {
-  test('[SYNC-92.2] a phone whose local data went back downloads again from the cursor it now holds, and ends up like the other phone', async () => {
+describe('SYNC-92.3', () => {
+  test('[SYNC-92.3] a phone whose local data went back downloads again from the cursor it now holds, and ends up like the other phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b } = setup;
     await addExpense(b, { title: 'Lunch' });
@@ -307,7 +307,7 @@ describe('SYNC-92.2', () => {
     expect(await refusals(a)).toEqual([]);
   });
 
-  test('[SYNC-92.2] uploads again the unsent events that came back with the data, and the API stores none twice', async () => {
+  test('[SYNC-92.3] uploads again the unsent events that came back with the data, and the API stores none twice', async () => {
     const setup = await twoPhones();
     const { brisbane } = setup;
     await addExpense(setup.a, { title: 'Taxi' });
@@ -332,7 +332,7 @@ describe('SYNC-92.2', () => {
     expect(await titles(a)).toEqual(['Taxi']);
   });
 
-  test('[SYNC-92.2] after an import the running app syncs from the cursor the imported data holds', async () => {
+  test('[SYNC-92.3] after an import the running app syncs from the cursor the imported data holds', async () => {
     const { a, b, brisbane, key } = await twoPhones();
     const copy = await copyOfData(a);
     await uploadAs(b, key, [await created(b, 'Lunch', await stampOf(b, NOW))]);
@@ -403,8 +403,8 @@ describe('SYNC-71.4', () => {
   });
 });
 
-describe('SYNC-96.1', () => {
-  test('[SYNC-96.1] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
+describe('SYNC-96.2', () => {
+  test('[SYNC-96.2] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b, A, B, brisbane, key } = setup;
     setClock(setup.a, NOW + HOUR);
@@ -441,7 +441,7 @@ describe('SYNC-96.1', () => {
     expect(await stamps()).toEqual(stored);
   });
 
-  test('[SYNC-27.3] [SYNC-96.1] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
+  test('[SYNC-27.3] [SYNC-96.2] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
     const setup = await twoPhones({ tokyoShared: true, expenses: ['Dinner'] });
     const { b, A, brisbane, tokyo, key } = setup;
     // Exactly 5 minutes ahead: ten renames, then the note, whose stamp has counter 10.

@@ -254,14 +254,25 @@ test.each<[string, unknown]>([
 
 // The rule
 
+const required = (stamp: SyncStamp) => ({
+  title: stamp,
+  date: stamp,
+  category: stamp,
+  note: stamp,
+  money: stamp,
+  trashed: stamp,
+});
+
 /** An expense of 100.01 USD on 2025-03-14, out of the trash, unless said otherwise. */
 const expense = (
   id: string,
   created: SyncStamp,
   changes: Partial<SyncDuplicateCandidate> = {},
-): SyncDuplicateCandidate => ({
+) => ({
   id,
   created,
+  seeded: false,
+  unitStamps: required(created),
   date: '2025-03-14',
   amountMinor: 10001,
   currency: 'USD',
@@ -284,13 +295,58 @@ const pairsOn = (
 const SUPPER_OF_DINNER = { id: 'supper', of: 'dinner' };
 
 test.each(['phone-a', 'phone-b'])(
-  '[SYNC-201.1] marks the expense recorded later, on %s as on the other phone that recorded one of the two',
+  '[SYNC-483.1] [SYNC-201.2] never pairs two initial expenses even with every unit matching, on %s',
+  (device) => {
+    const dinner = { ...DINNER_A, seeded: true };
+    const supper = { ...SUPPER_B, seeded: true };
+    expect(pairsOn(device, [dinner, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
+    expect(pairsOn(device, [supper, DINNER_A])).toEqual([SUPPER_OF_DINNER]);
+    expect(pairsOn(device, [dinner, supper, BRUNCH_A])).toEqual([
+      { id: 'supper', of: 'brunch' },
+    ]);
+  },
+);
+
+test.each(Object.keys(required(SUPPER_B.created)))(
+  '[SYNC-483.1] a matching %s alone suffices on either phone',
+  (unit) => {
+    const supper = {
+      ...SUPPER_B,
+      unitStamps: { ...required(SNACK_C.created), [unit]: SUPPER_B.created },
+    };
+    for (const device of ['phone-a', 'phone-b'])
+      expect(pairsOn(device, [supper, DINNER_A])).toEqual([SUPPER_OF_DINNER]);
+  },
+);
+
+test.each([
+  at(2001, 0, 'phone-b'),
+  at(2000, 1, 'phone-b'),
+  at(2000, 0, 'phone-c'),
+])(
+  '[SYNC-483.1] [SYNC-201.2] the store alone cannot support a creation stamp when every required stamp is %j',
+  (stamp) => {
+    const supper = {
+      ...SUPPER_B,
+      unitStamps: { ...required(stamp), store: SUPPER_B.created },
+    };
+    const dinner = { ...DINNER_A, unitStamps: required(stamp) };
+    // Neither is an initial expense. Both the earlier and later one need evidence.
+    for (const device of ['phone-a', 'phone-b']) {
+      expect(pairsOn(device, [DINNER_A, supper])).toEqual([]);
+      expect(pairsOn(device, [SUPPER_B, dinner])).toEqual([]);
+    }
+  },
+);
+
+test.each(['phone-a', 'phone-b'])(
+  '[SYNC-201.2] marks the expense recorded later, on %s as on the other phone that recorded one of the two',
   (device) => {
     expect(pairsOn(device, [DINNER_A, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
   },
 );
 
-test('[SYNC-201.1] shows nothing on a phone that recorded neither expense', () => {
+test('[SYNC-201.2] shows nothing on a phone that recorded neither expense', () => {
   // The same two are a pair on the phones that recorded them.
   expect(pairsOn('phone-a', [DINNER_A, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
 
@@ -301,7 +357,7 @@ test.each<[string, Partial<SyncDuplicateCandidate>]>([
   ['another amount', { amountMinor: 10000 }],
   ['another currency', { currency: 'JPY' }],
   ['another date', { date: '2025-03-15' }],
-])('[SYNC-201.1] two expenses with %s are no pair', (_case, changes) => {
+])('[SYNC-201.2] two expenses with %s are no pair', (_case, changes) => {
   expect(pairsOn('phone-a', [DINNER_A, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
 
   expect(pairsOn('phone-a', [DINNER_A, { ...SUPPER_B, ...changes }])).toEqual(
@@ -309,14 +365,11 @@ test.each<[string, Partial<SyncDuplicateCandidate>]>([
   );
 });
 
-test('[SYNC-201.1] two expenses that one phone recorded are no pair', () => {
+test('[SYNC-201.2] two expenses that one phone recorded are no pair', () => {
   expect(pairsOn('phone-a', [DINNER_A, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
 
   expect(
-    pairsOn('phone-a', [
-      DINNER_A,
-      { ...SUPPER_B, created: at(2000, 0, 'phone-a') },
-    ]),
+    pairsOn('phone-a', [DINNER_A, expense('supper', at(2000, 0, 'phone-a'))]),
   ).toEqual([]);
 });
 
@@ -325,7 +378,7 @@ test.each<[string, boolean, boolean]>([
   ['the later one', false, true],
   ['both', true, true],
 ])(
-  '[SYNC-201.1] two expenses are no pair while %s is in the trash',
+  '[SYNC-201.2] two expenses are no pair while %s is in the trash',
   (_case, dinnerTrashed, supperTrashed) => {
     expect(pairsOn('phone-a', [DINNER_A, SUPPER_B])).toEqual([
       SUPPER_OF_DINNER,
@@ -340,7 +393,7 @@ test.each<[string, boolean, boolean]>([
   },
 );
 
-test('[SYNC-201.1] two expenses said not to be duplicates are no pair, whichever is named first', () => {
+test('[SYNC-201.2] two expenses said not to be duplicates are no pair, whichever is named first', () => {
   expect(pairsOn('phone-a', [DINNER_A, SUPPER_B])).toEqual([SUPPER_OF_DINNER]);
 
   expect(
@@ -351,7 +404,7 @@ test('[SYNC-201.1] two expenses said not to be duplicates are no pair, whichever
   ).toEqual([]);
 });
 
-test('[SYNC-201.1] a pair stays one when only another pair was said not to be duplicates', () => {
+test('[SYNC-201.2] a pair stays one when only another pair was said not to be duplicates', () => {
   expect(
     pairsOn('phone-a', [DINNER_A, SUPPER_B], [['dinner', 'taxi']]),
   ).toEqual([SUPPER_OF_DINNER]);
@@ -367,17 +420,17 @@ test('[SYNC-201.1] a pair stays one when only another pair was said not to be du
   ).toEqual([SUPPER_OF_DINNER]);
 });
 
-test('[SYNC-201.1] tells two expenses created in one millisecond apart by their device IDs', () => {
-  const supper = { ...SUPPER_B, created: at(1000, 0, 'phone-b') };
+test('[SYNC-201.2] tells two expenses created in one millisecond apart by their device IDs', () => {
+  const supper = expense('supper', at(1000, 0, 'phone-b'));
 
   for (const device of ['phone-a', 'phone-b'])
     expect(pairsOn(device, [supper, DINNER_A])).toEqual([SUPPER_OF_DINNER]);
 });
 
-test('[SYNC-201.1] goes by the counter before the device ID when two expenses were created in one millisecond', () => {
+test('[SYNC-201.2] goes by the counter before the device ID when two expenses were created in one millisecond', () => {
   // This phone applied Supper, then added Dinner: the same millisecond, the next counter.
-  const supper = { ...SUPPER_B, created: at(1000, 0, 'phone-b') };
-  const dinner = { ...DINNER_A, created: at(1000, 1, 'phone-a') };
+  const supper = expense('supper', at(1000, 0, 'phone-b'));
+  const dinner = expense('dinner', at(1000, 1, 'phone-a'));
 
   for (const device of ['phone-a', 'phone-b'])
     expect(pairsOn(device, [dinner, supper])).toEqual([
@@ -385,7 +438,7 @@ test('[SYNC-201.1] goes by the counter before the device ID when two expenses we
     ]);
 });
 
-test('[SYNC-201.1] of three alike expenses from three phones, each phone shows the pairs it recorded one expense of, in the order of their creation stamps', () => {
+test('[SYNC-201.2] of three alike expenses from three phones, each phone shows the pairs it recorded one expense of, in the order of their creation stamps', () => {
   const three = [DINNER_A, SUPPER_B, SNACK_C];
 
   expect(pairsOn('phone-a', three)).toEqual([
@@ -402,7 +455,7 @@ test('[SYNC-201.1] of three alike expenses from three phones, each phone shows t
   ]);
 });
 
-test('[SYNC-201.1] an expense alike to two that one phone recorded is paired with each, the earlier first, and those two are no pair', () => {
+test('[SYNC-201.2] an expense alike to two that one phone recorded is paired with each, the earlier first, and those two are no pair', () => {
   const three = [DINNER_A, BRUNCH_A, SUPPER_B];
 
   for (const device of ['phone-a', 'phone-b']) {
@@ -416,7 +469,7 @@ test('[SYNC-201.1] an expense alike to two that one phone recorded is paired wit
   }
 });
 
-test('[SYNC-201.1] gives one answer whatever order the expenses and the pairs are handed over in', () => {
+test('[SYNC-201.2] gives one answer whatever order the expenses and the pairs are handed over in', () => {
   const [a, b, c] = [DINNER_A, SUPPER_B, SNACK_C];
   const expected = [SUPPER_OF_DINNER, { id: 'snack', of: 'dinner' }];
 
@@ -439,12 +492,12 @@ test('[SYNC-201.1] gives one answer whatever order the expenses and the pairs ar
   ]);
 });
 
-test('[SYNC-201.1] finds no pair among no expenses, or one', () => {
+test('[SYNC-201.2] finds no pair among no expenses, or one', () => {
   expect(pairsOn('phone-a', [])).toEqual([]);
   expect(pairsOn('phone-a', [DINNER_A])).toEqual([]);
 });
 
-test('[SYNC-201.1] finds the pairs among many expenses that are not alike', () => {
+test('[SYNC-201.2] finds the pairs among many expenses that are not alike', () => {
   const others = Array.from({ length: 200 }, (_, index) =>
     expense(`other-${index}`, at(5000 + index, 0, 'phone-b'), {
       amountMinor: 20000 + index,
@@ -456,7 +509,7 @@ test('[SYNC-201.1] finds the pairs among many expenses that are not alike', () =
   ]);
 });
 
-test('[SYNC-201.1] changes nothing of what it is handed', () => {
+test('[SYNC-201.2] changes nothing of what it is handed', () => {
   const expenses = [DINNER_A, SUPPER_B].map((each) =>
     Object.freeze({ ...each, created: Object.freeze({ ...each.created }) }),
   );

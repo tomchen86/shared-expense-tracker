@@ -318,7 +318,7 @@ const unitsOf = async (id: string) =>
   (await kept('Brisbane', id))?.units as
     Record<string, { value: unknown; stamp: unknown }> | undefined;
 
-test('[SYNC-427.2] writes nothing for the repayments a build from before repayments synced stored while no download succeeds; once one has, writes the first event of each in the order they were recorded, the one in the trash in the trash, and uploads them once; and leaves a group that is not shared alone', async () => {
+test('[SYNC-427.3] writes nothing for the repayments a build from before repayments synced stored while no download succeeds; once one has, writes the first event of each in the order they were recorded, the one in the trash in the trash, and uploads them once; and leaves a group that is not shared alone', async () => {
   await dinnerUploaded();
   const brisbane = await groupId('Brisbane');
   await addGroupExpense({
@@ -395,7 +395,7 @@ test('[SYNC-427.2] writes nothing for the repayments a build from before repayme
 
 // A repayment with no record that is changed before a download: the change writes only the
 // unit it changed, with no base (SYNC-422.1, SYNC-423.1), and the sync writes the units the
-// record still lacks once it has downloaded (SYNC-427.2).
+// record still lacks once it has downloaded (SYNC-427.3).
 
 /** Dinner is uploaded; with no network, Brisbane stores that you paid Casey 50.00, with no record and no event. Gives the stored repayment. */
 async function storedWithNoRecord(inTrash = false) {
@@ -466,7 +466,7 @@ async function expectTheRestAfterDownload(
   return units!;
 }
 
-test('[SYNC-427.2] [SYNC-423.1] writes only that it is in the trash, with no base, when a repayment with no record is deleted before a download, and only the date and the money after the download', async () => {
+test('[SYNC-427.3] [SYNC-423.1] writes only that it is in the trash, with no base, when a repayment with no record is deleted before a download, and only the date and the money after the download', async () => {
   const { id } = await storedWithNoRecord();
   const before = apiEventIds(await groupId('Brisbane'));
 
@@ -518,7 +518,7 @@ test('[SYNC-423.1] writes the Undo of that delete on top of the delete, while th
   await waitFor(() => expect(balanceLines('Brisbane')).toEqual(OWED));
 });
 
-test('[SYNC-427.2] [SYNC-422.1] writes only the money, with no base, when the amount of a repayment with no record is changed before a download: it stays on the screen and in your net, and the date and that it is not in the trash are written after the download', async () => {
+test('[SYNC-427.3] [SYNC-422.1] writes only the money, with no base, when the amount of a repayment with no record is changed before a download: it stays on the screen and in your net, and the date and that it is not in the trash are written after the download', async () => {
   const { id } = await storedWithNoRecord();
   const before = apiEventIds(await groupId('Brisbane'));
 
@@ -543,7 +543,7 @@ test('[SYNC-427.2] [SYNC-422.1] writes only the money, with no base, when the am
   await expectRepaymentsToReview('Brisbane', []);
 });
 
-test('[SYNC-427.2] [SYNC-423.1] writes only that it is out of the trash, with no base, when a repayment with no record is restored before a download, and only the date and the money after the download', async () => {
+test('[SYNC-427.3] [SYNC-423.1] writes only that it is out of the trash, with no base, when a repayment with no record is restored before a download, and only the date and the money after the download', async () => {
   const { id } = await storedWithNoRecord(true);
   const before = apiEventIds(await groupId('Brisbane'));
 
@@ -560,7 +560,7 @@ test('[SYNC-427.2] [SYNC-423.1] writes only that it is out of the trash, with no
   });
 });
 
-test('[SYNC-427.2] [SYNC-422.1] writes nothing more after the download for a repayment whose date was changed before it, when the download brings its other units: the date stays, and the amount and the delete are the other phone’s', async () => {
+test('[SYNC-427.3] [SYNC-422.1] writes nothing more after the download for a repayment whose date was changed before it, when the download brings its other units: the date stays, and the amount and the delete are the other phone’s', async () => {
   const { id } = await storedWithNoRecord();
   const brisbane = await groupId('Brisbane');
   // The API has the repayment's events, as after this phone went back to older local data:
@@ -608,7 +608,7 @@ test('[SYNC-427.2] [SYNC-422.1] writes nothing more after the download for a rep
   expect(balanceLines('Brisbane')).toEqual(OWE);
 });
 
-test('[SYNC-389.3] [SYNC-427.2] keeps a repayment with no record on the screen when a download brings only its amount: it takes that amount, keeps its date, and the sync writes only the date and that it is not in the trash', async () => {
+test('[SYNC-389.3] [SYNC-427.3] keeps a repayment with no record on the screen when a download brings only its amount: it takes that amount, keeps its date, and the sync writes only the date and that it is not in the trash', async () => {
   const { id } = await storedWithNoRecord();
   const brisbane = await groupId('Brisbane');
   otherPhoneUploads(
@@ -645,7 +645,7 @@ test('[SYNC-389.3] [SYNC-427.2] keeps a repayment with no record on the screen w
   await expectRepaymentsToReview('Brisbane', []);
 });
 
-test('[SYNC-389.3] [SYNC-427.2] has stored that merge before the upload is answered: the downloaded amount and its own date, with only the date and that it is not in the trash waiting', async () => {
+test('[SYNC-389.3] [SYNC-427.3] has stored that merge before the upload is answered: the downloaded amount and its own date, with only the date and that it is not in the trash waiting', async () => {
   const { id } = await storedWithNoRecord();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -687,7 +687,7 @@ test('[SYNC-389.3] [SYNC-427.2] has stored that merge before the upload is answe
   await expectAllUploaded();
 });
 
-test('[SYNC-427.2] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
+test('[SYNC-427.3] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
   await dinnerUploaded();
   const brisbane = await groupId('Brisbane');
   const half = 'b0000000-0000-4000-8000-0000000000a2';
@@ -717,7 +717,7 @@ test('[SYNC-427.2] stores the repayments a build from before repayments synced h
   expect(await kept('Brisbane')).toEqual(record);
 });
 
-test('[SYNC-427.2] [GROUPS-175.3] stores one that was received in the trash in Deleted Expenses, counted in no net and with no dot on Group actions', async () => {
+test('[SYNC-427.3] [GROUPS-175.3] stores one that was received in the trash in Deleted Expenses, counted in no net and with no dot on Group actions', async () => {
   await dinnerUploaded();
   otherPhoneUploads(
     await groupId('Brisbane'),
