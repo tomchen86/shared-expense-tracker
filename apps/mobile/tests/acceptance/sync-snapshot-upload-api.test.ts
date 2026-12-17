@@ -1041,7 +1041,7 @@ test.each([
         ? {
             ...named(shopping),
             created: { ...stamp, ms: stamp.ms - 1 },
-            units: { color: { value: '#123456', stamp } },
+            units: { color: { value: '#FFFFFF', stamp } },
           }
         : mode === 'another ID'
           ? named(shopping, stamp, 'second')
@@ -1081,7 +1081,7 @@ test.each([
     if (mode === 'partial')
       expect(next.records.find((r) => r.id === id)).toMatchObject({
         created: { ...stamp, ms: stamp.ms - 1 },
-        units: { color: { value: '#123456', stamp } },
+        units: { color: { value: '#FFFFFF', stamp } },
       });
     expect(await takeSnapshot(d)).toEqual({ outcome: 'imported' });
     expect(localRecord(d, id)?.units.name).toEqual(expected);
