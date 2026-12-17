@@ -907,7 +907,7 @@ const localRecord = (p: Phone, id: string, group = p.brisbane) => {
   return row && JSON.parse(row.record);
 };
 
-test('[SYNC-508.1] the first stamps in a newly shared group keep pre-sharing edits, a delete and recreation and untouched names distinct', async () => {
+test('[SYNC-508.1] [SYNC-20.1] the first stamps in a newly shared group keep pre-sharing edits, a delete and recreation and untouched names distinct', async () => {
   const { a, tokyo, A } = await twoPhones();
   await renameCategory(a, 'Shopping', 'Books', tokyo);
   await renameCategory(a, 'Books', 'Shopping', tokyo);
@@ -916,19 +916,46 @@ test('[SYNC-508.1] the first stamps in a newly shared group keep pre-sharing edi
   await addCategory(a, 'Health', original.color, tokyo);
   const rows = await a.categories.listCategories(a.database, tokyo);
   await a.sync.shareGroup(a.database, { groupId: tokyo, device: A });
-  const results = rows.map(({ id }) => localRecord(a, id, tokyo)?.units.name);
+  const records = everythingIn(a)
+    .sync_records.map((line) => JSON.parse(line))
+    .filter((row) => row.groupId === tokyo);
+  // Compare within each list. Sharing assigns no prescribed offset to
+  // either list, and each record has its own stamp across all its units.
+  const stamps = new Map<string, number>();
+  for (const row of records) {
+    const stamp = JSON.parse(row.created);
+    expect(stamp).toEqual({ ms: NOW, device: A, counter: expect.any(Number) });
+    stamps.set(row.type + '/' + row.id, stamp.counter);
+    const units = unitsOf(JSON.parse(row.record));
+    if (row.type === 'category')
+      expect(Object.keys(units)).toEqual(
+        expect.arrayContaining(['name', 'color', 'archived']),
+      );
+    for (const unit of Object.values(units)) expect(unit.stamp).toEqual(stamp);
+  }
+  expect(new Set(stamps.values()).size).toBe(records.length);
+  const members = Object.values(await memberIds(a, tokyo));
+  for (const [kind, ids] of [
+    ['member', members],
+    ['category', rows.map((row) => row.id)],
+  ] as const) {
+    const counters = ids.map((id) => stamps.get(kind + '/' + id)!);
+    for (let i = 1; i < counters.length; i++)
+      expect(counters[i]).toBeGreaterThan(counters[i - 1]);
+  }
   expect(rows.map((row) => row.name).sort()).toEqual(
     [...editable, 'Uncategorized'].sort(),
   );
   expect(await unsent(a, tokyo)).toEqual([]);
   expect(localRecord(a, original.id, tokyo)).toBeUndefined();
-  expect(results).toEqual(
-    rows.map(({ name }, index) => ({
-      value: ['Shopping', 'Health', 'Uncategorized'].includes(name)
+  expect(
+    rows.map(({ id }) => localRecord(a, id, tokyo).units.name.value),
+  ).toEqual(
+    rows.map(({ name }) =>
+      ['Shopping', 'Health', 'Uncategorized'].includes(name)
         ? name
         : { template: name },
-      stamp: { ms: NOW, device: A, counter: index + 4 },
-    })),
+    ),
   );
 });
 
@@ -1073,7 +1100,10 @@ test('[SYNC-507.1] [SYNC-124.2] separately seeded phones have distinct stamps, a
   await sentSnapshot(b, a);
   expect(namedUnit(await contentFor(a, key), id)).toEqual({
     value: shopping,
-    stamp: A > B ? peer : own,
+    stamp:
+      (peer.ms - own.ms || peer.counter - own.counter || (A > B ? 1 : -1)) > 0
+        ? peer
+        : own,
   });
 });
 
@@ -1099,7 +1129,8 @@ test.each([
       );
     const pending = await unsent(c);
     const first = pending[0];
-    const applied = await deliver(named(shopping, { ...stamp, ms: T + 1 }));
+    const winningStamp = { ...stamp, ms: T + 1 };
+    const applied = await deliver(named(shopping, winningStamp));
     const visible = localRecord(c, id);
     const queued = await unsent(c);
     if (action === 'permanent deletion') {
@@ -1130,14 +1161,22 @@ test.each([
       queued,
       visible: visible.deleted ? 'deleted' : visible.units.name.value,
       remaining: await unsent(c),
-      restored: restored.deleted ? 'deleted' : restored.units.name.value,
+      restored: restored.deleted ? 'deleted' : restored.units.name,
+      projection: (await c.categories.listCategories(c.database, c.brisbane))
+        .filter((row) => row.id === id)
+        .map((row) => row.name),
     }).toEqual({
       applied: { outcome: 'imported' },
       queued: pending,
       visible: action === 'delete' ? 'deleted' : (later ?? 'Books'),
       remaining: pending.slice(1),
       restored:
-        action === 'permanent deletion' ? 'deleted' : (later ?? shopping),
+        action === 'permanent deletion'
+          ? 'deleted'
+          : later
+            ? { value: later, stamp: pending[1]?.content.stamp }
+            : { value: shopping, stamp: winningStamp },
+      projection: action === 'permanent deletion' ? [] : [later ?? 'Shopping'],
     });
   },
 );

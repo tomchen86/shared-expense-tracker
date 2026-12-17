@@ -843,7 +843,7 @@ IF the record given to it to merge is not the one the event refers to, that is, 
 
 ### Requirement: SYNC-19.3 Keeps the greater value when the stamps are the same
 
-WHEN an event's stamp is the same as the stamp of a unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which event is merged first. The comparison does not go by the language setting: strings are compared UTF-16 code unit by code unit from the start, the first difference deciding which is greater, and when everything before it is the same, the longer one is greater; numbers are compared by value; "yes" is greater than "no"; having a note is greater than having no note; categories are compared by color, ID, then name, in that order; an expense's money unit is compared by amount, currency, payments, shares, then split, in that order; payments and shares are each compared one at a time from the start, each one first by amount, then by participant, and when everything before it is the same, the list with more of them is greater; splits are compared as SYNC-388.1 says. When comparing in order, the first difference decides which is greater. A repayment's money unit is compared as SYNC-385.1 says, an expense's store as SYNC-387.1 says, and a category's icon as SYNC-471.1 says. For the name unit of a category compare the original English name of a template or the literal user text as strings. For equal strings at the same stamp, literal user text is greater than the template (SYNC-507.1).
+WHEN an event's stamp is the same as the stamp of a unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which event is merged first. The comparison does not go by the language setting: strings are compared UTF-16 code unit by code unit from the start, the first difference deciding which is greater, and when everything before it is the same, the longer one is greater; numbers are compared by value; "yes" is greater than "no"; having a note is greater than having no note; categories are compared by color, ID, then name, in that order; an expense's money unit is compared by amount, currency, payments, shares, then split, in that order; payments and shares are each compared one at a time from the start, each one first by amount, then by participant, and when everything before it is the same, the list with more of them is greater; splits are compared as SYNC-388.1 says. When comparing in order, the first difference decides which is greater. A repayment's money unit is compared as SYNC-385.1 says, an expense's store as SYNC-387.1 says, and a category's icon as SYNC-471.1 says. For a category's name unit use the ordering in SYNC-507.1.
 
 #### Scenario: title
 
@@ -9649,7 +9649,7 @@ WHEN judging a category name in an event or snapshot, the domain package SHALL a
 
 ### Requirement: SYNC-507.1 Merging category names
 
-WHEN merging a category name from an event or a snapshot, the domain package SHALL keep the winning name's kind, spelling and stamp together under SYNC-11.1 to SYNC-13.1, SYNC-17.1, SYNC-19.3 and SYNC-99.1. At the same full stamp and spelling, literal user text wins over a template in either order, including on replay. A different creation stamp, an absent name in a partial record or another ID with the same template does not change that name. A tombstone retains no name.
+WHEN merging a category name from an event or a snapshot, the domain package SHALL keep the winning name's kind, spelling and stamp together under SYNC-11.1 to SYNC-13.1, SYNC-17.1, SYNC-19.3 and SYNC-99.1. Only at the same full stamp (milliseconds, counter and device) compare the template's original English spelling or the literal text using the string order in SYNC-19.3. Only if these strings are equal does literal text win over a template. The order is the same for both deliveries and on replay. A different creation stamp, an absent name in a partial record or another ID with the same template does not change that name. A tombstone retains no name.
 
 #### Scenario: creation and name came from different snapshots
 
@@ -9665,6 +9665,16 @@ WHEN merging a category name from an event or a snapshot, the domain package SHA
 
 - **WHEN** a template Shopping at 1000/0/a and user text "Shopping" at 1000/1/a arrive in either order and both are replayed
 - **THEN** the result is user text "Shopping" at 1000/1/a
+
+#### Scenario: a later template within the same millisecond
+
+- **WHEN** user text "Shopping" at 1000/0/a meets template Shopping at 1000/1/a or 1000/0/b for the same ID in either order
+- **THEN** the result is the template at 1000/1/a or 1000/0/b respectively, including on replay
+
+#### Scenario: case matters
+
+- **WHEN** template Shopping and user text "SHOPPING" both have stamp 1000/0/a for the same ID
+- **THEN** both orders and replays keep template Shopping at 1000/0/a
 
 ### Requirement: SYNC-508.1 Names at first sharing
 

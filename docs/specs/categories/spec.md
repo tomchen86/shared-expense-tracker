@@ -1508,9 +1508,9 @@ The mobile app SHALL treat a trimmed name as changed exactly when it differs, ca
 - **WHEN** Edit Category opens showing "購物", the user types "Books", types "購物" again and saves with a new color
 - **THEN** the name stored is "Shopping" and the row shows "購物" in the new color
 
-### Requirement: CATEGORIES-75.2 Choices with identical displayed names
+### Requirement: CATEGORIES-75.3 Choices with identical displayed names
 
-WHILE options or rows with different comparison values shown together have the same name because of translation, the mobile app SHALL distinguish the translated default with a visible "Default" qualifier also read by VoiceOver and TalkBack ("預設" in Traditional Chinese). The qualifier is outside the name and absent from the edit field.
+WHILE a list shows category rows or choices with different comparison values but the same display text, the mobile app SHALL give them distinct visible labels and speak the same distinctions in VoiceOver and TalkBack. This includes Manage Categories, pickers, filters and independent Insights rows. Reserve all user names as typed. Qualify the translated default with " (Default)" or "（預設）" and a mixed filter label (LEDGER-431.3) with " (Combined)" or "（合併）", in English or Traditional Chinese respectively. Use the unnumbered qualifier if available in that list. Otherwise put the first unused integer starting at 2 inside the qualifier after a space. Use only the choices shown together in the current language. Qualifiers and numbers belong only to presentation. They never enter the edit field, search, stored or transferred names, filter values or grouping keys.
 
 #### Scenario: a custom name matches a translation
 
@@ -1521,6 +1521,16 @@ WHILE options or rows with different comparison values shown together have the s
 
 - **WHEN** a personal Shopping template and the user name "購物" in Trips appear together in the Traditional Chinese Category filter
 - **THEN** VoiceOver and TalkBack read the two visible choices "購物（預設）" and "購物", selecting only the first matches the personal category and selecting only the second matches the Trips category
+
+#### Scenario: both the qualifier and number two are taken
+
+- **WHEN** the Traditional Chinese list contains template Shopping and custom names "購物", "購物（預設）" and "購物（預設 2）"
+- **THEN** the four labels shown and read are "購物（預設 3）", "購物", "購物（預設）" and "購物（預設 2）" respectively and the first opens the template with "購物" in the name field
+
+#### Scenario: a user name matches a mixed filter label
+
+- **WHEN** the Traditional Chinese filter combines template Shopping and literal "Shopping" and also lists the user names "購物／Shopping" and "購物／Shopping（合併）"
+- **THEN** the combined choice shows and reads "購物／Shopping（合併 2）" and selects "Shopping", while the two user labels and their values stay exactly as typed
 
 ### Requirement: CATEGORIES-76.2 Keeping a default name
 
@@ -1551,7 +1561,7 @@ WHEN the interface language changes with Edit Category open (SHELL-82.2, SHELL-8
 
 ### Requirement: CATEGORIES-79.1 Names used for comparisons
 
-The mobile app SHALL use the stable English name for a template and the stored spelling for user text when comparing categories. Keep the existing comparison in each feature, including duplicates, moving between spaces, merchant suggestions (CATEGORIES-61.1), filtering (LEDGER-431.2) and grouping in Insights (INSIGHTS-17.1). Search by displayed category follows LEDGER-432.2.
+The mobile app SHALL use the stable English name for a template and the stored spelling for user text when comparing categories. Keep the existing comparison in each feature, including duplicates, moving between spaces, merchant suggestions (CATEGORIES-61.1), filtering (LEDGER-431.3) and grouping in Insights (INSIGHTS-17.1). Search by displayed category follows LEDGER-432.2.
 
 #### Scenario: two spellings in three ledgers
 

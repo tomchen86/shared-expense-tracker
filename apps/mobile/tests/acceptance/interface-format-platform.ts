@@ -20,26 +20,29 @@ const platform = {
       if (/^en(?:-EG)?$/i.test(tag)) return ['ar-EG', options];
       return args;
     };
+    const regional = (args: unknown[]) => {
+      // A platform with an English regional format using a Buddhist
+      // calendar. Use its actual era and year, not a preformatted string.
+      if (kind === 'DateTimeFormat' && args[0] === 'en-TH') {
+        const formatter = new platform.DateTimeFormat('en-AU', {
+          calendar: 'buddhist',
+          ...(args[1] as Intl.DateTimeFormatOptions | undefined),
+        });
+        const options = formatter.resolvedOptions.bind(formatter);
+        return Object.assign(formatter, {
+          resolvedOptions: () => ({ ...options(), locale: 'en-TH' }),
+        });
+      }
+      return undefined;
+    };
     Object.defineProperty(Intl, kind, {
       configurable: true,
       writable: true,
       value: new Proxy(platform[kind], {
         apply: (target, context, args) =>
-          Reflect.apply(target, context, choose(args)),
+          regional(args) ?? Reflect.apply(target, context, choose(args)),
         construct: (target, args) => {
-          // A platform with an English regional format using a Buddhist
-          // calendar. Use its actual era and year, not a preformatted string.
-          if (kind === 'DateTimeFormat' && args[0] === 'en-TH') {
-            const formatter = new platform.DateTimeFormat('en-AU', {
-              calendar: 'buddhist',
-              ...args[1],
-            });
-            const options = formatter.resolvedOptions.bind(formatter);
-            return Object.assign(formatter, {
-              resolvedOptions: () => ({ ...options(), locale: 'en-TH' }),
-            });
-          }
-          return Reflect.construct(target, choose(args));
+          return regional(args) ?? Reflect.construct(target, choose(args));
         },
       }),
     });

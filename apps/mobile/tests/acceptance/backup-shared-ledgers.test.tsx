@@ -1,4 +1,9 @@
 import * as fs from 'node:fs';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { encrypt } from '@shared-expense/domain/crypto';
+import * as api from '../../src/sharing/api-request';
+import * as keys from '../../src/sharing/group-key';
 import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
@@ -22,6 +27,7 @@ import {
   makeReadOnlyCopy,
   readOnlyCopyOf,
   shareGroup,
+  takeSnapshot,
 } from '../../src/sync';
 import {
   CANNOT_USE_FILE,
@@ -1834,6 +1840,7 @@ test.each([true, false])(
   },
 );
 
+const extra = { template: 'Shopping', extra: true };
 test.each([
   [
     'received under a deletion',
@@ -1841,6 +1848,7 @@ test.each([
     'sync_received',
     'state',
     '$.record.units.name.value',
+    extra,
   ],
   [
     'received under a rename',
@@ -1848,24 +1856,89 @@ test.each([
     'sync_received',
     'state',
     '$.record.units.name.value',
+    extra,
   ],
-  ['merged name', false, 'sync_records', 'record', '$.units.name.value'],
-  ['pending change', false, 'sync_outbox', 'content', '$.units.name.value'],
+  ['merged name', false, 'sync_records', 'record', '$.units.name.value', extra],
+  [
+    'pending change',
+    false,
+    'sync_outbox',
+    'content',
+    '$.units.name.value',
+    extra,
+  ],
+  [
+    'unknown template under a deletion',
+    true,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    { template: 'Books' },
+  ],
+  [
+    'wrong case in received name',
+    false,
+    'sync_received',
+    'state',
+    '$.record.units.name.value',
+    { template: 'shopping' },
+  ],
+  [
+    'wrong case in merged name',
+    false,
+    'sync_records',
+    'record',
+    '$.units.name.value',
+    { template: 'shopping' },
+  ],
+  [
+    'wrong spelling in queued name',
+    false,
+    'sync_outbox',
+    'content',
+    '$.units.name.value',
+    { template: 'Shopping ' },
+  ],
+  [
+    'reserved name',
+    false,
+    'sync_records',
+    'record',
+    '$.units.name.value',
+    { template: 'Shopping' },
+  ],
 ] as const)(
   '[BACKUP-81.1] [BACKUP-16.8] one malformed %s leaves all data intact',
-  async (_case, deleting, table, column, path) => {
-    const { file, pending } = await pendingCategory(deleting);
-    const id = table === 'sync_outbox' ? pending[0].id : pending[0].content.id;
+  async (which, deleting, table, column, path, bad) => {
+    const { file, pending, group } = await pendingCategory(deleting);
+    const reserved = rowsIn(
+      file,
+      `SELECT id FROM categories WHERE spaceId='${group}' AND isUncategorized=1`,
+    )[0].id;
+    const id =
+      which === 'reserved name'
+        ? reserved
+        : table === 'sync_outbox'
+          ? pending[0].id
+          : pending[0].content.id;
+    const json = JSON.stringify(bad);
     const altered = edited(
       file,
-      `UPDATE ${table} SET ${column}=json_set(${column},'${path}',json('{"template":"Shopping","extra":true}')) WHERE id='${id}'`,
+      `UPDATE ${table} SET ${column}=json_set(${column},'${path}',json('${json}')) WHERE id='${id}' AND groupId='${group}'`,
     );
     expect(
       rowsIn(
         altered,
-        `SELECT json_extract(${column},'${path}.extra') AS edited FROM ${table} WHERE id='${id}'`,
+        `SELECT json_extract(${column},'${path}') AS edited FROM ${table} WHERE id='${id}' AND groupId='${group}'`,
       ),
-    ).toEqual([{ edited: 1 }]);
+    ).toEqual([{ edited: json }]);
+    expect(rowsIn(altered, 'SELECT * FROM categories ORDER BY id')).toEqual(
+      rowsIn(file, 'SELECT * FROM categories ORDER BY id'),
+    );
+    if (deleting)
+      expect(
+        rowsIn(altered, `SELECT id FROM categories WHERE id='${id}'`),
+      ).toEqual([]);
     await writeSamsData(phone);
     await startOn(phone);
     const before = dataIn(phone.database);
@@ -1874,6 +1947,293 @@ test.each([
     expect({ response, data: dataIn(phone.database) }).toEqual({
       response: CANNOT_USE_FILE,
       data: before,
+    });
+  },
+);
+
+// A one-chunk delivery to the public sync entry point. Only the two
+// transport replies and the secure store reading are supplied by the test.
+async function deliverNames(
+  db: Database,
+  groupId: string,
+  records: unknown[],
+  sequence = 1,
+) {
+  const reserved = (await listCategories(db, groupId)).find(
+    (row) => row.isUncategorized,
+  )!;
+  const created = at(T, 0, OTHER);
+  const fixed = (value: unknown) => ({ value, stamp: created });
+  const packet = {
+    version: 1,
+    eventVersion: 1,
+    groupId,
+    sequence,
+    uncategorized: reserved.id,
+    records: [
+      {
+        type: 'group',
+        id: groupId,
+        created,
+        seeded: true,
+        units: { name: fixed('Brisbane') },
+      },
+      {
+        type: 'category',
+        id: reserved.id,
+        created,
+        seeded: true,
+        units: {
+          name: fixed('Uncategorized'),
+          color: fixed('#757575'),
+          archived: fixed(false),
+        },
+      },
+      ...records,
+    ],
+  };
+  const snapshotId = randomUUID();
+  const deviceId = randomUUID();
+  const envelope = { snapshotId, deviceId, epoch: 1, sequence, count: 1 };
+  const key = new Uint8Array(randomBytes(32));
+  const content = bytesToHex(
+    encrypt({
+      key,
+      nonce: new Uint8Array(randomBytes(24)),
+      associatedData: utf8ToBytes(
+        [
+          'shared-expense/snapshot/v1',
+          groupId,
+          snapshotId,
+          deviceId,
+          1,
+          0,
+          1,
+        ].join('\n'),
+      ),
+      plaintext: utf8ToBytes(JSON.stringify(packet)),
+    }),
+  );
+  const readKey = jest
+    .spyOn(keys, 'readGroupKeyEntry')
+    .mockResolvedValue(bytesToHex(key));
+  const reply = (body: object) => ({
+    outcome: 'answered' as const,
+    status: 200,
+    body: utf8ToBytes(JSON.stringify(body)),
+  });
+  const send = jest
+    .spyOn(api, 'sendApiRequest')
+    .mockResolvedValueOnce(reply(envelope))
+    .mockResolvedValueOnce(reply({ content }));
+  try {
+    return await takeSnapshot(db, {
+      groupId,
+      apiUrl: 'https://api.example.test',
+    });
+  } finally {
+    send.mockRestore();
+    readKey.mockRestore();
+  }
+}
+
+const incomingStamp = at(T + 2);
+const originalCreation = at(T);
+function namedCategory(id: string, value: unknown) {
+  return {
+    type: 'category',
+    id,
+    seeded: true,
+    created: originalCreation,
+    units: {
+      name: { stamp: incomingStamp, value },
+      color: { stamp: originalCreation, value: '#00ACC1' },
+      archived: { stamp: originalCreation, value: false },
+    },
+  };
+}
+
+async function nameRecord(on: Phone, group: string, id: string) {
+  return read(on, async (db) => {
+    const [row] = await db.all<{ created: string; record: string }>(
+      "SELECT created,record FROM sync_records WHERE type='category' AND groupId=? AND id=?",
+      [group, id],
+    );
+    return { created: JSON.parse(row.created), ...JSON.parse(row.record) };
+  });
+}
+
+test.each([
+  'literal control',
+  'partial',
+  'another ID',
+  'partial and another ID',
+])(
+  '[BACKUP-79.2] [BACKUP-81.1] [SYNC-507.1] exports and replaces a valid merged category state with %s',
+  async (mode) => {
+    const owner = newPhone();
+    await writeSharedBrisbane(owner);
+    const value =
+      mode === 'literal control' ? 'Shopping' : { template: 'Shopping' };
+    const partial = mode !== 'another ID';
+    const duplicate = mode !== 'partial';
+    const earlier = at(T - 1);
+    const second = randomUUID();
+    const { group, id, outcomes } = await onPhone(
+      owner,
+      T + MINUTE,
+      async (db) => {
+        const group = (await groupNamed(db, 'Brisbane')).id;
+        const id = (await listCategories(db, group)).find(
+          (c) => c.name === 'Shopping',
+        )!.id;
+        const outcomes = [
+          await deliverNames(db, group, [namedCategory(id, value)]),
+        ];
+        const more: unknown[] = [];
+        if (partial)
+          more.push({
+            type: 'category',
+            id,
+            seeded: true,
+            created: earlier,
+            units: { color: { value: '#123456', stamp: at(T + 3) } },
+          });
+        if (duplicate) more.push(namedCategory(second, value));
+        outcomes.push(await deliverNames(db, group, more, 2));
+        return { group, id, outcomes };
+      },
+    );
+    expect(outcomes).toEqual([
+      { outcome: 'imported' },
+      { outcome: 'imported' },
+    ]);
+    const first = await nameRecord(owner, group, id);
+    const wanted = { value, stamp: incomingStamp };
+    expect(first.units.name).toEqual(wanted);
+    if (partial) {
+      expect(first.created).toEqual(earlier);
+      expect(first.units.color).toEqual({ value: '#123456', stamp: at(T + 3) });
+    }
+    const ids = duplicate ? [id, second] : [id];
+    const records = await Promise.all(
+      ids.map((key) => nameRecord(owner, group, key)),
+    );
+    expect(records.map((row) => row.units.name)).toEqual(ids.map(() => wanted));
+    const { file } = await exportFrom(owner, iso(T + 2 * MINUTE));
+    await writeSamsData(phone);
+    await importOn(phone, file, T + 3 * MINUTE);
+    expect(
+      await Promise.all(ids.map((key) => nameRecord(phone, group, key))),
+    ).toEqual(records);
+    const categories = await read(phone, (db) => listCategories(db, group));
+    expect(
+      categories.filter((row) => ids.includes(row.id)).map((row) => row.name),
+    ).toEqual(ids.map(() => 'Shopping'));
+    await startOn(phone);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      screen.queryAllByText(mode === 'literal control' ? 'Shopping' : '購物'),
+    ).toHaveLength(ids.length);
+  },
+);
+
+test.each([
+  'literal control',
+  'rename',
+  'delete',
+  'surviving rename',
+  'same spelling',
+  'permanent deletion',
+])(
+  '[SYNC-509.1] [CATEGORIES-73.2] restores the projected name in Traditional Chinese after a snapshot beneath a pending %s',
+  async (action) => {
+    const owner = newPhone();
+    await writeSharedBrisbane(owner);
+    const { group, id } = await onPhone(owner, T + MINUTE, async (db) => {
+      const group = (await groupNamed(db, 'Brisbane')).id;
+      const { id, color } = (await listCategories(db, group)).find(
+        (c) => c.name === 'Shopping',
+      )!;
+      await applySyncEvents(db, group, [
+        relayed(changed('category', id, at(T + 1), { name: 'Shopping' })),
+      ]);
+      if (action === 'delete') await deleteCategory(db, id);
+      else await updateCategory(db, { id, color, name: 'Books' });
+      if (action === 'same spelling' || action === 'surviving rename')
+        await updateCategory(db, {
+          id,
+          color,
+          name: action === 'same spelling' ? 'Shopping' : 'Library',
+        });
+      return { group, id };
+    });
+    const pending = await unsentOn(owner);
+    const literal = action === 'literal control';
+    const value = literal ? 'Shopping' : { template: 'Shopping' };
+    const imported = await onPhone(owner, T + 2 * MINUTE, (db) =>
+      deliverNames(db, group, [namedCategory(id, value)]),
+    );
+    const gone = action === 'permanent deletion';
+    if (gone) {
+      const deleted = {
+        type: 'category',
+        id,
+        seeded: true,
+        created: originalCreation,
+        units: {},
+        deleted: at(T + 4),
+      };
+      expect(
+        await onPhone(owner, T + 2 * MINUTE, (db) =>
+          deliverNames(db, group, [deleted], 2),
+        ),
+      ).toEqual({ outcome: 'imported' });
+    }
+    const queued = await unsentOn(owner);
+    const [event] = pending;
+    await receiveOn(owner, T + 3 * MINUTE, async () => [
+      relayed(event.content, {
+        id: event.id,
+        device: PHONE,
+        receivedAtMs: event.content.stamp.ms - HOUR,
+      }),
+    ]);
+    const record = await nameRecord(owner, group, id);
+    const projected = await read(owner, (db) => listCategories(db, group));
+    const remaining = await unsentOn(owner);
+    const later =
+      action === 'same spelling'
+        ? 'Shopping'
+        : action === 'surviving rename'
+          ? 'Library'
+          : undefined;
+    await startOn(owner);
+    await openCategories(group);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect({
+      imported,
+      queued,
+      remaining,
+      unit: record.units.name,
+      deleted: !!record.deleted,
+      row: projected.filter((row) => row.id === id).map((row) => row.name),
+      shown: ['購物', 'Shopping', 'Books', 'Library'].flatMap((name) =>
+        screen.queryAllByText(name).map(() => name),
+      ),
+    }).toEqual({
+      imported: { outcome: 'imported' },
+      queued: pending,
+      remaining: pending.slice(1),
+      unit: gone
+        ? undefined
+        : later
+          ? { value: later, stamp: pending[1]?.content.stamp }
+          : { value, stamp: incomingStamp },
+      deleted: gone,
+      row: gone ? [] : [later ?? 'Shopping'],
+      shown: gone ? [] : [later ?? (literal ? 'Shopping' : '購物')],
     });
   },
 );

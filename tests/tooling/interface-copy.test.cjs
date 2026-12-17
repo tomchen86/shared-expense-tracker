@@ -134,6 +134,9 @@ function leaks(files) {
     );
   }
   const writes = new Map();
+  const entries = new Map();
+  const mapValue = '[Map value]';
+  const eachItem = '[each item]';
   const record = (map, key, value) => {
     if (!key || !value) return;
     if (!map.has(key)) map.set(key, new Set());
@@ -169,6 +172,12 @@ function leaks(files) {
         if (['push', 'unshift'].includes(op))
           for (const d of declarations(callee.expression))
             node.arguments.forEach((arg) => record(writes, d, arg));
+        if (op === 'set')
+          for (const d of declarations(callee.expression))
+            record(entries, d, node.arguments[1]);
+        if (op === 'from' && callee.expression.getText() === 'Array')
+          for (const callback of functions(node.arguments[1]))
+            record(inputs, callback.parameters[0], node.arguments[0]);
         if (transforms.has(op))
           for (const callback of functions(node.arguments[0]))
             record(inputs, callback.parameters[0], callee.expression);
@@ -227,6 +236,15 @@ function leaks(files) {
           flag(node, 'template');
         for (const span of node.templateSpans) read(span.expression);
       } else if (ts.isConditionalExpression(node)) {
+        const check = node.condition;
+        if (
+          ts.isCallExpression(check) &&
+          ts.isPropertyAccessExpression(check.expression) &&
+          check.expression.name.text === 'trim' &&
+          check.expression.expression.getText() === node.whenTrue.getText() &&
+          catalogFallback(node.whenTrue, node.whenFalse)
+        )
+          return;
         read(node.whenTrue);
         read(node.whenFalse);
       } else if (ts.isBinaryExpression(node)) {
@@ -268,7 +286,20 @@ function leaks(files) {
       ) {
         read(node.expression);
       } else if (ts.isArrayLiteralExpression(node)) {
-        for (const element of node.elements) read(element);
+        if (typeof fields[0] === 'number')
+          inspect(node.elements[fields[0]], mode, fields.slice(1));
+        else if (fields[0] === eachItem || fields[0] === '*')
+          for (const entry of node.elements)
+            inspect(entry, mode, fields.slice(1));
+        else for (const element of node.elements) read(element);
+      } else if (
+        ts.isNewExpression(node) &&
+        operation(node.expression) === 'Map' &&
+        fields[0] === mapValue
+      ) {
+        // Project only the value slot of every entry, including a named
+        // iterable of pairs or the tuples returned by its map callback.
+        inspect(node.arguments?.[0], mode, [eachItem, 1, ...fields.slice(1)]);
       } else if (
         ts.isObjectLiteralExpression(node) ||
         ts.isJsxAttributes(node)
@@ -328,6 +359,9 @@ function leaks(files) {
       ) {
         read(node.initializer);
         for (const write of writes.get(node) ?? []) read(write);
+        if (fields[0] === mapValue)
+          for (const value of entries.get(node) ?? [])
+            inspect(value, mode, fields.slice(1));
         for (const input of inputs.get(node) ?? []) read(input);
         if (ts.isParameter(node))
           for (const attrs of invocations.get(node.parent) ?? []) read(attrs);
@@ -335,14 +369,44 @@ function leaks(files) {
         // Only a dynamic language selection over a paired catalog is a lookup.
         // A fixed .en/key access or an arbitrary map is still traced.
         const index = node.argumentExpression;
-        if (ts.isStringLiteralLike(index)) field(node.expression, index.text);
+        if (ts.isNumericLiteral(index))
+          field(node.expression, Number(index.text));
+        else if (ts.isStringLiteralLike(index))
+          field(node.expression, index.text);
         else if (!paired(node.expression)) field(node.expression, '*');
       } else if (ts.isCallExpression(node)) {
         const callee = node.expression;
         const op = operation(callee);
-        if (transforms.has(op)) {
-          read(node.arguments[0]);
+        const mapped = (callback) =>
+          inspect(
+            callback,
+            mode,
+            fields[0] === eachItem ? fields.slice(1) : fields,
+          );
+        if (op === 'get' && ts.isPropertyAccessExpression(callee)) {
+          field(callee.expression, mapValue);
+          for (const fn of functions(callee)) read(fn);
+        } else if (
+          op === 'from' &&
+          ts.isPropertyAccessExpression(callee) &&
+          callee.expression.getText() === 'Array'
+        ) {
+          if (node.arguments[1]) mapped(node.arguments[1]);
+          else read(node.arguments[0]);
+        } else if (
+          ['find', 'at'].includes(op) &&
+          ts.isPropertyAccessExpression(callee) &&
+          typeof fields[0] === 'number'
+        ) {
+          field(callee.expression, eachItem);
+        } else if (
+          ['sort', 'toSorted', 'find', 'at', 'reverse'].includes(op) &&
+          ts.isPropertyAccessExpression(callee)
+        ) {
+          read(callee.expression);
+        } else if (transforms.has(op)) {
           if (op === 'filter') read(callee.expression);
+          else mapped(node.arguments[0]);
         } else if (
           [
             'join',
@@ -358,7 +422,17 @@ function leaks(files) {
           for (const arg of node.arguments) read(arg);
         } else if (['useMemo', 'useCallback', 'useState'].includes(op))
           read(node.arguments[0]);
-        else for (const fn of functions(callee)) read(fn);
+        else {
+          for (const fn of functions(callee)) read(fn);
+          // A function type has no body. Follow the value bound to a callback
+          // through its parameter, an alias or a component prop instead.
+          if (
+            ts.isIdentifier(callee) ||
+            (ts.isPropertyAccessExpression(callee) &&
+              ts.isIdentifier(callee.expression))
+          )
+            read(callee);
+        }
       }
     }
     inspect(start);
@@ -369,8 +443,26 @@ function leaks(files) {
     if (!node || seen.has(node)) return false;
     seen.add(node);
     if (ts.isObjectLiteralExpression(node)) {
-      const keys = node.properties.map(property);
-      return keys.includes('en') && keys.includes('zh-Hant');
+      const en = node.properties.find((item) => property(item) === 'en');
+      const zh = node.properties.find((item) => property(item) === 'zh-Hant');
+      if (!en || !zh) return false;
+      // Local key sets aren't necessarily enumerated by the exported catalog.
+      // Check both directions, including typed aliases and spreads.
+      const keys = (form) => {
+        const value = form.initializer ?? form.name;
+        const type = checker.getTypeAtLocation(value);
+        return type.getCallSignatures().length
+          ? []
+          : checker
+              .getPropertiesOfType(type)
+              .map((symbol) => symbol.name)
+              .sort();
+      };
+      const left = keys(en);
+      const right = keys(zh);
+      return (
+        left.length === right.length && left.every((key, i) => key === right[i])
+      );
     }
     if (
       ts.isAsExpression(node) ||
@@ -385,9 +477,15 @@ function leaks(files) {
   // A catalog's own fallback to the same English key is legitimate. A
   // hard-coded fallback, a fixed English lookup or a different key is not.
   function catalogFallback(left, right) {
+    if (!ts.isElementAccessExpression(right)) return false;
+    if (ts.isIdentifier(left)) {
+      const decl = declarations(left).find(ts.isVariableDeclaration);
+      if (!decl?.initializer || !(decl.parent.flags & ts.NodeFlags.Const))
+        return false;
+      left = decl.initializer;
+    }
     if (
       !ts.isElementAccessExpression(left) ||
-      !ts.isElementAccessExpression(right) ||
       left.argumentExpression.getText() !== right.argumentExpression.getText()
     )
       return false;
@@ -416,6 +514,17 @@ function leaks(files) {
       // Match standalone inline pairs too, even when the helper is
       // external and there is no implementation in this program to inspect.
       if (forms.length === 2) {
+        for (const item of forms) {
+          const data = item.initializer;
+          if (data && ts.isObjectLiteralExpression(data))
+            for (const entry of data.properties)
+              if (
+                entry.initializer &&
+                ts.isStringLiteralLike(entry.initializer) &&
+                !entry.initializer.text.trim()
+              )
+                flag(entry, 'blank translation');
+        }
         const values = forms.map((item) => {
           const fn = item.initializer;
           const value = fn && ts.isFunctionLike(fn) ? fn.body : fn;
@@ -768,6 +877,80 @@ test.each([
   expect(
     leaks({ '/mobile/src/new/nested/feature.android.tsx': source }),
   ).not.toEqual([]);
+});
+
+test.each(['describe', 'props.describe'])(
+  'follows a callback prop called as %s in another module',
+  (callee) => {
+    const form = callee === 'describe' ? '{describe}' : 'props';
+    const files = {
+      '/mobile/src/cell.tsx': `export function Cell(${form}){const result=${callee}(row); return <View accessibilityLabel={result}><Text>{result}</Text></View>}`,
+      '/mobile/src/summary.ts':
+        "export function format(row){return row.empty?'Nothing here':row.name}",
+      '/mobile/app/new.tsx':
+        'import {Cell} from "../src/cell";import {format as label} from "../src/summary"; <Cell describe={label}/>',
+    };
+    expect(leaks(files)).toEqual(['/mobile/src/summary.ts:1 literal']);
+    expect(
+      leaks({
+        ...files,
+        '/mobile/src/summary.ts':
+          "export function format(row){return row.empty?translate('empty'):row.name}",
+      }),
+    ).toEqual([]);
+  },
+);
+
+test.each([
+  ["const items=new Map();items.set('private',caption)"],
+  ['const items=new Map(rows.map(row=>[row.id,row.own?caption:row.name]))'],
+  ["const items=new Map([['private',caption]])"],
+  ["const pairs=[['private',caption]];const items=new Map(pairs)"],
+])('projects Map values through Array.from and sorting: %s', (init) => {
+  const render = (value) =>
+    leaks({
+      '/mobile/src/choices.tsx': `const caption=${value};${init};
+  const options=Array.from(ids,id=>({id,name:items.get(id)??id})).sort(compare);
+  options.map(o=><Text key={o.id}>{o.name}</Text>)`,
+    });
+  expect(render("'Just mine'")).toEqual(['/mobile/src/choices.tsx:1 literal']);
+  expect(render("record.name ?? translate('own')")).toEqual([]);
+});
+
+test('a selected tuple projects its display value, not its matching keywords', () => {
+  const source = (cell) =>
+    leaks({
+      '/rows.tsx': `const token=(word)=>({word});
+ const rows=[[[token("private"),"key"],${cell}]];
+ <Text>{rows.find(([keys])=>matches(keys))?.[1]}</Text>`,
+    });
+  expect(source('row.icon')).toEqual([]);
+  expect(source('"Visible"')).toEqual(['/rows.tsx:2 literal']);
+});
+
+test('local language tables need both key sets even with a fallback for absent or blank forms', () => {
+  const read = (words, lookup) =>
+    leaks({
+      '/mobile/src/dictionary.ts': `const book={en:{retry:"Retry"},"zh-Hant":{${words}}} as const;
+      export function useWord(language:keyof typeof book,key:'retry'){${lookup}}`,
+      '/mobile/app/new.tsx':
+        'import {useWord} from "../src/dictionary"; <Text>{useWord(language,"retry")}</Text>',
+    });
+  for (const lookup of [
+    'return book[language][key] ?? book.en[key]',
+    'const value=book[language][key]; return value?.trim()?value:book.en[key]',
+  ]) {
+    expect(read('', lookup)).toContain(
+      '/mobile/src/dictionary.ts:1 incomplete language pair',
+    );
+    expect(read("retry:'  '", lookup)).toContain(
+      '/mobile/src/dictionary.ts:1 blank translation',
+    );
+    expect(read("retry:'再試一次'", lookup)).toEqual([]);
+    expect(
+      read("retry:'再試一次'", lookup.replace('book.en[key]', "'Try again'")),
+    ).toEqual(['/mobile/src/dictionary.ts:2 literal']);
+  }
 });
 
 test('follows imported text into shared components, even across package boundaries', () => {

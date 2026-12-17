@@ -163,6 +163,18 @@ test('[SHELL-84.1] an unavailable Traditional Chinese collator cannot order the 
 });
 
 test('[SHELL-84.1] [LEDGER-40.3] the available regional calendar formats the day but cannot change its stored year', async () => {
+  for (const formatter of [
+    Intl.DateTimeFormat('en-TH'),
+    new Intl.DateTimeFormat('en-TH'),
+  ]) {
+    expect(formatter.resolvedOptions()).toMatchObject({
+      locale: 'en-TH',
+      calendar: 'buddhist',
+    });
+    expect(formatter.format(new Date('2026-11-07T04:00:00Z'))).toContain(
+      '2569',
+    );
+  }
   setPhoneRegion('TH');
   await startExpenses('Asia/Bangkok', '2026-11-07T04:00:00Z');
   await addExpense({ title: 'Coffee' });

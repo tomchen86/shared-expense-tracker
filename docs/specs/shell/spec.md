@@ -1443,7 +1443,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only language 
 
 #### Scenario: iOS without the override
 
-- **WHEN** an iPhone no longer has a language override for the app, the user puts Traditional Chinese ahead of English in the phone's language list and opens the app
+- **WHEN** on a fresh iPhone simulator with no restored settings, English first and Traditional Chinese second, the user installs the app for the first time, opens it on "Expenses", moves Traditional Chinese above English in the phone's preferred languages without ever selecting an app language and reopens the app
 - **THEN** the selected tab is "支出" and the action reads "新增支出"
 
 #### Scenario: Android app language
@@ -1456,6 +1456,11 @@ The mobile app SHALL offer English and Traditional Chinese as its only language 
 - **WHEN** the same Android phone uses English, the user resets this app from Traditional Chinese to the system default and opens it again
 - **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
 
+#### Scenario: the second system preference after reset
+
+- **WHEN** an Android 13 phone lists Japanese then Traditional Chinese then English, the user changes this app from English to the system default and reopens it
+- **THEN** the selected tab reads "支出" on return and after a fresh launch
+
 #### Scenario: Android 12 follows a supported preference
 
 - **WHEN** Android 12 uses English and the user changes the phone to Traditional Chinese (Taiwan) and opens the app
@@ -1466,14 +1471,29 @@ The mobile app SHALL offer English and Traditional Chinese as its only language 
 - **WHEN** on iOS with no app override, on Android 13 or later using the system default, or on Android 12, the user makes Japanese the only phone language and opens the app
 - **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
 
-### Requirement: SHELL-79.1 The whole interface in each language
+### Requirement: SHELL-79.2 The whole interface in each language
 
 The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.1), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1 and SHELL-81.1. Both layouts are left to right.
 
 #### Scenario: first announcement
 
 - **WHEN** the app starts in Traditional Chinese with the database still opening
-- **THEN** the only visible control is SHELL-1.2's indicator and its accessible label describes restoring local data in Traditional Chinese
+- **THEN** the only visible control is SHELL-1.2's indicator and its accessible label is "正在載入本機資料"
+
+#### Scenario: saving a category in Traditional Chinese
+
+- **WHEN** the user edits Shopping in Traditional Chinese and enters "Books"
+- **THEN** the confirm button keeps its checkmark on iOS or check icon on Android (SHELL-47.2, SHELL-48.3) and its accessible name is "儲存"
+
+#### Scenario: a merchant changes the category in Traditional Chinese
+
+- **WHEN** the user types "Uber" on New Expense in Traditional Chinese and the category changes from Food & Dining to Transportation
+- **THEN** the announcement under LEDGER-247.1 is "分類已改為交通"
+
+#### Scenario: another suggested category in Traditional Chinese
+
+- **WHEN** the user types "亞馬遜" on New Expense in Traditional Chinese and the category changes from Food & Dining to Shopping
+- **THEN** the announcement under LEDGER-247.1 is "分類已改為購物"
 
 #### Scenario: before any ledger is available
 
@@ -1501,7 +1521,7 @@ IF the selected language has no usable translation for a message, THEN the mobil
 
 ### Requirement: SHELL-81.1 Data inside messages
 
-The mobile app SHALL leave data in its original language in either interface, including names, titles, notes, items, named filters, store names and addresses, map results, codes, links and filenames. This applies to the data in an accessibility label or an error too. The surrounding message, including a label denoting the current user, follows SHELL-79.1. Category display names follow CATEGORIES-73.2.
+The mobile app SHALL leave data in its original language in either interface, including names, titles, notes, items, named filters, store names and addresses, map results, codes, links and filenames. This applies to the data in an accessibility label or an error too. The surrounding message, including a label denoting the current user, follows SHELL-79.2. Category display names follow CATEGORIES-73.2.
 
 #### Scenario: a name that looks like an action
 
@@ -1564,11 +1584,6 @@ WHEN the system language selection for the app differs from the phone's, the mob
 - **WHEN** an Android 13 phone is set to English (Australia), Traditional Chinese is selected for the app without a country and New Expense opens
 - **THEN** the form shows AUD and its amount field is named "金額（AUD）"
 
-#### Scenario: an app selection with its own country
-
-- **WHEN** an Android 13 phone's language is Traditional Chinese (Australia), its system currency is AUD, the app selection is English (United States) and New Expense opens on `2026-10-30`
-- **THEN** the amount field reads "Amount in AUD" and the date reads "30 Oct 2026"
-
 #### Scenario: a different iPhone region
 
 - **WHEN** an iPhone uses English (United States) as its preferred language, the region is Australia and the app is opened in English on `2026-10-30`
@@ -1577,6 +1592,11 @@ WHEN the system language selection for the app differs from the phone's, the mob
 ### Requirement: SHELL-86.1 A settings change while active
 
 WHEN the phone reports a language or region change while the app is active, the mobile app SHALL update the open interface immediately as on a return to the foreground (SHELL-82.2), without requiring a trip to the background.
+
+#### Scenario: changing language while the database opens
+
+- **WHEN** the loading indicator reads "Restoring local data" and the phone reports a switch to Traditional Chinese before opening completes
+- **THEN** the same loading state has the accessible label "正在載入本機資料"
 
 #### Scenario: a draft on an active screen
 

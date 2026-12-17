@@ -125,7 +125,7 @@ function expectTraditional(key: string, text: string) {
 }
 
 // Enumerate the shipping pair on every run, even for features added after these tests.
-test('[SHELL-79.1] every shipped message has both forms', () => {
+test('[SHELL-79.2] every shipped message has both forms', () => {
   const en = messages.en;
   const zh = messages[traditional];
   const keys = [...new Set([...Object.keys(en), ...Object.keys(zh)])];
@@ -206,7 +206,7 @@ test.each([
   [2, '2 items'],
   [1234, '1,234 items'],
 ] as const)(
-  '[SHELL-79.1] [LEDGER-126.2] the shipped count sentence for %i search results',
+  '[SHELL-79.2] [LEDGER-126.2] the shipped count sentence for %i search results',
   (count, english) => {
     expect([
       shipped('en', 'ledger.items', { count }),
@@ -231,7 +231,7 @@ test.each([
   [2, 1, '2 groups and 1 expense'],
   [1234, 2, '1234 groups and 2 expenses'],
 ] as const)(
-  '[SHELL-79.1] [BACKUP-11.4] the shipped import summary for %i groups and %i expenses',
+  '[SHELL-79.2] [BACKUP-11.4] the shipped import summary for %i groups and %i expenses',
   (groups, expenses, english) => {
     const data = { groups, expenses, when: '«time»' };
     const chinese = shipped(traditional, 'backup.summary', data);

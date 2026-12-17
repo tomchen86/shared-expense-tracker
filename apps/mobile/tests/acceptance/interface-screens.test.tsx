@@ -1,3 +1,16 @@
+import {
+  addMatchingLabels,
+  customNames,
+  numberedRows,
+  extraFilters,
+  gapInNumbers,
+  editFromRow,
+  inspectEqualRows,
+  mixedCases,
+  mixedTitles,
+  pickerCases,
+  rowCases,
+} from './interface-collisions';
 import { deleteReadOnlyCopy, makeReadOnlyCopy } from '../../src/sync';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Alert, AccessibilityInfo } from 'react-native';
@@ -99,10 +112,39 @@ import {
   aheadStamp,
   refuseOwn,
 } from './sync-unapplied-app';
-import { messages } from '../../src/ui/i18n';
+import type { SyncStamp } from '@shared-expense/domain';
 import { DateField } from '../../src/ui/date-field';
 import { Label, Picker, Toggle } from '@expo/ui/swift-ui';
 import { MenuField, type MenuFieldProps } from '../../src/ui/menu-field';
+
+// Substitute a frozen input before lookup, never the renderer or a screen.
+let mockBlankThree = false;
+let mockThreeReads = 0;
+jest.mock('../../src/ui/i18n/catalog', () => {
+  const source = jest.requireActual<typeof import('../../src/ui/i18n/catalog')>(
+    '../../src/ui/i18n/catalog',
+  );
+  const zh = source.messages['zh-Hant'];
+  const original = zh['groups.payers'];
+  return {
+    ...source,
+    messages: Object.freeze({
+      ...source.messages,
+      'zh-Hant': Object.freeze({
+        ...zh,
+        'groups.payers': (args: { count: number }) => {
+          if (mockBlankThree && args.count === 3) {
+            mockThreeReads++;
+            return '   ';
+          }
+          return typeof original === 'function'
+            ? original(args as never)
+            : original;
+        },
+      }),
+    }),
+  };
+});
 
 let mockOpenGate: Promise<void> | undefined;
 jest.mock('../../src/storage/expo', () => ({
@@ -197,7 +239,18 @@ const menusIn = (root = front()) =>
   );
 const menuOptions = (root = front()) =>
   menusIn(root).flatMap((menu) => menu.options.map((option) => option.name));
-const originalStamp = at(phone.START, 6, phone.PHONE);
+async function openingVersions(group: string, id: string) {
+  const [row] = await phone
+    .appDatabase()
+    .all<{ record: string }>(
+      "SELECT record FROM sync_records WHERE groupId = ? AND type = 'category' AND id = ?",
+      [group, id],
+    );
+  const { units } = JSON.parse(row.record) as {
+    units: Record<string, { stamp: SyncStamp }>;
+  };
+  return { name: units.name.stamp, color: units.color.stamp };
+}
 const tabTitles = () => tabs().map((tab) => tab.props.title);
 
 test.each([
@@ -220,7 +273,7 @@ test.each([
   },
 );
 
-test('[SHELL-79.1] the empty Traditional Chinese screen contains no English interface text, spoken actions or hints', async () => {
+test('[SHELL-79.2] the empty Traditional Chinese screen contains no English interface text, spoken actions or hints', async () => {
   setPhoneLanguage('zh-Hant-AU');
   await startExpenses();
   const copy = [
@@ -296,7 +349,7 @@ test('[SHELL-82.2] changing the region alone updates the visible amount and date
   expect(lines()).toEqual(expect.arrayContaining(['30 Oct 2026', 'USD 8.75']));
 });
 
-test('[LEDGER-15.1] [SHELL-79.1] a regionless app choice leaves an Australian new expense in AUD', async () => {
+test('[LEDGER-15.1] [SHELL-79.2] a regionless app choice leaves an Australian new expense in AUD', async () => {
   setPhoneLanguage('en-AU');
   setRegionCurrency('AUD');
   setAppLanguage(zh);
@@ -388,7 +441,7 @@ test('[CATEGORIES-76.2] recoloring, choosing an icon, archiving and restoring do
   expect((await storedExpenses())[0].category.name).toBe('Shopping');
 });
 
-test('[CATEGORIES-75.2] a custom name may be the translation of an existing default', async () => {
+test('[CATEGORIES-75.3] a custom name may be the translation of an existing default', async () => {
   await startExpenses();
   await addCategory('餐飲');
   await openNewExpense();
@@ -424,13 +477,52 @@ test('[CATEGORIES-78.1] typed names survive a change of language', async () => {
   });
 });
 
-// Use either label to exercise Save even on a build still displaying the English form.
+test.each([
+  ['en', 'Save'],
+  ['zh-Hant', '儲存'],
+])(
+  '[SHELL-79.2] [SHELL-47.2] the category action in %s is named %s and saves the edited name',
+  async (lang, expected) => {
+    await startExpenses();
+    const { id } = await categoryNamed('Shopping');
+    await openCategories();
+    await openEditCategory('Shopping');
+    if (lang === 'zh-Hant') await switchToChinese();
+    await fireEvent.changeText(screen.getByDisplayValue(/.+/), 'Books');
+    await settle();
+    const { confirm, action } = categoryConfirmation();
+    await action?.press();
+    await settle();
+    expect({
+      icon: confirm?.icon?.name,
+      spoken: confirm?.accessibilityLabel,
+      saved: (await allCategories()).find((row) => row.id === id)?.name,
+    }).toEqual({
+      icon: 'checkmark',
+      spoken: expected,
+      saved: 'Books',
+    });
+  },
+);
+
+// Manage Categories has its own actions behind the editor. Select the
+// confirmation inside the sheet containing the actual input. This lets
+// edits run even if the separately asserted translation is missing.
+function categoryConfirmation() {
+  const field = screen.queryByDisplayValue(/.+/);
+  const sheet = field && presentedScreen(field);
+  const bar = sheet && navigationBars(sheet).at(-1);
+  const items = bar?.props.headerRightBarButtonItems ?? [];
+  const confirm = items.find(
+    (item: { type?: string; icon?: { name?: string } }) =>
+      item.type === 'button' && item.icon?.name === 'checkmark',
+  );
+  const label = confirm?.accessibilityLabel || confirm?.title;
+  return { confirm, action: bar && label ? barControl(bar, label) : undefined };
+}
 async function saveName(name: string) {
   await fireEvent.changeText(screen.getByDisplayValue(/.+/), name);
-  const save = navigationBars().some((bar) => barControl(bar, '儲存'))
-    ? '儲存'
-    : 'Save';
-  await anyButton(save).press();
+  await categoryConfirmation().action?.press();
   await settle();
 }
 
@@ -438,6 +530,7 @@ test('[CATEGORIES-11.4] [CATEGORIES-74.2] [SYNC-38.4] [SYNC-476.2] explicitly ty
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
+  const opening = await openingVersions(group, id);
   await openCategories(group);
   await openEditCategory('Shopping');
   await switchToChinese();
@@ -446,7 +539,7 @@ test('[CATEGORIES-11.4] [CATEGORIES-74.2] [SYNC-38.4] [SYNC-476.2] explicitly ty
     expect.objectContaining({
       id,
       type: 'category',
-      units: { name: { value: 'Shopping', base: originalStamp } },
+      units: { name: { value: 'Shopping', base: opening.name } },
     }),
   ]);
   expect(lines()).toContain('Shopping');
@@ -456,6 +549,7 @@ test('[CATEGORIES-74.2] [SYNC-476.2] a concurrent name while editing cannot repl
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
+  const opening = await openingVersions(group, id);
   await openCategories(group);
   await switchToChinese();
   const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
@@ -473,7 +567,7 @@ test('[CATEGORIES-74.2] [SYNC-476.2] a concurrent name while editing cannot repl
       expect.objectContaining({
         id,
         type: 'category',
-        units: { name: { value: 'Shopping', base: originalStamp } },
+        units: { name: { value: 'Shopping', base: opening.name } },
       }),
     ],
   });
@@ -526,7 +620,7 @@ test.each([
   ['星巴克', 'Food & Dining', '餐飲'],
   ['亞馬遜', 'Shopping', '購物'],
 ])(
-  '[CATEGORIES-61.1] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
+  '[SHELL-79.2] [CATEGORIES-61.1] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
   async (title, original, shown) => {
     await startExpenses();
     await openNewExpense();
@@ -558,19 +652,7 @@ test.each([
       stored: (await storedExpenses()).map((e) => [e.title, e.category.name]),
     }).toEqual({
       displayed: expect.arrayContaining([shown]),
-      announced:
-        original === 'Food & Dining'
-          ? []
-          : [
-              expect.stringMatching(
-                new RegExp(
-                  '^(?:已將分類|分類已?)(?:自動)?(?:設定|設|變更|改|選擇|選)(?:為|成) ?' +
-                    shown +
-                    '[。！]?$',
-                  'u',
-                ),
-              ),
-            ],
+      announced: original === 'Food & Dining' ? [] : [`分類已改為${shown}`],
       stored: [[title, original]],
     });
   },
@@ -613,7 +695,7 @@ test.each([
   },
 );
 
-test('[LEDGER-130.2] [LEDGER-431.2] the mixed-name option stays one choice', async () => {
+test('[LEDGER-130.2] [LEDGER-431.3] the mixed-name option stays one choice', async () => {
   await bothNames();
   await openFilters('Expenses');
   const root = filtersRoot();
@@ -648,7 +730,7 @@ test('[INSIGHTS-52.2] [INSIGHTS-59.1] the open drill-down keeps both cards and t
   );
 });
 
-test('[SHELL-79.1] the balance and the user names in the group list change independently', async () => {
+test('[SHELL-79.2] the balance and the user names in the group list change independently', async () => {
   await startWithGroups({ Brisbane: ['Casey'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -743,7 +825,7 @@ test('[SHELL-84.1] [LEDGER-130.2] the open filter reorders translated labels usi
   ]);
 });
 
-test('[LEDGER-431.2] a mixed category filter keeps both records across a change of language', async () => {
+test('[LEDGER-431.3] a mixed category filter keeps both records across a change of language', async () => {
   await bothNames();
   await addExpense({ title: 'Bus', category: 'Transportation' });
   await choose('Expenses', 'Category', 'Shopping');
@@ -767,7 +849,7 @@ test('[SHELL-82.2] going back to the phone language restores its first supported
   ]);
 });
 
-test('[SHELL-79.1] startup errors use the selected language before a database is available', async () => {
+test('[SHELL-79.2] startup errors use the selected language before a database is available', async () => {
   setPhoneLanguage('zh-Hant-TW');
   const failure = jest.spyOn(phone, 'openPhone').mockImplementation(() => {
     throw new Error('Read failed');
@@ -780,7 +862,7 @@ test('[SHELL-79.1] startup errors use the selected language before a database is
   }
 });
 
-test('[SHELL-79.1] [GROUPS-61.7] the three-payer sentence is translated on the group card and read aloud', async () => {
+test('[SHELL-79.2] [GROUPS-61.7] the three-payer sentence is translated on the group card and read aloud', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -857,11 +939,8 @@ test.each(['color', 'icon'])(
     else
       await fireEvent.press(screen.getByRole('button', { name: select(GAME) }));
     await switchToChinese();
-    const save = navigationBars().some((bar) => barControl(bar, '儲存'))
-      ? '儲存'
-      : 'Save';
     const events = await eventsOf(async () => {
-      await anyButton(save).press();
+      await categoryConfirmation().action?.press();
       await settle();
     });
     expect({
@@ -889,19 +968,17 @@ async function holdStartup() {
   };
 }
 
-test('[SHELL-1.2] [SHELL-77.1] the initial loading indicator is already in Traditional Chinese before local data opens', async () => {
+test('[SHELL-79.2] [SHELL-1.2] [SHELL-77.1] the initial loading indicator is already in Traditional Chinese before local data opens', async () => {
   setPhoneLanguage('zh-Hant');
   const release = await holdStartup();
   const spoken = nativeViews(/ActivityIndicator/).map(
     (v) => v.props.accessibilityLabel,
   );
   await release();
-  expect(spoken).toEqual([
-    expect.stringMatching(/^(?=.*(?:載入|還原|恢復|復原))(?=.*資料)[^a-z]+$/iu),
-  ]);
+  expect(spoken).toEqual(['正在載入本機資料']);
 });
 
-test('[SHELL-86.1] [SHELL-87.1] switching while local data is still opening updates the indicator and the resulting screen', async () => {
+test('[SHELL-79.2] [SHELL-86.1] [SHELL-87.1] switching while local data is still opening updates the indicator and the resulting screen', async () => {
   setPhoneLanguage('en-US');
   const release = await holdStartup();
   const restoring = () =>
@@ -917,7 +994,7 @@ test('[SHELL-86.1] [SHELL-87.1] switching while local data is still opening upda
     add: labels().includes('新增支出'),
   }).toEqual({
     first: ['Restoring local data'],
-    pending: [expect.stringMatching(/^[^a-z]*資料[^a-z]*$/iu)],
+    pending: ['正在載入本機資料'],
     selected: '支出',
     add: true,
   });
@@ -989,21 +1066,8 @@ test('[SHELL-80.1] [GROUPS-61.7] blanking just the three-payer form changes the 
     });
   }
   await showGroup('Brisbane');
-  const catalog = messages['zh-Hant'];
-  const key = 'groups.payers';
-  const original = catalog[key];
-  const descriptor = Object.getOwnPropertyDescriptor(catalog, key);
-  // Change the shipped translation, leaving the English lookup and all screen
-  // code untouched. There is no replacement for the other count.
-  Object.defineProperty(catalog, key, {
-    configurable: true,
-    value: (args: { count: number }) =>
-      args.count === 3
-        ? '   '
-        : typeof original === 'function'
-          ? original(args as never)
-          : original,
-  });
+  mockThreeReads = 0;
+  mockBlankThree = true;
   try {
     await switchToChinese();
     const group = screenOf('Brisbane');
@@ -1013,11 +1077,13 @@ test('[SHELL-80.1] [GROUPS-61.7] blanking just the three-payer form changes the 
     const dinner = spoken.find((s) => s.includes('Dinner'));
     const tea = spoken.find((s) => s.includes('Tea'));
     expect({
+      readBlankForm: mockThreeReads > 0,
       lines: linesIn(group),
       dinner,
       tea,
       add: spoken.filter((s) => s === '新增支出').length,
     }).toEqual({
+      readBlankForm: true,
       lines: expect.arrayContaining([
         'Dinner',
         'Tea',
@@ -1031,8 +1097,7 @@ test('[SHELL-80.1] [GROUPS-61.7] blanking just the three-payer form changes the 
       add: 1,
     });
   } finally {
-    if (descriptor) Object.defineProperty(catalog, key, descriptor);
-    else Reflect.deleteProperty(catalog, key);
+    mockBlankThree = false;
   }
 });
 
@@ -1099,7 +1164,7 @@ test.each([
   ['mixed', '購物／Shopping'],
   ['templates', 'Shopping'],
 ] as const)(
-  '[LEDGER-431.2] [LEDGER-130.2] [CATEGORIES-79.1] [SHELL-81.1] select and save one option for %s (%s), clear it and reapply it in English',
+  '[LEDGER-431.3] [LEDGER-130.2] [CATEGORIES-79.1] [SHELL-81.1] select and save one option for %s (%s), clear it and reapply it in English',
   async (mode, label) => {
     const prompts = watchPrompts();
     await bothNames(mode);
@@ -1169,7 +1234,7 @@ test.each([
   ['購物（預設）', 'Shopping', 'Coffee'],
   ['購物', '購物', 'Tea'],
 ])(
-  '[CATEGORIES-75.2] [LEDGER-431.2] choose the distinct filter %s by its spoken label',
+  '[CATEGORIES-75.3] [LEDGER-431.3] choose the distinct filter %s by its spoken label',
   async (label, key, title) => {
     await bothNames('collision');
     await addExpense({ title: 'Bus', category: 'Transportation' });
@@ -1191,7 +1256,7 @@ test.each([
   },
 );
 
-test('[LEDGER-431.2] [LEDGER-141.2] a selected category survives its last expense but leaves both filters when the name disappears', async () => {
+test('[LEDGER-431.3] [LEDGER-141.2] a selected category survives its last expense but leaves both filters when the name disappears', async () => {
   const prompts = watchPrompts();
   await startExpenses();
   await addExpense({ title: 'Coffee', category: 'Shopping' });
@@ -1236,14 +1301,11 @@ test('[LEDGER-432.2] [LEDGER-433.1] an active query immediately stops matching j
   ]);
 });
 
-test.each([
-  ['購物（預設）', 'Shopping'],
-  ['購物', '購物'],
-])(
-  '[CATEGORIES-75.2] the iOS picker label %s saves the corresponding category ID',
-  async (label, name) => {
+test.each(pickerCases)(
+  '[CATEGORIES-75.3] the iOS picker label $label among $labels saves the corresponding category ID',
+  async ({ label, name, labels, rows }) => {
     await startExpenses();
-    await addCategory('購物');
+    await customNames(rows);
     const expected = await categoryNamed(name);
     await openNewExpense();
     await fillForm({ title: 'Postage', amount: '2' });
@@ -1280,7 +1342,7 @@ test.each([
       tag: pick?.id,
       record: (await storedExpenses())[0]?.category,
     }).toEqual({
-      spoken: ['購物', '購物（預設）'],
+      spoken: [...labels].sort(),
       id: expected.id,
       tag: expected.id,
       record: expected,
@@ -1288,7 +1350,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-75.2] both rows are identifiable by VoiceOver and the qualifier stays outside the field', async () => {
+test('[CATEGORIES-75.3] both rows are identifiable by VoiceOver and the qualifier stays outside the field', async () => {
   await startExpenses();
   await addCategory('購物');
   await openCategories();
@@ -1314,15 +1376,21 @@ test('[CATEGORIES-75.2] both rows are identifiable by VoiceOver and the qualifie
   });
 });
 
-test.each([false, true])(
-  '[CATEGORIES-74.2] [CATEGORIES-78.1] [SYNC-476.2] type Shopping directly over 購物, change language before saving (shared: %s)',
-  async (shared) => {
+test.each([
+  [false, 'Shopping'],
+  [true, 'Shopping'],
+  [false, ' Shopping '],
+  [true, ' Shopping '],
+] as const)(
+  '[CATEGORIES-74.2] [CATEGORIES-78.1] [SYNC-476.2] type Shopping directly over 購物, change language before saving (shared: %s, input "%s")',
+  async (shared, draft) => {
     if (shared) await startShared();
     else await startExpenses();
     const group = shared ? await groupId('Brisbane') : undefined;
     const { id } = shared
       ? await categoryOf('Brisbane', 'Shopping')
       : await categoryNamed('Shopping');
+    const opening = group ? await openingVersions(group, id) : undefined;
     await openCategories(group);
     await switchToChinese();
     const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
@@ -1330,9 +1398,9 @@ test.each([false, true])(
     await settle();
     const opened = screen.queryByDisplayValue('購物') !== null;
     const field = screen.queryByDisplayValue(/^(購物|Shopping)$/);
-    if (field) await fireEvent.changeText(field, ' Shopping ');
+    if (field) await fireEvent.changeText(field, draft);
     await backToEnglish();
-    const typed = screen.queryByDisplayValue(' Shopping ') !== null;
+    const typed = screen.queryByDisplayValue(draft) !== null;
     const events = await eventsOf(async () => {
       await anyButton('Save').press();
       await settle();
@@ -1351,7 +1419,7 @@ test.each([false, true])(
             expect.objectContaining({
               id,
               type: 'category',
-              units: { name: { value: 'Shopping', base: originalStamp } },
+              units: { name: { value: 'Shopping', base: opening?.name } },
             }),
           ]
         : [],
@@ -1360,15 +1428,20 @@ test.each([false, true])(
   },
 );
 
-test.each([false, true])(
-  '[CATEGORIES-74.2] [CATEGORIES-66.2] [SYNC-476.2] restoring 購物 before saving a color keeps the whole name and automatic icon (shared: %s)',
-  async (shared) => {
+test.each([
+  [false, false],
+  [true, false],
+  [true, true],
+])(
+  '[CATEGORIES-74.2] [CATEGORIES-66.2] [SYNC-476.2] restoring 購物 before saving a color keeps the whole name and automatic icon (shared: %s, concurrent color: %s)',
+  async (shared, concurrent) => {
     if (shared) await startShared();
     else await startExpenses();
     const group = shared ? await groupId('Brisbane') : undefined;
     const { id } = shared
       ? await categoryOf('Brisbane', 'Shopping')
       : await categoryNamed('Shopping');
+    const opening = group ? await openingVersions(group, id) : undefined;
     await openCategories(group);
     await switchToChinese();
     const row = screen.queryAllByText(/^(購物|Shopping)$/).at(-1);
@@ -1386,6 +1459,11 @@ test.each([false, true])(
             .map(() => '🛍️'),
         );
     const first = preview();
+    if (concurrent && group)
+      await receive(
+        group,
+        changed('category', id, at(LATER - 1), { color: '#102030' }),
+      );
     if (field) await fireEvent.changeText(field, 'Books');
     const changedIcon = preview();
     if (field) await fireEvent.changeText(field, '購物');
@@ -1393,11 +1471,7 @@ test.each([false, true])(
     const color = screen.queryAllByRole('button', { name: /#43A047/ }).at(-1);
     if (color) await fireEvent.press(color);
     const events = await eventsOf(async () => {
-      await anyButton(
-        navigationBars().some((bar) => barControl(bar, '儲存'))
-          ? '儲存'
-          : 'Save',
-      ).press();
+      await categoryConfirmation().action?.press();
       await settle();
     });
     const saved = (await allCategories()).find((r) => r.id === id);
@@ -1417,7 +1491,7 @@ test.each([false, true])(
             expect.objectContaining({
               id,
               type: 'category',
-              units: { color: { value: '#43A047', base: originalStamp } },
+              units: { color: { value: '#43A047', base: opening?.color } },
             }),
           ]
         : [],
@@ -1477,6 +1551,27 @@ test.each([false, true])(
     }).toEqual({ title: true, fallback: true, wrong: false, stored: fallback });
   },
 );
+
+test('[SYNC-509.1] [CATEGORIES-73.2] [GROUPS-172.4] a refused deletion with no name identifies the restored template in Changes Not Applied', async () => {
+  await startShared();
+  const group = await groupId('Brisbane');
+  await openGroupCategories(group);
+  await removeGroupCategory('Shopping', 'Delete');
+  await refuseOwn(group);
+  await phone.closeGroupCategories();
+  await showGroup('Brisbane');
+  await openSheet('Brisbane');
+  const sheet = screenOf('Changes Not Applied');
+  const before = linesIn(sheet);
+  await switchToChinese();
+  expect({
+    before,
+    after: linesIn(sheet).filter((line) => /Shopping|購物/u.test(line)),
+  }).toEqual({
+    before: expect.arrayContaining(['Category: Shopping']),
+    after: [expect.stringMatching(/^(?!.*Shopping)(?=.*購物)[^a-z]+$/iu)],
+  });
+});
 
 test.each(['Shopping', 'Books'])(
   '[CATEGORIES-73.2] [LEDGER-230.5] a refused expense shows historical Shopping while its current category is %s',
@@ -1674,3 +1769,106 @@ test.each([true, false])(
     });
   },
 );
+
+test.each(rowCases)(
+  '[CATEGORIES-75.3] VoiceOver edits the exact ID for $label among $labels (Chinese: $chinese)',
+  async (example) => {
+    await editFromRow(example, async () =>
+      (await allCategories()).map(({ id, name }) => ({ id, name })),
+    );
+  },
+);
+test.each(rowCases)(
+  '[CATEGORIES-75.3] [INSIGHTS-58.1] [INSIGHTS-17.1] VoiceOver opens the equal-amount row $label among $labels by its distinct grouping key (Chinese: $chinese)',
+  inspectEqualRows,
+);
+
+test.each(extraFilters)(
+  '[CATEGORIES-75.3] [LEDGER-431.3] the iOS filter $label stores and matches only $name',
+  async ({ rows, labels, label, name, title }) => {
+    await startExpenses();
+    await customNames(rows);
+    for (const [, category, expense] of rows)
+      await addExpense({ category, title: expense });
+    await openFilters('Expenses');
+    const root = filtersRoot();
+    await switchToChinese();
+    const offered = await toggleCategory(root, label);
+    const active = selectedKeys().current;
+    await backToEnglish();
+    await closeFilters();
+    expect({
+      offered: offered.sort(),
+      active,
+      stored: selectedKeys().current,
+      cards: lines().filter((t) => rows.some(([, , expense]) => expense === t)),
+    }).toEqual({
+      offered: labels.sort(),
+      active: [name],
+      stored: [name],
+      cards: [title],
+    });
+  },
+);
+
+test.each(mixedCases)(
+  '[CATEGORIES-75.3] [LEDGER-431.3] a combined iOS option or its literal neighbor $label selects $key',
+  async ({ label, key, titles, size, choices }) => {
+    const prompts = watchPrompts();
+    await bothNames();
+    await addMatchingLabels(size);
+    await openFilters('Expenses');
+    const root = filtersRoot();
+    await switchToChinese();
+    const offered = await toggleCategory(root, label);
+    const active = selectedKeys().current;
+    await backToEnglish();
+    if (active.length) {
+      await pressInFilters(SAVE_FILTER);
+      await prompts.answer('Save', 'Weekend');
+    }
+    await closeFilters();
+    expect({
+      offered: offered.sort(),
+      active,
+      persisted: selectedKeys(),
+      cards: lines()
+        .filter((t) => mixedTitles.includes(t))
+        .sort(),
+    }).toEqual({
+      offered: [...choices].sort(),
+      active: [key],
+      persisted: { current: [key], saved: [['Weekend', [key]]] },
+      cards: [...titles].sort(),
+    });
+  },
+);
+
+test('[CATEGORIES-75.3] [LEDGER-432.2] search finds only typed qualifiers, never the number assigned to a template', async () => {
+  await startExpenses();
+  await customNames(numberedRows);
+  for (const [, category, title] of numberedRows)
+    await addExpense({ category, title });
+  await typeSearch('Expenses', '預設');
+  await switchToChinese();
+  const found = () =>
+    lines()
+      .filter((t) => numberedRows.some(([, , expense]) => expense === t))
+      .sort();
+  const qualified = found();
+  await backToEnglish();
+  await typeSearch('Expenses', '預設 3');
+  await switchToChinese();
+  expect([qualified, found()]).toEqual([['Bus', 'Lunch'], []]);
+});
+
+test('[CATEGORIES-75.3] a vacant number two precedes an occupied number three', async () => {
+  await startExpenses();
+  await customNames(gapInNumbers);
+  await openCategories();
+  await switchToChinese();
+  expect(
+    screen.queryAllByRole('button', { name: '購物（預設 2）' }),
+  ).toHaveLength(1);
+  expect(lines().filter((t) => t === '購物（預設 2）')).toHaveLength(1);
+});

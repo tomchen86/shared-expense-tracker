@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[SHELL-79.1] [LEDGER-30.3] [LEDGER-40.3] Traditional Chinese in Taiwan on the card and the compact iOS date picker'
+name: '[SHELL-79.2] [LEDGER-30.3] [LEDGER-40.3] Traditional Chinese in Taiwan on the card and the compact iOS date picker'
 ---
 # Launch options affect this process only. The OS settings themselves need a hand check.
 - runScript:

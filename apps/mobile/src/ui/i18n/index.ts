@@ -30,11 +30,7 @@ export function displayLocale(
 export const parameters: Readonly<
   Record<string, Readonly<Record<string, 'count' | 'text'>>>
 > = {};
-type Entry = string | ((...args: never[]) => string);
-export const messages: Record<Language, Readonly<Record<string, Entry>>> = {
-  en: {},
-  'zh-Hant': {},
-};
+export { messages } from './catalog';
 
 export function renderMessage(
   language: Language,

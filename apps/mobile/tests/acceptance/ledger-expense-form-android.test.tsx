@@ -1,3 +1,16 @@
+import { localData } from './groups-app';
+
+import {
+  addMatchingLabels,
+  customNames,
+  editFromRow,
+  extraFilters,
+  inspectEqualRows,
+  mixedCases,
+  mixedTitles,
+  pickerCases,
+  rowCases,
+} from './interface-collisions';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -9,6 +22,7 @@ import {
   addCategory,
   addExpense,
   categoryNamed,
+  editCategory,
   cancelCategoryList,
   categoryButton,
   categoryListView,
@@ -31,6 +45,7 @@ import {
   press,
   pressBack,
   resetPhone,
+  restart,
   setAppLanguage,
   setPhoneLanguage,
   setPhoneRegion,
@@ -432,14 +447,54 @@ test('[SHELL-77.1] [SHELL-82.2] Android respects an explicit choice absent from 
   ]);
 });
 
-test.each([
-  ['購物（預設）', 'Shopping'],
-  ['購物', '購物'],
-])(
-  '[CATEGORIES-75.2] TalkBack and the visible Android choice %s select one specific expense category',
-  async (label, name) => {
+function followSystem(selection: string | null) {
+  // The effective list supplies only its first language. The separate
+  // system reading is the only place to find the supported second entry.
+  setPhoneLanguage('ja-JP', 'zh-Hant-TW', 'en');
+  setAppLanguage(selection);
+  mockAndroid = {
+    appLanguage: selection,
+    systemLanguages: ['ja-JP', 'zh-Hant-TW', 'en'],
+    region: 'JP',
+    currency: 'JPY',
+  };
+}
+
+test('[SHELL-77.1] [SHELL-82.2] Android clears an English override, skips Japanese and keeps Traditional Chinese across a restart', async () => {
+  followSystem('en');
+  const app = await startExpenses();
+  const titles = () => tabs().map((t) => t.props.title);
+  const english = titles();
+  await leaveAndComeBack(() => followSystem(null));
+  const reset = titles();
+  await restart(app);
+  const translated = [
+    '群組',
+    '支出',
+    expect.stringMatching(/^[\p{Script=Han}]+$/u),
+  ];
+  expect([english, reset, titles()]).toEqual([
+    ['Groups', 'Expenses', 'Settings'],
+    translated,
+    translated,
+  ]);
+});
+
+test('[SHELL-77.1] a fresh Android launch without an override can match its second system language', async () => {
+  followSystem(null);
+  await startExpenses();
+  expect(tabs().map((t) => t.props.title)).toEqual([
+    '群組',
+    '支出',
+    expect.stringMatching(/^[\p{Script=Han}]+$/u),
+  ]);
+});
+
+test.each(pickerCases)(
+  '[CATEGORIES-75.3] TalkBack and the visible Android choice $label among $labels select one specific expense category',
+  async ({ label, name, labels, rows }) => {
     await startExpenses();
-    await addCategory('購物');
+    await customNames(rows);
     const expected = await categoryNamed(name);
     await openNewExpense();
     await fillForm({ title: 'Postage', amount: '2' });
@@ -456,11 +511,15 @@ test.each([
     if (isCategoryListOpen()) await cancelCategoryList();
     await press('Add');
     await settle();
-    expect({ shown, category: (await storedExpenses())[0]?.category }).toEqual({
-      shown: expect.arrayContaining([
-        ['購物（預設）', expect.arrayContaining(['購物（預設）'])],
-        ['購物', expect.arrayContaining(['購物'])],
-      ]),
+    expect({
+      shown,
+      count: shown.length,
+      category: (await storedExpenses())[0]?.category,
+    }).toEqual({
+      count: labels.length,
+      shown: expect.arrayContaining(
+        labels.map((text) => [text, expect.arrayContaining([text])]),
+      ),
       category: expected,
     });
   },
@@ -470,7 +529,7 @@ test.each([
   ['購物（預設）', 'Coffee'],
   ['購物', 'Tea'],
 ])(
-  '[CATEGORIES-75.2] [LEDGER-431.2] the spoken and visible Android filter %s selects just its ledger’s matching expense',
+  '[CATEGORIES-75.3] [LEDGER-431.3] the spoken and visible Android filter %s selects just its ledger’s matching expense',
   async (label, title) => {
     await startWithGroups({ Trips: ['Casey'] });
     await addCategory('購物');
@@ -508,5 +567,103 @@ test.each([
       ]),
       titles: [title],
     });
+  },
+);
+
+test.each(rowCases)(
+  '[CATEGORIES-75.3] TalkBack edits the exact ID for $label among $labels (Chinese: $chinese)',
+  async (example) => {
+    await editFromRow(example, async () =>
+      localData(path.join(directory, 'app.db')).categories.map((line) => {
+        const { id, name } = JSON.parse(line);
+        return { id: String(id), name: String(name) };
+      }),
+    );
+  },
+);
+test.each(rowCases)(
+  '[CATEGORIES-75.3] [INSIGHTS-58.1] [INSIGHTS-17.1] TalkBack opens the equal-amount row $label among $labels by its distinct grouping key (Chinese: $chinese)',
+  inspectEqualRows,
+);
+
+function activeCategoryKeys() {
+  return localData(path.join(directory, 'app.db')).expense_list_orders.flatMap(
+    (line) => {
+      const row = JSON.parse(line);
+      return row.currentFilter ? JSON.parse(row.currentFilter).categories : [];
+    },
+  );
+}
+
+async function chooseFromSheet(label: string) {
+  await openFilters('Expenses');
+  const sheet = await openList('Category');
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  const choices = within(sheet)
+    .queryAllByRole('button')
+    .filter((v) => /購物|Shopping/u.test(v.props.accessibilityLabel ?? ''));
+  const shown = choices.map((v) => [v.props.accessibilityLabel, linesIn(v)]);
+  const target = choices.find((v) => v.props.accessibilityLabel === label);
+  if (target) await fireEvent.press(target);
+  await settle();
+  const current = activeCategoryKeys();
+  await leaveAndComeBack(() => setAppLanguage('en'));
+  await closeList('Category');
+  await closeFilters();
+  return { shown, current, persisted: activeCategoryKeys() };
+}
+
+test.each(extraFilters)(
+  '[CATEGORIES-75.3] [LEDGER-431.3] the Android filter $label stores and matches only $name',
+  async ({ rows, labels, label, name, title }) => {
+    await startExpenses();
+    await customNames(rows);
+    for (const [, category, expense] of rows)
+      await addExpense({ category, title: expense });
+    const selected = await chooseFromSheet(label);
+    const cards = linesIn(screen.container).filter((t) =>
+      rows.some(([, , expense]) => expense === t),
+    );
+    expect({ ...selected, cards }).toEqual({
+      shown: expect.arrayContaining(
+        labels.map((text) => [text, expect.arrayContaining([text])]),
+      ),
+      current: [name],
+      persisted: [name],
+      cards: [title],
+    });
+    expect(selected.shown).toHaveLength(labels.length);
+  },
+);
+
+test.each(mixedCases)(
+  '[CATEGORIES-75.3] [LEDGER-431.3] a combined Android option or its literal neighbor $label selects $key',
+  async ({ label, key, titles, size, choices }) => {
+    await startWithGroups({ Trips: ['Casey'] });
+    const id = (await storedGroup(path.join(directory, 'app.db'), 'Trips')).id;
+    await editCategory('Shopping', 'Books', undefined, id);
+    await editCategory('Books', 'Shopping', undefined, id);
+    await addExpense({ category: 'Shopping', title: 'Coffee' });
+    await addGroupExpense({
+      group: 'Trips',
+      title: 'Tea',
+      category: 'Shopping',
+      payer: 'Taylor (You)',
+      sharers: ['Taylor (You)'],
+    });
+    await addMatchingLabels(size);
+    const selected = await chooseFromSheet(label);
+    const cards = linesIn(screen.container)
+      .filter((t) => mixedTitles.includes(t))
+      .sort();
+    expect({ ...selected, cards }).toEqual({
+      shown: expect.arrayContaining(
+        choices.map((text) => [text, expect.arrayContaining([text])]),
+      ),
+      current: [key],
+      persisted: [key],
+      cards: [...titles].sort(),
+    });
+    expect(selected.shown).toHaveLength(choices.length);
   },
 );

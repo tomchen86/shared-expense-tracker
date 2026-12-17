@@ -961,14 +961,24 @@ describe('Category name units', () => {
     ],
     ['same stamp and spelling', 'Shopping', CREATED, 'Shopping', CREATED],
     ['another phone', 'Shopping', other, 'Shopping', other],
+    ['template wins by counter', 'Shopping', CREATED, shopping, later, later],
+    ['template wins by device', 'Shopping', CREATED, shopping, other, other],
+    ['same full stamp, case differs', 'SHOPPING', CREATED, shopping, CREATED],
     ['later template', travel, later, travel, later],
     ['same stamp, another template', travel, CREATED, travel, CREATED],
     ['same stamp, lower text', 'Books', CREATED, shopping, CREATED],
     ['same stamp, higher text', 'Taxi', CREATED, 'Taxi', CREATED],
   ] as const;
-  for (const [description, b, stamp, value, winning] of variants) {
+  for (const [
+    description,
+    b,
+    stamp,
+    value,
+    winning,
+    templateStamp = CREATED,
+  ] of variants) {
     test(`[SYNC-507.1] [SYNC-19.3] events in both orders and replay: ${description}`, () => {
-      const x = event(...a),
+      const x = event(shopping, templateStamp),
         y = event(b, stamp);
       for (const events of [
         [x, y],
@@ -984,7 +994,7 @@ describe('Category name units', () => {
       }
     });
     test(`[SYNC-507.1] [SYNC-99.1] snapshot records in both orders and replay: ${description}`, () => {
-      const x = named(...a),
+      const x = named(shopping, templateStamp),
         y = named(b, stamp);
       for (const row of [
         combine(x, y),
