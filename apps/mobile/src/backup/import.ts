@@ -13,6 +13,7 @@ import {
   MAX_SYNC_PLAINTEXT_BYTES,
   syncUnitIds,
   syncUnitUuids,
+  type SyncEvent,
 } from '@shared-expense/domain';
 import { isInviteCode } from '@shared-expense/domain/api';
 import { hexToBytes } from '@noble/hashes/utils.js';
@@ -527,19 +528,15 @@ interface StoredText {
   event: 'uploaded' | 'unapplied' | null;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
- * The versions the units of an event's content are based on, one for each unit that
- * writes one, each the last written (BACKUP-60.1, BACKUP-85.2): content that writes no
- * units as an object, and a unit that is no object, give none; BACKUP-87.1 refuses them.
+ * The versions the units of an event the domain can apply are based on, one for each unit
+ * that writes one, each the last written (BACKUP-60.1, BACKUP-85.2).
  */
-const basesOf = (content: unknown) =>
-  isObject(content) && isObject(content.units)
-    ? Object.values(content.units)
-        .filter((unit) => isObject(unit) && Object.hasOwn(unit, 'base'))
-        .map((unit) => (unit as { base: unknown }).base)
+const basesOf = (event: SyncEvent): unknown[] =>
+  'units' in event
+    ? Object.values(event.units as Record<string, { base?: unknown }>)
+        .filter((unit) => Object.hasOwn(unit, 'base'))
+        .map((unit) => unit.base)
     : [];
 
 /**
@@ -573,8 +570,9 @@ function isStoredJson(
   )
     return false;
   if (event === 'unapplied') return true;
-  if (checkSyncEvent(content, null).status !== 'valid') return false;
-  const stamps = [storedJson(text, 'stamp'), ...basesOf(content)];
+  const verdict = checkSyncEvent(content, null);
+  if (verdict.status !== 'valid') return false;
+  const stamps = [storedJson(text, 'stamp'), ...basesOf(verdict.event)];
   if (!stamps.every(isStamp) || stamps.some(ahead)) return false;
   const room = stamps.reduce<number>((sum, stamp) => sum + stampRoom(stamp), 0);
   return eventPlaintext(text).length + room <= MAX_SYNC_PLAINTEXT_BYTES;
