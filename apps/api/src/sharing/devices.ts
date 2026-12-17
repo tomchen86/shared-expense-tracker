@@ -35,8 +35,8 @@ export interface VerifiedRequest {
   /** 32 lowercase hexadecimal characters. */
   nonce: string;
   timestampMs: number;
-  /** The API's time. */
-  now: number;
+  /** Reads the API's time, which the checks do once they have read the records. */
+  now: () => number;
   /**
    * Set when the request is a registration: the keyed hash, in hexadecimal, of the IP it
    * came from, or undefined when the API cannot tell one.
@@ -46,12 +46,20 @@ export interface VerifiedRequest {
 
 /**
  * Runs the checks that depend on what the API accepted before, in the order of
- * SHARING-31.2: replay, the device's limit, and for a new device its IP's limit. When
- * the request passes, records it, and registers its device when that is new.
+ * SHARING-31.2: the clock once more, replay, the device's limit, and for a new device
+ * its IP's limit. When the request passes, records it, and registers its device when
+ * that is new.
  *
  * Requests of one device take turns on a lock, and so do the new devices of one IP, so
  * requests that arrive together are checked one after another. Every check comes before
  * the first write: a refused request leaves the database as it was.
+ *
+ * The records are read whatever their time, and the API's time only after them. The
+ * cleanup deletes a record once it counts for nothing at the cleanup's own time, so the
+ * checks either read a record or judge at a time when it no longer counts: a copy whose
+ * record a cleanup deleted meanwhile is off the clock (SHARING-36.1), and a device that
+ * gets a place a cleanup freed is registered at a time when that place was free
+ * (SHARING-41.1).
  *
  * Resolves with `accepted`, with the refusal, or with `cannot-count` for a new device
  * whose IP has no keyed hash (SHARING-44.1).
@@ -60,8 +68,7 @@ export function acceptRequest(
   sql: Sql,
   request: VerifiedRequest,
 ): Promise<'accepted' | 'cannot-count' | Refusal> {
-  const { deviceId, publicKey, nonce, timestampMs, now, registration } =
-    request;
+  const { deviceId, publicKey, nonce, timestampMs, registration } = request;
   return sql.begin<'accepted' | 'cannot-count' | Refusal>(
     // Said outright, whatever the database's default is: the checks rely on each
     // statement seeing what was committed before it began.
@@ -71,52 +78,71 @@ export function acceptRequest(
       // that held the lock before this one committed.
       await transaction`
         SELECT pg_advisory_xact_lock(${DEVICE_LOCKS}, ${lockKey(deviceId)})`;
+      // The request times this nonce was accepted with, and the times of the newest
+      // requests, as many as the limit: each list as one JSON text.
       const [device] = await transaction<
-        {
-          public_key: string | null;
-          replayed: boolean;
-          recent: number;
-          oldest: string | null;
-        }[]
+        { public_key: string | null; sent: string; accepted: string }[]
       >`
         SELECT
           (SELECT encode(public_key, 'hex') FROM devices WHERE id = ${deviceId})
             AS public_key,
-          EXISTS (
-            SELECT 1 FROM device_requests
-            WHERE device_id = ${deviceId}
-              AND nonce = decode(${nonce}, 'hex')
-              AND request_time_ms
-                BETWEEN ${now - CLOCK_TOLERANCE_MS} AND ${now + CLOCK_TOLERANCE_MS}
-          ) AS replayed,
-          count(*)::int AS recent,
-          min(accepted_at_ms) AS oldest
-        FROM device_requests
-        WHERE device_id = ${deviceId}
-          AND accepted_at_ms > ${now - REQUEST_WINDOW_MS}`;
+          (
+            SELECT coalesce(jsonb_agg(request_time_ms), '[]')::text
+            FROM device_requests
+            WHERE device_id = ${deviceId} AND nonce = decode(${nonce}, 'hex')
+          ) AS sent,
+          (
+            SELECT coalesce(jsonb_agg(accepted_at_ms), '[]')::text FROM (
+              SELECT accepted_at_ms FROM device_requests
+              WHERE device_id = ${deviceId}
+              ORDER BY accepted_at_ms DESC LIMIT ${REQUEST_LIMIT}
+            ) AS newest
+          ) AS accepted`;
       // The key the signature was verified with is still this device's, or it is a
       // registration and the device is still new.
       const isNew = device.public_key === null;
       if (isNew ? !registration : device.public_key !== publicKey) {
         return { error: 'signature' };
       }
-      if (device.replayed) return { error: 'replayed' };
-      if (device.recent >= REQUEST_LIMIT) {
+      // A new device has no request accepted before. What counts for it is the newest
+      // registrations of its IP, as many as the limit, which take turns on the IP's lock.
+      const ipHash = isNew ? registration?.ipHash : undefined;
+      let registrations: { registered_at_ms: string }[] = [];
+      if (ipHash !== undefined) {
+        await transaction`
+          SELECT pg_advisory_xact_lock(${IP_LOCKS}, ${lockKey(ipHash)})`;
+        registrations = await transaction<{ registered_at_ms: string }[]>`
+          SELECT registered_at_ms FROM device_registrations
+          WHERE ip_hash = decode(${ipHash}, 'hex')
+          ORDER BY registered_at_ms DESC LIMIT ${REGISTRATION_LIMIT}`;
+      }
+
+      // The time, now that every record was read. A request that waited past its own
+      // five minutes is off the clock here, as it is before the wait.
+      const now = request.now();
+      if (Math.abs(timestampMs - now) > CLOCK_TOLERANCE_MS) {
+        return { error: 'clock', serverTimeMs: now };
+      }
+      const sent = JSON.parse(device.sent) as number[];
+      if (sent.some((at) => Math.abs(at - now) <= CLOCK_TOLERANCE_MS)) {
+        return { error: 'replayed' };
+      }
+      const recent = (JSON.parse(device.accepted) as number[]).filter(
+        (at) => at > now - REQUEST_WINDOW_MS,
+      );
+      if (recent.length >= REQUEST_LIMIT) {
         return {
           error: 'too-many-requests',
-          retryAfterMs: Number(device.oldest) + REQUEST_WINDOW_MS - now,
+          retryAfterMs: Math.min(...recent) + REQUEST_WINDOW_MS - now,
         };
       }
       if (isNew) {
-        const ipHash = registration?.ipHash;
         if (ipHash === undefined) return 'cannot-count';
-        await transaction`
-          SELECT pg_advisory_xact_lock(${IP_LOCKS}, ${lockKey(ipHash)})`;
-        const [ip] = await transaction<{ registered: number }[]>`
-          SELECT count(*)::int AS registered FROM device_registrations
-          WHERE ip_hash = decode(${ipHash}, 'hex')
-            AND registered_at_ms > ${now - REGISTRATION_WINDOW_MS}`;
-        if (ip.registered >= REGISTRATION_LIMIT) {
+        const registered = registrations.filter(
+          ({ registered_at_ms }) =>
+            Number(registered_at_ms) > now - REGISTRATION_WINDOW_MS,
+        ).length;
+        if (registered >= REGISTRATION_LIMIT) {
           return { error: 'too-many-registrations' };
         }
         await transaction`

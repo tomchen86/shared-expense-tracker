@@ -99,13 +99,13 @@ export const syncRoutes = new Hono<AppEnv>()
     ) {
       return refuse({ error: 'request' });
     }
-    const now = c.env.now();
-    const usage = newGroupMeasurement(c.env.usage, now);
+    const usage = newGroupMeasurement(c.env.usage, c.env.now());
+    // The creation reads the time itself, once it has read the device's records.
     const refusal = await createGroup(
       c.env.sql,
       groupId,
       c.var.deviceId,
-      now,
+      c.env.now,
       usage.refuses,
     );
     // The creation has committed what the measurement recorded, whatever it answers.
