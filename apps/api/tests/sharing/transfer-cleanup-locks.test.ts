@@ -1,8 +1,13 @@
 import postgres, { type TransactionSql } from 'postgres';
+import {
+  TRANSFER_APPROVED_MS,
+  TRANSFER_OPEN_MS,
+} from '@shared-expense/domain/api';
 import { cleanUp } from '../../src/cleanup';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
 import { leaveGroup } from '../../src/sharing/removal';
+import { approveTransfer } from '../../src/sharing/transfers';
 import { RoomNews } from '../../src/sync/room-news';
 import { T, newPhone } from '../acceptance/sharing-api';
 import { HOUR, newId } from '../acceptance/sharing-transfers-api';
@@ -119,3 +124,69 @@ test.each([
     expect(kept).toEqual({ groups: 0, transfers: 0 });
   },
 );
+
+// An approval that replaces the device's older approval, and a cleanup that runs at the
+// new move's ten-minute boundary, at once. By the API's clock at the approval the new move
+// is still open; by the cleanup's, a moment later, it has expired, as has the older one.
+// The cleanup locks the moves it deletes in the order of their IDs; an approval that took
+// the new move first and the older one second would wait for it in a ring when the older
+// move's ID comes first.
+test('an approval that replaces an older one and a cleanup at the new move’s expiry both end', async () => {
+  const [dana, earlier, fresh] = [newPhone(), newPhone(), newPhone()];
+  for (const { deviceId, publicKey } of [dana, earlier, fresh]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  await database.sql`INSERT INTO groups (id) VALUES (${BRISBANE})`;
+  await database.sql`
+    INSERT INTO group_members (group_id, device_id)
+    VALUES (${BRISBANE}, ${dana.deviceId})`;
+  // The older move's ID first: the order in which the cleanup takes them.
+  const [older, newer] = [newId(), newId()].sort();
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${older}, ${earlier.deviceId}, ${T}, ${dana.deviceId}, ${T + 500})`;
+  await database.sql`
+    INSERT INTO live_transfer_groups
+      (transfer_id, position, group_id, epoch, cursor, deleted_or_unknown)
+    VALUES (${older}, 0, ${BRISBANE}, 1, 0, false)`;
+  const openedAtMs = T + 500 + HOUR;
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+    VALUES (${newer}, ${fresh.deviceId}, ${openedAtMs})`;
+  const expiry = openedAtMs + TRANSFER_OPEN_MS;
+  const [approving, sweeping] = [await client(), await client()];
+
+  let approved = outcome(Promise.resolve());
+  let swept = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    // Holds the approval back at the new move's row, and the cleanup behind it.
+    await tx`SELECT FROM live_transfers WHERE id = ${newer} FOR UPDATE`;
+    approved = outcome(
+      approveTransfer(
+        approving.sql,
+        newer,
+        dana.deviceId,
+        { groups: [{ groupId: BRISBANE, epoch: 1, cursor: 0 }] },
+        () => expiry - 1,
+      ),
+    );
+    await waitsFor(tx, approving.pid, pid);
+    swept = outcome(cleanUp(sweeping.sql, expiry));
+    await waitsFor(tx, sweeping.pid, approving.pid);
+  });
+
+  expect({ approved: await approved, swept: await swept }).toEqual({
+    approved: {
+      status: 'fulfilled',
+      value: { expiresAtMs: expiry - 1 + TRANSFER_APPROVED_MS },
+    },
+    swept: { status: 'fulfilled', value: undefined },
+  });
+  const kept = await database.sql<{ id: string; approved_by: string }[]>`
+    SELECT id, approved_by FROM live_transfers`;
+  expect(kept).toEqual([{ id: newer, approved_by: dana.deviceId }]);
+});

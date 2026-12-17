@@ -168,7 +168,16 @@ export function approveTransfer(
     async (tx) => {
       await lockDevice(tx, deviceId);
       // The row's lock: of two devices that approve together, the second sees the first.
-      const transfer = await findTransfer(tx, transferId, true);
+      // With it, the transfers this approval replaces, before any group: the cleanup
+      // locks the transfers it deletes in the order of their IDs and then the groups, so
+      // in that order neither waits for the other in a ring. The device's lock keeps any
+      // other approval of it from adding one meanwhile.
+      await tx`
+        SELECT FROM live_transfers
+        WHERE id = ${transferId}
+          OR (approved_by = ${deviceId} AND finished_at_ms IS NULL)
+        ORDER BY id FOR UPDATE`;
+      const transfer = await findTransfer(tx, transferId);
       const time = now();
       if (!transfer || transfer.opened_by === deviceId) {
         return { error: 'no-transfer' };
@@ -185,12 +194,6 @@ export function approveTransfer(
       }
 
       const groups = JSON.stringify(approval.groups);
-      // The transfers this approval replaces, before any group: the cleanup deletes
-      // transfers and then locks the groups, so neither waits for the other in a ring.
-      await tx`
-        SELECT FROM live_transfers
-        WHERE approved_by = ${deviceId} AND finished_at_ms IS NULL
-        FOR UPDATE`;
       // The named groups, shared as a download shares them, until the commit. One that
       // is deleted after this waits, and then finds this approval's row to mark
       // (sharing/0012, SHARING-313.3). One that is not there, or was deleted while this
