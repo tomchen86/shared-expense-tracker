@@ -368,7 +368,7 @@ async function nextStamp(tx: SqlExecutor, group: SharedGroup) {
 }
 
 /** Extra bytes a replacement can need for this stamp's two numbers (SYNC-27.3). */
-function stampRoom({ ms, counter }: SyncStamp) {
+export function stampRoom({ ms, counter }: SyncStamp) {
   return 16 - String(ms).length + (16 - String(counter).length);
 }
 

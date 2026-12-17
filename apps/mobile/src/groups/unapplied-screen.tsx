@@ -4,7 +4,11 @@ import { formatCurrency } from '../ui/i18n/formats';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { moneyRefusal, type SyncEvent } from '@shared-expense/domain';
+import {
+  checkSyncEvent,
+  moneyRefusal,
+  type SyncEvent,
+} from '@shared-expense/domain';
 import { repaymentTitleAmong } from '../ledger/expense-card';
 import { formatExpenseDate } from '../ledger/format-date';
 import { moneyPeople, ReviewAction, ReviewPanel } from '../ledger/review-block';
@@ -36,9 +40,15 @@ function describe(
 ) {
   const t = translate(locale);
   const lines: string[] = [];
-  if (change.reason === 'structure')
+  // Content the domain does not accept as an event, which only an import can bring under
+  // another reason, shows as one of the structure (GROUPS-205.1).
+  const verdict = checkSyncEvent(change.content, null);
+  if (
+    change.reason === 'structure' ||
+    verdict.status === 'unsupported' ||
+    (verdict.status === 'refused' && verdict.reason === 'structure')
+  )
     return { title: t('sync.notApplied'), lines };
-  // Every other verdict has already passed the event's structural checks.
   const event = change.content as SyncEvent;
   if (event.type === 'repayment') {
     // A repayment's block (LEDGER-387.1): the repayment as it is stored now, in the trash
