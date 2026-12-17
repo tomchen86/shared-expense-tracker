@@ -1,3 +1,4 @@
+import type { LabelKey } from '../ui/i18n';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import {
   JOIN_REQUEST_REFUSAL_STATUS,
@@ -61,8 +62,8 @@ export interface EndedJoinRequest {
   outcome: 'declined' | 'invalid';
 }
 
-export const connectAgain = 'Connect to the internet and try again.';
-export const alreadyIn = 'This phone is already in this group.';
+export const connectAgain = 'common.offline';
+export const alreadyIn = 'join.member';
 const purpose = 'shared-expense/invite/request/v1';
 /** What a join request's key is derived for, and what its associated data starts with (SHARING-135.2). */
 export const REQUEST_PURPOSE = purpose;
@@ -141,11 +142,10 @@ function encryptedBody(
   };
 }
 
-const refusalMessages: Record<JoinRequestRefusal['error'], string> = {
+const refusalMessages: Record<JoinRequestRefusal['error'], LabelKey> = {
   'no-invite': cannotUse,
   'already-a-member': alreadyIn,
-  'requests-full':
-    'Too many people are waiting to join this group. Try again later.',
+  'requests-full': 'join.tooMany',
   request: wentWrong,
 };
 
@@ -254,9 +254,9 @@ export function renewBeforeCopyConfirmation(db: Database) {
 
 class SeedReadError extends Error {}
 export type SendResult =
-  | { kind: 'blocked'; message: string }
-  | { kind: 'refused'; message: string }
-  | { kind: 'request'; request: JoinRequest; reason?: string }
+  | { kind: 'blocked'; message: LabelKey }
+  | { kind: 'refused'; message: LabelKey }
+  | { kind: 'request'; request: JoinRequest; reason?: LabelKey }
   /** The API says this phone is a member device: its request may have been approved (SHARING-140.2). */
   | { kind: 'member'; request: JoinRequest };
 
@@ -364,7 +364,7 @@ async function sendOnce(
 
 export type CancelResult =
   | { kind: 'cancelled' }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: LabelKey }
   /** The API will not cancel it: this phone is a member device, so it was approved (SHARING-143.2). */
   | { kind: 'member' };
 
@@ -385,7 +385,7 @@ async function cancelOnce(
   db: Database,
   request: JoinRequest,
 ): Promise<CancelResult> {
-  const failed = (message: string): CancelResult => ({
+  const failed = (message: LabelKey): CancelResult => ({
     kind: 'failed',
     message,
   });

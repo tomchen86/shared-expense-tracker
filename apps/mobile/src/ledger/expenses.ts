@@ -759,7 +759,7 @@ export async function saveExpense(
     }
     // A shared ledger's expense keeps its category, with the name and color it stores,
     // unless the form names another: also one that was renamed since, or is gone
-    // (LEDGER-27.2, SYNC-41.1).
+    // (LEDGER-27.2, SYNC-41.2).
     let category =
       since && input.categoryId === before?.category.id
         ? existing?.category

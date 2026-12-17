@@ -1,3 +1,4 @@
+import { useMessages } from '../../../src/ui/i18n/provider';
 import { Stack } from 'expo-router';
 import { formPresentation } from '../../../src/ui/form-presentation';
 import { sheetScreenLayout } from '../../../src/ui/in-sheet';
@@ -5,76 +6,84 @@ import { sheetScreenLayout } from '../../../src/ui/in-sheet';
 export const unstable_settings = { anchor: 'index' };
 
 export default function SettingsLayout() {
+  const t = useMessages();
+
   return (
     <Stack
       screenLayout={sheetScreenLayout}
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
-        headerBackTitle: 'Back',
+        headerBackTitle: t('common.back'),
       }}
     >
       <Stack.Screen
         name="index"
-        options={{ title: 'Settings', headerLargeTitleEnabled: true }}
+        options={{ title: t('shell.settings'), headerLargeTitleEnabled: true }}
       />
       <Stack.Screen
         name="archived-groups"
-        options={{ title: 'Archived Groups' }}
+        options={{ title: t('groups.archivedGroups') }}
       />
-      <Stack.Screen name="trash" options={{ title: 'Trash' }} />
-      <Stack.Screen name="move" options={{ title: 'Move to a New Phone' }} />
-      <Stack.Screen name="trash/[id]" options={{ title: 'Expense' }} />
+      <Stack.Screen name="trash" options={{ title: t('trash.title') }} />
+      <Stack.Screen name="move" options={{ title: t('move.title') }} />
+      <Stack.Screen
+        name="trash/[id]"
+        options={{ title: t('ledger.expense') }}
+      />
       <Stack.Screen
         name="manage-categories"
-        options={{ title: 'Manage Categories' }}
+        options={{ title: t('categories.manage') }}
       />
       <Stack.Screen
         name="archived-groups/[id]"
-        options={{ title: 'Group Details' }}
+        options={{ title: t('groups.details') }}
       />
       <Stack.Screen
         name="archived-groups/expenses/[id]"
-        options={{ title: 'Expense' }}
+        options={{ title: t('ledger.expense') }}
       />
       <Stack.Screen
         name="archived-groups/deleted"
-        options={{ title: 'Deleted Expenses' }}
+        options={{ title: t('trash.deleted') }}
       />
       <Stack.Screen
         name="archived-groups/deleted/[id]"
-        options={{ title: 'Expense' }}
+        options={{ title: t('ledger.expense') }}
       />
       <Stack.Screen
         name="archived-groups/repayments/[id]"
-        options={{ title: 'Repayment' }}
+        options={{ title: t('repayments.title') }}
       />
       <Stack.Screen
         name="archived-groups/deleted/repayments/[id]"
-        options={{ title: 'Repayment' }}
+        options={{ title: t('repayments.title') }}
       />
       <Stack.Screen
         name="archived-groups/insights"
-        options={{ title: 'Insights', fullScreenGestureEnabled: false }}
+        options={{
+          title: t('insights.title'),
+          fullScreenGestureEnabled: false,
+        }}
       />
       <Stack.Screen
         name="archived-groups/members"
-        options={{ ...formPresentation, title: 'Members' }}
+        options={{ ...formPresentation, title: t('groups.members') }}
       />
       <Stack.Screen
         name="archived-groups/balances"
-        options={{ ...formPresentation, title: 'Balances' }}
+        options={{ ...formPresentation, title: t('groups.balances') }}
       />
       <Stack.Screen
         name="archived-groups/unapplied"
-        options={{ ...formPresentation, title: 'Changes Not Applied' }}
+        options={{ ...formPresentation, title: t('sync.unapplied') }}
       />
       <Stack.Screen
         name="archived-groups/rename-member"
-        options={{ ...formPresentation, title: 'Rename Member' }}
+        options={{ ...formPresentation, title: t('groups.renameMember') }}
       />
       <Stack.Screen
         name="archived-groups/rename"
-        options={{ ...formPresentation, title: 'Rename Group' }}
+        options={{ ...formPresentation, title: t('groups.rename') }}
       />
     </Stack>
   );

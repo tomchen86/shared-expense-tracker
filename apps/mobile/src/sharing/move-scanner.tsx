@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView } from 'expo-camera';
@@ -13,6 +14,8 @@ import { fontSizes, radii } from '../ui/sizes';
  * camera is on only while this screen is open, and nothing it sees is kept.
  */
 export function MoveScanner() {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const move = useMove();
   const [other, setOther] = useState(false);
@@ -25,7 +28,7 @@ export function MoveScanner() {
         options={{ contentStyle: { backgroundColor: colors.background } }}
       />
       <CameraView
-        accessibilityLabel="QR code scanner"
+        accessibilityLabel={t('move.scanner')}
         style={styles.camera}
         facing="back"
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
@@ -39,21 +42,21 @@ export function MoveScanner() {
         }}
       />
       <Text style={[styles.hint, { color: colors.text }]}>
-        Point the camera at the QR code on your new phone.
+        {t('move.point')}
       </Text>
       {other && (
         <Text style={[styles.hint, { color: colors.error }]}>
-          This isn&apos;t a QR code from Move to a New Phone.
+          {t('move.wrongQr')}
         </Text>
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cancel"
+        accessibilityLabel={t('common.cancel')}
         onPress={() => router.back()}
         style={styles.cancel}
       >
         <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
-          Cancel
+          {t('common.cancel')}
         </Text>
       </Pressable>
     </View>

@@ -1,3 +1,4 @@
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { useState } from 'react';
 import {
   Alert,
@@ -53,15 +54,15 @@ function setAmount(side: 'min' | 'max', text: string) {
 }
 
 function menuText(menu: FilterMenu) {
-  return menu.label === 'Paid by' && menu.selected.length === 1
-    ? `Paid by ${menu.value}`
+  return menu.field === 'payers' && menu.selected.length === 1
+    ? currentMessage('filters.paidBy', { name: menu.value })
     : menu.value;
 }
 
 function amountText({ min, max }: ListFilter) {
   if (min && max) return `${min} – ${max}`;
-  if (min) return `${min} or more`;
-  if (max) return `${max} or less`;
+  if (min) return currentMessage('filters.minAmount', { amount: min });
+  if (max) return currentMessage('filters.maxAmount', { amount: max });
   return '';
 }
 
@@ -72,13 +73,15 @@ export function SavedFilterRows({
   state: ListFilterState;
   onApply: (item: SavedFilter) => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   if (!state.savedFilters.length) return null;
   function confirmDelete(name: string) {
-    Alert.alert(`Delete “${name}”?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(currentMessage('filters.delete', { name }), undefined, [
+      { text: currentMessage('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: currentMessage('common.delete'),
         style: 'destructive',
         onPress: () => state.editSaved(name, 'delete'),
       },
@@ -90,7 +93,7 @@ export function SavedFilterRows({
         accessibilityRole="header"
         style={[styles.heading, { color: colors.textMuted }]}
       >
-        SAVED FILTERS
+        {t('filters.savedHeading')}
       </Text>
       <GroupedSection style={styles.savedSection}>
         {state.savedFilters.map((item) => {
@@ -100,7 +103,7 @@ export function SavedFilterRows({
             <View key={name} style={styles.savedRow}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Apply saved filter ${name}`}
+                accessibilityLabel={t('filters.apply', { name })}
                 accessibilityState={{ selected }}
                 onPress={() => onApply(item)}
                 style={({ pressed }) => [
@@ -124,7 +127,7 @@ export function SavedFilterRows({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Delete saved filter ${name}`}
+                accessibilityLabel={t('filters.deleteName', { name })}
                 onPress={() => confirmDelete(name)}
                 style={({ pressed }) => [
                   styles.remove,
@@ -155,14 +158,18 @@ export function FilterRows({
   state: ListFilterState;
   change: ChangeFilter;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { filter } = state;
-  const { prompt, dialog } = useFilterNamePrompt((name) =>
+  const { prompt: openNameDialog, dialog } = useFilterNamePrompt((name) =>
     state.editSaved(name, 'save'),
   );
   const alreadySaved = state.selectedNames.size > 0;
   const canSave = state.active && !alreadySaved;
-  const saveLabel = alreadySaved ? 'Filter Saved' : 'Save Current Filter…';
+  const saveLabel = alreadySaved
+    ? t('filters.saved')
+    : t('filters.saveCurrent');
   // Preserve what the keyboard typed until the sheet closes. Only valid, normalized bounds are stored.
   const [raw, setRaw] = useState({ min: filter.min, max: filter.max });
   function amountField(
@@ -200,13 +207,13 @@ export function FilterRows({
       <GroupedSection style={styles.section}>
         {row(state.category)}
         {row(state.scope)}
-        {state.scope.label === 'Ledger' && (
+        {state.scope.field === 'ledgers' && (
           <View style={styles.row}>
             <Text style={[styles.label, { color: colors.text }]}>
-              Paid by Me
+              {t('filters.paidByMe')}
             </Text>
             <Switch
-              accessibilityLabel="Paid by Me"
+              accessibilityLabel={t('filters.paidByMe')}
               accessibilityRole="switch"
               value={filter.paidByMe}
               onValueChange={(paidByMe) =>
@@ -216,10 +223,12 @@ export function FilterRows({
           </View>
         )}
         <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.text }]}>Amount</Text>
-          {amountField('min', 'Lowest amount', 'Min')}
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('ledger.amount')}
+          </Text>
+          {amountField('min', t('filters.lowest'), t('filters.min'))}
           <Text style={{ color: colors.textMuted }}>–</Text>
-          {amountField('max', 'Highest amount', 'Max')}
+          {amountField('max', t('filters.highest'), t('filters.max'))}
         </View>
         {state.currency && row(state.currency)}
       </GroupedSection>
@@ -233,13 +242,13 @@ export function FilterRows({
             const suggestion = [
               menuText(state.category),
               menuText(state.scope),
-              filter.paidByMe && 'Paid by Me',
+              filter.paidByMe && t('filters.paidByMe'),
               amountText(filter),
               filter.currency,
             ]
               .filter(Boolean)
-              .join(', ');
-            prompt(cleanSyncText(suggestion));
+              .join(t('common.listSeparator'));
+            openNameDialog(cleanSyncText(suggestion));
           }}
           style={styles.row}
         >
@@ -254,7 +263,7 @@ export function FilterRows({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear Filters"
+          accessibilityLabel={t('filters.clear')}
           disabled={!state.active}
           accessibilityState={{ disabled: !state.active }}
           style={styles.row}
@@ -269,7 +278,7 @@ export function FilterRows({
               { color: state.active ? colors.accent : colors.placeholder },
             ]}
           >
-            Clear Filters
+            {t('filters.clear')}
           </Text>
         </Pressable>
       </GroupedSection>
@@ -285,6 +294,8 @@ export function FilterCapsules({
   state: ListFilterState;
   onAmountPresented: (open: boolean) => void;
 }) {
+  const t = useMessages();
+
   const { filter, change } = state;
   function capsule(menu: FilterMenu) {
     return <CapsuleMenu {...menuProps(menu, change)} text={menuText(menu)} />;
@@ -299,9 +310,9 @@ export function FilterCapsules({
     >
       {capsule(state.category)}
       {capsule(state.scope)}
-      {state.scope.label === 'Ledger' && (
+      {state.scope.field === 'ledgers' && (
         <CapsuleButton
-          label="Paid by Me"
+          label={t('filters.paidByMe')}
           value=""
           selected={filter.paidByMe}
           onPress={() =>
@@ -310,7 +321,7 @@ export function FilterCapsules({
         />
       )}
       <AmountCapsule
-        label="Amount"
+        label={t('ledger.amount')}
         value={amountText(filter)}
         min={filter.min}
         max={filter.max}

@@ -1,3 +1,4 @@
+import { message as currentMessage } from './i18n/provider';
 import { Alert } from 'react-native';
 import type { HeaderAction } from './header-actions';
 
@@ -16,7 +17,7 @@ export function showActionMenu({ title, message, actions }: ActionMenuOptions) {
         text: action.label,
         onPress: action.onPress,
       })),
-      { text: 'Cancel', style: 'cancel' },
+      { text: currentMessage('common.cancel'), style: 'cancel' },
     ],
     { cancelable: true },
   );

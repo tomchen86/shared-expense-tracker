@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { HeaderActions } from '../ui/header-actions';
@@ -11,6 +12,8 @@ export function ReadError({
   cancel,
   title,
 }: ErrorBoundaryProps & { cancel?: string; title?: string }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -33,19 +36,19 @@ export function ReadError({
         accessibilityRole="header"
         style={[styles.title, { color: colors.text }]}
       >
-        Unable to Load Local Data
+        {t('shell.loadError')}
       </Text>
       <Text style={[styles.message, { color: colors.textMuted }]}>
-        Your data was not changed.
+        {t('shell.unchanged')}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Try Again"
+        accessibilityLabel={t('common.retry')}
         onPress={() => void retry()}
         style={styles.retry}
       >
         <Text style={[styles.message, { color: colors.accent }]}>
-          Try Again
+          {t('common.retry')}
         </Text>
       </Pressable>
     </View>
@@ -53,9 +56,9 @@ export function ReadError({
 }
 
 /** The read error of a sheet, whose title bar keeps its `cancel` action. */
-export const sheetReadError = (cancel: string) =>
+export const sheetReadError = (cancel: 'common.cancel' | 'common.close') =>
   function SheetReadError(props: ErrorBoundaryProps) {
-    return <ReadError {...props} cancel={cancel} />;
+    return <ReadError {...props} cancel={useMessages()(cancel)} />;
   };
 
 /** The read error of a tab's root, where Android's back button still leaves for Expenses. */
@@ -66,7 +69,9 @@ export function TabRootReadError(props: ErrorBoundaryProps) {
 
 /** The read error of a group's screen, titled as before the group is read. */
 export function GroupReadError(props: ErrorBoundaryProps) {
-  return <ReadError {...props} title="Group Details" />;
+  const t = useMessages();
+
+  return <ReadError {...props} title={t('groups.details')} />;
 }
 
 const styles = StyleSheet.create({

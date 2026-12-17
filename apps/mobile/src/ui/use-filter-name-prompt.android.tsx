@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useState, useSyncExternalStore } from 'react';
 import { Keyboard, Pressable, StatusBar, StyleSheet } from 'react-native';
 import {
@@ -69,6 +70,8 @@ function FilterNameDialog({
   onClose: () => void;
   onSave: (name: string) => void;
 }) {
+  const t = useMessages();
+
   const field = useTextWithCaretAtEnd(suggestion);
   const [canSave, setCanSave] = useState(() => hasName(suggestion));
   const keyboardY = useSyncExternalStore(subscribeToKeyboard, keyboardTop);
@@ -108,7 +111,7 @@ function FilterNameDialog({
                 style={{ typography: 'headlineSmall' }}
                 modifiers={[padding(0, 0, 0, 16)]}
               >
-                Save Filter
+                {t('filters.save')}
               </Text>
               <TextField
                 {...field}
@@ -117,11 +120,11 @@ function FilterNameDialog({
                 onValueChange={(text) => setCanSave(hasName(text))}
                 modifiers={[
                   fillMaxWidth(),
-                  semantics({ contentDescription: 'Filter name' }),
+                  semantics({ contentDescription: t('filters.filterName') }),
                 ]}
               >
                 <TextField.Label>
-                  <Text>Filter name</Text>
+                  <Text>{t('filters.filterName')}</Text>
                 </TextField.Label>
               </TextField>
               <FlowRow
@@ -130,15 +133,21 @@ function FilterNameDialog({
                 verticalArrangement={{ spacedBy: 12 }}
               >
                 <TextButton onClick={onClose}>
-                  <Text style={{ typography: 'labelLarge' }}>Cancel</Text>
+                  <Text style={{ typography: 'labelLarge' }}>
+                    {t('common.cancel')}
+                  </Text>
                 </TextButton>
                 <TextButton
                   enabled={canSave}
                   onClick={save}
-                  modifiers={[semantics({ contentDescription: 'Save' })]}
+                  modifiers={[
+                    semantics({ contentDescription: t('common.save') }),
+                  ]}
                 >
                   {canSave ? (
-                    <Text style={{ typography: 'labelLarge' }}>Save</Text>
+                    <Text style={{ typography: 'labelLarge' }}>
+                      {t('common.save')}
+                    </Text>
                   ) : (
                     // Expose the disabled state on the named text, as well as on the button.
                     <MaterialLabel
@@ -146,7 +155,7 @@ function FilterNameDialog({
                       accessibilityState={{ disabled: true }}
                       color="onSurface"
                     >
-                      Save
+                      {t('common.save')}
                     </MaterialLabel>
                   )}
                 </TextButton>

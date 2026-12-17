@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,7 +6,9 @@ import type { AddButtonProps } from './add-button';
 import { useThemeColors } from './theme';
 import { fontSizes, circle } from './sizes';
 
-export function AddButton({ label = 'Add expense', onPress }: AddButtonProps) {
+export function AddButton({ label, onPress }: AddButtonProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { bottom } = useSafeAreaInsets();
   let parent = useNavigation().getParent();
@@ -15,7 +18,7 @@ export function AddButton({ label = 'Add expense', onPress }: AddButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t('ledger.add')}
       android_ripple={{ color: colors.pressedSurface }}
       onPress={onPress}
       style={[

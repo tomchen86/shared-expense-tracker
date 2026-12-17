@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -91,6 +92,8 @@ export function AmountCapsule(props: AmountCapsuleProps) {
 }
 
 function AmountFields({ min, max, onAmount }: AmountCapsuleProps) {
+  const t = useMessages();
+
   const lowest = useNativeState(min);
   const highest = useNativeState(max);
   const field = [
@@ -104,16 +107,16 @@ function AmountFields({ min, max, onAmount }: AmountCapsuleProps) {
       <TextField
         autoFocus
         text={lowest}
-        placeholder="Min"
+        placeholder={t('filters.min')}
         onTextChange={(text) => onAmount('min', text)}
-        modifiers={[...field, accessibilityLabel('Lowest amount')]}
+        modifiers={[...field, accessibilityLabel(t('filters.lowest'))]}
       />
       <Text>–</Text>
       <TextField
         text={highest}
-        placeholder="Max"
+        placeholder={t('filters.max')}
         onTextChange={(text) => onAmount('max', text)}
-        modifiers={[...field, accessibilityLabel('Highest amount')]}
+        modifiers={[...field, accessibilityLabel(t('filters.highest'))]}
       />
     </HStack>
   );

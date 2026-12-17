@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalIdentity } from '../shell';
@@ -10,6 +11,8 @@ import { fontSizes } from '../ui/sizes';
 
 /** The system's invite and a stored request open the same sheet over the current route. */
 export function InviteLinkSheet({ children }: { children: ReactNode }) {
+  const t = useMessages();
+
   const { page, close, cards, submit, retry, forget, askToCancel } =
     useJoinGroup();
   const { name } = useLocalIdentity();
@@ -38,15 +41,15 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
         return (
           <View style={styles.content}>
             <Text accessibilityRole="header" style={title}>
-              Approved
+              {t('join.approved')}
             </Text>
             <Text style={text}>{page.request.groupName}</Text>
             <Text style={text}>
-              {page.reason ? unfinished[page.reason] : 'Finishing up…'}
+              {page.reason ? t(unfinished[page.reason]) : t('join.finishing')}
             </Text>
             {/* A newer app is what finishes it: trying again would not. */}
             {page.reason && page.reason !== 'update-needed' && (
-              <InviteAction label="Try Again" inline onPress={retry} />
+              <InviteAction label={t('common.retry')} inline onPress={retry} />
             )}
           </View>
         );
@@ -55,28 +58,28 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
           <View style={styles.content}>
             <Text accessibilityRole="header" style={title}>
               {page.request.outcome === 'declined'
-                ? 'Request Declined'
-                : 'Invite No Longer Valid'}
+                ? t('join.declined')
+                : t('join.invalid')}
             </Text>
             <Text style={text}>{page.request.groupName}</Text>
             <Text style={text}>
               {page.request.outcome === 'declined'
-                ? 'A member of this group declined your request.'
-                : 'This invite has expired or was turned off. Ask a member for a new link.'}
+                ? t('join.declinedBody')
+                : t('join.invalidBody')}
             </Text>
-            <InviteAction label="OK" inline onPress={forget} />
+            <InviteAction label={t('common.ok')} inline onPress={forget} />
           </View>
         );
       case 'loading':
-        return <Text style={text}>Loading invite…</Text>;
+        return <Text style={text}>{t('join.loading')}</Text>;
       case 'sending':
-        return <Text style={text}>Sending request…</Text>;
+        return <Text style={text}>{t('join.sending')}</Text>;
       case 'notice':
         return (
           <View style={styles.content}>
-            <Text style={text}>{page.message}</Text>
+            <Text style={text}>{t(page.message)}</Text>
             {page.retry && (
-              <InviteAction label="Try Again" inline onPress={retry} />
+              <InviteAction label={t('common.retry')} inline onPress={retry} />
             )}
           </View>
         );
@@ -86,25 +89,26 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
             {page.request.sent ? (
               <>
                 <Text accessibilityRole="header" style={title}>
-                  Waiting for Approval
+                  {t('join.waiting')}
                 </Text>
                 <Text style={text}>{page.request.groupName}</Text>
-                <Text style={text}>
-                  A member of this group has to approve your request. You can
-                  keep using the app while you wait.
-                </Text>
+                <Text style={text}>{t('join.waitingBody')}</Text>
               </>
             ) : (
               <>
                 <Text accessibilityRole="header" style={title}>
-                  Your request hasn't been sent.
+                  {t('join.unsentBody')}
                 </Text>
-                {page.reason && <Text style={text}>{page.reason}</Text>}
-                <InviteAction label="Try Again" inline onPress={retry} />
+                {page.reason && <Text style={text}>{t(page.reason)}</Text>}
+                <InviteAction
+                  label={t('common.retry')}
+                  inline
+                  onPress={retry}
+                />
               </>
             )}
             <InviteAction
-              label="Cancel Request"
+              label={t('join.cancel')}
               destructive
               onPress={() => askToCancel(page.link, page.request)}
             />
@@ -114,7 +118,11 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
   }
   return (
     <RequestCardsContext.Provider value={cards}>
-      <ScreenWithSheet title="Join Group" onClose={close} sheet={content()}>
+      <ScreenWithSheet
+        title={t('join.title')}
+        onClose={close}
+        sheet={content()}
+      >
         {children}
       </ScreenWithSheet>
     </RequestCardsContext.Provider>
@@ -123,10 +131,10 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
 
 /** Why joining did not finish, as an approved request says it (SHARING-221.1). */
 const unfinished = {
-  'no-answer': 'Connect to the internet to finish joining.',
-  'update-needed': 'Update the app to finish joining this group.',
-  failed: 'Something went wrong. Try again later.',
-};
+  'no-answer': 'join.connect',
+  'update-needed': 'join.update',
+  failed: 'common.failed',
+} as const;
 
 const styles = StyleSheet.create({
   content: { gap: 16 },

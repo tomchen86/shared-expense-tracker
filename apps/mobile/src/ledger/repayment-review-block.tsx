@@ -1,12 +1,14 @@
+import { formatCurrency } from '../ui/i18n/formats';
 import { useRef } from 'react';
 import { Alert } from 'react-native';
-import {
-  formatCurrency,
-  type SyncRepaymentMoney,
-} from '@shared-expense/domain';
+import { type SyncRepaymentMoney } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { Database } from '../storage';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { repaymentTitle } from './expense-card';
 import {
   keepCurrentRepaymentMoney,
@@ -29,7 +31,9 @@ export function RepaymentReviewBlock({
   repayment: RepaymentDetails;
   yours: SyncRepaymentMoney & RepaymentPeople;
 }) {
-  const locale = useDisplayLocale();
+  const t = useMessages();
+
+  const locale = useLocale();
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
   // A press while a choice is being saved does nothing (LEDGER-386.1).
@@ -45,8 +49,9 @@ export function RepaymentReviewBlock({
       await save(database, repayment.id);
     } catch {
       Alert.alert(
-        'Unable to Save Repayment',
-        'Your repayment could not be saved. Please try again.',
+        currentMessage('repayments.saveError'),
+        currentMessage('repayments.saveFailed'),
+        [{ text: currentMessage('common.ok') }],
       );
     } finally {
       saving.current = false;
@@ -61,31 +66,33 @@ export function RepaymentReviewBlock({
     <ReviewSideLines
       heading={heading}
       summary={formatCurrency(money.amountMinor, money.currency, locale)}
-      lines={[repaymentTitle(money, userId), ...more]}
+      lines={[repaymentTitle(money, userId, t), ...more]}
     />
   );
   return (
-    <ReviewPanel
-      title={REPLACED}
-      explanation="This repayment was changed on another phone before your change reached it. Choose which version to keep."
-    >
+    <ReviewPanel title={t(REPLACED)} explanation={t('sync.repaymentChanged')}>
       {side(
-        'CURRENT',
+        t('sync.current'),
         repayment,
         // Who changed it, written as the block's other lines write you (LEDGER-415.1).
         changedBy
           ? [
-              `Changed by ${changedBy.userId === userId ? 'you' : changedBy.name}`,
+              t('sync.changedBy', {
+                name:
+                  changedBy.userId === userId
+                    ? t('groups.yourself')
+                    : changedBy.name,
+              }),
             ]
           : [],
       )}
-      {side('YOURS', yours, [])}
+      {side(t('sync.yours'), yours, [])}
       <ReviewAction
-        label="Keep Current"
+        label={t('sync.keep')}
         onPress={() => void choose(keepCurrentRepaymentMoney)}
       />
       <ReviewAction
-        label="Use Mine"
+        label={t('sync.mine')}
         disabled={repayment.archived === 1}
         onPress={() => void choose(restoreOwnRepaymentMoney)}
       />

@@ -3,10 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from '../../src/backup/export';
 import { importData, readExportFile } from '../../src/backup/import';
-import {
-  ensureDefaultCategories,
-  listCategories,
-} from '../../src/categories/repository';
+import { listCategories } from '../../src/categories/repository';
 import { listExpenses, saveExpense } from '../../src/ledger/expenses';
 import { expenseIndexMigration } from '../../src/ledger/migrations';
 import { ensureLocalIdentity } from '../../src/shell/identity';
@@ -17,6 +14,7 @@ import {
   type SqlExecutor,
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+import { seedCategoriesBeforeTemplates } from '../categories/seed-before-templates';
 
 // An export file of the version before the expenses had their indexes (ADR-0053), which the
 // import checks against the tables and indexes the migrations make (BACKUP-18.1, BACKUP-24.1).
@@ -66,7 +64,7 @@ test('upgrades an export file from before the indexes of expenses, gives it them
       false,
       async (transaction) => {
         const you = await ensureLocalIdentity(transaction);
-        await ensureDefaultCategories(transaction, you.personalSpaceId);
+        await seedCategoriesBeforeTemplates(transaction, you.personalSpaceId);
         return you;
       },
     );

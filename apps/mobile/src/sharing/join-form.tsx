@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { useState } from 'react';
 import {
   AccessibilityInfo,
@@ -20,7 +21,7 @@ import { useThemeColors } from '../ui/theme';
 import type { JoinCard } from './join-invite';
 import { fontSizes } from '../ui/sizes';
 
-const duplicateName = 'A member with this name already exists.';
+const duplicateName = 'groups.duplicateMember';
 const newMember = -1;
 
 export function JoinForm({
@@ -37,6 +38,8 @@ export function JoinForm({
   /** Given when the form chooses again for a request that was sent (SHARING-212.2). */
   onCancel?: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [name, setName] = useState(initialName);
   const [duplicate, setDuplicate] = useState(false);
@@ -54,7 +57,7 @@ export function JoinForm({
   // Keep the entered name and selection mounted until the draft can be stored.
   if (preparing)
     return (
-      <Text style={[text, { textAlign: 'center' }]}>Sending request…</Text>
+      <Text style={[text, { textAlign: 'center' }]}>{t('join.sending')}</Text>
     );
 
   const member = selected === undefined ? undefined : card.members[selected];
@@ -69,7 +72,9 @@ export function JoinForm({
       <Pressable
         key={index}
         accessibilityRole="button"
-        accessibilityLabel={hasDevice ? `${label}, Already joined` : label}
+        accessibilityLabel={
+          hasDevice ? t('join.alreadyJoined', { name: label }) : label
+        }
         accessibilityState={{ selected: checked }}
         style={({ pressed }) => [
           styles.row,
@@ -81,7 +86,7 @@ export function JoinForm({
         }}
       >
         <Text style={[text, styles.label]}>{label}</Text>
-        {hasDevice && <Text style={secondary}>Already joined</Text>}
+        {hasDevice && <Text style={secondary}>{t('join.joined')}</Text>}
         {checked && (
           <SymbolView
             name={{ ios: 'checkmark', android: 'check' }}
@@ -102,18 +107,14 @@ export function JoinForm({
       )
     ) {
       setDuplicate(true);
-      AccessibilityInfo.announceForAccessibility(duplicateName);
+      AccessibilityInfo.announceForAccessibility(t(duplicateName));
       return;
     }
     onSend(name.trim(), member?.id ?? null, takeover);
   }
   return (
     <View style={styles.content}>
-      {onCancel && (
-        <Text style={text}>
-          Choose again. Your earlier choice is no longer available.
-        </Text>
-      )}
+      {onCancel && <Text style={text}>{t('join.unavailableChoice')}</Text>}
       <Text
         accessibilityRole="header"
         style={[styles.title, { color: colors.text }]}
@@ -122,11 +123,11 @@ export function JoinForm({
       </Text>
       <GroupedSection>
         <TextInput
-          accessibilityLabel="Your name"
+          accessibilityLabel={t('join.yourName')}
           autoCapitalize="words"
           autoCorrect={false}
           returnKeyType="done"
-          placeholder="Enter your name"
+          placeholder={t('join.enterName')}
           placeholderTextColor={colors.placeholder}
           value={name}
           onChangeText={(value) => {
@@ -140,14 +141,14 @@ export function JoinForm({
       </GroupedSection>
       {duplicate && (
         <Text style={[styles.text, { color: colors.error }]}>
-          {duplicateName}
+          {t(duplicateName)}
         </Text>
       )}
       <Text accessibilityRole="header" style={text}>
-        Join as
+        {t('join.joinAs')}
       </Text>
       <GroupedSection>
-        {!atLimit && row('New Member', newMember)}
+        {!atLimit && row(t('join.newMember'), newMember)}
         {card.members.map((member, index) =>
           row(member.name, index, member.hasDevice),
         )}
@@ -155,20 +156,24 @@ export function JoinForm({
       {atLimit && (
         <Text style={secondary}>
           {card.members.every((each) => each.hasDevice)
-            ? 'This group is full. A shared group can have up to 20 members.'
-            : 'A shared group can have up to 20 members. You can join as one of the members above.'}
+            ? t('join.full')
+            : t('join.joinExisting')}
         </Text>
       )}
       <Text style={secondary}>
         {noApprover
-          ? 'No other member has joined this group from a phone, so no one can approve this request.'
+          ? t('join.nobody')
           : takeover
-            ? `Another member of this group has to approve your request. When they do, ${member.name}'s current phone will lose access to this group right away.`
-            : 'A member of this group has to approve your request.'}
+            ? t('join.takeoverWarning', { name: member.name })
+            : t('join.approvalNeeded')}
       </Text>
-      <InviteAction label="Send Request" disabled={disabled} onPress={submit} />
+      <InviteAction
+        label={t('join.send')}
+        disabled={disabled}
+        onPress={submit}
+      />
       {onCancel && (
-        <InviteAction label="Cancel Request" destructive onPress={onCancel} />
+        <InviteAction label={t('join.cancel')} destructive onPress={onCancel} />
       )}
     </View>
   );

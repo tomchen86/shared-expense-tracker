@@ -1,3 +1,4 @@
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { useEffect, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MAX_SHARED_GROUP_MEMBERS } from '@shared-expense/domain';
@@ -18,28 +19,29 @@ import { useThemeColors } from '../ui/theme';
 import { memberNameKey, type GroupMember } from './index';
 import { fontSizes } from '../ui/sizes';
 
-const CANNOT = "This request can't be approved.";
-const WENT_WRONG = 'Something went wrong. Try again later.';
+const WENT_WRONG = 'common.failed';
 
 /** The sentence a request's menu shows in place of Approve (SHARING-194.2). */
 function cannotApproveText({ reason, member }: JoinDecision) {
   switch (reason) {
     case 'not-a-member':
-      return `The member this request chose is no longer in this group. ${CANNOT}`;
+      return currentMessage('join.former');
     case 'is-you':
-      return `You're already in this group as ${member?.name}. ${CANNOT}`;
+      return currentMessage('join.yours', { name: member!.name });
     case 'has-a-phone':
-      return `${member?.name} has already joined from another phone. ${CANNOT}`;
+      return currentMessage('join.already', { name: member!.name });
     case 'no-phone':
-      return `${member?.name} hasn't joined from a phone, so there is nothing to take over. ${CANNOT}`;
+      return currentMessage('join.noPhone', { name: member!.name });
     case 'revoking':
-      return `This invite is no longer valid. Ask them to request again with a new link. ${CANNOT}`;
+      return currentMessage('join.expired');
     case 'group-full':
-      return `A shared group can have up to ${MAX_SHARED_GROUP_MEMBERS} members. ${CANNOT}`;
+      return currentMessage('join.overLimit', {
+        count: MAX_SHARED_GROUP_MEMBERS,
+      });
     case 'same-name':
-      return `This group already has a member named ${member?.name}. ${CANNOT}`;
+      return currentMessage('join.nameTaken', { name: member!.name });
     default:
-      return WENT_WRONG;
+      return currentMessage(WENT_WRONG);
   }
 }
 
@@ -58,6 +60,8 @@ export function JoinRequests({
   /** The most recently removed first. */
   formerMembers: readonly GroupMember[];
 }) {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const colors = useThemeColors();
   const { requests, processing } = useReceivedRequests(database, groupId);
@@ -93,17 +97,19 @@ export function JoinRequests({
       case 'rejected':
         return;
       case 'no-answer':
-        message = 'Connect to the internet and try again.';
+        message = currentMessage('common.offline');
         break;
       case 'answered':
-        message = 'This request has already been answered.';
+        message = currentMessage('join.answered');
         break;
       case 'members-full':
-        message = `This group is full. A shared group can have up to ${MAX_SHARED_GROUP_MEMBERS} members.`;
+        message = currentMessage('join.limit', {
+          count: MAX_SHARED_GROUP_MEMBERS,
+        });
         break;
       // Only a takeover waits, and its menu named the member it takes over.
       case 'waiting-for-snapshot':
-        message = `This phone is still catching up with this group, so it can't approve this request yet. If ${memberName}'s old phone is the only other phone in this group, remove ${memberName} from the group and send a new invite link. When they ask to join as a new member named ${memberName}, choose Add Back.`;
+        message = currentMessage('join.catchingUp', { name: memberName! });
         break;
       case 'cannot-approve': {
         const decision = await joinRequestDecision(
@@ -114,16 +120,19 @@ export function JoinRequests({
         message =
           decision?.reason === result.reason
             ? cannotApproveText(decision)
-            : WENT_WRONG;
+            : currentMessage(WENT_WRONG);
         break;
       }
       default:
-        message = WENT_WRONG;
+        message = currentMessage(WENT_WRONG);
     }
     if (open.current)
       Alert.alert(
-        action === 'approve' ? 'Unable to Approve' : 'Unable to Decline',
+        action === 'approve'
+          ? currentMessage('join.approveError')
+          : currentMessage('join.declineError'),
         message,
+        [{ text: currentMessage('common.ok') }],
       );
   }
 
@@ -141,12 +150,12 @@ export function JoinRequests({
         : undefined;
     if (!former) return void answer(request, 'approve', undefined, memberName);
     Alert.alert(
-      `Add ${former.name} Back?`,
-      `${former.name} was in this group before. Adding them back reconnects their past payments and shares.`,
+      currentMessage('join.addBackTitle', { name: former.name }),
+      currentMessage('join.addBackWarning', { name: former.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: currentMessage('common.cancel'), style: 'cancel' },
         {
-          text: 'Add Back',
+          text: currentMessage('join.addBack'),
           onPress: () => void answer(request, 'approve', former.id),
         },
       ],
@@ -171,19 +180,22 @@ export function JoinRequests({
       message: blocked
         ? cannotApproveText(decision ?? {})
         : request.takeover
-          ? `${request.name} wants to take over ${name}. ${name}'s current phone will lose access to this group right away.`
-          : "They'll see this group's expenses and can add and change them.",
+          ? currentMessage('join.takeover', {
+              requester: request.name,
+              name: name!,
+            })
+          : currentMessage('join.privileges'),
       actions: [
         ...(blocked
           ? []
           : [
               {
-                label: 'Approve',
+                label: currentMessage('join.approve'),
                 onPress: () => approve(request, name),
               },
             ]),
         {
-          label: 'Decline',
+          label: currentMessage('join.decline'),
           destructive: true,
           onPress: () => void answer(request, 'reject'),
         },
@@ -194,22 +206,24 @@ export function JoinRequests({
   if (requests.length === 0) return null;
   return (
     <>
-      <Text style={[styles.header, { color: colors.textMuted }]}>Requests</Text>
+      <Text style={[styles.header, { color: colors.textMuted }]}>
+        {t('join.requests')}
+      </Text>
       <GroupedSection style={styles.section}>
         {requests.map((request) => {
           const member = members.find(({ id }) => id === request.memberId);
           const line =
             processing?.deviceId === request.deviceId
               ? processing.action === 'approve'
-                ? 'Approving…'
-                : 'Declining…'
+                ? t('join.approving')
+                : t('join.declining')
               : request.memberId === null
-                ? 'Wants to join as a new member'
+                ? t('join.wantsNew')
                 : member
                   ? request.takeover
-                    ? `Wants to take over ${member.name}`
-                    : `Wants to join as ${member.name}`
-                  : 'Wants to join as a member who left';
+                    ? t('join.wantsTakeover', { name: member.name })
+                    : t('join.wantsJoin', { name: member.name })
+                  : t('join.wantsFormer');
           return (
             <Pressable
               key={request.deviceId}

@@ -1,3 +1,5 @@
+import type { Translate } from '../ui/i18n';
+import { formatCurrency } from '../ui/i18n/formats';
 import { useRef, useState } from 'react';
 import {
   Alert,
@@ -8,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { formatCurrency } from '@shared-expense/domain';
 import { isReadOnlyGroup, listGroups } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { markExpensesDistinct } from '../sync/duplicates';
@@ -16,13 +17,18 @@ import { readExpense } from './expenses';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
 import { DuplicateBlock, ReviewBlock } from './review-block';
 import { LEFT_OVER_NAMES, WAY_NAMES, type ExpenseSplit } from './split';
 import { StoreCard } from './store-field';
 import {
+  expenseCategory,
   useExpenseAndDuplicate,
   type ExpensePlace,
   type ExpenseView,
@@ -31,9 +37,12 @@ import { useTrashActions } from './trash-provider';
 import { fontSizes, radii, circle } from '../ui/sizes';
 
 /** The line above Restore on the read-only details of an expense in the trash. */
-const IN_TRASH: Record<Exclude<ExpensePlace, 'out'>, string> = {
-  trash: 'This expense is in the Trash.',
-  deleted: 'This expense is in Deleted Expenses.',
+const IN_TRASH: Record<
+  Exclude<ExpensePlace, 'out'>,
+  import('../ui/i18n').LabelKey
+> = {
+  trash: 'trash.inTrash',
+  deleted: 'trash.inDeleted',
 };
 
 /**
@@ -46,9 +55,11 @@ export function ExpenseScreen({
 }: {
   trashed?: Exclude<ExpensePlace, 'out'>;
 }) {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const expenses = useExpenseAndDuplicate(id, trashed ?? 'out');
   const actions = useTrashActions();
   const database = useLocalDatabase();
@@ -104,15 +115,19 @@ export function ExpenseScreen({
   }
 
   function deletePermanently(current: ExpenseView) {
-    Alert.alert('Delete Expense?', 'This permanently deletes the expense.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void changeAndReturn(current, () => actions.remove(current.id)),
-      },
-    ]);
+    Alert.alert(
+      currentMessage('trash.deleteTitle'),
+      currentMessage('trash.deleteWarning'),
+      [
+        { text: currentMessage('common.cancel'), style: 'cancel' },
+        {
+          text: currentMessage('common.delete'),
+          style: 'destructive',
+          onPress: () =>
+            void changeAndReturn(current, () => actions.remove(current.id)),
+        },
+      ],
+    );
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -121,7 +136,7 @@ export function ExpenseScreen({
           trashed || !expense
             ? undefined
             : {
-                label: 'Edit',
+                label: t('common.edit'),
                 disabled: locked,
                 onPress: () =>
                   void editIfAllowed().catch((failure: unknown) =>
@@ -136,10 +151,12 @@ export function ExpenseScreen({
           // A group expense is never deleted for good (LEDGER-80.2).
           expense && trashed !== 'deleted'
             ? {
-                label: 'Expense actions',
+                label: t('ledger.actions'),
                 actions: [
                   {
-                    label: trashed ? 'Delete Permanently' : 'Delete',
+                    label: trashed
+                      ? t('trash.permanently')
+                      : t('common.delete'),
                     destructive: true,
                     disabled: !trashed && locked,
                     onPress: trashed
@@ -162,11 +179,11 @@ export function ExpenseScreen({
                 <Text
                   style={{ color: colors.textMuted, fontSize: fontSizes.body }}
                 >
-                  {IN_TRASH[trashed]}
+                  {t(IN_TRASH[trashed])}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Restore"
+                  accessibilityLabel={t('common.restore')}
                   accessibilityState={{ disabled: copy }}
                   disabled={copy}
                   style={styles.restore}
@@ -179,7 +196,7 @@ export function ExpenseScreen({
                   <Text
                     style={{ color: colors.accent, fontSize: fontSizes.body }}
                   >
-                    Restore
+                    {t('common.restore')}
                   </Text>
                 </Pressable>
               </>
@@ -217,27 +234,27 @@ export function ExpenseScreen({
             </View>
             <CategoryTag
               color={expense.category.color}
-              name={expense.categoryLabel}
+              name={expenseCategory(expense, t)}
             />
             <StoreCard store={expense.store} />
             {locked && !trashed && (
               <GroupedSection style={styles.history}>
-                <Text style={{ color: colors.text }}>Shared history</Text>
+                <Text style={{ color: colors.text }}>
+                  {t('ledger.history')}
+                </Text>
                 <Text style={{ color: colors.textMuted }}>
-                  {copy
-                    ? 'Payments and shares are preserved as read-only history.'
-                    : 'Payments and shares are preserved as read-only history. Restore this group before editing.'}
+                  {copy ? t('ledger.historyHint') : t('ledger.historyArchived')}
                 </Text>
               </GroupedSection>
             )}
             {expense.group && (
               <>
                 <Text style={[styles.heading, { color: colors.textMuted }]}>
-                  YOUR POSITION
+                  {t('ledger.position')}
                 </Text>
                 <GroupedSection>
                   <DetailRow
-                    label="You paid"
+                    label={t('ledger.youPaid')}
                     value={formatCurrency(
                       expense.yourPaid,
                       expense.currency,
@@ -245,7 +262,7 @@ export function ExpenseScreen({
                     )}
                   />
                   <DetailRow
-                    label="Your share"
+                    label={t('ledger.share')}
                     value={formatCurrency(
                       expense.yourShare,
                       expense.currency,
@@ -255,10 +272,10 @@ export function ExpenseScreen({
                   <DetailRow
                     label={
                       position > 0
-                        ? 'You are owed'
+                        ? t('ledger.owed')
                         : position < 0
-                          ? 'You owe'
-                          : 'Settled up'
+                          ? t('ledger.owe')
+                          : t('groups.settled')
                     }
                     value={formatCurrency(
                       Math.abs(position),
@@ -269,8 +286,8 @@ export function ExpenseScreen({
                 </GroupedSection>
                 {(
                   [
-                    ['PAID BY', expense.payments],
-                    ['SPLIT', expense.shares],
+                    [t('ledger.payersHeading'), expense.payments],
+                    [t('ledger.splitHeading'), expense.shares],
                   ] as const
                 ).map(([heading, allocations]) => (
                   <View key={heading}>
@@ -285,6 +302,7 @@ export function ExpenseScreen({
                             expense,
                             share.participant,
                             userId,
+                            t,
                           )}
                           value={formatCurrency(
                             share.amountMinor,
@@ -299,12 +317,12 @@ export function ExpenseScreen({
                 {expense.split && (
                   <>
                     <Text style={[styles.heading, { color: colors.textMuted }]}>
-                      HOW IT WAS SPLIT
+                      {t('ledger.howSplit')}
                     </Text>
                     <GroupedSection>
                       <DetailRow
-                        label="Split"
-                        value={WAY_NAMES[expense.split.way]}
+                        label={t('ledger.split')}
+                        value={t(WAY_NAMES[expense.split.way])}
                       />
                       {expense.split.percentages.map((percentage, index) => {
                         const { participant } = expense.shares[index];
@@ -315,16 +333,18 @@ export function ExpenseScreen({
                               expense,
                               participant,
                               userId,
+                              t,
                             )}
                             value={`${percentage}%`}
                           />
                         );
                       })}
                       {amountRows(
+                        t,
                         expense,
                         expense.split,
                         (participant) =>
-                          participantName(expense, participant, userId),
+                          participantName(expense, participant, userId, t),
                         (amountMinor) =>
                           formatCurrency(amountMinor, expense.currency, locale),
                       ).map(([label, value, people], index) => (
@@ -342,11 +362,14 @@ export function ExpenseScreen({
             )}
             {expense.group && (
               <GroupedSection style={styles.groupRows}>
-                <DetailRow label="Group" value={expense.group.name} />
+                <DetailRow
+                  label={t('groups.singular')}
+                  value={expense.group.name}
+                />
                 {locked && (
                   <DetailRow
-                    label="Status"
-                    value={copy ? 'Read-only copy' : 'Archived · Read-only'}
+                    label={t('common.status')}
+                    value={copy ? t('groups.copy') : t('ledger.archived')}
                   />
                 )}
               </GroupedSection>
@@ -354,7 +377,7 @@ export function ExpenseScreen({
             {expense.note && (
               <>
                 <Text style={[styles.heading, { color: colors.textMuted }]}>
-                  NOTE
+                  {t('ledger.noteHeading')}
                 </Text>
                 <GroupedSection>
                   <Text style={[styles.note, { color: colors.text }]}>
@@ -366,7 +389,7 @@ export function ExpenseScreen({
           </>
         ) : expenses !== undefined ? (
           <Text style={[styles.missing, { color: colors.textMuted }]}>
-            Expense not found.
+            {t('ledger.missing')}
           </Text>
         ) : null}
       </ScrollView>
@@ -376,11 +399,13 @@ export function ExpenseScreen({
 
 /** The expense's category as a capsule tinted with its color. */
 function CategoryTag({ color, name }: { color: string; name: string }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View
       accessible
-      accessibilityLabel={`Category, ${name}`}
+      accessibilityLabel={t('categories.spoken', { name })}
       style={[styles.tag, { backgroundColor: `${color}2E` }]}
     >
       <View style={[styles.tagDot, { backgroundColor: color }]} />
@@ -396,6 +421,7 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
  * when not everyone does, or each sharer's percentage of it.
  */
 function amountRows(
+  t: Translate,
   expense: { amountMinor: number; shares: { participant: string }[] },
   { byAmount, byItem }: ExpenseSplit,
   name: (participant: string) => string,
@@ -411,9 +437,11 @@ function amountRows(
           : [],
       )
     : byItem!.items.map((item, index) => [
-        item.name ?? `Item ${index + 1}`,
+        item.name ?? t('ledger.item', { number: index + 1 }),
         money(item.amountMinor),
-        item.people ? item.people.map(name).join(', ') : 'Everyone',
+        item.people
+          ? item.people.map(name).join(t('common.listSeparator'))
+          : t('ledger.everyone'),
       ]);
   const left =
     expense.amountMinor -
@@ -425,16 +453,16 @@ function amountRows(
     ...rows,
     ...(left > 0
       ? [
-          [`Left over ${money(left)}`, LEFT_OVER_NAMES[kept.leftOver]] as [
-            string,
-            string,
-          ],
+          [
+            t('ledger.leftOver', { amount: money(left) }),
+            t(LEFT_OVER_NAMES[kept.leftOver]),
+          ] as [string, string],
           ...(kept.between
             ? [
-                ['Between', kept.between.map(name).join(', ')] as [
-                  string,
-                  string,
-                ],
+                [
+                  t('ledger.shareBetween'),
+                  kept.between.map(name).join(t('common.listSeparator')),
+                ] as [string, string],
               ]
             : []),
           ...(kept.percentages ?? []).map(

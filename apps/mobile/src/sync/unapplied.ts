@@ -47,7 +47,10 @@ const CURRENT_NAME = new Map<unknown, string>([
     'SELECT title AS name FROM expenses WHERE spaceId = ?1 AND id = ?2',
   ],
   ['member', 'SELECT name FROM group_members WHERE groupId = ?1 AND id = ?2'],
-  ['category', 'SELECT name FROM categories WHERE spaceId = ?1 AND id = ?2'],
+  [
+    'category',
+    'SELECT name, nameTemplate, isUncategorized FROM categories WHERE spaceId = ?1 AND id = ?2',
+  ],
   [
     'repayment',
     `SELECT json_object('payer', payer, 'receiver', receiver) AS name
@@ -70,15 +73,34 @@ export async function listGroupUnapplied(
      WHERE r.groupId = ? ORDER BY r.position`,
     [groupId],
   );
-  const named: (ChangeRow & { currentName: string | null })[] = [];
+  type Current = {
+    name: string;
+    nameTemplate?: import('@shared-expense/domain').CategoryTemplate | null;
+    isUncategorized?: number;
+  };
+  const named: (ChangeRow & {
+    currentName: string | null;
+    currentCategory?: Pick<Current, 'name' | 'nameTemplate'> & {
+      isUncategorized: boolean;
+    };
+  })[] = [];
   for (const row of rows) {
     const query = CURRENT_NAME.get(storedJson(row.content, 'type'));
     const id = storedJson(row.content, 'id');
     const [current] =
       query && typeof id === 'string'
-        ? await database.all<{ name: string | null }>(query, [groupId, id])
+        ? await database.all<Current>(query, [groupId, id])
         : [];
-    named.push({ ...row, currentName: current?.name ?? null });
+    named.push({
+      ...row,
+      currentName: current?.name ?? null,
+      ...(current?.isUncategorized !== undefined && {
+        currentCategory: {
+          ...current,
+          isUncategorized: !!current.isUncategorized,
+        },
+      }),
+    });
   }
   return named.map(unpack);
 }

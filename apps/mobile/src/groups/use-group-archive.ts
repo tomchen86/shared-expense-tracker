@@ -1,3 +1,4 @@
+import { message as currentMessage } from '../ui/i18n/provider';
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalDatabase } from '../shell';
@@ -18,10 +19,13 @@ export function useGroupArchive() {
       onSaved();
     } catch {
       Alert.alert(
-        archived ? 'Unable to Archive Group' : 'Unable to Restore Group',
         archived
-          ? 'The group could not be saved as archived. Please try again.'
-          : 'The group could not be restored. Please try again.',
+          ? currentMessage('groups.archiveError')
+          : currentMessage('groups.restoreError'),
+        archived
+          ? currentMessage('groups.archiveFailed')
+          : currentMessage('groups.restoreFailed'),
+        [{ text: currentMessage('common.ok') }],
       );
     } finally {
       saving.current.delete(id);

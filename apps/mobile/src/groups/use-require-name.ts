@@ -1,3 +1,4 @@
+import { message as currentMessage } from '../ui/i18n/provider';
 import { Alert } from 'react-native';
 import { router, useNavigationContainerRef } from 'expo-router';
 import { useLocalIdentity } from '../shell';
@@ -9,12 +10,12 @@ export function useRequireName() {
   return () => {
     if (identity.name) return false;
     Alert.alert(
-      'Username Required',
-      'Please set your username in Settings before creating a group.',
+      currentMessage('groups.nameRequired'),
+      currentMessage('groups.setName'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: currentMessage('common.cancel'), style: 'cancel' },
         {
-          text: 'Go to Settings',
+          text: currentMessage('groups.goToSettings'),
           onPress: () => {
             const settings = navigation
               .getRootState()

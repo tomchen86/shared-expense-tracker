@@ -1,3 +1,8 @@
+// A non-null value identifies a template. The name column remains the comparison
+// spelling for SQL queries and for the historical text saved with expenses.
+export const categoryNameMigration =
+  'ALTER TABLE categories ADD COLUMN nameTemplate TEXT';
+
 export const categoryMigrations: readonly string[] = [
   // A category has no creator when another phone added it. isUncategorized marks a space's
   // reserved category: its name cannot, since an applied event may give that name to another.

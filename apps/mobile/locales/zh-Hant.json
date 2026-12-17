@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "移轉資料時，相機會掃描新手機上的 QR 碼。"
+  }
+}

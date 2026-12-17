@@ -1,17 +1,15 @@
+import { currentLocale } from '../ui/i18n/current';
+import { translate, type LabelKey } from '../ui/i18n';
 import { toLocalDate } from '@shared-expense/domain';
 import { formatExpenseDate } from '../ledger/format-date';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
 import { countGroupUnapplied } from './unapplied';
 
-const UPDATE_NOTICE =
-  'This group has changes from a newer version of the app. Update the app to see them.';
-const FULL_NOTICE =
-  'This group has reached its storage limit. New changes stay on this phone until there is room.';
-const WAITING_NOTICE =
-  'This group is out of date. It will catch up after another member opens the app.';
-const OFFLINE_NOTICE =
-  'Connect to the internet to sync this group. New changes stay on this phone until then.';
+const UPDATE_NOTICE = 'sync.newer';
+const FULL_NOTICE = 'sync.storage';
+const WAITING_NOTICE = 'sync.behind';
+const OFFLINE_NOTICE = 'sync.offline';
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** The phone's clock when this ledger last received a page, including an empty page. */
@@ -51,12 +49,8 @@ export async function recordSyncEnd(
   notifyApplied(database, groupId);
 }
 
-/** The lines under the group's title, followed on screen by its action buttons. */
-export async function readSyncNotices(
-  database: SqlExecutor,
-  groupId: string,
-  locale = 'en',
-) {
+/** Read the facts once. They may still be on screen during a settings change. */
+export async function readSyncStatus(database: SqlExecutor, groupId: string) {
   const [[ledger], unapplied] = await Promise.all([
     database.all<{
       waitsForUpdate: number;
@@ -71,21 +65,43 @@ export async function readSyncNotices(
     ),
     countGroupUnapplied(database, groupId),
   ]);
-  const lines: string[] = [];
+  const reasons: (LabelKey | { lastSynced: string })[] = [];
   if (ledger) {
     if (ledger.waitsForUpdate || ledger.snapshotNeedsUpdate)
-      lines.push(UPDATE_NOTICE);
-    if (ledger.groupFull) lines.push(FULL_NOTICE);
+      reasons.push(UPDATE_NOTICE);
+    if (ledger.groupFull) reasons.push(FULL_NOTICE);
     if (ledger.waitsForSnapshot) {
-      if (!ledger.snapshotNeedsUpdate) lines.push(WAITING_NOTICE);
+      if (!ledger.snapshotNeedsUpdate) reasons.push(WAITING_NOTICE);
     } else {
       const ended = endNotices.get(database)?.get(groupId);
-      if (ended === noAnswer) lines.push(OFFLINE_NOTICE);
-      else if (ended)
-        lines.push(
-          `Last synced ${formatExpenseDate(ended, locale)}. Pull down to sync.`,
-        );
+      if (ended === noAnswer) reasons.push(OFFLINE_NOTICE);
+      else if (ended) reasons.push({ lastSynced: ended });
     }
   }
+  return { reasons, unapplied };
+}
+
+export function syncNoticesIn(
+  { reasons, unapplied }: Awaited<ReturnType<typeof readSyncStatus>>,
+  locale: string,
+) {
+  const t = translate(locale);
+  const lines = reasons.map((reason) =>
+    typeof reason === 'string'
+      ? t(reason)
+      : t('sync.last', { date: formatExpenseDate(reason.lastSynced, locale) }),
+  );
   return { lines, unapplied };
+}
+
+/** The sync loop's one-shot view of a ledger's notices. */
+export async function readSyncNotices(
+  database: SqlExecutor,
+  groupId: string,
+  locale?: string,
+) {
+  return syncNoticesIn(
+    await readSyncStatus(database, groupId),
+    locale ?? currentLocale(),
+  );
 }

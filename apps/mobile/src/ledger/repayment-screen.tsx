@@ -1,13 +1,13 @@
+import { formatCurrency } from '../ui/i18n/formats';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { formatCurrency } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocale, useMessages } from '../ui/i18n/provider';
 import { repaymentTitle } from './expense-card';
 import { DetailRow, styles } from './expense-screen';
 import { formatExpenseDate } from './format-date';
@@ -28,9 +28,11 @@ export const isLockedRepayment = (repayment: RepaymentDetails) =>
  * (LEDGER-390.1), and show the mark's block while it needs review (LEDGER-385.2).
  */
 export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
   const actions = useTrashActions();
@@ -75,7 +77,7 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
           trashed || !repayment
             ? undefined
             : {
-                label: 'Edit',
+                label: t('common.edit'),
                 disabled: locked,
                 onPress: () =>
                   void editIfAllowed().catch((failure: unknown) =>
@@ -90,10 +92,10 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
           trashed || !repayment
             ? undefined
             : {
-                label: 'Repayment actions',
+                label: t('repayments.actions'),
                 actions: [
                   {
-                    label: 'Delete',
+                    label: t('common.delete'),
                     destructive: true,
                     disabled: locked,
                     onPress: () =>
@@ -114,11 +116,11 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
                 <Text
                   style={{ color: colors.textMuted, fontSize: fontSizes.body }}
                 >
-                  This repayment is in Deleted Expenses.
+                  {t('repayments.deleted')}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Restore"
+                  accessibilityLabel={t('common.restore')}
                   accessibilityState={{ disabled: copy }}
                   disabled={copy}
                   style={styles.restore}
@@ -129,7 +131,7 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
                   <Text
                     style={{ color: colors.accent, fontSize: fontSizes.body }}
                   >
-                    Restore
+                    {t('common.restore')}
                   </Text>
                 </Pressable>
               </>
@@ -141,7 +143,7 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
               />
             )}
             <Text style={[styles.title, { color: colors.text }]}>
-              {repaymentTitle(repayment, userId)}
+              {repaymentTitle(repayment, userId, t)}
             </Text>
             <View style={styles.amountRow}>
               <Text style={[styles.amount, { color: colors.text }]}>
@@ -156,18 +158,21 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
               </Text>
             </View>
             <GroupedSection style={styles.groupRows}>
-              <DetailRow label="Group" value={repayment.groupName} />
+              <DetailRow
+                label={t('groups.singular')}
+                value={repayment.groupName}
+              />
               {locked && (
                 <DetailRow
-                  label="Status"
-                  value={copy ? 'Read-only copy' : 'Archived · Read-only'}
+                  label={t('common.status')}
+                  value={copy ? t('groups.copy') : t('ledger.archived')}
                 />
               )}
             </GroupedSection>
           </>
         ) : read !== undefined ? (
           <Text style={[styles.missing, { color: colors.textMuted }]}>
-            Repayment not found.
+            {t('repayments.missing')}
           </Text>
         ) : null}
       </ScrollView>

@@ -47,6 +47,17 @@ const DEFAULT_CATEGORY_NAMES = [
   'Uncategorized',
 ] as const;
 
+export type CategoryTemplate = Exclude<
+  (typeof DEFAULT_CATEGORY_NAMES)[number],
+  'Uncategorized'
+>;
+
+export function isCategoryTemplate(value: unknown): value is CategoryTemplate {
+  return DEFAULT_CATEGORY_NAMES.some(
+    (name) => name !== 'Uncategorized' && value === name,
+  );
+}
+
 /** The categories the phone starts with, in order. */
 export const DEFAULT_CATEGORIES: readonly {
   readonly name: string;

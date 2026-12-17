@@ -1,3 +1,4 @@
+import { useMessages, message as currentMessage } from './i18n/provider';
 import { useState } from 'react';
 import {
   Alert,
@@ -59,6 +60,8 @@ export function HeaderActions({
   menu,
   choices,
 }: HeaderActionsProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const enabledActions =
     menu?.actions.filter((action) => !action.disabled) ?? [];
@@ -89,7 +92,10 @@ export function HeaderActions({
                 <ActionButton
                   label={
                     current
-                      ? `${choices.label}, ${current.label} selected`
+                      ? t('shell.selection', {
+                          menu: choices.label,
+                          option: current.label,
+                        })
                       : choices.label
                   }
                   icon={choices.icon.android as AndroidSymbol}
@@ -100,7 +106,9 @@ export function HeaderActions({
                       undefined,
                       choices.options.map((option) => ({
                         text: option.selected
-                          ? `${option.label}, selected`
+                          ? currentMessage('shell.selected', {
+                              option: option.label,
+                            })
                           : option.label,
                         onPress: option.onPress,
                       })),

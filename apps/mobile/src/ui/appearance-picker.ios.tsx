@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Host, Picker, Text } from '@expo/ui/swift-ui';
@@ -22,6 +23,8 @@ export function AppearancePicker({
   disabled = false,
   onChange,
 }: AppearancePickerProps) {
+  const t = useMessages();
+
   const selectedIndex = Math.max(
     0,
     APPEARANCE_OPTIONS.findIndex((option) => option.value === value),
@@ -45,7 +48,7 @@ export function AppearancePicker({
     controlSize('large'),
     // The segmented style hides the label from VoiceOver too, so name the group.
     accessibilityElement('contain'),
-    accessibilityLabel('Appearance'),
+    accessibilityLabel(t('shell.appearance')),
     // Toggle, never add or remove: @expo/ui wraps each modifier in an AnyView, so
     // a change in their number rebuilds the control and cuts its slide short.
     disabledModifier(disabled),
@@ -67,14 +70,14 @@ export function AppearancePicker({
     >
       <Picker<number>
         key={resetCount}
-        label="Appearance"
+        label={t('shell.appearance')}
         modifiers={modifiers}
         onSelectionChange={handleSelectionChange}
         selection={selectedIndex}
       >
         {APPEARANCE_OPTIONS.map((option, index) => (
           <Text key={option.value} modifiers={[tag(index)]}>
-            {option.label}
+            {t(option.label)}
           </Text>
         ))}
       </Picker>

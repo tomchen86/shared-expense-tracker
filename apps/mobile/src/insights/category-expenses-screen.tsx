@@ -1,17 +1,18 @@
+import { formatCurrency } from '../ui/i18n/formats';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useSegments } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { buildCategoryExpenses, formatCurrency } from '@shared-expense/domain';
+import { buildCategoryExpenses } from '@shared-expense/domain';
 import { DateHeading } from '../ledger/dated-cards';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { formatExpenseDate } from '../ledger/format-date';
-import { monthName, type Dates } from '../ledger/list-period';
+import { calendarLabel, type Dates } from '../ledger/list-period';
 import type { ExpenseView } from '../ledger/use-expenses';
 import { useLocalIdentity } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocale, useMessages } from '../ui/i18n/provider';
 import { useInsightsInput } from './use-insights-input';
 import { fontSizes } from '../ui/sizes';
 
@@ -32,13 +33,15 @@ export function CategoryExpensesScreen({
   currency: string;
   period: CategoryPeriod;
 }) {
+  const t = useMessages();
+
   const input = useInsightsInput(group, groupId);
   const currencies = useMemo(
     () => input && buildCategoryExpenses({ ...input, ...period }),
     [input, period],
   );
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const { userId, personalSpaceId } = useLocalIdentity();
   const segments = useSegments();
   const base = segments.includes('settings')
@@ -48,10 +51,11 @@ export function CategoryExpensesScreen({
       : '';
   const label =
     'from' in period
-      ? `${formatExpenseDate(period.from, locale)} – ${formatExpenseDate(period.to, locale)}`
-      : period.period.length === 4
-        ? period.period
-        : monthName(period.period);
+      ? t('period.range', {
+          from: formatExpenseDate(period.from, locale),
+          to: formatExpenseDate(period.to, locale),
+        })
+      : calendarLabel(period.period, locale);
   const cards =
     currencies
       ?.find((item) => item.currency === currency)
@@ -68,7 +72,7 @@ export function CategoryExpensesScreen({
       currency,
       locale,
     );
-  const count = `${cards.length} ${cards.length === 1 ? 'expense' : 'expenses'}`;
+  const count = t('insights.expenses', { count: cards.length });
 
   return (
     <SafeAreaView
@@ -79,7 +83,7 @@ export function CategoryExpensesScreen({
       <Stack.Screen options={{ title, fullScreenGestureEnabled: undefined }} />
       {input === null ? (
         <Text style={[styles.message, { color: colors.textMuted }]}>
-          Group not found.
+          {t('groups.missing')}
         </Text>
       ) : input && !currencies ? (
         <View style={styles.message}>
@@ -87,10 +91,10 @@ export function CategoryExpensesScreen({
             accessibilityRole="header"
             style={[styles.period, { color: colors.text }]}
           >
-            Totals Too Large
+            {t('insights.overflowTitle')}
           </Text>
           <Text style={{ color: colors.textMuted }}>
-            These totals are too large to show.
+            {t('insights.overflow')}
           </Text>
         </View>
       ) : (
@@ -104,7 +108,13 @@ export function CategoryExpensesScreen({
               <View
                 accessible
                 accessibilityLabel={
-                  amount ? `Spent in ${label} ${amount}. ${count}.` : label
+                  amount
+                    ? t('insights.summary', {
+                        period: label,
+                        amount,
+                        countText: count,
+                      })
+                    : label
                 }
               >
                 <Text style={[styles.period, { color: colors.text }]}>
@@ -129,7 +139,7 @@ export function CategoryExpensesScreen({
               <ExpenseCard
                 expense={item}
                 amountMinor={amountOf(item)}
-                trailing={group ? paidBy(item, userId) : undefined}
+                trailing={group ? paidBy(item, userId, t) : undefined}
                 onPress={() => router.navigate(`${base}/expenses/${item.id}`)}
               />
             </>

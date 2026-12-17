@@ -1,15 +1,17 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import type { ReadOnlyCopy } from '../sync/read-only-copy';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { fontSizes } from '../ui/sizes';
 
-const COPY_BANNERS: Record<ReadOnlyCopy['reason'], string> = {
-  'not-a-member':
-    "You're no longer a member of this group. This copy is read-only and won't update.",
-  left: "You left this group. This copy is read-only and won't update.",
-  lapsed:
-    "This phone can't sync this group anymore. This copy is read-only and won't update.",
+const COPY_BANNERS: Record<
+  ReadOnlyCopy['reason'],
+  import('../ui/i18n').LabelKey
+> = {
+  'not-a-member': 'groups.removed',
+  left: 'groups.left',
+  lapsed: 'groups.cannotSync',
 };
 
 /** What a read-only copy's screen shows among its notices: why it is one, what it never sent, and Delete Copy (GROUPS-155.5, GROUPS-157.2). */
@@ -22,26 +24,28 @@ export function CopyBanner({
   deleting: boolean;
   onDelete: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.banner}>
       <Text style={{ color: colors.text, fontSize: fontSizes.callout }}>
         {copy.takenOver
-          ? "Another phone took over your place in this group. This copy is read-only and won't update."
+          ? t('groups.replaced')
           : copy.transferred
-            ? "You moved this group to another phone. This copy is read-only and won't update."
-            : COPY_BANNERS[copy.reason]}
+            ? t('groups.moved')
+            : t(COPY_BANNERS[copy.reason])}
       </Text>
       {copy.unsent > 0 && (
         <Text style={[styles.unsent, { color: colors.textMuted }]}>
           {copy.unsent === 1
-            ? '1 change made on this phone was never sent to the group.'
-            : `${copy.unsent} changes made on this phone were never sent to the group.`}
+            ? t('groups.notSent.one')
+            : t('groups.notSent.other', { count: copy.unsent })}
         </Text>
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Delete Copy"
+        accessibilityLabel={t('groups.deleteCopy')}
         accessibilityState={{ disabled: deleting }}
         disabled={deleting}
         onPress={onDelete}
@@ -51,7 +55,7 @@ export function CopyBanner({
         ]}
       >
         <Text style={{ color: colors.error, fontSize: fontSizes.body }}>
-          Delete Copy
+          {t('groups.deleteCopy')}
         </Text>
       </Pressable>
     </GroupedSection>

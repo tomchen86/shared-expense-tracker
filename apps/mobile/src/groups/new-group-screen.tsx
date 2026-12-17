@@ -1,3 +1,4 @@
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -21,6 +22,8 @@ import { useRequireName } from './use-require-name';
 import { fontSizes } from '../ui/sizes';
 
 export function NewGroupScreen() {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const navigation = useNavigation();
   const identity = useLocalIdentity();
@@ -58,8 +61,9 @@ export function NewGroupScreen() {
       submitting.current = false;
       setStatus('editing');
       Alert.alert(
-        'Unable to Create Group',
-        'Your group could not be saved. Please try again.',
+        currentMessage('groups.createError'),
+        currentMessage('groups.saveFailed'),
+        [{ text: currentMessage('common.ok') }],
       );
     }
   }
@@ -75,12 +79,12 @@ export function NewGroupScreen() {
       />
       <HeaderActions
         cancel={{
-          label: 'Cancel',
+          label: t('common.cancel'),
           disabled: saving,
           onPress: () => navigation.goBack(),
         }}
         confirm={{
-          label: 'Create',
+          label: t('groups.create'),
           disabled: saving || !name.trim(),
           onPress: () => void submit(),
         }}
@@ -98,13 +102,15 @@ export function NewGroupScreen() {
           accessibilityRole="header"
           style={[styles.sectionLabel, { color: colors.textMuted }]}
         >
-          GROUP DETAILS
+          {t('groups.detailsHeading')}
         </Text>
         <GroupedSection>
           <View style={styles.row}>
-            <Text style={[styles.label, { color: colors.text }]}>Name</Text>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {t('common.name')}
+            </Text>
             <TextInput
-              accessibilityLabel="Group name"
+              accessibilityLabel={t('groups.name')}
               autoCapitalize="words"
               autoCorrect={false}
               autoFocus
@@ -116,7 +122,7 @@ export function NewGroupScreen() {
                 setName(text);
               }}
               onSubmitEditing={() => void submit()}
-              placeholder="Group name"
+              placeholder={t('groups.name')}
               placeholderTextColor={colors.placeholder}
               returnKeyType="done"
               style={[styles.input, { color: colors.text }]}
@@ -125,7 +131,7 @@ export function NewGroupScreen() {
           </View>
         </GroupedSection>
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          Members can be added after the group is created.
+          {t('groups.createHint')}
         </Text>
       </ScrollView>
     </>

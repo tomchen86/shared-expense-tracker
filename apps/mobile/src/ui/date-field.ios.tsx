@@ -1,3 +1,4 @@
+import { formatFor } from './i18n/locale';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Host, DatePicker } from '@expo/ui/swift-ui';
 import {
@@ -10,7 +11,7 @@ import {
 import { toLocalDate } from '@shared-expense/domain';
 import type { DateFieldProps } from './date-field';
 import { useThemeColors } from './theme';
-import { useDisplayLocale } from './use-display-locale';
+import { useLocale } from './i18n/provider';
 import { fontSizes } from './sizes';
 
 /**
@@ -29,7 +30,7 @@ export function DateField({
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const locale = useDisplayLocale();
+  const { locale } = formatFor(useLocale(), 'date');
   const picker = (
     <View
       // The compact picker reports neither opening nor closing. The host is as big as the

@@ -1,3 +1,9 @@
+import {
+  categoryLabels,
+  displayName,
+  type DisplayCategory,
+} from '../categories/display';
+import { formatCurrency, decimalFormat } from '../ui/i18n/formats';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
@@ -20,12 +26,17 @@ import {
   buildInsights,
   buildRangeInsights,
   currencyDecimals,
-  formatCurrency,
   isLocalDate,
+  isCategoryTemplate,
   type InsightChartPreference,
   type InsightCurrency,
 } from '@shared-expense/domain';
-import { datesOf, today, type Dates } from '../ledger/list-period';
+import {
+  calendarLabel,
+  datesOf,
+  today,
+  type Dates,
+} from '../ledger/list-period';
 import { useChartType, useSaveChartType } from '../shell';
 import { CategoryChart } from '../ui/category-chart';
 import { DateRange } from '../ui/date-range';
@@ -36,7 +47,11 @@ import { PeriodPicker } from '../ui/period-picker';
 import { SegmentedControl } from '../ui/segmented-control';
 import { useSidewaysDragIsNoPress } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  useMessages,
+  message as currentMessage,
+} from '../ui/i18n/provider';
 import { usePeriodSwipe } from '../ui/use-period-swipe';
 import {
   CategoryExpensesScreen,
@@ -49,9 +64,9 @@ import { fontSizes, circle } from '../ui/sizes';
 type Mode = 'month' | 'year' | 'custom';
 
 const AGGREGATIONS = [
-  { label: 'Month', value: 'month' },
-  { label: 'Year', value: 'year' },
-  { label: 'Custom', value: 'custom' },
+  { label: 'insights.month', value: 'month' },
+  { label: 'insights.year', value: 'year' },
+  { label: 'insights.custom', value: 'custom' },
 ] as const;
 
 /** The first and last day of a month (YYYY-MM) or a year (YYYY), the last no later than `day`. */
@@ -101,11 +116,13 @@ function TotalCard({
   money: (amountMinor: number, currency: string) => string;
   comparisonOf: (currency: InsightCurrency) => string | undefined;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.card}>
       <Text style={[styles.cardLabel, { color: colors.textMuted }]}>
-        TOTAL SPENT
+        {t('insights.total')}
       </Text>
       {currencies.map((currency, row) => {
         const total = money(currency.totalMinor, currency.currency);
@@ -118,13 +135,23 @@ function TotalCard({
           <View
             key={currency.currency}
             accessible
-            accessibilityLabel={`Total spent ${total}.${yourShare ? ` Your share ${yourShare}.` : ''}${comparison ? ` ${comparison}` : ''}`}
+            accessibilityLabel={[
+              yourShare
+                ? t('insights.totalAndShare', {
+                    amount: total,
+                    share: yourShare,
+                  })
+                : t('insights.totalSpoken', { amount: total }),
+              comparison,
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={row > 0 && styles.nextTotal}
           >
             <Text style={[styles.total, { color: colors.text }]}>{total}</Text>
             {yourShare && (
               <Text style={[styles.yourShare, { color: colors.text }]}>
-                {`Your share: ${yourShare}`}
+                {t('groups.yourShare', { amount: yourShare })}
               </Text>
             )}
             {comparison && (
@@ -141,6 +168,7 @@ function TotalCard({
 
 /** The personal Insights, or with `group` the Insights of the `groupId` search param. */
 export function InsightsScreen({ group = false }: { group?: boolean }) {
+  const t = useMessages();
   const params = useLocalSearchParams<{
     groupId?: string;
     period?: string;
@@ -148,6 +176,7 @@ export function InsightsScreen({ group = false }: { group?: boolean }) {
     to?: string;
     categoryKey?: string;
     categoryName?: string;
+    origin?: string;
     currency?: string;
   }>();
   const { categoryKey, categoryName, currency, groupId } = params;
@@ -169,7 +198,17 @@ export function InsightsScreen({ group = false }: { group?: boolean }) {
           group={group}
           groupId={groupId}
           categoryKey={categoryKey}
-          title={categoryName}
+          title={displayName(
+            {
+              name: categoryName,
+              nameTemplate:
+                params.origin === 'template' && isCategoryTemplate(categoryName)
+                  ? categoryName
+                  : undefined,
+              isUncategorized: params.origin === 'reserved',
+            },
+            t,
+          )}
           currency={currency}
           period={period}
         />
@@ -187,8 +226,10 @@ function InsightsOverview({
   groupId?: string;
   params: { period?: string; from?: string; to?: string };
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const input = useInsightsInput(group, groupId);
   const savedChartType = useChartType();
   const saveChartType = useSaveChartType();
@@ -224,12 +265,17 @@ function InsightsOverview({
         : undefined,
     [input, mode, chartType, first, last],
   );
-  const periods =
+  const periods = (
     insights && mode !== 'custom'
       ? mode === 'month'
         ? insights.months
         : insights.years
-      : [];
+      : []
+  ).map(({ key, currencies }) => ({
+    key,
+    currencies,
+    label: calendarLabel(key, locale),
+  }));
   // A period left without expenses, or one the URL names that has none, gives way to the latest
   // one of its year, else the latest one (INSIGHTS-40.1, INSIGHTS-45.1); with no period named,
   // none is chosen yet on opening (INSIGHTS-21.2).
@@ -262,8 +308,9 @@ function InsightsOverview({
       await saveChartType(chosen);
     } catch {
       Alert.alert(
-        'Unable to Save Settings',
-        'Your settings could not be saved. Please try again.',
+        currentMessage('common.settingsError'),
+        currentMessage('common.saveSettingsError'),
+        [{ text: currentMessage('common.ok') }],
       );
     } finally {
       saving.current = false;
@@ -281,21 +328,19 @@ function InsightsOverview({
 
   const money = (amountMinor: number, currency: string) =>
     formatCurrency(amountMinor, currency, locale);
-  const decimal = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const percentage = new Intl.NumberFormat(locale, {
-    style: 'percent',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const decimal = decimalFormat(locale);
+  const percentage = decimalFormat(locale, true);
   function comparisonOf({ currency, comparison }: InsightCurrency) {
     if (!comparison || !previous) return undefined;
     const { deltaMinor, deltaPercent } = comparison;
-    if (deltaPercent === null) return `No spending in ${previous.label}.`;
-    if (deltaMinor === 0) return `Same as ${previous.label}.`;
-    return `${money(Math.abs(deltaMinor), currency)} ${deltaMinor > 0 ? 'more' : 'less'} than ${previous.label}, ${decimal.format(Math.abs(deltaPercent))} percent.`;
+    if (deltaPercent === null)
+      return t('insights.noPrevious', { period: previous.label });
+    if (deltaMinor === 0) return t('insights.same', { period: previous.label });
+    return t(deltaMinor > 0 ? 'insights.more' : 'insights.less', {
+      amount: money(Math.abs(deltaMinor), currency),
+      period: previous.label,
+      percentText: decimal.format(Math.abs(deltaPercent)),
+    });
   }
 
   const message = (title: string, hint: string) => (
@@ -338,7 +383,7 @@ function InsightsOverview({
   function openCategory(
     currency: string,
     row: number,
-    categoryName: string,
+    representative: DisplayCategory,
     period: CategoryPeriod,
   ) {
     if (!input) return;
@@ -355,7 +400,12 @@ function InsightsOverview({
           ...period,
           currency,
           categoryKey: encodeURIComponent(category.key),
-          categoryName: encodeURIComponent(categoryName),
+          categoryName: encodeURIComponent(representative.name),
+          origin: representative.isUncategorized
+            ? 'reserved'
+            : representative.nameTemplate
+              ? 'template'
+              : 'literal',
         },
       },
       {
@@ -372,66 +422,82 @@ function InsightsOverview({
         money={money}
         comparisonOf={comparisonOf}
       />
-      {currencies.map((currency) => (
-        <View
-          key={currency.currency}
-          style={styles.currency}
-          {...(periods.length > 1 ? {} : dragIsNoPress)}
-        >
-          <Text
-            accessibilityRole="header"
-            style={[styles.heading, { color: colors.textMuted }]}
+      {currencies.map((currency) => {
+        const labels = categoryLabels(
+          currency.categories.map((category, row) => ({
+            ...category,
+            id: String(row),
+          })),
+          t,
+        );
+        return (
+          <View
+            key={currency.currency}
+            style={styles.currency}
+            {...(periods.length > 1 ? {} : dragIsNoPress)}
           >
-            {`${currency.currency} categories`}
-          </Text>
-          <GroupedSection style={styles.categories}>
-            <CategoryChart {...currency.chart} />
-            {currency.categories.map((category, row) => {
-              const amount = money(category.amountMinor, currency.currency);
-              return (
-                <Pressable
-                  key={row}
-                  accessibilityRole="button"
-                  accessibilityHint="Shows these expenses"
-                  onPress={() =>
-                    openCategory(currency.currency, row, category.name, period)
-                  }
-                  accessibilityLabel={`${category.name}, ${amount}, ${decimal.format(category.percent)} percent`}
-                  style={({ pressed }) => [
-                    styles.row,
-                    pressed && { backgroundColor: colors.pressedSurface },
-                  ]}
-                >
-                  <View
-                    accessible={false}
-                    style={[styles.dot, { backgroundColor: category.color }]}
-                  />
-                  <View style={styles.rowText}>
-                    <FadeText style={[styles.rowName, { color: colors.text }]}>
-                      {category.name}
-                    </FadeText>
+            <Text
+              accessibilityRole="header"
+              style={[styles.heading, { color: colors.textMuted }]}
+            >
+              {t('insights.categories', { currency: currency.currency })}
+            </Text>
+            <GroupedSection style={styles.categories}>
+              <CategoryChart {...currency.chart} />
+              {currency.categories.map((category, row) => {
+                const amount = money(category.amountMinor, currency.currency);
+                const name = labels.get(String(row))!;
+                return (
+                  <Pressable
+                    key={row}
+                    accessibilityRole="button"
+                    accessibilityHint={t('insights.show')}
+                    onPress={() =>
+                      openCategory(currency.currency, row, category, period)
+                    }
+                    accessibilityLabel={t('insights.row', {
+                      name,
+                      amount,
+                      percentText: decimal.format(category.percent),
+                    })}
+                    style={({ pressed }) => [
+                      styles.row,
+                      pressed && { backgroundColor: colors.pressedSurface },
+                    ]}
+                  >
+                    <View
+                      accessible={false}
+                      style={[styles.dot, { backgroundColor: category.color }]}
+                    />
+                    <View style={styles.rowText}>
+                      <FadeText
+                        style={[styles.rowName, { color: colors.text }]}
+                      >
+                        {name}
+                      </FadeText>
+                      <Text
+                        style={[styles.rowAmount, { color: colors.textMuted }]}
+                      >
+                        {`${amount} · ${percentage.format(category.percent / 100)}`}
+                      </Text>
+                    </View>
                     <Text
-                      style={[styles.rowAmount, { color: colors.textMuted }]}
+                      accessible={false}
+                      style={{ color: colors.textMuted }}
                     >
-                      {`${amount} · ${percentage.format(category.percent / 100)}`}
+                      ›
                     </Text>
-                  </View>
-                  <Text accessible={false} style={{ color: colors.textMuted }}>
-                    ›
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </GroupedSection>
-        </View>
-      ))}
+                  </Pressable>
+                );
+              })}
+            </GroupedSection>
+          </View>
+        );
+      })}
     </>
   );
 
-  const tooLarge = message(
-    'Totals Too Large',
-    'These totals are too large to show.',
-  );
+  const tooLarge = message(t('insights.overflowTitle'), t('insights.overflow'));
   // Whether the totals of a period show, which the chart menu is for.
   const charted =
     mode === 'custom'
@@ -441,21 +507,21 @@ function InsightsOverview({
   if (input === null)
     body = (
       <Text style={[styles.messageHint, { color: colors.textMuted }]}>
-        Group not found.
+        {t('groups.missing')}
       </Text>
     );
   else if (input && !insights) body = tooLarge;
   else if (insights?.months.length === 0)
-    body = message(
-      'No expenses yet',
-      'Add an expense to see spending insights.',
-    );
+    body = message(t('insights.empty'), t('insights.emptyHint'));
   else if (insights && (selected || mode === 'custom'))
     body = (
       <>
         <SegmentedControl
-          label="Period aggregation"
-          options={AGGREGATIONS}
+          label={t('insights.period')}
+          options={AGGREGATIONS.map(({ value, label }) => ({
+            value,
+            label: t(label),
+          }))}
           value={mode}
           onChange={(chosen) => {
             if (chosen === mode) return;
@@ -482,10 +548,7 @@ function InsightsOverview({
             {custom === undefined
               ? tooLarge
               : custom.length === 0
-                ? message(
-                    'No Expenses in These Dates',
-                    'Choose other dates to see spending insights.',
-                  )
+                ? message(t('insights.emptyRange'), t('insights.changeDates'))
                 : page(custom, { from: first, to: last })}
           </>
         ) : (
@@ -494,7 +557,7 @@ function InsightsOverview({
               <View collapsable={false}>
                 <View style={styles.periods}>
                   {periods.length > 1 &&
-                    step('Previous period', previous?.key, -1, {
+                    step(t('insights.previous'), previous?.key, -1, {
                       ios: 'chevron.left',
                       android: 'chevron_left',
                     })}
@@ -509,7 +572,7 @@ function InsightsOverview({
                     </Animated.View>
                   </View>
                   {periods.length > 1 &&
-                    step('Next period', next?.key, 1, {
+                    step(t('insights.next'), next?.key, 1, {
                       ios: 'chevron.right',
                       android: 'chevron_right',
                     })}
@@ -533,13 +596,13 @@ function InsightsOverview({
         choices={
           charted
             ? {
-                label: 'Chart visualization',
-                title: 'Visualization',
+                label: t('insights.chart'),
+                title: t('insights.visualization'),
                 icon: { ios: 'chart.bar.xaxis', android: 'bar_chart' },
                 options: [
-                  chartOption('auto', 'Auto'),
-                  chartOption('donut', 'Donut'),
-                  chartOption('bar', 'Bar'),
+                  chartOption('auto', t('insights.auto')),
+                  chartOption('donut', t('insights.donut')),
+                  chartOption('bar', t('insights.bar')),
                 ],
               }
             : undefined

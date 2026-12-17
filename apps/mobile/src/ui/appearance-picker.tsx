@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APPEARANCE_OPTIONS, type AppearanceOption } from './appearance';
 import { useThemeColors } from './theme';
@@ -14,10 +15,12 @@ export function AppearancePicker({
   disabled = false,
   onChange,
 }: AppearancePickerProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View
-      accessibilityLabel="Appearance"
+      accessibilityLabel={t('shell.appearance')}
       accessibilityRole="radiogroup"
       style={[styles.group, { backgroundColor: colors.segmentedTrack }]}
     >
@@ -26,7 +29,7 @@ export function AppearancePicker({
         return (
           <Pressable
             key={option.value}
-            accessibilityLabel={option.label}
+            accessibilityLabel={t(option.label)}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, disabled }}
             disabled={disabled}
@@ -42,7 +45,7 @@ export function AppearancePicker({
                 { color: selected ? colors.accent : colors.textMuted },
               ]}
             >
-              {option.label}
+              {t(option.label)}
             </Text>
           </Pressable>
         );

@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   BasicAlertDialog,
@@ -27,6 +28,8 @@ export function ListDialog({
   actions: HeaderAction[];
   onClose: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <MaterialHost style={StyleSheet.absoluteFill}>
@@ -75,11 +78,11 @@ export function ListDialog({
               })}
               <Text
                 accessibilityRole="button"
-                accessibilityLabel="Cancel"
+                accessibilityLabel={t('common.cancel')}
                 onPress={onClose}
                 style={[styles.cancel, { color: colors.accent }]}
               >
-                Cancel
+                {t('common.cancel')}
               </Text>
             </View>
           </RNHostView>

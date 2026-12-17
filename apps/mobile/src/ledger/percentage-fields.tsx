@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import {
   StyleSheet,
   Text,
@@ -34,6 +35,7 @@ export function PercentageFields({
   cursor: PayerCursor;
   onChange: (id: string, text: string) => void;
 }) {
+  const t = useMessages();
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   return (
@@ -55,7 +57,12 @@ export function PercentageFields({
           <View style={styles.field}>
             <TextInput
               ref={cursor.field(sharer.id)}
-              accessibilityLabel={`${sharer.name} ${suffix}`}
+              accessibilityLabel={t(
+                suffix === 'percentage'
+                  ? 'ledger.percentageField'
+                  : 'ledger.leftField',
+                { name: sharer.name },
+              )}
               keyboardType="number-pad"
               editable={!disabled}
               placeholder="0"

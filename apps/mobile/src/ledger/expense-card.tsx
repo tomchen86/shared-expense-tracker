@@ -1,3 +1,5 @@
+import type { Translate } from '../ui/i18n';
+import { formatCurrency } from '../ui/i18n/formats';
 import {
   Pressable,
   StyleSheet,
@@ -6,19 +8,18 @@ import {
   type ColorValue,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { formatCurrency } from '@shared-expense/domain';
 import { CategoryEmoji } from '../ui/category-emoji';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { SwipeAction, useSidewaysDragIsNoPress } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocale, useMessages } from '../ui/i18n/provider';
 import { useLocalIdentity } from '../shell';
 import { formatExpenseDate } from './format-date';
 import type { RepaymentPeople, RepaymentRow } from './repayments';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
-import type { ExpenseView } from './use-expenses';
+import { expenseCategory, type ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
 
 /** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.6). */
@@ -26,26 +27,32 @@ export function participantName(
   expense: Pick<ExpenseView, 'members'>,
   participant: string,
   userId: string,
+  t: Translate,
 ) {
   const member = expense.members.find((item) => item.id === participant);
-  return (
-    (member?.name ?? participant) + (member?.userId === userId ? ' (You)' : '')
-  );
+  const name = member?.name ?? participant;
+  return member?.userId === userId ? t('groups.youSuffix', { name }) : name;
 }
 
 /**
  * The trailing label on an expense card viewed in its group's ledger (GROUPS-61.7): who
  * paid, you first when two did, or how many did.
  */
-export function paidBy(expense: ExpenseView, userId: string) {
+export function paidBy(expense: ExpenseView, userId: string, t: Translate) {
   const payers = expense.payments.map(({ participant }) => {
     const payer = expense.members.find((member) => member.id === participant);
     return payer?.userId === userId
-      ? { yours: true, name: 'You' }
+      ? { yours: true, name: t('groups.you') }
       : { yours: false, name: payer?.name ?? participant };
   });
-  if (payers.length > 2) return `Paid by ${payers.length} people`;
-  return `Paid by ${[...payers.filter((payer) => payer.yours), ...payers.filter((payer) => !payer.yours)].map((payer) => payer.name).join(' and ')}`;
+  if (payers.length > 2) return t('groups.payers', { count: payers.length });
+  const [first, second] = [
+    ...payers.filter((p) => p.yours),
+    ...payers.filter((p) => !p.yours),
+  ].map((p) => p.name);
+  return second === undefined
+    ? t('groups.paidBy', { name: first })
+    : t('groups.paidByTwo', { first, second });
 }
 
 /** What a card's button looks like, an expense's and a repayment's alike, also while it is pressed. */
@@ -70,33 +77,39 @@ export function ExpenseCard({
   onPress: () => void;
   onDelete?: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const dragIsNoPress = useSidewaysDragIsNoPress();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const amount = formatCurrency(amountMinor, expense.currency, locale);
   const date = formatExpenseDate(expense.date, locale);
   const right =
     trailing ??
     (expense.group &&
-      `${expense.group.name}${expense.group.archived ? ' · Archived' : ''}`);
+      (expense.group.archived
+        ? t('groups.archivedName', { name: expense.group.name })
+        : expense.group.name));
   const marks = [
-    ...(expense.yours ? [REPLACED] : []),
-    ...(expense.duplicateOf ? [POSSIBLE_DUPLICATE] : []),
+    ...(expense.yours ? [t(REPLACED)] : []),
+    ...(expense.duplicateOf ? [t(POSSIBLE_DUPLICATE)] : []),
   ];
   const metadata = [
-    expense.categoryLabel,
+    expenseCategory(expense, t),
     ...(right ? [right] : []),
     date,
-    ...(expense.unsent ? ['Not sent yet'] : []),
+    ...(expense.unsent ? [t('sync.unsent')] : []),
     ...marks,
   ];
   const card = (
     <GroupedSection>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[expense.title, amount, ...metadata].join(', ')}
+        accessibilityLabel={[expense.title, amount, ...metadata].join(
+          t('common.speechSeparator'),
+        )}
         accessibilityActions={
-          onDelete ? [{ name: 'delete', label: 'Delete expense' }] : undefined
+          onDelete ? [{ name: 'delete', label: t('ledger.delete') }] : undefined
         }
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === 'delete') onDelete?.();
@@ -139,7 +152,7 @@ export function ExpenseCard({
               containerStyle={styles.shrinks}
               style={[styles.detail, { color: colors.textMuted }]}
             >
-              {expense.categoryLabel}
+              {expenseCategory(expense, t)}
             </FadeText>
             <View style={styles.gap} />
             {right && (
@@ -167,9 +180,9 @@ export function ExpenseCard({
     <View style={styles.card} {...(onDelete ? {} : dragIsNoPress)}>
       {onDelete ? (
         <SwipeAction
-          caption="Delete"
+          caption={t('common.delete')}
           icon={{ ios: 'trash.fill', android: 'delete' }}
-          accessibilityLabel={`Delete ${expense.title} expense`}
+          accessibilityLabel={t('ledger.deleteName', { title: expense.title })}
           onPress={onDelete}
         >
           {card}
@@ -185,11 +198,18 @@ export function ExpenseCard({
  * A repayment's first line, as its row and its details write it (LEDGER-350.3, LEDGER-371.1):
  * each by the name they have now, or by the ID that is no member's (LEDGER-389.1).
  */
-export function repaymentTitle(repayment: RepaymentPeople, userId: string) {
-  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
+export function repaymentTitle(
+  repayment: RepaymentPeople,
+  userId: string,
+  t: Translate,
+) {
+  const payer =
+    repayment.payerUserId === userId ? t('groups.you') : repayment.payerName;
   const receiver =
-    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
-  return `${payer} paid ${receiver}`;
+    repayment.receiverUserId === userId
+      ? t('groups.yourself')
+      : repayment.receiverName;
+  return t('repayments.paid', { payer, receiver });
 }
 
 /**
@@ -200,6 +220,7 @@ export function repaymentTitleAmong(
   { payer, receiver }: { payer: string; receiver: string },
   members: readonly { id: string; userId: string | null; name: string }[],
   userId: string,
+  t: Translate,
 ) {
   // One who is no member, nor a former one, is named by the ID (LEDGER-389.1).
   const [from, to] = [payer, receiver].map(
@@ -217,6 +238,7 @@ export function repaymentTitleAmong(
       receiverUserId: to.userId,
     },
     userId,
+    t,
   );
 }
 
@@ -233,16 +255,18 @@ export function RepaymentCard({
   repayment: RepaymentRow;
   onPress: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const dragIsNoPress = useSidewaysDragIsNoPress();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const { userId } = useLocalIdentity();
   const amount = formatCurrency(
     repayment.amountMinor,
     repayment.currency,
     locale,
   );
-  const title = repaymentTitle(repayment, userId);
+  const title = repaymentTitle(repayment, userId, t);
   return (
     <View style={styles.card} {...dragIsNoPress}>
       <GroupedSection>
@@ -251,11 +275,11 @@ export function RepaymentCard({
           accessibilityLabel={[
             title,
             amount,
-            'Repayment',
+            t('repayments.title'),
             formatExpenseDate(repayment.date, locale),
-            ...(repayment.unsent ? ['Not sent yet'] : []),
-            ...(repayment.yours ? [REPLACED] : []),
-          ].join(', ')}
+            ...(repayment.unsent ? [t('sync.unsent')] : []),
+            ...(repayment.yours ? [t(REPLACED)] : []),
+          ].join(t('common.speechSeparator'))}
           onPress={onPress}
           style={contentStyle(colors.pressedSurface)}
         >
@@ -292,13 +316,13 @@ export function RepaymentCard({
               </Text>
             </View>
             <Text style={[styles.repayment, { color: colors.textMuted }]}>
-              Repayment
+              {t('repayments.title')}
             </Text>
             {repayment.yours && (
               <View style={styles.mark}>
                 <ReviewIcon size={16} />
                 <Text style={[styles.markText, { color: colors.text }]}>
-                  {REPLACED}
+                  {t(REPLACED)}
                 </Text>
               </View>
             )}

@@ -1,9 +1,57 @@
-// The read-only catalog consumed by the screen lookup (ADR-0073).
-type Entry = string | ((...args: never[]) => string);
+import { common } from './common';
+import { backup } from './backup';
+import { categories } from './categories';
+import { groups } from './groups';
+import { join } from './join';
+import { sync } from './sync';
+import { insights } from './insights';
+import { ledger } from './ledger';
+import { repayments } from './repayments';
+import { trash } from './trash';
+import { filters } from './filters';
+import { period } from './period';
+import { move } from './move';
+import { shell } from './shell';
+
+// Keep the two forms and their shared contract together in the feature modules.
+const catalog = {
+  ...common,
+  ...backup,
+  ...categories,
+  ...groups,
+  ...join,
+  ...sync,
+  ...insights,
+  ...ledger,
+  ...repayments,
+  ...trash,
+  ...filters,
+  ...period,
+  ...move,
+  ...shell,
+};
+
+export type MessageKey = keyof typeof catalog;
+export type Arguments<K extends MessageKey> =
+  (typeof catalog)[K]['en'] extends (input: infer A) => string
+    ? [input: A]
+    : [];
+type Entry = string | ((data: never, locale?: string) => string);
+
+const entries = Object.entries(catalog);
+const forms = (language: 'en' | 'zh-Hant') =>
+  Object.fromEntries(entries.map(([key, entry]) => [key, entry[language]]));
 export const messages: Record<
   'en' | 'zh-Hant',
   Readonly<Record<string, Entry>>
 > = {
-  en: {},
-  'zh-Hant': {},
+  en: forms('en'),
+  'zh-Hant': forms('zh-Hant'),
 };
+export const parameters: Readonly<
+  Record<string, Readonly<Record<string, 'count' | 'text'>>>
+> = Object.fromEntries(
+  entries.flatMap(([key, entry]) =>
+    'parameters' in entry ? [[key, entry.parameters]] : [],
+  ),
+);

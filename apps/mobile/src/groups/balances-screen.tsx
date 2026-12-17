@@ -1,12 +1,12 @@
+import { formatCurrency } from '../ui/i18n/formats';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { formatCurrency } from '@shared-expense/domain';
 import { useLocalIdentity } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocale, useMessages } from '../ui/i18n/provider';
 import { isReadOnlyGroup } from './index';
 import { RecordRepaymentButton } from './review-button';
 import { useGroup } from './use-group';
@@ -15,13 +15,15 @@ import { useGroupAmounts } from './group-amounts';
 import { fontSizes } from '../ui/sizes';
 
 export function BalancesScreen() {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const [group] = useGroup(id);
   const read = useGroupAmounts(group ? [group] : undefined);
   const { userId } = useLocalIdentity();
   const colors = useThemeColors();
   const sheetScroll = useSheetScroll();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const amounts = (group && read?.get(group.id)) ?? [];
   // Each currency's rows: the members, then the former members it has a balance for, in the
   // order they were removed (GROUPS-71.3), then each ID an expense or a repayment names that
@@ -55,7 +57,7 @@ export function BalancesScreen() {
       />
 
       <HeaderActions
-        cancel={{ label: 'Close', onPress: () => router.back() }}
+        cancel={{ label: t('common.close'), onPress: () => router.back() }}
       />
       <ScrollView
         collapsable={false}
@@ -73,7 +75,7 @@ export function BalancesScreen() {
               numberOfLines={1}
               style={[styles.settled, { color: colors.textMuted }]}
             >
-              Everyone is settled up
+              {t('groups.everyoneSettled')}
             </Text>
           )}
         {group && !isReadOnlyGroup(group) && (
@@ -99,21 +101,33 @@ export function BalancesScreen() {
                   <Text
                     style={{ color: colors.text, fontSize: fontSizes.body }}
                   >
-                    {member.name}
-                    {member.userId === userId ? ' (You)' : ''}
+                    {member.userId === userId
+                      ? t('groups.youSuffix', { name: member.name })
+                      : member.name}
                   </Text>
                   <Text style={{ color: colors.text }}>
                     {formatBalance(balance.net, currency, locale)}
                   </Text>
                   <Text style={{ color: colors.textMuted }}>
-                    Paid {formatCurrency(balance.paid, currency, locale)} ·
-                    Share {formatCurrency(balance.share, currency, locale)}
+                    {t('groups.paymentShare', {
+                      paid: formatCurrency(balance.paid, currency, locale),
+                      share: formatCurrency(balance.share, currency, locale),
+                    })}
                   </Text>
                   {(balance.repaid !== 0n || balance.received !== 0n) && (
                     <Text style={{ color: colors.textMuted }}>
-                      Repaid {formatCurrency(balance.repaid, currency, locale)}{' '}
-                      · Received{' '}
-                      {formatCurrency(balance.received, currency, locale)}
+                      {t('groups.repaymentTotals', {
+                        repaid: formatCurrency(
+                          balance.repaid,
+                          currency,
+                          locale,
+                        ),
+                        received: formatCurrency(
+                          balance.received,
+                          currency,
+                          locale,
+                        ),
+                      })}
                     </Text>
                   )}
                 </View>

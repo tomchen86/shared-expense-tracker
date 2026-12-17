@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -64,6 +65,8 @@ export function StoreField({
   /** Search Stores… was chosen: the form opens the Store sheet. */
   onSearch: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const recent = stores.slice(0, 8);
   const listed = [
@@ -73,9 +76,9 @@ export function StoreField({
   return (
     <>
       <MenuField
-        title="Store"
-        label="Store"
-        value={store?.name ?? 'None'}
+        title={t('ledger.store')}
+        label={t('ledger.store')}
+        value={store?.name ?? t('ledger.none')}
         disabled={saving}
         options={[
           ...listed.map((item) => ({
@@ -88,13 +91,13 @@ export function StoreField({
                 item.address) ||
               undefined,
           })),
-          ...(store ? [{ id: NONE, name: 'No Store' }] : []),
+          ...(store ? [{ id: NONE, name: t('ledger.noStore') }] : []),
         ]}
         selected={store ? [optionId(store)] : []}
         onSelect={(id) =>
           chooseStore(listed.find((item) => optionId(item) === id))
         }
-        action={{ label: 'Search Stores…', onPress: onSearch }}
+        action={{ label: t('ledger.searchStores'), onPress: onSearch }}
       />
       {store?.address && (
         <Text
@@ -148,6 +151,8 @@ export function StoreSheet({
   onPick: (store: Store) => void;
   onCancel: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [typed, setTyped] = useState('');
   const [places, setPlaces] = useState<Store[]>([]);
@@ -230,22 +235,22 @@ export function StoreSheet({
     <Sheet
       visible
       fullHeight
-      title="Store"
+      title={t('ledger.store')}
       onClose={onCancel}
-      cancel={{ label: 'Cancel', onPress: onCancel }}
+      cancel={{ label: t('common.cancel'), onPress: onCancel }}
       confirm={{
-        label: 'Done',
+        label: t('common.done'),
         disabled: query === '',
         onPress: () => onPick(named(query)),
       }}
     >
       <GroupedSection>
         <TextInput
-          accessibilityLabel="Search stores"
+          accessibilityLabel={t('ledger.searchStoresAction')}
           autoCorrect={false}
           autoFocus
           clearButtonMode="while-editing"
-          placeholder="Search stores"
+          placeholder={t('ledger.searchStoresAction')}
           placeholderTextColor={colors.placeholder}
           returnKeyType="done"
           style={[styles.input, { color: colors.text }]}
@@ -271,7 +276,8 @@ export function StoreSheet({
           {choices.map((store, index) =>
             row(`${index}-${store.name}`, store.name, store),
           )}
-          {useTyped && row('typed', `Use “${query}”`, named(query))}
+          {useTyped &&
+            row('typed', t('ledger.useStore', { query }), named(query))}
         </GroupedSection>
       )}
     </Sheet>
@@ -414,6 +420,7 @@ function StoreMap({
   onPress: () => void;
 }) {
   const colors = useThemeColors();
+  const t = useMessages();
   const { name, address, latitude, longitude } = store;
   const dark = useColorScheme() === 'dark';
   const [width, setWidth] = useState<number>();
@@ -448,7 +455,11 @@ function StoreMap({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Map of ${name}${address ? `, ${address}` : ''}`}
+      accessibilityLabel={
+        address
+          ? t('ledger.mapAddress', { name, address })
+          : t('ledger.map', { name })
+      }
       accessibilityState={{ disabled: busy }}
       disabled={busy}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
@@ -477,6 +488,8 @@ function StoreMap({
  * (LEDGER-263.2, LEDGER-267.1, LEDGER-269.3).
  */
 function IosCard({ store }: { store: Store }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [busy, openStore] = useOpenStore(store);
   const press = () => void openStore();
@@ -485,7 +498,7 @@ function IosCard({ store }: { store: Store }) {
       {located(store) && <StoreMap store={store} busy={busy} onPress={press} />}
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`Open ${store.name} in Maps`}
+        accessibilityLabel={t('ledger.openMap', { name: store.name })}
         accessibilityState={{ disabled: busy }}
         disabled={busy}
         onPress={press}
@@ -494,7 +507,9 @@ function IosCard({ store }: { store: Store }) {
           (pressed || busy) && styles.pressed,
         ]}
       >
-        <Text style={[styles.body, { color: colors.text }]}>Store</Text>
+        <Text style={[styles.body, { color: colors.text }]}>
+          {t('ledger.store')}
+        </Text>
         <View style={styles.value}>
           <Text
             numberOfLines={1}
@@ -523,17 +538,21 @@ function IosCard({ store }: { store: Store }) {
  * card one link to the phone's map app, as Android's own place rows are (LEDGER-276.1).
  */
 function AndroidCard({ store }: { store: Store }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.card}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`Open ${store.name} in Maps`}
+        accessibilityLabel={t('ledger.openMap', { name: store.name })}
         android_ripple={{ color: colors.pressedSurface }}
         onPress={() => open(geoUrl(store))}
         style={styles.androidCard}
       >
-        <Text style={[styles.detail, { color: colors.textMuted }]}>Store</Text>
+        <Text style={[styles.detail, { color: colors.textMuted }]}>
+          {t('ledger.store')}
+        </Text>
         <Text style={[styles.body, { color: colors.text }]}>{store.name}</Text>
         {store.address && (
           <Text style={[styles.detail, { color: colors.textMuted }]}>

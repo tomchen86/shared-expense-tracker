@@ -1,3 +1,6 @@
+import { categoryLabels, displayName } from '../categories/display';
+import type { Translate, LabelKey } from '../ui/i18n';
+import { useMessages } from '../ui/i18n/provider';
 import { useRef, useState, type ComponentRef } from 'react';
 import {
   ScrollView,
@@ -56,6 +59,8 @@ function ExpenseFormScreen({
   expenseId?: string;
   initialGroupId?: string;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { loaded, latestRead, reread } = useExpenseFormData(
     expenseId,
@@ -70,14 +75,14 @@ function ExpenseFormScreen({
           options={{ contentStyle: { backgroundColor: colors.background } }}
         />
         <HeaderActions
-          cancel={{ label: 'Cancel', onPress: () => router.back() }}
+          cancel={{ label: t('common.cancel'), onPress: () => router.back() }}
         />
         <ScrollView
           contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
           contentContainerStyle={styles.content}
         >
           <Text style={[styles.missing, { color: colors.textMuted }]}>
-            Expense not found.
+            {t('ledger.missing')}
           </Text>
         </ScrollView>
       </>
@@ -86,6 +91,8 @@ function ExpenseFormScreen({
 }
 
 function ExpenseEditor(props: ExpenseFormProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const sheetScroll = useSheetScroll();
   const keyboardScroll = useKeyboardScroll(
@@ -107,9 +114,13 @@ function ExpenseEditor(props: ExpenseFormProps) {
         }}
       />
       <HeaderActions
-        cancel={{ label: 'Cancel', disabled: saving, onPress: editor.close }}
+        cancel={{
+          label: t('common.cancel'),
+          disabled: saving,
+          onPress: editor.close,
+        }}
         confirm={{
-          label: editor.isEdit ? 'Save' : 'Add',
+          label: editor.isEdit ? t('common.save') : t('common.add'),
           disabled: saving || !editor.canSave,
           onPress: () => void editor.save(),
         }}
@@ -131,9 +142,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
       >
         <GroupedSection>
           <TextInput
-            accessibilityLabel="Expense title"
+            accessibilityLabel={t('ledger.title')}
             editable={!saving}
-            placeholder="Title"
+            placeholder={t('ledger.titleField')}
             placeholderTextColor={colors.placeholder}
             style={[...inputStyle, form.title ? styles.typedTitle : undefined]}
             value={form.title}
@@ -145,7 +156,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
               {currency}
             </Text>
             <TextInput
-              accessibilityLabel={`Amount in ${currency}`}
+              accessibilityLabel={t('ledger.amountIn', { currency })}
               keyboardType="decimal-pad"
               editable={!saving && !financialLocked}
               placeholder="0"
@@ -157,8 +168,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           </View>
           {financialLocked && (
             <Text style={[styles.lock, { color: colors.textMuted }]}>
-              Someone in this expense was removed from this group, so its amount
-              and split can't be changed here. Other details can still be saved.
+              {t('ledger.removed')}
             </Text>
           )}
           <StoreField
@@ -172,7 +182,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
             onAdd={() => setAddingCategory(true)}
           />
           <DateField
-            label="Date"
+            label={t('common.date')}
             value={form.date}
             maximumDate={editor.today}
             disabled={saving}
@@ -182,10 +192,10 @@ function ExpenseEditor(props: ExpenseFormProps) {
         </GroupedSection>
         <GroupedSection style={styles.section}>
           <TextInput
-            accessibilityLabel="Expense note"
+            accessibilityLabel={t('ledger.note')}
             editable={!saving}
             multiline
-            placeholder="Note"
+            placeholder={t('ledger.noteField')}
             placeholderTextColor={colors.placeholder}
             style={[...inputStyle, styles.note]}
             value={form.note}
@@ -197,7 +207,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
         {editor.result && (
           <>
             <Text style={[styles.heading, { color: colors.textMuted }]}>
-              RESULT
+              {t('ledger.result')}
             </Text>
             <GroupedSection>
               {editor.result.map((row) => (
@@ -264,22 +274,28 @@ function CategoryField({
   editor: ExpenseFormEditor;
   onAdd: () => void;
 }) {
+  const t = useMessages();
+
+  const choices = spaceCategories.filter((item) => !item.isArchived);
+  const labels = categoryLabels(choices, t);
   return (
     <MenuField
-      title="Category"
-      label="Category"
-      value={category.name}
+      title={t('categories.singular')}
+      label={t('categories.singular')}
+      value={labels.get(category.id) ?? displayName(category, t)}
       dot={category.color}
       disabled={saving}
-      options={spaceCategories
-        .filter((item) => !item.isArchived)
-        .map(({ id, name, color }) => ({ id, name, color }))}
+      options={choices.map(({ id, color }) => ({
+        id,
+        name: labels.get(id)!,
+        color,
+      }))}
       selected={[category.id]}
       onSelect={chooseCategory}
       action={
         group && isReadOnlyGroup(group)
           ? undefined
-          : { label: '+ Add New Category', onPress: onAdd }
+          : { label: t('categories.addNew'), onPress: onAdd }
       }
     />
   );
@@ -326,6 +342,8 @@ function SplitSection({
   editor: ExpenseFormEditor;
   reveal: ReturnType<typeof useRevealBelow>;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const cursor = usePayerCursor();
   // The rows a choice adds rows or fields below, and where those end, which the form moves down
@@ -355,11 +373,11 @@ function SplitSection({
     <GroupedSection style={styles.section}>
       <View style={styles.row}>
         <Text style={[styles.rowLabel, { color: colors.text }]}>
-          Split with others
+          {t('ledger.withOthers')}
         </Text>
         <Switch
           accessibilityRole="switch"
-          accessibilityLabel="Split with others"
+          accessibilityLabel={t('ledger.withOthers')}
           value={form.split}
           disabled={saving || groupLocked}
           accessibilityState={{ disabled: saving || groupLocked }}
@@ -370,15 +388,15 @@ function SplitSection({
         <>
           <View ref={groupRow} collapsable={false} onLayout={reveal.onLayout}>
             <MenuField
-              title="Select Group"
-              label="Group"
-              value={group?.name ?? 'not selected'}
+              title={t('ledger.selectGroup')}
+              label={t('groups.singular')}
+              value={group?.name ?? t('ledger.notSelected')}
               disabled={saving || groupLocked}
               options={groups
                 .filter((item) => !isReadOnlyGroup(item))
                 .map(({ id, name }) => ({ id, name }))}
               selected={form.groupId ? [form.groupId] : []}
-              empty="No Groups"
+              empty={t('ledger.noGroups')}
               openOnMount={!form.groupId}
               onSelect={(id) => {
                 // A first group adds Paid by, Split between and Split below it.
@@ -408,14 +426,19 @@ function SplitSection({
               >
                 <MenuField
                   multiple
-                  title="Who Paid?"
-                  label="Paid by"
+                  title={t('ledger.whoPaid')}
+                  label={t('ledger.paidBy')}
                   value={
                     payers.length === 0
-                      ? 'not selected'
+                      ? t('ledger.notSelected')
                       : payers.length > 2
-                        ? `${payers.length} people`
-                        : payers.map((payer) => payer.name).join(' and ')
+                        ? t('groups.people', { count: payers.length })
+                        : payers.length === 1
+                          ? payers[0].name
+                          : t('groups.both', {
+                              first: payers[0].name,
+                              second: payers[1].name,
+                            })
                   }
                   disabled={saving || financialLocked}
                   options={memberOptions}
@@ -457,16 +480,14 @@ function SplitSection({
               >
                 <MenuField
                   multiple
-                  title="Split Between"
-                  label="Split between"
+                  title={t('ledger.splitBetween')}
+                  label={t('ledger.between')}
                   value={
                     splitsEveryone
-                      ? 'Everyone'
+                      ? t('ledger.everyone')
                       : splitCount === 0
-                        ? 'Choose people'
-                        : splitCount === 1
-                          ? '1 person'
-                          : `${splitCount} people`
+                        ? t('ledger.choose')
+                        : t('groups.people', { count: splitCount })
                   }
                   disabled={saving || financialLocked}
                   options={memberOptions}
@@ -483,11 +504,11 @@ function SplitSection({
                 onLayout={reveal.onLayout}
               >
                 <MenuField
-                  title="Split"
-                  label="Split"
+                  title={t('ledger.split')}
+                  label={t('ledger.split')}
                   value={wayName}
                   disabled={saving || financialLocked}
-                  options={WAYS}
+                  options={rowsOf(WAY_NAMES, t)}
                   selected={way ? [way] : []}
                   onSelect={(id) => {
                     // Every way but Equally adds fields below Split.
@@ -537,11 +558,11 @@ function SplitSection({
                     onLayout={reveal.onLayout}
                   >
                     <MenuField
-                      title="Left Over"
+                      title={t('ledger.left')}
                       label={leftOver.label}
                       value={leftOver.value}
                       disabled={saving || financialLocked}
-                      options={LEFT_OVERS}
+                      options={rowsOf(LEFT_OVER_NAMES, t)}
                       selected={[leftOver.way]}
                       onSelect={(id) => {
                         // Between or the percentage fields appear below it; In proportion has none.
@@ -559,8 +580,8 @@ function SplitSection({
                   {leftOver.way === 'equally' && (
                     <MenuField
                       multiple
-                      title="Shared Between"
-                      label="Between"
+                      title={t('ledger.shareLeft')}
+                      label={t('ledger.shareBetween')}
                       value={leftOver.betweenValue}
                       disabled={saving || financialLocked}
                       options={leftOver.sharers}
@@ -594,11 +615,8 @@ function SplitSection({
 }
 
 /** The rows of a list of ways, in the order of their names. */
-const rowsOf = (names: Record<string, string>) =>
-  Object.entries(names).map(([id, name]) => ({ id, name }));
-/** The Split list (LEDGER-282.3) and the Left Over list (LEDGER-293.2). */
-const WAYS = rowsOf(WAY_NAMES);
-const LEFT_OVERS = rowsOf(LEFT_OVER_NAMES);
+const rowsOf = (names: Record<string, LabelKey>, t: Translate) =>
+  Object.entries(names).map(([id, key]) => ({ id, name: t(key) }));
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },

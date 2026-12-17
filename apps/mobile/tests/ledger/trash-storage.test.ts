@@ -18,6 +18,7 @@ import {
   type Database,
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+import { seedCategoriesBeforeTemplates } from '../categories/seed-before-templates';
 
 // The columns that came after: an expense's store, which an upgrade leaves empty.
 const noStore = {
@@ -36,10 +37,13 @@ afterEach(async () => {
   await database.close();
 });
 
-async function prepare(migrations = appMigrations) {
+async function prepare(
+  migrations = appMigrations,
+  seed = ensureDefaultCategories,
+) {
   return initializeDatabase(database, migrations, false, async (tx) => {
     const identity = await ensureLocalIdentity(tx);
-    await ensureDefaultCategories(tx, identity.personalSpaceId);
+    await seed(tx, identity.personalSpaceId);
     return identity;
   });
 }
@@ -70,7 +74,7 @@ test('upgrading preserves existing expenses, payments, shares, row order and mig
     0,
     appMigrations.indexOf(expenseTrashMigration),
   );
-  const identity = await prepare(previous);
+  const identity = await prepare(previous, seedCategoriesBeforeTemplates);
   const [category] = await listCategories(database, identity.personalSpaceId);
   // Seed the pre-trash schema: current save/read code also needs allocation positions.
   for (const title of ['First', 'Second']) {
