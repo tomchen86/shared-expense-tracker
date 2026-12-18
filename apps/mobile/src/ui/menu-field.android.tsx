@@ -16,13 +16,16 @@ import { useThemeColors } from './theme';
 import { fontSizes, circle } from './sizes';
 
 export function MenuField(props: MenuFieldProps) {
+  const t = useMessages();
   if (!props.trigger) return <SheetField {...props} />;
   return (
     <MaterialMenu {...props}>
       {(open) => (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${props.label}, ${props.value}`}
+          accessibilityLabel={
+            props.label + t('common.speechSeparator') + props.value
+          }
           disabled={props.disabled}
           onPress={open}
         >
@@ -63,7 +66,7 @@ function SheetField({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${value}`}
+        accessibilityLabel={label + t('common.speechSeparator') + value}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}

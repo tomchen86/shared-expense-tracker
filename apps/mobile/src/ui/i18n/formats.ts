@@ -170,7 +170,8 @@ export function decimalFormat(tag: string, percent = false) {
 
 export function compareLabels(tag: string) {
   const { locale, offline } = formatFor(tag, 'sort');
-  if (!offline)
-    return new Intl.Collator(locale, { sensitivity: 'accent' }).compare;
-  return fallbackOrder(languageOf(tag) === 'zh-Hant');
+  // Only Taiwan's order is supplied offline. Without an English collator,
+  // the platform's default order stands in.
+  if (offline && languageOf(tag) === 'zh-Hant') return fallbackOrder();
+  return new Intl.Collator(locale, { sensitivity: 'accent' }).compare;
 }
