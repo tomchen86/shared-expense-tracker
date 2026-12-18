@@ -173,7 +173,7 @@ const stamp = (device: string, ms = HIGH, counter = 0) => ({
 });
 const ids = (events: readonly { id: string }[]) => events.map(({ id }) => id);
 
-/** A restored copy as in the long-note case of SYNC-96.2. Only Tokyo has synced since. */
+/** A restored copy as in the long-note case of SYNC-96.3. Only Tokyo has synced since. */
 async function windowSeat(renames = 0) {
   const setup = await twoPhones({ expenses: ['Dinner'], tokyoShared: true });
   const { A, brisbane, tokyo, key } = setup;
@@ -202,7 +202,7 @@ test.each([
   { renames: 0, time: HIGH, checked: true },
   { renames: 10, time: NOW + 420_000, checked: false },
 ])(
-  '[SYNC-479.1] [SYNC-96.2] [SYNC-86.2] Window seat then Aisle at $time (checked through Tokyo $checked, $renames renames)',
+  '[SYNC-479.1] [SYNC-96.3] [SYNC-86.2] Window seat then Aisle at $time (checked through Tokyo $checked, $renames renames)',
   async ({ renames, time, checked }) => {
     const { a, b, A, key, brisbane, tokyo, held, replaced, before } =
       await windowSeat(renames);
@@ -341,7 +341,7 @@ test('[SYNC-479.1] moves an overlapping chain once per save, skipping occupied c
 });
 
 test.each(['ordinary', 'different base', 'out of order'])(
-  '[SYNC-479.1] [SYNC-96.2] a later page owns the next edit too, even after a restart (%s)',
+  '[SYNC-479.1] [SYNC-96.3] a later page owns the next edit too, even after a restart (%s)',
   async (variant) => {
     const setup = await twoPhones({ tokyoShared: true, expenses: ['Dinner'] });
     const { A, B, b, key, brisbane, tokyo } = setup;
@@ -513,7 +513,7 @@ async function unansweredUpload(reached: boolean) {
   });
 }
 
-test('[SYNC-87.2] [SYNC-96.2] a clock refusal of a retry keeps the stamp downloaded after the first reply was lost', async () =>
+test('[SYNC-87.2] [SYNC-96.3] a clock refusal of a retry keeps the stamp downloaded after the first reply was lost', async () =>
   unansweredUpload(true));
 test('[SYNC-87.2] [SYNC-86.2] the original upload never arrived and the download is empty, but the retry still keeps its stamp after a clock refusal', async () =>
   unansweredUpload(false));
@@ -1366,7 +1366,7 @@ async function interruptAt100(a: Phone) {
   expect(await uploads(a, from)).toEqual([]);
 }
 
-test('[SYNC-479.1] [SYNC-96.2] two forms name different notes even when the first page makes their stamps equal', async () => {
+test('[SYNC-479.1] [SYNC-96.3] two forms name different notes even when the first page makes their stamps equal', async () => {
   const { a, b, A, B, key, brisbane, held, replaced, before } =
     await windowSeat();
   const [{ id }] = (await ledgerOf(a)).expenses;

@@ -16,7 +16,7 @@ export async function holdSuffix(
 
 /** Remember the attempt across interruption, returning just the IDs still eligible
  * for a clock correction on this request (SYNC-87.2). A requeued confirmation is
- * already fixed, as is a copy recovered by SYNC-96.2 or an earlier unanswered send. */
+ * already fixed, as is a copy recovered by SYNC-96.3 or an earlier unanswered send. */
 export async function beginUpload(tx: SqlExecutor, ids: readonly string[]) {
   const fresh = await tx.all<{ id: string }>(
     `UPDATE sync_outbox SET sent = 1

@@ -433,7 +433,7 @@ describe('SYNC-85.3', () => {
     ]);
 
     // Three minutes later the phone, still an hour ahead, is back at the copy. Dinner
-    // takes the stamp the API holds (SYNC-96.2), so nothing holds the stamp the phone has
+    // takes the stamp the API holds (SYNC-96.3), so nothing holds the stamp the phone has
     // stored as its latest any more: Dinner's old one.
     setApiTime(NOW + 180_000);
     const a = await restoreData(setup.a, copy);

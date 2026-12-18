@@ -29,12 +29,13 @@ import { usePopoverBackdrop } from './popover-backdrop';
 export { CapsuleButton } from './capsule';
 
 export function CapsuleMenu(props: CapsuleMenuProps) {
+  const t = useMessages();
   return (
     <View onStartShouldSetResponder={() => true} style={styles.trigger}>
       <CapsuleFace label={props.label} value={props.value} text={props.text} />
       <MenuOverlay
         {...props}
-        accessibilityLabel={capsuleName(props)}
+        accessibilityLabel={capsuleName(props, t('common.speechSeparator'))}
         title={props.label}
         fixedOrder
       />
@@ -43,6 +44,7 @@ export function CapsuleMenu(props: CapsuleMenuProps) {
 }
 
 export function AmountCapsule(props: AmountCapsuleProps) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const { onPresented } = props;
   const present = useCallback(
@@ -67,7 +69,9 @@ export function AmountCapsule(props: AmountCapsuleProps) {
               onPress={() => present(!open)}
               modifiers={[
                 buttonStyle('plain'),
-                accessibilityLabel(capsuleName(props)),
+                accessibilityLabel(
+                  capsuleName(props, t('common.speechSeparator')),
+                ),
               ]}
             >
               <Rectangle

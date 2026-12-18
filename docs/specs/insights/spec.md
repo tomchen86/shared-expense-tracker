@@ -1408,3 +1408,8 @@ The mobile app SHALL render the calendar periods of INSIGHTS-4.1 in the interfac
 
 - **WHEN** September and October 2026 have spending and October is selected in Traditional Chinese
 - **THEN** the heading shows "2026年10月" and the comparison names "2026年9月"
+
+#### Scenario: the years of Select Month on Android
+
+- **WHEN** on Android, November 2024, January 2025 and March 2025 have spending, March 2025 is selected, the interface is Traditional Chinese and Select Month is opened
+- **THEN** the dialog shows "選擇月份", "年份", the year rows "2025年" and "2024年", "月份", the year "2025年" and the months "3月" and "1月"; the year rows are read as "2025年" and "2024年", and no year is shown without 年
