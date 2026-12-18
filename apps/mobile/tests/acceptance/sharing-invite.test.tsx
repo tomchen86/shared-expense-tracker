@@ -787,10 +787,11 @@ test("[SHARING-98.1] shows the expiry as a date in the phone's time zone", async
   expect(inviteLines()).toContain('Expires Nov 24, 2026');
 });
 
-test('[SHARING-98.1] shows the date of the latest expiry an invite can hold, past the last date a JavaScript Date holds', async () => {
+test('[SHARING-98.1] shows the date of the latest expiry an invite can hold', async () => {
   await startAt(ALONE);
   await invitedAndLeft('Brisbane');
-  // SYNC-80.2's largest expiry time, about 11,600 years after September 13, 275760.
+  // SYNC-80.2's largest expiry time, about 11,600 years after September 13, 275760,
+  // the last date a JavaScript Date holds.
   await receive(
     await groupId('Brisbane'),
     inviteCreated(CODE_B, 9_007_199_254_740_991),

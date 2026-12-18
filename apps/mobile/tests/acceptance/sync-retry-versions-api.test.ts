@@ -501,7 +501,7 @@ test.each([0, 1])(
 );
 
 test.each([false, true])(
-  "[SYNC-484.1] [SYNC-14.2] [SYNC-384.1] amounts that arrive a page before a confirmed retry's originals are judged against the original stamps (restart before the originals %s)",
+  "[SYNC-484.1] [SYNC-96.3] [SYNC-14.2] [SYNC-384.1] amounts that arrive a page before a confirmed retry's originals are judged against the original stamps (restart before the originals %s)",
   async (relaunch) => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b, A, B, brisbane, key } = setup;

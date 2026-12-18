@@ -2218,7 +2218,7 @@ WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom: thi
 
 #### Scenario: the latest expiry an invite can hold
 
-- **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite on the phone has the expiry time 9,007,199,254,740,991 (SYNC-80.2), after the last date a JavaScript `Date` holds
+- **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite on the phone has the expiry time 9,007,199,254,740,991 (SYNC-80.2)
 - **THEN** "Expires Oct 12, 287396" is shown
 
 ### Requirement: SHARING-99.1 Tapping Share Link hands the link to the share sheet
