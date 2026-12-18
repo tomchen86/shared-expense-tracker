@@ -122,6 +122,35 @@ test('[SHELL-84.1] [BACKUP-11.4] a local short time and the previous day survive
   expect(message).toContain('2026年11月17日 晚上10:32');
 });
 
+// The same instant, 2026-11-18T06:32:00Z, falls on each side of every boundary
+// between Taiwan's parts of the day in these time zones.
+test.each([
+  ['Etc/GMT+6', '凌晨12:32'],
+  ['Etc/GMT+2', '凌晨4:32'],
+  ['Etc/GMT+1', '清晨5:32'],
+  ['Etc/GMT-1', '清晨7:32'],
+  ['Etc/GMT-2', '上午8:32'],
+  ['Etc/GMT-5', '上午11:32'],
+  ['Etc/GMT-6', '中午12:32'],
+  ['Etc/GMT-7', '下午1:32'],
+  ['Etc/GMT-12', '下午6:32'],
+  ['Etc/GMT-13', '晚上7:32'],
+])(
+  '[SHELL-84.1] [BACKUP-11.4] with no Traditional Chinese time format, the export time in %s reads %s',
+  async (timeZone, time) => {
+    mockBackup = true;
+    resetPhones();
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { file } = await taylorsExport();
+    await startOn(newPhone(), { timeZone });
+    await openPicker();
+    await change('zh-Hant', 'AU');
+    await answerPicker(file);
+    const [, message] = await nextAlert(1);
+    expect(message).toContain(`2026年11月18日 ${time}`);
+  },
+);
+
 test('[SHELL-84.1] [INSIGHTS-23.4] the percentage and spoken number use Traditional Chinese even without a compatible number formatter', async () => {
   await startExpenses();
   await addExpense({ title: 'Taxi' });
@@ -138,6 +167,20 @@ test('[SHELL-84.1] [INSIGHTS-23.4] the percentage and spoken number use Traditio
       expect.stringMatching(/^(?!.*percent).*US\$8\.75.*100\.0/u),
     ]),
   });
+});
+
+test('[SHELL-84.1] [INSIGHTS-23.4] a share too small for a tenth of a percent reads 0.0% without a Traditional Chinese number format', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Mints', amount: '0.01', category: 'Shopping' });
+  await addExpense({ title: 'Rent', amount: '1234.56' });
+  await openInsights();
+  await change('zh-Hant', 'AU');
+  expect(lines()).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining('US$0.01 · 0.0%'),
+      expect.stringContaining('US$1,234.56 · 100.0%'),
+    ]),
+  );
 });
 
 test('[SHELL-84.1] an unavailable Traditional Chinese collator cannot order the ledger names in Simplified Chinese or English', async () => {
@@ -159,6 +202,54 @@ test('[SHELL-84.1] an unavailable Traditional Chinese collator cannot order the 
   expect([original, order()]).toEqual([
     ['一', '丁', '乙'],
     ['一', '乙', '丁'],
+  ]);
+});
+
+// Taiwan's order as Node's ICU 79.1 gives it for zh-Hant-TW: symbols, then numbers,
+// then Han by stroke count, then Latin letters ignoring case. A tone mark on a vowel
+// comes before the bare vowel, other accents after it, and ß counts as ss.
+test('[SHELL-84.1] [LEDGER-130.2] without a Traditional Chinese collator, ledger names in several scripts still sort as in Taiwan', async () => {
+  const names = [
+    'Straße',
+    'Café',
+    'Lǜdǎo',
+    'Phở',
+    '#1 Fund',
+    'Cafe',
+    '❤️ Gifts',
+    'Çay',
+    '$ Savings',
+    '丁',
+    '一',
+  ];
+  await startWithGroups(
+    Object.fromEntries(names.map((name) => [name, ['Casey']])),
+  );
+  for (const group of names)
+    await addGroupExpense({
+      group,
+      title: 'Taxi',
+      sharers: ['Taylor (You)', 'Casey'],
+    });
+  await openFilters('Expenses');
+  const root = filtersRoot();
+  await change('zh-Hant', 'HK');
+  expect(
+    componentsIn(root, (t) => t === MenuField)
+      .flatMap((v) => (v.props as MenuFieldProps).options.map((o) => o.name))
+      .filter((name) => names.includes(name)),
+  ).toEqual([
+    '#1 Fund',
+    '❤️ Gifts',
+    '$ Savings',
+    '一',
+    '丁',
+    'Café',
+    'Cafe',
+    'Çay',
+    'Lǜdǎo',
+    'Phở',
+    'Straße',
   ]);
 });
 
