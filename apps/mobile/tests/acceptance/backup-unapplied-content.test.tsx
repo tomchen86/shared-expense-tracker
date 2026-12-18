@@ -111,6 +111,15 @@ const CONTENTS: [what: string, write: (content: string) => string][] = [
       return JSON.stringify(event);
     },
   ],
+  [
+    'the event in format version 2',
+    (content) => {
+      const event = JSON.parse(content) as { version: unknown };
+      expect(event.version).toBe(1);
+      event.version = 2;
+      return JSON.stringify(event);
+    },
+  ],
 ];
 
 test.each(CONTENTS)(

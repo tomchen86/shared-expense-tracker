@@ -1,4 +1,5 @@
 import {
+  checkSyncEvent,
   compareSyncStamps,
   currencyDecimals,
   hasSyncTexts,
@@ -12,6 +13,8 @@ import {
   MAX_SYNC_PLAINTEXT_BYTES,
   syncUnitIds,
   syncUnitUuids,
+  type SyncEvent,
+  type SyncStamp,
 } from '@shared-expense/domain';
 import { isInviteCode } from '@shared-expense/domain/api';
 import { hexToBytes } from '@noble/hashes/utils.js';
@@ -23,8 +26,10 @@ import {
   type SqlExecutor,
 } from '../storage';
 import {
+  readClockOffsetMs,
   readCorrectedTime,
   readDeviceIdentity,
+  saveClockOffsetMs,
 } from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import { openDatabaseFile } from '../storage/expo-files';
@@ -524,22 +529,15 @@ interface StoredText {
   event: 'uploaded' | 'unapplied' | null;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
- * The versions the units of an event's content are based on, one for each unit that
- * writes one, each the last written (BACKUP-60.1, BACKUP-85.1): content that writes no
- * units, and a unit that is no object, give none. Units written as an array are its
- * elements, as the phone reads them.
+ * The versions the units of an event the domain can apply are based on, one for each unit
+ * that writes one, each the last written (BACKUP-60.1, BACKUP-85.2).
  */
-const basesOf = (content: unknown) =>
-  isObject(content) &&
-  typeof content.units === 'object' &&
-  content.units !== null
-    ? Object.values(content.units)
-        .filter((unit) => isObject(unit) && Object.hasOwn(unit, 'base'))
-        .map((unit) => (unit as { base: unknown }).base)
+const basesOf = (event: SyncEvent): SyncStamp[] =>
+  'units' in event
+    ? Object.values(event.units as Record<string, { base?: SyncStamp }>)
+        .filter((unit) => Object.hasOwn(unit, 'base'))
+        .map((unit) => unit.base as SyncStamp)
     : [];
 
 /**
@@ -548,8 +546,9 @@ const basesOf = (content: unknown) =>
  * (BACKUP-59.1), each the last one written (BACKUP-60.1): an event this phone uploads
  * writes both, an ID of SYNC-451.1 and a stamp of SYNC-4.5, so content that is no object
  * fails; a change not applied writes no other ID or stamp, and one it does not write is
- * not judged. An event this phone uploads is also based only on stamps (BACKUP-85.1),
- * none of them, its own neither, `ahead` (BACKUP-82.1), and is no larger than the API
+ * not judged. An event this phone uploads is also one the domain judges it can apply, as
+ * an event not sent yet (BACKUP-87.1), based only on stamps (BACKUP-85.2), none of
+ * them, its own neither, `ahead` (BACKUP-82.1), and is no larger than the API
  * stores, counted as the phone counts a change it saves (BACKUP-62.2, SYNC-27.3): the bytes
  * of its plaintext, not those of the text the file stores, with room for each of those
  * stamps to grow. A change not applied is never uploaded.
@@ -572,8 +571,11 @@ function isStoredJson(
   )
     return false;
   if (event === 'unapplied') return true;
-  const stamps = [storedJson(text, 'stamp'), ...basesOf(content)];
-  if (!stamps.every(isStamp) || stamps.some(ahead)) return false;
+  const verdict = checkSyncEvent(content, null);
+  if (verdict.status !== 'valid') return false;
+  // The domain has judged each of them a stamp of SYNC-4.5.
+  const stamps = [verdict.event.stamp, ...basesOf(verdict.event)];
+  if (stamps.some(ahead)) return false;
   const room = stamps.reduce<number>((sum, stamp) => sum + stampRoom(stamp), 0);
   return eventPlaintext(text).length + room <= MAX_SYNC_PLAINTEXT_BYTES;
 }
@@ -876,7 +878,8 @@ export async function readExportFile(
     );
     // Every text a shared ledger stores as JSON is JSON (BACKUP-58.1), and an event of
     // this phone writes the record ID and the stamp it must (BACKUP-59.1), is based on
-    // stamps (BACKUP-85.1) and is one the API stores (BACKUP-62.2). What reads one of
+    // stamps (BACKUP-85.2), is one the domain can apply (BACKUP-87.1) and is one the API
+    // stores (BACKUP-62.2). What reads one of
     // these texts below reads JSON.
     const stored = await file.all<StoredText>(STORED_JSON);
     check(
@@ -888,8 +891,9 @@ export async function readExportFile(
         ),
       ),
     );
-    // A shared ledger that waits for a move to finish can finish it (BACKUP-83.1): one move
-    // ID for all of them, and the event of each a roster record of this phone, waiting.
+    // A shared ledger that waits for a move to finish can finish it (BACKUP-83.2): one move
+    // ID for all of them, the event of each a roster record of this phone, waiting, and a
+    // device identity to send the finish request.
     const moves = await file.all<{
       transferId: string;
       device: string;
@@ -900,7 +904,9 @@ export async function readExportFile(
          WHERE s.transferId IS NOT NULL`,
     );
     check(
-      new Set(moves.map(({ transferId }) => transferId)).size <= 1 &&
+      (moves.length === 0 ||
+        (await file.all('SELECT 1 FROM device_identity')).length > 0) &&
+        new Set(moves.map(({ transferId }) => transferId)).size <= 1 &&
         moves.every(
           ({ transferId, device, content }) =>
             /^[0-9a-f]{64}$/.test(transferId) &&
@@ -1006,8 +1012,9 @@ const ATTACHED = 'export_file';
 
 /**
  * Replaces the local data with the rows of the accepted export file at `path`, keeping
- * the later of the phone's and the file's latest sync stamps (BACKUP-13.3, BACKUP-27.2),
- * and then runs `adjust` in the same transaction. `replaceLocalData` runs the writes in
+ * the later of the phone's and the file's latest sync stamps (BACKUP-13.4, BACKUP-27.2)
+ * and the phone's own clock offset (BACKUP-86.1), and then runs `adjust` in the same
+ * transaction. `replaceLocalData` runs the writes in
  * one transaction on the phone's connection, so a failure leaves the local data as it was.
  * A sync that began before writes no answer to its downloads and uploads (SYNC-323.2).
  */
@@ -1037,6 +1044,8 @@ export async function replaceWithExportFile(
     await replaceLocalData(async (transaction) => {
       countLocalDataReplacement(database);
       const previousStamp = await latestStamp(transaction);
+      // The file's offset is never read: it may be any integer, past what JavaScript holds.
+      const clockOffsetMs = await readClockOffsetMs(transaction);
       // ponytail: deferring covers every foreign key the schema has; one declared
       // ON DELETE RESTRICT fails at once, and then its children are deleted first.
       await transaction.exec('PRAGMA defer_foreign_keys = ON');
@@ -1055,6 +1064,8 @@ export async function replaceWithExportFile(
         )
           await saveLatestStamp(transaction, previousStamp);
       }
+      // With no device identity in the file there is none, and no offset, to keep.
+      await saveClockOffsetMs(transaction, clockOffsetMs);
       await adjust(transaction);
     });
     // No connection outlasts the data it was for, and what the new data holds connects
@@ -1066,7 +1077,7 @@ export async function replaceWithExportFile(
 }
 
 /**
- * Imports the accepted export file at `path` (BACKUP-13.3). On a phone that holds no
+ * Imports the accepted export file at `path` (BACKUP-13.4). On a phone that holds no
  * seed for the file's device identity, the file's shared ledgers become read-only copies
  * in the same transaction (BACKUP-29.1): the phone could never sync them, and what it
  * wrote meanwhile would never be sent.

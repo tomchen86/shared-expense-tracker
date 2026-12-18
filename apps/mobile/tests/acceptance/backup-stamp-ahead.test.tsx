@@ -42,7 +42,7 @@ import {
 // results store, the events this phone uploads with the versions they are based on and the
 // stamps they must follow, the own money changes and the store stamps; not what the records
 // of events not applied hold. So does a version such an event is based on that is not a
-// stamp (BACKUP-85.1).
+// stamp (BACKUP-85.2), and such an event the domain package cannot apply (BACKUP-87.1).
 // Each test edits one stamp of the export file of backup-stored-json-file-app, whose
 // stamps are no later than T+180000, picks it with Import Data on a phone whose clock is
 // held at the given time, and reads the alert.
@@ -472,7 +472,7 @@ test('[BACKUP-82.1] writes nothing and says the file cannot be used when the cre
   await expectCannotUse(creationMsTwice(await taylorsFile(), T, PAST.ms));
 });
 
-// BACKUP-85.1
+// BACKUP-85.2
 
 /** The version the money unit of the event waiting to upload is based on, as the app wrote it. */
 const BRUNCHS_BASE = stamp(T, 14);
@@ -503,17 +503,17 @@ test.each<[string, unknown]>([
   ],
   ['the same stamp with the counter -1', { ...BRUNCHS_BASE, counter: -1 }],
 ])(
-  '[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of the event waiting to upload is based on %s',
+  '[BACKUP-85.2] writes nothing and says the file cannot be used when the money unit of the event waiting to upload is based on %s',
   async (_what, to) => {
     await expectCannotUse(moneyBase(await taylorsFile(), to));
   },
 );
 
-test('[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of an event the API has confirmed and the phone still keeps is based on the text soon', async () => {
+test('[BACKUP-85.2] writes nothing and says the file cannot be used when the money unit of an event the API has confirmed and the phone still keeps is based on the text soon', async () => {
   await expectCannotUse(moneyBase(withConfirmed(await taylorsFile()), 'soon'));
 });
 
-test('[BACKUP-85.1] writes nothing and says the file cannot be used when, in a read-only copy, the money unit of the event waiting to upload is based on the text soon', async () => {
+test('[BACKUP-85.2] writes nothing and says the file cannot be used when, in a read-only copy, the money unit of the event waiting to upload is based on the text soon', async () => {
   await expectCannotUse(moneyBase(asACopy(await taylorsFile()), 'soon'));
 });
 
@@ -535,15 +535,15 @@ function baseTwice(file: string, first: unknown, last: unknown) {
   return file;
 }
 
-test('[BACKUP-85.1] asks to replace when the money unit of the event waiting to upload writes the version it is based on first as the text soon, then as the version the app wrote', async () => {
+test('[BACKUP-85.2] asks to replace when the money unit of the event waiting to upload writes the version it is based on first as the text soon, then as the version the app wrote', async () => {
   await expectReplace(baseTwice(await taylorsFile(), 'soon', BRUNCHS_BASE));
 });
 
-test('[BACKUP-85.1] writes nothing and says the file cannot be used when the money unit of the event waiting to upload writes the version it is based on first as the version the app wrote, then as the text soon', async () => {
+test('[BACKUP-85.2] writes nothing and says the file cannot be used when the money unit of the event waiting to upload writes the version it is based on first as the version the app wrote, then as the text soon', async () => {
   await expectCannotUse(baseTwice(await taylorsFile(), BRUNCHS_BASE, 'soon'));
 });
 
-test('[BACKUP-85.1] asks to replace when the money unit of the event waiting to upload is based on no version', async () => {
+test('[BACKUP-85.2] asks to replace when the money unit of the event waiting to upload is based on no version', async () => {
   const file = inJson<Event>(await taylorsFile(), UNSENT_EVENT, (event) => {
     expect(event.units.money.base).toEqual(BRUNCHS_BASE);
     delete event.units.money.base;
@@ -552,10 +552,230 @@ test('[BACKUP-85.1] asks to replace when the money unit of the event waiting to 
   await expectReplace(file);
 });
 
-test('[BACKUP-85.1] asks to replace when, in the content in the record of Taylor’s event not applied, the title unit is based on the text soon', async () => {
+test('[BACKUP-85.2] asks to replace when, in the content in the record of Taylor’s event not applied, the title unit is based on the text soon', async () => {
   const file = inJson<Event>(await taylorsFile(), OWN_NOT_APPLIED, (event) => {
     expect(event.units.title).toBeDefined();
     (event.units.title as { base?: unknown }).base = 'soon';
+  });
+
+  await expectReplace(file);
+});
+
+// BACKUP-87.1
+
+/** The event waiting to upload as these tests change it: any key, any value. */
+type Loose = Record<string, unknown> & { units: Record<string, unknown> };
+
+/** `file` with the event waiting to upload changed by `change`, which is handed it as the app wrote it. */
+function unsent(file: string, change: (event: Loose) => void) {
+  return inJson<Event>(file, UNSENT_EVENT, (event) => {
+    expect(event.units.money.base).toEqual(BRUNCHS_BASE);
+    change(event as unknown as Loose);
+  });
+}
+
+/** `file` with the units of the event waiting to upload changed to `to`. */
+const unitsOf = (file: string, to: unknown) =>
+  unsent(file, (event) => {
+    event.units = to as Loose['units'];
+  });
+
+/** `file` with the money unit of the event waiting to upload changed to `to`. */
+const moneyUnit = (file: string, to: unknown) =>
+  unsent(file, (event) => {
+    event.units.money = to;
+  });
+
+/** `file` with `change` handed the value of that money unit, as the app wrote it. */
+const moneyValue = (
+  file: string,
+  change: (money: Record<string, unknown>) => void,
+) =>
+  unsent(file, (event) => {
+    const { value } = event.units.money as {
+      value: Record<string, unknown>;
+    };
+    expect(value).toMatchObject({ amountMinor: 8000, currency: 'USD' });
+    change(value);
+  });
+
+test.each<[string, (file: string) => string]>([
+  ['null', (file) => unitsOf(file, null)],
+  ['the number 5', (file) => unitsOf(file, 5)],
+  ['the text units', (file) => unitsOf(file, 'units')],
+  ['true', (file) => unitsOf(file, true)],
+  ['false', (file) => unitsOf(file, false)],
+  [
+    'a list of the same units, in the same order, the money unit still based on the version the app wrote',
+    (file) =>
+      unsent(file, (event) => {
+        event.units = Object.values(event.units) as unknown as Loose['units'];
+      }),
+  ],
+  ['an empty list', (file) => unitsOf(file, [])],
+  ['an empty object', (file) => unitsOf(file, {})],
+  [
+    'removed, with their key',
+    (file) =>
+      unsent(file, (event) => {
+        delete (event as Partial<Loose>).units;
+      }),
+  ],
+])(
+  '[BACKUP-87.1] writes nothing and says the file cannot be used when the units of the event waiting to upload are %s',
+  async (_what, change) => {
+    await expectCannotUse(change(await taylorsFile()));
+  },
+);
+
+test.each<[string, (file: string) => string]>([
+  ['the money unit is null', (file) => moneyUnit(file, null)],
+  ['the money unit is the number 5', (file) => moneyUnit(file, 5)],
+  ['the money unit is the text money', (file) => moneyUnit(file, 'money')],
+  ['the money unit is an empty list', (file) => moneyUnit(file, [])],
+  ['the money unit is {}', (file) => moneyUnit(file, {})],
+  [
+    'the value of the money unit is the number 5',
+    (file) =>
+      unsent(file, (event) => {
+        (event.units.money as { value: unknown }).value = 5;
+      }),
+  ],
+  [
+    'the amount of the money unit is 8,001, its payments and shares still adding up to 8,000',
+    (file) =>
+      moneyValue(file, (money) => {
+        money.amountMinor = 8001;
+      }),
+  ],
+  [
+    'the currency of the money unit is XXX',
+    (file) =>
+      moneyValue(file, (money) => {
+        money.currency = 'XXX';
+      }),
+  ],
+  [
+    'its units also hold “whether it is archived”, false',
+    (file) =>
+      unsent(file, (event) => {
+        event.units.archived = { value: false };
+      }),
+  ],
+])(
+  '[BACKUP-87.1] writes nothing and says the file cannot be used when, in the event waiting to upload, %s',
+  async (_what, change) => {
+    await expectCannotUse(change(await taylorsFile()));
+  },
+);
+
+test.each<[string, (event: Loose) => void]>([
+  [
+    'writes deleted: true and units that are null',
+    (event) => {
+      event.deleted = true;
+      (event as { units: unknown }).units = null;
+    },
+  ],
+  [
+    'writes deleted: false and no units',
+    (event) => {
+      event.deleted = false;
+      delete (event as Partial<Loose>).units;
+    },
+  ],
+])(
+  '[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload %s',
+  async (_what, change) => {
+    await expectCannotUse(unsent(await taylorsFile(), change));
+  },
+);
+
+test('[BACKUP-87.1] asks to replace when the event waiting to upload writes deleted: true and no units, permanently deleting Brunch', async () => {
+  const file = unsent(await taylorsFile(), (event) => {
+    event.deleted = true;
+    delete (event as Partial<Loose>).units;
+  });
+
+  await expectReplace(file);
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload is of format version 2', async () => {
+  const file = unsent(await taylorsFile(), (event) => {
+    expect(event.version).toBe(1);
+    event.version = 2;
+  });
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the units of an event the API has confirmed and the phone still keeps are null', async () => {
+  await expectCannotUse(unitsOf(withConfirmed(await taylorsFile()), null));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when, in a read-only copy, the units of the event waiting to upload are null', async () => {
+  await expectCannotUse(unitsOf(asACopy(await taylorsFile()), null));
+});
+
+/**
+ * `file` with the event waiting to upload writing `key` twice inside `at` of its JSON
+ * (`units`, or `money` within them): first `first`, then `last`, each undefined for what the
+ * app wrote.
+ */
+function writtenTwice(
+  file: string,
+  key: 'units' | 'money',
+  first?: unknown,
+  last?: unknown,
+) {
+  rewriteStored(file, UNSENT_EVENT, [], (text) => {
+    const event = JSON.parse(text) as Loose;
+    expect((event.units.money as { base?: unknown }).base).toEqual(
+      BRUNCHS_BASE,
+    );
+    const holder: Record<string, unknown> =
+      key === 'units' ? event : event.units;
+    const wrote = JSON.stringify(holder[key]);
+    holder[key] = 'TWICE';
+    const twice = (value: unknown) =>
+      value === undefined ? wrote : JSON.stringify(value);
+    const written = JSON.stringify(event).replace(
+      `"${key}":"TWICE"`,
+      `"${key}":${twice(first)},"${key}":${twice(last)}`,
+    );
+    const read = JSON.parse(written) as Loose;
+    expect(
+      JSON.stringify(key === 'units' ? read.units : read.units.money),
+    ).toBe(twice(last));
+    return written;
+  });
+  return file;
+}
+
+test('[BACKUP-87.1] asks to replace when the event waiting to upload writes its units first as null, then as the units the app wrote', async () => {
+  await expectReplace(writtenTwice(await taylorsFile(), 'units', null));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload writes its units first as the units the app wrote, then as null', async () => {
+  await expectCannotUse(
+    writtenTwice(await taylorsFile(), 'units', undefined, null),
+  );
+});
+
+test('[BACKUP-87.1] asks to replace when the event waiting to upload writes its money unit first as null, then as the money unit the app wrote', async () => {
+  await expectReplace(writtenTwice(await taylorsFile(), 'money', null));
+});
+
+test('[BACKUP-87.1] writes nothing and says the file cannot be used when the event waiting to upload writes its money unit first as the money unit the app wrote, then as null', async () => {
+  await expectCannotUse(
+    writtenTwice(await taylorsFile(), 'money', undefined, null),
+  );
+});
+
+test('[BACKUP-87.1] asks to replace when, in the content in the record of Taylor’s event not applied, the units are null', async () => {
+  const file = inJson<Event>(await taylorsFile(), OWN_NOT_APPLIED, (event) => {
+    expect(event.units.title).toBeDefined();
+    (event as { units: unknown }).units = null;
   });
 
   await expectReplace(file);

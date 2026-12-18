@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import postgres, { type TransactionSql } from 'postgres';
 import {
   TRANSFER_APPROVED_MS,
@@ -7,7 +8,7 @@ import { cleanUp } from '../../src/cleanup';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
 import { leaveGroup } from '../../src/sharing/removal';
-import { approveTransfer } from '../../src/sharing/transfers';
+import { approveTransfer, openTransfer } from '../../src/sharing/transfers';
 import { RoomNews } from '../../src/sync/room-news';
 import { T, newPhone } from '../acceptance/sharing-api';
 import { HOUR, newId } from '../acceptance/sharing-transfers-api';
@@ -36,12 +37,13 @@ beforeEach(async () => {
   await runMigrations(database.sql, migrations);
 });
 
-/** A client of one connection, and that connection's process in PostgreSQL. */
-async function client() {
+/** A client of one connection, with these settings, and that connection's process in PostgreSQL. */
+async function client(connection: Record<string, string> = {}) {
   const sql = postgres(database.url, {
     max: 1,
     fetch_types: false,
     onnotice: () => undefined,
+    connection,
   });
   clients.push(sql);
   const [{ pid }] = await sql<{ pid: number }[]>`
@@ -343,4 +345,184 @@ test('of two approvals of a move opened while they waited, the second is told it
       end.status === 'fulfilled' && 'expiresAtMs' in (end.value as object),
   );
   expect(approvedBy).toBe([dana, erin][winner].deviceId);
+});
+
+// A cleanup whose stale device leaves groups it was the last member device of, and the
+// opening of a move by a device whose older move named them, at once. The leave deletes
+// the groups and marks the older move's row of each (sharing/0012); the opening deletes
+// the older move, which deletes those rows. Neither may wait for the other in a ring.
+
+/**
+ * Groups of these IDs, each left with no member device once the cleanup at the returned
+ * time takes out a device that joined through an invite and has not downloaded since, and
+ * the opener's older move, approved, unexpired, with a row of each group of `rows`, stored
+ * in that order. Another device's move `other`, if given, has a row of `rows`' first group.
+ */
+async function staleGroups(groups: string[], rows: string[], other?: string) {
+  const [stale, opener, sender] = [newPhone(), newPhone(), newPhone()];
+  for (const { deviceId, publicKey } of [stale, opener, sender]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  const now = T + 31 * 24 * HOUR;
+  for (const group of groups) {
+    const code = newId();
+    await database.sql`INSERT INTO groups (id) VALUES (${group})`;
+    await database.sql`
+      INSERT INTO group_members (group_id, device_id, progress_cursor, progress_at_ms)
+      VALUES (${group}, ${stale.deviceId}, 0, ${T})`;
+    await database.sql`
+      INSERT INTO group_invites (code, group_id, created_at_ms, expires_at_ms)
+      VALUES (${code}, ${group}, ${T}, ${T + HOUR})`;
+    await database.sql`
+      INSERT INTO invite_handovers (code, device_id, approver, sender_key, epoch, box)
+      VALUES (${code}, ${stale.deviceId}, ${sender.deviceId},
+        decode(repeat('00', 32), 'hex'), 1, decode('00', 'hex'))`;
+  }
+  const older = newId();
+  for (const [id, by, groupIds] of [
+    ...(other ? [[other, sender.deviceId, rows.slice(0, 1)] as const] : []),
+    [older, opener.deviceId, rows] as const,
+  ]) {
+    await database.sql`
+      INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+      VALUES (${id}, ${by}, ${now - 2_000}, ${stale.deviceId}, ${now - 1_000})`;
+    for (const [position, group] of groupIds.entries()) {
+      await database.sql`
+        INSERT INTO live_transfer_groups
+          (transfer_id, position, group_id, epoch, cursor, deleted_or_unknown)
+        VALUES (${id}, ${position}, ${group}, 1, 0, false)`;
+    }
+  }
+  return { opener, older, now };
+}
+
+/**
+ * Runs the cleanup at `now` until it waits at `blocked`, a move's row of a group, then
+ * the opening by `opener` until it waits for the cleanup, then lets both go, and checks
+ * that both ended and the older move's rows are gone with its groups.
+ */
+async function cleanUpWhileOpening(
+  { opener, older, now }: Awaited<ReturnType<typeof staleGroups>>,
+  blocked: { transfer: string; group: string },
+) {
+  // The opening reads the rows in the order they were stored, as a sequential scan does.
+  const [opening, sweeping] = [
+    await client({ enable_indexscan: 'off', enable_bitmapscan: 'off' }),
+    await client(),
+  ];
+  let opened = outcome(Promise.resolve());
+  let swept = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    await tx`
+      SELECT FROM live_transfer_groups
+      WHERE transfer_id = ${blocked.transfer} AND group_id = ${blocked.group}
+      FOR UPDATE`;
+    swept = outcome(cleanUp(sweeping.sql, now));
+    await waitsFor(tx, sweeping.pid, pid);
+    opened = outcome(
+      openTransfer(opening.sql, newId(), opener.deviceId, () => now),
+    );
+    await waitsFor(tx, opening.pid, sweeping.pid);
+  });
+
+  expect({ opened: await opened, swept: await swept }).toEqual({
+    opened: {
+      status: 'fulfilled',
+      value: { expiresAtMs: now + TRANSFER_OPEN_MS },
+    },
+    swept: { status: 'fulfilled', value: undefined },
+  });
+  const [kept] = await database.sql<{ groups: number; rows: number }[]>`
+    SELECT (SELECT count(*)::int FROM groups) AS groups,
+      (SELECT count(*)::int FROM live_transfer_groups WHERE transfer_id = ${older}) AS rows`;
+  expect(kept).toEqual({ groups: 0, rows: 0 });
+}
+
+// The leave's side: it marks the rows group by group, in the order it deletes the groups.
+// Another move's row of the second group, found before the older move's, holds it back
+// between the two marks while the opening deletes the older move's rows.
+test.each([
+  ['the first group’s ID first', false],
+  ['the second group’s ID first', true],
+])(
+  'a cleanup that deletes two groups and the opening of a move that deletes an older one naming both end, %s',
+  async (_case, secondFirst) => {
+    const ids = [randomUUID(), randomUUID()].sort();
+    const [first, second] = secondFirst ? ids.reverse() : ids;
+    // The other move's ID last: a leave that takes the rows in the order of their moves'
+    // IDs holds the older move's rows when it waits for the other's.
+    const other = 'f'.repeat(64);
+    const setUp = await staleGroups([first, second], [second, first], other);
+    await cleanUpWhileOpening(setUp, { transfer: other, group: second });
+  },
+);
+
+// The opening's side: the delete of the older move takes its rows in the order they were
+// stored. The leave, holding the first group's row, is held back at the middle one's.
+test('a cleanup that deletes three groups and the opening of a move that deletes an older one naming them end', async () => {
+  const [first, middle, last] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ].sort();
+  const setUp = await staleGroups([first, middle, last], [last, first, middle]);
+  await cleanUpWhileOpening(setUp, { transfer: setUp.older, group: middle });
+});
+
+// The opening's lock of the older move itself: a cleanup locks an expired move first and
+// deletes it, rows included, under the groups' lock. An opening that took the older
+// move's rows before the move would hold them while it waits for the move.
+test('a cleanup that deletes the opener’s expired approval and the opening of a move both end', async () => {
+  const [dana, opener] = [newPhone(), newPhone()];
+  for (const { deviceId, publicKey } of [dana, opener]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  await database.sql`INSERT INTO groups (id) VALUES (${BRISBANE})`;
+  await database.sql`
+    INSERT INTO group_members (group_id, device_id)
+    VALUES (${BRISBANE}, ${dana.deviceId})`;
+  const older = newId();
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${older}, ${opener.deviceId}, ${T}, ${dana.deviceId}, ${T + 500})`;
+  await database.sql`
+    INSERT INTO live_transfer_groups
+      (transfer_id, position, group_id, epoch, cursor, deleted_or_unknown)
+    VALUES (${older}, 0, ${BRISBANE}, 1, 0, false)`;
+  const now = T + 500 + HOUR;
+  const openedId = newId();
+  const [opening, sweeping] = [await client(), await client()];
+
+  let opened = outcome(Promise.resolve());
+  let swept = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    // Holds the cleanup back at the groups' lock, once it has the expired move.
+    await tx`SELECT FROM groups WHERE id = ${BRISBANE} FOR SHARE`;
+    swept = outcome(cleanUp(sweeping.sql, now));
+    await waitsFor(tx, sweeping.pid, pid);
+    opened = outcome(
+      openTransfer(opening.sql, openedId, opener.deviceId, () => now),
+    );
+    await waitsFor(tx, opening.pid, sweeping.pid);
+  });
+
+  expect({ opened: await opened, swept: await swept }).toEqual({
+    opened: {
+      status: 'fulfilled',
+      value: { expiresAtMs: now + TRANSFER_OPEN_MS },
+    },
+    swept: { status: 'fulfilled', value: undefined },
+  });
+  const kept = await database.sql<{ id: string; rows: number }[]>`
+    SELECT id, (SELECT count(*)::int FROM live_transfer_groups) AS rows
+    FROM live_transfers`;
+  expect(kept).toEqual([{ id: openedId, rows: 0 }]);
 });

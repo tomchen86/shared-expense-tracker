@@ -638,7 +638,7 @@ describe('once the confirmation has said so', () => {
     return { taylors, app, before, message: written() };
   }
 
-  test('[BACKUP-11.4] [BACKUP-13.3] Replace then loses the repayment the confirmation counted', async () => {
+  test('[BACKUP-11.4] [BACKUP-13.4] Replace then loses the repayment the confirmation counted', async () => {
     const { taylors, app, message } = await warned();
 
     await pressAlertButton('Replace');

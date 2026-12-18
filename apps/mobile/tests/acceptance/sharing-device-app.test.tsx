@@ -6,9 +6,11 @@ import {
   sendApiRequest,
 } from '../../src/sharing';
 import { openNodeDatabase } from '../../src/storage/node';
+import { rowsIn } from './backup-stored-json-app';
 import {
   close,
   dataIn,
+  edited,
   exportFrom,
   goOffline,
   importFile,
@@ -188,7 +190,7 @@ test('[SHARING-29.1] a phone that lost its authorization opens as usual and reco
   expect(await identityOn(phone)).toEqual(lost);
 });
 
-// Importing and exporting (SHARING-46.1). A phone here gets its device identity as a
+// Importing and exporting (SHARING-46.2). A phone here gets its device identity as a
 // feature of the app would give it one, by sending a request while the app is closed, and
 // exports and imports through the Settings screen. Every phone in a test shares the one
 // secure store, so "another phone" starts by emptying it.
@@ -238,7 +240,7 @@ async function importOn(phone: Phone, file: string) {
   await close(app);
 }
 
-test('[SHARING-46.1] the export file of a registered phone carries its device ID, and neither its seed nor its signing key', async () => {
+test('[SHARING-46.2] the export file of a registered phone carries its device ID, and neither its seed nor its signing key', async () => {
   const { phone, deviceId } = await registeredPhone();
   const seed = seedBehind(registeredKeyOf(deviceId)!)!;
 
@@ -253,7 +255,7 @@ test('[SHARING-46.1] the export file of a registered phone carries its device ID
   expect(fileHolds(file, signingKeyOf(seed))).toBe(false);
 });
 
-test("[SHARING-46.1] a phone that imports another phone's export file has lost its authorization, and its own seed stays where it was", async () => {
+test("[SHARING-46.2] a phone that imports another phone's export file has lost its authorization, and its own seed stays where it was", async () => {
   const taylor = await registeredPhone();
   const { file } = await exportFrom(taylor.phone);
   // Casey's phone: a secure store of its own, and its own device identity.
@@ -279,7 +281,7 @@ test("[SHARING-46.1] a phone that imports another phone's export file has lost i
   expect(secureStoreEntries()).toEqual(own);
 });
 
-test('[SHARING-46.1] a phone that imports a file exported with no device identity has none, and makes a new one for its next request', async () => {
+test('[SHARING-46.2] a phone that imports a file exported with no device identity has none, and makes a new one for its next request', async () => {
   const without = newPhone();
   await writeData(without, {});
   const { file } = await exportFrom(without);
@@ -310,10 +312,76 @@ test('[SHARING-46.1] a phone that imports a file exported with no device identit
   expect(secureStoreEntries()).toContainEqual(own[0]);
 });
 
-test('[SHARING-46.1] a phone that imports its own earlier export file keeps its identity, with the clock offset and the registration as they were exported', async () => {
-  apiIsAhead(HOUR);
+test('[SHARING-46.2] a phone that imports its own earlier export file keeps its identity and its registration', async () => {
   const { phone, deviceId } = await registeredPhone();
-  expect(await clockOffsetOn(phone)).toBe(HOUR);
+  const { file } = await exportFrom(phone);
+
+  await importOn(phone, file);
+
+  expect(await identityOn(phone)).toEqual({ status: 'ready', deviceId });
+  // The next request goes out once, with no registration before it.
+  const before = received().length;
+  expect((await sendFrom(phone)).outcome).toBe('answered');
+  expect(
+    received()
+      .slice(before)
+      .map((request) => request.path),
+  ).toEqual(['/example/items']);
+});
+
+// An import keeps this phone's clock offset (BACKUP-86.1).
+
+/** A registered phone, of its own secure store, whose clock offset the API set to `offset`. */
+async function phoneWithOffset(offset: number) {
+  emptySecureStore();
+  apiIsAhead(offset);
+  const made = await registeredPhone();
+  expect(await clockOffsetOn(made.phone)).toBe(offset);
+  return made;
+}
+
+/** The export file of Taylor's registered phone, whose clock offset is an hour. */
+async function taylorsFileAnHourAhead() {
+  const taylor = await phoneWithOffset(HOUR);
+  const { file } = await exportFrom(taylor.phone);
+  expect(
+    rowsIn<{ clockOffsetMs: number }>(
+      file,
+      'SELECT clockOffsetMs FROM device_identity',
+    ),
+  ).toEqual([{ clockOffsetMs: HOUR }]);
+  return { file, deviceId: taylor.deviceId };
+}
+
+test('[BACKUP-86.1] a phone that imports another phone’s export file keeps its own clock offset', async () => {
+  const taylor = await taylorsFileAnHourAhead();
+  const casey = await phoneWithOffset(-HOUR);
+
+  await importOn(casey.phone, taylor.file);
+
+  expect(await identityOn(casey.phone)).toEqual({
+    status: 'lost',
+    deviceId: taylor.deviceId,
+  });
+  expect(await clockOffsetOn(casey.phone)).toBe(-HOUR);
+});
+
+test('[BACKUP-86.1] a phone with no device identity that imports another phone’s export file has the clock offset 0', async () => {
+  const taylor = await taylorsFileAnHourAhead();
+  const phone = newPhone();
+  await writeData(phone, {});
+  expect(await identityOn(phone)).toEqual({ status: 'none' });
+
+  await importOn(phone, taylor.file);
+
+  expect(await identityOn(phone)).toMatchObject({
+    deviceId: taylor.deviceId,
+  });
+  expect(await clockOffsetOn(phone)).toBe(0);
+});
+
+test('[BACKUP-86.1] a phone that imports its own earlier export file keeps the clock offset it has, not the one it exported', async () => {
+  const { phone, deviceId } = await phoneWithOffset(HOUR);
   const { file } = await exportFrom(phone);
   // Afterwards the API's time and the phone's agree again, and the phone corrects itself.
   apiIsAhead(0);
@@ -323,9 +391,9 @@ test('[SHARING-46.1] a phone that imports its own earlier export file keeps its 
   await importOn(phone, file);
 
   expect(await identityOn(phone)).toEqual({ status: 'ready', deviceId });
-  expect(await clockOffsetOn(phone)).toBe(HOUR);
-  // With the API an hour ahead again, the exported offset is right: the next request
-  // goes out once, with no registration before it.
+  expect(await clockOffsetOn(phone)).toBe(0);
+  // With the API an hour ahead again, the next request is refused for the clock once,
+  // then sent again with the corrected offset, and no registration goes before it.
   apiIsAhead(HOUR);
   const before = received().length;
   expect((await sendFrom(phone)).outcome).toBe('answered');
@@ -333,5 +401,61 @@ test('[SHARING-46.1] a phone that imports its own earlier export file keeps its 
     received()
       .slice(before)
       .map((request) => request.path),
-  ).toEqual(['/example/items']);
+  ).toEqual(['/example/items', '/example/items']);
+  expect(await clockOffsetOn(phone)).toBe(HOUR);
 });
+
+test('[BACKUP-86.1] a phone with a clock offset that imports an export file with no device identity has none, and records no clock offset', async () => {
+  const without = newPhone();
+  await writeData(without, {});
+  const { file } = await exportFrom(without);
+  expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toEqual([]);
+  const casey = await phoneWithOffset(-HOUR);
+
+  await importOn(casey.phone, file);
+
+  expect(await identityOn(casey.phone)).toEqual({ status: 'none' });
+  expect(
+    rowsIn(casey.phone.database, 'SELECT clockOffsetMs FROM device_identity'),
+  ).toEqual([]);
+});
+
+/** The clock offset `phone` records, read as text, so that no integer is too large to read. */
+const offsetTextOn = (phone: Phone) =>
+  rowsIn<{ text: string }>(
+    phone.database,
+    'SELECT CAST(clockOffsetMs AS TEXT) AS text FROM device_identity',
+  );
+
+test.each([
+  ['9,223,372,036,854,775,807', '9223372036854775807', '9223372036854775807'],
+  [
+    '-9,223,372,036,854,775,808',
+    '-9223372036854775807 - 1',
+    '-9223372036854775808',
+  ],
+])(
+  '[BACKUP-86.1] a phone that imports an export file whose clock offset was changed to %s imports it and keeps its own clock offset',
+  async (_what, value, offset) => {
+    const taylor = await taylorsFileAnHourAhead();
+    const file = edited(
+      taylor.file,
+      `UPDATE device_identity SET clockOffsetMs = ${value}`,
+    );
+    expect(
+      rowsIn<{ kind: string; text: string }>(
+        file,
+        'SELECT typeof(clockOffsetMs) AS kind, CAST(clockOffsetMs AS TEXT) AS text FROM device_identity',
+      ),
+    ).toEqual([{ kind: 'integer', text: offset }]);
+    const casey = await phoneWithOffset(-HOUR);
+
+    await importOn(casey.phone, file);
+
+    expect(offsetTextOn(casey.phone)).toEqual([{ text: String(-HOUR) }]);
+    expect(await identityOn(casey.phone)).toEqual({
+      status: 'lost',
+      deviceId: taylor.deviceId,
+    });
+  },
+);
