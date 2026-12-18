@@ -1,3 +1,79 @@
+diff --git a/android/src/main/java/com/swmansion/rnscreens/CustomSearchView.kt b/android/src/main/java/com/swmansion/rnscreens/CustomSearchView.kt
+index f05e1f232c6a9bd9945749cf989d0d18211570b6..8f45221126b9d6b58e6582e90379eb7c0cddd4c4 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/CustomSearchView.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/CustomSearchView.kt
+@@ -2,8 +2,11 @@ package com.swmansion.rnscreens
+ 
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.content.res.Configuration
++import android.view.View
+ import androidx.activity.OnBackPressedCallback
+ import androidx.appcompat.widget.SearchView
++import androidx.appcompat.widget.TooltipCompat
+ import androidx.fragment.app.Fragment
+ 
+ @SuppressLint("ViewConstructor") // Only we construct this view, it is never inflated.
+@@ -63,6 +66,27 @@ class CustomSearchView(
+         if (!isIconified) {
+             backPressOverrider.maybeAddBackCallback()
+         }
++        updateDescriptions()
++    }
++
++    // SearchView reads its buttons' descriptions once, when it is inflated, so a language change
++    // the activity handles itself would leave them in the old language.
++    override fun onConfigurationChanged(newConfig: Configuration?) {
++        super.onConfigurationChanged(newConfig)
++        updateDescriptions()
++    }
++
++    private fun updateDescriptions() {
++        for ((id, description) in listOf(
++            androidx.appcompat.R.id.search_button to androidx.appcompat.R.string.abc_searchview_description_search,
++            androidx.appcompat.R.id.search_go_btn to androidx.appcompat.R.string.abc_searchview_description_submit,
++            androidx.appcompat.R.id.search_close_btn to androidx.appcompat.R.string.abc_searchview_description_clear,
++            androidx.appcompat.R.id.search_voice_btn to androidx.appcompat.R.string.abc_searchview_description_voice,
++        )) {
++            val button = findViewById<View>(id) ?: continue
++            button.contentDescription = context.getText(description)
++            TooltipCompat.setTooltipText(button, button.contentDescription)
++        }
+     }
+ 
+     override fun onDetachedFromWindow() {
+diff --git a/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt b/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
+index e0762e87bc2080805bec5e9f25523fc6d42afae6..61189a61bb474a7202addc8b3507ae9b0f9d86b9 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
+@@ -2,6 +2,7 @@ package com.swmansion.rnscreens
+ 
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.content.res.Configuration
+ import android.os.Build
+ import android.view.Choreographer
+ import android.view.WindowInsets
+@@ -108,6 +109,19 @@ open class CustomToolbar(
+         super.onAttachedToWindow()
+ 
+         applyDecorViewTopInsetIfNeeded()
++        updateNavigationDescription()
++    }
++
++    // AppCompat reads the up button's description once, when the action bar is set up, so a
++    // language change the activity handles itself would leave it in the old language.
++    override fun onConfigurationChanged(newConfig: Configuration?) {
++        super.onConfigurationChanged(newConfig)
++        updateNavigationDescription()
++    }
++
++    private fun updateNavigationDescription() {
++        if (navigationContentDescription.isNullOrEmpty()) return
++        navigationContentDescription = context.getText(androidx.appcompat.R.string.abc_action_bar_up_description)
+     }
+ 
+     override fun onDetachedFromWindow() {
 diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
 index 68b8d852b8433a05e02372356d00a10530ccb8c9..8e2120483b40e935924933194a4015fe96827d93 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
@@ -15,9 +91,10 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..8e2120483b40e935924933194a4015fe
          }
  
 diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
+index c435fdd1dab11f39dc78367860e8f568c953ea8c..00f990e922a003eaed73b0649e2feafc5dea305d 100644
 --- a/ios/RNSBarButtonItem.mm
 +++ b/ios/RNSBarButtonItem.mm
-@@ -345,7 +345,10 @@
+@@ -345,7 +345,10 @@ - (void)setTitleStyleFromConfig:(NSDictionary *)titleStyle
  - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
  {
    if (@available(iOS 26.0, *)) {
