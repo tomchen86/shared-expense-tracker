@@ -131,7 +131,9 @@ export function openTransfer(
       // ID's digest with the transfer, in a trigger. The transfers, then their groups'
       // rows, are locked first, in the order a leave that deletes those groups takes the
       // rows (`leaveGroups`): the delete takes them in an order of its own, and a leave
-      // of two of the groups would wait for it in a ring.
+      // of two of the groups would wait for it in a ring. The transfer comes before its
+      // rows because the cleanup locks an expired transfer first and deletes it, rows
+      // included, under the groups' lock.
       await tx`
         SELECT FROM live_transfers
         WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL

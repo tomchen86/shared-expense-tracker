@@ -472,3 +472,57 @@ test('a cleanup that deletes three groups and the opening of a move that deletes
   const setUp = await staleGroups([first, middle, last], [last, first, middle]);
   await cleanUpWhileOpening(setUp, { transfer: setUp.older, group: middle });
 });
+
+// The opening's lock of the older move itself: a cleanup locks an expired move first and
+// deletes it, rows included, under the groups' lock. An opening that took the older
+// move's rows before the move would hold them while it waits for the move.
+test('a cleanup that deletes the opener’s expired approval and the opening of a move both end', async () => {
+  const [dana, opener] = [newPhone(), newPhone()];
+  for (const { deviceId, publicKey } of [dana, opener]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  await database.sql`INSERT INTO groups (id) VALUES (${BRISBANE})`;
+  await database.sql`
+    INSERT INTO group_members (group_id, device_id)
+    VALUES (${BRISBANE}, ${dana.deviceId})`;
+  const older = newId();
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${older}, ${opener.deviceId}, ${T}, ${dana.deviceId}, ${T + 500})`;
+  await database.sql`
+    INSERT INTO live_transfer_groups
+      (transfer_id, position, group_id, epoch, cursor, deleted_or_unknown)
+    VALUES (${older}, 0, ${BRISBANE}, 1, 0, false)`;
+  const now = T + 500 + HOUR;
+  const openedId = newId();
+  const [opening, sweeping] = [await client(), await client()];
+
+  let opened = outcome(Promise.resolve());
+  let swept = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    // Holds the cleanup back at the groups' lock, once it has the expired move.
+    await tx`SELECT FROM groups WHERE id = ${BRISBANE} FOR SHARE`;
+    swept = outcome(cleanUp(sweeping.sql, now));
+    await waitsFor(tx, sweeping.pid, pid);
+    opened = outcome(
+      openTransfer(opening.sql, openedId, opener.deviceId, () => now),
+    );
+    await waitsFor(tx, opening.pid, sweeping.pid);
+  });
+
+  expect({ opened: await opened, swept: await swept }).toEqual({
+    opened: {
+      status: 'fulfilled',
+      value: { expiresAtMs: now + TRANSFER_OPEN_MS },
+    },
+    swept: { status: 'fulfilled', value: undefined },
+  });
+  const kept = await database.sql<{ id: string; rows: number }[]>`
+    SELECT id, (SELECT count(*)::int FROM live_transfer_groups) AS rows
+    FROM live_transfers`;
+  expect(kept).toEqual([{ id: openedId, rows: 0 }]);
+});

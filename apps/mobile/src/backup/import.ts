@@ -14,6 +14,7 @@ import {
   syncUnitIds,
   syncUnitUuids,
   type SyncEvent,
+  type SyncStamp,
 } from '@shared-expense/domain';
 import { isInviteCode } from '@shared-expense/domain/api';
 import { hexToBytes } from '@noble/hashes/utils.js';
@@ -532,11 +533,11 @@ interface StoredText {
  * The versions the units of an event the domain can apply are based on, one for each unit
  * that writes one, each the last written (BACKUP-60.1, BACKUP-85.2).
  */
-const basesOf = (event: SyncEvent): unknown[] =>
+const basesOf = (event: SyncEvent): SyncStamp[] =>
   'units' in event
-    ? Object.values(event.units as Record<string, { base?: unknown }>)
+    ? Object.values(event.units as Record<string, { base?: SyncStamp }>)
         .filter((unit) => Object.hasOwn(unit, 'base'))
-        .map((unit) => unit.base)
+        .map((unit) => unit.base as SyncStamp)
     : [];
 
 /**
@@ -572,8 +573,9 @@ function isStoredJson(
   if (event === 'unapplied') return true;
   const verdict = checkSyncEvent(content, null);
   if (verdict.status !== 'valid') return false;
-  const stamps = [storedJson(text, 'stamp'), ...basesOf(verdict.event)];
-  if (!stamps.every(isStamp) || stamps.some(ahead)) return false;
+  // The domain has judged each of them a stamp of SYNC-4.5.
+  const stamps = [verdict.event.stamp, ...basesOf(verdict.event)];
+  if (stamps.some(ahead)) return false;
   const room = stamps.reduce<number>((sum, stamp) => sum + stampRoom(stamp), 0);
   return eventPlaintext(text).length + room <= MAX_SYNC_PLAINTEXT_BYTES;
 }
