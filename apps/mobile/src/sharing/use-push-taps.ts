@@ -1,0 +1,98 @@
+import { isGroupId, isInviteCode } from '@shared-expense/domain/api';
+import {
+  router,
+  useLocalSearchParams,
+  useNavigationContainerRef,
+} from 'expo-router';
+import { useIsFocused } from 'expo-router/react-navigation';
+import { useEffect } from 'react';
+import type { Group } from '../groups';
+import type { Database } from '../storage';
+import type { InviteCredentials } from './invite-card';
+import { requestByCode, type JoinRequest } from './join-requests';
+import { onPushTap } from './push';
+
+// A route parameter identifies one visit, not a standing instruction for a
+// group. Only a tap in this app can issue it. A normal link cannot open a sheet.
+let nextTap = 0;
+const pending = new WeakMap<Database, { id: string; tap: string }>();
+
+/** Let the focused group finish its read before Members takes focus away. */
+export function useMembersFromPush(
+  db: Database,
+  group: Group | null | undefined,
+) {
+  const { membersTap, id } = useLocalSearchParams<{
+    membersTap?: string;
+    id: string;
+  }>();
+  const focused = useIsFocused();
+  useEffect(() => {
+    const visit = pending.get(db);
+    if (!visit || visit.tap !== membersTap || visit.id !== id) return;
+    if (focused && group === undefined) return;
+    pending.delete(db);
+    if (focused && group?.id === id && group.shared && !group.archived) {
+      router.navigate({ pathname: '/groups/members', params: { id } });
+    }
+  }, [db, focused, group, id, membersTap]);
+}
+
+/** Subscribe after the database opens, before the opening asks about pending requests. */
+export function usePushTaps(
+  db: Database,
+  open: (link: InviteCredentials, request: JoinRequest) => Promise<void>,
+  close: () => void,
+) {
+  const navigation = useNavigationContainerRef();
+
+  useEffect(() => {
+    let current: string | undefined;
+    async function tapped(data: unknown) {
+      const tap = String(++nextTap);
+      current = tap;
+      pending.delete(db);
+      if (!data || typeof data !== 'object' || !('kind' in data)) return;
+      if (
+        data.kind === 'join-request' &&
+        'groupId' in data &&
+        isGroupId(data.groupId)
+      ) {
+        const [group] = await db.all(
+          `SELECT 1 FROM groups g JOIN sync_groups s ON s.groupId = g.id
+           WHERE g.id = ? AND g.archived = 0 AND s.readOnly IS NULL`,
+          [data.groupId],
+        );
+        if (tap === current && group) {
+          close();
+          const id = data.groupId;
+          const route = navigation.getCurrentRoute() as
+            { name: string; params?: { id?: string } } | undefined;
+          if (route?.name === 'members' && route.params?.id === id) return;
+          pending.set(db, { id, tap });
+          router.navigate({
+            pathname: '/groups/[id]',
+            params: { id, membersTap: tap },
+          });
+        }
+      } else if (
+        (data.kind === 'join-approved' || data.kind === 'join-declined') &&
+        'code' in data &&
+        isInviteCode(data.code)
+      ) {
+        const request = await requestByCode(db, data.code);
+        if (tap === current && request) {
+          await open({ code: request.code, secret: request.secret }, request);
+        }
+      }
+    }
+    const remove = onPushTap(
+      (data) => void tapped(data).catch(() => undefined),
+    );
+    return () => {
+      current = undefined;
+      pending.delete(db);
+      remove();
+    };
+  }, [db, open, close, navigation]);
+}

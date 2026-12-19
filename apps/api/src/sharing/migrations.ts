@@ -14,7 +14,7 @@ import type { Migration } from '../database/migrate';
  * - `group_creations`: one row each time a device created a group, with the API's time
  *   then and no group ID, to count towards the device's limit (SYNC-378.1). It outlives
  *   the group, and the cleanup deletes it once it is 24 hours old (SYNC-379.1).
- * - `invite_handovers`: what an approval left for the device it admitted (SHARING-186.1):
+ * - `invite_handovers`: what an approval left for the device it admitted (SHARING-186.2):
  *   the invite's code, the two devices, the sender's box public key, the key epoch and the
  *   box. It goes when that device first downloads a page of the group's events.
  * - `group_key_boxes`: a box that holds the key of one key epoch for one member device
@@ -22,7 +22,7 @@ import type { Migration } from '../database/migrate';
  *   device has saved that key or is no member device any more (SHARING-260.2).
  * - `group_replaced_devices` and `group_transferred_devices`: the devices a takeover, and
  *   those a transfer, removed from each group, until they rejoin or the group is
- *   deleted (SHARING-305.1, SHARING-306.1, SHARING-317.1). A device is in one of the two
+ *   deleted (SHARING-305.1, SHARING-306.2, SHARING-317.1). A device is in one of the two
  *   for a group at most: the later replacement wins.
  *
  * `groups.rotation_needed` says that a device left and no phone has rotated the key since
@@ -339,6 +339,22 @@ export const sharingMigrations: readonly Migration[] = [
       CREATE TRIGGER mark_deleted_transfer_groups
         AFTER DELETE ON groups FOR EACH ROW
         EXECUTE FUNCTION mark_deleted_transfer_groups();
+    `,
+  },
+  {
+    name: 'sharing/0011-create-push-tokens-and-tickets',
+    // Replacing a token deletes its row, so the old tickets go with it.
+    sql: `
+      CREATE TABLE push_tokens (
+        device_id uuid PRIMARY KEY REFERENCES devices (id) ON DELETE CASCADE,
+        token text NOT NULL UNIQUE
+      );
+      CREATE TABLE push_tickets (
+        id text PRIMARY KEY,
+        device_id uuid NOT NULL REFERENCES push_tokens (device_id) ON DELETE CASCADE,
+        accepted_at_ms bigint NOT NULL
+      );
+      CREATE INDEX push_tickets_device ON push_tickets (device_id);
     `,
   },
 ];

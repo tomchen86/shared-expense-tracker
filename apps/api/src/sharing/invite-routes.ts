@@ -16,6 +16,7 @@ import type { AppEnv } from '../app';
 import { RoomNews } from '../sync/room-news';
 import { putInvite, readInvite, revokeInvite } from './invites';
 import { cancelJoinRequest, putJoinRequest } from './join-requests';
+import { JoinPush } from './push';
 import { jsonOf } from './signed-requests';
 
 const refusalStatus = {
@@ -96,6 +97,7 @@ export const inviteRoutes = new Hono<AppEnv>()
     }
     const put = jsonOf(body);
     if (!isJoinRequestBody(put)) return answer({ error: 'request' });
+    const push = new JoinPush(c.env);
     const stored = await putJoinRequest(
       sql,
       code,
@@ -103,7 +105,9 @@ export const inviteRoutes = new Hono<AppEnv>()
       put,
       now,
       news,
+      push,
     );
+    push.send();
     await news.tell(c.env.rooms);
     return answer(stored);
   });
