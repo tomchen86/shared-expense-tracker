@@ -4756,8 +4756,8 @@ WHEN the user taps a card on Deleted Expenses, the mobile app SHALL push the exp
 
 #### Scenario: tapping a card
 
-- **WHEN** Brisbane's Dinner (6000 USD, Food & Dining, `2026-10-30`, paid by Taylor, split between Taylor, Casey and Blake in that order) is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
-- **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Expense"; from top to bottom it shows, in order, "This expense is in Deleted Expenses.", "Restore", "Dinner", "$60.00", "Oct 30, 2026", "Food & Dining", "YOUR POSITION", "You paid", "$60.00", "Your share", "$20.00", "You are owed", "$40.00", "PAID BY", "Taylor (You)", "$60.00", "SPLIT", "Taylor (You)", "$20.00", "Casey", "$20.00", "Blake", "$20.00", "Group", "Brisbane"; the header has no "Edit" and no "Expense actions"
+- **WHEN** Brisbane's Dinner (6000 USD, Food & Dining, `2026-10-30`, paid by Taylor, split between Taylor, Casey and Blake in that order, and saved as Equally) is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Expense"; from top to bottom it shows, in order, "This expense is in Deleted Expenses.", "Restore", "Dinner", "$60.00", "Oct 30, 2026", "Food & Dining", "YOUR POSITION", "You paid", "$60.00", "Your share", "$20.00", "You are owed", "$40.00", "PAID BY", "Taylor (You)", "$60.00", "SPLIT", "Taylor (You)", "$20.00", "Casey", "$20.00", "Blake", "$20.00", "HOW IT WAS SPLIT", "Split", "Equally", "Group", "Brisbane"; the header has no "Edit" and no "Expense actions"
 
 #### Scenario: tapping two times in a row
 
