@@ -173,5 +173,7 @@ export function compareLabels(tag: string) {
   // Only Taiwan's order is supplied offline. Without an English collator,
   // the platform's default order stands in.
   if (offline && languageOf(tag) === 'zh-Hant') return fallbackOrder();
-  return new Intl.Collator(locale, { sensitivity: 'accent' }).compare;
+  return new Intl.Collator(offline ? undefined : locale, {
+    sensitivity: 'accent',
+  }).compare;
 }
