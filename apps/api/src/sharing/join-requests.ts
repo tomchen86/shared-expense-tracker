@@ -5,6 +5,7 @@ import type {
 } from '@shared-expense/domain/api';
 import type { Sql } from '../database/connect';
 import type { RoomNews } from '../sync/room-news';
+import type { JoinPush } from './push';
 
 const MAX_REQUESTS_PER_INVITE = 20;
 
@@ -16,6 +17,7 @@ export function putJoinRequest(
   now: () => number,
   /** Gets the notice to the group's member devices when the request changes (SHARING-391.1). */
   news: RoomNews,
+  push: JoinPush,
 ): Promise<JoinRequestResponse | JoinRequestRefusal> {
   return sql.begin<JoinRequestResponse | JoinRequestRefusal>(
     'isolation level read committed',
@@ -54,6 +56,7 @@ export function putJoinRequest(
       if (!stored) return { error: 'requests-full' };
       if (stored.changed) {
         await news.toMembers(tx, invite.group_id, 'requests');
+        await push.toMembers(tx, invite.group_id);
       }
       return { code };
     },

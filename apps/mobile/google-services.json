@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "407942690405",
+    "project_id": "shared-expense-tracker-63b1e",
+    "storage_bucket": "shared-expense-tracker-63b1e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:407942690405:android:3fa5140e4fd7cd2fb4b88c",
+        "android_client_info": {
+          "package_name": "com.tomchen.sharedexpensetracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGu44zcYfczT_Qbu2chKiICX9n9DEnvfE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

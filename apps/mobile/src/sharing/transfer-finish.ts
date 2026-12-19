@@ -23,6 +23,7 @@ import {
 import { sendApiRequest } from './api-request';
 import { readDeviceIdentity } from './device-identity';
 import { tellDoorbell } from './doorbell-signal';
+import { offerNotifications } from './push-token';
 
 // The request that finishes a transfer on the new phone (SHARING-354.2 to 356.2): sent
 // once the local data is replaced, again whenever a ledger that waits for it syncs, and
@@ -174,6 +175,7 @@ async function finishOnce(
     for (const { groupId } of ledgers) notifyApplied(database, groupId);
     // The API counts this phone among their member devices now (SYNC-370.2).
     tellDoorbell(database);
+    offerNotifications(database);
     return 'finished';
   }
 

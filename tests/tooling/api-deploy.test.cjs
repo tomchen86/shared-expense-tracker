@@ -203,11 +203,14 @@ test.each(levels(database))(
 );
 
 test.each(environments)(
-  '%s requires the token that opens the issue, so a deploy without it fails, and local development needs none',
+  '%s requires both issue and push tokens, and local development needs neither',
   (environment) => {
     const level = database.env[environment];
     // Not inherited: each environment has to say so itself.
-    expect(level.secrets).toEqual({ required: ['GITHUB_ISSUES_TOKEN'] });
+    expect(level.secrets).toEqual({
+      required: ['GITHUB_ISSUES_TOKEN', 'EXPO_ACCESS_TOKEN'],
+    });
+    expect(read('apps/api/src/workers.ts')).toContain('env.EXPO_ACCESS_TOKEN');
     expect(Object.keys(level.vars).sort()).toEqual([
       'DATABASE_USAGE',
       'OWNER_NOTICES',
@@ -222,11 +225,15 @@ test.each(environments)(
 );
 
 test.each(levels(database))(
-  "%s of the database's Worker keeps the token and the owner's address out of the file",
+  "%s of the database's Worker keeps the tokens and the owner's address out of the file",
   (_, level) => {
     // Never a value in this file, which would deploy as plain text in a public
     // repository. The address is a secret too, and no binding names a destination.
-    for (const secret of ['GITHUB_ISSUES_TOKEN', 'OWNER_EMAIL_ADDRESS']) {
+    for (const secret of [
+      'GITHUB_ISSUES_TOKEN',
+      'EXPO_ACCESS_TOKEN',
+      'OWNER_EMAIL_ADDRESS',
+    ]) {
       expect(Object.keys(level().vars)).not.toContain(secret);
     }
     for (const binding of level().send_email ?? []) {

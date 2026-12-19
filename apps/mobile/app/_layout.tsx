@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { useMessages, LanguageProvider } from '../src/ui/i18n/provider';
 import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { InviteLinkSheet } from '../src/sharing/invite-link-sheet';
+import { presentPushesAs } from '../src/sharing/push';
 import { MoveProvider } from '../src/sharing/move-provider';
 import { formPresentation } from '../src/ui/form-presentation';
 import { sheetScreenLayout } from '../src/ui/in-sheet';
@@ -63,6 +65,7 @@ function ThemedStack() {
 }
 
 export default function RootLayout() {
+  useEffect(() => presentPushesAs(() => 'hidden'), []);
   return (
     <LanguageProvider>
       <PhoneLocalData>

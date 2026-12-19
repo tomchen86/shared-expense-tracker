@@ -24,4 +24,5 @@ export const migrations: readonly Migration[] = [
   sharingMigrations[9],
   syncMigrations[4],
   sharingMigrations[10],
+  sharingMigrations[11],
 ];

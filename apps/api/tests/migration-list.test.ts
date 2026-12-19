@@ -22,5 +22,6 @@ test('the migrations that have merged keep their names and their order', () => {
     'sharing/0010-create-group-creations',
     'sync/0005-create-usage-crossings',
     'sharing/0012-add-transfer-digests-and-deleted-groups',
+    'sharing/0011-create-push-tokens-and-tickets',
   ]);
 });

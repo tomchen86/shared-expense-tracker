@@ -212,6 +212,17 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import {
+  apiTakesPushTokens,
+  handOverOf,
+  handOvers,
+  promptIsShowing,
+  promptsShown,
+  resetPush,
+  tokensHanded,
+  userAnswers,
+  userWillAnswer,
+} from './sharing-push-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import { changed, created, relayed } from './sync-app';
 import {
@@ -278,6 +289,16 @@ jest.mock(
   { virtual: true },
 );
 
+// The system's notifications (sharing-push-app): they are not allowed unless a test says
+// otherwise, so that no test here is asked or hands a push token by the way.
+jest.mock(
+  '../../src/sharing/push',
+  () =>
+    jest.requireActual<typeof import('./sharing-push-app')>(
+      './sharing-push-app',
+    ).pushStandIn,
+);
+
 jest.mock(
   'expo-camera',
   () =>
@@ -313,6 +334,8 @@ beforeEach(() => {
   startDecisionApi();
   startRemovalApi();
   startTransferApi();
+  resetPush({ permission: 'denied' });
+  apiTakesPushTokens();
   forgetLinks();
   process.env.EXPO_PUBLIC_API_URL = API;
   fakePhoneAppearance('light');
@@ -3249,5 +3272,68 @@ describe('SHARING-210.2', () => {
     await comesToRest();
 
     expect(asking()).toBe(asked + 1);
+  });
+});
+
+describe('SHARING-410.1 after a move', () => {
+  const NEW_TOKEN = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
+
+  test('[SHARING-410.1] [SHARING-411.1] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {
+    resetPush({ token: NEW_TOKEN });
+    userWillAnswer('later');
+    const { dana, phone } = await ready();
+    await toConfirmation(dana);
+    const beforeReplacing = promptsShown();
+
+    await replace();
+
+    await waitFor(() => expect(promptsShown()).toBe(1));
+    expect(beforeReplacing).toBe(0);
+    expect(promptIsShowing()).toBe(true);
+    // The app is as it is after loading, with the data moved in, under the prompt.
+    expect(selectedTab()).toBe('Expenses');
+    expect(screen.getByText('Coffee')).toBeOnTheScreen();
+    expect(handOvers()).toEqual([]);
+
+    await userAnswers('Allow');
+
+    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    expect(tokensHanded()).toEqual([handOverOf(NEW_TOKEN)]);
+    expect(handOvers()[0].deviceId).toBe(await deviceOn(phone));
+    expect(promptsShown()).toBe(1);
+  });
+
+  test('[SHARING-410.1] does not ask when finishing the move is refused', async () => {
+    resetPush({ token: NEW_TOKEN });
+    const { dana } = await ready();
+    await toConfirmation(dana);
+    const alerts = alertsShown().length;
+    apiAnswersNext(isFinish, 409, JSON.stringify({ error: 'transfer-stale' }));
+
+    await replace();
+
+    expect(await alertNumber(alerts + 1)).toEqual(NOT_MOVED);
+    await comesToRest();
+    expect(promptsShown()).toBe(0);
+    expect(handOvers()).toEqual([]);
+  });
+
+  test('[SHARING-410.1] does not ask while the move is not done, and asks when a later sync finishes it', async () => {
+    resetPush({ token: NEW_TOKEN });
+    const { dana } = await ready();
+    const restore = noNetworkFor(isFinish);
+    await toConfirmation(dana);
+    await replace();
+    await comesToRest();
+    const notDone = promptsShown();
+    restore();
+
+    await syncs();
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+
+    await waitFor(() => expect(promptsShown()).toBe(1));
+    expect(notDone).toBe(0);
+    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    expect(tokensHanded()).toEqual([handOverOf(NEW_TOKEN)]);
   });
 });
