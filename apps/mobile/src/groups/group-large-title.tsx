@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { useRef, useState } from 'react';
 import {
   Pressable,
@@ -41,6 +42,8 @@ export function GroupLargeTitle({
   /** None on an archived group. */
   onRename?: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [expanded, setExpanded] = useState(false);
   return (
@@ -48,11 +51,7 @@ export function GroupLargeTitle({
       accessibilityRole="button"
       accessibilityLabel={name}
       accessibilityState={{ expanded }}
-      accessibilityHint={
-        onRename
-          ? 'Shows the full name. Long press renames the group.'
-          : undefined
-      }
+      accessibilityHint={onRename ? t('groups.titleHint') : undefined}
       onPress={() => setExpanded((current) => !current)}
       // Always one: with none, letting go of a long press counts as a press.
       onLongPress={() => onRename?.()}

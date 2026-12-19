@@ -31,7 +31,7 @@ export interface RemoveResult {
   outcome: 'removed' | 'read-only-copy' | 'no-answer' | 'failed';
 }
 
-/** How leaving a shared ledger ended (SHARING-276.2, SHARING-277.1). */
+/** How leaving a shared ledger ended (SHARING-276.3, SHARING-277.1). */
 export interface LeaveResult {
   /**
    * `left`: the ledger is a read-only copy on this phone now, also when the API says the
@@ -104,7 +104,7 @@ export async function removeMemberDevices(
   }
 }
 
-/** Leaves the shared ledger, as pressing Leave in the confirmation does (SHARING-276.2). */
+/** Leaves the shared ledger, as pressing Leave in the confirmation does (SHARING-276.3). */
 export async function leaveSharedGroup(
   database: Database,
   groupId: string,
@@ -113,7 +113,11 @@ export async function leaveSharedGroup(
   if (!url) return { outcome: 'failed' };
   try {
     // Changes not uploaded yet go first, whether or not this sync runs to its end.
-    const synced = await syncGroup(database, { apiUrl: url, groupId });
+    const synced = await syncGroup(database, {
+      apiUrl: url,
+      groupId,
+      lastSync: true,
+    });
     // That sync was told that this phone is no member device any more, or that the
     // transfer it waited to finish was refused (SHARING-356.2).
     if (await readOnlyCopyOf(database, groupId)) return { outcome: 'left' };

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useMessages, LanguageProvider } from '../src/ui/i18n/provider';
 import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { InviteLinkSheet } from '../src/sharing/invite-link-sheet';
@@ -14,6 +15,8 @@ import { ReadError } from '../src/shell/read-error';
 export const unstable_settings = { screenErrorBoundary: ReadError };
 
 function ThemedStack() {
+  const t = useMessages();
+
   const scheme = useColorScheme();
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -28,23 +31,23 @@ function ThemedStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="expenses/new"
-            options={{ ...formPresentation, title: 'New Expense' }}
+            options={{ ...formPresentation, title: t('ledger.new') }}
           />
           <Stack.Screen
             name="repayments/new"
-            options={{ ...formPresentation, title: 'New Repayment' }}
+            options={{ ...formPresentation, title: t('repayments.new') }}
           />
           <Stack.Screen
             name="repayments/[id]/edit"
-            options={{ ...formPresentation, title: 'Edit Repayment' }}
+            options={{ ...formPresentation, title: t('repayments.edit') }}
           />
           <Stack.Screen
             name="expenses/[id]/edit"
-            options={{ ...formPresentation, title: 'Edit Expense' }}
+            options={{ ...formPresentation, title: t('ledger.edit') }}
           />
           <Stack.Screen
             name="manage-categories"
-            options={{ ...formPresentation, title: 'Manage Categories' }}
+            options={{ ...formPresentation, title: t('categories.manage') }}
           />
           <Stack.Screen
             name="move-scan"
@@ -52,7 +55,7 @@ function ThemedStack() {
             options={{
               ...formPresentation,
               headerTransparent: false,
-              title: 'Scan QR Code',
+              title: t('move.scan'),
             }}
           />
         </Stack>
@@ -64,12 +67,14 @@ function ThemedStack() {
 export default function RootLayout() {
   useEffect(() => presentPushesAs(() => 'hidden'), []);
   return (
-    <PhoneLocalData>
-      <TrashProvider>
-        <MoveProvider>
-          <ThemedStack />
-        </MoveProvider>
-      </TrashProvider>
-    </PhoneLocalData>
+    <LanguageProvider>
+      <PhoneLocalData>
+        <TrashProvider>
+          <MoveProvider>
+            <ThemedStack />
+          </MoveProvider>
+        </TrashProvider>
+      </PhoneLocalData>
+    </LanguageProvider>
   );
 }

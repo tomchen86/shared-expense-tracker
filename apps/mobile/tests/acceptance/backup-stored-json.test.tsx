@@ -89,7 +89,7 @@ import { repaymentSides } from './sync-repayment-app';
 // export file in which one stored record writes one key twice, the first value differing
 // from the last, with Import Data and Replace, as backup-shared-ledgers.test.tsx does. The
 // record then is what the import judged, the one with the last value: every screen shows
-// it (BACKUP-14.1), and what the phone does next starts from it (BACKUP-13.3). The export
+// it (BACKUP-14.1), and what the phone does next starts from it (BACKUP-13.4). The export
 // file comes from the app's own Export Data, and the edit is read back from the file, both
 // ways, before the import.
 
@@ -294,7 +294,7 @@ let exported: { name: string; bytes: Buffer } | undefined;
  * that names the two; Lunch, which that phone then moved to the trash; Brunch at 90.00 and
  * the second repayment at 40.00, each based on the amount Taylor's change was based on, so
  * both need review (LEDGER-152.5, LEDGER-385.2); and Tea, in a category the phone has not
- * received, so Tea stores Uncategorized (SYNC-41.1). Its roster has `phone-b` for Casey and
+ * received, so Tea stores Uncategorized (SYNC-41.2). Its roster has `phone-b` for Casey and
  * `phone-c` for Blake, and no phone for Dana.
  */
 async function taylorsFile(): Promise<string> {
@@ -495,7 +495,7 @@ async function openBrisbane() {
 
 // What the screens show right after the import
 
-test('[BACKUP-14.1] [SYNC-202.1] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
+test('[BACKUP-14.1] [SYNC-202.2] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
   const file = withKeyTwice(
     await taylorsFile(),
     'distinct',
@@ -661,7 +661,7 @@ test('[BACKUP-14.1] [LEDGER-287.4] shows the way the money of an expense gives a
   expect(waysOn('Groups')).toEqual(['Equally']);
 });
 
-test('[BACKUP-11.3] counts no change as lost for a repayment the group has whole, after an import whose repayment record writes its units twice, the last with all three', async () => {
+test('[BACKUP-11.4] counts no change as lost for a repayment the group has whole, after an import whose repayment record writes its units twice, the last with all three', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
     taylors,
@@ -684,7 +684,7 @@ test('[BACKUP-11.3] counts no change as lost for a repayment the group has whole
   expect(message).not.toMatch(/sent yet/);
 });
 
-test("[BACKUP-11.3] counts no change as lost for a repayment the local data has a tombstone for, after an import whose repayment record writes whether it is deleted twice, the last the tombstone's stamp", async () => {
+test("[BACKUP-11.4] counts no change as lost for a repayment the local data has a tombstone for, after an import whose repayment record writes whether it is deleted twice, the last the tombstone's stamp", async () => {
   const taylors = await taylorsFile();
   const id = idIn(taylors, 'repayments', 'amountMinor = 1000');
   const stamp = at(T + 2 * MINUTE, 9);
@@ -815,7 +815,7 @@ const blakeRenamed = (on: Phone) =>
     }),
   ]);
 
-test('[BACKUP-13.3] [SYNC-37.1] applies a member\'s event, and keeps the members in their order, after an import whose member record writes the stamp of its "removed" unit twice, the first no stamp', async () => {
+test('[BACKUP-13.4] [SYNC-37.1] applies a member\'s event, and keeps the members in their order, after an import whose member record writes the stamp of its "removed" unit twice, the first no stamp', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
     taylors,
@@ -834,7 +834,7 @@ test('[BACKUP-13.3] [SYNC-37.1] applies a member\'s event, and keeps the members
   });
 });
 
-test('[BACKUP-13.3] [SYNC-36.4] keeps a member no phone represents in the group when a member\'s event is applied after an import whose member record writes the value of its "removed" unit twice, the last "no"', async () => {
+test('[BACKUP-13.4] [SYNC-36.4] keeps a member no phone represents in the group when a member\'s event is applied after an import whose member record writes the value of its "removed" unit twice, the last "no"', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
     taylors,
@@ -872,7 +872,7 @@ const categoryOf = (on: Phone, expenseId: string) =>
         ?.category,
   );
 
-test('[BACKUP-13.3] [SYNC-41.1] leaves an expense in its category when another category arrives, after an import whose expense record writes the value of its category unit twice, the first naming that category', async () => {
+test('[BACKUP-13.4] [SYNC-41.2] leaves an expense in its category when another category arrives, after an import whose expense record writes the value of its category unit twice, the first naming that category', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
     taylors,
@@ -899,7 +899,7 @@ test('[BACKUP-13.3] [SYNC-41.1] leaves an expense in its category when another c
   ).toContain('Snacks');
 });
 
-test('[BACKUP-13.3] [SYNC-41.1] gives a waiting expense its category when that category arrives, with the name and the color its record holds, after an import whose expense record writes each of the two twice in the value of its category unit', async () => {
+test('[BACKUP-13.4] [SYNC-41.2] gives a waiting expense its category when that category arrives, with the name and the color its record holds, after an import whose expense record writes each of the two twice in the value of its category unit', async () => {
   const file = withKeysTwice(
     await taylorsFile(),
     RECORD,

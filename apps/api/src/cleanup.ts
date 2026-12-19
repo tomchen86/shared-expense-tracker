@@ -35,24 +35,46 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     // These count for the limit only while they are newer than this (SYNC-378.1).
     await tx`DELETE FROM group_creations
       WHERE created_at_ms <= ${now - GROUP_CREATION_WINDOW_MS}`;
-    // Before the groups' lock: a finish holds its transfer's lock while it waits for
-    // its groups. Deleting a transfer deletes its groups and events. Two statements: a
-    // finish that commits while the first waits for its row is not judged again with
-    // the members the first one read before it.
-    await tx`DELETE FROM live_transfers
-      WHERE finished_at_ms IS NULL AND (
-        approved_at_ms <= ${now - TRANSFER_APPROVED_MS}
-        OR (approved_at_ms IS NULL AND opened_at_ms <= ${now - TRANSFER_OPEN_MS}))`;
-    await tx`DELETE FROM live_transfers t
-      WHERE t.finished_at_ms IS NOT NULL AND NOT EXISTS (
-        SELECT FROM live_transfer_groups tg JOIN group_members m
-          ON m.group_id = tg.group_id AND m.device_id = t.opened_by
-        WHERE tg.transfer_id = t.id)`;
+    const expired = tx`t.finished_at_ms IS NULL AND (
+      t.approved_at_ms <= ${now - TRANSFER_APPROVED_MS}
+      OR (t.approved_at_ms IS NULL AND t.opened_at_ms <= ${now - TRANSFER_OPEN_MS}))`;
+    const left = tx`t.finished_at_ms IS NOT NULL AND NOT EXISTS (
+      SELECT FROM live_transfer_groups tg JOIN group_members m
+        ON m.group_id = tg.group_id AND m.device_id = t.opened_by
+      WHERE tg.transfer_id = t.id)`;
+    // The transfers to delete are locked before the groups' lock, and deleted only
+    // under it. Locked before: a finish holds its transfer's lock while it waits for
+    // its groups. Deleted under it: deleting a transfer deletes its groups' rows, and a
+    // leave that deletes a group marks those rows while it holds the group
+    // (sharing/0012), so a run that deleted them first and the leave would wait for
+    // each other. A lock on the transfer holds no mark back. Two statements: a finish
+    // that commits while the first waits for its row is not judged again with the
+    // members the first one read before it.
+    await tx`SELECT FROM live_transfers t WHERE ${expired}
+      ORDER BY t.id FOR UPDATE OF t`;
+    await tx`SELECT FROM live_transfers t WHERE ${left}
+      ORDER BY t.id FOR UPDATE OF t`;
 
     // Uploads lock their group FOR UPDATE and downloads lock it FOR SHARE. The daily
     // sweep covers all groups, including any created while it waited for this lock.
     // Read the cutoffs in a fresh statement so they include progress committed during the wait.
     await tx`LOCK TABLE groups IN EXCLUSIVE MODE`;
+    // Judged again, now that no finish, approval or leave goes on: deleting a transfer
+    // deletes its groups and events. Under this lock the run waits for no transfer. One
+    // that another request holds is one the statements above did not find, and it is
+    // left to a later run, as it was when those statements deleted.
+    await tx`
+      WITH gone AS MATERIALIZED (
+        SELECT t.id FROM live_transfers t WHERE ${expired}
+        FOR UPDATE OF t SKIP LOCKED
+      )
+      DELETE FROM live_transfers t USING gone WHERE t.id = gone.id`;
+    await tx`
+      WITH gone AS MATERIALIZED (
+        SELECT t.id FROM live_transfers t WHERE ${left}
+        FOR UPDATE OF t SKIP LOCKED
+      )
+      DELETE FROM live_transfers t USING gone WHERE t.id = gone.id`;
     // A device approved over 30 days ago that has not downloaded a page since leaves,
     // before the cutoffs, so that its progress holds no event back (SYNC-152.1).
     await leaveGroups(

@@ -76,15 +76,15 @@ const absorbedIcon = (held: SyncRecord, incoming: SyncRecord) =>
     'icon',
   );
 
-// SYNC-6.2: a category's units
+// SYNC-6.3: a category's units
 
-test('[SYNC-6.2] a category may hold its icon beside its name, color and archived mark, in its first event or in an event of its own', () => {
+test('[SYNC-6.3] a category may hold its icon beside its name, color and archived mark, in its first event or in an event of its own', () => {
   for (const content of [fuelCreatedWith(FUEL), iconChange(at(2000), FUEL)]) {
     expect(judge(content)).toEqual({ status: 'valid', event: content });
   }
 });
 
-test('[SYNC-6.2] a group and a member have no icon unit', () => {
+test('[SYNC-6.3] a group and a member have no icon unit', () => {
   expect(judge(iconChange(at(2000), FUEL))).toMatchObject({ status: 'valid' });
 
   expect(
@@ -212,7 +212,7 @@ test.each<[string, unknown]>([
     'a category with its icon unit alone',
     always('category', 'cat-hotels', { icon: HOTEL }),
   ],
-])('[SYNC-469.1] a snapshot may hold %s', (_name, record) => {
+])('[SYNC-469.1] [SYNC-98.9] a snapshot may hold %s', (_name, record) => {
   const content = snapshotWith(record);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -246,19 +246,21 @@ test.each<[string, unknown]>([
     'an icon on a member',
     always('member', BLAKE_ID, { name: 'Blake', removed: false, icon: FUEL }),
   ],
-])('[SYNC-469.1] refuses a snapshot with %s', (name, record) => {
-  expect(
-    checkSyncSnapshot(
+])('[SYNC-469.1] [SYNC-98.9] refuses a snapshot with %s', (name, record) => {
+  // The group's own record is replaced, not added a second time.
+  const content = snapshotWith(record);
+  if (name === 'an icon on the group') content.records.shift();
+  expect({
+    valid: checkSyncSnapshot(
       snapshotWith(
         always('category', 'cat-hotels', { ...HOTELS, icon: HOTEL }),
       ),
     ),
-  ).toMatchObject({ status: 'valid' });
-
-  // The group's own record is replaced, not added a second time.
-  const content = snapshotWith(record);
-  if (name === 'an icon on the group') content.records.shift();
-  expect(checkSyncSnapshot(content)).toEqual({ status: 'refused' });
+    invalid: checkSyncSnapshot(content),
+  }).toEqual({
+    valid: expect.objectContaining({ status: 'valid' }),
+    invalid: { status: 'refused' },
+  });
 });
 
 // SYNC-16.3: a category shows with or without the unit

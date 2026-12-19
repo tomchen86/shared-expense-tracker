@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SymbolView } from 'expo-symbols';
@@ -14,6 +15,8 @@ export function PeriodName({
   onSelect,
   slideStyle,
 }: PeriodNameProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <MaterialMenu
@@ -24,7 +27,7 @@ export function PeriodName({
       {(open) => (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Choose period. ${name}`}
+          accessibilityLabel={t('period.choose', { name })}
           android_ripple={{ color: colors.pressedSurface }}
           onPress={open}
         >

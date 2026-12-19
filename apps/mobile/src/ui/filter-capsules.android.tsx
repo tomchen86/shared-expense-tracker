@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import {
@@ -88,6 +89,8 @@ export function AmountCapsule({
   onAmount,
   onPresented,
 }: AmountCapsuleProps) {
+  const t = useMessages();
+
   const [open, setOpen] = useState(false);
   function present(next: boolean) {
     setOpen(next);
@@ -106,16 +109,16 @@ export function AmountCapsule({
             verticalAlignment="center"
           >
             <AmountField
-              label="Lowest amount"
-              placeholder="Min"
+              label={t('filters.lowest')}
+              placeholder={t('filters.min')}
               initial={min}
               autoFocus
               onChange={(text) => onAmount('min', text)}
             />
             <Text>–</Text>
             <AmountField
-              label="Highest amount"
-              placeholder="Max"
+              label={t('filters.highest')}
+              placeholder={t('filters.max')}
               initial={max}
               onChange={(text) => onAmount('max', text)}
             />

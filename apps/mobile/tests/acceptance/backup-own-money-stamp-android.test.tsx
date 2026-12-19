@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import {
   newPhone,
-  readFilesAsAndroidDoes,
+  readEveryByteOfFiles,
   removePhones,
   resetPhones,
   type Phone,
@@ -23,9 +23,9 @@ import {
 
 // Runs on Android, as backup-own-money-stamp.test.tsx runs on iOS: a stamp recorded as a
 // text of its own that is followed by NUL is no stamp on either phone (BACKUP-48.5,
-// BACKUP-61.1). Here the phone reads every text of the file whole, what follows a NUL too,
-// as expo-sqlite reads a TEXT column on Android (backup-app), so the text it reads is not
-// JSON; an iPhone reads the same text up to the NUL, as a stamp.
+// BACKUP-61.1). Here every text of the file is read whole, what follows a NUL too
+// (backup-app), so the text read is not JSON; a phone reads the same text up to the NUL,
+// as a stamp. The rule holds under either reading.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -73,7 +73,7 @@ beforeEach(() => {
   resetPhone();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  readFilesAsAndroidDoes();
+  readEveryByteOfFiles();
   phone = newPhone();
 });
 
@@ -88,7 +88,7 @@ const AFTER_THE_STAMP: [name: string, after: string][] = [
   ['NUL and x', '\u0000x'],
 ];
 
-/** Writes `after` after the stamp, and expects the whole text, which Android reads, to be no JSON. */
+/** Writes `after` after the stamp, and expects the whole text, read to its last byte, to be no JSON. */
 function writeAfter(file: string, stored: Stored, after: string) {
   const written = textIn(file, stored);
   expect(JSON.parse(written)).toEqual({
@@ -108,7 +108,7 @@ test.each(
     ),
   ),
 )(
-  '[BACKUP-61.1] writes nothing and says the file cannot be used when %s is the stamp followed by %s, on a phone that reads the whole text',
+  '[BACKUP-61.1] writes nothing and says the file cannot be used when %s is the stamp followed by %s, with every byte of the file read',
   async (_name, _what, stored, written, after) => {
     const file = await taylorsFile();
     expect(textIn(file, stored)).toBe(written);
@@ -119,7 +119,7 @@ test.each(
 );
 
 test.each(AFTER_THE_STAMP)(
-  "[BACKUP-48.5] writes nothing and says the file cannot be used when the creation stamp recorded beside Dinner's record is the stamp followed by %s, on a phone that reads the whole text",
+  "[BACKUP-48.5] writes nothing and says the file cannot be used when the creation stamp recorded beside Dinner's record is the stamp followed by %s, with every byte of the file read",
   async (_what, after) => {
     const file = await taylorsFile();
     writeAfter(file, DINNERS_CREATION, after);
@@ -128,7 +128,7 @@ test.each(AFTER_THE_STAMP)(
   },
 );
 
-test('[BACKUP-48.5] [BACKUP-61.1] asks to replace for the file as the app exported it, on a phone that reads the whole text', async () => {
+test('[BACKUP-48.5] [BACKUP-61.1] asks to replace for the file as the app exported it, with every byte of the file read', async () => {
   const file = await taylorsFile();
   for (const [, stored, written] of OWN_STAMPS)
     expect(textIn(file, stored)).toBe(written);

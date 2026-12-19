@@ -13,9 +13,11 @@ import {
   isTransferVerificationCode,
   readTransferPairingCode,
 } from '@shared-expense/domain/crypto';
-import { counted, exportedWhen, listed } from '../backup/use-backup';
+import { exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import type { LabelKey } from '../ui/i18n';
+import { currentLocale } from '../ui/i18n/current';
+import { message as currentMessage } from '../ui/i18n/provider';
 import {
   finishWaitingTransfer,
   receiveMove,
@@ -31,83 +33,48 @@ import { holdingTransferRefusal, showTransferRefusal } from './transfer-finish';
 // only, and the text typed on the old phone. It lives above the screens, so a move goes
 // on when the screen is left, and a restart of the app forgets it.
 
-const UNABLE_TO_SHOW = 'Unable to Show QR Code';
-const UNABLE_TO_MOVE = 'Unable to Move Data';
-const CONNECT = 'Connect to the internet and try again.';
-const WENT_WRONG = 'Something went wrong. Try again.';
+const UNABLE_TO_SHOW = 'move.qrError';
+const UNABLE_TO_MOVE = 'move.error';
+const CONNECT = 'common.offline';
+const WENT_WRONG = 'move.failed';
 const KEEP_AWAKE_TAG = 'move-to-a-new-phone';
 
-const RECEIVE_FAILURES: Record<ReceiveMoveFailure, [string, string]> = {
+const RECEIVE_FAILURES: Record<ReceiveMoveFailure, [LabelKey, LabelKey]> = {
   offline: [UNABLE_TO_SHOW, CONNECT],
   error: [UNABLE_TO_SHOW, WENT_WRONG],
-  expired: ['QR Code Expired', 'Show a new QR code to try again.'],
-  unusable: [
-    UNABLE_TO_MOVE,
-    "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.",
-  ],
-  'too-many-codes': [
-    UNABLE_TO_MOVE,
-    'The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.',
-  ],
-  newer: [
-    UNABLE_TO_MOVE,
-    'Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.',
-  ],
-  stopped: [
-    UNABLE_TO_MOVE,
-    'The move was stopped on your old phone. Your data was not changed.',
-  ],
-  lost: [
-    UNABLE_TO_MOVE,
-    'The connection was lost. Your data was not changed. Show a new QR code and try again.',
-  ],
-  'not-written': [
-    UNABLE_TO_MOVE,
-    'Your data could not be moved. Your data was not changed.',
-  ],
+  expired: ['move.expired', 'move.newQr'],
+  unusable: [UNABLE_TO_MOVE, 'move.invalidData'],
+  'too-many-codes': [UNABLE_TO_MOVE, 'move.attempts'],
+  newer: [UNABLE_TO_MOVE, 'move.newer'],
+  stopped: [UNABLE_TO_MOVE, 'move.stoppedOld'],
+  lost: [UNABLE_TO_MOVE, 'move.connectionLost'],
+  'not-written': [UNABLE_TO_MOVE, 'move.unchanged'],
 };
 
 /** What a new phone that is in shared ledgers says instead of replacing its data (SHARING-394.1). */
 const leaveFirst = (groups: string[]): [string, string] => [
-  'Leave Shared Groups First',
-  `This phone is still a member of ${listed(groups)}, and moving the data here would remove ${
-    groups.length === 1
-      ? 'that group from it. Leave the group first'
-      : 'those groups from it. Leave them first'
-  }, then try again.`,
+  currentMessage('backup.leaveFirst'),
+  currentMessage(groups.length === 1 ? 'move.leaveOne' : 'move.leaveMany', {
+    names: listed(groups),
+  }),
 ];
 
-const SEND_FAILURES: Record<SendMoveFailure, [string, string]> = {
+function alertFailure(title: LabelKey, body: LabelKey) {
+  Alert.alert(currentMessage(title), currentMessage(body), [
+    { text: currentMessage('common.ok') },
+  ]);
+}
+
+const SEND_FAILURES: Record<SendMoveFailure, [LabelKey, LabelKey]> = {
   offline: [UNABLE_TO_MOVE, CONNECT],
-  unsent: [
-    UNABLE_TO_MOVE,
-    "Some changes in your shared groups haven't been sent yet. Try again later.",
-  ],
-  'too-large': [
-    UNABLE_TO_MOVE,
-    'This phone has more data than can be moved this way.',
-  ],
+  unsent: [UNABLE_TO_MOVE, 'move.unsent'],
+  'too-large': [UNABLE_TO_MOVE, 'move.tooLarge'],
   error: [UNABLE_TO_MOVE, WENT_WRONG],
-  'not-reached': [
-    UNABLE_TO_MOVE,
-    "This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.",
-  ],
-  'bad-qr': [
-    UNABLE_TO_MOVE,
-    "This QR code can't be used. Show a new one on your new phone and try again.",
-  ],
-  stopped: [
-    UNABLE_TO_MOVE,
-    'The move was stopped on your new phone. Nothing was moved from this phone.',
-  ],
-  lost: [
-    UNABLE_TO_MOVE,
-    'The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.',
-  ],
-  check: [
-    'Check Your New Phone',
-    'The connection to your new phone was lost. Look at the new phone to see whether the move finished.',
-  ],
+  'not-reached': [UNABLE_TO_MOVE, 'move.unreachable'],
+  'bad-qr': [UNABLE_TO_MOVE, 'move.badQr'],
+  stopped: [UNABLE_TO_MOVE, 'move.stoppedNew'],
+  lost: [UNABLE_TO_MOVE, 'move.disconnected'],
+  check: ['move.checkNew', 'move.checkConnection'],
 };
 
 /** How far a move is, for the screen (SHARING-373.1 to 382.2). */
@@ -157,16 +124,24 @@ export function useMove(): MoveContextValue {
 
 const confirmReplace = (message: string) =>
   new Promise<boolean>((resolve) =>
-    Alert.alert('Replace All Data?', message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Replace', style: 'destructive', onPress: () => resolve(true) },
+    Alert.alert(currentMessage('backup.replaceTitle'), message, [
+      {
+        text: currentMessage('common.cancel'),
+        style: 'cancel',
+        onPress: () => resolve(false),
+      },
+      {
+        text: currentMessage('backup.replace'),
+        style: 'destructive',
+        onPress: () => resolve(true),
+      },
     ]),
   );
 
 export function MoveProvider({ children }: { children: ReactNode }) {
   const database = useLocalDatabase();
   const reloadData = useReloadLocalData();
-  const locale = useDisplayLocale();
+
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<MoveStage>();
   const [text, setText] = useState('');
@@ -220,7 +195,11 @@ export function MoveProvider({ children }: { children: ReactNode }) {
           groups,
           expenses,
         }: TransferSummary) =>
-          `The data on your old phone is from ${exportedWhen(exportedAtMs, locale)} and has ${counted(groups, 'group')} and ${counted(expenses, 'expense')}. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.`;
+          currentMessage('move.summary', {
+            when: exportedWhen(exportedAtMs, currentLocale()),
+            groups,
+            expenses,
+          });
         // A refusal to finish is told once the app is back as it loads (SHARING-356.2).
         return holdingTransferRefusal(database, async () => {
           const result = await receiveMove(database, {
@@ -240,12 +219,15 @@ export function MoveProvider({ children }: { children: ReactNode }) {
           });
           if (result.outcome === 'cancelled') return;
           if (result.outcome === 'member')
-            return () => Alert.alert(...leaveFirst(result.groups));
+            return () => {
+              const [title, body] = leaveFirst(result.groups);
+              Alert.alert(title, body, [{ text: currentMessage('common.ok') }]);
+            };
           if (result.outcome !== 'failed') return reloadData();
-          return () => Alert.alert(...RECEIVE_FAILURES[result.reason]);
+          return () => alertFailure(...RECEIVE_FAILURES[result.reason]);
         });
       }),
-    [database, locale, move, reloadData],
+    [database, move, reloadData],
   );
 
   const send = useCallback(
@@ -257,8 +239,9 @@ export function MoveProvider({ children }: { children: ReactNode }) {
             new Promise((resolve) => {
               if (asked > 0)
                 Alert.alert(
-                  'Incorrect Code',
-                  "That code doesn't match the one on your new phone. Check it and try again.",
+                  currentMessage('move.wrongCode'),
+                  currentMessage('move.mismatch'),
+                  [{ text: currentMessage('common.ok') }],
                 );
               asked += 1;
               setDigits('');
@@ -278,11 +261,12 @@ export function MoveProvider({ children }: { children: ReactNode }) {
         if (result.outcome === 'moved')
           return () =>
             Alert.alert(
-              'Move Complete',
-              'Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.',
+              currentMessage('move.complete'),
+              currentMessage('move.completeBody'),
+              [{ text: currentMessage('common.ok') }],
             );
         if (result.outcome === 'failed')
-          return () => Alert.alert(...SEND_FAILURES[result.reason]);
+          return () => alertFailure(...SEND_FAILURES[result.reason]);
       }),
     [database, move],
   );
@@ -305,7 +289,7 @@ export function MoveProvider({ children }: { children: ReactNode }) {
     () =>
       void run(async () => {
         const finished = await finishWaitingTransfer(database);
-        if (finished === 'no-answer') Alert.alert(UNABLE_TO_MOVE, CONNECT);
+        if (finished === 'no-answer') alertFailure(UNABLE_TO_MOVE, CONNECT);
         else showTransferRefusal(database);
       }),
     [database, run],

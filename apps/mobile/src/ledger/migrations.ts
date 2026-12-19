@@ -125,7 +125,7 @@ export const repaymentMigration = `
 /**
  * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and
  * the stamp the app before stores synced kept, as JSON, for a shared ledger's store it did
- * not send (SYNC-411.1). An expense from before this has none.
+ * not send (SYNC-411.3). An expense from before this has none.
  */
 export const expenseStoreMigration = `
   ALTER TABLE expenses ADD COLUMN storeName TEXT
@@ -215,7 +215,7 @@ export const expenseItemSplitMigration = `
 `;
 
 /**
- * What a phone keeps of a shared ledger's repayment beside its record (SYNC-424.1,
+ * What a phone keeps of a shared ledger's repayment beside its record (SYNC-424.2,
  * GROUPS-175.3), on the repayment itself, so that it goes with it. `ownMoney` is the money of
  * the last event this phone wrote itself that held the repayment's money unit, `ownMoneyStamp`
  * that event's stamp, both as JSON, and `overridden` whether an event has overridden that

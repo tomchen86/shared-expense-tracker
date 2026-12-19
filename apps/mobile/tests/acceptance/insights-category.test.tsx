@@ -943,7 +943,7 @@ test("[INSIGHTS-51.1] offers no Delete expense action on the cards of a group's 
 
 // Following the stored expenses
 
-test("[INSIGHTS-52.1] shows the new amount of an expense edited from its details, in the card and in the category's amount", async () => {
+test("[INSIGHTS-52.2] shows the new amount of an expense edited from its details, in the card and in the category's amount", async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   await openCategory(FOOD);
@@ -956,7 +956,7 @@ test("[INSIGHTS-52.1] shows the new amount of an expense edited from its details
   expect(shownInOrder(categoryCardLines(FOOD)[1], expected)).toEqual(expected);
 });
 
-test('[INSIGHTS-52.1] drops an expense moved to another category from its details, and keeps the title', async () => {
+test('[INSIGHTS-52.2] drops an expense moved to another category from its details, and keeps the title', async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   await openCategory(FOOD);
@@ -973,7 +973,7 @@ test('[INSIGHTS-52.1] drops an expense moved to another category from its detail
   ]);
 });
 
-test('[INSIGHTS-52.1] drops an expense whose date is moved out of the period, and keeps the period', async () => {
+test('[INSIGHTS-52.2] drops an expense whose date is moved out of the period, and keeps the period', async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   await openCategory(FOOD);
@@ -985,7 +985,7 @@ test('[INSIGHTS-52.1] drops an expense whose date is moved out of the period, an
   expect(categoryCardTitles(FOOD)).toEqual(['Dinner']);
 });
 
-test("[INSIGHTS-52.1] goes back to the category's expenses when Delete is chosen on the details, and brings the card back on Undo", async () => {
+test("[INSIGHTS-52.2] goes back to the category's expenses when Delete is chosen on the details, and brings the card back on Undo", async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   await openCategory(FOOD);
@@ -1010,7 +1010,7 @@ test("[INSIGHTS-52.1] goes back to the category's expenses when Delete is chosen
   expect(categoryCardTitles(FOOD)).toEqual(['Dinner', 'Coffee run']);
 });
 
-test("[INSIGHTS-52.1] shows an expense added on another tab while the category's expenses are open, and keeps the period", async () => {
+test("[INSIGHTS-52.2] shows an expense added on another tab while the category's expenses are open, and keeps the period", async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   await openCategory(FOOD);
@@ -1033,7 +1033,7 @@ test("[INSIGHTS-52.1] shows an expense added on another tab while the category's
   expect(categoryCardTitles(FOOD)).toEqual(['Lunch', 'Dinner', 'Coffee run']);
 });
 
-test('[INSIGHTS-48.1] [INSIGHTS-52.1] shows a zero amount and 0 expenses, read as spent, and nothing else, once the category has no expense left in the period', async () => {
+test('[INSIGHTS-48.1] [INSIGHTS-52.2] shows a zero amount and 0 expenses, read as spent, and nothing else, once the category has no expense left in the period', async () => {
   await insightsAt(
     '',
     ['2026-10-29', '8.75', 'Coffee run'],
@@ -1069,7 +1069,7 @@ test('[INSIGHTS-48.1] [INSIGHTS-52.1] shows a zero amount and 0 expenses, read a
   expect(rows()).toEqual([['Transportation', '$2.00 · 100.0%']]);
 });
 
-test("[INSIGHTS-47.1] [INSIGHTS-52.1] keeps the month on a category's expenses once the month holds no expense, and goes back to Insights on the latest month that holds one", async () => {
+test("[INSIGHTS-47.1] [INSIGHTS-52.2] keeps the month on a category's expenses once the month holds no expense, and goes back to Insights on the latest month that holds one", async () => {
   await insightsAt(
     '',
     ['2026-09-15', '2.00', 'Bus', 'Transportation'],
@@ -1081,7 +1081,7 @@ test("[INSIGHTS-47.1] [INSIGHTS-52.1] keeps the month on a category's expenses o
 
   await chooseExpenseAction('Expenses', 'Delete');
 
-  // The category's expenses keep the month they were opened on (INSIGHTS-52.1) ...
+  // The category's expenses keep the month they were opened on (INSIGHTS-52.2) ...
   await waitFor(() =>
     expect(categoryLines(FOOD)).toEqual([
       'October 2026',

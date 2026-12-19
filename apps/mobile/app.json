@@ -12,7 +12,10 @@
       "associatedDomains": [
         "applinks:shared-expense-tracker-api-staging.tomchen86.workers.dev",
         "applinks:shared-expense-tracker-api-production.tomchen86.workers.dev"
-      ]
+      ],
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en"
+      }
     },
     "android": {
       "googleServicesFile": "./google-services.json",
@@ -41,6 +44,14 @@
       "expo-router",
       "expo-notifications",
       [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "zh-Hant"],
+          "allowDynamicLocaleChangesAndroid": true,
+          "supportsRTL": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "configureAndroidBackup": false,
@@ -56,6 +67,10 @@
         }
       ],
       "./plugins/android-backup-rules.cjs"
-    ]
+    ],
+    "locales": {
+      "en": "./locales/en.json",
+      "zh-Hant": "./locales/zh-Hant.json"
+    }
   }
 }

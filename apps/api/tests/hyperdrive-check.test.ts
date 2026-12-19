@@ -70,6 +70,7 @@ test(
       'groups',
       'invite_handovers',
       'invite_join_requests',
+      'live_transfer_digests',
       'live_transfer_events',
       'live_transfer_groups',
       'live_transfers',

@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-143.3] [LEDGER-162.1] Names the filter that is on in the system prompt on iOS and in a Material dialog over Filters on Android, which the keyboard does not cover, saves nothing at Cancel, and on Android nothing with an empty name, at a press outside or at the back button, then saves it under the name typed'
+name: '[LEDGER-143.4] [LEDGER-162.1] Names the filter that is on in the system prompt on iOS and in a Material dialog over Filters on Android, which the keyboard does not cover, saves nothing at Cancel, and on Android nothing with an empty name, at a press outside or at the back button, then saves it under the name typed'
 tags:
   - android
 # Some of the Android steps hold the phone sideways; this holds it upright again even when one of
@@ -12,7 +12,7 @@ onFlowComplete:
         - setOrientation: PORTRAIT
 ---
 # Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014), where the name is
-# asked in a dialog over Filters (LEDGER-143.3) instead of a sheet with Cancel and Save in its
+# asked in a dialog over Filters (LEDGER-143.4) instead of a sheet with Cancel and Save in its
 # title bar, and the keyboard covers the lower half of the screen (LEDGER-162.1). One expense of
 # today, which a lowest amount of 1 leaves in the list.
 - runFlow:

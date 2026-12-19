@@ -1,3 +1,5 @@
+import type { LabelKey } from '../ui/i18n';
+
 import { hexToBytes } from '@noble/hashes/utils.js';
 import {
   INVITE_REFUSAL_STATUS,
@@ -15,10 +17,9 @@ import { apiUrl } from './api-address';
 import { fetchAnswer } from './api-request';
 import { cardCipher, type InviteCredentials } from './invite-card';
 
-export const cannotUse =
-  "This invite link can't be used. Ask the person who sent it to send it again.";
-export const wentWrong = 'Something went wrong. Try again later.';
-export const offline = 'Connect to the internet to join this group.';
+export const cannotUse = 'join.badLink';
+export const wentWrong = 'common.failed';
+export const offline = 'join.offline';
 
 export interface JoinCard {
   name: string;
@@ -40,12 +41,16 @@ export interface JoinCopy {
   own: boolean;
   /**
    * Its unsent events, without those of a repayment that was never sent, which a rejoin
-   * keeps (LEDGER-354.4), and its expenses whose way was never sent (SYNC-437.1).
+   * keeps (LEDGER-354.4), and its expenses whose way was never sent (SYNC-437.3).
    */
   unsent: number;
 }
 
-export type InviteNotice = { kind: 'notice'; message: string; retry?: boolean };
+export type InviteNotice = {
+  kind: 'notice';
+  message: LabelKey;
+  retry?: boolean;
+};
 
 export function parseInviteLink(link: string): InviteCredentials | undefined {
   // Inspect the original path and fragment: URL normalization can erase an extra segment.
@@ -135,9 +140,7 @@ async function fetchCard(
     return {
       kind: 'notice',
       message:
-        opened.reason === 'unsupported-version'
-          ? 'Update the app to use this invite link.'
-          : cannotUse,
+        opened.reason === 'unsupported-version' ? 'join.newer' : cannotUse,
     };
   const card = jsonIn(opened.plaintext);
   return isCard(card) ? card : { kind: 'notice', message: cannotUse };

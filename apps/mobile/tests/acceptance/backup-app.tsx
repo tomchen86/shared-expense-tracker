@@ -7,6 +7,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { ensureDefaultCategories } from '../../src/categories';
 import { listGroups, removeGroupMember } from '../../src/groups';
+import { groupMigrations } from '../../src/groups/migrations';
 import {
   appMigrations,
   useChartType,
@@ -124,7 +125,7 @@ function gated(database: Database, isAppConnection: boolean): Database {
   };
 }
 
-/** `text` as iOS reads it from a TEXT column: up to its first NUL (`String(cString:)`). */
+/** `text` as a phone reads it from a TEXT column: up to its first NUL. */
 const asIOSReads = (value: unknown) =>
   typeof value === 'string' && value.includes('\u0000')
     ? value.slice(0, value.indexOf('\u0000'))
@@ -132,10 +133,12 @@ const asIOSReads = (value: unknown) =>
 
 /**
  * `database` with every text it reads cut at its first NUL, as expo-sqlite reads a TEXT
- * column on iOS (SQLiteColumnValue.swift): `SELECT title` gives `Din` for `Din` + NUL +
- * `ner`, while `hex(title)` and `instr(title, char(0))` see the whole text. Android reads
- * it whole; a file an import opens is read the iOS way, the stricter of the two, unless
- * the test says the phone reads as Android does (`readFilesAsAndroidDoes`).
+ * column: on iOS with `String(cString:)` (SQLiteColumnValue.swift), on Android by handing
+ * the text to fbjni's `make_jstring`, which measures it up to its first NUL
+ * (NativeStatementBinding.cpp). `SELECT title` gives `Din` for `Din` + NUL + `ner`, while
+ * `hex(title)` and `instr(title, char(0))` see the whole text. A file an import opens is
+ * read this way unless the test asks for a reader that returns every byte
+ * (`readEveryByteOfFiles`).
  */
 function readAsOnIOS(database: Database): Database {
   const cut = <T extends SqlExecutor>(executor: T): T => ({
@@ -360,10 +363,11 @@ export function filePicker(behavior: typeof system.filePicker) {
 export const pickerOpened = () => system.pickerOpened;
 
 /**
- * From now on the phone reads every text of a file an import opens whole, what follows a
- * NUL too, as expo-sqlite reads a TEXT column on Android. Until the next `resetPhones`.
+ * From now on every text of a file an import opens is read whole, what follows a NUL
+ * too. No phone reads a text so: a rule that holds under this reader and under the one
+ * that stops at a NUL does not rest on where a reading stops. Until the next `resetPhones`.
  */
-export function readFilesAsAndroidDoes() {
+export function readEveryByteOfFiles() {
   system.readsFilesWhole = true;
 }
 
@@ -939,6 +943,27 @@ export function fromBeforeStores(file: string): Promise<string> {
 export function fromBeforeCategoryIcons(file: string): Promise<string> {
   const icons = appMigrations.findIndex((sql) => /\bicon\b/.test(sql));
   return fromBefore(file, icons === -1 ? appMigrations.length : icons);
+}
+
+/**
+ * `file` as the version of the app before a group's members had an order would have
+ * exported it: the migrations before the one that makes the members' table again and drops
+ * the one that version had, and with it whatever belongs to that table. Each member in
+ * `file` needs a user ID, as that version's members had.
+ */
+export const fromBeforeMemberOrder = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.indexOf(groupMigrations[1]));
+
+/**
+ * A copy of `file` with the app's migrations it has not run yet run on it, as an import
+ * brings an older file up to date (BACKUP-18.1).
+ */
+export async function upgraded(file: string): Promise<string> {
+  const copy = copyOf(file);
+  const database = openNodeDatabase(copy);
+  await runMigrations(database, appMigrations);
+  await database.close();
+  return copy;
 }
 
 /** `file` as the version of the app that had only the first `count` migrations would have exported it. */

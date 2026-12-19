@@ -126,7 +126,7 @@ const spendOn = (category: string, title: string) =>
 
 // Adding
 
-test('[SYNC-38.3] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
+test('[SYNC-38.4] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -143,7 +143,7 @@ test('[SYNC-38.3] writes a first event with the name, the color, not archived an
   ]);
 });
 
-test('[SYNC-38.3] writes it before the expense when the category is added from the expense form', async () => {
+test('[SYNC-38.4] writes it before the expense when the category is added from the expense form', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -191,7 +191,7 @@ test('[SYNC-38.3] writes it before the expense when the category is added from t
 
 // Changing
 
-test('[SYNC-38.3] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
+test('[SYNC-38.4] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -216,7 +216,7 @@ test('[SYNC-38.3] writes only the name or the color that changed, each with the 
   ]);
 });
 
-test('[SYNC-38.3] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
+test('[SYNC-38.4] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -236,7 +236,7 @@ test('[SYNC-38.3] writes no event, and takes no stamp, when Edit Category is sav
   ]);
 });
 
-test('[SYNC-38.3] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
+test('[SYNC-38.4] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const health = await categoryOf('Brisbane', 'Health');
@@ -261,7 +261,7 @@ test('[SYNC-38.3] writes that a category is archived when it is archived, and th
 
 // Deleting
 
-test('[SYNC-38.3] writes an event that permanently deletes a category no expense uses', async () => {
+test('[SYNC-38.4] writes an event that permanently deletes a category no expense uses', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -285,7 +285,7 @@ test('[SYNC-38.3] writes an event that permanently deletes a category no expense
 
 // Moving its expenses
 
-test("[SYNC-38.3] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
+test("[SYNC-38.4] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);
@@ -338,7 +338,7 @@ test('[SYNC-21.1] moves no expense, archives nothing and writes no event when a 
   );
 });
 
-// Edit Category while another phone changes the category (SYNC-476.1)
+// Edit Category while another phone changes the category (SYNC-476.2)
 
 /** The stamp of another phone's change that arrives while Edit Category is open. */
 const OTHER_PHONE = at(START + MINUTE / 2);
@@ -445,7 +445,7 @@ test('[SYNC-39.2] keeps the name and color an open Edit Category opened with whe
   ]);
 });
 
-test('[SYNC-476.1] [CATEGORIES-11.3] writes only the color, and keeps the name another phone gave while Edit Category was open', async () => {
+test('[SYNC-476.2] [CATEGORIES-11.4] writes only the color, and keeps the name another phone gave while Edit Category was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openWhileAnotherPhoneChanges('Shopping', { name: 'Groceries' });
@@ -473,7 +473,7 @@ test('[SYNC-476.1] [CATEGORIES-11.3] writes only the color, and keeps the name a
   ]);
 });
 
-test('[SYNC-476.1] [CATEGORIES-11.3] writes only the name, and keeps the color another phone gave while Edit Category was open', async () => {
+test('[SYNC-476.2] [CATEGORIES-11.4] writes only the name, and keeps the color another phone gave while Edit Category was open', async () => {
   await startShared();
   const health = await categoryOf('Brisbane', 'Health');
   await openWhileAnotherPhoneChanges('Health', { color: '#00ACC1' });
@@ -497,7 +497,7 @@ test('[SYNC-476.1] [CATEGORIES-11.3] writes only the name, and keeps the color a
   expect(listed).toEqual(['Medical', '#00ACC1']);
 });
 
-test('[SYNC-476.1] bases a changed name and color on their stamps when Edit Category opened, though another phone changed both meanwhile', async () => {
+test('[SYNC-476.2] bases a changed name and color on their stamps when Edit Category opened, though another phone changed both meanwhile', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openWhileAnotherPhoneChanges('Shopping', {
@@ -525,7 +525,7 @@ test('[SYNC-476.1] bases a changed name and color on their stamps when Edit Cate
   ]);
 });
 
-test('[SYNC-476.1] writes the name and color the user chose, though another phone gave the category the same name and color while Edit Category was open', async () => {
+test('[SYNC-476.2] writes the name and color the user chose, though another phone gave the category the same name and color while Edit Category was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openWhileAnotherPhoneChanges('Shopping', {
@@ -553,7 +553,7 @@ test('[SYNC-476.1] writes the name and color the user chose, though another phon
   ]);
 });
 
-test('[SYNC-476.1] writes no event, takes no stamp and keeps the name another phone gave, when the name and color are changed back before Save', async () => {
+test('[SYNC-476.2] writes no event, takes no stamp and keeps the name another phone gave, when the name and color are changed back before Save', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -581,7 +581,7 @@ test('[SYNC-476.1] writes no event, takes no stamp and keeps the name another ph
   ]);
 });
 
-test('[SYNC-476.1] writes a rename that changes only the case of the name', async () => {
+test('[SYNC-476.2] writes a rename that changes only the case of the name', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openGroupCategories(await groupId('Brisbane'));
@@ -602,7 +602,7 @@ test('[SYNC-476.1] writes a rename that changes only the case of the name', asyn
   expect(listed).toEqual(['SHOPPING', '#FBC02D']);
 });
 
-test('[SYNC-476.1] counts a color stored in lowercase as the one Edit Category opened with, and keeps the color another phone gave while it was open', async () => {
+test('[SYNC-476.2] counts a color stored in lowercase as the one Edit Category opened with, and keeps the color another phone gave while it was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await changedBeforeOpening(shopping.id, { color: '#fbc02d' });
@@ -626,7 +626,7 @@ test('[SYNC-476.1] counts a color stored in lowercase as the one Edit Category o
   expect((await stored(shopping.id))?.color).toBe('#00ACC1');
 });
 
-test('[SYNC-476.1] compares the name with the one Edit Category opened with after trimming both, and keeps the name another phone gave while it was open', async () => {
+test('[SYNC-476.2] compares the name with the one Edit Category opened with after trimming both, and keeps the name another phone gave while it was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -656,7 +656,7 @@ test('[SYNC-476.1] compares the name with the one Edit Category opened with afte
   expect((await stored(shopping.id))?.name).toBe('Groceries');
 });
 
-test('[SYNC-476.1] writes the changed color with no base, on an Edit Category that opened before the group became a shared ledger, and keeps the name another phone gave since', async () => {
+test('[SYNC-476.2] writes the changed color with no base, on an Edit Category that opened before the group became a shared ledger, and keeps the name another phone gave since', async () => {
   await startWithGroups(BRISBANE);
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openGroupCategories(await groupId('Brisbane'));
@@ -685,7 +685,7 @@ test('[SYNC-476.1] writes the changed color with no base, on an Edit Category th
   });
 });
 
-test('[SYNC-476.1] writes the changed name with no base, on an Edit Category that opened before the group became a shared ledger, and keeps the color another phone gave since', async () => {
+test('[SYNC-476.2] writes the changed name with no base, on an Edit Category that opened before the group became a shared ledger, and keeps the color another phone gave since', async () => {
   await startWithGroups(BRISBANE);
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openGroupCategories(await groupId('Brisbane'));
@@ -715,7 +715,7 @@ test('[SYNC-476.1] writes the changed name with no base, on an Edit Category tha
   expect((await stored(shopping.id))?.color).toBe('#00ACC1');
 });
 
-test('[SYNC-476.1] bases a changed name on its stamp when Edit Category opened, which an event that arrived while the list was open gave without changing the name', async () => {
+test('[SYNC-476.2] bases a changed name on its stamp when Edit Category opened, which an event that arrived while the list was open gave without changing the name', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -745,7 +745,7 @@ test('[SYNC-476.1] bases a changed name on its stamp when Edit Category opened, 
   ]);
 });
 
-test('[SYNC-476.1] bases a changed color on its stamp when Edit Category opened, which an event that arrived while the list was open gave without changing the color', async () => {
+test('[SYNC-476.2] bases a changed color on its stamp when Edit Category opened, which an event that arrived while the list was open gave without changing the color', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -775,7 +775,7 @@ test('[SYNC-476.1] bases a changed color on its stamp when Edit Category opened,
   ]);
 });
 
-test('[SYNC-476.1] writes only the color, and leaves archived a category another phone renamed and archived while Edit Category was open', async () => {
+test('[SYNC-476.2] writes only the color, and leaves archived a category another phone renamed and archived while Edit Category was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   await openWhileAnotherPhoneChanges('Shopping', {
@@ -801,7 +801,7 @@ test('[SYNC-476.1] writes only the color, and leaves archived a category another
   expect(shown.archived).toEqual([['Groceries', '#43A047']]);
 });
 
-test('[SYNC-476.1] [SYNC-472.3] writes the changed name before the icon, and the icon alone when only it changed, keeping what another phone changed while Edit Category was open', async () => {
+test('[SYNC-476.2] [SYNC-472.3] writes the changed name before the icon, and the icon alone when only it changed, keeping what another phone changed while Edit Category was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
   const health = await categoryOf('Brisbane', 'Health');
@@ -833,7 +833,7 @@ test('[SYNC-476.1] [SYNC-472.3] writes the changed name before the icon, and the
   expect((await categoryOf('Brisbane', 'Medical')).id).toBe(health.id);
 });
 
-test("[CATEGORIES-12.3] refuses at Save a typed name that another phone's rename made a duplicate while Edit Category was open, but saves when the name is left as it opened", async () => {
+test("[CATEGORIES-12.4] refuses at Save a typed name that another phone's rename made a duplicate while Edit Category was open, but saves when the name is left as it opened", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const health = await categoryOf('Brisbane', 'Health');
@@ -879,7 +879,7 @@ test("[CATEGORIES-12.3] refuses at Save a typed name that another phone's rename
   expect(listed).toContainEqual(['SHOPPING', travel.color]);
 });
 
-test('[CATEGORIES-12.3] refuses a change of case alone to a name another phone gave another category while Edit Category was open', async () => {
+test('[CATEGORIES-12.4] refuses a change of case alone to a name another phone gave another category while Edit Category was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const travel = await categoryOf('Brisbane', 'Travel');
@@ -904,7 +904,7 @@ test('[CATEGORIES-12.3] refuses a change of case alone to a name another phone g
   await closeGroupCategories();
 });
 
-test('[CATEGORIES-12.3] saves when the name is left as Edit Category opened with, spaces around it, though another phone gave another category that name while it was open', async () => {
+test('[CATEGORIES-12.4] saves when the name is left as Edit Category opened with, spaces around it, though another phone gave another category that name while it was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');

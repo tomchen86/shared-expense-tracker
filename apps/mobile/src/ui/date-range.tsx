@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { StyleSheet, Text, View } from 'react-native';
 import { DateField } from './date-field';
 import { useThemeColors } from './theme';
@@ -16,12 +17,14 @@ export function DateRange({
   maximumDate: string;
   onChange: (range: { from: string; to: string }) => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View style={styles.range}>
       <DateField
         bare
-        label="From"
+        label={t('period.from')}
         value={from}
         maximumDate={maximumDate}
         onChange={(value) => onChange({ from: value, to })}
@@ -29,7 +32,7 @@ export function DateRange({
       <Text style={[styles.dash, { color: colors.textMuted }]}>–</Text>
       <DateField
         bare
-        label="To"
+        label={t('period.to')}
         value={to}
         maximumDate={maximumDate}
         onChange={(value) => onChange({ from, to: value })}

@@ -5,4 +5,4 @@ export default function ArchivedGroupMembersRoute() {
 }
 import { sheetReadError } from '../../../../src/shell/read-error';
 
-export const ErrorBoundary = sheetReadError('Close');
+export const ErrorBoundary = sheetReadError('common.close');

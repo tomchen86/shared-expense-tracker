@@ -154,7 +154,7 @@ export type SendMoveFailure =
   /** The same once it had every chunk: only the new phone knows how the move ended. */
   | 'check';
 
-/** What became of sending a move (SHARING-341.2 to 344.2, SHARING-383.1, SHARING-384.1). */
+/** What became of sending a move (SHARING-341.3 to 344.2, SHARING-383.1, SHARING-384.1). */
 export type SendMoveResult =
   /** The new phone said the move is done, and this phone has synced since (SHARING-383.1). */
   | { outcome: 'moved' }
@@ -367,7 +367,7 @@ async function makeBundle(
       `SELECT groupId, epoch, cursor FROM sync_groups WHERE readOnly IS NULL
        ORDER BY groupId`,
     );
-    // Unsent, and confirmed but not yet in a stored page: neither may move (SHARING-341.2).
+    // Unsent, and confirmed but not yet in a stored page: neither may move (SHARING-341.3).
     [{ unsent }] = await file.all<{ unsent: number }>(
       `SELECT count(*) AS unsent FROM sync_outbox o JOIN sync_groups s
        ON s.groupId = o.groupId WHERE s.readOnly IS NULL`,
@@ -396,7 +396,7 @@ async function makeBundle(
 /**
  * Syncs every shared ledger the phone is in, one after another, each with the key
  * fetches and rotations its sync asks for, and packs the data of that moment
- * (SHARING-341.2, SHARING-342.2). A sync can itself write an event, so when the bundle
+ * (SHARING-341.3, SHARING-342.2). A sync can itself write an event, so when the bundle
  * would hold one that is not uploaded, it does both once more.
  */
 async function prepare(
@@ -407,7 +407,11 @@ async function prepare(
 ): Promise<Made> {
   for (let attempt = 1; ; attempt += 1) {
     for (const { groupId } of await sharedLedgersIn(database)) {
-      const end = await syncGroup(database, { apiUrl: url, groupId });
+      const end = await syncGroup(database, {
+        apiUrl: url,
+        groupId,
+        lastSync: true,
+      });
       // After a Cancel the sync under way ends as any sync, and nothing follows it.
       if (cancelled?.aborted) return { outcome: 'cancelled' };
       if (end.unanswered) return failed('offline');
@@ -708,7 +712,7 @@ export function receiveMove(
 ): Promise<ReceiveMoveResult> {
   const held: ReceiveHeld = { failure: 'error' };
   // Whatever fails before the data is replaced, the move ends as one that cannot go on
-  // does (SHARING-349.2): the old phone is told, and its screen does not wait for nothing.
+  // does (SHARING-349.3): the old phone is told, and its screen does not wait for nothing.
   return receiveThrough(database, steps, held).catch(() => {
     held.room?.send({ type: 'stop' });
     held.room?.close();
@@ -878,7 +882,7 @@ async function receiveThrough(
         failed(error instanceof files.NewerExportFile ? 'newer' : 'unusable'),
       );
     }
-    // Every ledger the file is in needs the key of the epoch it records (SHARING-349.2).
+    // Every ledger the file is in needs the key of the epoch it records (SHARING-349.3).
     if (
       !summary.ledgers.every(({ groupId, epoch }) =>
         bundle.keys.some(

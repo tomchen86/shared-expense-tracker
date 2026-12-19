@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { listGroups, type Group } from '../../src/groups';
 import { listExpenses, saveExpense } from '../../src/ledger/expenses';
 import {
@@ -7,7 +8,7 @@ import {
   saveRepayment,
   updateRepayment,
 } from '../../src/ledger/repayments';
-import type { LocalIdentity } from '../../src/shell';
+import { appMigrations, type LocalIdentity } from '../../src/shell';
 import type { Database } from '../../src/storage';
 import {
   applySyncEvents,
@@ -36,7 +37,7 @@ import { MINUTE, PHONE, at, changed, created, relayed } from './sync-app';
 import { HOUR } from './sync-unapplied-app';
 
 // The export file the tests of a shared ledger's stored texts edit (BACKUP-58.1, BACKUP-59.1,
-// BACKUP-61.1, BACKUP-62.1, BACKUP-63.1): a phone's data that holds each of those texts,
+// BACKUP-61.1, BACKUP-62.2, BACKUP-63.1, BACKUP-64.1): a phone's data that holds each of those texts,
 // exported by the app itself, with where each text is in the file, and what a test expects
 // of Import Data once it has edited one. The test file puts backup-app in place of the
 // phone's storage, as backup-stored-json-strict.test.tsx does. It is a helper of its own,
@@ -365,7 +366,7 @@ export const OWN_STAMP: Stored = {
   column: 'stamp',
   where: "expenseId = (SELECT id FROM expenses WHERE title = 'Brunch')",
 };
-/** The stamp of the own money change recorded for the repayment (SYNC-424.1). */
+/** The stamp of the own money change recorded for the repayment (SYNC-424.2). */
 export const OWN_REPAYMENT_STAMP: Stored = {
   table: 'repayments',
   column: 'ownMoneyStamp',
@@ -422,15 +423,15 @@ export const withARowInEachTable = (file: string) =>
   edited(
     file,
     `INSERT INTO join_requests (code, secret, groupName, name)
-       VALUES ('3q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Tokyo', 'Taylor');
+       VALUES ('3q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 1).toString('base64url')}', 'Tokyo', 'Taylor');
      INSERT INTO join_requests (code, secret, groupName, name, memberId, outcome, copyGroupId)
-       VALUES ('6q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0', 'Osaka', 'Taylor',
+       VALUES ('6q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 2).toString('base64url')}', 'Osaka', 'Taylor',
          'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d', 'choose-again',
          'e4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
      INSERT INTO pending_invites (groupId, code, secret)
-       SELECT id, '4q2-7wEjRWeJq83vEjRWeA', 'c2VjcmV0' FROM groups WHERE name = 'Brisbane';
+       SELECT id, '4q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 3).toString('base64url')}' FROM groups WHERE name = 'Brisbane';
      INSERT INTO group_invites (id, groupId, secret, expiresAtMs, cardHash)
-       SELECT '5q2-7wEjRWeJq83vEjRWeA', id, 'c2VjcmV0', 1900000000000, 'abcd'
+       SELECT '5q2-7wEjRWeJq83vEjRWeA', id, '${Buffer.alloc(32, 4).toString('base64url')}', 1900000000000, '${'abcd'.repeat(16)}'
          FROM groups WHERE name = 'Brisbane';
      INSERT INTO device_identity (singleton, deviceId)
        VALUES (1, 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d');
@@ -478,6 +479,79 @@ export const TEXT_COLUMNS_WITH_NO_TEXT = [
   'sync_groups.readOnly',
   'sync_groups.transferEvent',
   'sync_groups.transferId',
+];
+
+// The bytes of a text, and every text column
+
+/** The UTF-8 bytes of `text` as SQLite's hex writes them. */
+export const hexOf = (text: string) =>
+  Buffer.from(text, 'utf8').toString('hex').toUpperCase();
+
+/**
+ * `file` with the bytes `hex` after the text `column` of `table` holds in the one row
+ * `where` picks, which held `before`: still a text, and the bytes the file stores are those
+ * of `before` and then `hex`.
+ */
+export function writtenAfter(
+  file: string,
+  table: string,
+  column: string,
+  where: string,
+  before: string,
+  hex: string,
+) {
+  const stored = () =>
+    rowsIn<{ hex: string; type: string }>(
+      file,
+      `SELECT hex("${column}") AS hex, typeof("${column}") AS type FROM "${table}" WHERE ${where}`,
+    );
+  expect(stored()).toEqual([{ hex: hexOf(before), type: 'text' }]);
+  const written = edited(
+    file,
+    `UPDATE "${table}" SET "${column}" = CAST(CAST("${column}" AS BLOB) || X'${hex}' AS TEXT)
+      WHERE ${where}`,
+  );
+  expect(
+    rowsIn(
+      written,
+      `SELECT hex("${column}") AS hex, typeof("${column}") AS type FROM "${table}"
+        WHERE CAST("${column}" AS BLOB) = X'${hexOf(before)}${hex}'`,
+    ),
+  ).toEqual([{ hex: `${hexOf(before)}${hex}`, type: 'text' }]);
+  return written;
+}
+
+/** Every column of the app's tables declared TEXT, as its migrations make them. */
+export function textColumns() {
+  const database = new DatabaseSync(':memory:');
+  try {
+    for (const migration of appMigrations) database.exec(migration);
+    return (
+      database
+        .prepare(
+          `SELECT tables.name AS "table", columns.name AS "column"
+            FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
+            WHERE tables.type = 'table' AND tables.name NOT LIKE 'sqlite%'
+              AND columns.type = 'TEXT'
+            ORDER BY tables.name, columns.cid`,
+        )
+        .all() as { table: string; column: string }[]
+    ).map(({ table, column }) => [table, column] as const);
+  } finally {
+    database.close();
+  }
+}
+
+/**
+ * Those that hold text in the file, and the text column of the table that records the
+ * migrations a file has run, which an import copies too.
+ */
+export const withText = [
+  ['_migrations', 'checksum'] as const,
+  ...textColumns().filter(
+    ([table, column]) =>
+      !TEXT_COLUMNS_WITH_NO_TEXT.includes(`${table}.${column}`),
+  ),
 ];
 
 // The import

@@ -1,3 +1,5 @@
+import { categoryLabels, displayName } from './display';
+import { useMessages } from '../ui/i18n/provider';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ListSheet } from '../ui/list-sheet';
@@ -22,14 +24,22 @@ export function MoveList({
   onMove: (target: Category) => void;
   onCancel: () => void;
 }) {
+  const t = useMessages();
+
   // The sheet keeps its title and rows while it slides away.
   const [shown, setShown] = useState(category);
   if (category !== null && category !== shown) setShown(category);
   return (
     <ListSheet
       visible={category !== null}
-      title={shown ? `Move ${shown.name} Expenses` : ''}
-      cancel={{ label: 'Cancel', onPress: onCancel, disabled: updating }}
+      title={
+        shown ? t('categories.moveTitle', { name: displayName(shown, t) }) : ''
+      }
+      cancel={{
+        label: t('common.cancel'),
+        onPress: onCancel,
+        disabled: updating,
+      }}
       dismissible={!updating}
       onClose={onCancel}
     >
@@ -55,11 +65,12 @@ function MoveTargets({
   onMove: (target: Category) => void;
 }) {
   const colors = useThemeColors();
+  const labels = categoryLabels(targets, useMessages());
   return targets.map((target) => (
     <Pressable
       key={target.id}
       accessibilityRole="button"
-      accessibilityLabel={target.name}
+      accessibilityLabel={labels.get(target.id)!}
       accessibilityState={{ disabled: updating }}
       disabled={updating}
       onPress={() => onMove(target)}
@@ -70,7 +81,7 @@ function MoveTargets({
     >
       <View style={[styles.colorDot, { backgroundColor: target.color }]} />
       <Text style={[styles.rowLabel, { color: colors.text }]}>
-        {target.name}
+        {labels.get(target.id)!}
       </Text>
     </Pressable>
   ));

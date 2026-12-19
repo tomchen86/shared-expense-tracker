@@ -1,3 +1,4 @@
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import {
   Fragment,
   useEffect,
@@ -37,18 +38,21 @@ import {
 } from './local-data-gate';
 import { fontSizes } from '../ui/sizes';
 
-const ASK_FOR_NAME = 'Please enter your name';
+const ASK_FOR_NAME = 'shell.nameHint';
 // ponytail: UIKit's large title row; measure the header instead if a screen's title ever differs.
 const LARGE_TITLE_HEIGHT = 52;
 
 function alertSaveFailed() {
   Alert.alert(
-    'Unable to Save Settings',
-    'Your settings could not be saved. Please try again.',
+    currentMessage('common.settingsError'),
+    currentMessage('common.saveSettingsError'),
+    [{ text: currentMessage('common.ok') }],
   );
 }
 
 export function SettingsScreen() {
+  const t = useMessages();
+
   useTabRootBack('/');
   const colors = useThemeColors();
   const identity = useLocalIdentity();
@@ -84,7 +88,8 @@ export function SettingsScreen() {
   const savedName = useRef(identity.name);
 
   useEffect(() => {
-    if (needsName) AccessibilityInfo.announceForAccessibility(ASK_FOR_NAME);
+    if (needsName)
+      AccessibilityInfo.announceForAccessibility(currentMessage(ASK_FOR_NAME));
   }, [needsName]);
 
   /** Without what no event's text may hold (SHELL-76.1): the name becomes a member's. */
@@ -158,15 +163,15 @@ export function SettingsScreen() {
           }}
           style={[styles.sectionLabel, { color: colors.textMuted }]}
         >
-          PROFILE
+          {t('shell.profile')}
         </Text>
         <GroupedSection>
           <View style={styles.profile}>
             <Text style={[styles.label, { color: colors.text }]}>
-              Your Name
+              {t('shell.yourName')}
             </Text>
             <TextInput
-              accessibilityLabel="Your name"
+              accessibilityLabel={t('join.yourName')}
               autoCapitalize="words"
               editable={!isSaving}
               onBlur={() => void finishEditing()}
@@ -182,7 +187,7 @@ export function SettingsScreen() {
                 })
               }
               onSubmitEditing={() => void finishEditing()}
-              placeholder="Enter your name"
+              placeholder={t('join.enterName')}
               placeholderTextColor={colors.placeholder}
               returnKeyType="done"
               style={[styles.input, { color: colors.text }]}
@@ -190,13 +195,13 @@ export function SettingsScreen() {
             />
             {needsName && (
               <Text style={[styles.error, { color: colors.error }]}>
-                {ASK_FOR_NAME}
+                {t(ASK_FOR_NAME)}
               </Text>
             )}
           </View>
         </GroupedSection>
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          Used to identify you in shared expenses and balances.
+          {t('shell.identify')}
         </Text>
 
         <Text
@@ -207,7 +212,7 @@ export function SettingsScreen() {
             { color: colors.textMuted },
           ]}
         >
-          APPEARANCE
+          {t('shell.appearanceHeading')}
         </Text>
         <AppearancePicker
           disabled={isSavingAppearance}
@@ -223,12 +228,12 @@ export function SettingsScreen() {
             { color: colors.textMuted },
           ]}
         >
-          APP
+          {t('shell.app')}
         </Text>
         <GroupedSection>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Manage Categories"
+            accessibilityLabel={t('categories.manage')}
             onPress={() => router.push('/settings/manage-categories')}
             style={({ pressed }) => [
               styles.row,
@@ -236,7 +241,7 @@ export function SettingsScreen() {
             ]}
           >
             <Text style={[styles.rowLabel, { color: colors.text }]}>
-              Manage Categories
+              {t('categories.manage')}
             </Text>
             <Text
               accessible={false}
@@ -252,8 +257,8 @@ export function SettingsScreen() {
             accessibilityRole="button"
             accessibilityLabel={
               archivedCount === undefined
-                ? 'Archived groups'
-                : `Archived groups, ${archivedCount}`
+                ? t('groups.archivedAction')
+                : t('groups.archivedCount', { count: archivedCount })
             }
             onPress={() => router.push('/settings/archived-groups')}
             style={({ pressed }) => [
@@ -262,7 +267,7 @@ export function SettingsScreen() {
             ]}
           >
             <Text style={[styles.rowLabel, { color: colors.text }]}>
-              Archived Groups
+              {t('groups.archivedGroups')}
             </Text>
             {archivedCount !== undefined && (
               <Text
@@ -284,7 +289,9 @@ export function SettingsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              trashCount === undefined ? 'Trash' : `Trash, ${trashCount}`
+              trashCount === undefined
+                ? t('trash.title')
+                : t('trash.count', { count: trashCount })
             }
             onPress={() => router.navigate('/settings/trash')}
             style={({ pressed }) => [
@@ -292,7 +299,9 @@ export function SettingsScreen() {
               pressed && { backgroundColor: colors.pressedSurface },
             ]}
           >
-            <Text style={[styles.rowLabel, { color: colors.text }]}>Trash</Text>
+            <Text style={[styles.rowLabel, { color: colors.text }]}>
+              {t('trash.title')}
+            </Text>
             {trashCount !== undefined && (
               <Text
                 style={{ color: colors.textMuted, fontSize: fontSizes.body }}
@@ -317,16 +326,16 @@ export function SettingsScreen() {
             { color: colors.textMuted },
           ]}
         >
-          DATA
+          {t('shell.data')}
         </Text>
         <GroupedSection>
           {(
             [
               // One of export, import and a move at a time (SHARING-358.2).
-              ['Export Data', backup.exportData, backup.busy || move.busy],
-              ['Import Data', backup.importData, backup.busy || move.busy],
+              [t('backup.export'), backup.exportData, backup.busy || move.busy],
+              [t('backup.import'), backup.importData, backup.busy || move.busy],
               [
-                'Move to a New Phone',
+                t('move.title'),
                 () => router.push('/settings/move'),
                 backup.busy,
               ],
@@ -364,10 +373,7 @@ export function SettingsScreen() {
           ))}
         </GroupedSection>
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          Export saves all the data on this phone to a file. The file is not
-          encrypted, so anyone who has it can read it. Import replaces all the
-          data on this phone with the data in a file. Move to a New Phone moves
-          everything, including your place in shared groups, to another phone.
+          {t('backup.explanation')}
         </Text>
       </ScrollView>
     </SafeAreaView>

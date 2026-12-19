@@ -1,3 +1,6 @@
+import { openCategories, closeCategories } from './categories-icon-app';
+import { setAppLanguage } from './ledger-expense-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
@@ -40,10 +43,12 @@ import {
   chooseGroup,
   deleteFromGroup,
   groupLines,
+  groupCardTitles,
   listOptions,
   openRow,
   rowValue,
 } from './ledger-group-expense-app';
+import { duplicatesOn } from './sync-duplicate-app';
 import {
   T,
   apiAnswersNext,
@@ -167,7 +172,7 @@ import {
   restoreFromTrash,
 } from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
-import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
+import { navigationBarTitles, push, tab, tabs, tapTab } from './shell-tabs-app';
 import {
   appDatabase,
   everything,
@@ -495,8 +500,8 @@ describe('SHARING-211.1', () => {
     expect(await shownCard()).toEqual(['Brisbane', WAITING_CARD]);
     expect(rowsWith(S).length).toBeGreaterThan(0);
 
-    await restart(app);
-    setClock(T);
+    // At T from its first moment: the snapshot's stamps are not ahead of it (SYNC-477.1).
+    await restart(app, new Date(T).toISOString());
 
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     await expectCard(undefined);
@@ -948,6 +953,66 @@ describe('SHARING-215.1', () => {
   );
 });
 
+test.each([
+  { seeded: true, matchingTitle: false, marks: [] },
+  { seeded: true, matchingTitle: true, marks: [] },
+  { seeded: false, matchingTitle: false, marks: [] },
+  { seeded: false, matchingTitle: true, marks: ['Supper'] },
+])(
+  '[SYNC-202.2] [SYNC-483.1] accepts both expenses on joining and checks the creation device against the snapshot (both initial $seeded, title matches $matchingTitle)',
+  async ({ seeded, matchingTitle, marks }) => {
+    await waiting();
+    const units = {
+      date: '2026-11-17',
+      note: null,
+      trashed: false,
+      category: { id: UNCATEGORIZED, name: 'Uncategorized', color: '#757575' },
+      money: {
+        amountMinor: 3000,
+        currency: 'USD',
+        payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
+        shares: [
+          { participant: TAYLOR_ID, amountMinor: 1500 },
+          { participant: CASEY_ID, amountMinor: 1500 },
+        ],
+      },
+    };
+    // Both originally carry Taylor's device on every stamp. The joining phone
+    // has only this snapshot, including the changed device on Supper.
+    memberApproves({
+      expenses: [
+        {
+          id: 'c0000000-0000-4000-8000-000000000001',
+          seeded,
+          units: { ...units, title: 'Dinner' },
+        },
+        {
+          id: 'c0000000-0000-4000-8000-000000000002',
+          seeded,
+          units: { ...units, title: 'Supper' },
+          createdBy: phoneDevice(),
+          ...(matchingTitle ? { titleBy: phoneDevice() } : {}),
+        },
+      ],
+    });
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Groups'))).toEqual([
+        'Groups',
+        'Brisbane',
+      ]),
+    );
+    await waitFor(() =>
+      expect([...groupCardTitles('Brisbane')].sort()).toEqual([
+        'Dinner',
+        'Supper',
+      ]),
+    );
+    expect(duplicatesOn('Brisbane')).toEqual(marks);
+  },
+);
+
 describe('GROUPS-175.3', () => {
   test('[GROUPS-175.3] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
     await waiting();
@@ -1263,6 +1328,19 @@ describe('SHARING-216.1', () => {
 });
 
 describe('SHARING-217.2', () => {
+  test('[SHARING-217.2] [SYNC-506.1] only the case of the template is wrong and the retry supplies a literal name', async () => {
+    await waiting();
+    memberApproves({ shopping: { template: 'shopping' } });
+    await tapTab('Groups');
+    await openRequest('Brisbane');
+    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    expect(hasBrisbane()).toBe(false);
+    memberApproves({ shopping: 'Shopping' });
+    await pressInJoin('Try Again');
+    await aMomentPasses();
+    expect(hasBrisbane()).toBe(true);
+  });
+
   test('[SHARING-217.2] does not take in a snapshot the key of its box does not open', async () => {
     await waiting();
     memberApproves({ snapshotKey: new Uint8Array(32).fill(3) });
@@ -1400,6 +1478,24 @@ describe('SHARING-217.2', () => {
     expect(requestsReceived().slice(from).filter(isSnapshotQuestion)).toEqual(
       [],
     );
+  });
+});
+
+describe('SYNC-477.1', () => {
+  test('[SYNC-477.1] says that something went wrong when the snapshot holds a stamp a year ahead, and joins on Try Again once the snapshot is one it can use', async () => {
+    await waiting();
+    memberApproves({ nameStampedAt: T + 365 * 86_400_000 });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    expect(hasBrisbane()).toBe(false);
+    memberApproves();
+
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
   });
 });
 
@@ -1670,6 +1766,53 @@ describe('SHARING-289.6', () => {
     'Add Member',
   ];
 
+  test.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])(
+    '[SYNC-510.1] [SYNC-124.2] [SHARING-289.6] a rejoin replaces the name for the same ID (template in copy: %s, in approval: %s)',
+    async (templateFirst, templateAfter) => {
+      await waiting();
+      memberApproves({
+        shopping: templateFirst ? { template: 'Shopping' } : 'Shopping',
+      });
+      await comesBack();
+      await aMomentPasses();
+      expect(hasBrisbane()).toBe(true);
+      memberRemovesThePhone();
+      await act(async () => {
+        await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+      });
+      await settle();
+      await openCategories(BRISBANE_ID);
+      await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+      const before = linesIn(tabs()[2]);
+      await leaveAndComeBack(() => setAppLanguage('en'));
+      await closeCategories();
+      await tapTab('Settings');
+      await openLink(BRISBANE_LINK);
+      await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+      await send();
+      await closeJoin();
+      memberApproves({
+        shopping: templateAfter ? { template: 'Shopping' } : 'Shopping',
+      });
+      await comesBack();
+      await aMomentPasses();
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+      await openCategories(BRISBANE_ID);
+      await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+      const after = linesIn(tabs()[2]);
+      expect([before, after]).toEqual([
+        expect.arrayContaining([templateFirst ? '購物' : 'Shopping']),
+        expect.arrayContaining([templateAfter ? '購物' : 'Shopping']),
+      ]);
+      expect(before).not.toContain(templateFirst ? 'Shopping' : '購物');
+      expect(after).not.toContain(templateAfter ? 'Shopping' : '購物');
+    },
+  );
+
   test('[SHARING-289.6] [SHARING-226.4] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
@@ -1881,7 +2024,7 @@ describe('SHARING-289.6', () => {
     // The snapshot did not hold it, and the event the copy never sent went with the copy's
     // other events: it is a repayment only this phone holds. The API answers this member's
     // download with an empty page, so the sync after the rejoin writes its first event
-    // (SYNC-427.2): its own values, three units, no base. The API takes no upload here.
+    // (SYNC-427.3): its own values, three units, no base. The API takes no upload here.
     const [{ id, date, amountMinor, currency, payer, receiver }] = recorded;
     const first = {
       version: 1,
@@ -2030,7 +2173,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['Dinner', PAID]);
   });
 
-  test('[SHARING-289.6] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
+  test('[SHARING-289.6] [SYNC-411.3] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
@@ -2179,7 +2322,7 @@ describe('SHARING-289.6', () => {
     return { own, id };
   }
 
-  test("[SHARING-289.6] [SYNC-411.1] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
+  test("[SHARING-289.6] [SYNC-411.3] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
@@ -2202,7 +2345,7 @@ describe('SHARING-289.6', () => {
     expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
   });
 
-  test("[SHARING-289.6] [SYNC-411.1] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
+  test("[SHARING-289.6] [SYNC-411.3] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
     const { own, id } = await ownCopyWithStore();
 
     memberApproves({
@@ -2752,7 +2895,7 @@ describe('LEDGER-413.1', () => {
     },
   };
 
-  test('[LEDGER-413.1] [SYNC-164.1] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+  test('[LEDGER-413.1] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
     await waiting();
     memberApproves({ repayments: [casey] });
     await comesBack();

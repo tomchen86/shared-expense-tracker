@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import {
   Pressable,
   StyleSheet,
@@ -38,6 +39,8 @@ export function ItemFields({
   sharers: MenuFieldOption[];
   disabled: boolean;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   const textStyle = [styles.text, { color: colors.text }];
@@ -49,7 +52,9 @@ export function ItemFields({
             <View style={styles.nameRow}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Remove item ${item.number}`}
+                accessibilityLabel={t('ledger.removeItem', {
+                  number: item.number,
+                })}
                 accessibilityState={{ disabled }}
                 disabled={disabled}
                 hitSlop={8}
@@ -62,10 +67,12 @@ export function ItemFields({
                 />
               </Pressable>
               <TextInput
-                accessibilityLabel={`Item ${item.number} name`}
+                accessibilityLabel={t('ledger.itemName', {
+                  number: item.number,
+                })}
                 autoFocus={item.focused}
                 editable={!disabled}
-                placeholder={`Item ${item.number}`}
+                placeholder={t('ledger.item', { number: item.number })}
                 placeholderTextColor={colors.placeholder}
                 style={[...textStyle, styles.name]}
                 value={item.name}
@@ -76,7 +83,9 @@ export function ItemFields({
               />
             </View>
             <TextInput
-              accessibilityLabel={`Item ${item.number} amount`}
+              accessibilityLabel={t('ledger.itemAmount', {
+                number: item.number,
+              })}
               keyboardType="decimal-pad"
               editable={!disabled}
               placeholder={formatAmount(0, currency)}
@@ -88,8 +97,8 @@ export function ItemFields({
           </View>
           <MenuField
             multiple
-            title="Who Shares It?"
-            label="For"
+            title={t('ledger.whoShares')}
+            label={t('ledger.for')}
             value={item.forValue}
             disabled={disabled}
             options={sharers}
@@ -100,12 +109,12 @@ export function ItemFields({
       ))}
       {itemsFull ? (
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          An expense can have up to 100 items.
+          {t('ledger.maxItems')}
         </Text>
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add Item"
+          accessibilityLabel={t('ledger.addItem')}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={addItem}
@@ -117,7 +126,7 @@ export function ItemFields({
               { color: disabled ? colors.textMuted : colors.accent },
             ]}
           >
-            Add Item
+            {t('ledger.addItem')}
           </Text>
         </Pressable>
       )}

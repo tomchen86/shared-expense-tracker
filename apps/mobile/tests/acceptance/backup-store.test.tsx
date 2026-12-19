@@ -116,7 +116,7 @@ async function startWithSamsData() {
   return startOn(phone);
 }
 
-test("[BACKUP-13.3] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
+test("[BACKUP-13.4] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
@@ -184,7 +184,7 @@ const STORES_AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(STORES_AGAINST_THE_RULES)(
-  '[BACKUP-16.7] writes nothing and says the file cannot be used for %s',
+  '[BACKUP-16.8] writes nothing and says the file cannot be used for %s',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const app = await startWithSamsData();
@@ -224,7 +224,7 @@ test.each([
     'a store with a name, an address and a location',
     `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${TAIPEI_101_ADDRESS}', storeLatitude = 25.033964, storeLongitude = 121.564468 WHERE ${COFFEE_RUN}`,
   ],
-])('[BACKUP-16.7] asks to replace for a file with %s', async (_what, sql) => {
+])('[BACKUP-16.8] asks to replace for a file with %s', async (_what, sql) => {
   const { file } = await taylorsExport();
   await startWithSamsData();
 

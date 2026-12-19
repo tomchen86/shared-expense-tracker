@@ -248,8 +248,8 @@ describe('SYNC-67.1', () => {
   });
 });
 
-describe('SYNC-76.1', () => {
-  test('[SYNC-76.1] uploads the unsent events in the order the phone wrote them', async () => {
+describe('SYNC-76.2', () => {
+  test('[SYNC-76.2] uploads the unsent events in the order the phone wrote them', async () => {
     const { a, brisbane } = await twoPhones();
     await addExpense(a);
     await editExpense(a, 'Dinner', { title: 'Supper' });
@@ -274,7 +274,7 @@ describe('SYNC-76.1', () => {
     ).toEqual(ids.map((id, index) => [index + 1, id]));
   });
 
-  test('[SYNC-76.1] puts at most 100 events in a request, and sends the rest in the requests after it', async () => {
+  test('[SYNC-76.2] puts at most 100 events in a request, and sends the rest in the requests after it', async () => {
     const { a, brisbane } = await twoPhones();
     const ids = await writeEvents(a, 250);
     const from = mark();
@@ -288,7 +288,7 @@ describe('SYNC-76.1', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-76.1] sends exactly 100 events in one request', async () => {
+  test('[SYNC-76.2] sends exactly 100 events in one request', async () => {
     const { a, brisbane } = await twoPhones();
     const ids = await writeEvents(a, 100);
     const from = mark();
@@ -301,13 +301,14 @@ describe('SYNC-76.1', () => {
     expect(await storedIds(brisbane)).toEqual(ids);
   });
 
-  test('[SYNC-76.1] keeps a request within 1,048,576 bytes: seven events of 65,536 bytes, then the eighth', async () => {
+  test('[SYNC-76.2] keeps a request within 1,048,576 bytes: seven events of 65,518 bytes, the largest the phone saves, then the eighth', async () => {
     const { a, b, brisbane } = await twoPhones();
-    // How long a note makes an event exactly 65,536 bytes, measured on the other phone:
-    // the events differ only in what is as long on both.
+    // How long a note makes an event exactly 65,536 bytes with the 18 bytes of room for
+    // its stamp (SYNC-27.3), measured on the other phone: the events differ only in what
+    // is as long on both.
     await addExpense(b, { title: 'Big 0', note: 'a' });
     const [trial] = await unsent(b);
-    const noteLength = 1 + 65_536 - (plaintextOf(trial.content).length + 41);
+    const noteLength = 1 + 65_518 - (plaintextOf(trial.content).length + 41);
     for (let index = 1; index <= 8; index += 1) {
       // A millisecond apart, so every stamp has counter 0 and is as long as the others.
       setClock(a, NOW + index);
@@ -319,7 +320,7 @@ describe('SYNC-76.1', () => {
     const events = await unsent(a);
     expect(
       events.map((event) => plaintextOf(event.content).length + 41),
-    ).toEqual(Array.from({ length: 8 }, () => 65_536));
+    ).toEqual(Array.from({ length: 8 }, () => 65_518));
     const from = mark();
 
     await sync(a);

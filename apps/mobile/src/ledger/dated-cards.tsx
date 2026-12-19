@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocale } from '../ui/i18n/provider';
 import { formatExpenseDate } from './format-date';
 import { fontSizes } from '../ui/sizes';
 
@@ -38,7 +38,7 @@ export function DateHeading({
   trailing?: ReactNode;
 }) {
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   if (expense.date === previous?.date) return null;
   return (
     <View style={[styles.line, previous !== undefined && styles.notFirst]}>

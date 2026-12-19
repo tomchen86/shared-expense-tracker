@@ -1,8 +1,9 @@
+import type { Translate } from '../ui/i18n';
+import { formatCurrency } from '../ui/i18n/formats';
 import { useRef, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import {
-  formatCurrency,
   splitEvenly,
   type Share,
   type SyncMoney,
@@ -13,7 +14,11 @@ import type { Database } from '../storage';
 import { moneyWithSplit } from '../sync/records';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  useMessages,
+  message as currentMessage,
+} from '../ui/i18n/provider';
 import { participantName } from './expense-card';
 import { keepCurrentMoney, restoreOwnMoney } from './review';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
@@ -25,7 +30,7 @@ import { fontSizes } from '../ui/sizes';
 type Money = Omit<SyncMoney, 'split'>;
 
 /** What the block says under two sides whose every line is the same (LEDGER-152.5). */
-const SPLIT_DETAILS_DIFFER = 'Only the details of the split differ.';
+const SPLIT_DETAILS_DIFFER = 'sync.splitOnly';
 
 /**
  * The mark's block above the details of an expense that needs review (LEDGER-152.5): the
@@ -39,7 +44,9 @@ export function ReviewBlock({
   expense: ExpenseView;
   yours: SyncMoney;
 }) {
-  const locale = useDisplayLocale();
+  const t = useMessages();
+
+  const locale = useLocale();
   const database = useLocalDatabase();
   const colors = useThemeColors();
   const archived = expense.group?.archived === true;
@@ -63,8 +70,8 @@ export function ReviewBlock({
   // carries a split this app writes.
   const linesOf = (money: SyncMoney) => [
     formatCurrency(money.amountMinor, money.currency, locale),
-    ...moneyPeople(money, expense, userId, locale),
-    ...splitLine(money),
+    ...moneyPeople(money, expense, userId, t, locale),
+    ...splitLine(money, t),
   ];
   // The money the expense holds now, with the split its record's money carries.
   const current = linesOf(moneyWithSplit(expense, expense.held));
@@ -73,21 +80,20 @@ export function ReviewBlock({
     <ReviewSideLines heading={heading} summary={summary} lines={lines} />
   );
   return (
-    <ReviewPanel
-      title={REPLACED}
-      explanation="This expense was changed on another phone before your change reached it. Choose which version to keep."
-    >
+    <ReviewPanel title={t(REPLACED)} explanation={t('sync.expenseChanged')}>
       {side(
-        'CURRENT',
+        t('sync.current'),
         // Under the side's own lines, and no line of the side: the two are compared without it.
         expense.changedBy
           ? [
               ...current,
-              `Changed by ${changedByName(expense.changedBy, userId)}`,
+              t('sync.changedBy', {
+                name: changedByName(expense.changedBy, userId, t),
+              }),
             ]
           : current,
       )}
-      {side('YOURS', mine)}
+      {side(t('sync.yours'), mine)}
       {current.join('\n') === mine.join('\n') && (
         <Text
           style={[
@@ -95,15 +101,15 @@ export function ReviewBlock({
             { color: colors.textMuted, borderTopColor: colors.separator },
           ]}
         >
-          {SPLIT_DETAILS_DIFFER}
+          {t(SPLIT_DETAILS_DIFFER)}
         </Text>
       )}
       <ReviewAction
-        label="Keep Current"
+        label={t('sync.keep')}
         onPress={() => void choose(keepCurrentMoney)}
       />
       <ReviewAction
-        label="Use Mine"
+        label={t('sync.mine')}
         disabled={archived}
         onPress={() => void choose(restoreOwnMoney)}
       />
@@ -122,30 +128,32 @@ export function DuplicateBlock({
   onDistinct: () => Promise<void>;
   onDelete: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <ReviewPanel
-      title={POSSIBLE_DUPLICATE}
-      explanation="Another expense in this group has the same amount and date. If they are the same expense, delete one of them."
+      title={t(POSSIBLE_DUPLICATE)}
+      explanation={t('sync.duplicateExplanation')}
     >
       <ReviewSide
-        heading="OTHER EXPENSE"
+        heading={t('sync.otherHeading')}
         expense={other}
         money={other}
         summary={other.title}
       />
       <ReviewAction
-        label="View Other Expense"
+        label={t('sync.other')}
         onPress={() =>
           router.navigate({ pathname: './[id]', params: { id: other.id } })
         }
       />
       <ReviewAction
-        label="Not a Duplicate"
+        label={t('sync.notDuplicate')}
         disabled={archived}
         onPress={() => void saveReviewChoice(onDistinct)}
       />
       <ReviewAction
-        label="Delete This Expense"
+        label={t('sync.delete')}
         destructive
         disabled={archived}
         onPress={onDelete}
@@ -155,16 +163,17 @@ export function DuplicateBlock({
 }
 
 /** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.1). */
-const changedByName = (member: GroupMember, userId: string) =>
-  participantName({ members: [member] }, member.id, userId);
+const changedByName = (member: GroupMember, userId: string, t: Translate) =>
+  participantName({ members: [member] }, member.id, userId, t);
 
 async function saveReviewChoice(save: () => Promise<void>) {
   try {
     await save();
   } catch {
     Alert.alert(
-      'Unable to Save Expense',
-      'Your expense could not be saved. Please try again.',
+      currentMessage('ledger.saveError'),
+      currentMessage('ledger.saveFailed'),
+      [{ text: currentMessage('common.ok') }],
     );
   }
 }
@@ -173,9 +182,15 @@ async function saveReviewChoice(save: () => Promise<void>) {
  * The line that names the way of an amount group whose split is one this app writes, such
  * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.5).
  */
-function splitLine(money: SyncMoney): string[] {
+function splitLine(money: SyncMoney, t: Translate): string[] {
   const way = wayOfMoney(money);
-  return way ? [`Split ${WAY_NAMES[way.way].toLowerCase()}`] : [];
+  return way
+    ? [
+        t('ledger.splitWay', {
+          way: t(WAY_NAMES[way.way]).toLowerCase(),
+        }),
+      ]
+    : [];
 }
 
 /**
@@ -188,6 +203,7 @@ export function moneyPeople(
   money: Money,
   expense: Pick<ExpenseView, 'members'>,
   userId: string,
+  t: Translate,
   locale?: string,
 ) {
   const amounts = locale !== undefined && money.payments.length > 1;
@@ -201,15 +217,15 @@ export function moneyPeople(
     allocations
       .map(
         ({ participant, amountMinor }) =>
-          participantName(expense, participant, userId) +
+          participantName(expense, participant, userId, t) +
           (paid
             ? ` ${formatCurrency(amountMinor, money.currency, locale!)}`
             : ''),
       )
-      .join(', ');
+      .join(t('common.listSeparator'));
   return [
-    `Paid by ${names(money.payments, amounts)}`,
-    `Split between ${names(money.shares, uneven)}`,
+    t('ledger.payers', { names: names(money.payments, amounts) }),
+    t('ledger.sharers', { names: names(money.shares, uneven) }),
   ];
 }
 
@@ -228,11 +244,12 @@ function ReviewSide({
   locale?: string;
 }) {
   const { userId } = useLocalIdentity();
+  const t = useMessages();
   return (
     <ReviewSideLines
       heading={heading}
       summary={summary}
-      lines={moneyPeople(money, expense, userId, locale)}
+      lines={moneyPeople(money, expense, userId, t, locale)}
     />
   );
 }

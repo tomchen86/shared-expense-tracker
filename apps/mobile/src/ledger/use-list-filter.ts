@@ -1,3 +1,5 @@
+import type { Category } from '../categories';
+import { choiceLabels, displayName } from '../categories/display';
 import {
   startTransition,
   useEffect,
@@ -7,10 +9,16 @@ import {
 } from 'react';
 import { Alert } from 'react-native';
 import { useIsFocused } from 'expo-router/react-navigation';
+import { cleanSyncText } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { Database, SqlExecutor } from '../storage';
 import type { MenuFieldOption } from '../ui/menu-field';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import { compareLabels } from '../ui/i18n/formats';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { subscribeToExpenses } from './expenses';
 import type { ListOptions } from './expense-list';
 import {
@@ -103,8 +111,9 @@ export function useRememberedFilter(spaceId: string) {
       });
     } catch {
       Alert.alert(
-        'Unable to Save Settings',
-        'Your settings could not be saved. Please try again.',
+        currentMessage('common.settingsError'),
+        currentMessage('common.saveSettingsError'),
+        [{ text: currentMessage('common.ok') }],
       );
     }
   }
@@ -127,16 +136,17 @@ export function useRememberedFilter(spaceId: string) {
     });
   }
 
-  function editSaved(name: string, action: 'save' | 'delete') {
-    const trimmed = name.trim();
-    if (!trimmed) return;
+  function editSaved(text: string, action: 'save' | 'delete') {
+    // Only a submitted name is cleaned. Delete uses the full stored name (LEDGER-429.1).
+    const name = action === 'save' ? cleanSyncText(text).trim() : text;
+    if (!name) return;
     return commit(async (tx) => {
       const saved = await readSavedFilters(tx, spaceId);
-      const savedFilters = saved.filter((item) => item.name !== trimmed);
+      const savedFilters = saved.filter((item) => item.name !== name);
       if (action === 'save') {
         const current = await readListFilter(tx, spaceId);
         if (!hasFilter(current)) return;
-        savedFilters.push({ name: trimmed, filter: current });
+        savedFilters.push({ name, filter: current });
       }
       await writeSavedFilters(tx, spaceId, savedFilters);
       return { savedFilters };
@@ -149,7 +159,8 @@ export function useRememberedFilter(spaceId: string) {
 export type RememberedFilter = ReturnType<typeof useRememberedFilter>;
 
 export interface FilterMenu {
-  label: 'Category' | 'Ledger' | 'Paid by' | 'Currency';
+  label: string;
+  field: 'categories' | 'ledgers' | 'payers' | 'currency';
   /** The row value when off, and the value shared by the row and capsule when on. */
   placeholder: string;
   value: string;
@@ -169,10 +180,11 @@ function choices(
 ): FilterMenu {
   const value =
     selected.length > 1
-      ? `${selected.length} ${plural}`
+      ? plural
       : (options.find(({ id }) => id === selected[0])?.name ?? '');
   return {
     label,
+    field: key,
     placeholder,
     value,
     selected,
@@ -190,7 +202,7 @@ function choices(
 const named = (id: string) => ({ id, name: id });
 
 /**
- * Options use every eligible expense on every date, plus choices still selected (LEDGER-130.1):
+ * Options use every eligible expense on every date, plus choices still selected (LEDGER-130.2):
  * `options`, which are undefined until they are read. `remembered` is the list's
  * useRememberedFilter.
  */
@@ -199,9 +211,12 @@ export function useListFilter(
   remembered: RememberedFilter,
   options: ListOptions | undefined,
   groups: GroupWithFormerMembers[],
+  allCategories: readonly Category[],
 ) {
+  const t = useMessages();
+
   const { personalSpaceId, userId } = useLocalIdentity();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const { filter, change, savedFilters, editSaved } = remembered;
   const active = hasFilter(filter);
   const selectedNames = useMemo(
@@ -221,8 +236,7 @@ export function useListFilter(
     const ledgers = new Set([...filter.ledgers, ...(options?.ledgers ?? [])]);
     const payers = new Set([...filter.payers, ...(options?.payers ?? [])]);
     const currencies = new Set(options?.currencies);
-    const compare = new Intl.Collator(locale, { sensitivity: 'accent' })
-      .compare;
+    const compare = compareLabels(locale);
     function byName(options: MenuFieldOption[], first?: string) {
       return options.sort(
         (a, b) =>
@@ -230,22 +244,48 @@ export function useListFilter(
           compare(a.name, b.name),
       );
     }
+    const byId = new Map(allCategories.map((item) => [item.id, item]));
+    const labels = choiceLabels(
+      Array.from(categories, (value) => {
+        const ids = options?.categoryIds(value);
+        // Only categories represented on eligible expenses contribute. A selected
+        // value with none left is described by the categories still in scope.
+        const sources = ids
+          ? Array.from(ids, (id) => byId.get(id) ?? { name: value })
+          : allCategories.filter(
+              (c) => c.name === value && (!groupId || c.spaceId === groupId),
+            );
+        const names = sources.map((c) => displayName(c, t));
+        const translated = names.find((name) => name !== value);
+        if (!translated)
+          return { id: value, value, name: value, kind: 'literal' };
+        if (names.includes(value))
+          return {
+            id: value,
+            value,
+            name: t('categories.mixed', { translated, literal: value }),
+            kind: 'combined',
+          };
+        return { id: value, value, name: translated, kind: 'default' };
+      }),
+      t,
+    );
     const category = choices(
-      'Category',
-      'Any',
-      'Categories',
+      t('categories.singular'),
+      t('filters.any'),
+      t('filters.categoriesCount', { count: filter.categories.length }),
       'categories',
       filter.categories,
-      byName(Array.from(categories, named)),
+      byName(Array.from(labels, ([id, name]) => ({ id, name }))),
     );
     let scope: FilterMenu;
     if (groupId === undefined) {
       const names = new Map(groups.map(({ id, name }) => [id, name]));
-      names.set(personalSpaceId, 'Personal');
+      names.set(personalSpaceId, t('filters.personal'));
       scope = choices(
-        'Ledger',
-        'All',
-        'Ledgers',
+        t('filters.ledger'),
+        t('filters.all'),
+        t('filters.ledgersCount', { count: filter.ledgers.length }),
         'ledgers',
         filter.ledgers,
         byName(
@@ -258,12 +298,15 @@ export function useListFilter(
       const members = group ? [...group.members, ...group.formerMembers] : [];
       const own = members.find((member) => member.userId === userId)?.id;
       const names = new Map(
-        members.map(({ id, name }) => [id, id === own ? 'You' : name]),
+        members.map(({ id, name }) => [
+          id,
+          id === own ? t('groups.you') : name,
+        ]),
       );
       scope = choices(
-        'Paid by',
-        'Anyone',
-        'Payers',
+        t('ledger.paidBy'),
+        t('filters.anyone'),
+        t('filters.payersCount', { count: filter.payers.length }),
         'payers',
         filter.payers,
         byName(
@@ -276,12 +319,13 @@ export function useListFilter(
     if (currencies.size >= 2 || filter.currency) {
       if (filter.currency) currencies.add(filter.currency);
       currency = {
-        label: 'Currency',
-        placeholder: 'All',
+        field: 'currency',
+        label: t('common.currency'),
+        placeholder: t('filters.all'),
         value: filter.currency,
         multiple: false,
         options: [
-          { id: '', name: 'All' },
+          { id: '', name: t('filters.all') },
           ...[...currencies].sort().map(named),
         ],
         selected: [filter.currency],
@@ -290,7 +334,17 @@ export function useListFilter(
       };
     }
     return { category, scope, currency };
-  }, [options, groups, groupId, filter, personalSpaceId, userId, locale]);
+  }, [
+    options,
+    groups,
+    groupId,
+    allCategories,
+    t,
+    filter,
+    personalSpaceId,
+    userId,
+    locale,
+  ]);
   return {
     filter,
     active,

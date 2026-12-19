@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { Database } from '../storage';
-import { readSyncNotices } from './loop';
+import { readSyncStatus, syncNoticesIn } from './notices';
 import { useSyncedFocusEffect } from './use-synced-focus-effect';
 
 const empty = { lines: [] as string[], unapplied: 0 };
@@ -16,7 +16,7 @@ export function useSyncNotices(
 ) {
   const [last, setLast] = useState<{
     groupId: string;
-    notices: typeof empty;
+    status: Awaited<ReturnType<typeof readSyncStatus>>;
   }>();
   useSyncedFocusEffect(
     database,
@@ -24,9 +24,9 @@ export function useSyncNotices(
     useCallback(() => {
       let active = true;
       if (groupId !== undefined)
-        void readSyncNotices(database, groupId, locale).then(
-          (notices) => {
-            if (active) setLast({ groupId, notices });
+        void readSyncStatus(database, groupId).then(
+          (status) => {
+            if (active) setLast({ groupId, status });
           },
           // The group's own read fails with it, and shows that.
           () => undefined,
@@ -34,7 +34,9 @@ export function useSyncNotices(
       return () => {
         active = false;
       };
-    }, [database, groupId, locale]),
+    }, [database, groupId]),
   );
-  return last && last.groupId === groupId ? last.notices : empty;
+  return last && last.groupId === groupId
+    ? syncNoticesIn(last.status, locale)
+    : empty;
 }

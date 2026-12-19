@@ -1,3 +1,4 @@
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import {
   createContext,
   useCallback,
@@ -39,11 +40,11 @@ interface Notice {
   /** Whether it is a personal expense, which emptying the trash deletes. */
   personal: boolean;
   /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
-  name: string;
+  name?: string;
   undo: () => void;
   shownAt: number;
   /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
-  line: string;
+  group?: string;
 }
 
 /** Whether the notice's expense or repayment is still stored, in a trash. */
@@ -62,6 +63,8 @@ export function useTrashActions() {
 }
 
 export function TrashProvider({ children }: { children: ReactNode }) {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const { personalSpaceId } = useLocalIdentity();
   const [notice, setNotice] = useState<Notice>();
@@ -172,8 +175,9 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   function notSaved() {
     if (mounted.current)
       Alert.alert(
-        'Unable to Update Trash',
-        'Your change could not be saved. Please try again.',
+        currentMessage('trash.updateError'),
+        currentMessage('common.saveFailed'),
+        [{ text: currentMessage('common.ok') }],
       );
     return false;
   }
@@ -245,8 +249,9 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     if (!now?.readOnly || !mounted.current) return restored.catch(notSaved);
     clearNotice(id);
     Alert.alert(
-      'Read-only Copy',
-      "This group is a read-only copy. Repayments can't be changed.",
+      currentMessage('groups.copyTitle'),
+      currentMessage('repayments.cannotChange'),
+      [{ text: currentMessage('common.ok') }],
     );
     return true;
   }
@@ -268,8 +273,9 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     if (!copy || !mounted.current) return restored.catch(notSaved);
     clearNotice(id);
     Alert.alert(
-      'Read-only Copy',
-      "This group is a read-only copy. Its expenses can't be changed.",
+      currentMessage('groups.copyTitle'),
+      currentMessage('ledger.copy'),
+      [{ text: currentMessage('common.ok') }],
     );
     return true;
   }
@@ -290,10 +296,6 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         () => {
           // A group expense names its group as it was called when it was saved (LEDGER-73.3).
           const group = place!.groupName;
-          const [line, said] =
-            group === undefined
-              ? ['Moved to Trash', 'moved to Trash']
-              : [`Deleted from ${group}`, `deleted from ${group}`];
           setNotice({
             id: expense.id,
             table: 'expenses',
@@ -301,10 +303,15 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             name: expense.title,
             undo: undoOnce(() => undoExpense(expense.id)),
             shownAt: Date.now(),
-            line,
+            group,
           });
           AccessibilityInfo.announceForAccessibility(
-            `${expense.title} ${said}. Undo available.`,
+            group === undefined
+              ? currentMessage('trash.spokenMoved', { title: expense.title })
+              : currentMessage('trash.spokenDeleted', {
+                  title: expense.title,
+                  group,
+                }),
           );
         },
       );
@@ -329,13 +336,13 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             id,
             table: 'repayments',
             personal: false,
-            name: 'repayment',
+            name: undefined,
             undo: undoOnce(() => undoRepayment(id)),
             shownAt: Date.now(),
-            line: `Deleted from ${group}`,
+            group,
           });
           AccessibilityInfo.announceForAccessibility(
-            `Repayment deleted from ${group}. Undo available.`,
+            currentMessage('trash.repaymentDeleted', { group: group! }),
           );
         },
       );
@@ -348,11 +355,18 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       {children}
       {notice && (
         <BottomNotice
-          message={notice.line}
+          message={
+            notice.group === undefined
+              ? t('trash.moved')
+              : t('trash.deletedFrom', { group: notice.group })
+          }
           oneLine
           action={{
-            label: 'Undo',
-            accessibilityLabel: `Undo deletion of ${notice.name}`,
+            label: t('trash.undo'),
+            accessibilityLabel:
+              notice.name === undefined
+                ? t('trash.undoRepayment')
+                : t('trash.undoNamed', { name: notice.name }),
             onPress: notice.undo,
           }}
         />

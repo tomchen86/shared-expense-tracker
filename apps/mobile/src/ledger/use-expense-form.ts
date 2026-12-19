@@ -1,13 +1,14 @@
+import { displayName } from '../categories/display';
+import { formatCurrency } from '../ui/i18n/formats';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
-import { getLocales } from 'expo-localization';
+import { phoneSettings } from '../ui/use-display-locale';
 import {
   categoryNameKey,
-  currencyDecimals,
+  currencyCodes,
   formatAmount,
-  formatCurrency,
   isLocalDate,
   merchantCategory,
   parseAmount,
@@ -28,7 +29,11 @@ import {
   type ListedMember,
 } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  useMessages,
+  message as currentMessage,
+} from '../ui/i18n/provider';
 import { SyncEventTooLargeError, unstampedExpenseUnits } from '../sync/records';
 import {
   ArchivedExpenseError,
@@ -199,8 +204,12 @@ const itemPeople = (participants: string[], people: string[]) => {
 
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
-  const reported = getLocales()[0]?.currencyCode ?? 'USD';
-  return currencyDecimals(reported) === undefined ? 'USD' : reported;
+  const { currency } = phoneSettings();
+  const available = currencyCodes();
+  return (
+    available.find((code) => code === currency) ??
+    available.find((code) => code === 'USD')!
+  );
 }
 
 /** The draft on the form: what it holds, what can be chosen, and saving it. */
@@ -216,9 +225,11 @@ export function useExpenseForm({
   latestRead,
   reread,
 }: ExpenseFormProps) {
+  const t = useMessages();
+
   const database = useLocalDatabase();
   const identity = useLocalIdentity();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const groupLocked = !!expense && expense.spaceId !== identity.personalSpaceId;
   const today = toLocalDate(
     new Date(),
@@ -753,7 +764,9 @@ export function useExpenseForm({
     }));
   });
   const memberName = (member: GroupMember) =>
-    member.name + (member.userId === identity.userId ? ' (You)' : '');
+    member.userId === identity.userId
+      ? t('groups.youSuffix', { name: member.name })
+      : member.name;
   // A payer's or a sharer's name on the form: a member's, or a former member's stored one
   // (LEDGER-47.5, LEDGER-249.1). An ID the phone has no member for keeps the ID
   // (LEDGER-411.1).
@@ -797,7 +810,7 @@ export function useExpenseForm({
     return sum === 100
       ? undefined
       : {
-          text: `The percentages add up to ${sum}%, not 100%.`,
+          text: t('ledger.percentageSum', { sum: String(sum) }),
           over: sum > 100,
         };
   };
@@ -815,17 +828,24 @@ export function useExpenseForm({
     left! < 0 ? formatCurrency(-left!, initial.currency, locale) : undefined;
   const amountNotice: TotalNotice | undefined =
     way === 'amount' && over
-      ? { text: `The split amounts are ${over} over.`, over: true }
+      ? { text: t('ledger.splitOver', { amount: over }), over: true }
       : undefined;
   const itemsNotice =
-    way === 'item' && over ? `The items are ${over} over.` : undefined;
+    way === 'item' && over
+      ? t('ledger.itemsOver', { amount: over })
+      : undefined;
   /** What the For row of an item says after its label, by the people it is for (LEDGER-301.1). */
   const forValue = (people: string[]) =>
     people.length === 0
-      ? 'Everyone'
+      ? t('ledger.everyone')
       : people.length > 2
-        ? `${people.length} people`
-        : people.map((id) => names.get(id)!).join(' and ');
+        ? t('groups.people', { count: people.length })
+        : people.length === 1
+          ? names.get(people[0])!
+          : t('groups.both', {
+              first: names.get(people[0])!,
+              second: names.get(people[1])!,
+            });
   // The items of a split By item, numbered from 1 (LEDGER-300.1), each with who shares it
   // (LEDGER-301.1).
   const items = form.items.map((item, index) => ({
@@ -844,18 +864,18 @@ export function useExpenseForm({
   const leftOver =
     form.participants.length > 0 && left! > 0
       ? {
-          label: `Left over ${formatCurrency(left!, initial.currency, locale)}`,
+          label: t('ledger.leftOver', {
+            amount: formatCurrency(left!, initial.currency, locale),
+          }),
           way: form.leftOver,
-          value: LEFT_OVER_NAMES[form.leftOver],
+          value: t(LEFT_OVER_NAMES[form.leftOver]),
           between: form.participants.filter(
             (id) => !form.leftOverSkips.includes(id),
           ),
           betweenValue:
             form.leftOverSkips.length === 0
-              ? 'Everyone'
-              : sharing === 1
-                ? '1 person'
-                : `${sharing} people`,
+              ? t('ledger.everyone')
+              : t('groups.people', { count: sharing }),
           sharers: form.participants.map((id) => ({
             id,
             name: names.get(id)!,
@@ -901,7 +921,9 @@ export function useExpenseForm({
     paidOff === 0
       ? undefined
       : {
-          text: `The amounts paid are ${formatCurrency(Math.abs(paidOff), initial.currency, locale)} ${paidOff < 0 ? 'short' : 'over'}.`,
+          text: t(paidOff < 0 ? 'ledger.paidShort' : 'ledger.paidOver', {
+            amount: formatCurrency(Math.abs(paidOff), initial.currency, locale),
+          }),
           over: paidOff > 0,
         };
 
@@ -919,7 +941,9 @@ export function useExpenseForm({
     const now = derive(next).category;
     if (now.id !== shown.id)
       AccessibilityInfo.announceForAccessibilityWithOptions(
-        `Category set to ${now.name}`,
+        currentMessage('categories.suggested', {
+          name: displayName(now, currentMessage),
+        }),
         { queue: true },
       );
   }
@@ -1222,10 +1246,18 @@ export function useExpenseForm({
       leave();
       return;
     }
-    Alert.alert('Discard Changes?', 'Your changes will not be saved.', [
-      { text: 'Keep Editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: leave },
-    ]);
+    Alert.alert(
+      currentMessage('common.discardTitle'),
+      currentMessage('common.discardWarning'),
+      [
+        { text: currentMessage('common.keepEditing'), style: 'cancel' },
+        {
+          text: currentMessage('common.discard'),
+          style: 'destructive',
+          onPress: leave,
+        },
+      ],
+    );
   });
 
   function close() {
@@ -1297,23 +1329,26 @@ export function useExpenseForm({
     } catch (error) {
       if (error instanceof ReadOnlyCopyError)
         Alert.alert(
-          'Read-only Copy',
-          "This group is a read-only copy. Its expenses can't be changed.",
+          currentMessage('groups.copyTitle'),
+          currentMessage('ledger.copy'),
+          [{ text: currentMessage('common.ok') }],
         );
       else if (error instanceof ArchivedExpenseError)
         Alert.alert(
-          'Historical Shared Expense',
-          'Restore its group before editing this expense.',
+          currentMessage('ledger.historical'),
+          currentMessage('ledger.restore'),
+          [{ text: currentMessage('common.ok') }],
         );
       else
         Alert.alert(
-          'Unable to Save Expense',
+          currentMessage('ledger.saveError'),
           error instanceof SyncEventTooLargeError
-            ? // A form By item with an item to store names the items too (SYNC-27.2).
+            ? // A form By item with an item to store names the items too (SYNC-27.3).
               latest.way === 'item' && latest.byItem!.items.length > 0
-              ? 'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.'
-              : 'This expense is too large to sync. Shorten the title or note and try again.'
-            : 'Your expense could not be saved. Please try again.',
+              ? currentMessage('ledger.itemsTooLarge')
+              : currentMessage('ledger.tooLarge')
+            : currentMessage('ledger.saveFailed'),
+          [{ text: currentMessage('common.ok') }],
         );
     } finally {
       savingRef.current = false;
@@ -1334,7 +1369,7 @@ export function useExpenseForm({
     payers,
     paidNotice,
     splitsEveryone,
-    wayName: way ? WAY_NAMES[way] : 'not selected',
+    wayName: way ? t(WAY_NAMES[way]) : t('ledger.notSelected'),
     way,
     sharers,
     // Nothing before the user begins on the fields (LEDGER-285.3).

@@ -1,8 +1,11 @@
+import { translate } from '../ui/i18n';
+import { displayName } from '../categories/display';
+import { formatCurrency } from '../ui/i18n/formats';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  formatCurrency,
+  checkSyncEvent,
   moneyRefusal,
   type SyncEvent,
 } from '@shared-expense/domain';
@@ -14,7 +17,11 @@ import { dismissUnapplied, listGroupUnapplied } from '../sync/unapplied';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import type { GroupMember } from './index';
 import { useGroup } from './use-group';
@@ -22,10 +29,8 @@ import { fontSizes } from '../ui/sizes';
 
 type Changes = Awaited<ReturnType<typeof listGroupUnapplied>>;
 
-const clockExplanation =
-  "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.";
-const otherExplanation =
-  "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.";
+const clockExplanation = 'sync.clockAhead';
+const otherExplanation = 'sync.refused';
 
 function describe(
   change: Changes[number],
@@ -33,10 +38,17 @@ function describe(
   userId: string,
   locale: string,
 ) {
+  const t = translate(locale);
   const lines: string[] = [];
-  if (change.reason === 'structure')
-    return { title: 'Change not applied', lines };
-  // Every other verdict has already passed the event's structural checks.
+  // Content the domain does not accept as an event, which only an import can bring under
+  // another reason, shows as one of the structure (GROUPS-205.1).
+  const verdict = checkSyncEvent(change.content, null);
+  if (
+    change.reason === 'structure' ||
+    verdict.status === 'unsupported' ||
+    (verdict.status === 'refused' && verdict.reason === 'structure')
+  )
+    return { title: t('sync.notApplied'), lines };
   const event = change.content as SyncEvent;
   if (event.type === 'repayment') {
     // A repayment's block (LEDGER-387.1): the repayment as it is stored now, in the trash
@@ -45,95 +57,115 @@ function describe(
     const added = units !== undefined && Object.keys(units).length === 3;
     if (!added && change.currentName)
       lines.push(
-        'REPAYMENT',
+        t('sync.repayment'),
         repaymentTitleAmong(
           JSON.parse(change.currentName) as { payer: string; receiver: string },
           members,
           userId,
+          t,
         ),
       );
     if (units) {
-      lines.push('YOU ENTERED');
+      lines.push(t('sync.entered'));
       const money = units.money?.value;
       if (money && moneyRefusal(money) === undefined)
         lines.push(
           formatCurrency(money.amountMinor, money.currency, locale),
-          repaymentTitleAmong(money, members, userId),
+          repaymentTitleAmong(money, members, userId, t),
         );
       if (units.date) lines.push(formatExpenseDate(units.date.value, locale));
       if (units.trashed && !added)
-        lines.push(units.trashed.value ? 'Deleted' : 'Restored');
+        lines.push(
+          units.trashed.value ? t('sync.deleted') : t('sync.restored'),
+        );
     }
     return {
-      title: added ? 'Repayment not added' : 'Repayment change not applied',
+      title: added
+        ? t('sync.repaymentFailed')
+        : t('sync.repaymentChangeFailed'),
       lines,
     };
   }
   if (event.type !== 'expense') {
     switch (event.type) {
       case 'group':
-        lines.push(`Group name: ${event.units.name!.value}`);
+        lines.push(t('sync.groupName', { name: event.units.name!.value }));
         break;
       case 'category':
       case 'member': {
-        const name =
-          ('units' in event && event.units.name?.value) || change.currentName;
-        const kind = event.type === 'category' ? 'Category' : 'Member';
-        lines.push(name ? `${kind}: ${name}` : kind);
+        const unit = 'units' in event ? event.units.name?.value : undefined;
+        // A rejected rename names the attempted value. For a color, archive
+        // or icon change, use the category as it is on this phone now.
+        const name = unit ?? change.currentCategory ?? change.currentName;
+        const labels =
+          event.type === 'category'
+            ? ({
+                named: 'sync.categoryName',
+                unnamed: 'categories.singular',
+              } as const)
+            : ({ named: 'sync.memberName', unnamed: 'groups.member' } as const);
+        lines.push(
+          name
+            ? t(labels.named, { name: displayName(name, t) })
+            : t(labels.unnamed),
+        );
         break;
       }
       case 'invite':
-        lines.push('Invite link');
+        lines.push(t('join.link'));
         break;
       case 'distinct':
-        lines.push('Not a Duplicate');
+        lines.push(t('sync.notDuplicate'));
         break;
       case 'device':
         // An approval's entry names a member; a rotation's says a device left (GROUPS-172.4).
         lines.push(
           event.units.member?.value === null
-            ? 'Member removal'
-            : 'Join approval',
+            ? t('sync.memberRemoval')
+            : t('sync.approval'),
         );
         break;
     }
-    return { title: 'Group change not applied', lines };
+    return { title: t('sync.groupFailed'), lines };
   }
 
   const units = 'units' in event ? event.units : undefined;
   // The six units of an expense's first event, with or without its store (LEDGER-230.5).
   const added =
     units && Object.keys(units).filter((name) => name !== 'store').length === 6;
-  if (!added && change.currentName) lines.push('EXPENSE', change.currentName);
+  if (!added && change.currentName)
+    lines.push(t('sync.expense'), change.currentName);
   if (units) {
-    lines.push('YOU ENTERED');
+    lines.push(t('sync.entered'));
     if (units.title) lines.push(units.title.value);
     const money = units.money?.value;
     if (money && moneyRefusal(money) === undefined)
       lines.push(
         formatCurrency(money.amountMinor, money.currency, locale),
-        ...moneyPeople(money, { members }, userId, locale),
+        ...moneyPeople(money, { members }, userId, t, locale),
       );
     if (units.date) lines.push(formatExpenseDate(units.date.value, locale));
     if (units.category) lines.push(units.category.value.name);
-    if (units.store) lines.push(units.store.value?.name ?? 'No store');
-    if (units.note) lines.push(units.note.value ?? 'No note');
+    if (units.store) lines.push(units.store.value?.name ?? t('sync.noStore'));
+    if (units.note) lines.push(units.note.value ?? t('sync.noNote'));
     // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.5).
     if (units.trashed && !added)
-      lines.push(units.trashed.value ? 'Deleted' : 'Restored');
+      lines.push(units.trashed.value ? t('sync.deleted') : t('sync.restored'));
   }
   return {
-    title: added ? 'Expense not added' : 'Expense change not applied',
+    title: added ? t('sync.expenseFailed') : t('sync.expenseChangeFailed'),
     lines,
   };
 }
 
 export function UnappliedScreen() {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
   const [group] = useGroup(id, { startFromLatest: true });
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const colors = useThemeColors();
   const scroll = useSheetScroll();
   const [changes, setChanges] = useState<Changes>([]);
@@ -168,8 +200,9 @@ export function UnappliedScreen() {
     } catch {
       saving.current.delete(changeId);
       Alert.alert(
-        'Unable to Dismiss',
-        'Your change could not be saved. Please try again.',
+        currentMessage('sync.dismissError'),
+        currentMessage('common.saveFailed'),
+        [{ text: currentMessage('common.ok') }],
       );
     }
   }
@@ -183,7 +216,7 @@ export function UnappliedScreen() {
         }}
       />
       <HeaderActions
-        cancel={{ label: 'Close', onPress: () => router.back() }}
+        cancel={{ label: t('common.close'), onPress: () => router.back() }}
       />
       <ScrollView
         collapsable={false}
@@ -207,8 +240,8 @@ export function UnappliedScreen() {
                 title={title}
                 explanation={
                   change.reason === 'clock'
-                    ? clockExplanation
-                    : otherExplanation
+                    ? t(clockExplanation)
+                    : t(otherExplanation)
                 }
               >
                 {lines.length > 0 && (
@@ -229,7 +262,7 @@ export function UnappliedScreen() {
                   </View>
                 )}
                 <ReviewAction
-                  label="Dismiss"
+                  label={t('sync.dismiss')}
                   onPress={() => void dismiss(change.id)}
                 />
               </ReviewPanel>

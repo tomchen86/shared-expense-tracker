@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import type { ReactElement, ReactNode } from 'react';
 import { View } from 'react-native';
 import { PopoverBackdropProvider } from './popover-backdrop';
@@ -16,6 +17,8 @@ export function ScreenWithSheet({
   sheet,
   onClose,
 }: ScreenWithSheetProps) {
+  const t = useMessages();
+
   return (
     <PopoverBackdropProvider>
       <View style={{ flex: 1 }} aria-hidden={sheet !== null}>
@@ -25,7 +28,7 @@ export function ScreenWithSheet({
         measureDetent
         visible={sheet !== null}
         title={title}
-        cancel={{ label: 'Close', onPress: onClose }}
+        cancel={{ label: t('common.close'), onPress: onClose }}
         onClose={onClose}
       >
         {sheet}

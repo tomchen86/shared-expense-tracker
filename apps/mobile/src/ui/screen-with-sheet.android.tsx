@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useEffect } from 'react';
 import {
   BackHandler,
@@ -26,6 +27,8 @@ export function ScreenWithSheet({
   sheet,
   onClose,
 }: ScreenWithSheetProps) {
+  const t = useMessages();
+
   const visible = sheet !== null;
   const colors = useThemeColors();
   const theme = useTheme();
@@ -70,7 +73,7 @@ export function ScreenWithSheet({
               // Android replaces the native title when a left header view is set.
               <ScreenStackHeaderLeftView style={{ flex: 1 }}>
                 <ActionButton
-                  label="Close"
+                  label={t('common.close')}
                   onPress={onClose}
                   icon="close"
                   color={colors.text}

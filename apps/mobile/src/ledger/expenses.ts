@@ -96,7 +96,7 @@ export async function writeStore(
 
 /**
  * The stamp the app that did not sync stores kept for the expense's store, or undefined
- * when it kept none or what it kept is no stamp (SYNC-411.1).
+ * when it kept none or what it kept is no stamp (SYNC-411.3).
  */
 export function keptStoreStamp(text: string | null): SyncStamp | undefined {
   if (text === null) return undefined;
@@ -331,7 +331,7 @@ export async function listExpensesWithSplits(
 }
 
 /**
- * The expenses of the shared ledger `groupId` whose way was never sent (SYNC-437.1), those
+ * The expenses of the shared ledger `groupId` whose way was never sent (SYNC-437.3), those
  * in the trash too, by ID: the way the phone stores for each is written as another split
  * than its record's money carries, as the app that did not sync splits left it. Each comes
  * with that money carrying the stored way's split. A stored Equally beside money with no
@@ -759,7 +759,7 @@ export async function saveExpense(
     }
     // A shared ledger's expense keeps its category, with the name and color it stores,
     // unless the form names another: also one that was renamed since, or is gone
-    // (LEDGER-27.2, SYNC-41.1).
+    // (LEDGER-27.2, SYNC-41.2).
     let category =
       since && input.categoryId === before?.category.id
         ? existing?.category
@@ -890,7 +890,7 @@ export async function saveExpense(
         baseline,
       );
     if (input.store !== undefined) {
-      // A save that writes the store keeps no stamp for it (SYNC-411.1).
+      // A save that writes the store keeps no stamp for it (SYNC-411.3).
       await writeStore(transaction, id, input.store, 'storeStamp = NULL');
     }
     if (!existing) await revealPlacedExpense(transaction, expense);

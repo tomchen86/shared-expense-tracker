@@ -1,3 +1,5 @@
+import { monthOnly } from './i18n/months';
+import { useMessages } from './i18n/provider';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { SymbolView } from 'expo-symbols';
@@ -30,11 +32,6 @@ import type { PeriodPickerProps } from './period-picker';
 import { useThemeColors } from './theme';
 import { fontSizes } from './sizes';
 
-const sheetTitle = [
-  navigationTitle('Period'),
-  navigationBarTitleDisplayMode('inline'),
-];
-
 /**
  * The period name: a system menu of 2 to 8 years (INSIGHTS-37.1), or a button
  * that raises the Period sheet (INSIGHTS-36.2, INSIGHTS-38.2).
@@ -45,6 +42,12 @@ export function PeriodPicker({
   selectedKey,
   onSelect,
 }: PeriodPickerProps) {
+  const t = useMessages();
+  const sheetTitle = [
+    navigationTitle(t('period.title')),
+    navigationBarTitleDisplayMode('inline'),
+  ];
+
   const colors = useThemeColors();
   // The period on the open sheet; undefined while it is closed.
   const [draft, setDraft] = useState<string>();
@@ -87,7 +90,7 @@ export function PeriodPicker({
     content = (
       <Form modifiers={sheetTitle}>
         <Picker<string>
-          label="Year"
+          label={t('insights.year')}
           selection={year}
           onSelectionChange={(next) =>
             setDraft(
@@ -101,20 +104,23 @@ export function PeriodPicker({
           modifiers={[pickerStyle('menu')]}
         >
           {years.map((item) => (
-            <SwiftText key={item} modifiers={[tag(item)]}>
-              {item}
+            <SwiftText
+              key={t('period.year', { year: item })}
+              modifiers={[tag(item)]}
+            >
+              {t('period.year', { year: item })}
             </SwiftText>
           ))}
         </Picker>
         <Picker<string>
-          label="Month"
+          label={t('insights.month')}
           selection={shown}
           onSelectionChange={setDraft}
           modifiers={[pickerStyle('menu')]}
         >
-          {inYear(year).map(({ key, label: name }) => (
+          {inYear(year).map(({ key }) => (
             <SwiftText key={key} modifiers={[tag(key)]}>
-              {name.slice(0, name.lastIndexOf(' '))}
+              {monthOnly(Number(key.slice(5)), t)}
             </SwiftText>
           ))}
         </Picker>
@@ -137,7 +143,7 @@ export function PeriodPicker({
   } else {
     content = (
       <List modifiers={sheetTitle}>
-        <Section title="AVAILABLE PERIODS">
+        <Section title={t('period.available')}>
           {newestFirst.map(({ key, label: name }) => (
             <Button key={key} onPress={() => choose(key)}>
               <HStack>
@@ -156,7 +162,7 @@ export function PeriodPicker({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Choose period. ${label}`}
+        accessibilityLabel={t('period.choose', { name: label! })}
         onPress={() => setDraft(selectedKey)}
         style={styles.nameButton}
       >
@@ -185,7 +191,7 @@ export function PeriodPicker({
               <Toolbar.Content>
                 <ToolbarItem placement="cancellationAction">
                   <Button
-                    label={asList ? 'Close' : 'Cancel'}
+                    label={asList ? t('common.close') : t('common.cancel')}
                     systemImage="xmark"
                     modifiers={[labelStyle('iconOnly')]}
                     onPress={close}
@@ -194,7 +200,7 @@ export function PeriodPicker({
                 {!asList && (
                   <ToolbarItem placement="confirmationAction">
                     <Button
-                      label="Done"
+                      label={t('common.done')}
                       systemImage="checkmark"
                       modifiers={[
                         labelStyle('iconOnly'),

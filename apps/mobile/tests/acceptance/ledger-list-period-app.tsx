@@ -58,7 +58,7 @@ const ownButtons = (root: HostView) =>
 const MONTH =
   '(January|February|March|April|May|June|July|August|September|October|November|December)';
 const SHORT = '[A-Z][a-z]{2}';
-/** A line that is the name of a period (LEDGER-108.2). */
+/** A line that is the name of a period (LEDGER-108.3). */
 const PERIOD_NAME = new RegExp(
   `^(${MONTH} \\d{4}|\\d{4}|${SHORT}( \\d{4})? – ${SHORT} \\d{4}|Custom Range|All Time|Group Total)$`,
 );

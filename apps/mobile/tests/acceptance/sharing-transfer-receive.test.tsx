@@ -20,10 +20,13 @@ import {
   shareGroup,
 } from '../../src/sync';
 import {
+  CANNOT_USE_FILE,
   alertsShown,
+  chooseFile,
   closeShareSheet,
   dataIn,
   dataRow,
+  edited,
   exportData,
   failWritesAfter,
   leaveNoRoomForTemporaryFiles,
@@ -43,6 +46,7 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
+import { rewriteStored, rowsIn, type Stored } from './backup-stored-json-app';
 import {
   chooseForMember,
   goBackFrom,
@@ -52,7 +56,10 @@ import {
   openMembers,
   textsOn,
 } from './group-details-app';
-import { resetPhone } from './ledger-expense-app';
+import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { listCategories, updateCategory } from '../../src/categories';
+import { openCategories } from './categories-icon-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import { isDisabled } from './ledger-group-expense-app';
 import {
   API,
@@ -368,7 +375,7 @@ type Pairing = ReturnType<typeof pairingShown>;
 /**
  * Brisbane's roster on Dana's phone also has the phone that let Dana's in, standing for
  * Taylor. The API names that phone among the member devices when the group needs a
- * rotation, and a phone rotates only for devices its roster knows (SHARING-275.1).
+ * rotation, and a phone rotates only for devices its roster knows (SHARING-275.2).
  */
 const withTaylorsPhone: Options = {
   then: async (database, { groups }) => {
@@ -972,7 +979,7 @@ describe('SHARING-380.1', () => {
     expect(textsSent()).toEqual([{ type: 'wrong-code' }]);
   });
 
-  test('[SHARING-380.1] [SHARING-349.2] ends the move at the fifth box that does not open, without a fifth wrong-code', async () => {
+  test('[SHARING-380.1] [SHARING-349.3] ends the move at the fifth box that does not open, without a fifth wrong-code', async () => {
     const { pairing, old } = await showingDigits();
     const before = alertsShown().length;
 
@@ -1073,7 +1080,7 @@ describe('SHARING-348.2', () => {
   });
 });
 
-describe('SHARING-349.2', () => {
+describe('SHARING-349.3', () => {
   /** Does `drive`, then expects the alert that says why the data cannot be moved, with nothing written. */
   async function expectCannotMove(
     message: string,
@@ -1099,7 +1106,7 @@ describe('SHARING-349.2', () => {
   }
 
   test.each([['{"type":"ready"}'], ['not json']])(
-    '[SHARING-349.2] says the data cannot be used, and stops, when the first message is %s and not hello',
+    '[SHARING-349.3] says the data cannot be used, and stops, when the first message is %s and not hello',
     async (message) => {
       await expectCannotMove(UNUSABLE, await ready(), async () => {
         await showQr();
@@ -1108,7 +1115,7 @@ describe('SHARING-349.2', () => {
     },
   );
 
-  test('[SHARING-349.2] says the data cannot be used when a second hello comes while the digits are shown', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a second hello comes while the digits are shown', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       await showQr();
       const old = oldPhone();
@@ -1117,7 +1124,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when start comes while the digits are shown', async () => {
+  test('[SHARING-349.3] says the data cannot be used when start comes while the digits are shown', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       await showQr();
       await hello(oldPhone());
@@ -1125,7 +1132,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when a chunk comes before start', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a chunk comes before start', async () => {
     await expectCannotMove(UNUSABLE, await ready(), async () => {
       const pairing = await showQr();
       const old = oldPhone();
@@ -1134,7 +1141,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when a chunk was replaced', async () => {
+  test('[SHARING-349.3] says the data cannot be used when a chunk was replaced', async () => {
     const made = await ready();
     await expectCannotMove(UNUSABLE, made, async () => {
       await showQr();
@@ -1144,7 +1151,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when two chunks changed places', async () => {
+  test('[SHARING-349.3] says the data cannot be used when two chunks changed places', async () => {
     const made = await ready({ seed: { expenses: THREE } });
     await expectCannotMove(UNUSABLE, made, async () => {
       await showQr();
@@ -1157,7 +1164,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when what the chunks hold is a bundle of another version', async () => {
+  test('[SHARING-349.3] says the data cannot be used when what the chunks hold is a bundle of another version', async () => {
     const made = await ready({
       change: ({ file, keys }) => {
         const bundle = bundleOf(file, keys);
@@ -1171,7 +1178,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the export file in the bundle is no database', async () => {
+  test('[SHARING-349.3] says the data cannot be used when the export file in the bundle is no database', async () => {
     const made = await ready({
       change: () => ({ file: new Uint8Array(Buffer.from('not a database')) }),
     });
@@ -1181,7 +1188,28 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the export file has a table the app does not have', async () => {
+  test('[SHARING-349.3] [BACKUP-81.1] rejects a damaged template before replacing data or group keys', async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'transfer-'));
+    try {
+      const made = await ready({
+        change: ({ file }) => ({
+          file: editedFile(
+            file,
+            directory,
+            "UPDATE categories SET name='Books' WHERE name='Shopping'",
+          ),
+        }),
+      });
+      await expectCannotMove(UNUSABLE, made, async () => {
+        await showQr();
+        await danaSendsData(made.dana);
+      });
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test('[SHARING-349.3] says the data cannot be used when the export file has a table the app does not have', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'transfer-'));
     const made = await ready({
       change: ({ file }) => ({
@@ -1195,7 +1223,7 @@ describe('SHARING-349.2', () => {
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
-  test('[SHARING-349.2] says the data cannot be used when the bundle lacks the key of the key epoch the file records for a ledger', async () => {
+  test('[SHARING-349.3] says the data cannot be used when the bundle lacks the key of the key epoch the file records for a ledger', async () => {
     const made = await ready({
       then: (database, { groups }) =>
         saveGroupKey(database, {
@@ -1210,7 +1238,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] says to update the app when the old phone’s export file is from a newer version', async () => {
+  test('[SHARING-349.3] says to update the app when the old phone’s export file is from a newer version', async () => {
     const made = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1226,7 +1254,7 @@ describe('SHARING-349.2', () => {
     });
   });
 
-  test('[SHARING-349.2] [SHARING-352.2] asks to replace for an export file of an older version, and moves it upgraded', async () => {
+  test('[SHARING-349.3] [SHARING-352.2] asks to replace for an export file of an older version, and moves it upgraded', async () => {
     const { dana, brisbane, phone } = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1348,6 +1376,37 @@ describe('SHARING-351.2', () => {
 });
 
 describe('SHARING-352.2', () => {
+  test('[BACKUP-79.2] a manual Shopping remains literal next to a translated Travel after moving', async () => {
+    const { dana, brisbane } = await ready({
+      then: async (database, { groups }) => {
+        const { id, color } = (
+          await listCategories(database, groups.Brisbane)
+        ).find((c) => c.name === 'Shopping')!;
+        for (const name of ['Books', 'Shopping'])
+          await updateCategory(database, { id, name, color });
+      },
+    });
+    noNetworkFor(isFinish);
+    await toConfirmation(dana);
+    await replace();
+    await openCategories(brisbane);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(
+      ['Shopping', '購物', '旅遊'].map(
+        (name) => screen.queryAllByText(name).length,
+      ),
+    ).toEqual([1, 0, 1]);
+  });
+  test('[BACKUP-79.2] the new phone displays the source ledger’s default names in its own language', async () => {
+    const { dana, brisbane } = await ready();
+    noNetworkFor(isFinish);
+    await toConfirmation(dana);
+    await replace();
+    await openCategories(brisbane);
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(screen.queryAllByText('購物')).toHaveLength(1);
+    expect(screen.queryAllByText('Shopping')).toHaveLength(0);
+  });
   test('[SHARING-352.2] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
@@ -1763,7 +1822,7 @@ describe('SHARING-355.2', () => {
     return { ...made, restore, transferId: pairing.transferId };
   }
 
-  test('[SHARING-355.2] [SYNC-68.3] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] shows the moved data and neither downloads nor uploads for the ledger while the request that finishes has no answer', async () => {
     const { brisbane, phone, from } = await waiting();
 
     expect(selectedTab()).toBe('Expenses');
@@ -1778,7 +1837,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-355.2] [SYNC-68.3] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
+  test('[SHARING-355.2] [SYNC-68.4] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
     const { brisbane, phone, app, restore, from, transferId } = await waiting();
     const [first] = await unsentOn(phone);
     await close(app);
@@ -1882,7 +1941,7 @@ describe('SHARING-355.2', () => {
     await tapTab('Settings');
     await importFile(exported.copy);
 
-    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.3).
+    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.4).
     expect(localDataHolds(phone, finishes()[0].transferId)).toBe(true);
     await showMove();
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
@@ -1950,7 +2009,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual(NEW_SIDE);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
     const { brisbane, phone } = await waiting();
     await askToLeave();
     const from = mark();
@@ -1966,7 +2025,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] sends no leave request and says something went wrong when the request that finishes is answered 500', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] sends no leave request and says something went wrong when the request that finishes is answered 500', async () => {
     const { brisbane, phone, restore } = await waiting();
     await askToLeave();
     restore();
@@ -1984,7 +2043,7 @@ describe('SHARING-355.2', () => {
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
   });
 
-  test('[SHARING-276.2] [SHARING-355.2] finishes the transfer, downloads, and only then leaves, when Leave is pressed once there is a network', async () => {
+  test('[SHARING-276.3] [SHARING-355.2] finishes the transfer, downloads, and only then leaves, when Leave is pressed once there is a network', async () => {
     const { brisbane, phone, restore } = await waiting();
     await askToLeave();
     restore();
@@ -2007,6 +2066,262 @@ describe('SHARING-355.2', () => {
     await waitFor(async () =>
       expect(await copyOn(phone, brisbane)).toMatchObject({ reason: 'left' }),
     );
+  });
+});
+
+describe('BACKUP-83.2', () => {
+  /**
+   * Dana's data is moved to this phone while the request that finishes the move never
+   * reaches the API, and the phone exports, with Lunch added to Brisbane meanwhile when
+   * `lunch` says so; then the move is done, the event that finished it is uploaded, and the
+   * app is on the Settings root. Resolves with the file and the rows each waiting ledger had in it.
+   */
+  async function exportedWhileWaiting(options?: Options, lunch = false) {
+    const made = await ready(options);
+    const restore = noNetworkFor(isFinish);
+    const { pairing } = await toConfirmation(made.dana);
+    await replace();
+    if (lunch)
+      await onPhone(made.phone, (database) =>
+        applySeed(database, made.dana.identity, { expenses: [LUNCH] }),
+      );
+    await tapTab('Settings');
+    const exported = await exportData();
+    restore();
+    await syncs();
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    // Lunch's event is not uploaded here: the API of these tests answers only the finish.
+    if (!lunch)
+      await waitFor(async () => expect(await unsentOn(made.phone)).toEqual([]));
+    await tapTab('Settings');
+    const waiting = rowsIn<{
+      groupId: string;
+      device: string;
+      transferId: string;
+      transferEvent: string;
+    }>(
+      exported.copy,
+      `SELECT groupId, device, transferId, transferEvent FROM sync_groups
+        WHERE transferEvent IS NOT NULL ORDER BY groupId`,
+    );
+    for (const ledger of waiting)
+      expect(ledger.transferId).toBe(pairing.transferId);
+    return { ...made, file: exported.copy, waiting };
+  }
+
+  /** The row of sync_outbox that holds the event `id`. */
+  const eventRow = (id: string): Stored => ({
+    table: 'sync_outbox',
+    column: 'content',
+    where: `id = '${id}'`,
+  });
+
+  /** Picks `file` with Import Data, and expects the alert and the phone's data as it was. */
+  async function expectCannotUse(phone: Phone, file: string) {
+    const alerts = alertsShown().length;
+    const before = dataIn(phone.database);
+
+    await chooseFile(file);
+
+    expect(await alertNumber(alerts + 1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toHaveLength(alerts + 1);
+    expect(dataIn(phone.database)).toEqual(before);
+  }
+
+  /** Picks `file` with Import Data, and expects the app to ask before it replaces the data. */
+  async function expectReplace(file: string) {
+    const alerts = alertsShown().length;
+
+    await chooseFile(file);
+
+    expect((await alertNumber(alerts + 1))[0]).toBe(REPLACE);
+  }
+
+  test('[BACKUP-83.2] asks to replace with a file exported while Brisbane waited for the move to finish, whose move ID and event are as the phone wrote them, and Brisbane waits again', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting();
+    expect(waiting).toHaveLength(1);
+    const [{ transferEvent, device }] = waiting;
+    const [{ content }] = rowsIn<{ content: string }>(
+      file,
+      `SELECT content FROM sync_outbox WHERE id = '${transferEvent}'`,
+    );
+    expect(JSON.parse(content)).toMatchObject({
+      type: 'device',
+      id: device,
+    });
+
+    await importFile(file);
+
+    expect(localDataHolds(phone, waiting[0].transferId)).toBe(true);
+    await showMove();
+    expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
+  });
+
+  test.each<[string, string]>([
+    ['in uppercase', 'upper(transferId)'],
+    ['with its last character left out', 'substr(transferId, 1, 63)'],
+    ['followed by a space', "transferId || ' '"],
+    ['changed to ../groups', "'../groups'"],
+    [
+      'changed to ../ followed by its first 61 characters, 64 lowercase characters that are not all hexadecimal',
+      "'../' || substr(transferId, 1, 61)",
+    ],
+  ])(
+    '[BACKUP-83.2] writes nothing and says the file cannot be used when Brisbane waits for the move to finish with its move ID %s',
+    async (_what, sql) => {
+      const { phone, file, waiting } = await exportedWhileWaiting();
+      const changed = edited(
+        file,
+        `UPDATE sync_groups SET transferId = ${sql} WHERE transferId IS NOT NULL`,
+      );
+      expect(
+        rowsIn<{ transferId: string }>(
+          changed,
+          'SELECT transferId FROM sync_groups WHERE transferId IS NOT NULL',
+        ).map(({ transferId }) => transferId),
+      ).not.toEqual([waiting[0].transferId]);
+
+      await expectCannotUse(phone, changed);
+    },
+  );
+
+  const TWO_LEDGERS: Options = {
+    shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
+  };
+
+  test('[BACKUP-83.2] asks to replace with a file in which Brisbane and Tokyo wait for the same move to finish', async () => {
+    const { file, waiting } = await exportedWhileWaiting(TWO_LEDGERS);
+    expect(waiting).toHaveLength(2);
+
+    await expectReplace(file);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when Tokyo waits for the move to finish with another move ID than Brisbane', async () => {
+    const { phone, file, dana } = await exportedWhileWaiting(TWO_LEDGERS);
+    const other = 'ab'.repeat(32);
+    const changed = edited(
+      file,
+      `UPDATE sync_groups SET transferId = '${other}' WHERE groupId = '${dana.groups.Tokyo}'`,
+    );
+    expect(
+      rowsIn(
+        changed,
+        'SELECT count(DISTINCT transferId) AS ids FROM sync_groups WHERE transferId IS NOT NULL',
+      ),
+    ).toEqual([{ ids: 2 }]);
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the events recorded for Brisbane and Tokyo are each the other’s', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting(TWO_LEDGERS);
+    const [first, second] = waiting;
+    const changed = edited(
+      file,
+      `UPDATE sync_groups SET transferEvent = CASE groupId
+         WHEN '${first.groupId}' THEN '${second.transferEvent}'
+         ELSE '${first.transferEvent}' END
+       WHERE transferEvent IS NOT NULL`,
+    );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane is one no event in the file has', async () => {
+    const { phone, file } = await exportedWhileWaiting();
+    const changed = edited(
+      file,
+      `UPDATE sync_groups SET transferEvent = '${randomUUID()}' WHERE transferEvent IS NOT NULL`,
+    );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane is that of Lunch, added while it waited', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting(
+      undefined,
+      true,
+    );
+    const lunch = rowsIn<{ id: string }>(
+      file,
+      `SELECT id FROM sync_outbox WHERE id <> '${waiting[0].transferEvent}'
+        AND content LIKE '%"type":"expense"%'`,
+    );
+    expect(lunch).toHaveLength(1);
+    const changed = edited(
+      file,
+      `UPDATE sync_groups SET transferEvent = '${lunch[0].id}' WHERE transferEvent IS NOT NULL`,
+    );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the API has confirmed the event recorded for Brisbane and the phone still keeps it', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting();
+    const changed = edited(
+      file,
+      `INSERT INTO sync_uploaded_events (eventId) VALUES ('${waiting[0].transferEvent}')`,
+    );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane names phone-z as its record', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting();
+    const changed = edited(file, 'SELECT 1');
+    rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) =>
+      JSON.stringify({ ...(JSON.parse(text) as object), id: 'phone-z' }),
+    );
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the event recorded for Brisbane writes a member as its record’s kind, with this phone’s device ID as its record ID', async () => {
+    const { phone, file, waiting } = await exportedWhileWaiting();
+    const changed = edited(file, 'SELECT 1');
+    rewriteStored(changed, eventRow(waiting[0].transferEvent), [], (text) => {
+      const event = JSON.parse(text) as { type: string; id: string };
+      expect(event).toMatchObject({ type: 'device', id: waiting[0].device });
+      return JSON.stringify({ ...event, type: 'member' });
+    });
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used on a phone with none of the first phone’s secure store, when Brisbane’s move ID is in uppercase', async () => {
+    const { app, file } = await exportedWhileWaiting();
+    const changed = edited(
+      file,
+      'UPDATE sync_groups SET transferId = upper(transferId) WHERE transferId IS NOT NULL',
+    );
+    await close(app);
+    emptySecureStore();
+    const { phone } = await startNewPhone();
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the file in which Brisbane waits for the move to finish has no device identity’s record, on the phone that exported it', async () => {
+    const { phone, file } = await exportedWhileWaiting();
+    const changed = edited(file, 'DELETE FROM device_identity');
+    expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toHaveLength(
+      1,
+    );
+    expect(rowsIn(changed, 'SELECT deviceId FROM device_identity')).toEqual([]);
+
+    await expectCannotUse(phone, changed);
+  });
+
+  test('[BACKUP-83.2] writes nothing and says the file cannot be used when the file in which Brisbane waits for the move to finish has no device identity’s record, on a phone with no device identity', async () => {
+    const { app, file } = await exportedWhileWaiting();
+    const changed = edited(file, 'DELETE FROM device_identity');
+    await close(app);
+    emptySecureStore();
+    const { phone } = await startNewPhone();
+    expect(await deviceOn(phone)).toBeUndefined();
+
+    await expectCannotUse(phone, changed);
   });
 });
 
@@ -2950,7 +3265,7 @@ describe('SHARING-210.2', () => {
     await comesToRest();
     await msPass(HOUR);
 
-    // The import connects to no server (BACKUP-11.3), and showing its data is no opening.
+    // The import connects to no server (BACKUP-11.4), and showing its data is no opening.
     expect(asking()).toBe(asked);
 
     await syncs();

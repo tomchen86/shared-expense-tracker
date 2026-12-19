@@ -1,3 +1,4 @@
+import { useLocale } from '../ui/i18n/provider';
 import {
   listPage,
   readListDates,
@@ -34,8 +35,16 @@ export function useListCards(
   query: string,
   limit: number,
 ) {
+  const locale = useLocale();
   return useExpenseRead(
-    JSON.stringify(['cards', selection, order, query, limit]),
+    JSON.stringify([
+      'cards',
+      selection,
+      order,
+      query,
+      limit,
+      query ? locale : null,
+    ]),
     async (database, identity, placed) => {
       // Queued together, so that no other read comes between them (ADR-0006).
       const [dates, repayments, page] = await Promise.all([
@@ -71,6 +80,7 @@ export function useListCards(
       const ids = matchingExpenses(
         await readListTexts(database, identity, selection, order),
         query,
+        locale,
       ).map(({ id }) => id);
       const shown = ids.slice(0, limit);
       const { expenses, context } = await readExpenseViews(database, identity, {
@@ -106,7 +116,7 @@ export function useListSummary(selection: ListSelection) {
 }
 
 /**
- * What a list's filter offers (LEDGER-130.1), read only while it is `needed`, since it looks at
+ * What a list's filter offers (LEDGER-130.2), read only while it is `needed`, since it looks at
  * every expense the list can show; afterwards the last options read stay.
  */
 export function useListOptions(groupId: string | undefined, needed: boolean) {
@@ -141,7 +151,7 @@ export function useGroupReview(groupId: string) {
 /**
  * The group's repayments that need review (GROUPS-197.1), whatever its list shows of them, in
  * the order Newest First lists them (LEDGER-350.3): undefined until read. A read-only copy has
- * none (SYNC-424.1).
+ * none (SYNC-424.2).
  */
 export function useRepaymentsToReview(groupId: string) {
   return useExpenseRead(

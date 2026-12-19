@@ -4,7 +4,11 @@ import {
   hexToBytes,
   utf8ToBytes,
 } from '@noble/hashes/utils.js';
-import { checkSyncSnapshot, type SyncSnapshot } from '@shared-expense/domain';
+import {
+  checkSyncSnapshot,
+  type SyncSnapshot,
+  type SyncStamp,
+} from '@shared-expense/domain';
 import {
   GROUP_REFUSAL_STATUS,
   SNAPSHOT_CHUNK_COUNT_LIMIT,
@@ -22,7 +26,10 @@ import {
 import { decrypt, encrypt } from '@shared-expense/domain/crypto';
 import { getRandomValues, randomUUID } from 'expo-crypto';
 import { sendApiRequest, type ApiRequest } from '../sharing/api-request';
-import { readDeviceIdentity } from '../sharing/device-identity';
+import {
+  readCorrectedTime,
+  readDeviceIdentity,
+} from '../sharing/device-identity';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
 import { markGroupDeletionsSeen } from '../ledger/deleted';
@@ -328,6 +335,19 @@ async function takeAtSequence(
   return take();
 }
 
+/** A snapshot has no received time. Use the phone's corrected time instead (SYNC-477.1). */
+function hasStampTooFarAhead(snapshot: SyncSnapshot, nowMs: number) {
+  const latestMs = nowMs + 600_000;
+  return snapshot.records.some(
+    ({ created, deleted, units }) =>
+      created.ms > latestMs ||
+      (deleted && deleted.ms > latestMs) ||
+      Object.values<{ stamp: SyncStamp }>(units).some(
+        ({ stamp }) => stamp.ms > latestMs,
+      ),
+  );
+}
+
 async function downloadChunks(
   database: Database,
   group: SnapshotGroup,
@@ -371,6 +391,8 @@ async function downloadChunks(
   if (
     verdict.status !== 'valid' ||
     verdict.snapshot.groupId !== groupId ||
+    verdict.snapshot.sequence !== envelope.sequence ||
+    hasStampTooFarAhead(verdict.snapshot, await readCorrectedTime(database)) ||
     joining?.accepts(verdict.snapshot) === false
   )
     return { outcome: 'unusable' };

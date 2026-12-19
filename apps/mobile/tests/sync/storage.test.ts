@@ -261,40 +261,57 @@ test('refreshes duplicate marks when only an expense creation stamp changes', as
   const { ms } = creation.content.stamp;
   const id = 'remote-expense';
   const stamp = { ms: ms + 1, device: 'remote', counter: 0 };
+  const other = 'other-remote-expense';
   await applySyncEvents(database, groupId, [
     received({ ...creation.content, id, stamp }),
+    received({
+      ...creation.content,
+      id: other,
+      stamp: { ...stamp, ms: ms - 1 },
+    }),
   ]);
   expect(await readDuplicateTargets(database)).toEqual(
-    new Map([[id, local.id]]),
+    new Map([
+      [local.id, other],
+      [id, local.id],
+    ]),
   );
+  const remote = await readSyncRecord(database, groupId, 'expense', id);
   const expenses = await listExpenses(database);
   const changed = jest.fn();
   const unsubscribe = subscribeToExpenses(database, changed);
 
+  // The title loses. Its stamp becomes the earliest, but no unit carries it.
+  const earlier = { ...stamp, ms: ms - 2 };
   await applySyncEvents(database, groupId, [
     received({
       version: 1,
       type: 'expense',
       id,
-      stamp: { ...stamp, ms: ms - 1 },
+      stamp: earlier,
       units: { title: { value: 'Earlier title' } },
     }),
   ]);
   expect(changed).toHaveBeenCalledTimes(1);
+  expect(await readSyncRecord(database, groupId, 'expense', id)).toEqual({
+    ...remote,
+    created: earlier,
+  });
   expect(await readDuplicateTargets(database)).toEqual(
-    new Map([[local.id, id]]),
+    new Map([[local.id, other]]),
   );
 
+  // Moving the local creation before both remote ones reverses only the supported pair.
   const moved = await database.transaction((tx) =>
     takeUploadedStamps(
       tx,
       groupId,
-      new Map([[creation.id, { ...creation.content.stamp, ms: ms - 2 }]]),
+      new Map([[creation.id, { ...creation.content.stamp, ms: ms - 3 }]]),
     ),
   );
   expect(moved).toEqual(new Set([groupId]));
   expect(await readDuplicateTargets(database)).toEqual(
-    new Map([[id, local.id]]),
+    new Map([[other, local.id]]),
   );
   expect(await listExpenses(database)).toEqual(expenses);
   unsubscribe();
@@ -487,9 +504,14 @@ test('sharing seeds the stored units of just the group, including removed member
   );
   const categories = await listCategories(database, trip.id);
   expect(ofType('category')).toEqual(
-    categories.map(({ id, name, color, isArchived }) => [
+    // Only the original defaults are present. Archiving one does not rename it.
+    categories.map(({ id, name, color, isArchived, isUncategorized }) => [
       id,
-      { name, color, archived: isArchived },
+      {
+        name: isUncategorized ? name : { template: name },
+        color,
+        archived: isArchived,
+      },
     ]),
   );
   expect(ofType('expense')).toEqual([

@@ -272,13 +272,13 @@ describe('SYNC-451.1', () => {
       snapshot({ uncategorized: 'cat-none\n' }),
     ],
   ])(
-    '[SYNC-451.1] [SYNC-98.7] cannot import a snapshot with %s',
+    '[SYNC-451.1] [SYNC-98.9] cannot import a snapshot with %s',
     (_case, content) => {
       expect(checkSyncSnapshot(content)).toEqual({ status: 'refused' });
     },
   );
 
-  test('[SYNC-451.1] [SYNC-98.7] can import a snapshot whose group ID is a UUID', () => {
+  test('[SYNC-451.1] [SYNC-98.9] can import a snapshot whose group ID is a UUID', () => {
     const content = snapshot({
       groupId: '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8',
     });

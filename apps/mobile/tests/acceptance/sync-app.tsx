@@ -102,12 +102,12 @@ export const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
 /** You as the app's lists name you. */
 export const YOU = 'Taylor (You)';
 
-/** The alert for an expense whose event would be too large (SYNC-27.2). */
+/** The alert for an expense whose event would be too large (SYNC-27.3). */
 export const EXPENSE_TOO_LARGE = [
   'Unable to Save Expense',
   'This expense is too large to sync. Shorten the title or note and try again.',
 ];
-/** What the alert says for a group or member name whose event would be too large (SYNC-27.2). */
+/** What the alert says for a group or member name whose event would be too large (SYNC-27.3). */
 export const NAME_TOO_LONG =
   'This name is too long to sync. Shorten it and try again.';
 
@@ -426,7 +426,7 @@ export const refused = () => read(listRefusedSyncEvents);
 
 /**
  * What stays the same when an event the phone wrote itself, and has merged, comes back
- * and applies (SYNC-28.3): the stored expenses, Brisbane with its members, the
+ * and applies (SYNC-28.4): the stored expenses, Brisbane with its members, the
  * categories, the unsent events and the events that were not applied. The result of what
  * the phone has received takes the event in, so the whole database does not stay the same.
  */

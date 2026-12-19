@@ -21,12 +21,15 @@ import {
   mark,
   moveToTrash,
   noAnswerTo,
+  countedSize,
+  plaintextOf,
   refusals,
   renameCategory,
   renameGroup,
   renameMember,
   restoreData,
   restoreFromTrash,
+  saveLongestNote,
   setApiTime,
   setClock,
   stampOf,
@@ -271,8 +274,8 @@ describe('SYNC-91.1', () => {
   });
 });
 
-describe('SYNC-92.2', () => {
-  test('[SYNC-92.2] a phone whose local data went back downloads again from the cursor it now holds, and ends up like the other phone', async () => {
+describe('SYNC-92.3', () => {
+  test('[SYNC-92.3] a phone whose local data went back downloads again from the cursor it now holds, and ends up like the other phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b } = setup;
     await addExpense(b, { title: 'Lunch' });
@@ -304,7 +307,7 @@ describe('SYNC-92.2', () => {
     expect(await refusals(a)).toEqual([]);
   });
 
-  test('[SYNC-92.2] uploads again the unsent events that came back with the data, and the API stores none twice', async () => {
+  test('[SYNC-92.3] uploads again the unsent events that came back with the data, and the API stores none twice', async () => {
     const setup = await twoPhones();
     const { brisbane } = setup;
     await addExpense(setup.a, { title: 'Taxi' });
@@ -329,7 +332,7 @@ describe('SYNC-92.2', () => {
     expect(await titles(a)).toEqual(['Taxi']);
   });
 
-  test('[SYNC-92.2] after an import the running app syncs from the cursor the imported data holds', async () => {
+  test('[SYNC-92.3] after an import the running app syncs from the cursor the imported data holds', async () => {
     const { a, b, brisbane, key } = await twoPhones();
     const copy = await copyOfData(a);
     await uploadAs(b, key, [await created(b, 'Lunch', await stampOf(b, NOW))]);
@@ -400,8 +403,8 @@ describe('SYNC-71.4', () => {
   });
 });
 
-describe('SYNC-96.1', () => {
-  test('[SYNC-96.1] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
+describe('SYNC-96.2', () => {
+  test('[SYNC-96.2] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b, A, B, brisbane, key } = setup;
     setClock(setup.a, NOW + HOUR);
@@ -436,5 +439,103 @@ describe('SYNC-96.1', () => {
     expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
     expect(await unsent(a)).toEqual([]);
     expect(await stamps()).toEqual(stored);
+  });
+
+  test('[SYNC-27.3] [SYNC-96.2] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
+    const setup = await twoPhones({ tokyoShared: true, expenses: ['Dinner'] });
+    const { b, A, brisbane, tokyo, key } = setup;
+    // Exactly 5 minutes ahead: ten renames, then the note, whose stamp has counter 10.
+    setClock(setup.a, NOW + 300_000);
+    for (let index = 0; index < 10; index += 1) {
+      await renameGroup(setup.a, `Trip ${index + 1}`);
+    }
+    await editExpense(setup.a, 'Dinner', { note: 'Window seat' });
+    const copy = await copyOfData(setup.a);
+    setClock(setup.a, NOW);
+    // No stamp is more than 5 minutes ahead: the events are uploaded as they are.
+    await sync(setup.a);
+    const held = { ms: NOW + 300_000, counter: 10, device: A };
+    expect((await storedContents(brisbane, key)).at(-1)?.stamp).toEqual(held);
+
+    // Back at the copy and a millisecond earlier, syncing Tokyo checks Brisbane's events
+    // too: now 300,001 ms ahead, they are replaced, each with counter 0.
+    const a = await restoreData(setup.a, copy);
+    setClock(a, NOW - 1);
+    await sync(a, tokyo);
+    const replaced = { ms: NOW + 9, counter: 0, device: A };
+    expect((await unsent(a)).at(-1)?.content.stamp).toEqual(replaced);
+
+    // Seven minutes on, the note is changed again, based on the replaced stamp.
+    const later = NOW + 420_000;
+    setApiTime(later);
+    setClock(b, later);
+    setClock(a, later);
+    const { id } = (await ledgerOf(a)).expenses[0];
+    const noted = (base: object, note: string) => ({
+      version: 1,
+      stamp: { ms: later, counter: 0, device: A },
+      type: 'expense',
+      id,
+      units: { note: { value: note, base } },
+    });
+    // From the note that makes the event 65,536 bytes as it is written.
+    const length = await saveLongestNote(
+      a,
+      'Dinner',
+      65_536 - (plaintextOf(noted(replaced, '')).length + 41),
+    );
+    const note = 'a'.repeat(length);
+    expect((await unsent(a)).at(-1)?.content).toEqual(noted(replaced, note));
+
+    await sync(a);
+
+    // Its base is the stamp the API holds, a digit longer.
+    expect(await unsent(a)).toEqual([]);
+    const stored = await storedContents(brisbane, key);
+    expect(stored.at(-1)).toEqual(noted(held, note));
+    expect(plaintextOf(stored.at(-1)).length + 41).toBe(65_501);
+    await sync(b);
+    expect((await ledgerOf(b)).expenses[0].note).toBe(note);
+    expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
+  });
+});
+
+describe('SYNC-27.3', () => {
+  test('[SYNC-27.3] counts each number of each stamp as 16 digits: an edit of two units, stamped with a two-digit counter, is saved up to 65,483 bytes as written, and uploads', async () => {
+    const { a, b, A, brisbane, key } = await twoPhones();
+    await addExpense(a);
+    const { id } = (await ledgerOf(a)).expenses[0];
+    const created = (await unsent(a)).at(-1)!.content.stamp;
+    for (let index = 0; index < 10; index += 1) {
+      await renameGroup(a, `Trip ${index + 1}`);
+    }
+    const changed = (note: string) => ({
+      version: 1,
+      stamp: { ms: NOW, counter: 11, device: A },
+      type: 'expense',
+      id,
+      units: {
+        title: { value: 'Supper', base: created },
+        note: { value: note, base: created },
+      },
+    });
+
+    const length = await saveLongestNote(
+      a,
+      'Dinner',
+      65_536 - (plaintextOf(changed('')).length + 41),
+      { title: 'Supper' },
+    );
+
+    const event = (await unsent(a)).at(-1)!.content;
+    expect(event).toEqual(changed('a'.repeat(length)));
+    // 3 + 14 digits of room for its stamp, 3 + 15 for each of the two versions.
+    expect(plaintextOf(event).length + 41).toBe(65_483);
+    expect(countedSize(event)).toBe(65_536);
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    expect((await storedContents(brisbane, key)).at(-1)).toEqual(event);
+    await sync(b);
+    expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
   });
 });

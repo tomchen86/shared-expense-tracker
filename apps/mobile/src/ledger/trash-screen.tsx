@@ -1,3 +1,4 @@
+import { useMessages, message as currentMessage } from '../ui/i18n/provider';
 import {
   Alert,
   Pressable,
@@ -15,6 +16,8 @@ import { useTrashActions } from './trash-provider';
 import { fontSizes } from '../ui/sizes';
 
 export function TrashScreen() {
+  const t = useMessages();
+
   const colors = useThemeColors();
   // Group expenses are on their group's Deleted Expenses (LEDGER-77.4).
   const expenses = usePersonalTrash();
@@ -28,22 +31,25 @@ export function TrashScreen() {
         {expenses &&
           (expenses.length === 0 ? (
             <Text style={[styles.empty, { color: colors.textMuted }]}>
-              No deleted expenses.
+              {t('trash.empty')}
             </Text>
           ) : (
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Empty Trash"
+                accessibilityLabel={t('trash.emptyAction')}
                 style={styles.emptyButton}
                 onPress={() =>
                   Alert.alert(
-                    'Empty Trash?',
-                    'This permanently deletes the expenses in the Trash.',
+                    currentMessage('trash.emptyTitle'),
+                    currentMessage('trash.emptyWarning'),
                     [
-                      { text: 'Cancel', style: 'cancel' },
                       {
-                        text: 'Empty Trash',
+                        text: currentMessage('common.cancel'),
+                        style: 'cancel',
+                      },
+                      {
+                        text: currentMessage('trash.emptyAction'),
                         style: 'destructive',
                         onPress: () => void remove(),
                       },
@@ -52,7 +58,7 @@ export function TrashScreen() {
                 }
               >
                 <Text style={{ color: colors.error, fontSize: fontSizes.body }}>
-                  Empty Trash
+                  {t('trash.emptyAction')}
                 </Text>
               </Pressable>
               <DatedCards

@@ -296,7 +296,7 @@ test.each<[string, unknown[]]>([
     ],
   ],
   ['a roster entry that represents nobody', [rosterRecord(null)]],
-])('[SYNC-98.7] a snapshot with %s can be imported', (_case, records) => {
+])('[SYNC-98.9] a snapshot with %s can be imported', (_case, records) => {
   const content = snapshot(records);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -337,12 +337,13 @@ test.each<[string, unknown]>([
   ],
   ['the same device twice', [rosterRecord(), rosterRecord()]],
 ])(
-  '[SYNC-98.7] refuses a snapshot whose roster entry has %s',
+  '[SYNC-98.9] refuses a snapshot whose roster entry has %s',
   (_case, wrong) => {
     // Otherwise every snapshot with a roster entry is refused.
-    expect(checkSyncSnapshot(snapshot([rosterRecord()])).status).toBe('valid');
-
-    expect(checkSyncSnapshot(snapshot([wrong].flat())).status).toBe('refused');
+    expect({
+      valid: checkSyncSnapshot(snapshot([rosterRecord()])).status,
+      invalid: checkSyncSnapshot(snapshot([wrong].flat())).status,
+    }).toEqual({ valid: 'valid', invalid: 'refused' });
   },
 );
 

@@ -4,16 +4,17 @@ import {
   type SyncRecordType,
   type SyncUnits,
 } from '@shared-expense/domain';
-import { listCategories } from '../categories/repository';
+import { categoryNameUnit, listCategories } from '../categories/repository';
 import { listExpensesWithSplits, syncStore } from '../ledger/expenses';
 import { readStoredRepayments, repaymentMoney } from '../ledger/repayments';
 import { readCorrectedTime } from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import type { Database, SqlExecutor } from '../storage';
+import { notifyApplied } from './apply';
+import { prepareFirstShare } from './stamps';
 import {
   UNSENT_EVENTS,
   expenseSyncValues,
-  latestStamp,
   saveLatestStamp,
   sharedGroup,
   storeSyncRecord,
@@ -75,7 +76,7 @@ export async function shareGroup(
   { groupId, device }: { groupId: string; device: string },
   beforeSharing?: (tx: SqlExecutor) => Promise<void>,
 ): Promise<void> {
-  await database.transaction(async (tx) => {
+  const moved = await database.transaction(async (tx) => {
     if (await sharedGroup(tx, groupId)) return;
     await beforeSharing?.(tx);
     const [group] = await tx.all<{ name: string }>(
@@ -90,8 +91,9 @@ export async function shareGroup(
       [groupId, device, groupId],
     );
 
-    let seen = await latestStamp(tx);
     const nowMs = await readCorrectedTime(tx);
+    const checked = await prepareFirstShare(tx, nowMs);
+    let seen = checked.seen;
     async function seed<T extends SyncRecordType>(
       type: T,
       id: string,
@@ -117,7 +119,7 @@ export async function shareGroup(
       });
     for (const category of await listCategories(tx, groupId))
       await seed('category', category.id, {
-        name: category.name,
+        name: categoryNameUnit(category),
         color: category.color,
         archived: category.isArchived,
         // A chosen icon is a unit too, one the app does not offer included; a category
@@ -141,7 +143,11 @@ export async function shareGroup(
         trashed: repayment.trashOrder !== null,
       });
     await saveLatestStamp(tx, seen!); // The group itself always has a stamp.
+    return checked.moved;
   });
+  // A failed share leaves open screens in the other ledgers alone (SYNC-482.1).
+  if (!moved) return;
+  for (const changed of moved) notifyApplied(database, changed);
   // The new shared ledger gets its connection (SYNC-370.2).
   tellDoorbell(database);
 }

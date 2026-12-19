@@ -13,7 +13,11 @@ import { AddButton } from '../ui/add-button';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
@@ -45,12 +49,14 @@ import { useGroupArchive } from './use-group-archive';
 import { fontSizes } from '../ui/sizes';
 
 export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
+  const t = useMessages();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useThemeColors();
   const [group, setGroup, pendingRead] = useGroup(id);
   const database = useLocalDatabase();
   useMembersFromPush(database, group);
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const notices = useSyncNotices(
     database,
     group?.shared ? id : undefined,
@@ -84,19 +90,17 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const [deleting, setDeleting] = useState(false);
   /** Deletes this copy from the phone once the user has confirmed (GROUPS-157.2 to 159.1). */
   function deleteCopy(copy: ReadOnlyCopy) {
-    const unsent =
-      copy.unsent === 0
-        ? ''
-        : copy.unsent === 1
-          ? ', including 1 change that was never sent to the group'
-          : `, including ${copy.unsent} changes that were never sent to the group`;
     Alert.alert(
-      'Delete This Copy?',
-      `This copy and its expenses will be deleted from this phone${unsent}. This can't be undone.`,
+      currentMessage('groups.deleteCopyTitle'),
+      copy.unsent
+        ? copy.unsent === 1
+          ? currentMessage('groups.deleteUnsent.one')
+          : currentMessage('groups.deleteUnsent.other', { count: copy.unsent })
+        : currentMessage('groups.deleteWarning'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: currentMessage('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: currentMessage('common.delete'),
           style: 'destructive',
           onPress: () => {
             setDeleting(true);
@@ -105,8 +109,9 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
               () => {
                 setDeleting(false);
                 Alert.alert(
-                  'Unable to Delete Copy',
-                  'The copy could not be deleted. Please try again.',
+                  currentMessage('groups.deleteCopyError'),
+                  currentMessage('groups.deleteCopyFailed'),
+                  [{ text: currentMessage('common.ok') }],
                 );
               },
             );
@@ -148,12 +153,12 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
       router.navigate({ pathname: `${base}/rename`, params: { id } }),
     );
   const membersAction = {
-    label: 'Members',
+    label: t('groups.members'),
     onPress: () =>
       router.navigate({ pathname: `${base}/members`, params: { id } }),
   };
   const categoriesAction = {
-    label: 'Categories',
+    label: t('categories.title'),
     onPress: () =>
       router.navigate({
         pathname: '/manage-categories',
@@ -162,7 +167,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   };
   // The last item, whatever the group is (GROUPS-174.2), with the count of GROUPS-175.3.
   const deletedAction = {
-    label: 'Deleted Expenses',
+    label: t('trash.deleted'),
     ...(unseen > 0 && { detail: String(unseen) }),
     onPress: () =>
       router.navigate({ pathname: `${base}/deleted`, params: { id } }),
@@ -175,21 +180,21 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
             ? titleScroll.scrolledAway
               ? group.name
               : ''
-            : 'Group Details',
+            : t('groups.details'),
         }}
       />
       {group && (
         <HeaderActions
           filter={periods.filterAction}
           menu={{
-            label: 'Group actions',
+            label: t('groups.actions'),
             badge: unseen > 0,
-            badgeLabel: 'Group actions, new deleted expenses',
+            badgeLabel: t('groups.actionsWithDeleted'),
             actions: readOnly
               ? [membersAction, categoriesAction, deletedAction]
               : [
                   membersAction,
-                  { label: 'Rename Group', onPress: rename },
+                  { label: t('groups.rename'), onPress: rename },
                   categoriesAction,
                   deletedAction,
                 ],
@@ -227,7 +232,12 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
                   accessibilityLabel:
                     total === undefined
                       ? periods.name
-                      : `${periods.name}: ${total || 'nothing'}`,
+                      : total
+                        ? t('groups.total', {
+                            period: periods.name,
+                            amount: total,
+                          })
+                        : t('groups.emptyTotal', { period: periods.name }),
                   onPress: () =>
                     router.navigate({
                       pathname: `${base}/insights`,
@@ -318,7 +328,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           message={
             (!group || periods.summary?.any === false) && (
               <Text style={[styles.message, { color: colors.textMuted }]}>
-                {group ? 'No expenses in this group yet.' : 'Group not found.'}
+                {group ? t('groups.empty') : t('groups.missing')}
               </Text>
             )
           }
@@ -328,7 +338,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           card={(expense) => (
             <ExpenseCard
               expense={expense}
-              trailing={paidBy(expense, userId)}
+              trailing={paidBy(expense, userId, t)}
               onPress={() => router.navigate(`${base}/expenses/${expense.id}`)}
               onDelete={readOnly ? undefined : () => void move(expense)}
             />
@@ -359,15 +369,17 @@ function ArchivedBanner({
   restoring: boolean;
   onRestore: () => void;
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.banner}>
       <Text style={{ color: colors.text, fontSize: fontSizes.callout }}>
-        Archived group. Expenses and allocations are read-only.
+        {t('groups.archivedReadOnly')}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Restore Group"
+        accessibilityLabel={t('groups.restore')}
         accessibilityState={{ disabled: restoring }}
         disabled={restoring}
         onPress={onRestore}
@@ -377,7 +389,7 @@ function ArchivedBanner({
         ]}
       >
         <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
-          Restore Group
+          {t('groups.restore')}
         </Text>
       </Pressable>
     </GroupedSection>

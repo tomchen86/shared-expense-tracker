@@ -1074,7 +1074,7 @@ describe('SHARING-226.4', () => {
   /**
    * The phone's own tables hold By amount for the one expense it has, each sharer's share
    * as their amount, while its record's money carries no split: a way the app that did not
-   * sync splits kept only on this phone (SYNC-437.1).
+   * sync splits kept only on this phone (SYNC-437.3).
    */
   async function amountsOnlyHere() {
     const [{ id, shares }] = await storedExpenses();
@@ -1100,7 +1100,7 @@ describe('SHARING-226.4', () => {
     [1, []],
     [2, ['Dana']],
   ])(
-    '[SHARING-226.4] [SYNC-437.1] counts an expense whose way was never sent among the changes a read-only copy would lose: %s',
+    '[SHARING-226.4] [SYNC-437.3] counts an expense whose way was never sent among the changes a read-only copy would lose: %s',
     async (count, added) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await addGroupExpense({

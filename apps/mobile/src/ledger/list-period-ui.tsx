@@ -50,12 +50,16 @@ import {
   useSidewaysDragIsNoPress,
 } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
+import {
+  useLocale,
+  message as currentMessage,
+  useMessages,
+} from '../ui/i18n/provider';
 import { usePeriodSwipe } from '../ui/use-period-swipe';
 import { DateHeading } from './dated-cards';
 import { ORDER_NAMES, ORDER_OPTIONS, type ListOrder } from './list-order';
 import {
-  PERIOD_OPTIONS,
+  periodOptions,
   afterComingBack,
   datesOf,
   earlierPeriod,
@@ -100,11 +104,13 @@ import { fontSizes } from '../ui/sizes';
  * this month.
  */
 export function useListPeriod(groupId: string | undefined) {
+  const t = useMessages();
+
   const inGroup = groupId !== undefined;
   const { personalSpaceId } = useLocalIdentity();
   const remembered = useRememberedFilter(groupId ?? personalSpaceId);
   const [sheetChanges, setSheetChanges] = useState(0);
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const day = today();
   const [list, setList] = useState(() =>
     onPeriod(inGroup ? { kind: 'all' } : monthOf(day), day),
@@ -138,8 +144,9 @@ export function useListPeriod(groupId: string | undefined) {
         await save(next);
       } catch {
         Alert.alert(
-          'Unable to Save Settings',
-          'Your settings could not be saved. Please try again.',
+          currentMessage('common.settingsError'),
+          currentMessage('common.saveSettingsError'),
+          [{ text: currentMessage('common.ok') }],
         );
       }
     });
@@ -164,6 +171,7 @@ export function useListPeriod(groupId: string | undefined) {
     remembered,
     options,
     shown?.context.groups ?? NO_GROUPS,
+    shown?.context.categories ?? [],
   );
   const changeInSheet: ChangeFilter = (update) =>
     filter.change(update, () => setSheetChanges((count) => count + 1));
@@ -202,8 +210,8 @@ export function useListPeriod(groupId: string | undefined) {
       ),
     );
   };
-  const allName = inGroup ? 'Group Total' : 'All Time';
-  const name = periodName(period, day, allName);
+  const allName = inGroup ? t('filters.groupTotal') : t('period.all');
+  const name = periodName(period, day, allName, locale);
   // The list has expenses, but none pass both its dates and its conditions (LEDGER-116.3, LEDGER-138.1).
   const empty = summary?.count === 0 && summary.any;
   const earlier =
@@ -294,7 +302,7 @@ export function useListPeriod(groupId: string | undefined) {
       ? {
           name: emptyPeriodName(list, day, locale),
           earlier: earlier && {
-            name: periodName(earlier, day, allName),
+            name: periodName(earlier, day, allName, locale),
             show: () => setPeriod(earlier),
           },
         }
@@ -302,7 +310,7 @@ export function useListPeriod(groupId: string | undefined) {
     /** The search params that open Insights on the period. */
     insights: insightsParams(list, day),
     filterAction: {
-      label: filter.active ? 'Filters, on' : 'Filters',
+      label: filter.active ? t('filters.on') : t('filters.title'),
       active: filter.active,
       onPress: openFilters,
     },
@@ -314,8 +322,8 @@ export function useListPeriod(groupId: string | undefined) {
         visible={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         value={
-          PERIOD_OPTIONS.find(({ id }) => id === optionOf(period, day))?.name ??
-          name
+          periodOptions(t).find(({ id }) => id === optionOf(period, day))
+            ?.name ?? name
         }
         selected={optionOf(period, day)}
         onChoose={choose}
@@ -354,11 +362,13 @@ function Filters({
   day: string;
   onRange: (range: Dates) => void;
 }) {
+  const t = useMessages();
+
   return (
     <Sheet
       visible={visible}
-      title="Filters"
-      confirm={{ label: 'Done', onPress: onClose }}
+      title={t('filters.title')}
+      confirm={{ label: t('common.done'), onPress: onClose }}
       onClose={onClose}
     >
       <SavedFilterRows
@@ -370,23 +380,23 @@ function Filters({
       />
       <GroupedSection>
         <MenuField
-          title="Date"
-          label="Date"
+          title={t('common.date')}
+          label={t('common.date')}
           value={value}
-          options={PERIOD_OPTIONS}
+          options={periodOptions(t)}
           selected={selected === undefined ? [] : [selected]}
           onSelect={onChoose}
         />
         {range && (
           <>
             <DateField
-              label="From"
+              label={t('period.from')}
               value={range.from}
               maximumDate={day}
               onChange={(from) => onRange({ ...range, from })}
             />
             <DateField
-              label="To"
+              label={t('period.to')}
               value={range.to}
               maximumDate={day}
               onChange={(to) => onRange({ ...range, to })}
@@ -504,8 +514,10 @@ function PeriodListBody({
   onScroll,
   scrollEventThrottle,
 }: Omit<PeriodListProps, 'backSwipe'>) {
+  const t = useMessages();
+
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
+  const locale = useLocale();
   const { filter, searching, order, chooseOrder } = periods;
   const clear = () => filter.change(() => NO_FILTER);
   const showCapsules = filter.active || periods.amountPopoverOpen;
@@ -622,10 +634,10 @@ function PeriodListBody({
         </Text>
       )}
       <MenuField
-        label="Sort By"
-        title="Sort By"
-        value={ORDER_NAMES[order]}
-        options={ORDER_OPTIONS}
+        label={t('filters.sort')}
+        title={t('filters.sort')}
+        value={t(ORDER_NAMES[order])}
+        options={ORDER_OPTIONS.map(({ id, name }) => ({ id, name: t(name) }))}
         selected={[order]}
         onSelect={chooseOrder}
         trigger={
@@ -672,7 +684,7 @@ function PeriodListBody({
                 <GlassSurface style={styles.capsule}>
                   {steps &&
                     arrow(
-                      'Previous period',
+                      t('insights.previous'),
                       { ios: 'chevron.left', android: 'chevron_left' },
                       'previous',
                       true,
@@ -681,7 +693,7 @@ function PeriodListBody({
                   <View style={styles.period}>
                     <PeriodName
                       name={periods.name}
-                      options={PERIOD_OPTIONS}
+                      options={periodOptions(t)}
                       selected={periods.option}
                       slideStyle={swipe.nameStyle}
                       onSelect={periods.choose}
@@ -689,7 +701,7 @@ function PeriodListBody({
                   </View>
                   {steps &&
                     arrow(
-                      'Next period',
+                      t('insights.next'),
                       { ios: 'chevron.right', android: 'chevron_right' },
                       'next',
                       steps.next !== undefined,
@@ -717,7 +729,7 @@ function PeriodListBody({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={total.accessibilityLabel}
-                  accessibilityHint="Opens Insights"
+                  accessibilityHint={t('filters.openInsights')}
                   onPress={total.onPress}
                   style={({ pressed }) => [
                     styles.total,
@@ -780,15 +792,15 @@ function PeriodListBody({
             accessibilityRole="header"
             style={[styles.emptyTitle, { color: colors.text }]}
           >
-            {`No Results for “${periods.searched}”`}
+            {t('filters.noResults', { query: periods.searched })}
           </Text>
           <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
             {filter.active
-              ? 'Filters are on too. Check the spelling, or clear the filters to search every expense.'
-              : 'Check the spelling or try a new search.'}
+              ? t('filters.filteredSearch')
+              : t('filters.searchHint')}
           </Text>
           {filter.active && (
-            <NoticeButton label="Clear Filters" onPress={clear} />
+            <NoticeButton label={t('filters.clear')} onPress={clear} />
           )}
         </View>
       )}
@@ -837,7 +849,7 @@ function PeriodListBody({
     >
       {search && (
         <HeaderSearch
-          placeholder="Search"
+          placeholder={t('filters.search')}
           onChangeText={periods.setSearchText}
         />
       )}
@@ -875,6 +887,8 @@ function EmptyPeriod({
   /** An earlier period that holds expenses, and the way to it. */
   earlier?: { name: string; show: () => void };
 }) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   return (
     <View style={styles.empty}>
@@ -891,19 +905,21 @@ function EmptyPeriod({
         accessibilityRole="header"
         style={[styles.emptyTitle, { color: colors.text }]}
       >
-        {clear ? 'No Matching Expenses' : `No Expenses in ${name}`}
+        {clear ? t('filters.noMatches') : t('filters.empty', { period: name })}
       </Text>
       {clear && (
         <>
           <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
-            Your expenses are still here. No expense matches the filters that
-            are on.
+            {t('filters.filtered')}
           </Text>
-          <NoticeButton label="Clear Filters" onPress={clear} />
+          <NoticeButton label={t('filters.clear')} onPress={clear} />
         </>
       )}
       {earlier && (
-        <NoticeButton label={`Show ${earlier.name}`} onPress={earlier.show} />
+        <NoticeButton
+          label={t('filters.earlier', { period: earlier.name })}
+          onPress={earlier.show}
+        />
       )}
     </View>
   );

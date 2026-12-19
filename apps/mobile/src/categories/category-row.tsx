@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRowFill } from '../ui/grouped-section';
 import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
@@ -7,6 +8,7 @@ import { fontSizes, circle } from '../ui/sizes';
 
 interface CategoryRowProps {
   category: Category;
+  label: string;
   used: boolean;
   readOnly?: boolean;
   onPress?: () => void;
@@ -15,11 +17,14 @@ interface CategoryRowProps {
 
 export function CategoryRow({
   category,
+  label,
   used,
   readOnly = false,
   onPress,
   onRemove,
 }: CategoryRowProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const rowFill = useRowFill();
   const closeRows = useCloseSwipeRows();
@@ -28,16 +33,14 @@ export function CategoryRow({
     reserved || readOnly || (category.isArchived && used)
       ? undefined
       : category.isArchived
-        ? 'Delete'
-        : 'Remove';
+        ? t('common.delete')
+        : t('common.remove');
   const content = (
     <>
       <View style={[styles.dot, { backgroundColor: category.color }]} />
-      <Text style={[styles.label, { color: colors.text }]}>
-        {category.name}
-      </Text>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       {category.isArchived && !readOnly && (
-        <Text style={{ color: colors.accent }}>Restore</Text>
+        <Text style={{ color: colors.accent }}>{t('categories.restore')}</Text>
       )}
     </>
   );
@@ -45,7 +48,7 @@ export function CategoryRow({
   if (reserved) return <View style={styles.row}>{content}</View>;
   if (readOnly)
     return (
-      <View accessible accessibilityLabel={category.name} style={styles.row}>
+      <View accessible accessibilityLabel={label} style={styles.row}>
         {content}
       </View>
     );
@@ -61,7 +64,9 @@ export function CategoryRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          category.isArchived ? `Restore ${category.name}` : category.name
+          category.isArchived
+            ? t('categories.restoreName', { name: label })
+            : label
         }
         accessibilityActions={
           action ? [{ name: 'remove', label: action }] : undefined

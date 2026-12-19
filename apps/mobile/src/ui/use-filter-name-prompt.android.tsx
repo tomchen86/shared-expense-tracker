@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useState, useSyncExternalStore } from 'react';
 import { Keyboard, Pressable, StatusBar, StyleSheet } from 'react-native';
 import {
@@ -22,6 +23,7 @@ import {
   semantics,
   Shapes,
 } from '@expo/ui/jetpack-compose/modifiers';
+import { cleanSyncText } from '@shared-expense/domain';
 import {
   MaterialHost,
   MaterialLabel,
@@ -38,6 +40,8 @@ function subscribeToKeyboard(onChange: () => void) {
 }
 
 const keyboardTop = () => Keyboard.metrics()?.screenY;
+
+const hasName = (text: string) => !!cleanSyncText(text).trim();
 
 export function useFilterNamePrompt(onSave: (name: string) => void) {
   const [suggestion, setSuggestion] = useState<string>();
@@ -66,8 +70,10 @@ function FilterNameDialog({
   onClose: () => void;
   onSave: (name: string) => void;
 }) {
+  const t = useMessages();
+
   const field = useTextWithCaretAtEnd(suggestion);
-  const [canSave, setCanSave] = useState(!!suggestion.trim());
+  const [canSave, setCanSave] = useState(() => hasName(suggestion));
   const keyboardY = useSyncExternalStore(subscribeToKeyboard, keyboardTop);
   const [dialogHeight, setDialogHeight] = useState(0);
   // Equal gaps size the dialog window to the space between the status bar and keyboard,
@@ -77,8 +83,9 @@ function FilterNameDialog({
     (keyboardY ?? 0) - (StatusBar.currentHeight ?? 0) - dialogHeight;
   const gap = dialogHeight > 0 ? Math.max(0, spareHeight / 2) : 0;
   function save() {
+    // Compose can hold a newer edit than the last onValueChange (LEDGER-427.1).
     const name = field.value.get();
-    if (name.trim()) onSave(name);
+    if (hasName(name)) onSave(name);
   }
   return (
     <MaterialHost style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -104,20 +111,20 @@ function FilterNameDialog({
                 style={{ typography: 'headlineSmall' }}
                 modifiers={[padding(0, 0, 0, 16)]}
               >
-                Save Filter
+                {t('filters.save')}
               </Text>
               <TextField
                 {...field}
                 autoFocus
                 singleLine
-                onValueChange={(text) => setCanSave(!!text.trim())}
+                onValueChange={(text) => setCanSave(hasName(text))}
                 modifiers={[
                   fillMaxWidth(),
-                  semantics({ contentDescription: 'Filter name' }),
+                  semantics({ contentDescription: t('filters.filterName') }),
                 ]}
               >
                 <TextField.Label>
-                  <Text>Filter name</Text>
+                  <Text>{t('filters.filterName')}</Text>
                 </TextField.Label>
               </TextField>
               <FlowRow
@@ -126,15 +133,21 @@ function FilterNameDialog({
                 verticalArrangement={{ spacedBy: 12 }}
               >
                 <TextButton onClick={onClose}>
-                  <Text style={{ typography: 'labelLarge' }}>Cancel</Text>
+                  <Text style={{ typography: 'labelLarge' }}>
+                    {t('common.cancel')}
+                  </Text>
                 </TextButton>
                 <TextButton
                   enabled={canSave}
                   onClick={save}
-                  modifiers={[semantics({ contentDescription: 'Save' })]}
+                  modifiers={[
+                    semantics({ contentDescription: t('common.save') }),
+                  ]}
                 >
                   {canSave ? (
-                    <Text style={{ typography: 'labelLarge' }}>Save</Text>
+                    <Text style={{ typography: 'labelLarge' }}>
+                      {t('common.save')}
+                    </Text>
                   ) : (
                     // Expose the disabled state on the named text, as well as on the button.
                     <MaterialLabel
@@ -142,7 +155,7 @@ function FilterNameDialog({
                       accessibilityState={{ disabled: true }}
                       color="onSurface"
                     >
-                      Save
+                      {t('common.save')}
                     </MaterialLabel>
                   )}
                 </TextButton>

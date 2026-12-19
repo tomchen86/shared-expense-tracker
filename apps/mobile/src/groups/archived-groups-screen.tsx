@@ -1,3 +1,4 @@
+import { useMessages } from '../ui/i18n/provider';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FadeText } from '../ui/fade-text';
@@ -8,6 +9,8 @@ import { useGroupArchive } from './use-group-archive';
 import { fontSizes, radii } from '../ui/sizes';
 
 export function ArchivedGroupsScreen() {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const [groups, setGroups] = useGroups();
   const { pending, save } = useGroupArchive();
@@ -20,7 +23,7 @@ export function ArchivedGroupsScreen() {
     >
       {archived?.length === 0 && (
         <Text style={[styles.empty, { color: colors.textMuted }]}>
-          No archived groups.
+          {t('groups.noneArchived')}
         </Text>
       )}
       {archived?.map((group) => (
@@ -28,7 +31,7 @@ export function ArchivedGroupsScreen() {
           <GroupedSection>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Open ${group.name}`}
+              accessibilityLabel={t('groups.open', { name: group.name })}
               onPress={() =>
                 router.push(`/settings/archived-groups/${group.id}`)
               }
@@ -53,13 +56,13 @@ export function ArchivedGroupsScreen() {
                   color: colors.textMuted,
                 }}
               >
-                Archived group
+                {t('groups.archived')}
               </Text>
             </Pressable>
           </GroupedSection>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Restore ${group.name}`}
+            accessibilityLabel={t('groups.restoreName', { name: group.name })}
             accessibilityState={{ disabled: pending.has(group.id) }}
             disabled={pending.has(group.id)}
             onPress={() =>
@@ -77,7 +80,7 @@ export function ArchivedGroupsScreen() {
             ]}
           >
             <Text style={{ fontSize: fontSizes.body, color: colors.accent }}>
-              Restore
+              {t('common.restore')}
             </Text>
           </Pressable>
         </View>

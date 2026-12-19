@@ -1,14 +1,18 @@
+import { message as currentMessage } from './i18n/provider';
 import { Alert } from 'react-native';
 
 export function useFilterNamePrompt(onSave: (name: string) => void) {
   return {
     prompt: (suggested: string) =>
       Alert.prompt(
-        'Save Filter',
-        'Name this filter to use it again later.',
+        currentMessage('filters.save'),
+        currentMessage('filters.nameHint'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Save', onPress: (name?: string) => onSave(name ?? '') },
+          { text: currentMessage('common.cancel'), style: 'cancel' },
+          {
+            text: currentMessage('common.save'),
+            onPress: (name?: string) => onSave(name ?? ''),
+          },
         ],
         'plain-text',
         suggested,

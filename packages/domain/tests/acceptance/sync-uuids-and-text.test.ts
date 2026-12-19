@@ -502,13 +502,13 @@ test.each<[string, Record<string, unknown>]>([
     snapshot({ roster: represents({ userId: 'user-b' }) }),
   ],
 ])(
-  '[SYNC-467.1] [SYNC-98.7] cannot import a snapshot with %s',
+  '[SYNC-467.1] [SYNC-98.9] cannot import a snapshot with %s',
   (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual({ status: 'refused' });
   },
 );
 
-test('[SYNC-467.1] [SYNC-98.7] can import a snapshot whose group and member records are under UUIDs, and whose roster entry represents UUIDs, also when a share names ~blake!', () => {
+test('[SYNC-467.1] [SYNC-98.9] can import a snapshot whose group and member records are under UUIDs, and whose roster entry represents UUIDs, also when a share names ~blake!', () => {
   const content = snapshot({
     roster: represents(),
     dinner: {
@@ -550,13 +550,13 @@ test.each<[string, Record<string, unknown>]>([
     snapshot({ taxiTitle: `Taxi${HIGH}` }),
   ],
 ])(
-  '[SYNC-468.1] [SYNC-98.7] cannot import a snapshot with %s',
+  '[SYNC-468.1] [SYNC-98.9] cannot import a snapshot with %s',
   (_case, content) => {
     expect(checkSyncSnapshot(content)).toEqual({ status: 'refused' });
   },
 );
 
-test('[SYNC-468.1] [SYNC-98.7] can import a snapshot in which a note is two lines', () => {
+test('[SYNC-468.1] [SYNC-98.9] can import a snapshot in which a note is two lines', () => {
   const content = snapshot({
     dinner: { ...DINNER, note: `Window seat${LF}Row 12` },
   });

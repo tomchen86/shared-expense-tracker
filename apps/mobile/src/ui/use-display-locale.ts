@@ -1,21 +1,40 @@
-import { useLocales } from 'expo-localization';
+import { useEffect, useReducer } from 'react';
+import { AppState } from 'react-native';
+import { getLocales, useLocales, type Locale } from 'expo-localization';
+import { androidLocaleSettings } from './i18n/system-locales';
+import { displayLocale, interfaceLanguage, localeTag } from './i18n/locale';
 
-const resolved = new Map<string, string>();
+export function phoneSettings(locales: readonly Locale[] = getLocales()) {
+  const android = androidLocaleSettings();
+  const preferences = android
+    ? android.systemLanguages.map((languageTag) => ({ languageTag }))
+    : locales;
+  const language = interfaceLanguage(
+    preferences,
+    android?.appLanguage ? { languageTag: android.appLanguage } : undefined,
+  );
+  const region = android ? android.region : (locales[0]?.regionCode ?? null);
+  const currency = android ? android.currency : locales[0]?.currencyCode;
+  return { language, region, currency, tag: localeTag(language, region) };
+}
 
-/**
- * The app is in English, so dates and amounts use English with the region the phone is set to, or
- * plain English where the platform has no locale for that region. Left to Intl, a missing locale
- * falls back to the phone's own language on Android, and the iOS date picker ignores it.
- */
-export function useDisplayLocale() {
-  const { regionCode } = useLocales()[0];
-  if (!regionCode) return 'en';
-  let locale = resolved.get(regionCode);
-  if (!locale) {
-    locale = new Intl.DateTimeFormat(`en-${regionCode}`, {
-      localeMatcher: 'lookup',
-    }).resolvedOptions().locale;
-    resolved.set(regionCode, locale);
-  }
-  return locale;
+export type PhoneSettings = ReturnType<typeof phoneSettings>;
+
+/** Expo invalidates its hook on active changes. Always reread on resume too,
+ * even when the platform sent no notification while the app was suspended. */
+export function useDisplayLocale(): string;
+export function useDisplayLocale<T>(select: (settings: PhoneSettings) => T): T;
+export function useDisplayLocale<T>(select?: (settings: PhoneSettings) => T) {
+  const observed = useLocales();
+  const [resumes, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => listener.remove();
+  }, []);
+  const settings = phoneSettings(resumes ? getLocales() : observed);
+  return select
+    ? select(settings)
+    : displayLocale(settings.language, settings.region, 'date');
 }

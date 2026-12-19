@@ -1,3 +1,4 @@
+import { message as currentMessage } from '../ui/i18n/provider';
 import { Alert } from 'react-native';
 
 /**
@@ -7,7 +8,14 @@ import { Alert } from 'react-native';
  */
 export function alertReadOnlyCopy(what: 'name' | 'members' | 'categories') {
   Alert.alert(
-    'Read-only Copy',
-    `This group is a read-only copy. Its ${what} can't be changed.`,
+    currentMessage('groups.copyTitle'),
+    currentMessage(
+      what === 'name'
+        ? 'groups.copyName'
+        : what === 'members'
+          ? 'groups.copyMembers'
+          : 'groups.copyCategories',
+    ),
+    [{ text: currentMessage('common.ok') }],
   );
 }

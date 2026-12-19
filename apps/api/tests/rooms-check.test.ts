@@ -1,5 +1,7 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { runMigrations } from '../src/database/migrate';
 import { migrations } from '../src/migrations';
+import { newPhone } from './acceptance/sharing-api';
 import { startCommand } from './support/command';
 import { useTestDatabase } from './support/database';
 
@@ -14,6 +16,20 @@ test(
   "the rooms check passes on the checkout's Worker, and leaves no row of its own",
   async () => {
     await runMigrations(database.sql, migrations);
+    // The check must leave another phone's transfer and its digest alone. It must
+    // also keep the digest of an earlier transfer that has already been removed.
+    const other = newPhone();
+    const opened = randomBytes(32).toString('hex');
+    const gone = randomBytes(32).toString('hex');
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${other.deviceId}, decode(${other.publicKey}, 'hex'))`;
+    await database.sql`
+      INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+      VALUES (${opened}, ${other.deviceId}, 0)`;
+    await database.sql`
+      INSERT INTO live_transfer_digests (digest)
+      VALUES (sha256(decode(${gone}, 'hex')))`;
     const child = startCommand('tsx', ['tests/rooms/check.ts', 'local'], {
       DATABASE_URL: database.url,
     });
@@ -49,10 +65,22 @@ test(
     );
     expect(output).not.toContain('FAIL  ');
     expect(code).toBe(0);
+    const ids = async (rows: PromiseLike<{ id: string }[]>) =>
+      (await rows).map(({ id }) => id);
+    const digest = (id: string) =>
+      createHash('sha256').update(Buffer.from(id, 'hex')).digest('hex');
+    expect(
+      await ids(database.sql<{ id: string }[]>`SELECT id FROM devices`),
+    ).toEqual([other.deviceId]);
+    expect(
+      await ids(database.sql<{ id: string }[]>`SELECT id FROM live_transfers`),
+    ).toEqual([opened]);
+    expect(
+      await ids(database.sql<{ id: string }[]>`
+        SELECT encode(digest, 'hex') AS id FROM live_transfer_digests ORDER BY id`),
+    ).toEqual([digest(opened), digest(gone)].sort());
     for (const table of [
-      'devices',
       'device_requests',
-      'live_transfers',
       'groups',
       'group_invites',
       'invite_join_requests',

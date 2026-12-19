@@ -14,6 +14,7 @@ import {
   type Database,
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+import { seedCategoriesBeforeTemplates } from './seed-before-templates';
 
 // The columns that came after: an expense's store, which an upgrade leaves empty, as it
 // leaves a category's chosen icon.
@@ -33,10 +34,13 @@ afterEach(async () => {
   await database.close();
 });
 
-async function prepare(migrations = appMigrations) {
+async function prepare(
+  migrations = appMigrations,
+  seed = ensureDefaultCategories,
+) {
   return initializeDatabase(database, migrations, false, async (tx) => {
     const identity = await ensureLocalIdentity(tx);
-    await ensureDefaultCategories(tx, identity.personalSpaceId);
+    await seed(tx, identity.personalSpaceId);
     return identity;
   });
 }
@@ -44,6 +48,7 @@ async function prepare(migrations = appMigrations) {
 test('upgrades an existing database without changing its categories, identity or expenses', async () => {
   const identity = await prepare(
     appMigrations.slice(0, appMigrations.indexOf(categoryMigrations[1])),
+    seedCategoriesBeforeTemplates,
   );
   const before = await database.all<{ id: string }>(
     'SELECT * FROM categories ORDER BY position',
@@ -66,7 +71,14 @@ test('upgrades an existing database without changing its categories, identity or
 
   expect(
     await database.all('SELECT * FROM categories ORDER BY position'),
-  ).toEqual(before.map((row) => ({ ...row, isArchived: 0, icon: null })));
+  ).toEqual(
+    before.map((row) => ({
+      ...row,
+      isArchived: 0,
+      icon: null,
+      nameTemplate: null,
+    })),
+  );
   expect(await ensureLocalIdentity(database)).toEqual(identity);
   expect(await database.all('SELECT * FROM expenses')).toEqual(
     expenses.map((expense) => ({ ...expense, trashOrder: null, ...noStore })),

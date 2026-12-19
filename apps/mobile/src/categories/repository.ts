@@ -1,4 +1,9 @@
-import { DEFAULT_CATEGORIES, type SyncStamp } from '@shared-expense/domain';
+import {
+  DEFAULT_CATEGORIES,
+  isCategoryTemplate,
+  type CategoryTemplate,
+  type SyncStamp,
+} from '@shared-expense/domain';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { moveExpensesToCategory } from '../ledger/expenses';
 import {
@@ -13,6 +18,7 @@ const UNCATEGORIZED_NAME =
   DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1].name;
 
 export interface Category {
+  nameTemplate?: CategoryTemplate;
   id: string;
   name: string;
   color: string;
@@ -43,9 +49,10 @@ export interface OpenedIcon {
 /**
  * What Edit Category opened with of the name and the color: both as they were stored then,
  * and in a shared ledger the stamps the name and color units of the category's record had
- * then, once it has them, which a changed name or color is based on (SYNC-476.1).
+ * then, once it has them, which a changed name or color is based on (SYNC-476.2).
  */
 export interface OpenedUnits {
+  nameTemplate?: CategoryTemplate;
   name: string;
   color: string;
   nameStamp?: SyncStamp;
@@ -56,6 +63,7 @@ export interface OpenedUnits {
 export type OpenedCategory = OpenedUnits & OpenedIcon;
 
 interface CategoryRow {
+  nameTemplate: CategoryTemplate | null;
   id: string;
   name: string;
   color: string;
@@ -70,6 +78,7 @@ interface CategoryRow {
 const toCategory = (row: CategoryRow): Category => ({
   id: row.id,
   name: row.name,
+  nameTemplate: row.nameTemplate ?? undefined,
   color: row.color,
   isDefault: row.isDefault === 1,
   isUncategorized: row.isUncategorized === 1,
@@ -129,7 +138,7 @@ export async function ensureDefaultCategories(
 
   for (const [index, category] of DEFAULT_CATEGORIES.entries()) {
     await transaction.run(
-      'INSERT INTO categories (id, name, color, isDefault, position, spaceId, isUncategorized) VALUES (?, ?, ?, 1, ?, ?, ?)',
+      'INSERT INTO categories (id, name, color, isDefault, position, spaceId, isUncategorized, nameTemplate) VALUES (?, ?, ?, 1, ?, ?, ?, ?)',
       [
         uniqueIds[index],
         category.name,
@@ -137,6 +146,7 @@ export async function ensureDefaultCategories(
         row.position + index + 1,
         spaceId,
         Number(category.name === UNCATEGORIZED_NAME),
+        isCategoryTemplate(category.name) ? category.name : null,
       ],
     );
   }
@@ -191,30 +201,32 @@ function unitStampsIn(record: string | null) {
 /**
  * What an Edit Category that opens now on the category `listed` opens with: its name, its
  * color and its chosen icon, and the stamps of those units of its record where its space is
- * a shared ledger, all as they are stored at this moment (SYNC-476.1, SYNC-472.3). A list of
+ * a shared ledger, all as they are stored at this moment (SYNC-476.2, SYNC-472.3). A list of
  * categories is no source for the stamps: an applied event can change a category's record
  * and leave its row as it is, and then no screen reads again. A category that is not stored
  * has the name and the color listed, no icon and no stamp.
  */
 export async function readOpened(
   database: SqlExecutor,
-  listed: Pick<Category, 'id' | 'name' | 'color'>,
+  listed: Pick<Category, 'id' | 'name' | 'color' | 'nameTemplate'>,
 ): Promise<OpenedCategory> {
   const [row] = await database.all<{
     name: string;
     color: string;
     icon: string | null;
     record: string | null;
+    nameTemplate: CategoryTemplate | null;
   }>(
     `SELECT COALESCE(c.name, opened.name) AS name, COALESCE(c.color, opened.color) AS color,
-       c.icon, r.record
+       c.icon, r.record, CASE WHEN c.id IS NULL THEN ? ELSE c.nameTemplate END AS nameTemplate
      FROM (SELECT ? AS id, ? AS name, ? AS color) opened
      LEFT JOIN categories c ON c.id = opened.id
      LEFT JOIN sync_records r ON r.groupId = c.spaceId AND r.type = 'category' AND r.id = c.id`,
-    [listed.id, listed.name, listed.color],
+    [listed.nameTemplate ?? null, listed.id, listed.name, listed.color],
   );
   return {
     name: row.name,
+    nameTemplate: row.nameTemplate ?? undefined,
     color: row.color,
     icon: row.icon ?? undefined,
     ...unitStampsIn(row.record),
@@ -292,7 +304,7 @@ export async function createCategory(
         color: input.color,
         archived: false,
       });
-    // The first event holds no icon: a chosen one follows in its own (SYNC-38.3).
+    // The first event holds no icon: a chosen one follows in its own (SYNC-38.4).
     await saveChosenIcon(transaction, group, id, input.icon ?? null, {});
     return storedCategory(transaction, id);
   });
@@ -428,9 +440,16 @@ export async function moveAndArchiveCategory(
   });
 }
 
+export function categoryNameUnit({
+  name,
+  nameTemplate,
+}: Pick<Category, 'name' | 'nameTemplate'>) {
+  return nameTemplate ? { template: nameTemplate } : name;
+}
+
 /** The name and color units an Edit Category opened with, for an event to be compared with and based on. */
 const openedUnits = (opened: OpenedUnits): UnitBaseline => ({
-  name: { value: opened.name, stamp: opened.nameStamp },
+  name: { value: categoryNameUnit(opened), stamp: opened.nameStamp },
   color: { value: opened.color, stamp: opened.colorStamp },
 });
 
@@ -440,7 +459,7 @@ const openedUnits = (opened: OpenedUnits): UnitBaseline => ({
  * shared ledger the save then writes only the one the user changed from that, the name
  * compared trimmed and the color whatever its case, on top of the stamp its unit had when
  * the form opened, or on none; the other stays as it is stored at that moment, with what
- * another phone gave it meanwhile (SYNC-476.1, CATEGORIES-11.3). Without `opened` the event
+ * another phone gave it meanwhile (SYNC-476.2, CATEGORIES-11.4). Without `opened` the event
  * holds what differs from the record as it is stored. A category that is not stored, or is
  * Uncategorized, rejects whatever the save would write.
  *
@@ -456,6 +475,8 @@ export async function updateCategory(
     color: string;
     spaceId?: string;
     opened?: OpenedUnits;
+    /** The form compares against its opening display text, which can differ from name. */
+    nameChanged?: boolean;
     icon?: { selected: string | null; opened: OpenedIcon };
   },
 ): Promise<Category> {
@@ -463,15 +484,18 @@ export async function updateCategory(
     const { id, name, color, spaceId, opened, icon } = input;
     const group = await sharedGroupForCategory(transaction, id, spaceId);
     const values: Partial<Pick<Category, 'name' | 'color'>> = { name, color };
-    // What the form left as it opened is not written, in the row or in the event.
+    // The form compares the displayed name in every ledger. A direct save
+    // compares stored names only with a shared ledger's opening baseline.
+    const directSaveWritesName =
+      !group || !opened || name.trim() !== opened.name.trim();
+    if (!(input.nameChanged ?? directSaveWritesName)) delete values.name;
     if (group && opened) {
-      if (name.trim() === opened.name.trim()) delete values.name;
       if (color.toUpperCase() === opened.color.toUpperCase())
         delete values.color;
     }
     const result = await transaction.run(
-      'UPDATE categories SET name = COALESCE(?, name), color = COALESCE(?, color) WHERE id = ? AND isUncategorized = 0',
-      [values.name ?? null, values.color ?? null, id],
+      'UPDATE categories SET nameTemplate = CASE WHEN ? IS NULL THEN nameTemplate ELSE NULL END, name = COALESCE(?, name), color = COALESCE(?, color) WHERE id = ? AND isUncategorized = 0',
+      [values.name ?? null, values.name ?? null, values.color ?? null, id],
     );
     if (result.changes === 0) throw new Error('Category cannot be updated');
     if (group)

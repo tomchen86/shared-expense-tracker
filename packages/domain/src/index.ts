@@ -10,10 +10,14 @@ export * from './categories/merchants';
 export * from './groups/amounts';
 export * from './groups/members';
 export {
+  categorySpelling,
   checkSyncEvent,
+  isSyncUnitValue,
   compareSyncStamps,
   hasSyncTexts,
   hasUuidForId,
+  isColor,
+  isInviteSecret,
   isStamp,
   isSyncId,
   isSyncUuid,

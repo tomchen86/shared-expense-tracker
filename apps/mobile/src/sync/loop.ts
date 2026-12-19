@@ -1,5 +1,5 @@
 import { hexToBytes } from '@noble/hashes/utils.js';
-import { checkSyncEvent, type SyncStamp } from '@shared-expense/domain';
+import { checkSyncEvent, type SyncEvent } from '@shared-expense/domain';
 import {
   CONTINUE_STATUS,
   EVENT_CONTENT_MINIMUM,
@@ -21,7 +21,11 @@ import {
 } from '@shared-expense/domain/api';
 import { decrypt } from '@shared-expense/domain/crypto';
 import { notifyExpensesChanged } from '../ledger/expenses';
-import { sendApiRequest, type ApiResult } from '../sharing/api-request';
+import {
+  refusalIn,
+  sendApiRequest,
+  type ApiResult,
+} from '../sharing/api-request';
 import { readDeviceIdentity, storedDeviceId } from '../sharing/device-identity';
 import {
   finishTransfer,
@@ -38,6 +42,8 @@ import {
   revokeInvitesOfThoseWhoLeft,
   rotateForGroup,
 } from './key-rotation';
+import { beginUpload, refusedUpload, holdSuffix } from './upload-state';
+import { settledRecords } from './write-order';
 import { recordSyncEnd } from './notices';
 import {
   becomeReadOnlyCopy,
@@ -57,7 +63,12 @@ import {
 import { localDataReplacements } from './replacements';
 import { fetchSnapshot, sendSnapshot } from './snapshots';
 import { sendKeptStores } from './kept-stores';
-import { checkUnsentStamps, recheckStamps, takeUploadedStamps } from './stamps';
+import {
+  checkUnsentStamps,
+  recheckStamps,
+  takeUploadedStamps,
+  settleOrder,
+} from './stamps';
 import {
   GIVE_UP_AFTER_MS,
   associatedData,
@@ -78,7 +89,7 @@ export {
 // A phone syncs one shared ledger with the API (ADR-0027, ADR-0034). It downloads
 // from its cursor, uploads its unsent events under the group key, and downloads once
 // more if the API confirmed any upload. Between the first download and the upload it
-// writes the events its repayments still lack (SYNC-427.2). What the API's answers ask of the phone it does
+// writes the events its repayments still lack (SYNC-427.3). What the API's answers ask of the phone it does
 // before the sync has ended (ADR-0041): it makes the ledger a read-only copy, fetches a
 // group key it lacks, rotates the key for a group that needs it, and revokes the invites
 // a device that left knows.
@@ -128,6 +139,8 @@ interface Ledger {
 }
 
 interface SyncTarget {
+  /** Preparing to leave or move, including follow-ups of this turn (SYNC-486.1). */
+  lastSync?: boolean;
   apiUrl: string;
   groupId: string;
   /** Told how each request of a fetch of keys or a rotation that follows a sync ended. */
@@ -172,22 +185,24 @@ async function readLedger(
  * answer of the API or from the lack of a key.
  */
 interface Follow {
+  /** First position withheld from this upload only (SYNC-480.1). */
+  holdAt?: number;
   /** Why the ledger becomes a read-only copy (SYNC-300.1, SYNC-301.1). */
   copy?: { reason: ReadOnlyCopyReason; replacedBy?: Replacement };
-  /** The member devices the API listed when it said the group needs a rotation (SHARING-275.1). */
+  /** The member devices the API listed when it said the group needs a rotation (SHARING-275.2). */
   rotationFor?: string[];
   /**
-   * The phone lacks a group key (SHARING-278.1), with the event its download stopped at
+   * The phone lacks a group key (SHARING-278.2), with the event its download stopped at
    * when that is how it found out.
    */
   keyMissing?: { stoppedAt?: RelayedEvent };
-  /** The download stopped at an event it could not read, before the end of the download (SYNC-69.2). */
+  /** The download stopped at an event it could not read, before the end of the download (SYNC-69.3). */
   stopped?: true;
 }
 
 /** How a sync ended, for what follows one: listing join requests, and approving one. */
 export interface SyncEnd {
-  /** The download that begins the sync ran to its end, so the sync went on to upload (SYNC-68.3). */
+  /** The download that begins the sync ran to its end, so the sync went on to upload (SYNC-68.4). */
   downloaded: boolean;
   /** The API confirmed an upload of this sync. */
   uploaded: boolean;
@@ -198,7 +213,7 @@ export interface SyncEnd {
   noAnswer: boolean;
   /**
    * A request of this sync, or of what followed it before `syncGroup` resolved (a fetch
-   * of keys, a rotation, the sync after them), got no answer (SHARING-341.2).
+   * of keys, a rotation, the sync after them), got no answer (SHARING-341.3).
    */
   unanswered: boolean;
 }
@@ -235,8 +250,8 @@ function notify(database: Database, groupIds: Iterable<string>) {
 interface OpenedPage {
   /** The events to apply, in order: those before the one the phone stops at. */
   events: ReceivedSyncEvent[];
-  /** The stamp of each of them that can be applied, by event ID. */
-  stamps: Map<string, SyncStamp>;
+  /** The applicable copies, including their bases, by event ID. */
+  copies: Map<string, SyncEvent>;
   /** Why the phone stops before the page's end: it lacks a key, or does not know a format version. */
   stopped?: 'key' | 'version';
   /** The event it stopped at for the lack of a key. */
@@ -249,7 +264,7 @@ interface OpenedPage {
 
 /**
  * Decrypts a page's events up to the first one this phone has to stop at (SYNC-72.1 to
- * SYNC-74.1). An event in a lower key epoch than one the phone has stored, in pages
+ * SYNC-74.2). An event in a lower key epoch than one the phone has stored, in pages
  * before or earlier in this one, is not opened (SYNC-304.1); `received` is the highest
  * epoch of the pages before.
  */
@@ -260,7 +275,7 @@ async function openPage(
   received: number,
 ): Promise<OpenedPage> {
   const events: ReceivedSyncEvent[] = [];
-  const stamps = new Map<string, SyncStamp>();
+  const copies = new Map<string, SyncEvent>();
   let maxEpoch = received;
   let openedEpoch = 0;
   for (const relayed of page.events) {
@@ -278,18 +293,18 @@ async function openPage(
     if (!keys.has(epoch)) keys.set(epoch, await readGroupKey(groupId, epoch));
     const key = keys.get(epoch);
     // The tool tells a format version it does not know before it uses the key, so a
-    // ciphertext shows it to a phone without the key too (SYNC-74.1).
+    // ciphertext shows it to a phone without the key too (SYNC-74.2).
     const opened = decrypt({
       key: key ?? NO_KEY,
       ciphertext: hexToBytes(relayed.content),
       associatedData: associatedData(groupId, id, deviceId, epoch),
     });
     if (!opened.ok && opened.reason === 'unsupported-version')
-      return { events, stamps, stopped: 'version', maxEpoch, openedEpoch };
+      return { events, copies, stopped: 'version', maxEpoch, openedEpoch };
     if (!key)
       return {
         events,
-        stamps,
+        copies,
         stopped: 'key',
         stoppedAt: relayed,
         maxEpoch,
@@ -304,17 +319,17 @@ async function openPage(
     };
     const verdict = checkSyncEvent(event.content, event);
     if (verdict.status === 'unsupported')
-      return { events, stamps, stopped: 'version', maxEpoch, openedEpoch };
-    if (verdict.status === 'valid') stamps.set(id, verdict.event.stamp);
+      return { events, copies, stopped: 'version', maxEpoch, openedEpoch };
+    if (verdict.status === 'valid') copies.set(id, verdict.event);
     events.push(event);
     maxEpoch = epoch;
     if (opened.ok) openedEpoch = epoch;
   }
-  return { events, stamps, maxEpoch, openedEpoch };
+  return { events, copies, maxEpoch, openedEpoch };
 }
 
 /**
- * Stores a page in one transaction (SYNC-70.1, SYNC-84.1): the stamps the API holds for
+ * Stores a page in one transaction (SYNC-70.1, SYNC-84.2): the stamps the API holds for
  * unsent events of this phone, the check of the unsent events' stamps, the page's events
  * and the cursor, together with the phone's time of receipt. A page that does not start
  * right after the cursor, or an empty one that answers a cursor the phone no longer holds,
@@ -325,8 +340,9 @@ async function storePage(
   database: Database,
   groupId: string,
   page: EventsPageResponse,
-  { events, stamps, stopped, maxEpoch, openedEpoch }: OpenedPage,
-  receipt: { after: number; receivedAt: number },
+  { events, copies, stopped, maxEpoch, openedEpoch }: OpenedPage,
+  receipt: { after: number; receivedAt: number; beforeUpload: boolean },
+  follow: Follow,
   round: Round,
 ): Promise<'next page' | 'downloaded' | 'end'> {
   // An empty page ends the download whatever it says: the cursor would not move.
@@ -341,16 +357,35 @@ async function storePage(
     // Against the cursor the database holds now: an import can have taken it back while
     // the page was on its way.
     if (!ledger || ledger.cursor !== after) return undefined;
+    const revised = new Set<string>();
+    const own = new Map(
+      [...copies].filter(([, event]) => event.stamp.device === ledger.device),
+    );
     const moved = await takeUploadedStamps(
       tx,
       groupId,
-      new Map(
-        [...stamps].filter(([, stamp]) => stamp.device === ledger.device),
-      ),
+      new Map([...own].map(([id, event]) => [id, event.stamp])),
+      own,
+      revised,
     );
     for (const other of await checkUnsentStamps(tx)) moved.add(other);
     const leftTrash = new Set<string>();
-    const changed = await applyReceivedEvents(tx, groupId, events, leftTrash);
+    const changed = await applyReceivedEvents(
+      tx,
+      groupId,
+      events,
+      leftTrash,
+      async () => {
+        if (receipt.beforeUpload && (ended || stopped))
+          follow.holdAt = await settleOrder(
+            tx,
+            groupId,
+            !stopped && !page.more,
+            revised,
+          );
+        return settledRecords(tx, groupId, revised);
+      },
+    );
     // A refused event also advances the cursor. Forget our uploads in the stored prefix (SYNC-161.1).
     const ownIds = events
       .filter(({ device }) => device === ledger.device)
@@ -391,7 +426,7 @@ async function storePage(
   return stopped || ended ? 'downloaded' : 'next page';
 }
 
-/** Move only from a smaller cursor in the live ledger, including after a backup restore (SYNC-173.1). */
+/** Move only from a smaller cursor in the live ledger, including after a backup restore (SYNC-173.2). */
 async function continueFrom(
   database: Database,
   groupId: string,
@@ -401,15 +436,15 @@ async function continueFrom(
   const requeued = await database.transaction(async (tx) => {
     round.check();
     const { changes } = await tx.run(
-      'UPDATE sync_groups SET cursor = ? WHERE groupId = ? AND cursor < ?',
-      [after, groupId, after],
+      'UPDATE sync_groups SET cursor = ?1, skippedThrough = ?1 WHERE groupId = ?2 AND cursor < ?1',
+      [after, groupId],
     );
     if (changes) return (await requeueConfirmedEvents(tx, groupId)).changes;
   });
   if (requeued) notifyExpensesChanged(database);
 }
 
-/** Downloads to the last page (SYNC-69.2) and returns its snapshot recipients, or nothing on an early end. */
+/** Downloads to the last page (SYNC-69.3) and returns its snapshot recipients, or nothing on an early end. */
 async function download(
   database: Database,
   target: RoundTarget,
@@ -463,7 +498,7 @@ async function download(
         });
         round.check();
         end.noAnswer = snapshot.outcome === 'no-answer';
-        // The snapshot it waits for is under a key epoch it has no key for (SYNC-170.1).
+        // The snapshot it waits for is under a key epoch it has no key for (SYNC-170.2).
         if (snapshot.outcome === 'no-key') follow.keyMissing = {};
         if (snapshot.outcome !== 'imported') return;
         tookSnapshot = true;
@@ -483,11 +518,17 @@ async function download(
       groupId,
       body,
       opened,
-      { after: ledger.cursor, receivedAt },
+      {
+        after: ledger.cursor,
+        receivedAt,
+        beforeUpload: phase === 'before upload',
+      },
+      follow,
       round,
     );
     if (next === 'end') return;
-    if (opened.stopped) follow.stopped = true;
+    if (opened.stopped || (body.more && !body.events.length))
+      follow.stopped = true;
     if (opened.stopped === 'key')
       follow.keyMissing = { stoppedAt: opened.stoppedAt };
     if (next === 'downloaded')
@@ -518,7 +559,7 @@ function uploadBody(
 }
 
 /**
- * The first of `rows` that one upload takes (SYNC-76.1): as many as fit a body of
+ * The first of `rows` that one upload takes (SYNC-76.2): as many as fit a body of
  * 1,048,576 bytes. The body is ASCII, and a ciphertext is 41 bytes longer than its
  * plaintext, written in hexadecimal. Exported for its tests.
  */
@@ -564,19 +605,20 @@ function confirmedEvents(answer: ApiResult, events: readonly UnsentRow[]) {
  */
 async function upload(
   database: Database,
-  { apiUrl, groupId, round, onOutcome }: RoundTarget,
+  { apiUrl, groupId, round, onOutcome, lastSync }: RoundTarget,
   end: RoundEnd,
   follow: Follow,
 ): Promise<boolean> {
+  const holdAt = lastSync ? undefined : follow.holdAt;
   for (;;) {
-    // An event saved since the last page was stored has not been checked (SYNC-84.1).
+    // An event saved since the last page was stored has not been checked (SYNC-84.2).
     // The unsent events of data an import brought in are no round's to send.
     const unsent = await database.transaction(async (tx) => {
       round.check();
       return {
         moved: await checkUnsentStamps(tx),
-        rows: await tx.all<UnsentRow & { epoch: number }>(
-          `SELECT o.id, o.content, g.epoch FROM ${UNSENT_EVENTS} o
+        rows: await tx.all<UnsentRow & { epoch: number; sendPosition: number }>(
+          `SELECT o.id, o.content, g.epoch, o.sendPosition FROM ${UNSENT_EVENTS} o
            JOIN sync_groups g ON g.groupId = o.groupId
            WHERE o.groupId = ? ORDER BY o.sendPosition, o.position LIMIT ?`,
           [groupId, UPLOAD_EVENT_LIMIT],
@@ -586,7 +628,6 @@ async function upload(
     notify(database, unsent.moved);
     if (unsent.rows.length === 0) return true;
     const [{ epoch }] = unsent.rows;
-    let events = firstUploadOf(unsent.rows, epoch);
 
     const identity = await readDeviceIdentity(database);
     const key = await readGroupKey(groupId, epoch);
@@ -597,6 +638,19 @@ async function upload(
     )
       break;
     const { deviceId } = identity;
+    // Spend the hold before even the first prefix request can leave. Do
+    // this only when uploading is possible, even if the prefix is empty.
+    if (holdAt !== undefined) {
+      const first = holdAt;
+      await database.transaction(async (tx) => {
+        round.check();
+        await holdSuffix(tx, groupId, first);
+      });
+      unsent.rows = unsent.rows.filter((row) => row.sendPosition < first);
+      if (!unsent.rows.length) break;
+    }
+    let events = firstUploadOf(unsent.rows, epoch);
+    let fresh: string[] = [];
     const ids = events.map(({ id }) => id);
     const send = (underEpoch: number, underKey: Uint8Array) =>
       sendApiRequest(database, {
@@ -606,12 +660,18 @@ async function upload(
         body: uploadBody(groupId, deviceId, underEpoch, underKey, events),
         deviceId,
         giveUpAfterMs: GIVE_UP_AFTER_MS,
-        // The stamps were checked against a clock the API has just corrected (SYNC-87.1).
+        beforeSend: async () => {
+          fresh = await database.transaction((tx) => {
+            round.check();
+            return beginUpload(tx, ids);
+          });
+        },
+        // The stamps were checked against a clock the API has just corrected (SYNC-87.2).
         bodyAfterClockCorrection: async () => {
           const checked = await database.transaction(async (tx) => {
             round.check();
             return {
-              moved: await recheckStamps(tx, ids),
+              moved: await recheckStamps(tx, fresh),
               rows: await tx.all<UnsentRow>(
                 `SELECT o.id, o.content FROM json_each(?) sent
                  JOIN ${UNSENT_EVENTS} o ON o.id = sent.value ORDER BY sent.key`,
@@ -625,9 +685,18 @@ async function upload(
         },
       });
 
-    let answer = await send(epoch, key);
-    round.check();
-    let refusal = groupRefusalIn(answer, follow);
+    const attempt = async (at: number, withKey: Uint8Array) => {
+      const answer = await send(at, withKey);
+      round.check();
+      const refusal = groupRefusalIn(answer, follow);
+      if (refusal || (answer.outcome === 'answered' && refusalIn(answer)))
+        await database.transaction((tx) => {
+          round.check();
+          return refusedUpload(tx, fresh);
+        });
+      return { answer, refusal };
+    };
+    let { answer, refusal } = await attempt(epoch, key);
     if (refusal?.error === 'epoch') {
       // Once for a request, and only with the key of the epoch the API names (SYNC-79.1).
       const named = await readGroupKey(groupId, refusal.epoch);
@@ -635,9 +704,7 @@ async function upload(
         follow.keyMissing ??= {};
         break;
       }
-      answer = await send(refusal.epoch, named);
-      round.check();
-      refusal = groupRefusalIn(answer, follow);
+      ({ answer, refusal } = await attempt(refusal.epoch, named));
     }
     end.noAnswer = answer.outcome === 'no-answer';
     onOutcome?.(answer.outcome);
@@ -678,7 +745,7 @@ async function syncOnce(
   const end = { downloaded: false, uploaded: false, noAnswer: false };
   const guard = () => ledger.round.check();
   // Before the first request: the repayments an older build received and did not store
-  // become the group's (SYNC-427.2).
+  // become the group's (SYNC-487.1).
   await storeOlderRepayments(database, ledger.groupId, guard);
   // A ledger that waits to finish a transfer finishes it first (SHARING-355.2).
   const [waiting] = await database.all(
@@ -701,14 +768,14 @@ async function syncOnce(
   end.downloaded = recipients !== undefined;
   if (!recipients) return end;
   // Stores and ways the app before they synced left unsent, before the stamp check, once
-  // the download read to its end (SYNC-411.1, SYNC-437.1).
+  // the download read to its end (SYNC-411.3, SYNC-437.3).
   if (
     !follow.stopped &&
     (await sendKeptStores(database, ledger.groupId, () => ledger.round.check()))
   )
     notifyApplied(database, ledger.groupId);
   // The download is applied: what the records of the group's repayments still lack is
-  // written, and goes up with the rest (SYNC-427.2).
+  // written, and goes up with the rest (SYNC-427.3).
   await sendMissingRepaymentUnits(
     database,
     ledger.groupId,
@@ -738,7 +805,7 @@ async function syncOnce(
 /**
  * Syncs the ledger, does what the sync asked for, and syncs again when that got the phone
  * further: once after it fetched a key, and once after it rotated the group's key or
- * found that another phone had (SHARING-275.1, SHARING-278.1). Resolves with how the
+ * found that another phone had (SHARING-275.2, SHARING-278.2). Resolves with how the
  * first sync ended.
  */
 async function syncAndFollow(
@@ -828,6 +895,7 @@ async function syncAndFollow(
 // One sync at a time
 
 interface Turn {
+  nextIsLast?: boolean;
   running: Promise<SyncEnd>;
   next?: Promise<SyncEnd>;
 }
@@ -836,14 +904,14 @@ const turns = new WeakMap<Database, Map<string, Turn>>();
 
 /**
  * Syncs one shared ledger with the API at `apiUrl`. It downloads, uploads the ledger's
- * unsent events and downloads again after a confirmed upload (SYNC-68.3, SYNC-160.2).
+ * unsent events and downloads again after a confirmed upload (SYNC-68.4, SYNC-160.2).
  * Resolves when the sync ends, with how it ended; what it did shows in the local data.
  * Rejects when the local data cannot be read or written.
  *
  * Before it resolves, the phone has also done what that sync asked of it, and synced once
  * more where that could help: it resolves with how the first of those syncs ended.
  *
- * A ledger has one sync at a time (SYNC-90.1): asked while one runs, however often, this
+ * A ledger has one sync at a time (SYNC-90.2): asked while one runs, however often, this
  * starts one more when that one has ended, and resolves once that one has ended too.
  */
 export function syncGroup(
@@ -855,7 +923,9 @@ export function syncGroup(
   turns.set(database, byGroup);
   const current = byGroup.get(groupId);
   if (current) {
-    const again = () => syncGroup(database, ledger);
+    current.nextIsLast ||= ledger.lastSync;
+    const again = () =>
+      syncGroup(database, { ...ledger, lastSync: current.nextIsLast });
     current.next ??= current.running.then(again, again);
     return current.next;
   }

@@ -1,12 +1,21 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
-import { renderHook } from '@testing-library/react-native';
+import { fireEvent, renderHook } from '@testing-library/react-native';
+import {
+  BasicAlertDialog,
+  Text,
+  TextButton,
+  TextField,
+  type TextFieldProps,
+} from '@expo/ui/jetpack-compose';
 import {
   addExpense,
   phoneDatabase,
   resetPhone,
+  restart,
   setRegionCurrency,
   startExpenses,
 } from './ledger-expense-app';
@@ -14,6 +23,9 @@ import { cardTitles, expensesRoot, linesIn } from './ledger-expense-list-app';
 import {
   NO_MATCHES_HINT,
   NO_MATCHES_TITLE,
+  SAVE_FILTER,
+  amountTexts,
+  applySaved,
   clearFiltersButton,
   closeList,
   conditionRow,
@@ -24,14 +36,18 @@ import {
   noMatchesTitle,
   openList,
   pressClearFilters,
+  pressInFilters,
   pressInList,
   rowOptions,
+  savedFilters,
   setAmounts,
   turnPaidByMe,
+  typeAmount,
 } from './ledger-list-filter-app';
 import {
   closeFilters,
   filtersOpen,
+  filtersRoot,
   openFilters,
 } from './ledger-list-period-app';
 import {
@@ -40,16 +56,17 @@ import {
   startWithGroups,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
-import { allowWrites } from './shell-appearance-app';
+import { allowWrites, settle } from './shell-appearance-app';
+import { componentsIn } from './shell-tabs-app';
 import { useThemeColors } from '../../src/ui/theme';
 import type { Database } from '../../src/storage';
 
 // Runs on Android only (apps/mobile/jest.config.cjs). Both platforms share the rules of the
 // filters, so ledger-list-filter.test.tsx and ledger-list-filter-saved.test.tsx check them on
-// iOS; this file checks what Android shows differently: the lists of Filters are sheets, and the
-// Filters action is a header icon. The capsules and their Material menus (LEDGER-136.2), the
-// sheet of the Amount capsule (LEDGER-150.1) and the dialog that names a filter (LEDGER-143.3)
-// are native views, which only the E2E flows tagged android open.
+// iOS. Here the lists are sheets, the Filters action is a header icon and Save Filter uses a
+// Material dialog. The capsules and their Material menus (LEDGER-136.2), the
+// sheet of the Amount capsule (LEDGER-150.1) and the keyboard of the dialog that names a filter
+// (LEDGER-143.4) are checked by E2E flows tagged android. Here we can edit its Compose field.
 
 let mockOpen: () => Promise<Database>;
 
@@ -196,6 +213,199 @@ test("[LEDGER-131.1] [GROUPS-61.7] opens the payers in a sheet titled Paid by on
 
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
 });
+
+// The Save Filter dialog. Compose updates the field before it reports the edit,
+// so a tap can see a newer value than the last valueChange event.
+const nameField = () =>
+  componentsIn(filtersRoot(), (type) => type === TextField)[0];
+
+function nameValue() {
+  return (nameField().props as TextFieldProps).value!;
+}
+
+async function enterName(text: string) {
+  nameValue().set(text);
+  await fireEvent(nameField().view!, 'valueChange', { nativeEvent: { text } });
+}
+
+// The Material buttons are Cancel and Save in that order. Read the native
+// enabled flag even when the button's text is hidden from accessibility.
+function saveEnabled() {
+  return componentsIn(filtersRoot(), (type) => type === TextButton)[1].view!
+    .props.enabled;
+}
+
+async function tapSave() {
+  expect(saveEnabled()).toBe(true);
+  const save = componentsIn(filtersRoot(), (type) => type === Text).find(
+    ({ props }) => props.children === 'Save',
+  );
+  await fireEvent(save!.view!, 'buttonPressed');
+  await settle();
+}
+
+test('[LEDGER-426.1] [LEDGER-428.1] opens the Android dialog with an empty field and Save disabled when the suggestion is all controls', async () => {
+  const app = await startExpenses();
+  await setAmounts('Expenses', '7');
+  await app.unmount();
+  await settle();
+  // Give this phone's only list a stored Currency that could come from an
+  // import. The Android dialog can then be observed from its first render.
+  const db = new DatabaseSync(path.join(directory, 'app.db'));
+  try {
+    db.prepare(
+      "UPDATE expense_list_orders SET currentFilter = json_set(currentFilter, '$.min', '', '$.currency', ?)",
+    ).run('\u0001');
+  } finally {
+    db.close();
+  }
+
+  await startExpenses();
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  expect(nameValue().get()).toBe('');
+  expect(saveEnabled()).toBe(false);
+  await enterName('Mine');
+  expect(saveEnabled()).toBe(true);
+  await tapSave();
+  expect(savedFilters()).toEqual([['Mine', true]]);
+});
+
+test.each([
+  ['NUL', '\u0000'],
+  ['spaces surrounded by controls', '\u001f  \u007f'],
+  ['C1 controls and unpaired surrogates', '\udc00\u0080\u009f\ud800'],
+])(
+  '[LEDGER-428.1] disables Save on Android for %s and enables it again for a letter',
+  async (_what, text) => {
+    await startExpenses();
+    await setAmounts('Expenses', '7');
+    await openFilters('Expenses');
+    await pressInFilters(SAVE_FILTER);
+    expect(nameValue().get()).toBe('7 or more');
+    expect(saveEnabled()).toBe(true);
+
+    await enterName(text);
+    expect(saveEnabled()).toBe(false);
+    await enterName('A');
+    expect(saveEnabled()).toBe(true);
+    await tapSave();
+    expect(savedFilters()).toEqual([['A', true]]);
+  },
+);
+
+test('[LEDGER-427.1] Android checks the latest name when Save is pressed on a group before the final edit is reported', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await showGroup('Brisbane');
+  await setAmounts('Brisbane', '7');
+  await openFilters('Brisbane');
+  await pressInFilters(SAVE_FILTER);
+  await enterName('New');
+  expect(saveEnabled()).toBe(true);
+
+  nameValue().set(' \u0000 ');
+  await tapSave();
+
+  expect(savedFilters()).toEqual([]);
+  expect(amountTexts()).toEqual(['7', '']);
+});
+
+test.each(['reported', 'pending'])(
+  '[LEDGER-429.1] Android saves both sides of NUL and keeps the clean prefix with the last edit %s at the tap',
+  async (timing) => {
+    const app = await startExpenses();
+    await setAmounts('Expenses', '11');
+    await openFilters('Expenses');
+    await pressInFilters(SAVE_FILTER);
+    await enterName('Pine');
+    await tapSave();
+    await closeFilters();
+    await setAmounts('Expenses', '7');
+    await openFilters('Expenses');
+    await pressInFilters(SAVE_FILTER);
+    const text = ' Pine\u0000Oak ';
+    if (timing === 'reported') {
+      await enterName(text);
+      expect(saveEnabled()).toBe(true);
+    } else {
+      await enterName('Earlier');
+      nameValue().set(text);
+    }
+    await tapSave();
+    expect(savedFilters()).toEqual([
+      ['Pine', false],
+      ['PineOak', true],
+    ]);
+
+    await closeFilters();
+    await restart(app);
+    await openFilters('Expenses');
+    await applySaved('Pine');
+    await openFilters('Expenses');
+    expect(amountTexts()).toEqual(['11', '']);
+    await applySaved('PineOak');
+    await openFilters('Expenses');
+    expect(amountTexts()).toEqual(['7', '']);
+  },
+);
+
+test.each(['reported', 'pending'])(
+  '[LEDGER-429.1] [LEDGER-143.4] [LEDGER-144.1] Android replaces only the exact match without confirmation on a group with the last edit %s',
+  async (timing) => {
+    const app = await startWithGroups({ Brisbane: ['Casey'] });
+    await showGroup('Brisbane');
+    await openFilters('Brisbane');
+    for (const [min, name] of [
+      ['55', 'PineOak'],
+      ['11', 'Pine'],
+      ['40', 'pineOak'],
+    ]) {
+      await typeAmount('Lowest amount', min);
+      await pressInFilters(SAVE_FILTER);
+      await enterName(name);
+      await tapSave();
+    }
+    await typeAmount('Lowest amount', '7');
+    expect(savedFilters()).toEqual([
+      ['PineOak', false],
+      ['Pine', false],
+      ['pineOak', false],
+    ]);
+
+    const dialogs = () =>
+      componentsIn(filtersRoot(), (type) => type === BasicAlertDialog);
+    jest.mocked(Alert.alert).mockClear();
+    await pressInFilters(SAVE_FILTER);
+    expect(dialogs()).toHaveLength(1);
+    await enterName('Pine');
+    if (timing === 'reported') await enterName('Pine\u0000Oak');
+    else nameValue().set('Pine\u0000Oak');
+    await tapSave();
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(dialogs()).toHaveLength(0);
+    const rows = [
+      ['Pine', false],
+      ['pineOak', false],
+      ['PineOak', true],
+    ];
+    expect(savedFilters()).toEqual(rows);
+    await closeFilters();
+
+    await restart(app);
+    await showGroup('Brisbane');
+    await openFilters('Brisbane');
+    expect(savedFilters()).toEqual(rows);
+    for (const [name, min] of [
+      ['Pine', '11'],
+      ['pineOak', '40'],
+      ['PineOak', '7'],
+    ]) {
+      await applySaved(name);
+      await openFilters('Brisbane');
+      expect(amountTexts()).toEqual([min, '']);
+    }
+  },
+);
 
 // The Filters action in the header
 

@@ -17,6 +17,7 @@ jest.mock('expo-router', () => ({
   // The layout resets the navigation when the local data is replaced, which no test here does.
   router: {},
   useNavigationContainerRef: () => ({}),
+  usePathname: () => '/',
   Stack: function Stack() {
     const { Text } = jest.requireActual('react-native');
     const { useLocalIdentity } =

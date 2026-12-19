@@ -30,6 +30,8 @@ import {
   MINUTE,
   NOW,
   addExpense,
+  renameCategory,
+  categoryOf,
   answerNext,
   copyOfData,
   deviceId,
@@ -69,7 +71,10 @@ import {
 } from './sync-loop-app';
 import {
   contentFor,
+  withForgedStamp,
+  type ForgedPlace,
   fetched,
+  plant,
   sentSnapshot,
   whileItRuns,
 } from './sync-snapshot-app';
@@ -816,7 +821,7 @@ describe('SHARING-196.2', () => {
     const copy = await copyOfData(invite.taylor);
     await sync(invite.taylor);
     // Three minutes later the phone, still an hour ahead, is back at the copy: Late takes
-    // the stamp the API holds (SYNC-96.1), and nothing holds the stamp it had stored.
+    // the stamp the API holds (SYNC-96.2), and nothing holds the stamp it had stored.
     const THEN = NOW + 3 * MINUTE;
     setApiTime(THEN);
     const taylor = await restoreData(invite.taylor, copy);
@@ -853,6 +858,44 @@ describe('SHARING-196.2', () => {
 });
 
 describe('SHARING-197.1', () => {
+  test.each([true, false])(
+    '[SHARING-197.1] [SYNC-114.5] approval carries exactly the names still using templates (all renamed: %s)',
+    async (all) => {
+      const { invite, taylor, dana, brisbane, key, request } =
+        await danaListed();
+      const names = [
+        'Food & Dining',
+        'Transportation',
+        'Shopping',
+        'Entertainment',
+        'Bills & Utilities',
+        'Health',
+        'Travel',
+        'Other',
+      ];
+      const expected = [];
+      for (const name of names) {
+        const { id } = await categoryOf(taylor, name, brisbane);
+        const changed = all || name === 'Shopping';
+        if (changed) {
+          await renameCategory(taylor, name, 'Books', brisbane);
+          await renameCategory(taylor, 'Books', name, brisbane);
+        }
+        expected.push([id, changed ? name : { template: name }]);
+      }
+      expect(await approve(invite, request)).toEqual(APPROVED);
+      const snapshot = await contentFor(dana, key, brisbane);
+      expect(
+        snapshot.records
+          .flatMap((row) =>
+            row.type === 'category' && row.id !== snapshot.uncategorized
+              ? [[row.id, row.units.name?.value]]
+              : [],
+          )
+          .sort(),
+      ).toEqual(expected.sort());
+    },
+  );
   test("[SHARING-197.1] the snapshot holds the approval's records beside every record the phone had", async () => {
     const { invite, taylor, dana, brisbane, key, request } = await danaListed();
     const had = everythingIn(taylor).sync_records.length;
@@ -1043,7 +1086,7 @@ describe('SHARING-200.2', () => {
     await addExpense(taylor, { title: 'Lunch' });
     goOnline();
     // 101 changes are saved while the first sync downloads again, so the second sync
-    // uploads them in two requests (SYNC-76.1). The API confirms the first; the second
+    // uploads them in two requests (SYNC-76.2). The API confirms the first; the second
     // gets no answer, and the download that follows the uploads is answered.
     whenAnswered('POST', async () =>
       whenAnswered('GET', async () => {
@@ -2148,6 +2191,99 @@ describe('SHARING-216.1', () => {
     expect(await hasGroup(dana)).toBe(false);
     expect(await titles(taylor)).toEqual(before);
   });
+});
+
+describe('SYNC-477.1', () => {
+  test.each<[string, ForgedPlace, number, number, number]>([
+    ['the name’s stamp 600,001 ms ahead', 'name unit', LATER + 600_001, 0, 0],
+    [
+      'a category’s creation stamp a year ahead',
+      'creation stamp',
+      LATER + 365 * 24 * HOUR,
+      0,
+      0,
+    ],
+    [
+      'a tombstone with the largest milliseconds and counter',
+      'tombstone',
+      Number.MAX_SAFE_INTEGER,
+      Number.MAX_SAFE_INTEGER,
+      0,
+    ],
+    [
+      'the name’s stamp 600,001 ms ahead of its corrected time, while its clock is an hour fast',
+      'name unit',
+      LATER + 600_001,
+      0,
+      HOUR,
+    ],
+  ])(
+    '[SYNC-477.1] a phone that is approved does not join with a snapshot that holds %s, and joins with the next one',
+    async (_case, place, ms, counter, fast) => {
+      const { invite, taylor, dana, brisbane, key, A } = await danaApproved();
+      const content = await contentFor(dana, key, brisbane);
+      const forged = withForgedStamp(content, place, {
+        ms,
+        counter,
+        device: A,
+      });
+      const planted = { groupId: brisbane, sequence: content.sequence };
+      await plant(taylor, dana, key, forged, planted);
+      // The API refuses the first request of a phone whose clock is fast, and the phone's
+      // corrected time is the API's from then on.
+      setClock(dana, LATER + fast);
+
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'approved',
+        reason: 'failed',
+      });
+
+      expect(
+        await on(dana, () => dana.sharing.readClockOffsetMs(dana.database)),
+      ).toBe(0 - fast);
+      expect(await hasGroup(dana)).toBe(false);
+      // The snapshot as Taylor's phone made it: asking again joins.
+      await plant(taylor, dana, key, content, planted);
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'joined',
+        groupId: brisbane,
+      });
+      // The refused snapshot left the latest stamp the phone has seen as it was: the
+      // phone's next change is stamped at its corrected time.
+      await addExpense(dana, { title: 'Lunch' });
+      expect((await unsent(dana)).at(-1)!.content.stamp.ms).toBe(LATER);
+    },
+  );
+});
+
+describe('SYNC-478.1', () => {
+  test.each<[string, number]>([
+    ['1,000 more than', 1000],
+    ['1 fewer than', -1],
+  ])(
+    '[SYNC-478.1] a phone that is approved does not join with a snapshot whose content covers %s the sequence number the API gives for it, and joins with the next one',
+    async (_case, off) => {
+      const { invite, taylor, dana, brisbane, key } = await danaApproved();
+      const content = await contentFor(dana, key, brisbane);
+      expect(content.sequence).toBeGreaterThan(0);
+      const planted = { groupId: brisbane, sequence: content.sequence };
+      const forged = { ...content, sequence: content.sequence + off };
+      await plant(taylor, dana, key, forged, planted);
+
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'approved',
+        reason: 'failed',
+      });
+
+      expect(await hasGroup(dana)).toBe(false);
+      // The snapshot as Taylor's phone made it: asking again joins.
+      await plant(taylor, dana, key, content, planted);
+      expect(await ask(dana, invite)).toEqual({
+        outcome: 'joined',
+        groupId: brisbane,
+      });
+    },
+  );
 });
 
 describe('SHARING-219.2', () => {

@@ -1,30 +1,45 @@
 import {
+  checkSyncEvent,
   compareSyncStamps,
   currencyDecimals,
   hasSyncTexts,
   hasUuidForId,
-  MAX_SYNC_PLAINTEXT_BYTES,
+  isColor,
+  isInviteSecret,
   isLocalDate,
   isStamp,
   isSyncId,
   isSyncUuid,
+  MAX_SYNC_PLAINTEXT_BYTES,
   syncUnitIds,
   syncUnitUuids,
+  type SyncEvent,
+  type SyncStamp,
 } from '@shared-expense/domain';
-import { isGroupId, isInviteCode } from '@shared-expense/domain/api';
+import { isInviteCode } from '@shared-expense/domain/api';
 import { hexToBytes } from '@noble/hashes/utils.js';
-import { appMigrations } from '../shell';
+import { appMigrations } from '../shell/migrations';
 import {
   compareMigrations,
   runMigrations,
   type Database,
   type SqlExecutor,
 } from '../storage';
-import { readDeviceIdentity } from '../sharing/device-identity';
+import {
+  readClockOffsetMs,
+  readCorrectedTime,
+  readDeviceIdentity,
+  saveClockOffsetMs,
+} from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import { openDatabaseFile } from '../storage/expo-files';
 import { deleteGroupKeys } from '../sync/read-only-copy';
-import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
+import {
+  UNSENT_EVENTS,
+  latestStamp,
+  saveLatestStamp,
+  stampRoom,
+} from '../sync/records';
 import { countLocalDataReplacement } from '../sync/replacements';
 import { storedJson } from '../sync/stored-json';
 import { eventPlaintext, readGroupKey } from '../sync/transport';
@@ -33,9 +48,10 @@ import {
   listUnsentRepayments,
 } from '../sync/unsent-repayments';
 import { utf8Text } from '../sync/utf8';
+import { readCategoryIdentities, validCategoryName } from './category-names';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
-/** What the confirmation says about an export file (BACKUP-11.3). */
+/** What the confirmation says about an export file (BACKUP-11.4). */
 export interface ExportFileSummary {
   exportedAt: Date;
   /** Archived groups too. */
@@ -71,20 +87,42 @@ function check(holds: boolean): asserts holds {
 }
 
 /**
- * What a database's schema holds, apart from SQLite's own tables and an export file's
- * table. The text is as SQLite wrote it, so `tests/tooling/sqlite-version.test.cjs` stops
- * a change of the SQLite the app ships until export files were checked across it.
+ * What a database's schema holds, apart from an export file's table. What SQLite names
+ * itself is part of it (BACKUP-24.1): of those names the app's migrations make only the
+ * indexes of their keys, so a file with a `sqlite_stat1` or a `sqlite_sequence` differs
+ * from the phone. Each value is compared as the bytes stored, which SQLite's `hex` writes,
+ * and not as a phone reads it, up to a NUL, and by its type of value, which `hex` does not
+ * show: the checks made from the schema choose their tables by the stored type, so a type
+ * of `table` followed by NUL, or of `table` stored as a BLOB, would hide a table from
+ * them. `hex` also writes NULL, which is the SQL of an index SQLite names itself, as an
+ * empty text, and `kinds` tells those two apart. The SQL is as SQLite wrote it, so
+ * `tests/tooling/sqlite-version.test.cjs` stops a change of the SQLite the app ships until
+ * export files were checked across it.
  */
 const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(
-      `SELECT type, name, tbl_name, sql FROM sqlite_master
-       WHERE substr(name, 1, 7) <> 'sqlite_' AND name <> '${EXPORT_TABLE}'
+      `SELECT hex(type) AS type, hex(name) AS name, hex(tbl_name) AS tbl_name,
+           hex(sql) AS sql,
+           typeof(type) || typeof(name) || typeof(tbl_name) || typeof(sql) AS kinds
+         FROM sqlite_master
+       WHERE name <> '${EXPORT_TABLE}'
        ORDER BY type, name`,
     ),
   );
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.7). */
+/**
+ * How many views and triggers a file's schema holds (BACKUP-24.1), by the type of each
+ * entry as SQLite reads it when it loads the schema, not as the file stores it: a BLOB as
+ * the text of its bytes, up to the first NUL, without regard to the case of ASCII letters.
+ * A trigger stored as `TRIGGER`, or as `trigger` followed by NUL, is a trigger to SQLite.
+ */
+const PROGRAMS = `
+  SELECT count(*) AS programs FROM sqlite_master
+   WHERE lower(substr(CAST(type AS TEXT), 1,
+           instr(CAST(type AS TEXT) || char(0), char(0)) - 1)) IN ('view', 'trigger')`;
+
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.8). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL
@@ -180,7 +218,23 @@ const BROKEN_RULES = `
     WHERE spaceId NOT IN (SELECT id FROM groups)
       OR spaceId NOT IN (SELECT groupId FROM sync_groups) AND (
         payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
-        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;
+        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))
+  UNION ALL
+  -- The table's CHECK requires the code, secret and applicant's name to be absent for
+  -- these outcomes. The chosen member and the copy must also be absent (BACKUP-69.1).
+  SELECT 1 FROM join_requests
+    WHERE outcome IN ('declined', 'invalid') AND (memberId IS NOT NULL OR copyGroupId IS NOT NULL)
+  UNION ALL
+  -- The recorded reason alone, even without a notice. The event and device IDs here
+  -- may be any text (BACKUP-76.1, BACKUP-77.1).
+  SELECT 1 FROM sync_refusals
+    WHERE reason NOT IN ('structure', 'device', 'clock', 'currency', 'sum', 'epoch')
+  UNION ALL
+  -- The latest stamp seen is a stamp SYNC-4.5 takes (BACKUP-74.2), its device among OWN_IDS.
+  -- Compared here, not read: a phone reads an integer past the largest as another number.
+  SELECT 1 FROM sync_clock
+    WHERE ms NOT BETWEEN 0 AND 9007199254740991
+      OR counter NOT BETWEEN 0 AND 9007199254740991`;
 
 /**
  * One query for each table of the file, which reads a row where a column of the table
@@ -201,7 +255,7 @@ const OTHER_TYPES = `
  * One query for each table of the file that has a text column, which reads, for each row,
  * the bytes of every text the row holds as SQLite's `hex` writes them, all of them, those
  * after a NUL too (BACKUP-63.1): a phone reads a text as characters, other ones where the
- * bytes are wrong, and on iOS only up to a NUL (ADR-0061). A row's texts follow one
+ * bytes are wrong, and only up to a NUL. A row's texts follow one
  * another with a NUL, 00, between them, which is a character by itself and so ends one
  * that is cut short; NULL reads as an empty text. Every column holds a value of the type it
  * declares by then (BACKUP-53.2), so no other column holds a text. `_migrations` is one of
@@ -214,6 +268,22 @@ const TEXT_BYTES = `
     WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
       AND lower(columns.type) = 'text'
     GROUP BY tables.name`;
+
+/**
+ * One query, made from the file's schema, which reads a row where a text column of any
+ * table an import copies holds NUL, the byte 00, anywhere among the bytes the file stores
+ * for it (BACKUP-64.1). SQLite's `instr` looks at every byte of a text, where the text a
+ * phone reads ends at the first NUL. NULL holds none. The tables and columns are those of
+ * `TEXT_BYTES`, `_migrations` among them. Exported for its own test.
+ */
+export const TEXTS_WITH_NUL = `
+  SELECT group_concat(query, ' UNION ALL ') || ' LIMIT 1' AS query FROM (
+    SELECT 'SELECT 1 FROM "' || tables.name || '" WHERE ' || group_concat(
+        'instr("' || columns.name || '", char(0))', ' OR ') AS query
+      FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
+      WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
+        AND lower(columns.type) = 'text'
+      GROUP BY tables.name)`;
 
 /**
  * Whether texts read with `TEXT_BYTES` are UTF-8, as the phone's own decoder reads the
@@ -230,7 +300,7 @@ function isUtf8(hex: string): boolean {
 }
 
 /**
- * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
+ * An ID as SQLite's `hex` writes it: a phone reads a text up to its first NUL.
  * Each ID read so is a text by then: bytes in its column, which are no ID however they
  * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
  * a key not declared NOT NULL can hold, reads as an empty text, which is no ID.
@@ -259,7 +329,8 @@ const peopleIn = (...tables: string[]) =>
  * kept with its split, used or not, in a group that is no shared ledger too, since sharing
  * it keeps the rows; everyone a shared ledger's or a read-only copy's expense names in its
  * payments and shares; and the device ID the phone syncs each of them as. A personal
- * expense never syncs.
+ * expense never syncs. The latest stamp's device (BACKUP-74.2) and the expense a
+ * repayment follows (BACKUP-75.1) take the same visible ASCII characters.
  */
 const OWN_IDS = `
   SELECT ${inHex('id')} AS id FROM expenses
@@ -269,6 +340,8 @@ const OWN_IDS = `
   SELECT ${inHex('payer')} FROM repayments
   UNION ALL
   SELECT ${inHex('receiver')} FROM repayments
+  UNION ALL
+  SELECT ${inHex('addedAfter')} FROM repayments WHERE addedAfter IS NOT NULL
   UNION ALL
   SELECT ${inHex('id')} FROM categories
   UNION ALL
@@ -288,27 +361,70 @@ const OWN_IDS = `
     JOIN expenses ON expenses.id = allocation.expenseId
     WHERE expenses.spaceId IN (SELECT groupId FROM sync_groups)
   UNION ALL
-  SELECT ${inHex('device')} FROM sync_groups`;
+  SELECT ${inHex('device')} FROM sync_groups
+  UNION ALL
+  SELECT ${inHex('device')} FROM sync_clock`;
 
 /**
  * The file's IDs that are lowercase version-4 UUIDs, each `inHex`: every group's own and
  * every member's, former ones too, in a group that is no shared ledger, a shared ledger
- * and a read-only copy alike (BACKUP-50.1), and the local identity's user ID (BACKUP-51.1).
- * A shared ledger's group and member records are its stored records' (BACKUP-48.5).
+ * and a read-only copy alike (BACKUP-50.1), the local identity's user ID (BACKUP-51.1),
+ * its personal space ID (BACKUP-84.1),
+ * and the event ID of every event this phone uploads, waiting or confirmed and still kept,
+ * of a shared ledger and a read-only copy alike (BACKUP-65.1): the API takes an event ID
+ * in no other form. The IDs of BACKUP-67.1 and BACKUP-68.1 need only have this form
+ * when present. A received category is identified by its row's type even when it has
+ * no state, so its creator is checked here independently of RECEIVED_RESULTS.
  */
 const OWN_UUIDS = `
   SELECT ${inHex('id')} AS id FROM groups
   UNION ALL
   SELECT ${inHex('id')} FROM group_members
   UNION ALL
-  SELECT ${inHex('userId')} FROM local_identity`;
+  SELECT ${inHex('userId')} FROM group_members WHERE userId IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('userId')} FROM local_identity
+  UNION ALL
+  SELECT ${inHex('personalParticipantId')} FROM local_identity
+  UNION ALL
+  SELECT ${inHex('personalSpaceId')} FROM local_identity
+  UNION ALL
+  SELECT ${inHex('deviceId')} FROM device_identity
+  UNION ALL
+  SELECT ${inHex('createdByUserId')} FROM categories WHERE createdByUserId IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('spaceId')} FROM expense_list_orders
+  UNION ALL
+  SELECT ${inHex('memberId')} FROM join_requests WHERE memberId IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('copyGroupId')} FROM join_requests WHERE copyGroupId IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('ownMemberId')} FROM sync_groups WHERE ownMemberId IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('categoryCreator')} FROM sync_received
+    WHERE type = 'category' AND categoryCreator IS NOT NULL
+  UNION ALL
+  SELECT ${inHex('id')} FROM sync_outbox`;
+
+/**
+ * Every invite code and secret, including those of expired invites and read-only
+ * copies (BACKUP-70.1, BACKUP-71.1). A request's CHECK keeps the two together.
+ * Only a group's invite stores a card digest (BACKUP-72.1).
+ */
+const INVITES = `
+  SELECT id AS code, secret, cardHash FROM group_invites
+  UNION ALL
+  SELECT code, secret, NULL FROM pending_invites
+  UNION ALL
+  SELECT code, secret, NULL FROM join_requests WHERE code IS NOT NULL`;
 
 /**
  * The texts a person typed that the file's tables hold, whatever their space, an expense's
  * note apart (BACKUP-54.2): what a shared ledger's events take from them (SYNC-468.1), the
  * local identity's name, which names a member, and a join request's name, which the phone
  * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
- * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
+ * one ends at its first NUL. A column another phone fills is not here.
+ * A request's group name comes from the invite card and may be any text (BACKUP-77.1).
  * With them, every category's chosen icon, which is held to the same characters
  * (BACKUP-56.2): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
  * One that is an empty text fails its column's CHECK before this is read.
@@ -360,57 +476,69 @@ const OWN_MONEY = `
   SELECT 'repayment', ownMoney FROM repayments WHERE ownMoney IS NOT NULL`;
 
 /** What the shared ledgers' and read-only copies' records hold, with each ID column `inHex`. */
-const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record FROM sync_records`;
+const STORED_RECORDS = `SELECT groupId, type, ${inHex('id')} AS id, record FROM sync_records`;
 
 /**
- * Every stamp kept as a text of its own: the creation stamp beside a record (BACKUP-48.5),
- * and the stamp of each own money change, of an expense and of a repayment, in a shared
- * ledger and a read-only copy alike (BACKUP-61.1). A repayment with no own money change
- * has none. `nul` is as in `STORED_JSON` below: on iOS the text read ends at a NUL, and
- * can be a stamp where the whole text, which Android reads, is none.
+ * Every stamp kept as a text of its own. The creation stamp beside a record (BACKUP-48.5)
+ * and each own money stamp (BACKUP-61.1) cover shared ledgers and read-only copies.
+ * A store stamp counts in every space, even when the expense has no store (BACKUP-73.1).
+ * None holds NUL by then (BACKUP-64.1), so the text read is the whole text.
  */
 const STORED_STAMPS = `
-  SELECT text, instr(text, char(0)) AS nul FROM (
+  SELECT text FROM (
     SELECT created AS text FROM sync_records
     UNION ALL
     SELECT stamp FROM sync_own_money
     UNION ALL
-    SELECT ownMoneyStamp FROM repayments WHERE ownMoneyStamp IS NOT NULL)`;
+    SELECT ownMoneyStamp FROM repayments WHERE ownMoneyStamp IS NOT NULL
+    UNION ALL
+    SELECT storeStamp FROM expenses WHERE storeStamp IS NOT NULL)`;
 
 /** The received results kept beside those records (SYNC-351.1), with each ID column `inHex`. */
 const RECEIVED_RESULTS = `
-  SELECT type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
+  SELECT groupId, type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
 
 /**
  * Every text the shared ledgers and read-only copies store as JSON (BACKUP-58.1): a
  * record's content, a received result, the money unit of an own money change, and the
- * content of an event, one this phone uploads or one not applied. `nul` is not 0 where the
- * text holds NUL: read as a text, it ends there on iOS (ADR-0061), and what is left can be
- * JSON where the whole text is not. `event` says whose rule of BACKUP-59.1 a content
- * follows: 'uploaded' for an event this phone uploads, waiting or confirmed and still kept,
- * and 'unapplied' for an event not applied that is recorded as a change not applied,
- * dismissed or not.
+ * content of an event, one this phone uploads or one not applied. None holds NUL by then
+ * (BACKUP-64.1), so the text read is the whole text. `event` says whose rule of
+ * BACKUP-59.1 a content follows: 'uploaded' for an event this phone uploads, waiting or
+ * confirmed and still kept, and 'unapplied' for an event not applied that is recorded as
+ * a change not applied, dismissed or not. List filters follow only their table's CHECK
+ * (BACKUP-78.1), which reads the first occurrence of a repeated key.
  */
 const STORED_JSON = `
-  SELECT text, instr(text, char(0)) AS nul, event FROM (
-    SELECT record AS text, NULL AS event FROM sync_records
+  SELECT text, event, groupId FROM (
+    SELECT record AS text, NULL AS event, groupId FROM sync_records
     UNION ALL
-    SELECT state, NULL FROM sync_received WHERE state IS NOT NULL
+    SELECT state, NULL, groupId FROM sync_received WHERE state IS NOT NULL
     UNION ALL
-    SELECT money, NULL FROM sync_own_money
+    SELECT money, NULL, NULL FROM sync_own_money
     UNION ALL
-    SELECT ownMoney, NULL FROM repayments WHERE ownMoney IS NOT NULL
+    SELECT ownMoney, NULL, NULL FROM repayments WHERE ownMoney IS NOT NULL
     UNION ALL
-    SELECT content, 'uploaded' FROM sync_outbox
+    SELECT content, 'uploaded', groupId FROM sync_outbox
     UNION ALL
-    SELECT content, iif(position IN (SELECT refusal FROM sync_unapplied), 'unapplied', NULL)
+    SELECT content, iif(position IN (SELECT refusal FROM sync_unapplied), 'unapplied', NULL), NULL
       FROM sync_refusals)`;
 
 interface StoredText {
+  groupId: string | null;
   text: string;
-  nul: number;
   event: 'uploaded' | 'unapplied' | null;
 }
+
+/**
+ * The versions the units of an event the domain can apply are based on, one for each unit
+ * that writes one, each the last written (BACKUP-60.1, BACKUP-85.2).
+ */
+const basesOf = (event: SyncEvent): SyncStamp[] =>
+  'units' in event
+    ? Object.values(event.units as Record<string, { base?: SyncStamp }>)
+        .filter((unit) => Object.hasOwn(unit, 'base'))
+        .map((unit) => unit.base as SyncStamp)
+    : [];
 
 /**
  * Whether one of those texts is JSON as `JSON.parse` reads it (BACKUP-58.1), and, where it
@@ -418,29 +546,65 @@ interface StoredText {
  * (BACKUP-59.1), each the last one written (BACKUP-60.1): an event this phone uploads
  * writes both, an ID of SYNC-451.1 and a stamp of SYNC-4.5, so content that is no object
  * fails; a change not applied writes no other ID or stamp, and one it does not write is
- * not judged. An event this phone uploads is also no larger, as the phone sends it, than
- * the API stores (BACKUP-62.1): the bytes of its plaintext are counted, not those of the
- * text the file stores. A change not applied is never uploaded.
+ * not judged. An event this phone uploads is also one the domain judges it can apply, as
+ * an event not sent yet (BACKUP-87.1), based only on stamps (BACKUP-85.2), none of
+ * them, its own neither, `ahead` (BACKUP-82.1), and is no larger than the API
+ * stores, counted as the phone counts a change it saves (BACKUP-62.2, SYNC-27.3): the bytes
+ * of its plaintext, not those of the text the file stores, with room for each of those
+ * stamps to grow. A change not applied is never uploaded.
  */
-function isStoredJson({ text, nul, event }: StoredText): boolean {
-  if (nul !== 0 || storedJson(text) === undefined) return false;
+function isStoredJson(
+  { text, event }: StoredText,
+  reserved: string | undefined,
+  ahead: (stamp: unknown) => boolean,
+): boolean {
+  const content = storedJson(text);
+  if (content === undefined) return false;
+  if (event === 'uploaded' && !validCategoryName(content, reserved))
+    return false;
   if (event === null) return true;
   const follows = (value: unknown, rule: (value: unknown) => boolean) =>
     (event === 'unapplied' && value === undefined) || rule(value);
-  return (
-    follows(storedJson(text, 'id'), isSyncId) &&
-    follows(storedJson(text, 'stamp'), isStamp) &&
-    (event === 'unapplied' ||
-      eventPlaintext(text).length <= MAX_SYNC_PLAINTEXT_BYTES)
-  );
+  if (
+    !follows(storedJson(text, 'id'), isSyncId) ||
+    !follows(storedJson(text, 'stamp'), isStamp)
+  )
+    return false;
+  if (event === 'unapplied') return true;
+  const verdict = checkSyncEvent(content, null);
+  if (verdict.status !== 'valid') return false;
+  // The domain has judged each of them a stamp of SYNC-4.5.
+  const stamps = [verdict.event.stamp, ...basesOf(verdict.event)];
+  if (stamps.some(ahead)) return false;
+  const room = stamps.reduce<number>((sum, stamp) => sum + stampRoom(stamp), 0);
+  return eventPlaintext(text).length + room <= MAX_SYNC_PLAINTEXT_BYTES;
 }
 
 /**
  * Whether a stamp kept as a text of its own is, the whole of it, the JSON of a stamp
- * SYNC-4.5 takes, a key written twice read by its last value (BACKUP-48.5, BACKUP-61.1).
+ * SYNC-4.5 takes, a key written twice read by its last value (BACKUP-48.5, BACKUP-61.1,
+ * BACKUP-73.1).
  */
-const isStoredStamp = ({ text, nul }: { text: string; nul: number }) =>
-  nul === 0 && isStamp(storedJson(text));
+const isStoredStamp = ({ text }: { text: string }) => isStamp(storedJson(text));
+
+/**
+ * The stamps a stored record or a received result holds: `created`, its creation's, its
+ * deletion's and every unit's, as far as it can be read (BACKUP-48.5).
+ */
+function recordStamps(record: unknown, created: unknown): unknown[] {
+  const stamps = [created];
+  try {
+    const { units, deleted } = record as {
+      deleted?: unknown;
+      units: Record<string, { stamp?: unknown } | null>;
+    };
+    stamps.push(deleted);
+    for (const unit of Object.values(units)) stamps.push(unit?.stamp);
+  } catch {
+    // Of another shape.
+  }
+  return stamps;
+}
 
 /** What was found among `values`: one that is absent is not judged. */
 const found = (values: unknown[]) =>
@@ -468,25 +632,23 @@ function syncs(
   id: string,
   record: unknown,
   created: unknown,
+  reserved: string | undefined,
 ): boolean {
+  if (!validCategoryName(record, reserved, type, idOf(id))) return false;
   const types: unknown[] = [type];
   const written: unknown[] = [];
   const ids: unknown[] = [];
   const uuids: unknown[] = [];
   let texts = true;
-  const stamps = [created];
   try {
     const { units, ...own } = record as {
       id?: unknown;
       type?: unknown;
-      deleted?: unknown;
-      units: Record<string, { value?: unknown; stamp?: unknown } | null>;
+      units: Record<string, { value?: unknown } | null>;
     };
     written.push(own.id);
     types.push(own.type);
-    stamps.push(own.deleted);
     for (const [name, unit] of Object.entries(units)) {
-      stamps.push(unit?.stamp);
       // One at a time: a unit's list can be longer than a call takes arguments.
       for (const of of types) {
         for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
@@ -507,7 +669,7 @@ function syncs(
     found(ids).every((held) => isSyncId(held)) &&
     found(uuids).every((held) => isSyncUuid(held)) &&
     texts &&
-    found(stamps).every((stamp) => isStamp(stamp))
+    found(recordStamps(record, created)).every((stamp) => isStamp(stamp))
   );
 }
 
@@ -538,7 +700,7 @@ async function lacksTheFilesKey(
  * which of them the file does not hold as this phone's shared ledger, and how many of
  * their unsent events it does not hold either. A read-only copy is not one the phone is in,
  * and none of its unsent events counts: it could not send them, and a rejoin drops them.
- * What a rejoin keeps of a copy does count (BACKUP-11.3): each repayment its group does not
+ * What a rejoin keeps of a copy does count (BACKUP-11.4): each repayment its group does not
  * have whole, once, however many unsent events point at it. In a shared ledger the phone is
  * in, such a repayment counts when no unsent event points at it, as one a build from before
  * repayments synced left: with one, its events are counted already. A repayment the file
@@ -623,20 +785,24 @@ export async function readExportFile(
     check(version !== 'different');
 
     // Before a migration runs on it, so that nothing the file brought is executed.
-    const [{ programs }] = await file.all<{ programs: number }>(
-      "SELECT count(*) AS programs FROM sqlite_master WHERE type IN ('view', 'trigger')",
-    );
+    const [{ programs }] = await file.all<{ programs: number }>(PROGRAMS);
     check(programs === 0);
     if (version === 'older') await runMigrations(file, appMigrations);
 
     // The phone's own schema is what the app's migrations make.
     check((await schemaOf(file)) === (await schemaOf(database)));
+    // The file's one entry under the name of an export's table is that table as an export
+    // makes it, compared in SQL, as the bytes stored and by their type of value: read as a
+    // text, a type that holds NUL ends there, and the check of each column's type picks
+    // its tables by the stored type (BACKUP-53.2).
     check(
       JSON.stringify(
         await file.all(
-          `SELECT type, sql FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          `SELECT type = 'table' AND sql = ? AS same
+             FROM sqlite_master WHERE name = '${EXPORT_TABLE}'`,
+          [CREATE_EXPORT_TABLE],
         ),
-      ) === JSON.stringify([{ type: 'table', sql: CREATE_EXPORT_TABLE }]),
+      ) === '[{"same":1}]',
     );
 
     const times = await file.all<{ exportedAt: unknown }>(
@@ -658,6 +824,10 @@ export async function readExportFile(
       const rows = await file.all<{ texts: string }>(query);
       check(rows.every(({ texts }) => isUtf8(texts)));
     }
+    // No text holds NUL (BACKUP-64.1): a phone reads a text only up to one, and an import
+    // copies every byte, so what follows judges the whole of each text it reads.
+    const [withNul] = await file.all<{ query: string }>(TEXTS_WITH_NUL);
+    check((await file.all(withNul.query)).length === 0);
 
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
@@ -666,19 +836,84 @@ export async function readExportFile(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
     check(names.every(({ name }) => name.trim() !== ''));
-    // No ID the app gives, and none a shared ledger's events take from the local data, is
-    // one that no event or snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-49.2,
-    // BACKUP-52.3), and a group's, a member's and the user's are UUIDs (BACKUP-50.1,
-    // BACKUP-51.1).
+    const reserved = await readCategoryIdentities(file);
+    check(reserved !== undefined);
+    // Check both colors independently of each other and the palette (BACKUP-66.1).
+    const colors = await file.all<{ color: string }>(
+      'SELECT color FROM categories UNION SELECT categoryColor FROM expenses',
+    );
+    check(colors.every(({ color }) => isColor(color)));
+    // OWN_IDS takes visible ASCII, while OWN_UUIDS requires lowercase version-4 UUIDs.
     const own = await file.all<{ id: string }>(OWN_IDS);
     check(own.every(({ id }) => isSyncId(idOf(id))));
     const uuids = await file.all<{ id: string }>(OWN_UUIDS);
-    check(uuids.every(({ id }) => isGroupId(idOf(id))));
+    check(uuids.every(({ id }) => isSyncUuid(idOf(id))));
+    const invites = await file.all<{
+      code: string;
+      secret: string;
+      cardHash: string | null;
+    }>(INVITES);
+    check(
+      invites.every(
+        ({ code, secret, cardHash }) =>
+          isInviteCode(code) &&
+          isInviteSecret(secret) &&
+          (cardHash === null || /^[0-9a-f]{64}$/.test(cardHash)),
+      ),
+    );
+    // No stamp is more than 10 minutes ahead of this phone's corrected time, not the
+    // file's (BACKUP-82.1): the latest seen and each later write's are compared in SQL,
+    // the others where they are read below. Whether each is a stamp is judged apart.
+    const latestAllowed = (await readCorrectedTime(database)) + 600_000;
+    const ahead = (stamp: unknown) =>
+      isStamp(stamp) && stamp.ms > latestAllowed;
+    check(
+      (
+        await file.all(
+          `SELECT 1 FROM sync_clock WHERE ms > ?
+           UNION ALL SELECT 1 FROM sync_outbox WHERE earlierMs > ?`,
+          [latestAllowed, latestAllowed],
+        )
+      ).length === 0,
+    );
     // Every text a shared ledger stores as JSON is JSON (BACKUP-58.1), and an event of
-    // this phone writes the record ID and the stamp it must (BACKUP-59.1) and is one the
-    // API stores (BACKUP-62.1). What reads one of these texts below reads JSON.
+    // this phone writes the record ID and the stamp it must (BACKUP-59.1), is based on
+    // stamps (BACKUP-85.2), is one the domain can apply (BACKUP-87.1) and is one the API
+    // stores (BACKUP-62.2). What reads one of
+    // these texts below reads JSON.
     const stored = await file.all<StoredText>(STORED_JSON);
-    check(stored.every(isStoredJson));
+    check(
+      stored.every((row) =>
+        isStoredJson(
+          row,
+          row.groupId === null ? undefined : reserved.get(row.groupId),
+          ahead,
+        ),
+      ),
+    );
+    // A shared ledger that waits for a move to finish can finish it (BACKUP-83.2): one move
+    // ID for all of them, the event of each a roster record of this phone, waiting, and a
+    // device identity to send the finish request.
+    const moves = await file.all<{
+      transferId: string;
+      device: string;
+      content: string | null;
+    }>(
+      `SELECT s.transferId, s.device, o.content FROM sync_groups s
+         LEFT JOIN ${UNSENT_EVENTS} o ON o.id = s.transferEvent AND o.groupId = s.groupId
+         WHERE s.transferId IS NOT NULL`,
+    );
+    check(
+      (moves.length === 0 ||
+        (await file.all('SELECT 1 FROM device_identity')).length > 0) &&
+        new Set(moves.map(({ transferId }) => transferId)).size <= 1 &&
+        moves.every(
+          ({ transferId, device, content }) =>
+            /^[0-9a-f]{64}$/.test(transferId) &&
+            storedJson(content, 'type') === 'device' &&
+            storedJson(content, 'id') === device,
+        ),
+    );
     // An own money change that lacks a part holds no ID there, and no name of a split's
     // row, which no event takes with a character SYNC-468.1 refuses (BACKUP-55.1).
     const changes = await file.all<{ type: string; money: string }>(OWN_MONEY);
@@ -700,30 +935,46 @@ export async function readExportFile(
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
     // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.2).
     const records = await file.all<{
+      groupId: string;
       type: string;
       id: string;
       record: string;
     }>(STORED_RECORDS);
     check(
-      records.every(({ type, id, record }) =>
-        syncs(type, id, storedJson(record), undefined),
+      records.every(({ groupId, type, id, record }) => {
+        const content = storedJson(record);
+        return (
+          syncs(type, id, content, undefined, reserved.get(groupId)) &&
+          !recordStamps(content, undefined).some(ahead)
+        );
+      }),
+    );
+    // Creation, own money and store stamps must each be a whole stamp as stored.
+    const stamps = await file.all<{ text: string }>(STORED_STAMPS);
+    check(
+      stamps.every(
+        (stamp) => isStoredStamp(stamp) && !ahead(storedJson(stamp.text)),
       ),
     );
-    // The creation stamp is kept beside the content, and an own money change's beside its
-    // unit: one that is no JSON is a stamp no event takes, not content of another shape
-    // (BACKUP-48.5, BACKUP-61.1).
-    const stamps = await file.all<{ text: string; nul: number }>(STORED_STAMPS);
-    check(stamps.every(isStoredStamp));
     const received = await file.all<{
+      groupId: string;
       type: string;
       id: string;
       state: string;
     }>(RECEIVED_RESULTS);
     check(
-      received.every(({ type, id, state }) => {
+      received.every(({ groupId, type, id, state }) => {
         const result = storedJson(state) as
           { record?: unknown; created?: unknown } | null | undefined;
-        return syncs(type, id, result?.record, result?.created);
+        return (
+          syncs(
+            type,
+            id,
+            result?.record,
+            result?.created,
+            reserved.get(groupId),
+          ) && !recordStamps(result?.record, result?.created).some(ahead)
+        );
       }),
     );
     const used = await file.all<{ currency: string; date: string }>(
@@ -761,8 +1012,9 @@ const ATTACHED = 'export_file';
 
 /**
  * Replaces the local data with the rows of the accepted export file at `path`, keeping
- * the later of the phone's and the file's latest sync stamps (BACKUP-13.3, BACKUP-27.1),
- * and then runs `adjust` in the same transaction. `replaceLocalData` runs the writes in
+ * the later of the phone's and the file's latest sync stamps (BACKUP-13.4, BACKUP-27.2)
+ * and the phone's own clock offset (BACKUP-86.1), and then runs `adjust` in the same
+ * transaction. `replaceLocalData` runs the writes in
  * one transaction on the phone's connection, so a failure leaves the local data as it was.
  * A sync that began before writes no answer to its downloads and uploads (SYNC-323.2).
  */
@@ -792,6 +1044,8 @@ export async function replaceWithExportFile(
     await replaceLocalData(async (transaction) => {
       countLocalDataReplacement(database);
       const previousStamp = await latestStamp(transaction);
+      // The file's offset is never read: it may be any integer, past what JavaScript holds.
+      const clockOffsetMs = await readClockOffsetMs(transaction);
       // ponytail: deferring covers every foreign key the schema has; one declared
       // ON DELETE RESTRICT fails at once, and then its children are deleted first.
       await transaction.exec('PRAGMA defer_foreign_keys = ON');
@@ -810,6 +1064,8 @@ export async function replaceWithExportFile(
         )
           await saveLatestStamp(transaction, previousStamp);
       }
+      // With no device identity in the file there is none, and no offset, to keep.
+      await saveClockOffsetMs(transaction, clockOffsetMs);
       await adjust(transaction);
     });
     // No connection outlasts the data it was for, and what the new data holds connects
@@ -821,7 +1077,7 @@ export async function replaceWithExportFile(
 }
 
 /**
- * Imports the accepted export file at `path` (BACKUP-13.3). On a phone that holds no
+ * Imports the accepted export file at `path` (BACKUP-13.4). On a phone that holds no
  * seed for the file's device identity, the file's shared ledgers become read-only copies
  * in the same transaction (BACKUP-29.1): the phone could never sync them, and what it
  * wrote meanwhile would never be sent.

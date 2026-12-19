@@ -1,3 +1,4 @@
+import { useMessages } from './i18n/provider';
 import { useEffect, useState } from 'react';
 import {
   Keyboard,
@@ -46,6 +47,8 @@ function SheetField({
   onSelect,
   onClose,
 }: MenuFieldProps) {
+  const t = useMessages();
+
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(openOnMount);
@@ -78,8 +81,12 @@ function SheetField({
         visible={open}
         title={title}
         onClose={close}
-        cancel={multiple ? undefined : { label: 'Cancel', onPress: close }}
-        confirm={multiple ? { label: 'Done', onPress: close } : undefined}
+        cancel={
+          multiple ? undefined : { label: t('common.cancel'), onPress: close }
+        }
+        confirm={
+          multiple ? { label: t('common.done'), onPress: close } : undefined
+        }
       >
         <GroupedSection>
           {options.map((option) => (
