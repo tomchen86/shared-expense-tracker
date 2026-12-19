@@ -29,6 +29,7 @@ import {
   resetPhones,
   startOn,
   taylorsExport,
+  writeData,
 } from './backup-app';
 
 let mockBackup = false;
@@ -222,15 +223,21 @@ test('[SHELL-84.1] [LEDGER-130.2] without a Traditional Chinese collator, ledger
     '丁',
     '一',
   ];
-  await startWithGroups(
-    Object.fromEntries(names.map((name) => [name, ['Casey']])),
-  );
-  for (const group of names)
-    await addGroupExpense({
+  mockBackup = true;
+  resetPhones();
+  const phone = newPhone();
+  await writeData(phone, {
+    name: 'Taylor',
+    groups: names.map((name) => ({ name, members: ['Casey'] })),
+    expenses: names.map((group) => ({
       group,
       title: 'Taxi',
-      sharers: ['Taylor (You)', 'Casey'],
-    });
+      amount: '100.01',
+      date: '2026-11-18',
+      splitBetween: ['Taylor', 'Casey'],
+    })),
+  });
+  await startOn(phone, { url: '/' });
   await openFilters('Expenses');
   const root = filtersRoot();
   await change('zh-Hant', 'HK');
