@@ -2878,6 +2878,22 @@ describe('LEDGER-393.1', () => {
 });
 
 describe('LEDGER-413.1', () => {
+  const { holdTransactions } = jest.requireActual<
+    typeof import('./ledger-expense-list-app')
+  >('./ledger-expense-list-app');
+  const { pressUndo, undoButton } =
+    jest.requireActual<typeof import('./ledger-trash-app')>(
+      './ledger-trash-app',
+    );
+  const lunch = storeDinner('Lunch', LUNCH_ID);
+  const dinner = storeDinner('Dinner');
+  const trashed = (expense: typeof dinner) => ({
+    ...expense,
+    units: { ...expense.units, trashed: true },
+  });
+  // An Undo that restores the first trashed expense by ID would pick Breakfast.
+  const BREAKFAST_ID = 'c0000000-0000-4000-8000-000000000001';
+  const breakfast = trashed(storeDinner('Breakfast', BREAKFAST_ID));
   const REPAYMENT_ID = 'c0000000-0000-4000-8000-000000000006';
   const PAID = 'Casey paid Taylor';
   /** Casey paid Taylor 20.00, as a snapshot holds it. */
@@ -2895,9 +2911,86 @@ describe('LEDGER-413.1', () => {
     },
   };
 
-  test('[LEDGER-413.1] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+  // The first join already downloaded a snapshot. Wait for a new chunk and let the
+  // phone finish reading its trash while the answer is still on its way.
+  async function expectDownloading(from: number) {
+    await waitFor(() =>
+      expect(requestsReceived().slice(from).some(isChunk)).toBe(true),
+    );
+    await settle();
+  }
+
+  // Check while the chunk is in flight and again after the phone processes it,
+  // before the transaction can change the trash.
+  async function expectUndoUntilImport(
+    download: (from: number) => Promise<void>,
+    expectPending: () => Promise<void>,
+  ) {
+    const from = requestsReceived().length;
+    const chunk = keepAnswersBack(isChunk);
+    let transactions: ReturnType<typeof holdTransactions> | undefined;
+    try {
+      try {
+        await download(from);
+        await expectPending();
+        transactions = holdTransactions();
+      } finally {
+        await chunk();
+      }
+      await settle();
+      await expectPending();
+    } finally {
+      await transactions?.release();
+    }
+  }
+
+  const expenseTrashOrder = (id: string) =>
+    appDatabase().all('SELECT trashOrder FROM expenses WHERE id = ?', [id]);
+
+  async function expectExpenseInTrash(id: string) {
+    expect(await expenseTrashOrder(id)).toEqual([
+      { trashOrder: expect.any(Number) },
+    ]);
+  }
+
+  async function expectExpenseUndo(title: 'Lunch' | 'Dinner') {
+    expect(noticeShown()).toBe(true);
+    expect(undoButton(title)).not.toBeNull();
+    await expectExpenseInTrash(title === 'Lunch' ? LUNCH_ID : DINNER_ID);
+  }
+
+  async function undoDinner() {
+    await expectExpenseUndo('Dinner');
+    await expectExpenseInTrash(BREAKFAST_ID);
+    await pressUndo('Dinner');
+    await expectExpenseInTrash(BREAKFAST_ID);
+    expect(await expenseTrashOrder(DINNER_ID)).toEqual([{ trashOrder: null }]);
+    expect(noticeShown()).toBe(false);
+    await showGroup('Brisbane');
+    await waitFor(() =>
+      expect(groupCardTitles('Brisbane')).toContain('Dinner'),
+    );
+  }
+
+  async function expectSyncPending(title: 'repayment' | 'Dinner') {
+    if (title === 'repayment') {
+      expect(noticeShown()).toBe(true);
+      expect(undoButton('repayment')).not.toBeNull();
+    } else {
+      await expectExpenseUndo('Dinner');
+    }
+    expect(
+      await appDatabase().all(
+        'SELECT trashOrder FROM repayments WHERE id = ?',
+        [REPAYMENT_ID],
+      ),
+    ).toEqual([{ trashOrder: expect.any(Number) }]);
+  }
+
+  async function syncWithUndoFor(title: 'repayment' | 'Dinner') {
+    const expenses = title === 'Dinner' ? [breakfast, dinner] : [];
     await waiting();
-    memberApproves({ repayments: [casey] });
+    memberApproves({ repayments: [casey], expenses });
     await comesBack();
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     await tapTab('Groups');
@@ -2905,14 +2998,28 @@ describe('LEDGER-413.1', () => {
     await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([PAID]));
     // Another phone moved it to the trash and deleted it for good, and the API has cleared
     // the events of that: it holds a later snapshot, which this phone needs.
-    memberUploadsSnapshot(5, { tombstones: [`repayment ${REPAYMENT_ID}`] });
+    memberUploadsSnapshot(5, {
+      expenses,
+      tombstones: [`repayment ${REPAYMENT_ID}`],
+    });
 
     // The delete's own sync is told it needs a snapshot and takes this one in.
-    await deleteRepayment('Brisbane', PAID);
-
-    // The notice came up (LEDGER-378.1).
-    expect(announcements()).toContain(
-      'Repayment deleted from Brisbane. Undo available.',
+    const beforeDelete = Date.now();
+    await expectUndoUntilImport(
+      async (from) => {
+        await deleteRepayment('Brisbane', PAID);
+        // The notice came up (LEDGER-378.1).
+        expect(announcements()).toContain(
+          'Repayment deleted from Brisbane. Undo available.',
+        );
+        await expectDownloading(from);
+        if (title === 'Dinner') {
+          await expectSyncPending('repayment');
+          // Dinner's later move to the trash survives the merge.
+          await deleteFromGroup('Brisbane', 'Dinner');
+        }
+      },
+      () => expectSyncPending(title),
     );
     await waitFor(async () =>
       expect(
@@ -2921,20 +3028,35 @@ describe('LEDGER-413.1', () => {
         ]),
       ).toEqual([]),
     );
+    expect(Date.now() - beforeDelete).toBeLessThan(5_000);
+  }
+
+  test('[LEDGER-413.1] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+    await syncWithUndoFor('repayment');
     expect(noticeShown()).toBe(false);
+    expect(undoButton('repayment')).toBeNull();
   });
 
-  test('[LEDGER-413.1] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
+  test('[LEDGER-413.1] keeps Undo for Dinner in Brisbane when the snapshot permanently deletes the repayment, and Undo restores Dinner', async () => {
+    await syncWithUndoFor('Dinner');
+    await undoDinner();
+  });
+
+  async function rejoinWithUndoFor(title: 'Lunch' | 'Dinner') {
     await waiting();
-    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
+    memberApproves({
+      expenses: title === 'Dinner' ? [breakfast, lunch, dinner] : [lunch],
+    });
     await comesBack();
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     // With no network, Lunch goes to the trash: the group never hears of it.
     goOffline();
     await tapTab('Groups');
     await showGroup('Brisbane');
+    const beforeDelete = Date.now();
     await deleteFromGroup('Brisbane', 'Lunch');
     expect(noticeShown()).toBe(true);
+    if (title === 'Dinner') await deleteFromGroup('Brisbane', 'Dinner');
     await goBackFrom('Brisbane');
     goOnline();
     // A member removes the phone, and the phone asks to join again.
@@ -2949,19 +3071,41 @@ describe('LEDGER-413.1', () => {
     await pressInJoin(SEND);
     await pressAlertButton(SEND);
     await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await expectExpenseUndo(title);
     await closeJoin();
 
-    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
-    await comesBack();
+    // The new copy brings Lunch back but keeps Breakfast and Dinner in the trash.
+    memberApproves({
+      expenses:
+        title === 'Dinner' ? [breakfast, lunch, trashed(dinner)] : [lunch],
+    });
+    await expectUndoUntilImport(
+      async (from) => {
+        await comesBack();
+        await expectDownloading(from);
+      },
+      async () => {
+        expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeDefined();
+        if (title === 'Dinner') await expectExpenseInTrash(LUNCH_ID);
+        await expectExpenseUndo(title);
+      },
+    );
 
     await waitFor(async () =>
       expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
     );
-    expect(
-      await appDatabase().all('SELECT trashOrder FROM expenses WHERE id = ?', [
-        LUNCH_ID,
-      ]),
-    ).toEqual([{ trashOrder: null }]);
+    expect(await expenseTrashOrder(LUNCH_ID)).toEqual([{ trashOrder: null }]);
+    expect(Date.now() - beforeDelete).toBeLessThan(5_000);
+  }
+
+  test('[LEDGER-413.1] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
+    await rejoinWithUndoFor('Lunch');
     expect(noticeShown()).toBe(false);
+    expect(undoButton('Lunch')).toBeNull();
+  });
+
+  test('[LEDGER-413.1] keeps Undo for Dinner in Brisbane when the replacement copy brings Lunch back out of the trash, and Undo restores Dinner', async () => {
+    await rejoinWithUndoFor('Dinner');
+    await undoDinner();
   });
 });
