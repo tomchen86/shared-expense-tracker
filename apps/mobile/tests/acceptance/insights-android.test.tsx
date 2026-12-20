@@ -2,13 +2,19 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
-import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import {
   addExpense,
   inTreeOrder,
   nameOf,
   pressBack,
   resetPhone,
+  setAppLanguage,
 } from './ledger-expense-app';
 import {
   allowReads,
@@ -49,6 +55,7 @@ import {
   lastAlertCancelable,
   pressAlertButton,
 } from './group-details-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import { iconNames, ripplesOn } from './shell-actions-app';
 import { allowWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, selectedTab, tab } from './shell-tabs-app';
@@ -421,4 +428,40 @@ test('[INSIGHTS-39.1] closes the dialog without changing the period on a back pr
   expect(pickerTitle()).toBeUndefined();
   expect(selectedPeriod()).toBe('March 2025');
   expect(insightsLines()).toContain('March 2025');
+});
+
+test('[INSIGHTS-59.1] [INSIGHTS-39.1] shows and reads the years in Select Month in Traditional Chinese', async () => {
+  await insightsOn('2024-11-10', '2025-01-20', '2025-03-10');
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+
+  await fireEvent.press(screen.getByRole('button', { name: /^選擇期間。/ }));
+  await settle();
+
+  // The dialog is the modal around its title, as pickerRoot finds the English one.
+  let picker = screen.getAllByText('選擇月份').at(-1)!;
+  while (picker.parent && typeof picker.props.onRequestClose !== 'function')
+    picker = picker.parent;
+  const lines = linesIn(picker);
+  const expected = [
+    '選擇月份',
+    '年份',
+    '2025年',
+    '2024年',
+    '月份',
+    '2025年',
+    '3月',
+    '1月',
+  ];
+  expect({
+    shown: lines.filter((line) => expected.includes(line)),
+    bare: lines.filter((line) => /^\d{4}$/.test(line)),
+    spoken: within(picker)
+      .queryAllByRole('button')
+      .map(nameOf)
+      .filter((name) => /^\d{4}年/.test(name)),
+  }).toEqual({
+    shown: expected,
+    bare: [],
+    spoken: ['2025年', '2024年', '2025年3月', '2025年1月'],
+  });
 });

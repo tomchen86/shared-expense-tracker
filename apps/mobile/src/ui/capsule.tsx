@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { useMessages } from './i18n/provider';
 import { useThemeColors } from './theme';
 import { fontSizes, radii } from './sizes';
 
@@ -11,11 +12,11 @@ export interface CapsuleProps {
   selected?: boolean;
 }
 
-export const capsuleName = ({
-  label,
-  value,
-}: Pick<CapsuleProps, 'label' | 'value'>) =>
-  value ? `${label}, ${value}` : label;
+/** `separator` is the language's `common.speechSeparator`. */
+export const capsuleName = (
+  { label, value }: Pick<CapsuleProps, 'label' | 'value'>,
+  separator: string,
+) => (value ? label + separator + value : label);
 
 export function CapsuleFace({ label, value, text, selected }: CapsuleProps) {
   const colors = useThemeColors();
@@ -51,10 +52,11 @@ export function CapsuleButton({
   onPress,
   ...props
 }: CapsuleProps & { onPress: () => void }) {
+  const t = useMessages();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={capsuleName(props)}
+      accessibilityLabel={capsuleName(props, t('common.speechSeparator'))}
       accessibilityState={{ selected: props.selected }}
       onPress={onPress}
       style={styles.button}

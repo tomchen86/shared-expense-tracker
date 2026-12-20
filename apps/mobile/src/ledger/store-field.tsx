@@ -209,7 +209,9 @@ export function StoreSheet({
         key={key}
         accessibilityRole="button"
         accessibilityLabel={
-          store.address ? `${title}, ${store.address}` : title
+          store.address
+            ? title + t('common.speechSeparator') + store.address
+            : title
         }
         onPress={() => onPick(store)}
         style={({ pressed }) => [

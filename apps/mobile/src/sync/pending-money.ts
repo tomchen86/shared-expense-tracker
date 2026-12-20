@@ -43,7 +43,7 @@ async function readPending(tx: SqlExecutor, groupId: string) {
 }
 
 /** Only a tie on both numbers uses the device order. The waiting event keeps
- * its device on a clock correction, recovery and reordering (SYNC-85.3, SYNC-96.2, SYNC-479.1). */
+ * its device on a clock correction, recovery and reordering (SYNC-85.3, SYNC-96.3, SYNC-479.1). */
 function bound(stamp: SyncStamp, device: string) {
   return [
     stamp.ms,

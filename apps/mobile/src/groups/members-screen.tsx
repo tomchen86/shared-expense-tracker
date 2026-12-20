@@ -533,7 +533,9 @@ export function MembersScreen({
               <Pressable
                 key={member.id}
                 accessibilityRole="button"
-                accessibilityLabel={second ? `${label}, ${second}` : label}
+                accessibilityLabel={
+                  second ? label + t('common.speechSeparator') + second : label
+                }
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => openMenu(member)}
