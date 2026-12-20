@@ -131,11 +131,14 @@ function OptionRow({
   selected,
   onPress,
 }: MenuFieldOption & { selected: boolean; onPress: () => void }) {
+  const t = useMessages();
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={detail ? `${name}, ${detail}` : name}
+      accessibilityLabel={
+        detail ? name + t('common.speechSeparator') + detail : name
+      }
       accessibilityState={{ selected }}
       onPress={onPress}
       style={styles.row}

@@ -56,7 +56,9 @@ export function ListDialog({
                       accessibilityLabel={
                         action.detail === undefined
                           ? action.label
-                          : `${action.label}, ${action.detail}`
+                          : action.label +
+                            t('common.speechSeparator') +
+                            action.detail
                       }
                       numberOfLines={1}
                       onPress={choose}
