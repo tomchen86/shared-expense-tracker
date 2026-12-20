@@ -19,4 +19,6 @@ Represent the content as a message code and its parameters up to the point of se
 
 The API learns one language per registered push token. Anyone handling the delivered text can infer its language. A push can use the old language before a change is reported. There is no additional contact with the phone to compose a push and no change to the services that deliver it. A different way to deliver localized text can use the same content.
 
+The running app sends one hand-over at a time. An opening can wait for earlier hand-overs to finish or time out before comparing the language. This keeps a slow answer from masking a switch back. The API uses the order in which it accepts reports, which can differ from the order in which answers arrive. A request left behind by a stopped app or a timeout can still reach the API after a newer report. If accepted last it wins, and an unchanged opening with a confirmed match need not correct it. Ordering across such requests would require more than the current token and language.
+
 The migration must preserve existing tokens and tickets and accept writes by the Worker deployed before it (ADR-0019). English is the default for both existing tokens and those written during that deployment. The front Worker already forwards the signed request unchanged (ADR-0064).

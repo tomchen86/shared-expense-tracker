@@ -8590,7 +8590,7 @@ WHILE the app is in the foreground, the mobile app SHALL keep one requesting pho
 
 ### Requirement: SHARING-397.2 A phone hands the API its push token and language
 
-WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SHARING-398.2 does not refuse it, the API SHALL store the push token and language of that hand-over (SHARING-423.1) together for the device that signed it, and answer 200 with `{}`. A device has at most one push token. A new token replaces the previous one. Handing the same token again updates only the language and keeps the device's tickets. A push token belongs to at most one device: when another device holds this same token, that device no longer has a push token from then on, and its tickets are no longer kept (SHARING-400.2). Any registered device can hand one, whether or not it is a member phone of a group or has a request: only SHARING-401.2 and SHARING-402.2 say who is sent a push.
+WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SHARING-398.2 does not refuse it, the API SHALL store the push token and language of that hand-over (SHARING-398.2) together for the device that signed it, and answer 200 with `{}`. A device has at most one push token. A new token replaces the previous one. Handing the same token again updates only the language and keeps the device's tickets. A push token belongs to at most one device: when another device holds this same token, that device no longer has a push token from then on, and its tickets are no longer kept (SHARING-400.2). Any registered device can hand one, whether or not it is a member phone of a group or has a request: only SHARING-401.2 and SHARING-402.2 say who is sent a push.
 
 #### Scenario: handing a token
 
@@ -8619,7 +8619,7 @@ WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SH
 
 ### Requirement: SHARING-398.2 A request that hands a push token is malformed
 
-IF a signed `PUT` to `/push-token` has a query or its body fails any of the checks below, THEN the API SHALL refuse it with the reason malformed request (400, `{"error":"request"}`) and leave the device's push token and language unchanged (SHARING-400.2). The body must be a JSON object with exactly the fields for one of the two languages in SHARING-423.1. In either case `token` must be a string of `ExponentPushToken[`, then 1 to 200 visible ASCII characters (0x21 to 0x7E) none of which is `[` or `]`, then `]`.
+IF a signed `PUT` to `/push-token` has a query or its body fails any of the checks below, THEN the API SHALL refuse it with the reason malformed request (400, `{"error":"request"}`) and leave the device's push token and language unchanged (SHARING-400.2). The body must be a JSON object with only `token` for English, or only `token` and `language` with the value `"zh-Hant"` for Traditional Chinese as used in Taiwan. In either case `token` must be a string of `ExponentPushToken[`, then 1 to 200 visible ASCII characters (0x21 to 0x7E) none of which is `[` or `]`, then `]`.
 
 #### Scenario: bodies that are refused
 
@@ -8647,12 +8647,22 @@ IF a signed request goes to `/push-token` with a method other than `PUT`, THEN t
 
 ### Requirement: SHARING-400.2 The API keeps only the push token, its language and Expo's tickets
 
-The API SHALL store about pushes only the device's push token with its last reported language (SHARING-397.2) and the tickets of messages Expo accepted (SHARING-406.1). The language is kept only for as long as that device has that token, with no earlier languages, region or list of preferences. A ticket holds only the ticket ID Expo answered, the device ID it was sent for, and the API's time then. It stores none of a message's title, body, data, kind, group ID or code, nothing of a message Expo did not accept, nothing of a refused request that hands a token, and none of the other headers of a request. The Expo access token is the environment's (SHARING-405.1), never in the database. A device's push token is kept until one of these, and no longer: the device hands another (SHARING-397.2); another device hands the same one (SHARING-397.2); Expo reports that the device is not registered (SHARING-406.1, SHARING-407.1); or a move replaces the device (SHARING-409.1). A ticket is kept until SHARING-407.1's check drops it, or its device no longer has the push token the message was sent to. Nothing else deletes a push token: a member phone that leaves a group, is removed from it, is taken over in it, or leaves by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1) keeps its push token, as it keeps its device identity; it may be a member phone of other groups, and it is sent no push for a group it is not a member phone of (SHARING-401.2).
+The API SHALL store about pushes only the device's push token with the language of its last accepted hand-over (SHARING-397.2) and the tickets of messages Expo accepted (SHARING-406.1). The language is kept only for as long as that device has that token, with no earlier languages, region or list of preferences. A ticket holds only the ticket ID Expo answered, the device ID it was sent for, and the API's time then. It stores none of a message's title, body, data, kind, group ID or code, nothing of a message Expo did not accept, nothing of a refused request that hands a token, and none of the other headers of a request. The Expo access token is the environment's (SHARING-405.1), never in the database. A device's push token is kept until one of these, and no longer: the device hands another (SHARING-397.2); another device hands the same one (SHARING-397.2); Expo reports that the device is not registered (SHARING-406.1, SHARING-407.1); or a move replaces the device (SHARING-409.1). A ticket is kept until SHARING-407.1's check drops it, or its device no longer has the push token the message was sent to. Nothing else deletes a push token: a member phone that leaves a group, is removed from it, is taken over in it, or leaves by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1) keeps its push token, as it keeps its device identity; it may be a member phone of other groups, and it is sent no push for a group it is not a member phone of (SHARING-401.2).
 
 #### Scenario: the database after a push
 
 - **WHEN** Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]`; Casey's phone sends request P under code A, and Expo answers the message with the ticket ID `ticket-1`
 - **THEN** `ExponentPushToken[TaylorTaylorTaylorTayl]` and `ticket-1` can each be found in the database exactly once; `Join Request`, `Someone wants to join your shared group.` and `expo-test-access-token` cannot be found
+
+#### Scenario: the binding ends
+
+- **WHEN** Taylor's phone has handed its token in Traditional Chinese and Expo reports `DeviceNotRegistered` in a ticket or receipt, a move replaces the phone, or another phone claims its token in English
+- **THEN** the API keeps no push language for Taylor's phone. In the last case the next push to the new holder of that token is in English
+
+#### Scenario: a different token in English
+
+- **WHEN** Taylor's phone hands its token in Traditional Chinese, then a different token in English, and Casey sends a request to join Taylor's shared group
+- **THEN** Expo receives "Join Request" and "Someone wants to join your shared group." for the new token alone
 
 #### Scenario: a refused token
 
@@ -8964,7 +8974,7 @@ WHEN one of these three happens while the system says the user has not yet been 
 
 ### Requirement: SHARING-423.1 The phone reports its interface language with its push token
 
-WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.2), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.1, SHELL-82.2, SHELL-86.1) in the same signed request. The JSON body for English, including the English fallback, contains only `token`, the installation's Expo push token. For Traditional Chinese as used in Taiwan it contains only `token` and `language` with the value `"zh-Hant"`.
+WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.2), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.1, SHELL-82.2, SHELL-86.1) in the same signed request. The phone uses the body for that language in SHARING-398.2, including the English body when the interface falls back to English.
 
 #### Scenario: the app uses Traditional Chinese on an English phone
 
@@ -9002,7 +9012,7 @@ WHEN one of SHARING-410.1's three moments happens, and notifications are allowed
 
 ### Requirement: SHARING-412.2 Opening the app reports an unconfirmed token, device identity or language
 
-WHEN the app opens with notifications allowed and the phone has either a shared ledger that is not a read-only copy or a request that is waiting for approval, must choose again or is approved but not yet fully joined, the mobile app SHALL read its push token and hand it as SHARING-411.2 says unless the last hand-over was confirmed for this token, this device ID and the interface language at this opening (SHARING-423.1). Opening means launching or returning from the background (SHARING-210.2). Returning to the loaded app after an import does not count. A 200 answer confirms the hand-over. When all three match that confirmed last hand-over the app sends nothing. After a hand-over with no result (SHARING-413.1) it reports the current values, even if the language has changed back. There is no token read or hand-over on opening if notifications are not allowed, the phone has neither such a ledger nor such a request, its authorization has lapsed (SHARING-29.1) or the app was built without the API's URL (SHARING-19.2, SHARING-90.1).
+WHEN the app opens with notifications allowed and the phone has either a shared ledger that is not a read-only copy or a request that is waiting for approval, must choose again or is approved but not yet fully joined, the mobile app SHALL read its push token and hand it as SHARING-411.2 says unless the last hand-over was confirmed for this token, this device ID and the interface language at this opening (SHARING-423.1). Opening means launching or returning from the background (SHARING-210.2). Returning to the loaded app after an import does not count. If an earlier hand-over is still in progress in the running app, the opening checks for a match once that hand-over ends. A 200 answer confirms the hand-over. When all three match that confirmed last hand-over the app sends nothing. After a hand-over with no result (SHARING-413.2) it reports the current values, even if the language has changed back. There is no token read or hand-over on opening if notifications are not allowed, the phone has neither such a ledger nor such a request, its authorization has lapsed (SHARING-29.1) or the app was built without the API's URL (SHARING-19.2, SHARING-90.1).
 
 #### Scenario: nothing changed
 
@@ -9023,6 +9033,16 @@ WHEN the app opens with notifications allowed and the phone has either a shared 
 
 - **WHEN** the API confirmed English for Taylor's token, notifications are allowed and Brisbane is a shared ledger. Taylor returns to the app in Traditional Chinese, the answer to that report is lost, and Taylor returns again with the app back in English
 - **THEN** the API receives `{"token":"ExponentPushToken[TaylorTaylorTaylorTayl]","language":"zh-Hant"}` on the first return and `{"token":"ExponentPushToken[TaylorTaylorTaylorTayl]"}` on the second
+
+#### Scenario: the app stops before the answer
+
+- **WHEN** the API confirmed English for Dana's token, Dana is waiting for approval and notifications are allowed. The API receives the report in Traditional Chinese on return, the app stops before the answer reaches it and Dana launches it in English
+- **THEN** the API receives `{"token":"ExponentPushToken[DanaDanaDanaDanaDanaDa]"}` again at launch
+
+#### Scenario: returning before the answer
+
+- **WHEN** Dana returns in English while the same app is still waiting for the answer to its report in Traditional Chinese, then that answer arrives with 200
+- **THEN** the API receives no second report until the answer arrives, then one report in English. After a 200 answer to that report a further return in English sends nothing
 
 #### Scenario: a hand-over with no result
 
@@ -9064,9 +9084,14 @@ WHEN the app opens with notifications allowed and the phone has either a shared 
 - **WHEN** Dana's phone has a request waiting for approval, notifications are not allowed, and the app is relaunched
 - **THEN** the push token is not read, and the API receives no `PUT /push-token`
 
-### Requirement: SHARING-413.1 A hand-over of the push token that has no result shows nothing and is given up after 60 seconds
+### Requirement: SHARING-413.2 A hand-over of the push token that has no result shows nothing and is given up after 60 seconds
 
-IF the push token cannot be read, or the request that hands it gets no response, is refused, or gets a response other than 200, THEN the mobile app SHALL show no message, change nothing the screen shows, and not send it again by itself: the next of SHARING-410.1's moments or the next opening of the app hands it (SHARING-411.2, SHARING-412.2). The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining. The request that was sent stays sent, the invite stays shown and the move stays done: nothing waits for the hand-over, and the hand-over waits for nothing but the answer to the prompt.
+IF the push token cannot be read, or the request that hands it gets no response, is refused, or gets a response other than 200, THEN the mobile app SHALL show no message, change nothing the screen shows, and not send it again by itself: the next of SHARING-410.1's moments or the next opening of the app hands it (SHARING-411.2, SHARING-412.2). The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining. The request that was sent stays sent, the invite stays shown and the move stays done. No screen waits for the hand-over. The running app sends one hand-over at a time in the order of the moments and openings that call for them. A hand-over waits only for the answer to the prompt and for earlier hand-overs to finish or reach their deadline.
+
+#### Scenario: another invite before the answer
+
+- **WHEN** Taylor has allowed notifications, shows an invite and shows it again while the API's answer to the first hand-over is still on the way
+- **THEN** the second invite shows immediately. The API receives just one hand-over before that answer reaches the phone and a second one afterwards
 
 #### Scenario: no response
 

@@ -41,7 +41,7 @@ import {
   handOvers,
   handingTheToken,
   pushArrives,
-  reportsHanded,
+  expectReports,
   resetPush,
   tapsNotification,
   tokenBecomes,
@@ -178,54 +178,45 @@ async function heardThenBackOnExpenses(brisbane: string) {
 }
 
 describe('SHARING-412.2', () => {
+  const english = { token: TAYLOR_TOKEN };
+  const chinese = { token: TAYLOR_TOKEN, language: 'zh-Hant' };
+
   test('[SHARING-412.2] [SHARING-423.1] a member with no request reports a change on return, then only a new token in that same language', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startWithInvite();
-    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    await expectReports(english);
     await goesToBackground();
     setAppLanguage('zh-Hant');
     await comesToForeground();
-    const afterChange = reportsHanded();
+    await expectReports(english, chinese);
     await goesToBackground();
     await comesToForeground();
-    const afterReturn = reportsHanded();
+    await expectReports(english, chinese);
     await goesToBackground();
     tokenBecomes(TAYLOR_TOKEN_2);
     await comesToForeground();
-
-    const first = [
-      { token: TAYLOR_TOKEN },
-      { token: TAYLOR_TOKEN, language: 'zh-Hant' },
-    ];
-    expect(afterChange).toEqual(first);
-    expect(afterReturn).toEqual(first);
-    expect(reportsHanded()).toEqual([
-      ...first,
-      { token: TAYLOR_TOKEN_2, language: 'zh-Hant' },
-    ]);
+    await expectReports(english, chinese, {
+      token: TAYLOR_TOKEN_2,
+      language: 'zh-Hant',
+    });
   });
 
-  test('[SHARING-412.2] [SHARING-413.1] reports English again after losing the answer for Chinese and switching back', async () => {
+  test('[SHARING-412.2] [SHARING-413.2] reports English again after losing the answer for Chinese and switching back', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startWithInvite();
-    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    await expectReports(english);
     apiLosesNextAnswer(handingTheToken);
     await goesToBackground();
     setAppLanguage('zh-Hant');
     await comesToForeground();
-    const lost = reportsHanded();
+    await expectReports(english, chinese);
     await goesToBackground();
     setAppLanguage('en');
     await comesToForeground();
-    const afterReturn = reportsHanded();
+    await expectReports(english, chinese, english);
     await goesToBackground();
     await comesToForeground();
-
-    const english = { token: TAYLOR_TOKEN };
-    const chinese = { token: TAYLOR_TOKEN, language: 'zh-Hant' };
-    expect(lost).toEqual([english, chinese]);
-    expect(afterReturn).toEqual([english, chinese, english]);
-    expect(reportsHanded()).toEqual(afterReturn);
+    await expectReports(english, chinese, english);
   });
 
   test('[SHARING-412.2] a member phone that has no request hands its token when the app opens with notifications allowed, and again once the token has changed', async () => {

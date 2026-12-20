@@ -218,7 +218,8 @@ import {
   handOvers,
   promptIsShowing,
   promptsShown,
-  reportsHanded,
+  expectReports,
+  handOversAtRest,
   resetPush,
   tokensHanded,
   userAnswers,
@@ -3288,14 +3289,11 @@ describe('SHARING-410.1 after a move', () => {
     await waitFor(() => expect(promptIsShowing()).toBe(true));
     await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
     expect(selectedTab()).toBe('支出');
-    expect(handOvers()).toHaveLength(0);
+    expect(await handOversAtRest()).toBe(0);
 
     await userAnswers('Allow');
-    await waitFor(() => expect(handOvers()).toHaveLength(1));
+    await expectReports({ token: NEW_TOKEN, language: 'zh-Hant' });
     expect(handOvers()[0].deviceId).toBe(await deviceOn(phone));
-    expect(reportsHanded()).toEqual([
-      { token: NEW_TOKEN, language: 'zh-Hant' },
-    ]);
   });
 
   test('[SHARING-410.1] [SHARING-411.2] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {

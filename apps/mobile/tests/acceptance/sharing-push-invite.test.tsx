@@ -12,6 +12,7 @@ import {
   invited,
   inviteLines,
   inviteRequests,
+  keepAnswersBack,
   pressInvite,
   shownLink,
   startAt,
@@ -22,10 +23,13 @@ import { hasSignedFields } from './sharing-join-app';
 import {
   TAYLOR_TOKEN,
   apiTakesPushTokens,
+  expectReports,
+  handingTheToken,
   handOverOf,
   handOvers,
   promptIsShowing,
   promptsShown,
+  handOversAtRest,
   reportsHanded,
   resetPush,
   tokenBecomes,
@@ -169,10 +173,14 @@ describe('SHARING-411.2', () => {
     await goesToBackground();
     setAppLanguage('zh-Hant');
     await comesToForeground();
-    expect(handOvers()).toHaveLength(0);
+    // Until group creation succeeds, there is no shared ledger (SHARING-92.1).
+    await handOversAtRest();
+    expect(tokenReads()).toBe(0);
     release();
 
     await expectHandOvers(1);
+    expect(await handOversAtRest()).toBe(1);
+    expect(tokenReads()).toBeGreaterThan(0);
     expect(promptsShown()).toBe(0);
     expect(reportsHanded()).toEqual([
       { token: TAYLOR_TOKEN, language: 'zh-Hant' },
@@ -197,6 +205,26 @@ describe('SHARING-411.2', () => {
     expect(handed.deviceId).toBe(device);
     expect(hasSignedFields(handed)).toBe(true);
     expect(await verifies(handed, registeredKeyOf(device)!)).toBe(true);
+  });
+
+  test('[SHARING-411.2] [SHARING-413.2] the next invite shows immediately but its hand-over waits for the first answer', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startAt(BRISBANE);
+    let held = false;
+    const answer = keepAnswersBack((request) => {
+      if (!handingTheToken(request)) return false;
+      held = true;
+      return true;
+    });
+    await invited('Brisbane');
+    await waitFor(() => expect(held).toBe(true));
+    await closeInvite();
+    await pressInvite();
+    expect(shownLink()).toBeDefined();
+    const beforeAnswer = await handOversAtRest();
+    await answer();
+    await expectReports({ token: TAYLOR_TOKEN }, { token: TAYLOR_TOKEN });
+    expect(beforeAnswer).toBe(1);
   });
 
   test('[SHARING-411.2] hands the token each time Invite shows an invite while notifications are allowed, with no prompt', async () => {
