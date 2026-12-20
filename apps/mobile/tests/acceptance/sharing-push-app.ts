@@ -59,7 +59,7 @@ export function resetPush({
 
 /**
  * From now on the API behind `fetch` takes a push token: it answers `PUT /push-token`
- * with 200 and `{}` once the request has passed its checks (SHARING-397.1). For a test's
+ * with 200 and `{}` once the request has passed its checks (SHARING-397.2). For a test's
  * world, after `resetWorld`.
  */
 export function apiTakesPushTokens() {
@@ -202,6 +202,10 @@ export const handOvers = (): Received[] =>
 /** The push tokens the app has handed the API, in order. */
 export const tokensHanded = () =>
   handOvers().map(({ body }) => Buffer.from(body).toString('utf8'));
+
+/** The whole report, independent of JSON field order. */
+export const reportsHanded = () =>
+  tokensHanded().map((body): unknown => JSON.parse(body));
 
 /** The body of the request that hands `token`. */
 export const handOverOf = (token: string) => JSON.stringify({ token });
