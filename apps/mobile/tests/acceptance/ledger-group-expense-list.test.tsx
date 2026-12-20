@@ -39,9 +39,14 @@ import {
   expectOneFadingLine,
 } from './ledger-expense-list-app';
 import {
+  IN_DELETED,
   actionLabels,
+  deleteByAction,
   expenseBarItems,
+  expenseLines,
   expenseMenuItems,
+  openDeletedExpense,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import { allowWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
@@ -676,6 +681,38 @@ test('[LEDGER-66.6] says that an expense split evenly was split Equally, with no
     'HOW IT WAS SPLIT',
     'Split',
     'Equally',
+  ]);
+});
+
+test('[LEDGER-242.2] shows Equally with no percentages on read-only details opened from Deleted Expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Taylor (You)',
+    sharers: ['Taylor (You)', 'Casey', 'Blake'],
+    amount: '60.00',
+  });
+  await showExpenses();
+  await deleteByAction('Dinner');
+  await showDeletedExpenses('Brisbane');
+
+  await openDeletedExpense('Dinner');
+
+  const lines = expenseLines('Groups');
+  expect(lines).toContain(IN_DELETED);
+  const split = lines.slice(lines.indexOf('SPLIT'), lines.indexOf('Group') + 1);
+  expect(split).toEqual([
+    'SPLIT',
+    'Taylor (You)',
+    '$20.00',
+    'Casey',
+    '$20.00',
+    'Blake',
+    '$20.00',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'Equally',
+    'Group',
   ]);
 });
 
