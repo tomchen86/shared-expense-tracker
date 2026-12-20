@@ -1330,6 +1330,14 @@ describe('SHARING-408.1', () => {
     const [taylor] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
+    // Expo can be quiet before the API commits the ticket. Fail on duplicates immediately.
+    const until = Date.now() + 2_000;
+    while (Date.now() < until) {
+      const stored = await timesStored('ticket-1');
+      if (stored === 0) continue;
+      expect(stored).toBe(1);
+      break;
+    }
     expect(await timesStored('ticket-1')).toBe(1);
   }
 
