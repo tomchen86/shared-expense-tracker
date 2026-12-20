@@ -821,7 +821,7 @@ describe('SHARING-196.2', () => {
     const copy = await copyOfData(invite.taylor);
     await sync(invite.taylor);
     // Three minutes later the phone, still an hour ahead, is back at the copy: Late takes
-    // the stamp the API holds (SYNC-96.2), and nothing holds the stamp it had stored.
+    // the stamp the API holds (SYNC-96.3), and nothing holds the stamp it had stored.
     const THEN = NOW + 3 * MINUTE;
     setApiTime(THEN);
     const taylor = await restoreData(invite.taylor, copy);

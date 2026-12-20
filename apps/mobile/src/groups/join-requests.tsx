@@ -228,7 +228,9 @@ export function JoinRequests({
             <Pressable
               key={request.deviceId}
               accessibilityRole="button"
-              accessibilityLabel={`${request.name}, ${line}`}
+              accessibilityLabel={
+                request.name + t('common.speechSeparator') + line
+              }
               // One request at a time: no row answers while one is being answered.
               onPress={() => {
                 if (!processing) void openMenu(request);

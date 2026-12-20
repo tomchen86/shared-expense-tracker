@@ -1575,6 +1575,21 @@ The mobile app SHALL use the interface language with the phone's region for date
 - **WHEN** a file exported at `2026-11-18T06:32:00Z` is picked for import in `America/Los_Angeles`, the interface is Traditional Chinese, the region is Australia and the platform has no Traditional Chinese date or time format
 - **THEN** the export time in the confirmation (BACKUP-11.4) is "2026年11月17日 晚上10:32"
 
+#### Scenario: each part of the day with no Traditional Chinese time format
+
+- **WHEN** a file exported at `2026-11-18T06:32:00Z` is picked for import, the interface is Traditional Chinese, the region is Australia, the platform has no Traditional Chinese date or time format, and the phone's time zone is 6, 2 or 1 hours behind UTC, or 1, 2, 5, 6, 7, 12 or 13 hours ahead of it
+- **THEN** the export time in the confirmation is "2026年11月18日" followed by "凌晨12:32", "凌晨4:32", "清晨5:32", "清晨7:32", "上午8:32", "上午11:32", "中午12:32", "下午1:32", "下午6:32" or "晚上7:32" respectively
+
+#### Scenario: a share too small for a tenth of a percent
+
+- **WHEN** the phone is in Australia, the interface is Traditional Chinese, the platform has no Traditional Chinese number format, and this month's only expenses are 0.01 USD of Shopping and 1,234.56 USD of Food & Dining
+- **THEN** Insights shows "US$0.01 · 0.0%" and "US$1,234.56 · 100.0%"
+
+#### Scenario: names in several scripts with no Traditional Chinese collation
+
+- **WHEN** the phone is in Hong Kong, the interface is Traditional Chinese, the platform substitutes Simplified Chinese sorting, and the ledgers "Straße", "Café", "Lǜdǎo", "Phở", "#1 Fund", "Cafe", "❤️ Gifts", "Çay", "$ Savings", 丁 and 一 each have an expense
+- **THEN** the Ledger choices list "#1 Fund", "❤️ Gifts", "$ Savings", 一, 丁, "Café", "Cafe", "Çay", "Lǜdǎo", "Phở" and "Straße" in that order
+
 ### Requirement: SHELL-85.1 (manual) Reading the phone's region separately
 
 WHEN the system language selection for the app differs from the phone's, the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).

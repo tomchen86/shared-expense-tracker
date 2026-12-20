@@ -499,3 +499,110 @@ test.each([0, 1])(
     });
   },
 );
+
+test.each([false, true])(
+  "[SYNC-484.1] [SYNC-96.3] [SYNC-14.2] [SYNC-384.1] amounts that arrive a page before a confirmed retry's originals are judged against the original stamps (restart before the originals %s)",
+  async (relaunch) => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { b, A, B, brisbane, key } = setup;
+    await repay(setup.a, 'Taylor', 'Casey', 5000);
+    await sync(setup.a);
+    await sync(b);
+    const [{ id }] = await repaymentsOf(setup.a);
+    setClock(setup.a, NOW + HOUR);
+    await editExpense(setup.a, 'Dinner', { amountMinor: 14000 });
+    await changeRepayment(setup.a, id, { amountMinor: 7000 });
+    const own = await unsent(setup.a);
+    const copy = await copyOfData(setup.a);
+
+    // B's clock runs 180 s ahead of the API: its amounts are later than A's first
+    // upload, yet reach the API before it, with 98 renames that fill page one.
+    const ahead = NOW + 240_000;
+    setClock(b, ahead);
+    setApiTime(NOW + 60_000);
+    await editExpense(b, 'Dinner', { amountMinor: 9000 });
+    await changeRepayment(b, id, { amountMinor: 4000 });
+    const theirs = await unsent(b);
+    expect(theirs.map((row) => row.content.stamp)).toEqual([
+      stamp(B, ahead),
+      stamp(B, ahead, 1),
+    ]);
+    await sync(b);
+    await uploadAs(
+      b,
+      key,
+      Array.from({ length: 98 }, (_, i) => ({
+        version: 1,
+        type: 'group',
+        id: brisbane,
+        stamp: stamp(B, ahead, 2 + i),
+        units: { name: { value: 'Trip ' + i } },
+      })),
+    );
+
+    const original = NOW + 120_000;
+    setClock(setup.a, original);
+    setApiTime(original);
+    await sync(setup.a);
+    const stored = await storedEvents(brisbane);
+    expect(stored.map((row) => row.eventId)).toEqual([
+      expect.any(String),
+      ...ids(theirs),
+      ...Array.from({ length: 98 }, () => expect.any(String)),
+      ...ids(own),
+    ]);
+    expect(
+      (await storedContents(brisbane, key)).slice(-2).map((e) => e?.stamp),
+    ).toEqual([stamp(A, original), stamp(A, original + 1)]);
+
+    const a = await restoreData(setup.a, copy);
+    const retried = NOW + 360_000;
+    setClock(a, retried);
+    setApiTime(retried);
+    const current = randomKey();
+    await setEpoch(brisbane, 2);
+    await saveKey(a, brisbane, 2, current);
+    takeKey(a, brisbane, 1);
+    whenAnswered('POST', async () => {
+      giveKey(a, brisbane, 1, key);
+      // The download after the upload reads page one, and page two gets no answer.
+      whenAnswered('GET', async () => noAnswerTo('GET'));
+    });
+    const from = mark();
+    await sync(a);
+    expect(await downloads(a, from)).toEqual([
+      'after=1',
+      'after=1',
+      'after=101',
+    ]);
+    const [retry] = await uploads(a, from);
+    expect([retry.status, ids(retry.events)]).toEqual([200, ids(own)]);
+    for (const i of [0, 1])
+      expect((await uploadedContent(a, current, retry, i))?.stamp).toEqual(
+        stamp(A, retried + i),
+      );
+    expect(await unsent(a)).toEqual([]);
+    const provisional = await reviewsOn(a);
+    const last = relaunch ? await restart(a) : a;
+    const relaunched = await reviewsOn(last);
+    const end = mark();
+    await sync(last);
+    await sync(b);
+    expect(await downloads(last, end)).toEqual(['after=101']);
+    expect(await uploads(last, end)).toEqual([]);
+    await expectDrained(last, b);
+    expect(await storedEvents(brisbane)).toEqual(stored);
+    const none = [undefined, undefined];
+    expect({
+      provisional,
+      relaunched,
+      settled: await reviewsOn(last),
+      other: await reviewsOn(b),
+    }).toEqual({
+      provisional: { amounts: [14000, 7000], yours: none },
+      relaunched: { amounts: [14000, 7000], yours: none },
+      settled: { amounts: [9000, 4000], yours: [14000, 7000] },
+      other: { amounts: [9000, 4000], yours: none },
+    });
+  },
+);

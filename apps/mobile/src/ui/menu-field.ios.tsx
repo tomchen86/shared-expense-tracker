@@ -33,6 +33,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { CATEGORY_DOT_IMAGES } from './category-dot-images';
 import { FadeText } from './fade-text';
+import { useMessages } from './i18n/provider';
 import type { MenuFieldOption, MenuFieldProps } from './menu-field';
 import { useThemeColors } from './theme';
 import { fontSizes, circle } from './sizes';
@@ -58,6 +59,7 @@ export function MenuField({
   onSelect,
   onClose,
 }: MenuFieldProps) {
+  const t = useMessages();
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   return (
@@ -99,7 +101,7 @@ export function MenuField({
         </View>
       )}
       <MenuOverlay
-        accessibilityLabel={`${label}, ${value}`}
+        accessibilityLabel={label + t('common.speechSeparator') + value}
         label={label}
         title={trigger || showMenuTitle ? title : undefined}
         fixedOrder={showMenuTitle}
