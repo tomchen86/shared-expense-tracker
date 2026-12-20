@@ -126,7 +126,7 @@ WHILE New Group's name is empty once trimmed, the mobile app SHALL disable Creat
 
 ### Requirement: GROUPS-8.1 Creates the group when Create is tapped or Return is pressed
 
-WHEN the user taps Create, or presses Return in the name field, and the name is not empty once trimmed, the mobile app SHALL save a new group with the trimmed name, and once it is saved, close New Group, go back to the Groups root screen, and list this group at the bottom.
+WHEN the user taps Create, or presses Return in the name field, and the name is not empty once trimmed, the mobile app SHALL save a new group with the trimmed name, and once it is saved, close New Group, go back to the Groups root screen, and list this group in the position GROUPS-2.2 requires.
 
 #### Scenario: trimming
 
@@ -1137,7 +1137,7 @@ WHILE a group is archived, the mobile app SHALL list, on its Members, each membe
 
 ### Requirement: GROUPS-57.1 Tapping Restore or Restore Group restores the group
 
-WHEN the user taps a group's "Restore" on Archived Groups, or taps "Restore Group" on an archived group's screen, the mobile app SHALL only remove this group's archived mark, without asking for another confirmation, and once it is saved, take it off Archived Groups and put it back on the Groups root screen in the place where it belongs in the order of creation; when it is restored on the group's screen, the screen does not show the read-only message and "Restore Group" anymore.
+WHEN the user taps a group's "Restore" on Archived Groups, or taps "Restore Group" on an archived group's screen, the mobile app SHALL only remove this group's archived mark, without asking for another confirmation, and once it is saved, take it off Archived Groups and put it back on the Groups root screen in the position GROUPS-2.2 requires; when it is restored on the group's screen, the screen does not show the read-only message and "Restore Group" anymore.
 
 #### Scenario: restoring on Archived Groups
 
@@ -2524,7 +2524,7 @@ WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile 
 
 ### Requirement: GROUPS-153.1 A read-only copy's card stays where it was, saying Read-only copy
 
-WHILE a group is a read-only copy (sync), the mobile app SHALL keep its card where it was: an unarchived one on the Groups root screen in the place where it belongs in the order of creation (GROUPS-2.2), and an archived one on Archived Groups (GROUPS-52.1). On the group's card, the place where the number of members was shown (GROUPS-72.4, GROUPS-104.1) now shows "Read-only copy", and everything else stays the same: the name, your share and net (GROUPS-73.4) and the accessibility label. It can be archived and restored as usual (GROUPS-48.1, GROUPS-57.1), and neither of the two changes its being a read-only copy.
+WHILE a group is a read-only copy (sync), the mobile app SHALL keep its card where it was: an unarchived one on the Groups root screen in the position GROUPS-2.2 requires, and an archived one on Archived Groups (GROUPS-52.1). On the group's card, the place where the number of members was shown (GROUPS-72.4, GROUPS-104.1) now shows "Read-only copy", and everything else stays the same: the name, your share and net (GROUPS-73.4) and the accessibility label. It can be archived and restored as usual (GROUPS-48.1, GROUPS-57.1), and neither of the two changes its being a read-only copy.
 
 #### Scenario: the Groups root screen
 
