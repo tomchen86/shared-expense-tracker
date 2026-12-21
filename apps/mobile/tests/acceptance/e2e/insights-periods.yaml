@@ -1,5 +1,7 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[INSIGHTS-30.2] [INSIGHTS-33.2] [INSIGHTS-36.2] [INSIGHTS-37.1] [INSIGHTS-46.1] Moves between periods on Insights by swiping the period name, in the Period sheet, in the year menu, and with Month, Year and Custom, where a swipe changes nothing'
+name: '[INSIGHTS-33.3] [INSIGHTS-28.3] [INSIGHTS-46.2] [LEDGER-434.1] [LEDGER-435.1] [LEDGER-436.1] [LEDGER-437.1] Swipes between months, jumps to a month or year, cancels and keeps a custom range on a swipe'
+tags:
+  - android
 ---
 # The names of this month, last month and the years around them, by the simulator's clock.
 - evalScript: "${output.months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}"
@@ -24,7 +26,7 @@ name: '[INSIGHTS-30.2] [INSIGHTS-33.2] [INSIGHTS-36.2] [INSIGHTS-37.1] [INSIGHTS
 - assertVisible:
     text: Next period
     enabled: false
-# INSIGHTS-33.2: right on the period name goes back a month, left comes forward again,
+# INSIGHTS-33.3: right on the period name goes back a month, left comes forward again,
 # and left on the latest month does nothing.
 - swipe:
     from:
@@ -50,7 +52,7 @@ name: '[INSIGHTS-30.2] [INSIGHTS-33.2] [INSIGHTS-36.2] [INSIGHTS-37.1] [INSIGHTS
 - assertVisible:
     text: Next period
     enabled: false
-# INSIGHTS-33.2: a swipe on the content changes the period too, and an upward one does not.
+# INSIGHTS-33.3: a swipe on the content changes the period too, and an upward one does not.
 - swipe:
     from:
       text: Total spent.*
@@ -69,77 +71,61 @@ name: '[INSIGHTS-30.2] [INSIGHTS-33.2] [INSIGHTS-36.2] [INSIGHTS-37.1] [INSIGHTS
     direction: UP
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
-# INSIGHTS-36.2: in the Period sheet, last year in Year keeps the month, and Done selects it.
+# Select the same month last year with just two taps after opening the picker.
 - tapOn: Choose period\..*
-- assertVisible: Period
-- assertVisible: Cancel
-- assertVisible: Done
-- tapOn: ${output.thisYear}
-- tapOn: ${output.lastYear}
-- assertVisible: ${output.thisMonth}
-- tapOn: Done
+- tapOn: Select Month…
+- waitForAnimationToEnd
+- assertVisible: Select Month
+- tapOn: Previous period
+- waitForAnimationToEnd
+- tapOn: ${output.thisMonth} ${output.lastYear}
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.lastYear}
-# Cancel leaves the selected period as it was.
+- assertNotVisible: Select Month
 - tapOn: Choose period\..*
-- tapOn: ${output.lastYear}
-- tapOn: ${output.thisYear}
-- tapOn: Cancel
+- tapOn: Select Month…
+- waitForAnimationToEnd
+- tapOn: Next period
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Cancel
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.lastYear}
-# INSIGHTS-30.2: Year selects the year of the selected month.
-- tapOn: Year
+- tapOn: Choose period\..*
+- tapOn: Select Year…
 - waitForAnimationToEnd
-- assertVisible:
-    text: Previous period
-    enabled: false
-# INSIGHTS-37.1: with two years, the period name is a menu of them; this year selects it.
-- tapOn: ${output.lastYear}
+- assertVisible: Select Year
+- assertVisible: ${output.lastYear}
 - tapOn: ${output.thisYear}
 - waitForAnimationToEnd
+- assertVisible: Choose period\. ${output.thisYear}
+- assertNotVisible: Select Year
 - assertVisible:
     text: Next period
     enabled: false
-- assertVisible:
-    text: Previous period
-    enabled: true
-# INSIGHTS-30.2: Month selects the latest month of that year.
-- tapOn: Month
+- tapOn: Choose period\..*
+- tapOn: Custom Range…
 - waitForAnimationToEnd
-- assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
-# INSIGHTS-30.2: Custom shows From and To in place of the period name and its arrows.
-# INSIGHTS-46.1: a swipe on the content changes nothing there. Month brings back the month
-# the dates end in.
-- tapOn: Custom
-- waitForAnimationToEnd
-- assertNotVisible: Choose period\..*
+- assertVisible: Choose period\. Custom Range
 - assertNotVisible: Previous period
 - assertVisible: From
 - assertVisible: To
-- assertVisible: Total spent.*
 - swipe:
     from:
       text: Total spent.*
     direction: RIGHT
 - waitForAnimationToEnd
-- assertNotVisible: Choose period\..*
+- assertVisible: Choose period\. Custom Range
 - assertVisible: From
 - assertVisible: Total spent.*
-- tapOn: Month
+- tapOn: Choose period\..*
+- tapOn: This Month
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
-# INSIGHTS-36.2: in the Period sheet, the Month menu lists the months of the selected
-# period's year; choosing this month there and Done selects it.
-- swipe:
-    from:
-      text: Choose period\..*
-    direction: RIGHT
-- waitForAnimationToEnd
-- assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
-- tapOn: Choose period\..*
-- assertVisible: Period
-- tapOn: ${output.lastMonth}
-- tapOn: ${output.thisMonth}
-- tapOn: Done
-- waitForAnimationToEnd
-- assertVisible: Choose period\. ${output.thisMonth} ${output.lastMonthsYear}

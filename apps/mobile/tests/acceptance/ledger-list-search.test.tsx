@@ -1,10 +1,18 @@
+import {
+  choose,
+  capsuleTexts,
+  NO_RESULTS_FILTERED_HINT,
+  clearFiltersButton,
+  pressClearFilters,
+} from './ledger-list-filter-app';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { ActionSheetIOS } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { ActionSheetIOS, StyleSheet } from 'react-native';
+import { fireEvent, within } from '@testing-library/react-native';
 import {
   addExpense,
+  nameOf,
   archiveCategory,
   inTreeOrder,
   resetPhone,
@@ -17,6 +25,7 @@ import {
   EMPTY_LIST,
   allowReads,
   card,
+  readOut,
   cardTitles,
   expensesRoot,
   goBackFromDetails,
@@ -41,6 +50,7 @@ import {
   typeSearch,
 } from './ledger-list-find-app';
 import {
+  chooseLastMonth,
   choosePeriod,
   chooseRangeDate,
   emptyPeriodTitle,
@@ -56,6 +66,7 @@ import {
 import {
   NO_GROUP_ID,
   addGroupExpense,
+  deleteFromGroup,
   archiveGroup,
   groupCard,
   groupCardTitles,
@@ -190,7 +201,7 @@ const search = (text: string) => typeSearch('Expenses', text);
 
 // The search field
 
-test('[SHELL-73.2] [LEDGER-125.2] puts the system search field in the bar of the expense list, as a button on the bar, with the prompt Search', async () => {
+test('[SHELL-73.2] [LEDGER-125.3] puts the system search field in the bar of the expense list, as a button on the bar, with the prompt Search', async () => {
   await startExpenses();
 
   const field = searchField('Expenses');
@@ -212,7 +223,7 @@ test('[SHELL-73.2] puts no search field in the bars of Settings and of the detai
   expect(hasSearch('Settings')).toBe(false);
 });
 
-test("[LEDGER-125.2] offers search on a group's screen, also on one with no expense and on an archived one", async () => {
+test("[LEDGER-125.3] offers search on a group's screen, also on one with no expense and on an archived one", async () => {
   await startWithGroups(BRISBANE);
   await showGroup('Brisbane');
 
@@ -226,7 +237,7 @@ test("[LEDGER-125.2] offers search on a group's screen, also on one with no expe
   expect(searchField('Brisbane')?.props.placeholder).toBe('Search');
 });
 
-test('[LEDGER-125.2] offers no search for a group that is not found', async () => {
+test('[LEDGER-125.3] offers no search for a group that is not found', async () => {
   await startExpensesAt(`/groups/${NO_GROUP_ID}`);
 
   expect(hasSearch('Group Details')).toBe(false);
@@ -234,7 +245,7 @@ test('[LEDGER-125.2] offers no search for a group that is not found', async () =
 
 // What a search matches
 
-test('[LEDGER-125.2] [SHELL-73.2] lists the expenses whose title holds the text, at each change of the text', async () => {
+test('[LEDGER-125.3] [SHELL-73.2] lists the expenses whose title holds the text, at each change of the text', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -250,7 +261,7 @@ test('[LEDGER-125.2] [SHELL-73.2] lists the expenses whose title holds the text,
   expect(cardTitles()).toEqual(['Coffee run']);
 });
 
-test('[LEDGER-125.2] matches the note, which the card does not show', async () => {
+test('[LEDGER-125.3] matches the note', async () => {
   await startExpenses();
   await spend('Coffee run');
   await addExpense({ title: 'Lunch', note: 'Window seat' });
@@ -260,7 +271,7 @@ test('[LEDGER-125.2] matches the note, which the card does not show', async () =
   expect(cardTitles()).toEqual(['Lunch']);
 });
 
-test('[LEDGER-125.2] matches the name of the category, and not the word Archived after it', async () => {
+test('[LEDGER-125.3] matches the name of the category, and not the word Archived after it', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', category: 'Food & Dining' });
   await addExpense({ title: 'Lunch', category: 'Shopping' });
@@ -279,7 +290,7 @@ test('[LEDGER-125.2] matches the name of the category, and not the word Archived
   expect(cardTitles()).toEqual([]);
 });
 
-test('[LEDGER-125.2] [LEDGER-64.5] matches the name of the group of a group expense on the expense list', async () => {
+test('[LEDGER-125.3] [LEDGER-64.5] matches the name of the group of a group expense on the expense list', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -290,7 +301,7 @@ test('[LEDGER-125.2] [LEDGER-64.5] matches the name of the group of a group expe
   expect(cardTitles()).toEqual(['Taxi', 'Dinner']);
 });
 
-test("[LEDGER-125.2] [GROUPS-61.7] searches a group's own expenses on its screen, where the group's name matches them all", async () => {
+test("[LEDGER-125.3] [GROUPS-61.7] searches a group's own expenses on its screen, where the group's name matches them all", async () => {
   await startWithGroups(BRISBANE);
   await spend('Taxi home');
   await brisbaneSpends('Dinner');
@@ -305,7 +316,7 @@ test("[LEDGER-125.2] [GROUPS-61.7] searches a group's own expenses on its screen
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
 });
 
-test('[LEDGER-125.2] ignores the case of letters, and tells a letter with an accent from one without', async () => {
+test('[LEDGER-125.3] ignores the case of letters, and tells a letter with an accent from one without', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('CAFÉ latte');
@@ -320,7 +331,7 @@ test('[LEDGER-125.2] ignores the case of letters, and tells a letter with an acc
   expect(cardTitles()).toEqual([]);
 });
 
-test('[LEDGER-125.2] matches the text as one run, not word by word', async () => {
+test('[LEDGER-125.3] matches the text as one run, not word by word', async () => {
   await startExpenses();
   await spend('Coffee run');
 
@@ -331,7 +342,7 @@ test('[LEDGER-125.2] matches the text as one run, not word by word', async () =>
   expect(cardTitles()).toEqual([]);
 });
 
-test('[LEDGER-125.2] leaves the spaces around the text out, and does not search for spaces alone', async () => {
+test('[LEDGER-125.3] leaves the spaces around the text out, and does not search for spaces alone', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -345,7 +356,7 @@ test('[LEDGER-125.2] leaves the spaces around the text out, and does not search 
   expect(listCount(expensesRoot())).toBeUndefined();
 });
 
-test('[LEDGER-125.2] does not match amounts', async () => {
+test('[LEDGER-125.3] does not match amounts', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30', '8.75');
   await spend('Table 875', '2026-10-30', '12.00');
@@ -357,7 +368,7 @@ test('[LEDGER-125.2] does not match amounts', async () => {
   expect(cardTitles()).toEqual(['Table 875']);
 });
 
-test('[LEDGER-125.2] does not match the payer or the date', async () => {
+test('[LEDGER-125.3] does not match the payer or the date', async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', { payer: 'Casey' });
   await showGroup('Brisbane');
@@ -370,7 +381,7 @@ test('[LEDGER-125.2] does not match the payer or the date', async () => {
   expect(groupCardTitles('Brisbane')).toEqual([]);
 });
 
-test('[LEDGER-125.2] [LEDGER-31.5] [LEDGER-107.2] looks through every date whatever the period, in the order of the list', async () => {
+test('[LEDGER-125.3] [LEDGER-31.5] [LEDGER-107.3] looks through every date whatever the period, in the order of the list', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-01');
   await spend('Lunch', '2026-10-02');
@@ -398,7 +409,7 @@ test("[LEDGER-64.5] leaves a group expense that does not involve you out of a se
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi home', 'Taxi']);
 });
 
-test('[LEDGER-125.2] leaves expenses in the Trash out of a search', async () => {
+test('[LEDGER-125.3] leaves expenses in the Trash out of a search', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Coffee beans');
@@ -411,12 +422,12 @@ test('[LEDGER-125.2] leaves expenses in the Trash out of a search', async () => 
 
 // Ending a search
 
-test('[LEDGER-125.2] [LEDGER-107.2] [SHELL-73.2] goes back to the period the list was on when the search ends', async () => {
+test('[LEDGER-125.3] [LEDGER-107.3] [SHELL-73.2] goes back to the period the list was on when the search ends', async () => {
   await startExpenses();
   await spend('Lunch', '2026-09-12');
   await spend('Lunch box', '2026-08-03');
   await spend('Dinner', '2026-09-20');
-  await choosePeriod('Expenses', 'Last Month');
+  await chooseLastMonth('Expenses');
   await expectPeriod(expensesRoot, 'September 2026');
 
   await search('lunch');
@@ -428,7 +439,7 @@ test('[LEDGER-125.2] [LEDGER-107.2] [SHELL-73.2] goes back to the period the lis
   expect(cardTitles()).toEqual(['Dinner', 'Lunch']);
 });
 
-test('[LEDGER-125.2] stops searching when the text is cleared', async () => {
+test('[LEDGER-125.3] stops searching when the text is cleared', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -441,7 +452,7 @@ test('[LEDGER-125.2] stops searching when the text is cleared', async () => {
   expect(periodName(expensesRoot())).toBe('October 2026');
 });
 
-test('[LEDGER-125.2] [LEDGER-117.2] keeps the search when an expense is added during it: lists the new expense if it matches, and otherwise once the search ends, in its month', async () => {
+test('[LEDGER-125.3] [LEDGER-117.2] keeps the search when an expense is added during it: lists the new expense if it matches, and otherwise once the search ends, in its month', async () => {
   await startExpenses();
   await spend('Coffee run');
   await search('coffee');
@@ -463,7 +474,7 @@ test('[LEDGER-125.2] [LEDGER-117.2] keeps the search when an expense is added du
   expect(cardTitles()).toEqual(['Lunch']);
 });
 
-test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-75.5] keeps the search when Undo puts back an expense that matches, lists it, and shows its month once the search ends', async () => {
+test('[LEDGER-125.3] [LEDGER-117.2] [LEDGER-75.5] keeps the search when Undo puts back an expense that matches, lists it, and shows its month once the search ends', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Coffee beans', '2025-12-20');
@@ -485,7 +496,7 @@ test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-75.5] keeps the search when Undo put
   expect(cardTitles()).toEqual(['Coffee beans']);
 });
 
-test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-79.6] keeps the search when Restore puts back an expense that does not match, and lists it once the search ends, in its month', async () => {
+test('[LEDGER-125.3] [LEDGER-117.2] [LEDGER-79.6] keeps the search when Restore puts back an expense that does not match, and lists it once the search ends, in its month', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch', '2026-09-12');
@@ -507,7 +518,7 @@ test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-79.6] keeps the search when Restore 
   expect(cardTitles()).toEqual(['Lunch']);
 });
 
-test('[LEDGER-146.2] [LEDGER-125.2] keeps the search when the app comes back in a later month, and shows that month once the search ends', async () => {
+test('[LEDGER-146.2] [LEDGER-125.3] keeps the search when the app comes back in a later month, and shows that month once the search ends', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-01');
   await spend('Lunch', '2026-10-02');
@@ -529,7 +540,7 @@ test('[LEDGER-146.2] [LEDGER-125.2] keeps the search when the app comes back in 
   expect(cardTitles()).toEqual([]);
 });
 
-test('[LEDGER-125.2] keeps searching after the details of a card are opened and closed', async () => {
+test('[LEDGER-125.3] keeps searching after the details of a card are opened and closed', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -543,7 +554,7 @@ test('[LEDGER-125.2] keeps searching after the details of a card are opened and 
   expect(listCount(expensesRoot())).toBe('1 item');
 });
 
-test("[LEDGER-125.2] keeps the search of the expense list and of a group's screen apart", async () => {
+test("[LEDGER-125.3] keeps the search of the expense list and of a group's screen apart", async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -561,7 +572,7 @@ test("[LEDGER-125.2] keeps the search of the expense list and of a group's scree
   expect(cardTitles()).toEqual(['Coffee', 'Coffee run']);
 });
 
-test("[LEDGER-125.2] does not keep a search when the app starts again or a group's screen is opened again", async () => {
+test("[LEDGER-125.3] does not keep a search when the app starts again or a group's screen is opened again", async () => {
   const app = await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -582,7 +593,7 @@ test("[LEDGER-125.2] does not keep a search when the app starts again or a group
 
 // What gives way while searching
 
-test('[LEDGER-126.2] [LEDGER-108.3] [LEDGER-35.6] hides the period row and the total while searching, and says how many expenses match to the left of the sort button', async () => {
+test('[LEDGER-126.2] [LEDGER-108.4] [LEDGER-35.7] hides the period row and the total while searching, and says how many expenses match to the left of the sort button', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30', '8.75');
   await spend('Lunch', '2026-10-30', '12.50');
@@ -657,7 +668,7 @@ test('[LEDGER-116.3] [LEDGER-126.2] shows no empty period text while searching',
   expect(emptyPeriodTitle(expensesRoot())).toBe('No Expenses in October 2026');
 });
 
-test("[LEDGER-126.2] [GROUPS-68.9] [GROUPS-69.6] hides the period row, the total and your net balance on a group's screen while searching", async () => {
+test("[LEDGER-126.2] [GROUPS-68.10] [GROUPS-69.6] hides the period row, the total and your net balance on a group's screen while searching", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', { amount: '60.00' });
   await brisbaneSpends('Taxi', {
@@ -716,7 +727,7 @@ test('[LEDGER-126.2] keeps the read-only text and Restore Group of an archived g
 
 // No results
 
-test('[LEDGER-127.2] says No Results for the text as typed, without the spaces around it, and shows no card, count or sort button', async () => {
+test('[LEDGER-127.3] says No Results for the text as typed, without the spaces around it, and shows no card, count or sort button', async () => {
   await startExpenses();
   await spend('Coffee run');
 
@@ -738,7 +749,7 @@ test('[LEDGER-127.2] says No Results for the text as typed, without the spaces a
   expect(cardTitles()).toEqual(['Coffee run']);
 });
 
-test("[LEDGER-127.2] says No Results on a group's screen whose expenses do not match", async () => {
+test("[LEDGER-127.3] says No Results on a group's screen whose expenses do not match", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await showGroup('Brisbane');
@@ -752,7 +763,7 @@ test("[LEDGER-127.2] says No Results on a group's screen whose expenses do not m
   expect(sortName(brisbane())).toBeUndefined();
 });
 
-test('[LEDGER-127.2] keeps the text of a list with no expense at all while searching, on the expense list and on a group', async () => {
+test('[LEDGER-127.3] keeps the text of a list with no expense at all while searching, on the expense list and on a group', async () => {
   await startWithGroups(BRISBANE);
 
   await search('pizza');
@@ -766,4 +777,223 @@ test('[LEDGER-127.2] keeps the text of a list with no expense at all while searc
 
   expect(groupLines('Brisbane')).toContain(NO_EXPENSES);
   expect(noResultsTitle(brisbane())).toBeUndefined();
+});
+
+const othersSpend = (title: string, date = '2026-10-30') =>
+  brisbaneSpends(title, { date, payer: 'Casey', sharers: ['Blake'] });
+
+function groupHit(name: string) {
+  const hits = within(expensesRoot()).queryAllByRole('button', { name });
+  expect(hits).toHaveLength(1);
+  return hits[0];
+}
+
+test('[LEDGER-32.3] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an otherwise empty list, once for repeated hits, and drops it as the text changes', async () => {
+  await startWithGroups(BRISBANE);
+  await othersSpend('Taxi', '2023-01-01');
+  await othersSpend('Taxi');
+  await othersSpend('Taxi deleted');
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Taxi deleted');
+  await goBackFrom('Brisbane');
+  await tapTab('Expenses');
+  await search(' Taxi ');
+  const hit = groupHit('Brisbane, 2 expenses');
+  expect(linesIn(hit).join(' ')).toBe('Brisbane · 2 ›');
+  expect(cardTitles()).toEqual([]);
+  expect(listCount(expensesRoot())).toBeUndefined();
+  expect(noResultsTitle(expensesRoot())).toBe('No Results for “Taxi”');
+  const text = linesIn(expensesRoot());
+  expect(text).not.toContain(EMPTY_LIST);
+  expect(text).not.toContain(NO_RESULTS_HINT);
+  expect(text).toContain('In your groups:');
+  expect(
+    inTreeOrder(within(expensesRoot()).getByText('In your groups:'), hit),
+  ).toBe(true);
+  await search('deleted');
+  expect(linesIn(expensesRoot())).toContain(EMPTY_LIST);
+  expect(linesIn(expensesRoot())).not.toContain('In your groups:');
+  expect(
+    within(expensesRoot()).queryByRole('button', { name: /^Brisbane,/ }),
+  ).toBeNull();
+});
+
+test('[LEDGER-440.1] [LEDGER-64.5] [LEDGER-126.2] counts a payer alone and a sharer on Expenses, with just the other match after the cards', async () => {
+  await startWithGroups(BRISBANE);
+  await othersSpend('Taxi out');
+  await brisbaneSpends('Taxi home', { sharers: ['Blake'] });
+  await brisbaneSpends('Taxi back', { payer: 'Casey' });
+  await search('taxi');
+  expect(cardTitles()).toEqual(['Taxi back', 'Taxi home']);
+  expect(listCount(expensesRoot())).toBe('2 items');
+  expect(totalButtons(expensesRoot())).toEqual([]);
+  const hit = groupHit('Brisbane, 1 expense');
+  expect(linesIn(hit).join(' ')).toBe('Brisbane · 1 ›');
+  expect(
+    inTreeOrder(
+      card('Taxi home'),
+      within(expensesRoot()).getByText('Also in your groups:'),
+      hit,
+    ),
+  ).toBe(true);
+  await endSearch('Expenses');
+  expect(linesIn(expensesRoot())).not.toContain('Also in your groups:');
+});
+
+test('[LEDGER-440.1] [LEDGER-441.1] opens the tapped archived group, searching the note, without a second groups section', async () => {
+  await startWithGroups({ ...BRISBANE, Osaka: ['Kay', 'Lee'] });
+  await othersSpend('Taxi');
+  await addGroupExpense({
+    group: 'Osaka',
+    payer: 'Kay',
+    sharers: ['Lee'],
+    title: 'Ride',
+    note: 'Taxi out',
+    amount: '9',
+  });
+  await addGroupExpense({
+    group: 'Osaka',
+    payer: 'Kay',
+    sharers: ['Lee'],
+    title: 'Train',
+    amount: '11',
+  });
+  await archiveGroup('Osaka');
+  await tapTab('Expenses');
+  await search('taxi');
+  groupHit('Brisbane, 1 expense');
+  await fireEvent.press(groupHit('Osaka, 1 expense'));
+  await settle();
+  expect(groupCardTitles('Osaka')).toEqual(['Ride']);
+  expect(listCount(screenOf('Osaka'))).toBe('1 item');
+  expect(groupLines('Osaka')).toContain(READ_ONLY);
+  expect(groupLines('Osaka')).not.toContain('Also in your groups:');
+  await endSearch('Osaka');
+  expect(groupCardTitles('Osaka')).toEqual(['Train', 'Ride']);
+});
+
+test('[LEDGER-440.1] [LEDGER-127.3] keeps the group hit below Clear Filters and then below the personal results', async () => {
+  await startWithGroups(BRISBANE);
+  await othersSpend('Taxi');
+  await spend('Taxi home');
+  await addExpense({ title: 'Shoes', category: 'Shopping' });
+  await choose('Expenses', 'Category', 'Shopping');
+  await search('taxi');
+  expect(linesIn(expensesRoot())).toContain(NO_RESULTS_FILTERED_HINT);
+  const hit = groupHit('Brisbane, 1 expense');
+  expect(
+    inTreeOrder(
+      clearFiltersButton(expensesRoot())!,
+      within(expensesRoot()).getByText('In your groups:'),
+      hit,
+    ),
+  ).toBe(true);
+  await pressClearFilters(expensesRoot());
+  expect(cardTitles()).toEqual(['Taxi home']);
+  expect(
+    inTreeOrder(
+      card('Taxi home'),
+      within(expensesRoot()).getByText('Also in your groups:'),
+      groupHit('Brisbane, 1 expense'),
+    ),
+  ).toBe(true);
+});
+
+test('[LEDGER-441.1] [LEDGER-140.3] [LEDGER-125.3] sets the group filter aside only for the linked search and preserves the filtered personal search', async () => {
+  await startWithGroups(BRISBANE);
+  await othersSpend('Taxi out');
+  await brisbaneSpends('Taxi home');
+  await brisbaneSpends('Dinner');
+  await spend('Taxi personal');
+  await showGroup('Brisbane');
+  await choose('Brisbane', 'Paid by', 'You');
+  await goBackFrom('Brisbane');
+  await tapTab('Expenses');
+  await choose('Expenses', 'Ledger', 'Personal');
+  await search('taxi');
+  expect(cardTitles()).toEqual(['Taxi personal']);
+  expect(listCount(expensesRoot())).toBe('1 item');
+  const hit = groupHit('Brisbane, 1 expense');
+  expect(
+    inTreeOrder(
+      card('Taxi personal'),
+      within(expensesRoot()).getByText('Also in your groups:'),
+      hit,
+    ),
+  ).toBe(true);
+  await fireEvent.press(hit);
+  await settle();
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi home', 'Taxi out']);
+  expect(listCount(brisbane())).toBe('2 items');
+  expect(capsuleTexts(brisbane())).toEqual([]);
+  await endSearch('Brisbane');
+  expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi home']);
+  expect(capsuleTexts(brisbane())).toContain('Paid by You');
+  await goBackFrom('Brisbane');
+  expect(capsuleTexts(expensesRoot())).toContain('Personal');
+  expect(cardTitles()).toEqual(['Taxi personal']);
+  expect(listCount(expensesRoot())).toBe('1 item');
+  await fireEvent.press(groupHit('Brisbane, 1 expense'));
+  await settle();
+  await goBackFrom('Brisbane');
+  await showGroup('Brisbane');
+  expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi home']);
+  expect(capsuleTexts(brisbane())).toContain('Paid by You');
+});
+
+test('[LEDGER-442.1] [LEDGER-33.6] adds just the note line and stresses only the original matching letters while needed', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Dentist', note: 'Dental X-Ray required' });
+  await addExpense({ title: 'X-Ray', note: 'Extra X-Ray' });
+  await addExpense({
+    title: 'Bakery',
+    category: 'Food & Dining',
+    note: 'Pet Food',
+  });
+  await search('x-ray');
+  const dentist = card('Dentist');
+  const excerpt = 'Dental X-Ray required';
+  expect(linesIn(dentist)).toContain(excerpt);
+  expect(readOut(dentist)).toContain(excerpt);
+  const line = within(dentist).getByText(excerpt);
+  expect(line.props.numberOfLines).toBe(1);
+  const bold = line.queryAll(
+    (view) =>
+      String(view.type) === 'Text' &&
+      /^(bold|[6-9]00)$/.test(
+        String(StyleSheet.flatten(view.props.style)?.fontWeight),
+      ),
+    { includeSelf: true },
+  );
+  expect(bold.map(nameOf)).toEqual(['X-Ray']);
+  expect(linesIn(card('X-Ray'))).not.toContain('Extra X-Ray');
+  await search('food');
+  expect(linesIn(card('Bakery'))).not.toContain('Pet Food');
+  await endSearch('Expenses');
+  expect(linesIn(card('Dentist'))).not.toContain(excerpt);
+  expect(readOut(card('Dentist'))).not.toContain('X-Ray');
+});
+
+test('[LEDGER-442.1] shows a late note match on a group card, but no note for a visible group-name match on Expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Dentist',
+    amount: '11',
+    sharers: ['Taylor (You)', 'Casey'],
+    note: 'Brisbane ' + 'check '.repeat(22) + 'X-Ray required',
+  });
+  await search('brisbane');
+  expect(linesIn(card('Dentist')).join(' ')).not.toContain('check');
+  await showGroup('Brisbane');
+  await typeSearch('Brisbane', 'x-ray');
+  const shown = groupCard('Brisbane', 'Dentist');
+  expect(linesIn(shown).filter((line) => line.includes('X-Ray'))).toHaveLength(
+    1,
+  );
+  expect(readOut(shown)).toContain('X-Ray');
+  await typeSearch('Brisbane', 'dentist');
+  expect(linesIn(groupCard('Brisbane', 'Dentist')).join(' ')).not.toContain(
+    'X-Ray',
+  );
 });

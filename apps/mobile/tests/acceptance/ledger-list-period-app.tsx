@@ -6,30 +6,30 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { barActionOn, barTitled } from './group-details-app';
+import { barActionOn, barTitled, screenOf } from './group-details-app';
 import { nameOf, pressBack, presentedScreen } from './ledger-expense-app';
 import { asRead, inContentOf, linesIn } from './ledger-expense-list-app';
 import { settle } from './shell-appearance-app';
 import { componentsIn, nativeViews, navigationBars } from './shell-tabs-app';
+import { PeriodName, type PeriodNameProps } from '../../src/ui/period-name';
 import type { DateFieldProps } from '../../src/ui/date-field';
 import type { MenuFieldProps } from '../../src/ui/menu-field';
 
 // The period tests read and change the period of a list that shows one period at a time
-// (LEDGER-107.2): the expense list, or a group's screen. Each helper takes the list's native
+// (LEDGER-107.3): the expense list, or a group's screen. Each helper takes the list's native
 // screen. They read the period row, the total under it and the words of a period with no expense
 // from what the list shows and from the names a screen reader reads, and press the arrows as
-// buttons. The name on the period row is a system menu on iOS (LEDGER-110.1), which only an E2E
-// flow can open, so the tests choose a period in Filters (LEDGER-109.2): its Date row is the ui/
+// buttons. The name on the period row is a system menu on iOS (LEDGER-110.2), which only an E2E
+// flow can open, so the tests choose a period in Filters (LEDGER-109.3): its Date row is the ui/
 // MenuField, read and pressed as the expense form's rows are (ledger-expense-app), and the dates
 // of a custom range are the ui/ DateField, whose props the tests read and call. Filters is found
 // by its title: a navigation bar, or on Android the header of the sheet it is drawn in.
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
-/** The periods a list offers by name, in the order of the Date list (LEDGER-109.2). */
+/** The periods a list offers by name, in the order of the Date list (LEDGER-109.3). */
 export const PERIOD_OPTIONS = [
   'This Month',
-  'Last Month',
   'Last 3 Months',
   'This Year',
   'All Time',
@@ -58,9 +58,9 @@ const ownButtons = (root: HostView) =>
 const MONTH =
   '(January|February|March|April|May|June|July|August|September|October|November|December)';
 const SHORT = '[A-Z][a-z]{2}';
-/** A line that is the name of a period (LEDGER-108.3). */
+/** A line that is the name of a period (LEDGER-108.4). */
 const PERIOD_NAME = new RegExp(
-  `^(${MONTH} \\d{4}|\\d{4}|${SHORT}( \\d{4})? – ${SHORT} \\d{4}|Custom Range|All Time|Group Total)$`,
+  `^(\\d{4} Q[1-4]|[A-Z][a-z]{2} \\d+, \\d{4} – [A-Z][a-z]{2} \\d+, \\d{4}|${MONTH} \\d{4}|\\d{4}|${SHORT}( \\d{4})? – ${SHORT} \\d{4}|Custom Range|All Time|Group Total)$`,
 );
 
 /**
@@ -117,23 +117,63 @@ export const pressPreviousPeriod = (root: HostView) =>
 export const pressNextPeriod = (root: HostView) =>
   pressArrow(nextPeriod(root), 'Next period');
 
+// The shared menu's public props. Maestro covers native presentation and gestures.
+export const periodChoices = (root: HostView) =>
+  componentsIn(root, (type) => type === PeriodName).map(
+    ({ props }) => props as PeriodNameProps,
+  )[0];
+
+export const defaultPeriods = [
+  'This Month',
+  'Last 3 Months',
+  'This Year',
+  'All Time',
+  'Select Month…',
+  'Select Year…',
+  'Custom Range…',
+];
+
+export async function pickPeriod(root: HostView, name: string) {
+  const menu = periodChoices(root);
+  const choice = menu?.options.find((item) => item.name === name);
+  expect(menu?.options.map((item) => item.name) ?? []).toContain(name);
+  await act(async () => menu.onSelect(choice!.id));
+  await settle();
+}
+
+export async function chooseLastMonth(title: string) {
+  await choosePeriod(title, 'This Month');
+  await pressPreviousPeriod(screenOf(title));
+}
+
 // The total under the period row
 
-/** The buttons of the list in `root` that open Insights: its total (LEDGER-35.6, GROUPS-68.9). */
+/** The buttons of the list in `root` that open Insights: its total (LEDGER-35.7, GROUPS-68.10). */
 export const totalButtons = (root: HostView) =>
   ownButtons(root).filter(
     (button) => button.props.accessibilityHint === 'Opens Insights',
   );
 
 /** What the total under the period row shows, without the › at its right. */
+export const totalViews = (root: HostView) => [
+  ...totalButtons(root),
+  ...within(root)
+    .queryAllByLabelText(/^(Nothing spent in .+\.|.+: nothing)$/)
+    .filter(
+      (view) =>
+        inContentOf(root, view) &&
+        view.props.accessibilityHint !== 'Opens Insights',
+    ),
+];
+
 export const totalLines = (root: HostView) =>
-  totalButtons(root)
+  totalViews(root)
     .flatMap(linesIn)
     .filter((line) => line !== '›');
 
 /** What a screen reader reads for the total under the period row. */
 export const totalRead = (root: HostView) =>
-  totalButtons(root).map((button) => asRead(nameOf(button)));
+  totalViews(root).map((button) => asRead(nameOf(button)));
 
 /** Presses the total under the period row. */
 export async function pressTotal(root: HostView) {
@@ -458,4 +498,44 @@ export async function leaveAndComeBack(away: () => void = () => undefined) {
     for (const hear of appStateListeners()) hear('active');
   });
   await settle();
+}
+
+/** Settings switches read from their accessible controls, like Paid by Me. */
+function shortcutSwitch(name: string) {
+  const control = screen.queryByRole('switch', { name });
+  expect(control).toBeTruthy();
+  return control!;
+}
+
+export function shortcutOn(name: string) {
+  const {
+    value,
+    on,
+    accessibilityState,
+    'aria-checked': checked,
+  } = shortcutSwitch(name).props;
+  return (value ?? on ?? accessibilityState?.checked ?? checked) === true;
+}
+
+export async function setShortcut(name: string, on: boolean) {
+  const control = shortcutSwitch(name);
+  if (shortcutOn(name) !== on) {
+    if (typeof control.props.onChange === 'function')
+      await fireEvent(control, 'change', { nativeEvent: { value: on } });
+    else await fireEvent.press(control);
+    await settle();
+  }
+  expect(shortcutOn(name)).toBe(on);
+}
+
+export const payday = () => dateField(screenOf('Settings'), 'Payday')?.props;
+export async function setPayday(date: string) {
+  expect(payday()).toBeDefined();
+  await act(async () => payday()!.onChange(date));
+  await settle();
+}
+
+export function periodOptions(root: HostView) {
+  const menu = periodChoices(root);
+  return menu?.options.map((item) => [item.name, item.id === menu.selected]);
 }

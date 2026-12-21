@@ -1,3 +1,8 @@
+import {
+  periodChoices,
+  defaultPeriods,
+  pressTotal,
+} from './ledger-list-period-app';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -16,7 +21,6 @@ import {
   editExpense,
   expectFormClosed,
   inTreeOrder,
-  nameOf,
   openEditExpense,
   press,
   resetPhone,
@@ -28,6 +32,7 @@ import {
 } from './ledger-expense-app';
 import {
   allowReads,
+  expensesRoot,
   colorDots,
   dotColors,
   holdReads,
@@ -55,6 +60,7 @@ import {
 import {
   GROUP_NOT_FOUND,
   NO_EXPENSES,
+  TOO_LARGE,
   SETTINGS_FAILED,
   chartCategories,
   chartKinds,
@@ -106,9 +112,8 @@ import type { Database } from '../../src/storage';
 // Runs on iOS. Each test starts the app on a phone database file of its own, in
 // Taipei on 2026-10-30, in a region whose currency is USD, and adds its expenses
 // through New Expense, its group expenses with Taylor saved as your name. Both
-// platforms share Insights, so this file checks its rules; the Month and Year
-// control and the period picker differ by platform, so insights-android.test.tsx
-// checks them on Android and the flows in e2e/ on iOS.
+// The picker sheets and dialogs also have platform checks in insights-android.test.tsx
+// and the flows in e2e/.
 
 let mockOpen: () => Promise<Database>;
 
@@ -323,7 +328,7 @@ test("[INSIGHTS-15.1] never shows Group not found. while a group's Insights read
 
 // What Insights counts
 
-test('[INSIGHTS-16.1] counts your share of group expenses in the personal Insights, as the total above the expense list does', async () => {
+test('[INSIGHTS-16.2] counts your share of group expenses in the personal Insights, as the total above the expense list does', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -335,7 +340,7 @@ test('[INSIGHTS-16.1] counts your share of group expenses in the personal Insigh
   expect(totals()).toEqual(['$28.75']);
 });
 
-test("[INSIGHTS-16.1] leaves out group expenses you have no part in, which the group's Insights counts", async () => {
+test("[INSIGHTS-16.2] leaves out group expenses you have no part in, which the group's Insights counts", async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -354,7 +359,7 @@ test("[INSIGHTS-16.1] leaves out group expenses you have no part in, which the g
   expect(totals('Groups')).toEqual(['$69.00']);
 });
 
-test("[INSIGHTS-16.1] counts only a group's own expenses in its Insights", async () => {
+test("[INSIGHTS-16.2] counts only a group's own expenses in its Insights", async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: [] });
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -382,7 +387,7 @@ test("[INSIGHTS-16.1] counts only a group's own expenses in its Insights", async
   expect(totals()).toEqual(['$33.75']);
 });
 
-test("[INSIGHTS-16.1] still counts an archived group's expenses", async () => {
+test("[INSIGHTS-16.2] still counts an archived group's expenses", async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -403,7 +408,7 @@ test("[INSIGHTS-16.1] still counts an archived group's expenses", async () => {
   expect(totals('Groups')).toEqual(['$69.00']);
 });
 
-test('[INSIGHTS-16.1] leaves out an expense in the trash and counts it again once restored', async () => {
+test('[INSIGHTS-16.2] leaves out an expense in the trash and counts it again once restored', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -418,7 +423,7 @@ test('[INSIGHTS-16.1] leaves out an expense in the trash and counts it again onc
   await expectTotals(['$28.75']);
 });
 
-test("[INSIGHTS-16.1] leaves a group expense in the trash out of both the personal and the group's Insights, and counts it again once restored", async () => {
+test("[INSIGHTS-16.2] leaves a group expense in the trash out of both the personal and the group's Insights, and counts it again once restored", async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -447,7 +452,7 @@ test("[INSIGHTS-16.1] leaves a group expense in the trash out of both the person
   await expectTotals(['$69.00'], 'Groups');
 });
 
-test('[INSIGHTS-16.1] follows an expense changed while Insights is open', async () => {
+test('[INSIGHTS-16.2] follows an expense changed while Insights is open', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -460,7 +465,7 @@ test('[INSIGHTS-16.1] follows an expense changed while Insights is open', async 
   await expectTotals(['$38.75']);
 });
 
-test('[INSIGHTS-16.1] shows the same totals after a restart', async () => {
+test('[INSIGHTS-16.2] shows the same totals after a restart', async () => {
   const app = await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -559,7 +564,7 @@ test('[INSIGHTS-17.1] shows an archived category by its name and color, without 
 
 // Nothing to show
 
-test('[INSIGHTS-18.1] shows only No expenses yet and its hint on first start', async () => {
+test('[INSIGHTS-18.2] shows only No expenses yet and its hint on first start', async () => {
   await startExpensesAt('/insights');
   await expectInsights();
 
@@ -572,7 +577,7 @@ test('[INSIGHTS-18.1] shows only No expenses yet and its hint on first start', a
   expect(within(insightsScreen()).queryAllByRole('button')).toEqual([]);
 });
 
-test('[INSIGHTS-18.1] shows No expenses yet when the only expense is in the trash', async () => {
+test('[INSIGHTS-18.2] shows No expenses yet when the only expense is in the trash', async () => {
   await startExpensesAt('/');
   await addExpense();
   await deleteByAction('Coffee run');
@@ -583,7 +588,7 @@ test('[INSIGHTS-18.1] shows No expenses yet when the only expense is in the tras
   expect(chartMenu()).toBeUndefined();
 });
 
-test("[INSIGHTS-18.1] shows No expenses yet when your share is 0, while the group's Insights shows the expense", async () => {
+test("[INSIGHTS-18.2] shows No expenses yet when your share is 0, while the group's Insights shows the expense", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -600,7 +605,7 @@ test("[INSIGHTS-18.1] shows No expenses yet when your share is 0, while the grou
   expect(totals('Groups')).toEqual(['$9.00']);
 });
 
-test("[INSIGHTS-18.1] shows No expenses yet on a new group's Insights", async () => {
+test("[INSIGHTS-18.2] shows No expenses yet on a new group's Insights", async () => {
   await startWithGroups(BRISBANE);
 
   await openGroupInsights(await groupId('Brisbane'));
@@ -609,7 +614,7 @@ test("[INSIGHTS-18.1] shows No expenses yet on a new group's Insights", async ()
   expect(chartMenu('Groups')).toBeUndefined();
 });
 
-test('[INSIGHTS-19.2] shows no No expenses yet before Insights has read the expenses', async () => {
+test('[INSIGHTS-19.3] shows no No expenses yet before Insights has read the expenses', async () => {
   const first = await startExpensesAt('/');
   await addExpense();
   await first.unmount();
@@ -624,6 +629,30 @@ test('[INSIGHTS-19.2] shows no No expenses yet before Insights has read the expe
   await reads.release();
   await expectTotals(['$8.75']);
   for (const text of NO_EXPENSES) expect(screen.queryByText(text)).toBeNull();
+});
+
+test('[INSIGHTS-19.3] [INSIGHTS-70.1] hides empty and overflow messages until an All Time visit has read both years', async () => {
+  const first = await startExpensesAt('/');
+  await spend('2024-12-31', '1.00');
+  await spend('2025-01-01', '2.00');
+  await first.unmount();
+  await settle();
+  const reads = holdReads();
+  await startExpensesAt('/insights?period=all');
+  await waitFor(() => expect(insightsBars()).toHaveLength(1));
+  await settle();
+
+  for (const text of [
+    ...NO_EXPENSES,
+    ...TOO_LARGE,
+    'No Expenses in These Dates',
+    'Choose other dates to see spending insights.',
+  ])
+    expect(screen.queryByText(text)).toBeNull();
+  await reads.release();
+  await settle();
+  expect(selectedPeriod()).toBe('All Time');
+  expect(totals()).toEqual(['$3.00']);
 });
 
 // Periods
@@ -643,10 +672,12 @@ test('[INSIGHTS-21.2] selects the latest month again when Insights opens again',
   await insightsWith(
     ['2024-12-31', '1.00'],
     ['2025-01-20', '2.00'],
+    ['2025-02-01', '2.50'],
     ['2025-03-10', '3.00'],
   );
   await pressPrevious();
-  await expectPeriod('January 2025');
+  expect(selectedPeriod()).toBe('February 2025');
+  expect(totals()).toEqual(['$2.50']);
 
   await goBackFromInsights();
   await openInsights();
@@ -654,64 +685,73 @@ test('[INSIGHTS-21.2] selects the latest month again when Insights opens again',
   expect(selectedPeriod()).toBe('March 2025');
 });
 
-test('[INSIGHTS-28.2] shows Previous period, the period name and Next period above the total cards', async () => {
+test('[INSIGHTS-28.3] shows Previous period, the period name and Next period above the total cards', async () => {
   await insightsWith(['2025-01-20', '1.00'], ['2025-03-10', '3.00']);
 
-  const previous = previousButton()!;
-  const period = periodButton()!;
-  const next = nextButton()!;
-  expect(nameOf(period)).toBe('Choose period. March 2025');
-  expect(linesIn(period)[0]).toBe('March 2025');
+  const menu = periodChoices(insightsScreen());
+  expect(menu?.options.map((item) => item.name)).toEqual(defaultPeriods);
+  expect(menu.name).toBe('March 2025');
   const [card] = within(insightsScreen()).queryAllByLabelText(/^Total spent /);
-  expect(inTreeOrder(previous, period, next, card)).toBe(true);
+  expect(inTreeOrder(previousButton()!, nextButton()!, card)).toBe(true);
+  expect(
+    within(insightsScreen()).queryByLabelText('Period aggregation'),
+  ).toBeNull();
 });
 
-test('[INSIGHTS-32.1] moves to the previous and next months that have expenses, skipping the others', async () => {
+test('[INSIGHTS-32.2] [INSIGHTS-69.1] steps into empty months across New Year and back, without changing the comparison', async () => {
   await insightsWith(['2024-10-05', '10.00'], ['2025-01-20', '20.00']);
   expect(selectedPeriod()).toBe('January 2025');
-
   await pressPrevious();
-
-  await expectPeriod('October 2024');
+  expect(selectedPeriod()).toBe('December 2024');
+  expect(insightsLines()).toEqual(
+    expect.arrayContaining([
+      'No Expenses in These Dates',
+      'Choose other dates to see spending insights.',
+    ]),
+  );
+  expect(chartMenu()).toBeUndefined();
+  expect(rows()).toEqual([]);
+  expect(totals()).toEqual([]);
+  await pressPrevious();
+  expect(selectedPeriod()).toBe('November 2024');
+  await pressPrevious();
+  expect(selectedPeriod()).toBe('October 2024');
   expect(totals()).toEqual(['$10.00']);
   expect(rows()).toEqual([['Food & Dining', '$10.00 · 100.0%']]);
   await pressNext();
-  await expectPeriod('January 2025');
-  expect(totals()).toEqual(['$20.00']);
+  await pressNext();
+  await pressNext();
+  expect(selectedPeriod()).toBe('January 2025');
+  expect(totalCards()).toEqual([
+    ['$20.00', '$10.00 more than October 2024, 100.0 percent.'],
+  ]);
 });
 
-test('[INSIGHTS-32.1] disables Next period on the latest period and Previous period on the earliest', async () => {
-  await insightsWith(['2024-10-05', '10.00'], ['2025-01-20', '20.00']);
-
+test('[INSIGHTS-32.2] can step past the data on either side but never past today', async () => {
+  await insightsWith(['2026-08-10', '10.00'], ['2026-09-20', '20.00']);
+  expect(isDisabled(nextButton()!)).toBe(false);
+  await pressNext();
+  expect(selectedPeriod()).toBe('October 2026');
   expect(isDisabled(nextButton()!)).toBe(true);
-  expect(isDisabled(previousButton()!)).toBe(false);
   await fireEvent.press(nextButton()!);
   await settle();
-  expect(selectedPeriod()).toBe('January 2025');
-
+  expect(selectedPeriod()).toBe('October 2026');
   await pressPrevious();
-  await expectPeriod('October 2024');
-  expect(isDisabled(previousButton()!)).toBe(true);
-  expect(isDisabled(nextButton()!)).toBe(false);
-  await fireEvent.press(previousButton()!);
-  await settle();
-  expect(selectedPeriod()).toBe('October 2024');
+  await pressPrevious();
+  expect(isDisabled(previousButton()!)).toBe(false);
+  await pressPrevious();
+  expect(selectedPeriod()).toBe('July 2026');
 });
 
-test('[INSIGHTS-34.1] shows the only period as text, without arrows or a button', async () => {
+test('[INSIGHTS-28.3] shows an operable period bar with only one month', async () => {
   await insightsWith(['2025-01-20', '8.75']);
-
   expect(insightsLines()).toContain('January 2025');
-  expect(previousButton()).toBeNull();
-  expect(nextButton()).toBeNull();
-  expect(periodButton()).toBeNull();
-  const buttons = within(insightsScreen()).queryAllByRole('button');
-  expect(
-    buttons.filter((button) => linesIn(button).includes('January 2025')),
-  ).toEqual([]);
+  expect(periodChoices(insightsScreen())?.name).toBe('January 2025');
+  expect(previousButton()).not.toBeNull();
+  expect(nextButton()).not.toBeNull();
 });
 
-test('[INSIGHTS-40.1] selects the latest month of the same year when the selected month has no expenses left', async () => {
+test('[INSIGHTS-40.2] selects the latest month of the same year when the selected month has no expenses left', async () => {
   await startWithGroups(BRISBANE);
   await spend('2024-11-10', '1.00');
   await spend('2025-01-20', '2.00');
@@ -726,7 +766,7 @@ test('[INSIGHTS-40.1] selects the latest month of the same year when the selecte
   expect(totals()).toEqual(['$2.00']);
 });
 
-test('[INSIGHTS-40.1] selects the latest month when the year of the selected month has no expenses left', async () => {
+test('[INSIGHTS-40.2] selects the latest month when the year of the selected month has no expenses left', async () => {
   await startWithGroups(BRISBANE);
   await spend('2024-11-10', '1.00');
   await addDinner('60.00', '2025-03-10');
@@ -739,7 +779,7 @@ test('[INSIGHTS-40.1] selects the latest month when the year of the selected mon
   await expectPeriod('November 2024');
 });
 
-test('[INSIGHTS-40.1] shows No expenses yet when no period is left', async () => {
+test('[INSIGHTS-40.2] shows No expenses yet when no period is left', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await openInsights();
@@ -768,7 +808,7 @@ test('[INSIGHTS-41.1] lets iOS go back from Insights only from the left edge of 
 
 // Total cards
 
-test('[INSIGHTS-22.3] shows TOTAL SPENT once, the total and how much more than the previous period', async () => {
+test('[INSIGHTS-22.4] shows TOTAL SPENT once, the total and how much more than the previous period', async () => {
   await insightsWith(['2024-12-10', '8.00'], ['2025-01-10', '12.00']);
 
   expect(insightsLines().filter((line) => line === 'TOTAL SPENT')).toHaveLength(
@@ -788,7 +828,7 @@ test.each([
   ['3.00', '5.00', '$2.00 more than December 2024, 66.7 percent.'],
   ['0.01', '12.35', '$12.34 more than December 2024, 123,400.0 percent.'],
 ])(
-  '[INSIGHTS-22.3] compares %s in December with %s in January as %s',
+  '[INSIGHTS-22.4] compares %s in December with %s in January as %s',
   async (december, january, comparison) => {
     await insightsWith(['2024-12-10', december], ['2025-01-10', january]);
 
@@ -796,7 +836,7 @@ test.each([
   },
 );
 
-test('[INSIGHTS-22.3] shows each currency by currency code under one TOTAL SPENT, saying when the previous period had none', async () => {
+test('[INSIGHTS-22.4] shows each currency by currency code under one TOTAL SPENT, saying when the previous period had none', async () => {
   await startExpensesAt('/');
   await spend('2024-12-10', '5.00');
   await spend('2025-01-10', '10.00');
@@ -812,7 +852,7 @@ test('[INSIGHTS-22.3] shows each currency by currency code under one TOTAL SPENT
   ]);
 });
 
-test('[INSIGHTS-22.3] shows totals in English with the region of a phone in French in Australia', async () => {
+test('[INSIGHTS-22.4] shows totals in English with the region of a phone in French in Australia', async () => {
   setPhoneLanguage('fr-AU');
   await startExpensesAt('/');
   await spend('2024-12-10', '8.00', 'Food & Dining', 'December', 'AUD');
@@ -825,7 +865,7 @@ test('[INSIGHTS-22.3] shows totals in English with the region of a phone in Fren
   ]);
 });
 
-test('[INSIGHTS-22.3] shows no comparison for the earliest period', async () => {
+test('[INSIGHTS-22.4] shows no comparison for the earliest period', async () => {
   await insightsWith(['2024-12-10', '8.00'], ['2025-01-10', '12.00']);
 
   await pressPrevious();
@@ -835,7 +875,7 @@ test('[INSIGHTS-22.3] shows no comparison for the earliest period', async () => 
   expect(totalCardsRead()).toEqual(['Total spent $8.00.']);
 });
 
-test("[INSIGHTS-22.3] shows your share under each total of a group's Insights", async () => {
+test("[INSIGHTS-22.4] shows your share under each total of a group's Insights", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -864,7 +904,7 @@ test("[INSIGHTS-22.3] shows your share under each total of a group's Insights", 
   ]);
 });
 
-test("[INSIGHTS-22.3] counts only the selected period's expenses outside the trash in your share, and reads it between the total and the comparison", async () => {
+test("[INSIGHTS-22.4] counts only the selected period's expenses outside the trash in your share, and reads it between the total and the comparison", async () => {
   await startWithGroups(BRISBANE);
   await addDinner('30.00', '2024-12-10');
   await addDinner('60.00', '2025-01-10');
@@ -894,7 +934,7 @@ test("[INSIGHTS-22.3] counts only the selected period's expenses outside the tra
   ]);
 });
 
-test('[INSIGHTS-22.3] shows no share on the personal Insights', async () => {
+test('[INSIGHTS-22.4] shows no share on the personal Insights', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await tapTab('Expenses');
@@ -904,7 +944,7 @@ test('[INSIGHTS-22.3] shows no share on the personal Insights', async () => {
   expect(totalCards()).toEqual([['$8.75']]);
 });
 
-test('[INSIGHTS-22.3] compares with the latest earlier month that has expenses', async () => {
+test('[INSIGHTS-22.4] compares with the latest earlier month that has expenses', async () => {
   await insightsWith(['2024-10-05', '10.00'], ['2025-01-20', '20.00']);
 
   expect(totalCards()).toEqual([
@@ -914,7 +954,7 @@ test('[INSIGHTS-22.3] compares with the latest earlier month that has expenses',
 
 // Categories
 
-test("[INSIGHTS-23.4] lists a currency's categories under its heading, with a color dot, the amount and the percentage", async () => {
+test("[INSIGHTS-23.5] lists a currency's categories under its heading, with a color dot, the amount and the percentage", async () => {
   await insightsWith(
     ['2025-01-10', '6.00', 'Food & Dining'],
     ['2025-01-11', '2.00', 'Transportation'],
@@ -932,15 +972,15 @@ test("[INSIGHTS-23.4] lists a currency's categories under its heading, with a co
     expect(inTreeOrder(dot, name)).toBe(true);
   }
   const lines = insightsLines();
-  expect(lines.indexOf('TOTAL SPENT')).toBeLessThan(
-    lines.indexOf('USD categories'),
-  );
-  expect(lines.indexOf('USD categories')).toBeLessThan(
+  expect(lines).not.toContain('USD categories');
+  expect(lines).not.toContain('USD');
+  expect(lines.indexOf('TOTAL SPENT')).toBeLessThan(lines.indexOf('Category'));
+  expect(lines.indexOf('Category')).toBeLessThan(
     lines.indexOf('Food & Dining'),
   );
 });
 
-test('[INSIGHTS-23.4] shows amounts and percentages in English with the region of a phone in French in Australia', async () => {
+test('[INSIGHTS-23.5] shows amounts and percentages in English with the region of a phone in French in Australia', async () => {
   setPhoneLanguage('fr-AU');
   await startExpensesAt('/');
   await spend('2025-01-10', '6.00', 'Food & Dining', 'Lunch', 'AUD');
@@ -954,7 +994,7 @@ test('[INSIGHTS-23.4] shows amounts and percentages in English with the region o
   ]);
 });
 
-test('[INSIGHTS-23.4] reads the heading as a heading and each row as one item, without its dot', async () => {
+test('[INSIGHTS-23.5] reads the heading as a heading and each row as one item, without its dot', async () => {
   await insightsWith(
     ['2025-01-10', '6.00', 'Food & Dining'],
     ['2025-01-11', '2.00', 'Transportation'],
@@ -969,7 +1009,7 @@ test('[INSIGHTS-23.4] reads the heading as a heading and each row as one item, w
     for (const dot of colorDots(row)) expect(isUnread(dot)).toBe(true);
 });
 
-test('[INSIGHTS-23.4] shows each currency under its own heading by currency code', async () => {
+test('[INSIGHTS-23.5] shows each currency under its own heading by currency code', async () => {
   await startExpensesAt('/');
   await spend('2025-01-10', '6.00', 'Food & Dining');
   await spend('2025-01-11', '2000', 'Travel', 'Ramen', 'JPY');
@@ -981,11 +1021,11 @@ test('[INSIGHTS-23.4] shows each currency under its own heading by currency code
     ['Food & Dining', '$6.00 · 100.0%'],
   ]);
   const lines = insightsLines();
-  expect(lines.indexOf('JPY categories')).toBeLessThan(lines.indexOf('Travel'));
-  expect(lines.indexOf('Travel')).toBeLessThan(lines.indexOf('USD categories'));
-  expect(lines.indexOf('USD categories')).toBeLessThan(
-    lines.indexOf('Food & Dining'),
-  );
+  expect(lines).toEqual(expect.arrayContaining(['JPY', 'USD']));
+  expect(lines).not.toContain('JPY categories');
+  expect(lines.indexOf('JPY')).toBeLessThan(lines.indexOf('Travel'));
+  expect(lines.indexOf('Travel')).toBeLessThan(lines.indexOf('USD'));
+  expect(lines.indexOf('USD')).toBeLessThan(lines.indexOf('Food & Dining'));
 });
 
 /** Seven categories in January 2025, 7.00 down to 1.00. */
@@ -999,7 +1039,7 @@ const SEVEN: [string, string, string][] = [
   'Travel',
 ].map((category, index) => ['2025-01-10', `${7 - index}.00`, category]);
 
-test('[INSIGHTS-23.4] lists every category, without Others, under a donut', async () => {
+test('[INSIGHTS-23.5] lists every category, without Others, under a donut', async () => {
   await insightsWith(...SEVEN);
 
   await chooseChart('Donut');
@@ -1008,7 +1048,7 @@ test('[INSIGHTS-23.4] lists every category, without Others, under a donut', asyn
   expect(rowsRead().filter((row) => row.startsWith('Others'))).toEqual([]);
 });
 
-test('[INSIGHTS-23.4] rounds percentages to one decimal place', async () => {
+test('[INSIGHTS-23.5] rounds percentages to one decimal place', async () => {
   await insightsWith(
     ['2025-01-10', '1.00', 'Food & Dining'],
     ['2025-01-10', '1.00', 'Transportation'],
@@ -1022,7 +1062,7 @@ test('[INSIGHTS-23.4] rounds percentages to one decimal place', async () => {
   ]);
 });
 
-test('[INSIGHTS-23.4] shows a long name on one line, with no ellipsis, and reads it in full', async () => {
+test('[INSIGHTS-23.5] shows a long name on one line, with no ellipsis, and reads it in full', async () => {
   const name = 'a'.repeat(50);
   await startExpensesAt('/');
   await addCategory(name);
@@ -1039,7 +1079,7 @@ test('[INSIGHTS-23.4] shows a long name on one line, with no ellipsis, and reads
 
 // Charts
 
-test('[INSIGHTS-24.1] draws the chart the domain package chooses for each currency under Auto', async () => {
+test('[INSIGHTS-24.2] draws the chart the domain package chooses for each currency under Auto', async () => {
   await startExpensesAt('/');
   await spend('2025-01-10', '8.00');
   await spend('2025-01-10', '300', 'Food & Dining', 'Sushi', 'JPY');
@@ -1070,7 +1110,7 @@ test('[INSIGHTS-24.1] draws the chart the domain package chooses for each curren
   expect(usd.categories.map(({ percent }) => percent)).toEqual([100]);
 });
 
-test('[INSIGHTS-24.1] draws the five largest categories and Others on a donut', async () => {
+test('[INSIGHTS-24.2] draws the five largest categories and Others on a donut', async () => {
   await insightsWith(...SEVEN);
 
   await chooseChart('Donut');
@@ -1092,7 +1132,7 @@ test('[INSIGHTS-24.1] draws the five largest categories and Others on a donut', 
   );
 });
 
-test('[INSIGHTS-24.1] hides each chart from screen readers', async () => {
+test('[INSIGHTS-24.2] hides each chart from screen readers', async () => {
   await startExpensesAt('/');
   await spend('2025-01-10', '8.00');
   await spend('2025-01-10', '300', 'Food & Dining', 'Sushi', 'JPY');
@@ -1106,7 +1146,7 @@ test('[INSIGHTS-24.1] hides each chart from screen readers', async () => {
 
 // The chart menu
 
-test('[INSIGHTS-26.1] puts the chart menu on the navigation bar on iOS, with Auto checked at first', async () => {
+test('[INSIGHTS-26.2] puts the chart menu on the navigation bar on iOS, with Auto checked at first', async () => {
   await insightsWith(['2025-01-10', '8.00']);
 
   expect(chartMenu()).toEqual({
@@ -1117,7 +1157,7 @@ test('[INSIGHTS-26.1] puts the chart menu on the navigation bar on iOS, with Aut
   });
 });
 
-test('[INSIGHTS-26.1] redraws the charts at once and checks the chart type chosen', async () => {
+test('[INSIGHTS-26.2] redraws the charts at once and checks the chart type chosen', async () => {
   await insightsWith(...SEVEN);
   expect(chartKinds()).toEqual(['bar']);
 
@@ -1128,7 +1168,7 @@ test('[INSIGHTS-26.1] redraws the charts at once and checks the chart type chose
   expect(chartMenu()?.checked).toEqual(['Donut']);
 });
 
-test('[INSIGHTS-26.1] keeps the chart type chosen after a restart', async () => {
+test('[INSIGHTS-26.2] keeps the chart type chosen after a restart', async () => {
   const app = await insightsWith(
     ['2025-01-10', '8.00', 'Food & Dining'],
     ['2025-01-10', '2.00', 'Transportation'],
@@ -1143,7 +1183,7 @@ test('[INSIGHTS-26.1] keeps the chart type chosen after a restart', async () => 
   expect(chartKinds()).toEqual(['bar']);
 });
 
-test('[INSIGHTS-26.1] uses the chart type chosen in the personal Insights in a group’s Insights too', async () => {
+test('[INSIGHTS-26.2] uses the chart type chosen in the personal Insights in a group’s Insights too', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await addDinner();
@@ -1279,4 +1319,23 @@ test('[SHELL-34.1] colors the empty Insights with colors that follow the appeara
 
   expect(colorsInBoth(light.colors, dark.colors)).toEqual([]);
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
+});
+
+test('[INSIGHTS-40.2] [INSIGHTS-69.1] retains a visit from the amount if editing removes the last counted share', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await pressTotal(expensesRoot());
+  await expectInsights();
+  expect(totals()).toEqual(['$20.00']);
+  await openEditExpense(await expenseId('Dinner'));
+  await openRow('Split between');
+  await toggleSharers('Taylor (You)', 'Blake');
+  await closeList('Split Between');
+  await press('Save');
+  await expectFormClosed();
+  await tapTab('Expenses');
+  expect(insightsLines()).toContain('No Expenses in These Dates');
+  expect(selectedPeriod()).toBe('October 2026');
+  expect(totals()).toEqual([]);
+  expect(chartMenu()).toBeUndefined();
 });

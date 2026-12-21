@@ -1,0 +1,68 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[SHELL-88.1] [LEDGER-438.1] [LEDGER-439.1] [LEDGER-114.3] [INSIGHTS-33.3] Enables both shortcuts, swipes across a quarter on Expenses and a fortnight on Insights, and stops at today'
+tags:
+  - android
+---
+- evalScript: '${output.quarter = Math.floor(new Date().getMonth() / 3) + 1}'
+- evalScript: "${output.current = new Date().getFullYear() + ' Q' + output.quarter}"
+- evalScript: "${output.previous = (new Date().getFullYear() - (output.quarter === 1 ? 1 : 0)) + ' Q' + (output.quarter === 1 ? 4 : output.quarter - 1)}"
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"expenses":[{"title":"Tea","amount":"3.00"}]}'
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Fortnight
+    direction: DOWN
+- tapOn: Fortnight
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Quarter
+    direction: DOWN
+- assertVisible: Payday.*
+- tapOn: Quarter
+- tapOn: Expenses
+- waitForAnimationToEnd
+- tapOn: Choose period\..*
+- tapOn: This Quarter
+- waitForAnimationToEnd
+- assertVisible: Choose period\. ${output.current}
+- swipe:
+    from:
+      text: Choose period\..*
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertVisible: Choose period\. ${output.previous}
+- assertNotVisible: Tea, .*
+- swipe:
+    from:
+      text: Choose period\..*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible: Choose period\. ${output.current}
+- assertVisible:
+    text: Next period
+    enabled: false
+- tapOn: Choose period\..*
+- tapOn: This Fortnight
+- waitForAnimationToEnd
+- assertVisible: Choose period\. .* – .*
+- tapOn: View expense insights\..*
+- waitForAnimationToEnd
+- assertVisible: Choose period\. .* – .*
+- assertVisible: Total spent .*3\.00.*
+- swipe:
+    from:
+      text: Total spent.*
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertVisible: No Expenses in These Dates
+- swipe:
+    from:
+      text: Choose period\..*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible: Total spent .*3\.00.*
+- assertVisible:
+    text: Next period
+    enabled: false

@@ -936,7 +936,7 @@ const CURRENT = 'expense_list_orders.currentFilter';
 const SAVED = 'expense_list_orders.savedFilters';
 
 // SQLite checks the first categories. The screen reading the last one
-// can ignore the filter without rewriting it (LEDGER-416.2).
+// can ignore the filter without rewriting it (LEDGER-416.3).
 test('[BACKUP-78.1] keeps a repeated key, an unusable saved entry and a JSON escape for NUL verbatim', async () => {
   await kept(
     await shared(),

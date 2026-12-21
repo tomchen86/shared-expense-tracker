@@ -4,7 +4,7 @@
 
 Spending analysis: the calculation rules, and Insights, which shows it in the mobile app. The calculation rules are which expenses count in a personal or group context and how much each counts, building periods by month and year, also working out one period for a date range, totaling by currency and category, comparing with the previous period, and which chart each currency draws; these rules live in `packages/domain` (ADR-0002). Amounts are all integers in minor units (ADR-0004), and expense dates are `YYYY-MM-DD` (LEDGER-8.1). The domain only calculates over the expenses and the category list passed to it: it does not decide whether an expense is in the trash, and does not look at whether a group or a category is archived. Two category names are the same when the two are the same after both are trimmed and lowercased, compared as in CATEGORIES-4.1.
 
-Insights is the mobile app's screen that analyzes expenses: personal Insights analyzes the personal context (INSIGHTS-1.1), a group's Insights analyzes one group (INSIGHTS-2.1), and the two screens are the same. Counted expenses are the expenses the domain counts (INSIGHTS-3.1). Insights looks at one kind of period at a time: month mode looks at month periods, year mode at year periods (INSIGHTS-4.1), and custom mode at the dates from From to To (INSIGHTS-46.1); the selected period is the period Insights shows now, the previous period is the closest period of the same kind before it, the next period is the closest period of the same kind after it, and the earliest and latest periods are the earliest and latest of the current kind; the period name is the name from INSIGHTS-4.1. In custom mode, the selected period is the period worked out from the counted expenses in the range from From to To (INSIGHTS-44.1), and there is no selected period when the range has no counted expenses; it has no previous or next period, and no period name. The period picker is where a period is chosen, opened by tapping the period name. The category expenses screen is the screen that opens when a category's row on Insights is tapped (INSIGHTS-47.1); its period, currency and category are the period Insights showed when the row was tapped, the currency the row is under, and the row's category. The chart type is Auto, Donut or Bar (INSIGHTS-10.1), stored in the local data, and personal and group Insights use the same one. For the phone region's currency format, see LEDGER-40.3; the phone region's number format and percent format are the formats in which the same language and region that the currency format uses show numbers and percentages. The screen reader is VoiceOver on iOS or TalkBack on Android.
+Insights is the mobile app's screen that analyzes expenses: personal Insights analyzes the personal context (INSIGHTS-1.1), a group's Insights analyzes one group (INSIGHTS-2.1), and the two screens are the same. Counted expenses are the expenses the domain counts (INSIGHTS-3.1). The selected period is the interval shown on screen, including an empty interval selected by navigation. Steps use adjacent intervals. Comparisons use the closest earlier month or year with counted expenses (INSIGHTS-9.1), including when there are intervening empty periods. The period menu is LEDGER-434.1. The category expenses screen is the screen that opens when a category's row on Insights is tapped (INSIGHTS-47.1); its period, currency and category are the period Insights showed when the row was tapped, the currency the row is under, and the row's category. The chart type is Auto, Donut or Bar (INSIGHTS-10.1), stored in the local data, and personal and group Insights use the same one. For the phone region's currency format, see LEDGER-40.3; the phone region's number format and percent format are the formats in which the same language and region that the currency format uses show numbers and percentages. The screen reader is VoiceOver on iOS or TalkBack on Android.
 
 ## Requirements
 
@@ -333,9 +333,9 @@ IF a group's Insights URL has no group ID, or the ID is not the group ID of any 
 - **WHEN** while Brisbane has "Dinner" of 6000 USD, the app is opened with `/groups/insights?groupId=` followed by Brisbane's group ID, and the expenses are not read yet
 - **THEN** "Group not found." does not show; after they are read, the total is "$60.00"
 
-### Requirement: INSIGHTS-16.1 Insights analyzes the stored expenses that are not in the trash
+### Requirement: INSIGHTS-16.2 Insights analyzes the stored expenses that are not in the trash
 
-The mobile app SHALL have personal Insights analyze, by INSIGHTS-1.1, all expenses not in the trash, archived groups' expenses included, and have a group's Insights analyze, by INSIGHTS-2.1, all of this group's expenses not in the trash; expenses in the trash go into no Insights. After an expense is added, edited, moved to the trash or restored and Insights is shown again, or after the app is relaunched, Insights matches the stored expenses.
+The mobile app SHALL have personal Insights analyze, by INSIGHTS-1.1 and INSIGHTS-60.1, the matching expenses not in the trash, archived groups' expenses included, and have a group's Insights analyze, by INSIGHTS-2.1, the matching expenses of this group not in the trash; expenses in the trash go into no Insights. After an expense is added, edited, moved to the trash or restored and Insights is shown again, or after the app is relaunched, Insights matches the stored expenses.
 
 #### Scenario: personal Insights counts your share
 
@@ -396,9 +396,9 @@ WHILE analyzing personal expenses, the mobile app SHALL count categories with th
 - **WHEN** Shopping is archived while there is a Shopping expense of 875 USD
 - **THEN** personal Insights still has one row, "Shopping", with a `#FBC02D` dot and no "(Archived)"
 
-### Requirement: INSIGHTS-18.1 Shows a message when there are no counted expenses
+### Requirement: INSIGHTS-18.2 Shows a message when there are no counted expenses
 
-WHILE there are no counted expenses, the mobile app SHALL show on Insights only the heading "No expenses yet" and "Add an expense to see spending insights.", with no period controls, total or categories, and no "Chart visualization" menu in the header.
+WHILE the underlying unfiltered context has no counted expenses and Insights opened without a list selection, the mobile app SHALL show on Insights only the heading "No expenses yet" and "Add an expense to see spending insights.", with no period controls, total or categories, and no "Chart visualization" menu in the header.
 
 #### Scenario: first launch
 
@@ -420,9 +420,9 @@ WHILE there are no counted expenses, the mobile app SHALL show on Insights only 
 - **WHEN** Brisbane's Insights is opened after Brisbane is created
 - **THEN** only "No expenses yet" and "Add an expense to see spending insights." show
 
-### Requirement: INSIGHTS-19.2 Does not show what no expenses look like before the expenses are read
+### Requirement: INSIGHTS-19.3 Does not show what no expenses look like before the expenses are read
 
-WHILE Insights has not finished reading the stored expenses, the mobile app SHALL not show the two lines of INSIGHTS-18.1 or the message of INSIGHTS-20.1, nor custom mode's "No Expenses in These Dates", "Choose other dates to see spending insights." and "Totals Too Large" (INSIGHTS-46.1).
+WHILE Insights has not finished reading the stored expenses, the mobile app SHALL not show the two lines of INSIGHTS-18.2 or the message of INSIGHTS-20.1, nor the selected period's "No Expenses in These Dates", "Choose other dates to see spending insights." and "Totals Too Large" (INSIGHTS-46.2, INSIGHTS-69.1, INSIGHTS-71.1).
 
 #### Scenario: opening the app
 
@@ -445,7 +445,7 @@ IF the domain refuses to calculate because a total exceeds the limit (INSIGHTS-1
 
 ### Requirement: INSIGHTS-21.2 Selects the latest month on opening
 
-WHEN Insights opens and the URL specifies no period (INSIGHTS-45.1), the mobile app SHALL use month mode and select the latest month period.
+WHEN Insights opens and the URL specifies no period (INSIGHTS-45.2), the mobile app SHALL use month mode and select the latest month period.
 
 #### Scenario: several months
 
@@ -457,9 +457,9 @@ WHEN Insights opens and the URL specifies no period (INSIGHTS-45.1), the mobile 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, "January 2025" is selected on Insights, then the user goes back and opens Insights again
 - **THEN** the selected period is "March 2025" again
 
-### Requirement: INSIGHTS-22.3 The total card
+### Requirement: INSIGHTS-22.4 The total card
 
-The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the expenses in this currency and this period that are not in the trash>", and, when the selected period has a previous period, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
+The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the matching expenses in this currency and this period that are not in the trash>", and, only for a month or year with an earlier period of that kind with matching counted expenses, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
 
 #### Scenario: more than the previous period
 
@@ -516,14 +516,14 @@ The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" on
 - **WHEN** the Expenses tab's Insights is opened
 - **THEN** there is no "Your share"
 
-### Requirement: INSIGHTS-23.4 Each currency's categories
+### Requirement: INSIGHTS-23.5 Each currency's categories
 
-The mobile app SHALL show below the total card, for each currency of the selected period, ordered by currency code, the heading "<currency code> categories", this currency's chart (INSIGHTS-24.1), and this currency's categories (INSIGHTS-6.2 to INSIGHTS-8.1, without INSIGHTS-11.1's Others), one row per category from top to bottom in INSIGHTS-8.1's order: a dot in the category's color, the category's name, and "<amount> · <percentage>", the amount in the phone region's currency format and the percentage in the phone region's percent format to one decimal place, rounded, for example "75.0%" for English (United States); the name takes only one line, and when it does not fit, its end fades out (SHELL-68.1); each row is a button with "›" on the right, and tapping it opens the category expenses screen of this category (INSIGHTS-47.1). The screen reader reads each currency's heading as a heading and each row as a button "<full name>, <amount>, <percentage number> percent", then reads the accessibility hint "Shows these expenses", and does not read the dot or "›".
+WHILE Category is selected, the mobile app SHALL show below the breakdown choice, for each currency of the selected period, ordered by currency code, the heading of INSIGHTS-66.1, this currency's chart (INSIGHTS-24.2), and this currency's categories (INSIGHTS-6.2 to INSIGHTS-8.1, without INSIGHTS-11.1's Others), one row per category from top to bottom in INSIGHTS-8.1's order: a dot in the category's color, the category's name, and "<amount> · <percentage>", the amount in the phone region's currency format and the percentage in the phone region's percent format to one decimal place, rounded, for example "75.0%" for English (United States); the name takes only one line, and when it does not fit, its end fades out (SHELL-68.1); each row is a button with "›" on the right, and tapping it opens the category expenses screen of this category (INSIGHTS-47.1). The screen reader reads each currency's heading as a heading and each row as a button "<full name>, <amount>, <percentage number> percent", then reads the accessibility hint "Shows these expenses", and does not read the dot or "›".
 
 #### Scenario: one currency
 
 - **WHEN** January 2025 has 600 USD of Food & Dining and 200 USD of Transportation
-- **THEN** below the total card are, in order, "USD categories", Food & Dining and "$6.00 · 75.0%", and Transportation and "$2.00 · 25.0%"; the dots are `#D81B60` and `#1E88E5` respectively, before the names; each row has "›" on the right
+- **THEN** below the total card are, in order, "Category", Food & Dining and "$6.00 · 75.0%", and Transportation and "$2.00 · 25.0%"; the dots are `#D81B60` and `#1E88E5` respectively, before the names; each row has "›" on the right
 
 #### Scenario: screen reader
 
@@ -533,7 +533,7 @@ The mobile app SHALL show below the total card, for each currency of the selecte
 #### Scenario: two currencies
 
 - **WHEN** January 2025 has 600 USD of Food & Dining and 2000 JPY of Travel
-- **THEN** in order come "JPY categories" and Travel "¥2,000 · 100.0%", then "USD categories" and Food & Dining "$6.00 · 100.0%"
+- **THEN** in order come "JPY" and Travel "¥2,000 · 100.0%", then "USD" and Food & Dining "$6.00 · 100.0%"
 
 #### Scenario: the phone's language is not English
 
@@ -555,9 +555,9 @@ The mobile app SHALL show below the total card, for each currency of the selecte
 - **WHEN** the category's name is 50 "a" characters
 - **THEN** the row's name takes only one line, the part that does not fit does not show, and there is no "…"; the screen reader reads all 50 "a" characters
 
-### Requirement: INSIGHTS-24.1 Each currency's chart
+### Requirement: INSIGHTS-24.2 Each currency's chart
 
-The mobile app SHALL draw, between each currency's heading and its categories, the chart the domain decided for this currency by the chart type (INSIGHTS-10.1, INSIGHTS-11.1): the kind of chart, and the name, color, amount and percentage of each category on it, are the same as the domain decided; the screen reader skips the whole chart.
+WHILE Category is selected, the mobile app SHALL draw above each currency's rows, the chart the domain decided for this currency by the chart type (INSIGHTS-10.1, INSIGHTS-11.1): the kind of chart, and the name, color, amount and percentage of each category on it, are the same as the domain decided; the screen reader skips the whole chart.
 
 #### Scenario: Auto
 
@@ -572,7 +572,7 @@ The mobile app SHALL draw, between each currency's heading and its categories, t
 #### Scenario: screen reader
 
 - **WHEN** the screen reader reads Insights
-- **THEN** it skips every chart and reads only the headings, the total card and the categories
+- **THEN** it skips every chart and reads the headings, total card, breakdown choice and categories
 
 ### Requirement: INSIGHTS-25.1 (manual) Charts on phones
 
@@ -593,9 +593,9 @@ WHERE an iPhone or an Android phone, the mobile app SHALL draw each currency's c
 - **WHEN** the chart type is Bar, with Food & Dining 600 and Transportation 300
 - **THEN** from top to bottom are a `#D81B60` bar and a `#1E88E5` bar, the latter half as long as the former
 
-### Requirement: INSIGHTS-26.1 The chart type menu
+### Requirement: INSIGHTS-26.2 The chart type menu
 
-WHILE Insights has a selected period, the mobile app SHALL put in the header an options menu named "Chart visualization" and titled "Visualization" (SHELL-54.1, SHELL-55.1), with the icon `chart.bar.xaxis` on iOS and `bar_chart` on Android, and the options "Auto", "Donut", "Bar" in that order, marking the current chart type, which is Auto before one is chosen; when the user chooses an option, it SHALL immediately redraw each currency's chart with it, mark it, and save it as the chart type, so personal and group Insights both use it, and it is still the chart type after the app is relaunched.
+WHILE Insights shows a chart, the mobile app SHALL put in the header an options menu named "Chart visualization" and titled "Visualization" (SHELL-54.1, SHELL-55.1), with the icon `chart.bar.xaxis` on iOS and `bar_chart` on Android, and the options "Auto", "Donut", "Bar" in that order, marking the current chart type, which is Auto before one is chosen; when the user chooses an option, it SHALL immediately redraw each currency's chart with it, mark it, and save it as the chart type, so personal and group Insights both use it, and it is still the chart type after the app is relaunched.
 
 #### Scenario: iOS
 
@@ -636,84 +636,27 @@ IF the chart type cannot be saved in the local data, THEN the mobile app SHALL s
 - **WHEN** after the failed write the database recovers, and "Bar" is chosen again
 - **THEN** Bar has a checkmark, and the chart is a bar chart; after the app is relaunched it is still Bar
 
-### Requirement: INSIGHTS-28.2 The period controls
+### Requirement: INSIGHTS-28.3 The period bar
 
-WHILE Insights has a selected period, or is in custom mode while Insights has counted expenses (also when the range from From to To has none), the mobile app SHALL show above the total card, from top to bottom, a radio group named "Period aggregation" with "Month", "Year" and "Custom" in that order, marking the current mode; in month and year modes, below it is a row with, from left to right, a button named "Previous period", the period name and a button named "Next period", and in custom mode this row is replaced by From and To (INSIGHTS-46.1). When there are two or more periods, the period name is followed by an arrow, and tapping it opens the period picker (INSIGHTS-35.1); except for iOS's year menu (INSIGHTS-37.1), the period name is then a button named "Choose period. <period name>".
+WHILE Insights shows a period, the mobile app SHALL show the period bar of LEDGER-108.4 with the menu of LEDGER-434.1 above the results, even with only one month of expenses. All Time is named "All Time" in both contexts. A year and a month use the same text size. There is no Period aggregation control. Only Custom Range adds From and To below the bar (INSIGHTS-46.2).
 
-#### Scenario: several months
+#### Scenario: one month
 
-- **WHEN** the expenses' dates are `2025-01-20` and `2025-03-10`, and Insights is opened
-- **THEN** above the total card are "Period aggregation" with Month marked, holding "Month", "Year" and "Custom" in order, and, from left to right, "Previous period", "March 2025" and "Next period"; "March 2025" is a button named "Choose period. March 2025"
+- **WHEN** today is `2026-10-30` and the only expense is a personal 875 USD in March 2025
+- **THEN** Insights at `/insights` shows Previous period, March 2025, Next period and a total of $8.75
 
-#### Scenario: custom mode
+### Requirement: INSIGHTS-32.2 Adjacent periods
 
-- **WHEN** then "Custom" is chosen
-- **THEN** Custom is marked; below "Period aggregation" are From and To, and there is no "Previous period", period name or "Next period"
+WHEN the user presses a period arrow on Insights, the mobile app SHALL move by LEDGER-108.4, including to empty periods (INSIGHTS-69.1). The first or last recorded expense does not limit a step.
 
-### Requirement: INSIGHTS-29.1 Switches between month and year
+#### Scenario: a gap
 
-WHEN the user chooses "Year" in month mode, the mobile app SHALL switch to year mode and select the year of the month that was selected; WHEN the user chooses "Month" in year mode, the mobile app SHALL switch to month mode and select the latest month period of that year.
+- **WHEN** today is `2026-10-30`, January and March 2025 each have one expense, and the user steps back from March
+- **THEN** February 2025 is selected with both arrows enabled
 
-#### Scenario: switching to year
+### Requirement: INSIGHTS-33.3 (e2e) Swiping on the period name or the content
 
-- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Year" is chosen while January 2025 is selected
-- **THEN** Year is marked, and the selected period is "2025"
-
-#### Scenario: switching back to month
-
-- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Year" is chosen while January 2025 is selected, and then "Month" is chosen
-- **THEN** Month is marked, and the selected period is "March 2025"
-
-#### Scenario: switching back to month from an earlier year
-
-- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while year mode has 2024 selected
-- **THEN** the selected period is "November 2024"
-
-#### Scenario: a year comparison
-
-- **WHEN** 2024 has 1000 USD, 2025 has 1500 USD, and year mode has 2025 selected
-- **THEN** the comparison is "$5.00 more than 2024, 50.0 percent."
-
-### Requirement: INSIGHTS-30.2 (e2e) Month, Year and Custom on iOS
-
-WHERE iOS, the mobile app SHALL show the Month, Year and Custom radio group as the system's segmented control, where tapping an option selects that mode.
-
-#### Scenario: switching to year and back to month
-
-- **WHEN** Insights with expenses this month and last month is opened on iOS, "Year" is tapped, and then "Month"
-- **THEN** after "Year" is tapped the period name is this year, and after "Month" is tapped it is this month
-
-#### Scenario: switching to custom
-
-- **WHEN** on iOS, on Insights with expenses this month and last month, while month mode has this month selected, "Custom" is tapped, and then "Month"
-- **THEN** after "Custom" is tapped there is no period name, and the two dates From and To appear; after "Month" is tapped the period name is this month again
-
-### Requirement: INSIGHTS-31.2 Month, Year and Custom on Android
-
-WHERE Android, the mobile app SHALL show the Month, Year and Custom radio group as the three buttons "Month", "Year" and "Custom" side by side, and the screen reader reads the current mode as checked.
-
-#### Scenario: opening Insights
-
-- **WHEN** Insights with expenses is opened on Android
-- **THEN** in "Period aggregation" are "Month", "Year" and "Custom" side by side, and Month is checked
-
-### Requirement: INSIGHTS-32.1 The previous and next periods
-
-WHEN the user taps "Previous period" or "Next period", the mobile app SHALL select the previous or the next period, skipping months or years with no counted expenses; when the selected period is the earliest period, it SHALL disable "Previous period", and when the selected period is the latest period, it SHALL disable "Next period".
-
-#### Scenario: skipping months with no expenses
-
-- **WHEN** there are 1000 USD of Food & Dining on `2024-10-05` and 2000 USD of Food & Dining on `2025-01-20`, and "Previous period" is tapped while January 2025 is selected
-- **THEN** the selected period is "October 2024", the total is "$10.00", and the only category row is Food & Dining, "$10.00 · 100.0%"; tapping "Next period" makes it "January 2025" again, with the total "$20.00"
-
-#### Scenario: disabled
-
-- **WHEN** the expenses' dates are `2024-10-05` and `2025-01-20`, so October 2024 is the earliest period and January 2025 the latest, and January 2025 is selected
-- **THEN** "Next period" is disabled and tapping it does nothing, while "Previous period" can be tapped; when October 2024 is selected, "Previous period" is disabled
-
-### Requirement: INSIGHTS-33.2 (e2e) Swiping on the period name or the content
-
-WHEN the user swipes right on the period name or the content below it, the mobile app SHALL select the previous period; WHEN the user swipes left, the mobile app SHALL select the next period; when there is no period in that direction, the swipe has no effect; swiping up does not change the selected period.
+WHEN the user swipes horizontally on the period bar or the content below it outside the scrolling capsules, the mobile app SHALL take the same step as the previous arrow for right and next arrow for left (INSIGHTS-32.2), without activating the item under the finger. No step occurs with an absent or disabled arrow or a vertical swipe.
 
 #### Scenario: swiping right, then left
 
@@ -727,7 +670,7 @@ WHEN the user swipes right on the period name or the content below it, the mobil
 
 #### Scenario: swiping left on the latest period
 
-- **WHEN** while the latest month is selected, the period name is swiped left
+- **WHEN** while this month is selected, the period name is swiped left
 - **THEN** the selected period does not change
 
 #### Scenario: swiping up and down
@@ -735,108 +678,9 @@ WHEN the user swipes right on the period name or the content below it, the mobil
 - **WHEN** the content is swiped up
 - **THEN** the selected period does not change
 
-### Requirement: INSIGHTS-34.1 When there is only one period
+### Requirement: INSIGHTS-40.2 The selected period no longer has expenses
 
-WHILE in month or year mode and this mode has only one period, the mobile app SHALL show the period name as text only: there is no "Previous period" or "Next period", the period name is not a button and has no arrow after it, and tapping or swiping on it has no effect. Custom mode has no period name (INSIGHTS-28.2).
-
-#### Scenario: only one month
-
-- **WHEN** there are only expenses dated `2025-01-20`
-- **THEN** "January 2025" is text, not a button; there is no "Previous period" or "Next period"
-
-#### Scenario: several months, only one year
-
-- **WHEN** the expenses are in January and March 2025, and year mode is switched to
-- **THEN** "2025" is text, not a button; there is no "Previous period" or "Next period"
-
-### Requirement: INSIGHTS-35.1 The period picker
-
-WHEN the user taps the period name, the mobile app SHALL open the period picker, listing only the periods of the current kind (INSIGHTS-4.1); choosing a period in the period picker selects it. For each platform's period picker, see INSIGHTS-36.2 to INSIGHTS-39.1.
-
-#### Scenario: only months with expenses are listed
-
-- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Choose period. March 2025" is tapped in month mode
-- **THEN** the period picker's 2025 has only January and March, and its 2024 only November, with no other months
-
-### Requirement: INSIGHTS-36.2 (e2e) The month picker on iOS
-
-WHERE iOS, WHEN the user taps the period name in month mode, the mobile app SHALL raise a sheet titled "Period" from the bottom, with a button named "Cancel" on the left, a button named "Done" on the right, and in the middle the two rows "Year" and "Month", each with a system menu: Year lists the years with counted expenses from newest to oldest, and Month lists the month periods of the year chosen in Year, in month order, showing the selected period at first; when another year is chosen in Year, Month changes to the same month of that year, or to that year's latest month when that year does not have that month. Tapping "Done" selects the month on the sheet and closes the sheet; tapping "Cancel" or swiping down closes the sheet, and the selected period does not change.
-
-#### Scenario: choosing a month
-
-- **WHEN** on iOS, while March 2025 is selected, the period name is tapped, "January" is chosen in Month, and "Done" is tapped
-- **THEN** the sheet closes, and the selected period is "January 2025"
-
-#### Scenario: changing the year
-
-- **WHEN** on iOS, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and while March 2025 is selected, the period name is tapped, "2024" is chosen in the sheet's Year, and "Done" is tapped
-- **THEN** the selected period is "November 2024"
-
-#### Scenario: cancel
-
-- **WHEN** on iOS, while March 2025 is selected, the period name is tapped, and after "January" is chosen in Month, "Cancel" is tapped
-- **THEN** the sheet closes, and the selected period is still "March 2025"
-
-### Requirement: INSIGHTS-37.1 (e2e) The year menu on iOS
-
-WHERE iOS, WHILE year mode has 2 to 8 periods, the mobile app SHALL make the period name a system menu listing these years from newest to oldest, with a checkmark on the selected year; choosing a year selects it.
-
-#### Scenario: choosing last year
-
-- **WHEN** on iOS there are expenses this year and last year, and while year mode has this year selected, the period name is tapped and last year is chosen
-- **THEN** the selected period is last year
-
-### Requirement: INSIGHTS-38.2 (manual) The picker on iOS when there are many years
-
-WHERE iOS, WHILE year mode has 9 or more periods, WHEN the user taps the period name, the mobile app SHALL raise a sheet titled "Period" from the bottom: with 9 to 24 periods, the sheet holds a wheel of years from oldest to newest, showing the selected year at first, with ✕ named "Cancel" on the left and ✓ named "Done" on the right; tapping "Done" selects the year on the wheel, and tapping "Cancel" or swiping down leaves the selected period unchanged; with 25 or more, the sheet holds "AVAILABLE PERIODS" and a list of years from newest to oldest, with a checkmark on the selected year and ✕ named "Close" on the left; tapping a year selects it and closes the sheet, and tapping "Close" or swiping down leaves the selected period unchanged.
-
-#### Scenario: wheel
-
-- **WHEN** on an iPhone with one expense each year from 2001 to 2012, while year mode has 2012 selected, "Choose period. 2012" is tapped, the wheel is turned to 2005, and "Done" is tapped
-- **THEN** the sheet shows 2012 at first; after Done is tapped, the selected period is "2005"
-
-#### Scenario: list
-
-- **WHEN** with one expense each year from 1991 to 2025, "Choose period. 2025" is tapped in year mode, and "2000" is tapped
-- **THEN** the list runs from 2025 at the top to 1991, with a checkmark on 2025; after the tap the sheet closes, and the selected period is "2000"
-
-### Requirement: INSIGHTS-39.1 The period picker on Android
-
-WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a dialog: in month mode its title is "Select Month", and when there are two or more years, at the top are "YEAR" and year buttons from newest to oldest, named "Year <year>", with the year being viewed marked as selected, and below are "MONTH", the year being viewed, and that year's month periods from newest to oldest, each month a button that shows the month and is named with the period name; the year being viewed is at first the year of the selected period, and tapping a year button changes only the months listed below. In year mode the title is "Select Year", and below it are "YEAR" and the years from newest to oldest, each year a button named with that year. The selected period has a checkmark and is marked as selected; tapping a month or a year selects it and closes the dialog; tapping the button named "Close <title>", pressing the back button or tapping outside the dialog closes the dialog, and the selected period does not change.
-
-#### Scenario: Select Month
-
-- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Choose period. March 2025" is tapped while March 2025 is selected
-- **THEN** "Select Month" pops up with, in order, "YEAR", "Year 2025" (selected) and "Year 2024", then "MONTH", "2025", "March" (checkmark, selected) and "January", and the months are named "March 2025" and "January 2025"
-
-#### Scenario: viewing another year
-
-- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. March 2025" is tapped while March 2025 is selected, and "Year 2024" is tapped
-- **THEN** the dialog stays open, "Year 2024" is selected, and under "MONTH" are "2024" and "November"; the selected period is still "March 2025"
-
-#### Scenario: choosing a month
-
-- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. March 2025" is tapped while March 2025 is selected, "Year 2024" is tapped, and then "November" is tapped
-- **THEN** the dialog closes, and the selected period is "November 2024"
-
-#### Scenario: only one year
-
-- **WHEN** the expenses are only in January and March 2025, and "Choose period. March 2025" is tapped
-- **THEN** the dialog has no "YEAR" or year buttons, only "MONTH", "2025", "March" and "January"
-
-#### Scenario: Select Year
-
-- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, "Choose period. 2025" is tapped while year mode has 2025 selected, and then "2024" is tapped
-- **THEN** "Select Year" pops up with, in order, "YEAR", "2025" (checkmark, selected) and "2024"; after the tap the dialog closes, and the selected period is "2024"
-
-#### Scenario: closing
-
-- **WHEN** while the dialog is open, "Close Select Month" is tapped, the back button is pressed, or outside the dialog is tapped
-- **THEN** the dialog closes, and the selected period does not change
-
-### Requirement: INSIGHTS-40.1 The selected period no longer has expenses
-
-IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when there are no periods at all, it shows the message of INSIGHTS-18.1. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.1).
+IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
 
 #### Scenario: the same year still has months
 
@@ -880,15 +724,6 @@ The mobile app SHALL decide as soon as the finger starts moving whether it is ch
 
 - **WHEN** while the content is longer than the screen, the content is swiped up
 - **THEN** the content scrolls, the selected period does not change, and the screen does not move sideways
-
-### Requirement: INSIGHTS-43.1 (manual) The Period sheet on iOS uses ✕ and ✓
-
-WHERE iOS, the mobile app SHALL make the Period sheet's Cancel and Close the ✕ icon and its Done the prominent ✓ icon, the same as the header's buttons (SHELL-47.2).
-
-#### Scenario: month picker
-
-- **WHEN** on iOS, the period name is tapped in month mode
-- **THEN** the sheet has ✕ on the left and a prominent ✓ on the right, in the system's colors
 
 ### Requirement: INSIGHTS-44.1 A date range's period
 
@@ -939,19 +774,19 @@ WHEN given start and end dates, the domain package SHALL take the counted expens
 - **WHEN** `2024-12-31` has 9,007,199,254,740,990 USD, `2025-01-01` has 2 USD, neither of the two years exceeds the limit on its own, and the range is `2024-12-31` to `2025-01-01`
 - **THEN** it refuses to calculate this range
 
-### Requirement: INSIGHTS-45.1 A period specified by the URL
+### Requirement: INSIGHTS-45.2 A period specified by the URL
 
-WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `period=<YYYY-MM>`, the mobile app SHALL open in month mode with that month selected; when it has `period=<YYYY>`, it SHALL open in year mode with that year selected. When the specified month or year is not a period, it SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none (as in INSIGHTS-40.1). When it has `from=<YYYY-MM-DD>` and `to=<YYYY-MM-DD>`, it SHALL open in custom mode with From and To set to these two dates, a date later than today changed to today, and `period` is then ignored. IF `from` and `to` are not both given, or one of them is not a valid expense date (LEDGER-9.1), THEN the mobile app SHALL treat the URL as having no `from` and `to` and open by `period`; IF `period` is not a valid month or year, THEN the mobile app SHALL treat the URL as having no `period`. When it has neither of the two kinds, the URL specifies no period (INSIGHTS-21.2).
+WHEN the directly opened URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `period=<YYYY-MM>`, the mobile app SHALL open in month mode with that month selected; when it has `period=<YYYY>`, it SHALL open in year mode with that year selected. When the specified month or year is not a period, it SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none (as in INSIGHTS-40.2). When it has `from=<YYYY-MM-DD>` and `to=<YYYY-MM-DD>`, it SHALL open in custom mode with From and To set to these two dates, a date later than today changed to today, and `period` is then ignored. IF `from` and `to` are not both given, or one of them is not a valid expense date (LEDGER-9.1), THEN the mobile app SHALL treat the URL as having no `from` and `to` and open by `period`; IF `period` is neither a valid month or year nor `all` (INSIGHTS-70.1), THEN the mobile app SHALL treat the URL as having no `period`. When it has neither of the two kinds, the URL specifies no period (INSIGHTS-21.2).
 
 #### Scenario: month
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-01`
-- **THEN** Month is marked, and the selected period is "January 2025", not the latest, "March 2025"
+- **THEN** the selected period is "January 2025", not the latest, "March 2025"
 
 #### Scenario: year
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2024`
-- **THEN** Year is marked, and the selected period is "2024"
+- **THEN** the selected period is "2024"
 
 #### Scenario: the month has no expenses
 
@@ -961,12 +796,12 @@ WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `p
 #### Scenario: the year has no expenses
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2023`
-- **THEN** Year is marked, and the selected period is the latest, "2025"
+- **THEN** the selected period is the latest, "2025"
 
 #### Scenario: a date range
 
 - **WHEN** today is `2026-10-30`, there are 100 USD on `2024-12-31`, 200 USD on `2025-01-20` and 300 USD on `2025-03-10`, and the app is opened with `/insights?from=2025-01-01&to=2025-01-31`
-- **THEN** Custom is marked, From and To are "Jan 1, 2025" and "Jan 31, 2025", and the total is "$2.00"
+- **THEN** "Custom Range…" is marked, From and To are "Jan 1, 2025" and "Jan 31, 2025", and the total is "$2.00"
 
 #### Scenario: later than today
 
@@ -976,35 +811,35 @@ WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `p
 #### Scenario: the two kinds together
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2024-12&from=2025-01-01&to=2025-01-31`
-- **THEN** Custom is marked, and From and To are "Jan 1, 2025" and "Jan 31, 2025"
+- **THEN** "Custom Range…" is marked, and From and To are "Jan 1, 2025" and "Jan 31, 2025"
 
 #### Scenario: an invalid period
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-13`, `/insights?period=abc`, `/insights?from=2025-01-01`, or `/insights?from=2025-02-30&to=2025-03-10`
-- **THEN** each time Month is marked, and the selected period is the latest, "March 2025"
+- **THEN** each time the selected period is the latest, "March 2025"
 
 #### Scenario: period is used when the start and end dates are invalid
 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-01&from=2025-02-30&to=2025-03-10`, or `/insights?period=2025-01&from=2025-01-05`
-- **THEN** each time Month is marked, and the selected period is "January 2025"
+- **THEN** each time the selected period is "January 2025"
 
 #### Scenario: a group's Insights
 
 - **WHEN** Brisbane has expenses of 2500 USD on `2026-09-30` and 6000 USD on `2026-10-29`, and the app is opened with `/groups/insights?groupId=<Brisbane's group ID>&period=2026-09`
 - **THEN** the selected period is "September 2026", and the total is "$25.00"
 
-### Requirement: INSIGHTS-46.1 Custom mode
+### Requirement: INSIGHTS-46.2 Custom mode
 
-WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. WHILE Insights is in custom mode, the mobile app SHALL show a row below "Period aggregation": two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.3), on both of which today is the latest date that can be chosen; the total card and each currency's categories and chart are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.1: it stays in custom mode, From and To do not change, and it shows the changed expenses. When there are counted expenses but none in the range, it SHALL show below From and To only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when there are no counted expenses at all, INSIGHTS-18.1 applies, with no "Period aggregation" and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below From and To only the heading and the sentence of INSIGHTS-20.1, and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no "Period aggregation" and no From and To, even when the totals in the range do not exceed the limit. WHEN the user chooses "Month" or "Year" in custom mode, the mobile app SHALL switch to that mode and select the month or year of the range's last day, selecting another by INSIGHTS-45.1 when that is not a period.
+WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. From All Time, the initial dates are the first of this month and today. WHILE Insights is in custom mode, the mobile app SHALL show a row below the period bar: two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.3), on both of which today is the latest date that can be chosen; the total card and the breakdown or expenses are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.2: it stays in custom mode, From and To do not change, and it shows the changed expenses. When INSIGHTS-69.1 applies, it SHALL show below the period controls and any capsules only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when INSIGHTS-18.2 applies, only its message shows, with no period bar and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below the period controls and any capsules only the heading and the sentence of INSIGHTS-20.1, and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no period bar and no From and To, even when the totals in the range do not exceed the limit.
 
 #### Scenario: from month to custom
 
-- **WHEN** today is `2026-10-30`, there are 100 USD on `2025-01-20` and 200 USD on `2025-03-10`, and "Custom" is chosen while March 2025 is selected
-- **THEN** Custom is marked, From is "Mar 1, 2025", To is "Mar 31, 2025", the total is "$2.00", and there is no comparison
+- **WHEN** today is `2026-10-30`, there are 100 USD on `2025-01-20` and 200 USD on `2025-03-10`, and "Custom Range…" is chosen while March 2025 is selected
+- **THEN** "Custom Range…" is marked, From is "Mar 1, 2025", To is "Mar 31, 2025", the total is "$2.00", and there is no comparison
 
 #### Scenario: this month and this year
 
-- **WHEN** today is `2026-10-30`, and "Custom" is chosen while October 2026 is selected; or "Custom" is chosen while year mode has 2026 selected
+- **WHEN** today is `2026-10-30`, and "Custom Range…" is chosen while October 2026 is selected; or "Custom Range…" is chosen while year mode has 2026 selected
 - **THEN** From is "Oct 1, 2026" and "Jan 1, 2026" respectively, and To is "Oct 30, 2026" each time
 
 #### Scenario: changing the dates
@@ -1025,37 +860,27 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 #### Scenario: no expenses in the range
 
 - **WHEN** the expenses' dates are `2025-01-20` and `2025-03-10`, and From is set to `2025-02-01` and To to `2025-02-28`
-- **THEN** below From and To there are only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no total card, and the header has no "Chart visualization"; "Period aggregation", From and To are all still there
+- **THEN** below From and To there are only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no total card, and the header has no "Chart visualization"; the period bar, From and To are all still there
 
 #### Scenario: no expenses at all
 
 - **WHEN** personal Insights is opened with `/insights?from=2026-10-01&to=2026-10-30` after the app launches for the first time
-- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show, with no "Period aggregation", From or To
+- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show, with no period bar, From or To
 
 #### Scenario: an expense in the range moved out of it
 
 - **WHEN** there are an expense on `2024-11-10` and "Coffee run" on `2025-03-10`, and while From is `2025-03-01` and To is `2025-03-31`, Coffee run's date is changed to `2024-11-15` on Edit Expense and Save is tapped
-- **THEN** back on Insights, Custom is still marked, From and To are still "Mar 1, 2025" and "Mar 31, 2025", below them are only "No Expenses in These Dates" and "Choose other dates to see spending insights.", and it has not changed to November 2024
+- **THEN** back on Insights, "Custom Range…" is still marked, From and To are still "Mar 1, 2025" and "Mar 31, 2025", below them are only "No Expenses in These Dates" and "Choose other dates to see spending insights.", and it has not changed to November 2024
 
 #### Scenario: month and year totals exceed the limit
 
 - **WHEN** 2026's USD expenses add up to more than 9,007,199,254,740,991, `2025-01-20` also has an expense of 8.75 USD, and personal Insights is opened with `/insights?from=2025-01-01&to=2025-01-31`
-- **THEN** only "Totals Too Large" and "These totals are too large to show." show, with no "Period aggregation", From or To
+- **THEN** only "Totals Too Large" and "These totals are too large to show." show, with no period bar, From or To
 
 #### Scenario: a group's Insights
 
-- **WHEN** the name is "Taylor", Brisbane has Dinner of 60.00 USD on `2025-01-20`, paid by Casey and split between Taylor, Casey and Blake, "Custom" is chosen on Brisbane's Insights, and From is set to `2025-01-01` and To to `2025-01-31`
+- **WHEN** the name is "Taylor", Brisbane has Dinner of 60.00 USD on `2025-01-20`, paid by Casey and split between Taylor, Casey and Blake, "Custom Range…" is chosen on Brisbane's Insights, and From is set to `2025-01-01` and To to `2025-01-31`
 - **THEN** the total card is, in order, "TOTAL SPENT", "$60.00" and "Your share: $20.00"
-
-#### Scenario: back to month and year
-
-- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while From is `2025-01-01` and To is `2025-03-31`; or "Year" is chosen
-- **THEN** the selected period is "March 2025" and "2025" respectively
-
-#### Scenario: the month has no expenses when switching back to month
-
-- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and "Month" is chosen while From is `2025-01-01` and To is `2025-02-28`
-- **THEN** the selected period is the latest in the same year, "March 2025"
 
 #### Scenario: the range's total exceeds the limit
 
@@ -1064,7 +889,7 @@ WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switc
 
 ### Requirement: INSIGHTS-47.1 Tapping a category's row opens the category expenses screen
 
-WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.1, and custom mode's From and To do not change (INSIGHTS-46.1).
+WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.2, and custom mode's From and To do not change (INSIGHTS-46.2).
 
 #### Scenario: personal Insights
 
@@ -1089,21 +914,21 @@ WHEN the user taps a category's row on personal, group or archived group Insight
 #### Scenario: going back
 
 - **WHEN** there are expenses in 2024 and 2025, the Food & Dining row is tapped while year mode has 2024 selected, and then the user goes back, or presses the back button on Android
-- **THEN** back on Insights, Year is still marked, and the selected period is still "2024"
+- **THEN** back on Insights, the selected period is still "2024"
 
 #### Scenario: opening from custom mode and going back
 
 - **WHEN** the Food & Dining row is tapped while From is `2025-01-01` and To is `2025-01-31`, and then the user goes back
-- **THEN** Custom is still marked, and From and To are still these two dates
+- **THEN** "Custom Range…" is still marked, and From and To are still these two dates
 
 #### Scenario: the selected month has no expenses left in between
 
 - **WHEN** there are Transportation's "Bus" on `2026-09-15` and Food & Dining's "Coffee run" on `2026-10-29`; while October 2026 is selected, the Food & Dining row is tapped, Coffee run is moved to the trash from its details screen, and then the user goes back
 - **THEN** before going back, the top of the category expenses screen is still "October 2026", "$0.00" and "0 expenses" (INSIGHTS-52.2); back on Insights, the selected period is "September 2026", with only the Transportation row
 
-### Requirement: INSIGHTS-48.1 The period, amount and count at the top of the category expenses screen
+### Requirement: INSIGHTS-48.2 The period, amount and count at the top of the category expenses screen
 
-The mobile app SHALL show three lines at the top of the category expenses screen, from top to bottom: its period, amount and count. The period is the period name in month and year modes, and "<first day of the range> – <last day of the range>" in custom mode, the two dates in the phone region's date format (LEDGER-30.3), with To as the first day when From is later than To; the amount is the sum of the card amounts of the cards below (INSIGHTS-49.1), which is the amount of that row on Insights, in the phone region's currency format; the count is the number of expenses below, "<count> expenses", or "1 expense" when there is only one, written as digits only, with no thousands separators; before the stored expenses are read, neither the amount nor the count shows. The screen reader reads these three lines as one item, "Spent in <period> <amount>. <count>.", written the same way as the total at the top of the expense list (LEDGER-35.6); it is read this way also when there are none, for example "Spent in October 2026 $0.00. 0 expenses.", not replaced by LEDGER-35.6's "Nothing spent in …" for no cards; before reading finishes, this item reads only the period.
+The mobile app SHALL show three lines at the top of the category expenses screen, from top to bottom: its period, amount and count. The period is the displayed period name (INSIGHTS-28.3) except for custom mode, which shows "<first day of the range> – <last day of the range>", the two dates in the phone region's date format (LEDGER-30.3), with To as the first day when From is later than To; the amount is the sum of the card amounts of the cards below (INSIGHTS-49.2), which is the amount of that row on Insights, in the phone region's currency format; the count is the number of expenses below, "<count> expenses", or "1 expense" when there is only one, written as digits only, with no thousands separators; before the stored expenses are read, neither the amount nor the count shows. The screen reader reads these three lines as one item, "Spent in <period> <amount>. <count>.", written the same way as the total at the top of the expense list (LEDGER-35.7); it is read this way also when there are none, for example "Spent in October 2026 $0.00. 0 expenses.", not replaced by LEDGER-35.7's "Nothing spent in …" for no cards; before reading finishes, this item reads only the period.
 
 #### Scenario: month
 
@@ -1140,9 +965,9 @@ The mobile app SHALL show three lines at the top of the category expenses screen
 - **WHEN** January 2025 has two Food & Dining expenses of 600 USD and 250 USD, and 200 USD of Transportation, the Food & Dining row is tapped while January 2025 is selected, and the category expenses screen has not finished reading the stored expenses
 - **THEN** there is no amount or count, and no "0 expenses", and the screen reader cannot read an amount or a count either; after reading, "$8.50" and "2 expenses" show
 
-### Requirement: INSIGHTS-49.1 The category expenses screen lists the expenses Insights counts in that row
+### Requirement: INSIGHTS-49.2 The category expenses screen lists the expenses Insights counts in that row
 
-The mobile app SHALL list below those three lines of the category expenses screen, from top to bottom in LEDGER-28.1's order, a card for each expense Insights counts in that row in its period and its currency, that is, those of the counted expenses (INSIGHTS-16.1) dated in the period, in the same currency and merged into this category (INSIGHTS-6.2, INSIGHTS-17.1), as listed for that row by the domain (INSIGHTS-55.1), with the date shown above each run of cards of the same day by LEDGER-102.1; expenses that are not counted are not listed, for example a group expense you have no share in. The category expenses screen has no sort order or filter of its own: when the expense list or the group's screen has another sort order chosen (LEDGER-121.1), its cards still follow LEDGER-28.1's order; when those two screens have a filter (LEDGER-129.1), it still lists all these expenses, and, like Insights, does not follow the filter (LEDGER-35.6). Opened from personal Insights, the cards are the same as on the expense list (LEDGER-33.5, LEDGER-65.4), and the card amount is the amount Insights counts (INSIGHTS-1.1); opened from a group's Insights, the cards are the same as on the group's screen (GROUPS-61.7), their card amount too. When there are more of these expenses than fit on the screen and near it above and below, it SHALL draw only the cards on and near the screen, as in LEDGER-118.2, and the amount and count are still worked out from all the expenses.
+The mobile app SHALL list below those three lines of the category expenses screen, from top to bottom in LEDGER-28.1's order, a card for each expense Insights counts in that row in its period and its currency, that is, those of the counted expenses (INSIGHTS-16.2) dated in the period, in the same currency and merged into this category (INSIGHTS-6.2, INSIGHTS-17.1), as listed for that row by the domain (INSIGHTS-55.1), with the date shown above each run of cards of the same day by LEDGER-102.1; expenses that are not counted are not listed, for example a group expense you have no share in. The category expenses screen has no sort order or filter of its own: when the expense list or the group's screen has another sort order chosen (LEDGER-121.1), its cards still follow LEDGER-28.1's order; its filter is the selection in Insights when the row is tapped (INSIGHTS-60.1), independent of any later list changes. Opened from personal Insights, the cards are the same as on the expense list (LEDGER-33.6, LEDGER-65.4), and the card amount is the amount Insights counts (INSIGHTS-1.1); opened from a group's Insights, the cards are the same as on the group's screen (GROUPS-61.7), their card amount too. When there are more of these expenses than fit on the screen and near it above and below, it SHALL draw only the cards on and near the screen, as in LEDGER-118.2, and the amount and count are still worked out from all the expenses.
 
 #### Scenario: personal Insights shows your share
 
@@ -1171,7 +996,7 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: other currencies
 
-- **WHEN** January 2025 has Food & Dining's "Lunch" of 600 USD and "Ramen" of 2000 JPY, and the Food & Dining under "USD categories" is tapped; or the one under "JPY categories"
+- **WHEN** January 2025 has Food & Dining's "Lunch" of 600 USD and "Ramen" of 2000 JPY, and the Food & Dining under "USD" is tapped; or the one under "JPY"
 - **THEN** they are "$6.00", "1 expense" and Lunch's card, and "¥2,000", "1 expense" and Ramen's card, respectively
 
 #### Scenario: a custom range includes the two end days
@@ -1186,12 +1011,12 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 #### Scenario: the list's sort order changed
 
-- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has Food & Dining's "Lunch" of 3000 USD on `2026-10-30`, added after Dinner, paid by Casey and shared by Taylor and Casey; the sort order of both the expense list and Brisbane's screen is changed to Oldest First, and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, and Brisbane also has Food & Dining's "Lunch" of 3000 USD on `2026-10-30`, added after Dinner, paid by Casey and shared by Taylor and Casey; the sort order of both the expense list and Brisbane's screen is changed to Oldest First, and Food & Dining is opened from personal and group Insights entered directly by URL
 - **THEN** the expense list is, from top to bottom, Coffee run, Dinner, Lunch, and Brisbane's screen is Dinner, Lunch; the Food & Dining opened from personal Insights is still, from top to bottom, Lunch, Dinner, Coffee run, and the one opened from Brisbane's Insights is still Lunch, Dinner
 
 #### Scenario: the list has a filter
 
-- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, the expense list's filter is Ledger's Personal, Brisbane's screen's filter is Amount's Min "100", and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake, both expenses in Food & Dining, the expense list's filter is Ledger's Personal, Brisbane's screen's filter is Amount's Min "100", and Food & Dining is opened from personal and group Insights entered directly by URL
 - **THEN** the expense list has only Coffee run, and Brisbane's screen has no cards; the Food & Dining opened from personal Insights is still "$28.75", Dinner and Coffee run, and the one opened from Brisbane's Insights is still "$60.00" and Dinner
 
 #### Scenario: a renamed category
@@ -1304,7 +1129,7 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 #### Scenario: none left
 
 - **WHEN** October 2026 has only Food & Dining's Coffee run and Transportation's "Bus", Food & Dining is opened on personal Insights, and Coffee run is moved to the trash from its details screen
-- **THEN** back on Food & Dining, the top is, in order, "October 2026", "$0.00" and "0 expenses", the screen reader reads "Spent in October 2026 $0.00. 0 expenses." (INSIGHTS-48.1), and below there are no cards and no message such as "No expenses yet"
+- **THEN** back on Food & Dining, the top is, in order, "October 2026", "$0.00" and "0 expenses", the screen reader reads "Spent in October 2026 $0.00. 0 expenses." (INSIGHTS-48.2), and below there are no cards and no message such as "No expenses yet"
 
 #### Scenario: back to Insights
 
@@ -1313,7 +1138,7 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 
 ### Requirement: INSIGHTS-53.1 (e2e) Changes the period, and does not open the category expenses screen, when a swipe starts on a category's row
 
-WHEN the user swipes right or left starting from a category's row, the mobile app SHALL select the previous or next period by INSIGHTS-33.2, and not open the category expenses screen; only a tap on the row opens it.
+WHEN the user swipes right or left starting from a category's row, the mobile app SHALL select the previous or next period by INSIGHTS-33.3, and not open the category expenses screen; only a tap on the row opens it.
 
 #### Scenario: swiping right on a category's row
 
@@ -1375,7 +1200,7 @@ WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1)
 
 ### Requirement: INSIGHTS-56.1 (manual) On Android, changes the period when a swipe starts on a category's row
 
-WHERE an Android phone, WHEN the user swipes right or left starting from a category's row, the mobile app SHALL, as in INSIGHTS-53.1, select the previous or next period by INSIGHTS-33.2, and not open the category expenses screen; only a tap on the row opens it.
+WHERE an Android phone, WHEN the user swipes right or left starting from a category's row, the mobile app SHALL, as in INSIGHTS-53.1, select the previous or next period by INSIGHTS-33.3, and not open the category expenses screen; only a tap on the row opens it.
 
 #### Scenario: swiping right on a category's row
 
@@ -1412,4 +1237,112 @@ The mobile app SHALL render the calendar periods of INSIGHTS-4.1 in the interfac
 #### Scenario: the years of Select Month on Android
 
 - **WHEN** on Android, November 2024, January 2025 and March 2025 have spending, March 2025 is selected, the interface is Traditional Chinese and Select Month is opened
-- **THEN** the dialog shows "選擇月份", "年份", the year rows "2025年" and "2024年", "月份", the year "2025年" and the months "3月" and "1月"; the year rows are read as "2025年" and "2024年", and no year is shown without 年
+- **THEN** the dialog shows "選擇月份", "2025年" and "1月" through "12月", and the year menu offers "2025年" and "2024年"
+
+### Requirement: INSIGHTS-60.1 Opening the amount on a list
+
+WHEN an amount opens Insights (LEDGER-35.7, GROUPS-68.10), the mobile app SHALL take that list's actual period and every active filter condition into a separate visit. It keeps the kind of period, including Last 3 Months, a quarter or fortnight, and both field values for Custom Range. The filter applies before calculating totals, shares, comparison periods, charts and contributing expenses, using the list's matching rules and amounts (LEDGER-129.2, LEDGER-443.1). The domain's counting and refusal rules still apply. A direct URL without a list selection has no filter.
+
+#### Scenario: only one ledger at a time
+
+- **WHEN** in October 2026 Personal has 875 USD, the user bears 2000 USD of a 6000 USD Brisbane expense and taps "$20.00" filtered to Brisbane on Expenses
+- **THEN** personal Insights shows October 2026 and "$20.00", and a direct visit to `/insights?period=2026-10` shows "$28.75"
+
+### Requirement: INSIGHTS-61.1 Filter capsules
+
+WHILE Insights has a filter and shows its period bar, the mobile app SHALL show the list's filter capsules with their values, selection, accessibility and actions (LEDGER-133.3, LEDGER-443.1). A change applies immediately within this visit, across period changes and returns from details, without changing the originating list or its saved filters. Clearing the last condition removes the row as on the list. No explanation is added.
+
+#### Scenario: clearing in Insights
+
+- **WHEN** October 2026 has 875 USD of Food and 1250 USD of Shopping and the user opens the Shopping total and deselects Shopping in Insights
+- **THEN** the capsules disappear, the total becomes "$21.25" and going back shows the Shopping capsule and "$12.50"
+
+### Requirement: INSIGHTS-62.1 Available breakdowns
+
+WHILE the selected period has counted expenses, the mobile app SHALL offer Category, Store and Ledger in that order on personal Insights, or Category, Store and Paid By on a group's Insights, omitting exactly those conditions with one selected value. The number of results or distinct values in them does not limit the choices. With two or three choices the visible selection below the total opens the "Breakdown" menu, read as "Breakdown, <choice>". The choices form a single-selection system menu on iOS and a single-selection sheet on Android. With one choice the name is a plain label. With none see INSIGHTS-68.1. Traditional Chinese uses "分析方式", "分類", "商店", "帳本" and "付款人".
+
+#### Scenario: one expense
+
+- **WHEN** the only result is a 300 USD personal Food expense at Elm and only Food is selected
+- **THEN** Breakdown offers Store and Ledger, and after also selecting Elm only the Ledger label remains
+
+### Requirement: INSIGHTS-63.1 Choosing a breakdown
+
+WHEN Insights opens, the mobile app SHALL select the first available breakdown independently of earlier visits. A choice applies to all currencies for this visit, including on returning from a row or changing dates. When the selection becomes unavailable or choices return after none, the first remaining choice takes its place. A choice that becomes available again does not displace a valid selection.
+
+#### Scenario: leaving and coming back
+
+- **WHEN** the user chooses Ledger without filters, leaves Insights and opens an amount filtered to Food
+- **THEN** the selection is Store, and opening an unfiltered amount on another visit starts on Category
+
+### Requirement: INSIGHTS-64.1 Grouping by store or ledger
+
+WHILE Store or Ledger is selected, the mobile app SHALL group each currency's counted amounts once per distinct Store choice (LEDGER-443.1) or once per ledger respectively. Personal and every individual group are separate ledgers even with identical labels. Ledger names follow LEDGER-130.2. Equal store names combine across ledgers and addresses. A missing store stays distinct from a literal "No Store".
+
+#### Scenario: names that coincide
+
+- **WHEN** Personal has 300 USD at Elm and 100 USD without a store, and the user's shares in a group named Personal are 200 USD at Elm and 600 USD at a store named No Store
+- **THEN** Store shows No Store $6.00, Elm $5.00 and No Store $1.00, and Ledger shows Personal $8.00 and Personal $4.00
+
+### Requirement: INSIGHTS-65.1 Grouping by who paid
+
+WHILE Paid By is selected, the mobile app SHALL count each matching group expense's full amount exactly once in its currency under the set of its paying members. Membership determines the set independently of names, order and paid amounts. The label joins the payer labels of LEDGER-130.2 in display order with " + ". A payer filter matches the whole expense as in LEDGER-129.2.
+
+#### Scenario: two people pay together twice
+
+- **WHEN** Blake and Casey pay 300 and 700 USD for Lunch, Casey and Blake pay 500 and 100 USD for Tea, and Casey pays 400 USD alone
+- **THEN** Paid By shows "Blake + Casey" for "$16.00 · 80.0%" and "Casey" for "$4.00 · 20.0%"
+
+### Requirement: INSIGHTS-66.1 Presenting the breakdown
+
+WHILE a breakdown is selected, the mobile app SHALL show one breakdown label above the currency sections and, only with several currencies, each code above its section in INSIGHTS-5.1 order. The screen reader gets a heading for each currency even with only one, "<code> categories", "<code> stores", "<code> ledgers" or "<code> payers" (in Traditional Chinese the code followed by a space and "支出分類", "商店", "帳本" or "付款人"). Each non-category breakdown uses the same per-currency percentages, row order, accessible buttons and chart rules as categories (INSIGHTS-7.1 to INSIGHTS-11.1, INSIGHTS-23.5, INSIGHTS-24.2), with each row's dot matching its chart color. Only the chart combines small rows into Others.
+
+#### Scenario: more than one currency
+
+- **WHEN** Store has Elm 300 USD and 800 JPY and Oak 100 USD
+- **THEN** "JPY" precedes "USD", read as "JPY stores" and "USD stores", with Elm at 100.0% of JPY and 75.0% of USD and Oak at 25.0% of USD
+
+### Requirement: INSIGHTS-67.1 Opening a breakdown row
+
+WHEN the user taps a Store, Ledger or Paid By row, the mobile app SHALL open that row's expenses as for a category (INSIGHTS-47.1 to INSIGHTS-52.2, INSIGHTS-57.1). Its title is the row name at opening. Its period, currency, filter and grouping identity are fixed at opening, so its amount, count and cards track just the expenses contributing to that row even when another row has the same name. Returning restores the breakdown and filter.
+
+#### Scenario: two stores, one category
+
+- **WHEN** October 2026 holds Tea at Elm for 300 USD, Milk at Oak for 100 USD and Bread at Elm for 500 JPY and the user taps Elm's USD row
+- **THEN** Elm opens with "October 2026", "$3.00", "1 expense" and only Tea
+
+### Requirement: INSIGHTS-68.1 No breakdown left
+
+WHILE no breakdown remains and the period has counted expenses, the mobile app SHALL list those actual expenses under "Expenses" ("支出") below the total, without a breakdown menu, chart, chart menu or aggregate row. The dated, view-only cards and opening their details follow INSIGHTS-49.2 to INSIGHTS-51.1 across all currencies, returning directly to this visit.
+
+#### Scenario: the same order twice
+
+- **WHEN** the only matching expenses for Food, Elm and Personal are two purchases of Tea for 300 USD each on `2026-10-09`
+- **THEN** the total is "$6.00" and two Tea cards show "$3.00" each under "Oct 9, 2026"
+
+### Requirement: INSIGHTS-69.1 Empty selection
+
+WHILE a chosen period or filter leaves no counted expenses on Insights, the mobile app SHALL keep the period controls and applicable capsules and show "No Expenses in These Dates" and "Choose other dates to see spending insights." without totals, breakdown, chart, chart menu or cards. This includes opening a zero share from the list. INSIGHTS-18.2 governs a direct visit with no counted data. INSIGHTS-40.2 governs a populated calendar period lost to a data change, with this empty selection retained if the list selection has no remaining counted expenses. INSIGHTS-20.1 governs a refusal to calculate.
+
+#### Scenario: a month between purchases
+
+- **WHEN** the only purchases are on `2025-01-20` and `2025-03-10` and the user steps back from March
+- **THEN** "February 2025" and "No Expenses in These Dates" appear, with no total
+
+### Requirement: INSIGHTS-70.1 All Time
+
+WHEN the Insights URL specifies `period=all` without a valid pair of dates, the mobile app SHALL open on "All Time" across all dates. A valid pair takes precedence by INSIGHTS-45.2.
+
+#### Scenario: two years
+
+- **WHEN** `/insights?period=all` opens with 500 USD on `2024-10-10` and 100 USD on `2026-10-10`
+- **THEN** the period is All Time and the total is "$6.00"
+
+### Requirement: INSIGHTS-71.1 Totals without a comparison
+
+WHILE Insights shows All Time, Last 3 Months, a quarter or a fortnight, the mobile app SHALL total the selected dates as one range (INSIGHTS-44.1) without comparisons. As for Custom Range, a refusal for this range leaves the period controls and shows INSIGHTS-20.1's message without a total, breakdown or chart menu. A refusal for calendar periods takes precedence (INSIGHTS-20.1).
+
+#### Scenario: safe years but unsafe together
+
+- **WHEN** October 2025 and October 2026 each have 5,000,000,000,000,000 counted USD minor units and All Time is selected
+- **THEN** the period bar stays above "Totals Too Large" and "These totals are too large to show."

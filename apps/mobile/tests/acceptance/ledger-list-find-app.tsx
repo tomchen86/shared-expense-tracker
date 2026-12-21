@@ -2,7 +2,12 @@ import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { barTitled } from './group-details-app';
 import { nameOf } from './ledger-expense-app';
-import { asRead, inContentOf } from './ledger-expense-list-app';
+import {
+  asRead,
+  inContentOf,
+  linesIn,
+  capsuleRow,
+} from './ledger-expense-list-app';
 import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 import { componentsIn, nativeViews } from './shell-tabs-app';
@@ -147,11 +152,11 @@ const COUNT = /^\d[\d.,\s'’]* items?$/;
 const textOf = (node: HostView | string): string =>
   typeof node === 'string' ? node : node.children.map(textOf).join('');
 
-/** Whether `view` is part of the total above the cards, which on All Time is a number of items too (LEDGER-35.6). */
+/** Whether `view` is part of the total above the cards, which on All Time is a number of items too (LEDGER-35.7). */
 function inTotal(view: HostView, root: HostView) {
   for (let outer = view.parent; outer && outer !== root; outer = outer.parent)
     if (nameOf(outer).startsWith('View expense insights.')) return true;
-  return false;
+  return linesIn(root).includes('All Time') && capsuleRow(root) === undefined;
 }
 
 /** The text of the list in `root` that says how many expenses it lists, such as 22 items, if it shows one. */
@@ -218,7 +223,7 @@ export async function endSearch(barTitle: string) {
   await settle();
 }
 
-/** The No Results for “<text>” heading of the list in `root`, if it shows one (LEDGER-127.2). */
+/** The No Results for “<text>” heading of the list in `root`, if it shows one (LEDGER-127.3). */
 export const noResultsTitle = (root: HostView) =>
   within(root)
     .queryAllByRole('header')

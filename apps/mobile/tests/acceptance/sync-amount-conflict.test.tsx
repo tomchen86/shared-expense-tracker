@@ -28,7 +28,11 @@ import {
 } from './ledger-expense-list-app';
 import { chooseSort, typeSearch } from './ledger-list-find-app';
 import { capsuleRow, setAmounts } from './ledger-list-filter-app';
-import { choosePeriod, emptyPeriodTitle } from './ledger-list-period-app';
+import {
+  chooseLastMonth,
+  choosePeriod,
+  emptyPeriodTitle,
+} from './ledger-list-period-app';
 import {
   FORMER_MEMBER_LOCK,
   addGroupExpense,
@@ -2245,7 +2249,7 @@ test('[GROUPS-177.1] keeps the notices above what stands in place of the cards i
   await showGroup('Brisbane');
   await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
 
-  await choosePeriod('Brisbane', 'Last Month');
+  await chooseLastMonth('Brisbane');
 
   await waitFor(() =>
     expect(emptyPeriodTitle(screenOf('Brisbane'))).toBe(

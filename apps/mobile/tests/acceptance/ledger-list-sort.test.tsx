@@ -192,7 +192,7 @@ const dateHeading = (date: string) =>
 
 // The sort button on the first date's line
 
-test('[LEDGER-122.5] [LEDGER-35.6] shows no count beside the sort button on All Time, whose total is a number of items', async () => {
+test('[LEDGER-122.5] [LEDGER-35.7] shows no count beside the sort button on All Time, whose total is a number of items', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');

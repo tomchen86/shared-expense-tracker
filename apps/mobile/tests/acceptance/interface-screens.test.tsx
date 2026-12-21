@@ -370,7 +370,7 @@ test.each([
   ['2026-10-30', '2026年8月至10月'],
   ['2026-02-01', '2025年12月至2026年2月'],
 ])(
-  '[LEDGER-108.3] [LEDGER-430.1] the three months ending on %s',
+  '[LEDGER-108.4] [LEDGER-430.1] the three months ending on %s',
   async (day, expected) => {
     await startExpenses('Asia/Taipei', day + 'T04:00:00Z');
     await choosePeriod('Expenses', 'Last 3 Months');
@@ -1871,4 +1871,39 @@ test('[CATEGORIES-75.3] a vacant number two precedes an occupied number three', 
     screen.queryAllByRole('button', { name: '購物（預設 2）' }),
   ).toHaveLength(1);
   expect(lines().filter((t) => t === '購物（預設 2）')).toHaveLength(1);
+});
+
+test('[LEDGER-440.1] translates both group search headings and reads an expense count without the chevron', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Taxi out',
+    amount: '2',
+    payer: 'Casey',
+    sharers: ['Casey'],
+  });
+  await addExpense({ title: 'Taxi home', amount: '3' });
+  await typeSearch('Expenses', 'taxi');
+  await switchToChinese();
+  expect(lines()).toContain('你的群組中也有：');
+  expect(labels()).toContain('Brisbane，1 筆支出');
+  await typeSearch(tabTitles()[1], 'out');
+  expect(lines()).toContain('在你的群組中：');
+  expect(lines()).not.toContain('你的群組中也有：');
+});
+
+test('[INSIGHTS-62.1] [INSIGHTS-66.1] uses the Traditional Chinese breakdown name and reads the currency heading without printing it', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Tea' });
+  await openInsights();
+  await switchToChinese();
+  const menu = menusIn().find((m) => m.label === '分析方式');
+  expect(menu?.options.map((o) => o.name)).toEqual(['分類', '商店', '帳本']);
+  expect(menu?.value).toBe('分類');
+  expect(labels()).toContain('USD 支出分類');
+  expect(linesIn(front())).not.toContain('USD 支出分類');
+  await act(async () => menu!.onSelect(menu!.options[1].id));
+  await settle();
+  expect(labels()).toContain('USD 商店');
+  expect(linesIn(front())).toContain('未指定商店');
 });
