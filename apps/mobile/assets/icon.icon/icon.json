@@ -1,0 +1,77 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.99608,0.98039,0.97647,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "coin-mark.svg",
+          "name": "coin-mark",
+          "glass": false
+        },
+        {
+          "image-name": "coin.svg",
+          "name": "coin"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "lighting": "individual"
+    },
+    {
+      "layers": [
+        {
+          "image-name": "head-left.svg",
+          "name": "head-left"
+        },
+        {
+          "image-name": "head-right.svg",
+          "name": "head-right"
+        },
+        {
+          "image-name": "page-left.svg",
+          "name": "page-left"
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "lighting": "individual"
+    },
+    {
+      "layers": [
+        {
+          "image-name": "page-right.svg",
+          "name": "page-right"
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "lighting": "individual"
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}
