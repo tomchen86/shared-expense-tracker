@@ -13,6 +13,7 @@ import { FadeText } from './fade-text';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { ActionButton } from './header-actions.android';
 import { ListDialog } from './list-dialog.android';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 import { useKeyboardInset } from './use-keyboard-inset';
 import { circle, fontSizes } from './sizes';
@@ -142,6 +143,7 @@ function SheetMenu({ label, actions }: NonNullable<SheetProps['menu']>) {
           name={{ android: 'more_vert' }}
           tintColor={colors.text}
           size={24}
+          style={materialSymbolFrame}
           importantForAccessibility="no-hide-descendants"
         />
       </Pressable>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { expo } from '../../app.json';
+import { appName } from '../../app-name';
 import { useLocalDatabase } from '../shell';
 import { subscribeToAppliedEvents } from '../sync/apply';
 import { inviteByCode } from '../sync/invites';
@@ -155,7 +155,7 @@ export function InviteSheet({
     try {
       if (action === 'share') {
         const welcome = currentMessage('join.introduction', {
-          app: expo.name,
+          app: appName(),
           group: groupName,
         });
         await Share.share({ message: `${welcome}\n${link}` });
