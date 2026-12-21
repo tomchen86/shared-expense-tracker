@@ -2156,14 +2156,18 @@ test.each(WITHOUT_NUL)(
 
     expect(screen.queryByText(READ_ERROR)).toBeNull();
     expect(filtersAction('Expenses').name).toBe('Filters, on');
-    expect(capsuleTexts(expensesRoot())).toEqual([
+    // Escape SOH on both sides so a failed comparison keeps the JUnit XML valid.
+    const expected = [
       'Category',
       'Ledger',
       'Paid by Me',
       'Amount',
       capsule,
       'Store',
-    ]);
+    ];
+    expect(JSON.stringify(capsuleTexts(expensesRoot()))).toBe(
+      JSON.stringify(expected),
+    );
     expect(cardTitles()).toEqual(titles);
   },
 );
@@ -2410,10 +2414,9 @@ test('[LEDGER-426.1] [LEDGER-143.5] suggests a name without SOH on a group and s
   await prompts.answer('Save', prompts.suggested());
   expect(savedFilters()).toEqual([['AshElm', true]]);
   await closeFilters();
-  expect(capsuleTexts(rootOf('Brisbane')).slice(-2)).toEqual([
-    currency,
-    'Store',
-  ]);
+  // Keep SOH escaped in JUnit failure messages.
+  const lastTwo = capsuleTexts(rootOf('Brisbane')).slice(-2);
+  expect(JSON.stringify(lastTwo)).toBe(JSON.stringify([currency, 'Store']));
   const stored = await exportedFor(app, 'Brisbane');
   expect(stored.filter).toBe(filter);
   expect(JSON.parse(stored.saved)).toEqual([
@@ -2805,6 +2808,7 @@ async function storeKey() {
   await writeData(source, TAYLORS_DATA);
   const app = await startOn(source, { url: '/' });
   await openFilters('Expenses');
+  expect(conditionRow('Store')).toBe('Store, All');
   await pressInRow('Store', 'No Store');
   await closeFilters();
   const { filter } = await exportedFor(app, 'Expenses');
