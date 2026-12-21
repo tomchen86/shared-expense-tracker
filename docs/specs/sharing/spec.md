@@ -2218,6 +2218,11 @@ WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom: thi
 - **WHEN** the phone's time zone is `America/Los_Angeles`, and the invite's expiry time is `2026-11-25T06:32:00Z`
 - **THEN** "Expires Nov 24, 2026" is shown
 
+#### Scenario: the latest expiry an invite can hold
+
+- **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite on the phone has the expiry time 9,007,199,254,740,991 (SYNC-80.2)
+- **THEN** "Expires Oct 12, 287396" is shown
+
 ### Requirement: SHARING-99.1 Tapping Share Link hands the link to the share sheet
 
 WHEN the user taps "Share Link" on Invite, the mobile app SHALL open the share sheet, and hand it only the whole invite link as its content, with no other text.

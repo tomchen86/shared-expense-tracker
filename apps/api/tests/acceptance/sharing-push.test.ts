@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { setTimeout as aWhile } from 'node:timers/promises';
 import worker from '../../src/workers';
 import {
   CASEY,
@@ -166,6 +167,40 @@ async function pushedBy(action: () => Promise<unknown>) {
   return pushed().slice(before);
 }
 
+// Expo can be quiet before the API commits its writes. Leave the verdict
+// to the original assertion and cap retries even if the clock stops.
+async function waitForCount(
+  read: () => Promise<number>,
+  pending: (count: number) => boolean,
+) {
+  const until = Date.now() + 2_000;
+  let count = await read();
+  for (let retry = 0; pending(count) && retry < 100; retry++) {
+    if (Date.now() >= until) break;
+    await aWhile(20);
+    count = await read();
+  }
+  return count;
+}
+
+function waitForTicket(id: string) {
+  return waitForCount(
+    () => timesStored(id),
+    (count) => count === 0,
+  );
+}
+
+function waitForTokenRemoval(token: string) {
+  return waitForCount(
+    () => timesStored(token),
+    (count) => count > 0,
+  );
+}
+
+async function expectTicketStoredOnce(id: string) {
+  expect(await waitForTicket(id)).toBe(1);
+}
+
 /** Whether a later request under `code` is pushed to `token`: whether the device still has it. */
 async function stillPushedTo(token: string, code: string = CODE_A) {
   const messages = await pushedBy(() => someoneAsks(code));
@@ -194,8 +229,8 @@ async function twoTickets() {
   await hasToken(taylor, TAYLOR_TOKEN);
   await hasToken(dana, DANA_TOKEN);
   await pushedBy(() => someoneAsks());
-  expect(await timesStored('ticket-1')).toBe(1);
-  expect(await timesStored('ticket-2')).toBe(1);
+  await expectTicketStoredOnce('ticket-1');
+  await expectTicketStoredOnce('ticket-2');
   return { taylor, dana };
 }
 
@@ -266,7 +301,7 @@ describe('SHARING-397.2', () => {
     const [taylor, , dana] = await threeInBrisbaneInviting();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
 
     await hasToken(dana, TAYLOR_TOKEN);
     await hasToken(taylor, NEWER);
@@ -428,7 +463,7 @@ describe('SHARING-400.2', () => {
     );
 
     expect(await timesStored(TAYLOR_TOKEN)).toBe(1);
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
     // The message's kind is not looked for: a migration's name holds the same words.
     for (const text of [
       'Join Request',
@@ -454,6 +489,7 @@ describe('SHARING-400.2', () => {
     );
 
     expect(messages).toEqual([declinedMessage(CASEY_TOKEN, CODE_A)]);
+    await waitForTicket('ticket-1');
     const added = Object.values(await databaseContents())
       .flat()
       .filter((row) => !had.has(row));
@@ -954,12 +990,13 @@ describe('SHARING-406.1', () => {
 
     const first = await pushedBy(() => someoneAsks());
     expoAnswersAsUsual();
+    await waitForTokenRemoval(TAYLOR_TOKEN);
     const second = await pushedBy(() => someoneAsks());
 
     expect(first.map(({ to }) => to)).toEqual([TAYLOR_TOKEN, DANA_TOKEN]);
     expect(second.map(({ to }) => to)).toEqual([DANA_TOKEN]);
     expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
-    expect(await timesStored('ticket-kept')).toBe(1);
+    await expectTicketStoredOnce('ticket-kept');
   });
 
   test.each([
@@ -990,6 +1027,7 @@ describe('SHARING-406.1', () => {
       expoAnswersAsUsual();
 
       expect(await stillPushedTo(TAYLOR_TOKEN)).toBe(true);
+      await waitForTicket('ticket-1');
       expect(await timesStored('ticket-odd')).toBe(0);
       expect(await timesStored('x'.repeat(101))).toBe(0);
       // The Cron trigger has nothing of that push to ask Expo about.
@@ -1051,11 +1089,12 @@ describe('SHARING-406.1', () => {
     const [taylor] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
     expoAnswers(() => ({ status: 200, body: { data: [NOT_REGISTERED] } }));
     await pushedBy(() => someoneAsks());
     expoAnswersAsUsual();
 
+    await waitForTokenRemoval(TAYLOR_TOKEN);
     await hasToken(taylor, NEWER);
     expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
     await cronFires();
@@ -1079,7 +1118,9 @@ describe('SHARING-406.1', () => {
     await pushedBy(() => someoneAsks());
     expoAnswersAsUsual();
 
+    await waitForTokenRemoval(TAYLOR_TOKEN);
     expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
+    await waitForTicket('ticket-9');
     await cronFires();
     expect(idsAsked()).toEqual(['ticket-2', 'ticket-9']);
   });
@@ -1124,9 +1165,6 @@ function contextRecording(waitedFor: Promise<unknown>[]) {
   };
 }
 
-const aWhile = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /** The ticket IDs the receipt checks since `from` asked Expo about, sorted. */
 const idsAsked = (from = 0) =>
   receiptChecks()
@@ -1147,6 +1185,8 @@ describe('SHARING-407.1', () => {
       'ticket-2': { status: 'ok' },
     });
 
+    await waitForTicket('ticket-1');
+    await waitForTicket('ticket-2');
     await cronFires();
 
     expect(receiptChecks()).toHaveLength(1);
@@ -1165,6 +1205,7 @@ describe('SHARING-407.1', () => {
     expect(later.map(({ to }) => to)).toEqual([DANA_TOKEN]);
     // The next trigger asks only about the push made since.
     const from = receiptChecks().length;
+    await waitForTicket('ticket-3');
     await cronFires();
     expect(idsAsked(from)).toEqual(['ticket-3']);
   });
@@ -1175,6 +1216,7 @@ describe('SHARING-407.1', () => {
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
 
+    await waitForTicket('ticket-1');
     await cronFires();
     await cronFires();
 
@@ -1185,6 +1227,7 @@ describe('SHARING-407.1', () => {
     setTime(Date.now() - (24 * HOUR + MINUTE));
     await pushedBy(() => someoneAsks());
     const from = receiptChecks().length;
+    await waitForTicket('ticket-2');
     await cronFires();
     expect(idsAsked(from)).toEqual(['ticket-1', 'ticket-2']);
     expect(await timesStored('ticket-2')).toBe(0);
@@ -1210,6 +1253,7 @@ describe('SHARING-407.1', () => {
         'ticket-1': { status: 'error', message: 'no', details: { error } },
       });
 
+      await waitForTicket('ticket-1');
       await cronFires();
 
       expect(await timesStored('ticket-1')).toBe(0);
@@ -1223,6 +1267,7 @@ describe('SHARING-407.1', () => {
     const [taylor] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
+    await waitForTicket('ticket-1');
     await hasToken(taylor, NEWER);
     expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
 
@@ -1251,6 +1296,7 @@ describe('SHARING-407.1', () => {
     expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
     const { release, received } = expoHoldsItsAnswer();
 
+    await waitForTicket('ticket-1');
     const check = cronFires();
     // Expo has the check's request, and has not answered it yet.
     await received;
@@ -1273,6 +1319,8 @@ describe('SHARING-407.1', () => {
     // ticket-2 has no receipt yet.
     expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
 
+    await waitForTicket('ticket-1');
+    await waitForTicket('ticket-2');
     await cronFires();
 
     expect(idsAsked()).toEqual(['ticket-1', 'ticket-2']);
@@ -1320,6 +1368,14 @@ describe('SHARING-407.1', () => {
     await expoReceived(51);
     expect(pushed()).toHaveLength(1_001);
 
+    await waitForCount(
+      async () => {
+        const [{ count }] = await sql()<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM push_tickets`;
+        return count;
+      },
+      (count) => count < 1_001,
+    );
     await cronFires();
 
     expect(receiptChecks()).toHaveLength(2);
@@ -1379,7 +1435,7 @@ describe('SHARING-408.1', () => {
     const [taylor] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await pushedBy(() => someoneAsks());
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
   }
 
   test.each([
@@ -1450,6 +1506,7 @@ describe('SHARING-408.1', () => {
     await pushedBy(() => someoneAsks());
     expoAnswers(() => ({ status: 503, body: {} }));
 
+    await waitForTicket('ticket-1');
     await expectFailedWithoutTheToken(cronFires());
 
     expect(await timesStored('ticket-1')).toBe(0);
@@ -1978,7 +2035,7 @@ describe('SHARING-409.1', () => {
     const [, , dana] = await threeInBrisbaneInviting();
     await hasToken(dana, DANA_TOKEN);
     await pushedBy(() => someoneAsks());
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
     const fresh = await registered(NEW_PHONE);
     const X = newId();
     const opened = now();

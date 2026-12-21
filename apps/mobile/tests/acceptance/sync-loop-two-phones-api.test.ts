@@ -403,8 +403,8 @@ describe('SYNC-71.4', () => {
   });
 });
 
-describe('SYNC-96.2', () => {
-  test('[SYNC-96.2] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
+describe('SYNC-96.3', () => {
+  test('[SYNC-96.3] takes the stamp the API holds for an unsent event that came back unchecked with older local data', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { b, A, B, brisbane, key } = setup;
     setClock(setup.a, NOW + HOUR);
@@ -441,7 +441,7 @@ describe('SYNC-96.2', () => {
     expect(await stamps()).toEqual(stored);
   });
 
-  test('[SYNC-27.3] [SYNC-96.2] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
+  test('[SYNC-27.3] [SYNC-96.3] gives the version a later event is based on the longer stamp the API holds, and that event, saved as large as it may be, still uploads', async () => {
     const setup = await twoPhones({ tokyoShared: true, expenses: ['Dinner'] });
     const { b, A, brisbane, tokyo, key } = setup;
     // Exactly 5 minutes ahead: ten renames, then the note, whose stamp has counter 10.

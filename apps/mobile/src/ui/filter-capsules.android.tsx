@@ -30,9 +30,10 @@ export function CapsuleButton({
   onPress,
   children,
 }: CapsuleProps & { onPress: () => void; children?: ReactNode }) {
+  const t = useMessages();
   const colors = useThemeColors();
   const checked = selected ?? Boolean(value);
-  const name = capsuleName({ label, value });
+  const name = capsuleName({ label, value }, t('common.speechSeparator'));
   return (
     // The scroll view clips this native accessibility target to the visible part of the chip.
     <Pressable

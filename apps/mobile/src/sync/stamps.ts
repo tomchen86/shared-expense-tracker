@@ -394,7 +394,7 @@ export async function recheckStamps(
 }
 
 /**
- * Take the original before the page drops confirmed rows (SYNC-92.3, SYNC-96.2,
+ * Take the original before the page drops confirmed rows (SYNC-92.3, SYNC-96.3,
  * SYNC-161.1). A retry can be confirmed before the phone can open the original.
  */
 export async function takeUploadedStamps(
