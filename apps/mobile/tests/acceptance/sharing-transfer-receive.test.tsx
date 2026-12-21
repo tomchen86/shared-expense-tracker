@@ -218,6 +218,8 @@ import {
   handOvers,
   promptIsShowing,
   promptsShown,
+  expectReports,
+  handOversAtRest,
   resetPush,
   tokensHanded,
   userAnswers,
@@ -3278,7 +3280,23 @@ describe('SHARING-210.2', () => {
 describe('SHARING-410.1 after a move', () => {
   const NEW_TOKEN = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
 
-  test('[SHARING-410.1] [SHARING-411.1] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {
+  test('[SHARING-411.2] [SHARING-423.1] after a move the new phone hands its own token in its current app language', async () => {
+    resetPush({ token: NEW_TOKEN });
+    userWillAnswer('later');
+    const { dana, phone } = await ready();
+    await toConfirmation(dana);
+    await replace();
+    await waitFor(() => expect(promptIsShowing()).toBe(true));
+    await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+    expect(selectedTab()).toBe('支出');
+    expect(await handOversAtRest()).toBe(0);
+
+    await userAnswers('Allow');
+    await expectReports({ token: NEW_TOKEN, language: 'zh-Hant' });
+    expect(handOvers()[0].deviceId).toBe(await deviceOn(phone));
+  });
+
+  test('[SHARING-410.1] [SHARING-411.2] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {
     resetPush({ token: NEW_TOKEN });
     userWillAnswer('later');
     const { dana, phone } = await ready();

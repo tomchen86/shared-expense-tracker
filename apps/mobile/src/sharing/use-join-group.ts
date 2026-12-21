@@ -1,5 +1,6 @@
 import type { LabelKey } from '../ui/i18n';
 import { message as currentMessage } from '../ui/i18n/provider';
+import { phoneSettings } from '../ui/use-display-locale';
 import {
   createContext,
   useCallback,
@@ -378,16 +379,19 @@ export function useJoinGroup() {
   // Coming back to the loaded app after an import is no opening: an import connects to no
   // server (BACKUP-11.4), so what it brought is asked about at the next opening.
   useEffect(() => {
-    const askAll = () =>
-      void listJoinRequests(db).then(
-        (requests) => {
-          refreshPushToken(db, requests);
-          requests.forEach((request) => {
+    const askAll = () => {
+      const requests = listJoinRequests(db);
+      // On resume the root may not have rendered the new settings yet.
+      refreshPushToken(db, { requests, language: phoneSettings().language });
+      void requests.then(
+        (all) => {
+          all.forEach((request) => {
             if (request.code !== null) void askAbout(request.code);
           });
         },
         () => undefined,
       );
+    };
     if (!imported) askAll();
     let away = false;
     const appState = AppState.addEventListener('change', (state) => {

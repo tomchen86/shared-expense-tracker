@@ -20,9 +20,12 @@ import {
   useSharingApi,
   type Answer,
   type Phone,
+  type RequestInput,
+  type SentRequest,
 } from './sharing-api';
 import {
   approvalOf,
+  approvalRequest,
   approve,
   caseyAsked,
   decisionPath,
@@ -95,6 +98,7 @@ import {
   caseyForDana,
   expectTakenOver,
   takeOver,
+  takeoverRequest,
 } from './sharing-takeover-api';
 import {
   NEW_PHONE,
@@ -230,8 +234,17 @@ async function twoTickets() {
   return { taylor, dana };
 }
 
-describe('SHARING-397.1', () => {
-  test('[SHARING-397.1] takes a push token from a registered device that is in no group, and pushes to it from then on', async () => {
+// A signed request leaves its replay record even if its body is refused.
+async function apartFromRequests(...requests: SentRequest[]) {
+  const nonces = requests.map((request) => fieldOf(request, 'nonce'));
+  return Object.entries(await databaseContents()).map(([table, rows]) => [
+    table,
+    rows.filter((row) => !nonces.some((nonce) => row.includes(nonce))),
+  ]);
+}
+
+describe('SHARING-397.2', () => {
+  test('[SHARING-397.2] takes a push token from a registered device that is in no group, and pushes to it from then on', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
 
     expect(await handToken(casey, CASEY_TOKEN)).toEqual({
@@ -251,7 +264,7 @@ describe('SHARING-397.1', () => {
     expect(messages.map(({ to }) => to)).toEqual([CASEY_TOKEN]);
   });
 
-  test('[SHARING-397.1] keeps one token for a device: the one handed last, and the same one handed again changes nothing', async () => {
+  test('[SHARING-397.2] keeps one token for a device: the one handed last, and the same one handed again changes nothing', async () => {
     const { taylor, casey, P } = await caseyAsked();
     const second = 'ExponentPushToken[Casey2Casey2Casey2Case]';
     await hasToken(casey, CASEY_TOKEN);
@@ -267,7 +280,7 @@ describe('SHARING-397.1', () => {
     expect(await timesStored(second)).toBe(1);
   });
 
-  test('[SHARING-397.1] keeps a token for one device: the device that handed it last has it, and the one before has none', async () => {
+  test('[SHARING-397.2] keeps a token for one device: the device that handed it last has it, and the one before has none', async () => {
     const [taylor, , dana] = await threeInBrisbaneInviting();
     await hasToken(taylor, TAYLOR_TOKEN);
     await hasToken(dana, TAYLOR_TOKEN);
@@ -283,7 +296,7 @@ describe('SHARING-397.1', () => {
     ]);
   });
 
-  test('[SHARING-397.1] no longer keeps the tickets of a device whose token another device handed: their receipts delete no token it hands later', async () => {
+  test('[SHARING-397.2] no longer keeps the tickets of a device whose token another device handed: their receipts delete no token it hands later', async () => {
     setTime(Date.now() - HOUR);
     const [taylor, , dana] = await threeInBrisbaneInviting();
     await hasToken(taylor, TAYLOR_TOKEN);
@@ -300,7 +313,7 @@ describe('SHARING-397.1', () => {
     expect(await stillPushedTo(NEWER)).toBe(true);
   });
 
-  test("[SHARING-397.1] a token another device hands ends the tickets of the device that had it, and no other device's: their receipts are still asked about", async () => {
+  test("[SHARING-397.2] a token another device hands ends the tickets of the device that had it, and no other device's: their receipts are still asked about", async () => {
     await twoTickets();
     const other = await registered(NEW_PHONE);
 
@@ -311,7 +324,7 @@ describe('SHARING-397.1', () => {
   });
 });
 
-describe('SHARING-398.1', () => {
+describe('SHARING-398.2', () => {
   const a = (count: number) => 'a'.repeat(count);
   const other = 'ExponentPushToken[Casey2Casey2Casey2Case]';
 
@@ -332,12 +345,12 @@ describe('SHARING-398.1', () => {
     ['a space after the token', `{"token":"${other} "}`],
     ['a space before the token', `{"token":" ${other}"}`],
     ['another prefix', '{"token":"ExpoPushToken[Casey2Casey2Casey2Case]"}'],
-    ['a second field', `{"token":"${other}","platform":"ios"}`],
+    ['an unknown field', `{"token":"${other}","platform":"ios"}`],
     ['an array', `["${other}"]`],
     ['a string', `"${other}"`],
     ['text that is not JSON', `{"token":"${other}"`],
   ])(
-    '[SHARING-398.1] refuses %s as a malformed request and keeps the token the device had',
+    '[SHARING-398.2] refuses %s as a malformed request and keeps the token the device had',
     async (_, body) => {
       const { taylor, casey, P } = await caseyAsked();
       await hasToken(casey, CASEY_TOKEN);
@@ -352,7 +365,7 @@ describe('SHARING-398.1', () => {
     },
   );
 
-  test('[SHARING-398.1] refuses a hand-over whose path has a query', async () => {
+  test('[SHARING-398.2] refuses a hand-over whose path has a query', async () => {
     const casey = await registered(CASEY);
 
     const answer = await send(
@@ -364,7 +377,7 @@ describe('SHARING-398.1', () => {
   });
 
   test.each([1, 22, 200])(
-    '[SHARING-398.1] takes a token with %d characters between the brackets',
+    '[SHARING-398.2] takes a token with %d characters between the brackets',
     async (count) => {
       const casey = await registered(CASEY);
 
@@ -372,6 +385,42 @@ describe('SHARING-398.1', () => {
         status: 200,
         body: {},
       });
+    },
+  );
+
+  test.each([
+    ['an explicit English tag', { language: 'en' }],
+    ['a regional tag', { language: 'zh-Hant-TW' }],
+    ['a language recognized only on the phone', { language: 'zh-TW' }],
+    ['Simplified Chinese', { language: 'zh-Hans' }],
+    ['an unsupported language', { language: 'ja' }],
+    ['a trailing space', { language: 'zh-Hant ' }],
+    ['the wrong case', { language: 'zh-hant' }],
+    ['an empty language', { language: '' }],
+    ['null', { language: null }],
+    ['a flag', { language: true }],
+    ['a list', { language: ['zh-Hant'] }],
+    ['a region too', { language: 'zh-Hant', region: 'TW' }],
+    ['no token', { language: 'zh-Hant', token: undefined }],
+    ['an invalid token', { language: 'zh-Hant', token: 'zh-Hant' }],
+    [
+      'a long token',
+      { language: 'zh-Hant', token: `ExponentPushToken[${a(201)}]` },
+    ],
+  ] as const)(
+    '[SHARING-398.2] refuses a hand-over with %s',
+    async (_, fields) => {
+      const casey = await registered(CASEY);
+      const request = signedBy(
+        casey,
+        tokenRequest({ token: other, ...fields }),
+      );
+      const before = await apartFromRequests(request);
+      expect(await send(request)).toEqual({
+        status: 400,
+        body: { error: 'request' },
+      });
+      expect(await apartFromRequests(request)).toEqual(before);
     },
   );
 });
@@ -401,8 +450,8 @@ describe('SHARING-399.1', () => {
   );
 });
 
-describe('SHARING-400.1', () => {
-  test('[SHARING-400.1] stores the token and the ticket of an accepted message, once each, and nothing of the message', async () => {
+describe('SHARING-400.2', () => {
+  test('[SHARING-400.2] stores the token and the ticket of an accepted message, once each, and nothing of the message', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
 
@@ -425,7 +474,7 @@ describe('SHARING-400.1', () => {
     }
   });
 
-  test("[SHARING-400.1] [SHARING-186.2] a rejection of a phone that has a push token adds this request's record and one ticket, which holds its ID, the device ID and one time", async () => {
+  test("[SHARING-400.2] [SHARING-186.2] a rejection of a phone that has a push token adds this request's record and one ticket, which holds its ID, the device ID and one time", async () => {
     const { taylor, casey, P } = await caseyAsked({ sequence: false });
     await hasToken(casey, CASEY_TOKEN);
     await quiet();
@@ -467,7 +516,7 @@ describe('SHARING-400.1', () => {
     expect(await timesStored(P)).toBe(0);
   });
 
-  test('[SHARING-400.1] stores nothing of a hand-over it refused, nor the other headers of one it took', async () => {
+  test('[SHARING-400.2] stores nothing of a hand-over it refused, nor the other headers of one it took', async () => {
     const casey = await registered(CASEY);
     const refused = signedBy(
       casey,
@@ -488,7 +537,7 @@ describe('SHARING-400.1', () => {
     expect(await timesStored(CASEY_TOKEN)).toBe(1);
   });
 
-  test('[SHARING-400.1] [SHARING-401.1] a phone removed from one group keeps its token: it is pushed for the group it is still in, and not for the one it was removed from', async () => {
+  test('[SHARING-400.2] [SHARING-401.2] a phone removed from one group keeps its token: it is pushed for the group it is still in, and not for the one it was removed from', async () => {
     const [taylor, casey, dana] = await threeInBrisbaneInviting();
     await hasToken(dana, DANA_TOKEN);
     await tokyoInvitesFrom(dana);
@@ -502,7 +551,7 @@ describe('SHARING-400.1', () => {
     expect(forTokyo).toEqual([joinRequestMessage(DANA_TOKEN, TOKYO)]);
   });
 
-  test('[SHARING-400.1] a phone that leaves a group keeps its token', async () => {
+  test('[SHARING-400.2] a phone that leaves a group keeps its token', async () => {
     const [, , dana] = await threeInBrisbaneInviting();
     await hasToken(dana, DANA_TOKEN);
     await tokyoInvitesFrom(dana);
@@ -512,7 +561,7 @@ describe('SHARING-400.1', () => {
     expect(await stillPushedTo(DANA_TOKEN, CODE_B)).toBe(true);
   });
 
-  test('[SHARING-400.1] a phone that a takeover replaces in a group keeps its token', async () => {
+  test('[SHARING-400.2] a phone that a takeover replaces in a group keeps its token', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     await hasToken(dana, DANA_TOKEN);
@@ -528,7 +577,7 @@ describe('SHARING-400.1', () => {
     expect(await stillPushedTo(DANA_TOKEN, CODE_B)).toBe(true);
   });
 
-  test('[SHARING-400.1] a phone the cleanup takes out of a group keeps its token', async () => {
+  test('[SHARING-400.2] a phone the cleanup takes out of a group keeps its token', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     await hasToken(casey, CASEY_TOKEN);
     const approval = approvalOf(P, S);
@@ -547,8 +596,8 @@ describe('SHARING-400.1', () => {
   });
 });
 
-describe('SHARING-401.1', () => {
-  test('[SHARING-401.1] sends one message to each member device that has a token, in one request and in the order of their device IDs, and none to the phone that asked', async () => {
+describe('SHARING-401.2', () => {
+  test('[SHARING-401.2] sends one message to each member device that has a token, in one request and in the order of their device IDs, and none to the phone that asked', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     const dana = await registered(DANA);
     const third = await registered();
@@ -578,7 +627,7 @@ describe('SHARING-401.1', () => {
     ]);
   });
 
-  test('[SHARING-401.1] each request sends a message of its own: two requests a second apart are two messages with the same thread', async () => {
+  test('[SHARING-401.2] each request sends a message of its own: two requests a second apart are two messages with the same thread', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
 
@@ -597,7 +646,7 @@ describe('SHARING-401.1', () => {
     ]);
   });
 
-  test('[SHARING-401.1] pushes a request whose content was replaced, and not one sent again with the same content, nor a cancellation', async () => {
+  test('[SHARING-401.2] pushes a request whose content was replaced, and not one sent again with the same content, nor a cancellation', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     const P = joinRequest();
@@ -615,7 +664,7 @@ describe('SHARING-401.1', () => {
     expect(sends()).toHaveLength(2);
   });
 
-  test('[SHARING-401.1] sends Expo nothing when no member device has a token', async () => {
+  test('[SHARING-401.2] sends Expo nothing when no member device has a token', async () => {
     const [, casey] = await brisbaneInvitesCasey();
     await hasToken(casey, CASEY_TOKEN);
 
@@ -628,7 +677,7 @@ describe('SHARING-401.1', () => {
     expect(expoRequests()).toEqual([]);
   });
 
-  test('[SHARING-401.1] a refused request and a revoked invite push nothing', async () => {
+  test('[SHARING-401.2] a refused request and a revoked invite push nothing', async () => {
     const [taylor, casey] = await brisbaneInvitesCasey();
     await hasToken(taylor, TAYLOR_TOKEN);
     await hasToken(casey, CASEY_TOKEN);
@@ -654,8 +703,8 @@ describe('SHARING-401.1', () => {
   });
 });
 
-describe('SHARING-402.1', () => {
-  test('[SHARING-402.1] pushes an approval to the phone that asked, and to no member device', async () => {
+describe('SHARING-402.2', () => {
+  test('[SHARING-402.2] pushes an approval to the phone that asked, and to no member device', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     const dana = await registered(DANA);
     await addMember(BRISBANE, dana);
@@ -677,7 +726,7 @@ describe('SHARING-402.1', () => {
     expect(sends()).toHaveLength(1);
   });
 
-  test('[SHARING-402.1] pushes an approval in a takeover as any approval', async () => {
+  test('[SHARING-402.2] pushes an approval in a takeover as any approval', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     await hasToken(casey, CASEY_TOKEN);
@@ -696,7 +745,7 @@ describe('SHARING-402.1', () => {
     expect(messages).toEqual([approvedMessage(CASEY_TOKEN, CODE_A)]);
   });
 
-  test('[SHARING-402.1] pushes a rejection to the phone that asked, and to no other phone that asked', async () => {
+  test('[SHARING-402.2] pushes a rejection to the phone that asked, and to no other phone that asked', async () => {
     const { taylor, casey, P } = await caseyAsked();
     await hasToken(casey, CASEY_TOKEN);
     await hasToken(taylor, TAYLOR_TOKEN);
@@ -713,7 +762,7 @@ describe('SHARING-402.1', () => {
     ]);
   });
 
-  test('[SHARING-402.1] sends Expo nothing for a decision when the phone that asked has no token', async () => {
+  test('[SHARING-402.2] sends Expo nothing for a decision when the phone that asked has no token', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     await hasToken(taylor, TAYLOR_TOKEN);
     const approval = approvalOf(P, S);
@@ -731,7 +780,7 @@ describe('SHARING-402.1', () => {
     expect(expoRequests()).toEqual([]);
   });
 
-  test('[SHARING-402.1] a refused approval, a refused rejection, a cancellation and a revoked invite push nothing to a phone that asked', async () => {
+  test('[SHARING-402.2] a refused approval, a refused rejection, a cancellation and a revoked invite push nothing to a phone that asked', async () => {
     const { taylor, casey, P, S } = await caseyAsked({ sequence: 0 });
     await hasToken(casey, CASEY_TOKEN);
     await withEvents(taylor, BRISBANE, 3);
@@ -1224,13 +1273,13 @@ describe('SHARING-407.1', () => {
 
     await cronFires();
 
-    // The ticket went with the token it was for (SHARING-400.1).
+    // The ticket went with the token it was for (SHARING-400.2).
     expect(idsAsked()).toEqual([]);
     setTime(Date.now());
     expect(await stillPushedTo(NEWER)).toBe(true);
   });
 
-  test("[SHARING-397.1] [SHARING-400.1] a device that hands another token ends its own tickets, and no other device's: their receipts are still asked about", async () => {
+  test("[SHARING-397.2] [SHARING-400.2] a device that hands another token ends its own tickets, and no other device's: their receipts are still asked about", async () => {
     const { taylor } = await twoTickets();
 
     await hasToken(taylor, NEWER);
@@ -1516,6 +1565,385 @@ function readConfig(file: string) {
   };
 }
 
+async function workerAnswer(
+  signed: SentRequest,
+  waitedFor: Promise<unknown>[],
+): Promise<Answer> {
+  const response = await worker.fetch(
+    new Request(`https://api.example.test${signed.path}`, {
+      method: signed.method,
+      headers: signed.headers,
+      body: signed.body,
+    }),
+    workerBindings(),
+    contextRecording(waitedFor),
+  );
+  return { status: response.status, body: await response.json() };
+}
+
+// Wait for the whole send, including the database work after Expo answers.
+async function throughWorker(phone: Phone, input: RequestInput) {
+  const waitedFor: Promise<unknown>[] = [];
+  const answer = await workerAnswer(signedBy(phone, input), waitedFor);
+  await Promise.all(waitedFor);
+  return answer;
+}
+
+describe('the language of a push', () => {
+  beforeEach(() => setTime(Date.now()));
+
+  const chinese = (phone: Phone, token: string) =>
+    send(signedBy(phone, tokenRequest({ token, language: 'zh-Hant' })));
+  const accepted = { status: 200, body: {} };
+  const requestInChinese = (token: string) => ({
+    ...joinRequestMessage(token, BRISBANE),
+    title: '加入申請',
+    body: '有人想加入你的共用群組。',
+  });
+  const approvedInChinese = {
+    ...approvedMessage(CASEY_TOKEN, CODE_A),
+    title: '申請已核准',
+    body: '你已加入共用群組。',
+  };
+  const declinedInChinese = {
+    ...declinedMessage(CASEY_TOKEN, CODE_A),
+    title: '申請遭拒',
+    body: '你的加入申請未獲核准。',
+  };
+  const rejectionOf = (casey: Phone, content: Uint8Array) => ({
+    method: 'DELETE',
+    path: decisionPath(BRISBANE, casey) + naming(content),
+  });
+
+  async function ask(phone: Phone) {
+    const answer = await throughWorker(phone, {
+      method: 'PUT',
+      path: requestPath(CODE_A),
+      body: requestBody(joinRequest()),
+    });
+    expectRequestAnswered(answer, CODE_A);
+  }
+
+  test.each([1, 200])(
+    '[SHARING-397.2] [SHARING-398.2] takes the first report in Traditional Chinese with a %d-character token',
+    async (length) => {
+      const [taylor, casey] = await brisbaneInvitesCasey();
+      const token = `ExponentPushToken[${'a'.repeat(length)}]`;
+      const report = await chinese(taylor, token);
+      await ask(casey);
+      expect({ report, messages: pushed() }).toEqual({
+        report: accepted,
+        messages: [requestInChinese(token)],
+      });
+    },
+  );
+
+  test('[SHARING-397.2] [SHARING-400.2] [SHARING-401.2] [SHARING-424.1] uses each member’s last language in a single send, also after changing just the language', async () => {
+    const [taylor, casey] = await brisbaneInvitesCasey();
+    const dana = await registered(DANA);
+    await addMember(BRISBANE, dana);
+    await addMember(BRISBANE, await registered());
+    await hasToken(dana, DANA_TOKEN);
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await hasToken(casey, CASEY_TOKEN);
+    const first = await chinese(taylor, TAYLOR_TOKEN);
+    await ask(casey);
+    expect(await timesStored('ticket-1')).toBe(1);
+    expect(await timesStored('ticket-2')).toBe(1);
+
+    // The same applicant replaces the request. The two members switch
+    // languages without changing tokens or invalidating the first tickets.
+    const second = await chinese(dana, DANA_TOKEN);
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await ask(casey);
+    expect(sends().map(messagesOf)).toEqual([
+      [
+        requestInChinese(TAYLOR_TOKEN),
+        joinRequestMessage(DANA_TOKEN, BRISBANE),
+      ],
+      [
+        joinRequestMessage(TAYLOR_TOKEN, BRISBANE),
+        requestInChinese(DANA_TOKEN),
+      ],
+    ]);
+    expect([first, second]).toEqual([accepted, accepted]);
+    for (const id of [
+      'ticket-1',
+      'ticket-2',
+      'ticket-3',
+      'ticket-4',
+      TAYLOR_TOKEN,
+      DANA_TOKEN,
+    ]) {
+      expect(await timesStored(id)).toBe(1);
+    }
+    for (const request of sends()) {
+      expect(JSON.stringify(request.headers)).not.toContain('zh-Hant');
+    }
+    const stored = Object.values(await databaseContents())
+      .flat()
+      .join('\n');
+    for (const text of ['加入申請', '有人想加入你的共用群組。']) {
+      expect(stored).not.toContain(text);
+    }
+  });
+
+  test('[SHARING-400.2] stores a language change and keeps no history when the phone switches back', async () => {
+    const phone = await registered(CASEY);
+    await hasToken(phone, CASEY_TOKEN);
+    const change = signedBy(
+      phone,
+      tokenRequest({ token: CASEY_TOKEN, language: 'zh-Hant' }),
+    );
+    const back = signedBy(phone, tokenRequest({ token: CASEY_TOKEN }));
+    // Only the signed requests' own records survive a round trip to English.
+    const contents = () => apartFromRequests(change, back);
+    const before = await contents();
+    const answer = await send(change);
+    const changed = await contents();
+    expect(await send(back)).toEqual(accepted);
+
+    expect(await contents()).toEqual(before);
+    expect(changed).not.toEqual(before);
+    expect(answer).toEqual(accepted);
+  });
+
+  // Compare the former holder's rows before it hands any token and after
+  // it loses the binding. Signing requests leaves replay records. Finishing a
+  // move also changes membership and the transfer itself, independently.
+  async function deviceRows(phone: Phone, moving = false) {
+    const unrelated = new Set(['device_requests']);
+    if (moving) {
+      unrelated.add('group_members');
+      unrelated.add('group_transferred_devices');
+      unrelated.add('live_transfers');
+    }
+    const id = phone.deviceId;
+    const bytes = `bytes:${id.replaceAll('-', '')}`;
+    return Object.entries(await databaseContents())
+      .filter(([table]) => !unrelated.has(table))
+      .map(([table, rows]) => [
+        table,
+        rows.filter((row) => row.includes(id) || row.includes(bytes)),
+      ]);
+  }
+
+  describe.each(['English', 'Traditional Chinese'])(
+    'a binding in %s',
+    (language) => {
+      async function bind(phone: Phone, token: string, moving = false) {
+        const before = await deviceRows(phone, moving);
+        await hasToken(phone, token);
+        expect(await deviceRows(phone, moving)).not.toEqual(before);
+        if (language === 'Traditional Chinese') {
+          const report = signedBy(
+            phone,
+            tokenRequest({ token, language: 'zh-Hant' }),
+          );
+          const english = await apartFromRequests(report);
+          expect(await send(report)).toEqual(accepted);
+          expect(await apartFromRequests(report)).not.toEqual(english);
+        }
+        expect(await timesStored(token)).toBe(1);
+        return before;
+      }
+
+      const requestFor = (token: string) =>
+        language === 'Traditional Chinese'
+          ? requestInChinese(token)
+          : joinRequestMessage(token, BRISBANE);
+
+      test.each(['ticket', 'receipt'])(
+        '[SHARING-400.2] a DeviceNotRegistered %s clears the token and its language',
+        async (source) => {
+          const [taylor, casey] = await brisbaneInvitesCasey();
+          const before = await bind(taylor, TAYLOR_TOKEN);
+          if (source === 'ticket') {
+            expoAnswers(() => ({
+              status: 200,
+              body: { data: [NOT_REGISTERED] },
+            }));
+          }
+          await ask(casey);
+          expect(pushed()).toEqual([requestFor(TAYLOR_TOKEN)]);
+          if (source === 'receipt') {
+            expect(await timesStored('ticket-1')).toBe(1);
+            expoHasReceipts({ 'ticket-1': NOT_REGISTERED });
+            await cronFires();
+            expect(idsAsked()).toEqual(['ticket-1']);
+          }
+          expect(await timesStored('ticket-1')).toBe(0);
+          expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
+          expect(await deviceRows(taylor)).toEqual(before);
+        },
+      );
+
+      test('[SHARING-400.2] finishing a move clears the old phone’s token and language', async () => {
+        const [, , dana] = await threeInBrisbaneInviting();
+        const fresh = await registered(NEW_PHONE);
+        const X = newId();
+        const opened = now();
+        expectOpened(await open(fresh, X), opened);
+        setTime(opened + 500);
+        expectMoveApproved(
+          await approveMove(dana, X, [brisbane()]),
+          opened + 500,
+        );
+        setTime(opened + 1_000);
+        const before = await bind(dana, DANA_TOKEN, true);
+        const sent = finishOf(BRISBANE);
+        expectFinished(await finish(fresh, X, sent), sent, [[1]]);
+        expect(await timesStored(DANA_TOKEN)).toBe(0);
+        expect(await deviceRows(dana, true)).toEqual(before);
+      });
+
+      test('[SHARING-397.2] [SHARING-400.2] [SHARING-424.1] a claim in English clears the former holder’s language and pushes in English to the new holder', async () => {
+        const [taylor, casey] = await brisbaneInvitesCasey();
+        const dana = await registered(DANA);
+        const before = await bind(dana, DANA_TOKEN);
+        await hasToken(taylor, DANA_TOKEN);
+        expect(await deviceRows(dana)).toEqual(before);
+        expect(await timesStored(DANA_TOKEN)).toBe(1);
+        await ask(casey);
+        expect(pushed()).toEqual([joinRequestMessage(DANA_TOKEN, BRISBANE)]);
+      });
+
+      test('[SHARING-397.2] [SHARING-400.2] [SHARING-424.1] replacing the token in English pushes only to the replacement, in English', async () => {
+        const [taylor, casey] = await brisbaneInvitesCasey();
+        await bind(taylor, TAYLOR_TOKEN);
+        await ask(casey);
+        expect(await timesStored('ticket-1')).toBe(1);
+        await hasToken(taylor, NEWER);
+        expect(await timesStored(TAYLOR_TOKEN)).toBe(0);
+        expect(await timesStored('ticket-1')).toBe(0);
+        await ask(casey);
+        expect(sends().map(messagesOf)).toEqual([
+          [requestFor(TAYLOR_TOKEN)],
+          [joinRequestMessage(NEWER, BRISBANE)],
+        ]);
+      });
+    },
+  );
+
+  test('[SHARING-397.2] [SHARING-400.2] [SHARING-424.1] the same token claimed by another device takes its new language and loses its old tickets', async () => {
+    const [taylor, , dana] = await threeInBrisbaneInviting();
+    const applicant = await registered();
+    await hasToken(taylor, TAYLOR_TOKEN);
+    await ask(applicant);
+    expect(await timesStored('ticket-1')).toBe(1);
+    const claim = await chinese(dana, TAYLOR_TOKEN);
+    await hasToken(taylor, NEWER);
+    await ask(applicant);
+
+    expect(sends().map(messagesOf)).toEqual([
+      [joinRequestMessage(TAYLOR_TOKEN, BRISBANE)],
+      [joinRequestMessage(NEWER, BRISBANE), requestInChinese(TAYLOR_TOKEN)],
+    ]);
+    expect(claim).toEqual(accepted);
+    expect(await timesStored('ticket-1')).toBe(0);
+    expect(await timesStored(TAYLOR_TOKEN)).toBe(1);
+  });
+
+  test('[SHARING-398.2] [SHARING-400.2] a malformed report changes neither the push token nor its language', async () => {
+    const { taylor, casey, P } = await caseyAsked();
+    await hasToken(casey, CASEY_TOKEN);
+    const first = await chinese(casey, CASEY_TOKEN);
+    const token = 'ExponentPushToken[other]';
+    for (const invalid of [
+      tokenRequest({ token, language: 'zh-TW' }),
+      tokenRequest({ token, language: null }),
+      tokenRequest({ token, language: 'zh-Hant', region: 'TW' }),
+      tokenRequest({ token, language: 'zh-Hant' }, '?x=1'),
+      tokenRequest({ token: CASEY_TOKEN, language: 'ja' }),
+      tokenRequest({ token: CASEY_TOKEN }, '?x=1'),
+    ]) {
+      expect(await send(signedBy(casey, invalid))).toEqual({
+        status: 400,
+        body: { error: 'request' },
+      });
+    }
+    expect(await timesStored(token)).toBe(0);
+    expectRejected(await throughWorker(taylor, rejectionOf(casey, P)), casey);
+    expect(pushed()).toEqual([declinedInChinese]);
+    expect(first).toEqual(accepted);
+  });
+
+  test.each([
+    ['approval', 'Traditional Chinese', approvedInChinese],
+    ['takeover', 'Traditional Chinese', approvedInChinese],
+    ['rejection', 'Traditional Chinese', declinedInChinese],
+    ['approval', 'English', approvedMessage(CASEY_TOKEN, CODE_A)],
+    ['takeover', 'English', approvedMessage(CASEY_TOKEN, CODE_A)],
+    ['rejection', 'English', declinedMessage(CASEY_TOKEN, CODE_A)],
+  ] as const)(
+    '[SHARING-402.2] [SHARING-424.1] sends the %s in the applicant’s %s when the deciding phone uses the other language',
+    async (decision, language, expected) => {
+      const world = await caseyAsksWithDanaIn();
+      const { taylor, casey, dana, P, S } = world;
+      await hasToken(dana, DANA_TOKEN);
+      await hasToken(taylor, TAYLOR_TOKEN);
+      await hasToken(casey, CASEY_TOKEN);
+      const reports = [await chinese(casey, CASEY_TOKEN)];
+      if (language === 'English') {
+        await hasToken(casey, CASEY_TOKEN);
+        reports.push(await chinese(taylor, TAYLOR_TOKEN));
+      }
+
+      // Observe the deciding phone's language too. Neither the other applicant
+      // nor a member (including the one replaced in a takeover) gets the result.
+      const other = await registered();
+      await ask(other);
+      await hasToken(other, 'ExponentPushToken[other]');
+
+      if (decision === 'rejection') {
+        expectRejected(
+          await throughWorker(taylor, rejectionOf(casey, P)),
+          casey,
+        );
+      } else if (decision === 'takeover') {
+        const takeover = caseyForDana(world);
+        expectTakenOver(
+          await throughWorker(
+            taylor,
+            takeoverRequest(BRISBANE, casey, takeover),
+          ),
+          casey,
+          takeover,
+          [1],
+        );
+      } else {
+        const approval = approvalOf(P, S);
+        expectApproved(
+          await throughWorker(
+            taylor,
+            approvalRequest(BRISBANE, casey, approval),
+          ),
+          casey,
+          approval,
+          [1],
+        );
+      }
+
+      const toTaylor =
+        language === 'English'
+          ? requestInChinese(TAYLOR_TOKEN)
+          : joinRequestMessage(TAYLOR_TOKEN, BRISBANE);
+      expect(sends().map(messagesOf)).toEqual([
+        [toTaylor, joinRequestMessage(DANA_TOKEN, BRISBANE)],
+        [expected],
+      ]);
+      expect(reports).toEqual(
+        language === 'English' ? [accepted, accepted] : [accepted],
+      );
+      const stored = Object.values(await databaseContents())
+        .flat()
+        .join('\n');
+      expect(stored).not.toContain(expected.title);
+      expect(stored).not.toContain(expected.body);
+    },
+  );
+});
+
 describe('the Workers entry file', () => {
   test('[SHARING-404.1] [SHARING-405.1] answers a request to join while Expo has not answered, and sends the push in the work it hands to waitUntil, with the Expo access token of its bindings', async () => {
     setTime(Date.now());
@@ -1530,20 +1958,7 @@ describe('the Workers entry file', () => {
     });
     const waitedFor: Promise<unknown>[] = [];
 
-    const answered = Promise.resolve(
-      worker.fetch(
-        new Request(`https://api.example.test${signed.path}`, {
-          method: signed.method,
-          headers: signed.headers,
-          body: signed.body,
-        }),
-        workerBindings(),
-        contextRecording(waitedFor),
-      ),
-    ).then(async (response): Promise<Answer> => ({
-      status: response.status,
-      body: await response.json(),
-    }));
+    const answered = workerAnswer(signed, waitedFor);
     const answer = await Promise.race([
       answered,
       aWhile(3_000).then(() => 'no answer while Expo has not answered'),
