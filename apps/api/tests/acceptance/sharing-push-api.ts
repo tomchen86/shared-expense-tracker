@@ -213,7 +213,7 @@ export async function expoReceived(count: number) {
   await quiet();
 }
 
-// Handing a token (SHARING-397.1)
+// Handing a token (SHARING-397.2)
 
 /** The request that hands `body`, for `signedBy`. */
 export const tokenRequest = (body: unknown, query = '') => ({
@@ -231,7 +231,7 @@ export async function hasToken(phone: Phone, token: string) {
   expect(await handToken(phone, token)).toEqual({ status: 200, body: {} });
 }
 
-// Messages (SHARING-401.1, SHARING-402.1)
+// Messages (SHARING-401.2, SHARING-402.2)
 
 /** The message a request to join `groupId` sends to `token`. */
 export const joinRequestMessage = (token: string, groupId: string) => ({

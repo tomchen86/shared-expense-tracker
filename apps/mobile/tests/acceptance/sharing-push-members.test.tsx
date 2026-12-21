@@ -9,10 +9,16 @@ import {
   pressOnBar,
   screenOf,
 } from './group-details-app';
-import { startExpenses } from './ledger-expense-app';
+import { setAppLanguage, startExpenses } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { archiveGroup } from './ledger-group-expense-app';
-import { mistakes, received, removeWorld, resetWorld } from './sharing-app';
+import {
+  apiLosesNextAnswer,
+  mistakes,
+  received,
+  removeWorld,
+  resetWorld,
+} from './sharing-app';
 import {
   CANNOT_USE,
   HALF_LINK,
@@ -33,7 +39,9 @@ import {
   apiTakesPushTokens,
   handOverOf,
   handOvers,
+  handingTheToken,
   pushArrives,
+  expectReports,
   resetPush,
   tapsNotification,
   tokenBecomes,
@@ -169,8 +177,49 @@ async function heardThenBackOnExpenses(brisbane: string) {
   await tapTab('Expenses');
 }
 
-describe('SHARING-412.1', () => {
-  test('[SHARING-412.1] a member phone that has no request hands its token when the app opens with notifications allowed, and again once the token has changed', async () => {
+describe('SHARING-412.2', () => {
+  const english = { token: TAYLOR_TOKEN };
+  const chinese = { token: TAYLOR_TOKEN, language: 'zh-Hant' };
+
+  test('[SHARING-412.2] [SHARING-423.1] a member with no request reports a change on return, then only a new token in that same language', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startWithInvite();
+    await expectReports(english);
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await goesToBackground();
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await goesToBackground();
+    tokenBecomes(TAYLOR_TOKEN_2);
+    await comesToForeground();
+    await expectReports(english, chinese, {
+      token: TAYLOR_TOKEN_2,
+      language: 'zh-Hant',
+    });
+  });
+
+  test('[SHARING-412.2] [SHARING-413.2] reports English again after losing the answer for Chinese and switching back', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startWithInvite();
+    await expectReports(english);
+    apiLosesNextAnswer(handingTheToken);
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await goesToBackground();
+    setAppLanguage('en');
+    await comesToForeground();
+    await expectReports(english, chinese, english);
+    await goesToBackground();
+    await comesToForeground();
+    await expectReports(english, chinese, english);
+  });
+
+  test('[SHARING-412.2] a member phone that has no request hands its token when the app opens with notifications allowed, and again once the token has changed', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
 
     await startWithInvite();
@@ -186,7 +235,7 @@ describe('SHARING-412.1', () => {
     ]);
   });
 
-  test('[SHARING-412.1] a phone whose groups are a read-only copy and a group that is no shared ledger reads no push token when the app opens, though the token changed', async () => {
+  test('[SHARING-412.2] a phone whose groups are a read-only copy and a group that is no shared ledger reads no push token when the app opens, though the token changed', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     const { brisbane } = await startWithInvite({
       Brisbane: ['Casey', 'Blake'],
