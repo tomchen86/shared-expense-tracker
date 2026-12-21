@@ -11,7 +11,7 @@ Two phones in one shared group can use different interface languages (ADR-0073).
 
 Have the phone report the language it resolved for the interface with the signed push token hand-over. This keeps the existing eligibility and permission checks. The next eligible opening reports a change of language even when the token and device ID are unchanged. A lost answer can hide a successful update, so the next opening confirms the current language even if the user has switched back. The API needs only the choice between English and Taiwan Traditional Chinese. Use English as the default. The phone sends no region, language list or indication that it fell back to English.
 
-Keep that one choice with the current token for the device. This supersedes ADR-0068's limit on what the API keeps about pushes only to that extent. The choice goes away with the binding. A language change alone leaves the token and its tickets in place.
+On 2026-12-21 the owner agreed that the API may keep that one choice with the current token for the device. This supersedes ADR-0068's limit on what the API keeps about pushes only to that extent. The choice goes away with the binding. A language change alone leaves the token and its tickets in place.
 
 Represent the content as a message code and its parameters up to the point of sending. These three messages need no text parameters. Resolve the code to a title and body for each recipient when composing the request to Expo. Keep the tap data separate. Neither the API's database nor the push payload gains a copy of the message code or parameters.
 

@@ -1551,7 +1551,7 @@ describe('the language of a push', () => {
   const declinedInChinese = {
     ...declinedMessage(CASEY_TOKEN, CODE_A),
     title: '申請遭拒',
-    body: '此群組的一位成員拒絕了你的申請。',
+    body: '你的加入申請未獲核准。',
   };
   const rejectionOf = (casey: Phone, content: Uint8Array) => ({
     method: 'DELETE',

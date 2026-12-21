@@ -8629,7 +8629,7 @@ IF a signed `PUT` to `/push-token` has a query or its body fails any of the chec
 #### Scenario: the language is wrong or the request carries more than the token and language
 
 - **WHEN** Casey's phone has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` in Traditional Chinese and sends `{"token":"ExponentPushToken[other]","language":"zh-TW"}`, then the same with `null` for the language, then with `"zh-Hant"` and an extra `"region":"TW"`
-- **THEN** each answer is 400 and `{"error":"request"}`, and Taylor's rejection of Casey's request P sends "申請遭拒" and "此群組的一位成員拒絕了你的申請。" to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
+- **THEN** each answer is 400 and `{"error":"request"}`, and Taylor's rejection of Casey's request P sends "申請遭拒" and "你的加入申請未獲核准。" to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
 #### Scenario: the longest token
 
@@ -8753,7 +8753,7 @@ WHEN the API sends a push (SHARING-401.2, SHARING-402.2), the API SHALL supply i
 | Approval, including a takeover | English | Request Approved | You've joined the shared group. |
 | Approval, including a takeover | Traditional Chinese | 申請已核准 | 你已加入共用群組。 |
 | Rejection | English | Request Declined | Your request to join wasn't approved. |
-| Rejection | Traditional Chinese | 申請遭拒 | 此群組的一位成員拒絕了你的申請。 |
+| Rejection | Traditional Chinese | 申請遭拒 | 你的加入申請未獲核准。 |
 
 #### Scenario: two languages in one send
 
@@ -9230,7 +9230,7 @@ WHEN a member's phone and a requesting phone, each a real iPhone or Android phon
 #### Scenario: a result after reporting Traditional Chinese
 
 - **WHEN** Dana's iPhone or Android phone has reported Traditional Chinese with its token after asking to join Brisbane, the app is closed and Taylor rejects the request from an English app
-- **THEN** Dana's notification reads "申請遭拒" and "此群組的一位成員拒絕了你的申請。" and tapping it opens the declined request
+- **THEN** Dana's notification reads "申請遭拒" and "你的加入申請未獲核准。" and tapping it opens the declined request
 
 #### Scenario: Android 12
 
