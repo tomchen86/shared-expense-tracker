@@ -1,16 +1,25 @@
-import { waitFor } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 import { alertsShown, isOpen } from './group-details-app';
-import { restart, startExpenses } from './ledger-expense-app';
+import {
+  restart,
+  setAppLanguage,
+  setPhoneLanguage,
+  setPhoneRegion,
+  startExpenses,
+} from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import {
   T,
   apiAnswersNext,
   apiLosesNextAnswer,
+  failSecureStoreWrites,
   fetchCalls,
   goOffline,
   goOnline,
   registeredKeyOf,
   removeSecureStoreEntry,
+  secureStoreEntries,
+  secureStoreWorks,
   verifies,
 } from './sharing-app';
 import {
@@ -67,6 +76,8 @@ import {
   promptIsShowing,
   promptsShown,
   pushArrives,
+  expectReports,
+  handOversAtRest,
   resetPush,
   systemPromptsAgain,
   systemSays,
@@ -84,6 +95,7 @@ import {
   navigationBarTitles,
   selectedTab,
   tab,
+  tabs,
   tapTab,
 } from './shell-tabs-app';
 import { setClock } from './sync-app';
@@ -100,7 +112,9 @@ jest.mock('../../src/storage/expo', () => ({
     jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
 }));
 
-// Not virtual, as in ledger-expense-form.test.tsx.
+// As in interface-screens, Expo can report a locale change without an AppState event.
+const mockLocaleListeners = new Set<() => void>();
+
 jest.mock('expo-localization', () => {
   const phone = () =>
     jest.requireActual<typeof import('./ledger-expense-app')>(
@@ -110,7 +124,17 @@ jest.mock('expo-localization', () => {
     ...jest.requireActual<object>('expo-localization'),
     getLocales: () => phone().phoneLocales(),
     getCalendars: () => phone().phoneCalendars(),
-    useLocales: () => phone().phoneLocales(),
+    useLocales() {
+      const react = jest.requireActual<typeof import('react')>('react');
+      const [, refresh] = react.useReducer((n: number) => n + 1, 0);
+      react.useEffect(() => {
+        mockLocaleListeners.add(refresh);
+        return () => {
+          mockLocaleListeners.delete(refresh);
+        };
+      }, [refresh]);
+      return phone().phoneLocales();
+    },
     useCalendars: () => phone().phoneCalendars(),
   };
 });
@@ -155,14 +179,6 @@ const DECLINED_TAP = { kind: 'join-declined', code: CODE_A };
 /** Waits until the API has received `count` requests that hand the push token. */
 const expectHandOvers = (count: number) =>
   waitFor(() => expect(handOvers()).toHaveLength(count));
-
-/** Lets the app do what it was going to do, then reads how many hand-overs the API got. */
-async function handOversAtRest() {
-  await settle();
-  await secondsPass(1);
-  await settle();
-  return handOvers().length;
-}
 
 /** Dana's phone opens Brisbane's link and sends the request the form starts with. */
 async function sent() {
@@ -320,7 +336,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] [SHARING-411.1] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
+  test('[SHARING-410.1] [SHARING-411.2] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
     resetPush({ permission: 'allowed' });
 
     await sent();
@@ -343,8 +359,8 @@ describe('SHARING-410.1', () => {
   });
 });
 
-describe('SHARING-411.1', () => {
-  test("[SHARING-411.1] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
+describe('SHARING-411.2', () => {
+  test("[SHARING-411.2] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
     userWillAnswer('later');
     await sent();
     const before = await handOversAtRest();
@@ -362,7 +378,7 @@ describe('SHARING-411.1', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test("[SHARING-411.1] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
+  test("[SHARING-411.2] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
     userWillAnswer('later');
     await sent();
     expect(promptIsShowing()).toBe(true);
@@ -374,7 +390,7 @@ describe('SHARING-411.1', () => {
     expect(tokenReads()).toBe(0);
   });
 
-  test('[SHARING-411.1] hands the token at each request sent, also the one it handed before', async () => {
+  test('[SHARING-411.2] hands the token at each request sent, also the one it handed before', async () => {
     tokyoInvites();
     await waiting();
 
@@ -390,8 +406,210 @@ describe('SHARING-411.1', () => {
   });
 });
 
-describe('SHARING-412.1', () => {
-  test('[SHARING-412.1] hands nothing when the app opens with the token and the device identity the API confirmed', async () => {
+describe('SHARING-423.1', () => {
+  const english = { token: DANA_TOKEN };
+  const chinese = { token: DANA_TOKEN, language: 'zh-Hant' };
+
+  test.each(['on return', 'while active'])(
+    '[SHARING-411.2] [SHARING-423.1] signs the token and current app language together after a switch %s at the prompt',
+    async (when) => {
+      setPhoneLanguage('en-AU');
+      userWillAnswer('later');
+      await sent();
+      expect(promptIsShowing()).toBe(true);
+      if (when === 'on return') {
+        await goesToBackground();
+        setAppLanguage('zh-Hant');
+        await comesToForeground();
+      } else {
+        await act(() => {
+          setAppLanguage('zh-Hant');
+          for (const listener of mockLocaleListeners) listener();
+        });
+      }
+      await waitFor(() =>
+        expect(tabs().map((item) => item.props.title)).toContain('支出'),
+      );
+      expect(await handOversAtRest()).toBe(0);
+      await userAnswers('Allow');
+
+      await expectHandOvers(1);
+      const [handed] = handOvers();
+      expect(handed.deviceId).toBe(phoneDevice());
+      expect(await verifies(handed, registeredKeyOf(phoneDevice())!)).toBe(
+        true,
+      );
+      await expectReports(chinese);
+    },
+  );
+
+  test('[SHARING-423.1] reports English for Japanese and Simplified Chinese even in Taiwan', async () => {
+    setPhoneLanguage('ja-JP', 'zh-Hans-CN');
+    setPhoneRegion('TW');
+    await sent();
+    await expectReports(english);
+    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+  });
+
+  test('[SHARING-412.2] [SHARING-423.1] [SHARING-414.1] a relaunch reports just the app language change once for a waiting applicant', async () => {
+    setPhoneLanguage('en-AU');
+    const app = await waiting();
+    await expectReports(english);
+    const device = phoneDevice();
+    setAppLanguage('zh-Hant');
+    const again = await relaunch(app);
+    expect(selectedTab()).toBe('支出');
+    await expectReports(english, chinese);
+    await goesToBackground();
+    setPhoneRegion('TW');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await relaunch(again);
+    await expectReports(english, chinese);
+    expect(handOvers().map((each) => each.deviceId)).toEqual([device, device]);
+    expect(promptsShown()).toBe(1);
+    expect(rowsWith('zh-Hant')).toEqual([]);
+    expect(rowsWith(DANA_TOKEN)).toEqual([]);
+  });
+
+  test('[SHARING-412.2] [SHARING-423.1] on return reports the first supported preference, then the English fallback, once each', async () => {
+    await waiting();
+    await expectReports(english);
+    await goesToBackground();
+    setPhoneLanguage('fr-FR', 'zh-HK', 'en');
+    await comesToForeground();
+    expect(selectedTab()).toBe('支出');
+    await expectReports(english, chinese);
+    await goesToBackground();
+    setPhoneLanguage('fr-FR', 'zh-Hans-TW');
+    await comesToForeground();
+    expect(selectedTab()).toBe('Expenses');
+    await expectReports(english, chinese, english);
+    await goesToBackground();
+    setAppLanguage('en');
+    await comesToForeground();
+    await expectReports(english, chinese, english);
+  });
+
+  test('[SHARING-412.2] [SHARING-413.2] [SHARING-423.1] a failed language change waits for the next opening and a confirmed one is not repeated', async () => {
+    const app = await waiting();
+    await expectReports(english);
+    apiAnswersNext(handingTheToken, 500, 'Internal Server Error');
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await secondsPass(60);
+    expect(alertsShown()).toEqual([]);
+    await expectReports(english, chinese);
+    await relaunch(app);
+    await expectReports(english, chinese, chinese);
+    await goesToBackground();
+    await comesToForeground();
+    await expectReports(english, chinese, chinese);
+    expect(promptsShown()).toBe(1);
+  });
+
+  test.each([
+    ['the Chinese report', chinese, english],
+    [
+      'a token change',
+      { token: DANA_TOKEN_2 },
+      { token: 'ExponentPushToken[Dana3]' },
+    ],
+  ] as const)(
+    '[SHARING-412.2] relaunch in English after the app stops with %s received but unanswered',
+    async (_, interrupted, next) => {
+      const app = await waiting();
+      const device = phoneDevice();
+      await comesBack();
+      await expectReports(english);
+      expect(tokenReads()).toBeGreaterThan(1);
+
+      let atStop: ReturnType<typeof secureStoreEntries> | undefined;
+      keepAnswersBack((request) => {
+        if (atStop || !handingTheToken(request)) return false;
+        // The API has handled the report. Freeze the entire secure store here,
+        // before fetch can return, fail or time out. No key or format assumed.
+        atStop = secureStoreEntries();
+        failSecureStoreWrites();
+        return true;
+      });
+      await goesToBackground();
+      if (interrupted === chinese) setAppLanguage('zh-Hant');
+      else tokenBecomes(DANA_TOKEN_2);
+      await comesToForeground();
+      await expectReports(english, interrupted);
+      await waitFor(() => expect(atStop).toBeDefined());
+      expect(await verifies(handOvers()[1], registeredKeyOf(device)!)).toBe(
+        true,
+      );
+
+      await app.unmount();
+      // Unmounting in Jest leaves modules alive. Drain the old request's
+      // 60-second deadline with writes AND deletes still disabled, so even
+      // a module-wide queue can start fresh without changing the launch data.
+      await secondsPass(60);
+      expect(secureStoreEntries()).toEqual(atStop);
+      secureStoreWorks();
+      setAppLanguage('en');
+      if (interrupted !== chinese) tokenBecomes('ExponentPushToken[Dana3]');
+      await startExpenses();
+      setClock(T);
+      await expectReports(english, interrupted, next);
+      expect(handOvers().map((each) => each.deviceId)).toEqual([
+        device,
+        device,
+        device,
+      ]);
+    },
+  );
+
+  test('[SHARING-412.2] [SHARING-413.2] a return in English waits for the Chinese report and still reports the switch back', async () => {
+    await waiting();
+    await expectReports(english);
+    let held = false;
+    const answer = keepAnswersBack((request) => {
+      if (!handingTheToken(request)) return false;
+      held = true;
+      return true;
+    });
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    await waitFor(() => expect(held).toBe(true));
+    await goesToBackground();
+    setAppLanguage('en');
+    await comesToForeground();
+    expect(selectedTab()).toBe('Expenses');
+    await expectReports(english, chinese);
+    await answer();
+    await expectReports(english, chinese, english);
+    await comesBack();
+    await expectReports(english, chinese, english);
+  });
+
+  test('[SHARING-412.2] [SHARING-423.1] a language change waits while notifications are off and is reported once allowed', async () => {
+    await waiting();
+    await expectReports(english);
+    const read = tokenReads();
+    await goesToBackground();
+    systemSays('denied');
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await expectReports(english);
+    expect(tokenReads()).toBe(read);
+    await goesToBackground();
+    systemSays('allowed');
+    await comesToForeground();
+    await expectReports(english, chinese);
+    expect(promptsShown()).toBe(1);
+  });
+});
+
+describe('SHARING-412.2', () => {
+  test('[SHARING-412.2] hands nothing when the app opens with the token, language and device identity the API confirmed', async () => {
     const app = await waiting();
 
     await relaunch(app);
@@ -404,7 +622,7 @@ describe('SHARING-412.1', () => {
     expect(tokenReads()).toBeGreaterThan(1);
   });
 
-  test('[SHARING-412.1] hands a new token at the next opening of the app, and only then', async () => {
+  test('[SHARING-412.2] hands a new token at the next opening of the app, and only then', async () => {
     const app = await waiting();
     tokenBecomes(DANA_TOKEN_2);
 
@@ -417,7 +635,7 @@ describe('SHARING-412.1', () => {
     expect(handOvers()[1].deviceId).toBe(phoneDevice());
   });
 
-  test('[SHARING-412.1] hands a new token when the app comes back from the background', async () => {
+  test('[SHARING-412.2] hands a new token when the app comes back from the background', async () => {
     await waiting();
     tokenBecomes(DANA_TOKEN_2);
 
@@ -427,7 +645,7 @@ describe('SHARING-412.1', () => {
     expect(tokensHanded()[1]).toBe(handOverOf(DANA_TOKEN_2));
   });
 
-  test('[SHARING-412.1] hands the token again at the next opening when the hand-over had no answer, and not at the one after', async () => {
+  test('[SHARING-412.2] hands the token again at the next opening when the hand-over had no answer, and not at the one after', async () => {
     apiLosesNextAnswer(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -440,7 +658,7 @@ describe('SHARING-412.1', () => {
     expect(await handOversAtRest()).toBe(2);
   });
 
-  test('[SHARING-412.1] hands the token at the next opening once the user allows notifications in the system’s settings, with no prompt', async () => {
+  test('[SHARING-412.2] hands the token at the next opening once the user allows notifications in the system’s settings, with no prompt', async () => {
     userWillAnswer("Don't Allow");
     await sent();
     await closeJoin();
@@ -454,12 +672,17 @@ describe('SHARING-412.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-412.1] a phone that shares nothing reads no push token and sends nothing when the app opens', async () => {
+  test('[SHARING-412.2] a phone that shares nothing reads no push token and sends nothing when the app opens', async () => {
     resetPush({ permission: 'allowed' });
     const app = await startAs();
 
     await relaunch(app);
     await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    expect(selectedTab()).toBe('支出');
+    await goesToBackground();
+    setAppLanguage(null);
     await comesToForeground();
 
     expect(tokenReads()).toBe(0);
@@ -470,7 +693,7 @@ describe('SHARING-412.1', () => {
     await expectHandOvers(1);
   });
 
-  test('[SHARING-412.1] a phone whose only request is not sent reads no push token when the app opens, and hands a changed token once it has a request that waits', async () => {
+  test('[SHARING-412.2] a phone whose only request is not sent reads no push token when the app opens, and hands a changed token once it has a request that waits', async () => {
     resetPush({ permission: 'allowed', token: DANA_TOKEN });
     brisbaneInvites();
     tokyoInvites();
@@ -497,7 +720,7 @@ describe('SHARING-412.1', () => {
     await expectHandOvers(2);
   });
 
-  test('[SHARING-412.1] reads no push token when the app opens while notifications are not allowed', async () => {
+  test('[SHARING-412.2] reads no push token when the app opens while notifications are not allowed', async () => {
     userWillAnswer("Don't Allow");
     const app = await sent();
     await closeJoin();
@@ -515,7 +738,7 @@ describe('SHARING-412.1', () => {
     await expectHandOvers(1);
   });
 
-  test('[SHARING-412.1] hands the token it handed before when the app opens with a new device identity, under that identity, and only once', async () => {
+  test('[SHARING-412.2] hands the token it handed before when the app opens with a new device identity, under that identity, and only once', async () => {
     tokyoInvites();
     await waiting();
     const first = phoneDevice();
@@ -539,7 +762,7 @@ describe('SHARING-412.1', () => {
     expect(await handOversAtRest()).toBe(2);
   });
 
-  test('[SHARING-412.1] reads no push token when the app opens after its authorization has lapsed, though the token changed', async () => {
+  test('[SHARING-412.2] reads no push token when the app opens after its authorization has lapsed, though the token changed', async () => {
     const app = await waiting();
     tokenBecomes(DANA_TOKEN_2);
     loseTheSeed();
@@ -553,8 +776,8 @@ describe('SHARING-412.1', () => {
   });
 });
 
-describe('SHARING-413.1', () => {
-  test('[SHARING-413.1] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
+describe('SHARING-413.2', () => {
+  test('[SHARING-413.2] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -568,7 +791,7 @@ describe('SHARING-413.1', () => {
     expect(await handOversAtRest()).toBe(1);
   });
 
-  test('[SHARING-413.1] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
+  test('[SHARING-413.2] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -594,7 +817,7 @@ describe('SHARING-413.1', () => {
     ['500', 500, 'Internal Server Error'],
     ['200 with a body it cannot read', 200, 'ok'],
   ])(
-    '[SHARING-413.1] shows nothing when the API answers the hand-over with %s, and the request stays sent',
+    '[SHARING-413.2] shows nothing when the API answers the hand-over with %s, and the request stays sent',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
 
@@ -617,7 +840,7 @@ describe('SHARING-413.1', () => {
     ['400 and the reason malformed request', 400, '{"error":"request"}'],
     ['500', 500, 'Internal Server Error'],
   ])(
-    '[SHARING-412.1] [SHARING-413.1] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
+    '[SHARING-412.2] [SHARING-413.2] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
       const app = await sent();
@@ -632,7 +855,7 @@ describe('SHARING-413.1', () => {
     },
   );
 
-  test('[SHARING-413.1] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
+  test('[SHARING-413.2] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
     tokenCannotBeRead();
 
     const app = await sent();

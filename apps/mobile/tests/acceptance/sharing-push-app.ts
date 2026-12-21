@@ -1,6 +1,7 @@
-import { act } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 import type { PushPermission, PushPresentation } from '../../src/sharing/push';
 import { apiAnswers, requestsReceived, type Received } from './sharing-app';
+import { secondsPass } from './sharing-invite-app';
 import { settle } from './shell-appearance-app';
 
 // The push tests stand in for the one file through which the app reaches the system's
@@ -59,7 +60,7 @@ export function resetPush({
 
 /**
  * From now on the API behind `fetch` takes a push token: it answers `PUT /push-token`
- * with 200 and `{}` once the request has passed its checks (SHARING-397.1). For a test's
+ * with 200 and `{}` once the request has passed its checks (SHARING-397.2). For a test's
  * world, after `resetWorld`.
  */
 export function apiTakesPushTokens() {
@@ -202,6 +203,27 @@ export const handOvers = (): Received[] =>
 /** The push tokens the app has handed the API, in order. */
 export const tokensHanded = () =>
   handOvers().map(({ body }) => Buffer.from(body).toString('utf8'));
+
+/** The whole report, independent of JSON field order. */
+export const reportsHanded = () =>
+  tokensHanded().map((body): unknown => JSON.parse(body));
+
+/** Let delayed work run on the phone's clock before checking for extra reports. */
+export async function handOversAtRest() {
+  await settle();
+  await secondsPass(1);
+  await settle();
+  return handOvers().length;
+}
+
+/** Wait for the expected reports, then check the entire sequence again at rest. */
+export async function expectReports(
+  ...reports: { token: string; language?: string }[]
+) {
+  await waitFor(() => expect(reportsHanded()).toEqual(reports));
+  await handOversAtRest();
+  expect(reportsHanded()).toEqual(reports);
+}
 
 /** The body of the request that hands `token`. */
 export const handOverOf = (token: string) => JSON.stringify({ token });

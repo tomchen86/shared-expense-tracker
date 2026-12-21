@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { alertsShown, expectOpen, membersButton } from './group-details-app';
+import { setAppLanguage } from './ledger-expense-app';
 import { goOffline, goOnline, registeredKeyOf, verifies } from './sharing-app';
 import {
   CREATING,
@@ -11,6 +12,7 @@ import {
   invited,
   inviteLines,
   inviteRequests,
+  keepAnswersBack,
   pressInvite,
   shownLink,
   startAt,
@@ -21,10 +23,14 @@ import { hasSignedFields } from './sharing-join-app';
 import {
   TAYLOR_TOKEN,
   apiTakesPushTokens,
+  expectReports,
+  handingTheToken,
   handOverOf,
   handOvers,
   promptIsShowing,
   promptsShown,
+  handOversAtRest,
+  reportsHanded,
   resetPush,
   tokenBecomes,
   tokenReads,
@@ -156,8 +162,32 @@ describe('SHARING-410.1', () => {
   });
 });
 
-describe('SHARING-411.1', () => {
-  test("[SHARING-411.1] hands the push token once the user allows at the first invite: a signed PUT /push-token with this phone's device identity", async () => {
+describe('SHARING-411.2', () => {
+  test('[SHARING-411.2] [SHARING-423.1] the first invite reports the language in use when the link becomes available', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startAt(BRISBANE);
+    await showMembers('Brisbane');
+    const release = holdTheApi();
+    await fireEvent.press(membersButton('Invite with Link'));
+    await expectOpen('Invite');
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    // Until group creation succeeds, there is no shared ledger (SHARING-92.1).
+    await handOversAtRest();
+    expect(tokenReads()).toBe(0);
+    release();
+
+    await expectHandOvers(1);
+    expect(await handOversAtRest()).toBe(1);
+    expect(tokenReads()).toBeGreaterThan(0);
+    expect(promptsShown()).toBe(0);
+    expect(reportsHanded()).toEqual([
+      { token: TAYLOR_TOKEN, language: 'zh-Hant' },
+    ]);
+  });
+
+  test("[SHARING-411.2] hands the push token once the user allows at the first invite: a signed PUT /push-token with this phone's device identity", async () => {
     userWillAnswer('later');
     await startAt(BRISBANE);
     await invited('Brisbane');
@@ -177,7 +207,27 @@ describe('SHARING-411.1', () => {
     expect(await verifies(handed, registeredKeyOf(device)!)).toBe(true);
   });
 
-  test('[SHARING-411.1] hands the token each time Invite shows an invite while notifications are allowed, with no prompt', async () => {
+  test('[SHARING-411.2] [SHARING-413.2] the next invite shows immediately but its hand-over waits for the first answer', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startAt(BRISBANE);
+    let held = false;
+    const answer = keepAnswersBack((request) => {
+      if (!handingTheToken(request)) return false;
+      held = true;
+      return true;
+    });
+    await invited('Brisbane');
+    await waitFor(() => expect(held).toBe(true));
+    await closeInvite();
+    await pressInvite();
+    expect(shownLink()).toBeDefined();
+    const beforeAnswer = await handOversAtRest();
+    await answer();
+    await expectReports({ token: TAYLOR_TOKEN }, { token: TAYLOR_TOKEN });
+    expect(beforeAnswer).toBe(1);
+  });
+
+  test('[SHARING-411.2] hands the token each time Invite shows an invite while notifications are allowed, with no prompt', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     await invited('Brisbane');
@@ -195,8 +245,8 @@ describe('SHARING-411.1', () => {
   });
 });
 
-describe('SHARING-412.1', () => {
-  test('[SHARING-412.1] a phone whose groups are no shared ledgers reads no push token when the app opens, and one that has invited hands a changed token', async () => {
+describe('SHARING-412.2', () => {
+  test('[SHARING-412.2] a phone whose groups are no shared ledgers reads no push token when the app opens, and one that has invited hands a changed token', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
 

@@ -357,4 +357,12 @@ export const sharingMigrations: readonly Migration[] = [
       CREATE INDEX push_tickets_device ON push_tickets (device_id);
     `,
   },
+  {
+    name: 'sharing/0013-add-push-language',
+    // Existing bindings and inserts from the previous Worker use English.
+    sql: `
+      ALTER TABLE push_tokens ADD COLUMN language text NOT NULL DEFAULT 'en'
+        CHECK (language IN ('en', 'zh-Hant'));
+    `,
+  },
 ];
