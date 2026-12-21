@@ -1,11 +1,12 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { alertsShown, expectOpen, membersButton } from './group-details-app';
+import { alertsShown, membersButton } from './group-details-app';
 import { goOffline, goOnline, registeredKeyOf, verifies } from './sharing-app';
 import {
   CREATING,
   OFFLINE,
   closeInvite,
   eachTestGetsAnInvitingPhone,
+  expectInviteOpen,
   holdTheApi,
   invite,
   invited,
@@ -106,7 +107,7 @@ describe('SHARING-410.1', () => {
     const inMembers = promptsShown();
     const release = holdTheApi();
     await fireEvent.press(membersButton('Invite with Link'));
-    await expectOpen('Invite');
+    await expectInviteOpen();
     await settle();
     const creating = inviteLines();
     const whileCreating = promptsShown();

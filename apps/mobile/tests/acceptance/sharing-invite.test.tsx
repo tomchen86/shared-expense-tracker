@@ -1,13 +1,12 @@
-import { act, fireEvent, within } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 import { restart, setPhoneClock } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { addGroupExpense } from './ledger-group-expense-app';
 import {
   addMember,
   alertsShown,
-  barItems,
+  itemsOfBar,
   expectClosed,
-  expectOpen,
   isOpen,
   lastAlertButtonStyles,
   lastAlertButtons,
@@ -21,7 +20,6 @@ import {
   removeMember,
   renameMember,
   screenOf,
-  swipeDown,
 } from './group-details-app';
 import {
   API,
@@ -49,7 +47,6 @@ import {
 import {
   CANNOT_SHARE,
   CREATING,
-  EXPLANATION,
   INVITE_EXISTS,
   LINK,
   NAMES_TOO_LONG,
@@ -84,19 +81,24 @@ import {
   partsOf,
   pressInInvite,
   pressInvite,
-  qrCodes,
+  inviteBar,
+  inviteScreen,
+  expectInviteOpen,
+  expectInviteClosed,
+  swipeInviteDown,
   requestLines,
   requestsHold,
   revokedByAnotherPhone,
   secondsPass,
   sentCard,
-  shared,
   shownLink,
   startAt,
   tryAgain,
   until,
 } from './sharing-invite-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
+import { testInviteActions } from './sharing-invite-actions';
+import { iconNames } from './shell-actions-app';
 import { selectedTab } from './shell-tabs-app';
 import {
   at,
@@ -157,7 +159,25 @@ jest.mock(
   { virtual: true },
 );
 
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }), {
+  virtual: true,
+});
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }), {
+  virtual: true,
+});
+jest.mock(
+  'expo-media-library',
+  () => ({
+    requestPermissionsAsync: jest.fn(),
+    Asset: { create: jest.fn() },
+  }),
+  { virtual: true },
+);
+
 eachTestGetsAnInvitingPhone('sharing-invite-');
+
+describe('Invite on iOS', () =>
+  testInviteActions('ios', () => (inviteBar() ? inviteScreen() : undefined)));
 
 const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
 const ALONE = { Brisbane: [] };
@@ -228,7 +248,7 @@ const waitForCards = (count: number) =>
 
 // Members
 
-test('[GROUPS-106.1] shows Invite with Link above the member list of a group that is not archived, as a button with a chevron', async () => {
+test('[GROUPS-106.2] shows Invite with Link above the member list of a group that is not archived, as an action without a chevron', async () => {
   await startAt(ALONE);
 
   await showMembers('Brisbane');
@@ -238,14 +258,14 @@ test('[GROUPS-106.1] shows Invite with Link above the member list of a group tha
     'Taylor (You)',
     'Add Member',
   ]);
-  expect(
-    within(membersButton('Invite with Link')).getByText('›'),
-  ).toBeOnTheScreen();
+  const action = membersButton('Invite with Link');
+  expect(linesIn(action)).toEqual(['Invite with Link']);
+  expect(iconNames(action, 'ios')).toEqual([]);
   // It is no row of the member list.
   expect(membersShown()).toEqual(['Taylor (You)', 'Add Member']);
 });
 
-test('[GROUPS-106.1] keeps Invite with Link on top in a shared ledger that has 20 members', async () => {
+test('[GROUPS-106.2] keeps Invite with Link on top in a shared ledger that has 20 members', async () => {
   const others = Array.from(
     { length: 19 },
     (_, index) => `Member ${index + 1}`,
@@ -315,44 +335,50 @@ test('[SHARING-90.1] sends nothing for a second group while only the first is a 
 
 // Invite
 
-test('[SHARING-91.1] opens Invite rising from the bottom over Members, with only Close', async () => {
+test('[SHARING-91.2] opens Invite rising from the bottom over Members, with the group name as title', async () => {
   await startAt(ALONE);
 
   await invite('Brisbane');
 
   expect(['formSheet', 'pageSheet', 'modal']).toContain(
-    screenOf('Invite').props.stackPresentation,
+    inviteScreen().props.stackPresentation,
   );
-  expect(barItems('Invite')).toEqual({ left: ['Close (plain)'], right: [] });
+  expect(itemsOfBar(inviteBar()!).left).toEqual(['Close (plain)']);
+  expect(inviteBar()!.props.title).toBe('Brisbane');
   expect(isOpen('Members')).toBe(true);
   expect(selectedTab()).toBe('Groups');
 });
 
-test('[SHARING-91.1] shows only Creating link… until the invite is ready, and can be closed meanwhile', async () => {
+test('[SHARING-91.2] shows only Creating link… until the invite is ready, and can be closed meanwhile', async () => {
   await startAt(ALONE);
   const answer = holdTheApi();
   await showMembers('Brisbane');
 
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
 
   expect(inviteLines()).toEqual([CREATING]);
+  expect(itemsOfBar(inviteBar()!)).toEqual({
+    left: ['Close (plain)'],
+    right: [],
+  });
+  expect(shownLink()).toBeUndefined();
   await closeInvite();
   expect(isOpen('Members')).toBe(true);
   // Let the request the app was waiting for end before the test does.
   await act(async () => answer());
 });
 
-test('[SHARING-91.1] prepares one invite when Invite with Link is pressed again before the first has a result', async () => {
+test('[SHARING-91.2] prepares one invite when Invite with Link is pressed again before the first has a result', async () => {
   await startAt(ALONE);
   const answer = holdTheApi();
   await showMembers('Brisbane');
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await closeInvite();
 
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   expect(inviteLines()).toEqual([CREATING]);
   await act(async () => answer());
   await until(() => shownLink() !== undefined, 'the link');
@@ -364,7 +390,7 @@ test('[SHARING-91.1] prepares one invite when Invite with Link is pressed again 
   expect(await unsent()).toHaveLength(1);
 });
 
-test('[SHARING-91.1] closes Invite with Close or a swipe down, back on Members', async () => {
+test('[SHARING-91.2] closes Invite with Close or a swipe down, back on Members', async () => {
   await startAt(ALONE);
   await invite('Brisbane');
 
@@ -372,8 +398,8 @@ test('[SHARING-91.1] closes Invite with Close or a swipe down, back on Members',
   expect(isOpen('Members')).toBe(true);
 
   await pressInvite();
-  await swipeDown('Invite');
-  await expectClosed('Invite');
+  await swipeInviteDown();
+  await expectInviteClosed();
   expect(isOpen('Members')).toBe(true);
 });
 
@@ -468,7 +494,7 @@ test('[SHARING-92.1] does not ask for the group again once it is a shared ledger
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
 
   await pressInvite();
 
@@ -601,7 +627,7 @@ test('[SHARING-94.1] gives every invite a code and a secret of its own', async (
   const first = await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   await pressInvite();
   const second = shownLink()!;
   await leaveInvite('Brisbane');
@@ -713,7 +739,7 @@ test('[SHARING-96.1] puts neither the secret, the card key nor a name in any req
   await pressInvite();
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
 
   const { secret, secretBytes } = partsOf(link);
   expect(requestsReceived().filter(isRevoke)).toHaveLength(1);
@@ -757,26 +783,7 @@ test('[SHARING-97.1] writes no event while the API has not answered that the inv
 
 // What Invite shows
 
-test('[SHARING-98.1] shows the QR code, the link, Share Link, who can join, the expiry date and Revoke Link', async () => {
-  await startAt(ALONE);
-
-  const link = await invited('Brisbane');
-
-  expect(inviteLines()).toEqual([
-    link,
-    'Share Link',
-    EXPLANATION,
-    'Expires Nov 25, 2026',
-    'Revoke Link',
-  ]);
-  expect(qrCodes()).toEqual([
-    { value: link, accessibilityLabel: 'Invite link QR code' },
-  ]);
-  expect(inviteButton('Share Link')).toBeOnTheScreen();
-  expect(inviteButton('Revoke Link')).toBeOnTheScreen();
-});
-
-test("[SHARING-98.1] shows the expiry as a date in the phone's time zone", async () => {
+test("[SHARING-98.2] shows the expiry as a date in the phone's time zone", async () => {
   await startAt(ALONE);
   // After the app has started: starting it puts the phone in Taipei.
   setPhoneClock('America/Los_Angeles', new Date(T).toISOString());
@@ -787,7 +794,7 @@ test("[SHARING-98.1] shows the expiry as a date in the phone's time zone", async
   expect(inviteLines()).toContain('Expires Nov 24, 2026');
 });
 
-test('[SHARING-98.1] shows the date of the latest expiry an invite can hold', async () => {
+test('[SHARING-98.2] shows the date of the latest expiry an invite can hold', async () => {
   await startAt(ALONE);
   await invitedAndLeft('Brisbane');
   // SYNC-80.2's largest expiry time, about 11,600 years after September 13, 275760,
@@ -799,18 +806,6 @@ test('[SHARING-98.1] shows the date of the latest expiry an invite can hold', as
 
   expect(await invited('Brisbane')).toBe(LINK_B);
   expect(inviteLines()).toContain('Expires Oct 12, 287396');
-});
-
-test("[SHARING-99.1] hands the system's share sheet the whole link and nothing else", async () => {
-  await startAt(ALONE);
-  const link = await invited('Brisbane');
-
-  await pressInInvite('Share Link');
-
-  expect(shared()).toHaveLength(1);
-  const texts = Object.values(shared()[0] as object);
-  expect(texts.length).toBeGreaterThan(0);
-  for (const text of texts) expect(text).toBe(link);
 });
 
 test('[SHARING-100.1] shows the invite it has without asking the API, when Invite is opened again', async () => {
@@ -899,7 +894,7 @@ test('[SHARING-102.1] asks before revoking, then revokes on the API, deletes the
   expect(requestsReceived().filter(isRevoke)).toEqual([]);
 
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
 
   expect(isOpen('Members')).toBe(true);
   const [revocation] = requestsReceived().filter(isRevoke);
@@ -922,7 +917,7 @@ test('[SHARING-102.1] creates a new invite when Invite with Link is pressed afte
   const old = await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
 
   await pressInvite();
 
@@ -990,7 +985,7 @@ test('[SHARING-103.1] keeps the invite when the API revoked it and the phone cou
   allowWrites();
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
 
   expect(requestsReceived().filter(isRevoke)).toHaveLength(2);
   expect((await unsent()).at(-1)?.content).toMatchObject({
@@ -1009,6 +1004,11 @@ test('[SHARING-104.1] says to connect, with Try Again and no link, when there is
   await invite('Brisbane');
 
   expect(inviteLines()).toEqual([OFFLINE, 'Try Again']);
+  expect(itemsOfBar(inviteBar()!)).toEqual({
+    left: ['Close (plain)'],
+    right: [],
+  });
+  expect(shownLink()).toBeUndefined();
   expect(inviteButton('Try Again')).toBeOnTheScreen();
   await leaveInvite('Brisbane');
   await addGroupExpense({
@@ -1162,7 +1162,7 @@ test('[SHARING-111.1] gives up a registration that has had no answer for 60 seco
   const answer = keepAnswersBack(isRegistering);
   await showMembers('Brisbane');
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await until(() => registrationsReceived().length === 1, 'the registration');
 
   await secondsPass(50);
@@ -1188,7 +1188,7 @@ test('[SHARING-111.1] does not use the answer about an invite that comes after i
   const answer = keepAnswersBack(isPutInvite);
   await showMembers('Brisbane');
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await until(() => inviteRequests().length === 1, 'the request for an invite');
 
   await secondsPass(65);
@@ -1265,7 +1265,7 @@ test('[SHARING-111.1] gives each request 60 seconds of its own: a registration a
   const created = keepAnswersBack(isCreateGroup);
   await showMembers('Brisbane');
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await until(() => registrationsReceived().length === 1, 'the registration');
 
   await secondsPass(50);
@@ -1321,7 +1321,7 @@ test('[SHARING-106.3] says another member has an invite when the API has one thi
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   const id = await groupId('Brisbane');
   inviteByAnotherPhone(id, CODE_B);
   const events = (await unsent()).length;
@@ -1408,7 +1408,7 @@ test('[SHARING-106.3] says something went wrong when the API still refuses for t
   await showMembers('Brisbane');
 
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await until(
     () => requestsReceived().filter(isCreateGroup).length === 1,
     'the first request',
@@ -1820,7 +1820,7 @@ test('[SHARING-109.2] sends no card for a group whose invite was revoked, or has
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   await leaveMembers('Brisbane');
   await invitedAndLeft('Tokyo');
   setClock(T + WEEK);
@@ -1878,19 +1878,19 @@ test('[SHARING-109.2] sends no card that would be past the limit, and sends one 
 
 // Invites from other phones
 
-test('[SYNC-81.1] stores an invite another phone created: Invite shows its link without asking the API, also after a restart', async () => {
+test('[SYNC-81.1] stores an invite another phone created: Invite encodes its link without asking the API, also after a restart', async () => {
   let app = await startAt(ALONE);
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   const id = await groupId('Brisbane');
   const cards = inviteRequests().length;
 
   await receive(id, inviteCreated());
   await pressInvite();
 
-  expect(inviteLines().slice(0, 1)).toEqual([LINK_B]);
+  expect(shownLink()).toBe(LINK_B);
   expect(inviteLines()).toContain('Expires Nov 25, 2026');
   expect(inviteRequests()).toHaveLength(cards);
 
@@ -1921,7 +1921,7 @@ test('[SYNC-81.1] closes Invite when the invite it shows is revoked by another p
 
   await receive(await groupId('Brisbane'), inviteRevoked(code));
 
-  await expectClosed('Invite');
+  await expectInviteClosed();
   expect(isOpen('Members')).toBe(true);
   expect(asked()).toBe(sent);
 });
@@ -1946,7 +1946,7 @@ test("[SYNC-81.1] leaves another shared ledger's invite alone when an event name
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   await leaveMembers('Brisbane');
   const { code } = partsOf(tokyos);
   const brisbane = await groupId('Brisbane');

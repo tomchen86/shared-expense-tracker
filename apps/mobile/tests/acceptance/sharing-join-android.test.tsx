@@ -6,6 +6,7 @@ import {
   chosen,
   eachTestGetsAJoiningPhone,
   joinButton,
+  joinLines,
   openLink,
   pressInJoin,
   startAs,
@@ -62,7 +63,7 @@ jest.mock('expo-symbols', () => ({
 
 eachTestGetsAJoiningPhone('sharing-join-android-');
 
-test('[SHARING-125.2] marks the picked row with the Material check symbol on Android, and only that row', async () => {
+test('[SHARING-125.3] marks the picked row with the Material check symbol on Android, and only that row', async () => {
   brisbaneInvites();
   await startAs();
   await openLink(BRISBANE_LINK);
@@ -78,4 +79,16 @@ test('[SHARING-125.2] marks the picked row with the Material check symbol on And
 
   expect(chosen()).toEqual(['Casey']);
   expect(marks()).toEqual([[], ['check'], []]);
+});
+
+test('[SHARING-434.1] welcomes the recipient below the group name on Android', async () => {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+
+  expect(joinLines().slice(0, 3)).toEqual([
+    'Brisbane',
+    'Welcome! Ask to join this group to track expenses together.',
+    'Join as',
+  ]);
 });
