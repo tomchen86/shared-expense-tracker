@@ -67,8 +67,7 @@ const ZH_MENU = '邀請操作';
 const ZH_ACTIONS = ['複製連結', '儲存影像', '分享'];
 const denied = 'Allow access to add photos to save the QR code.';
 
-// Stand in for the phone at the SDK boundary. A native view ref in
-// test-renderer is the actual host view. Check what is sent for capture
+// Stand in for the phone at the SDK boundary. Check what is sent for capture
 // and where that file goes. The resulting photo and scans need real phones.
 const { setStringAsync: copy } = jest.requireMock('expo-clipboard') as {
   setStringAsync: jest.Mock;
@@ -727,9 +726,24 @@ export function testInviteActions(
       // Inspect the actual target at capture time, before a later render
       // could replace its contents. Report a mismatch outside the app.
       let captureError: unknown;
-      capture.mockImplementationOnce(async (ref) => {
+      capture.mockImplementationOnce(async (ref: unknown) => {
         try {
-          const target: View = ref.current ?? ref;
+          const instance =
+            ref && typeof ref === 'object' && 'current' in ref
+              ? ref.current
+              : ref;
+          if (instance == null) throw new Error('Missing capture target');
+          // The RN Jest preset wraps each View host in a mock instance.
+          // Both identities survive rerenders, so search the live sheet.
+          const matches = sheet().queryAll(
+            (host) =>
+              host === instance ||
+              (host.type === 'View' &&
+                host.unstable_fiber?.return?.stateNode === instance),
+            { includeSelf: true },
+          );
+          expect(matches.length).toBe(1);
+          const [target] = matches;
           const { view: image, value } = code();
           expect(value).toBe(TOKYO_LINK);
           expect(
