@@ -1,5 +1,7 @@
 import { choose } from './ledger-list-filter-app';
 import {
+  choosePeriod,
+  expectPeriod as expectListPeriod,
   periodChoices,
   defaultPeriods,
   pressTotal,
@@ -1347,7 +1349,10 @@ test('[INSIGHTS-40.2] moving the last match picks the latest remaining filtered 
   await addExpense({ title: 'Bag', amount: '2', category: 'Shopping' });
   await addExpense({ title: 'Old food', date: '2026-08-01', amount: '13' });
   await tapTab('Expenses');
+  await choosePeriod('Expenses', 'This Month');
   await choose('Expenses', 'Category', 'Shopping');
+  await expectListPeriod(expensesRoot, 'October 2026');
+  await waitFor(() => expect(listTotal()).toEqual(['$2.00']));
   await pressTotal(expensesRoot());
   await expectInsights();
   await expectPeriod('October 2026');
