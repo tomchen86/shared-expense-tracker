@@ -7,6 +7,7 @@
     "scheme": "shared-expense-tracker",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": "./assets/icon.icon",
       "appleTeamId": "493B2XZLZD",
       "bundleIdentifier": "com.tomchen.sharedexpensetracker",
       "associatedDomains": [
@@ -18,6 +19,11 @@
       }
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-foreground.png",
+        "backgroundColor": "#FEFAF9",
+        "monochromeImage": "./assets/android-monochrome.png"
+      },
       "googleServicesFile": "./google-services.json",
       "package": "com.tomchen.sharedexpensetracker",
       "intentFilters": [
