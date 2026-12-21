@@ -2,52 +2,85 @@ import type { ISql } from 'postgres';
 import type { AppEnv } from '../app';
 import type { Sql } from '../database/connect';
 
-type Recipient = { device_id: string; token: string };
+type Language = 'en' | 'zh-Hant';
+export type PushRecipient = {
+  device_id: string;
+  token: string;
+  language: Language;
+};
 type Decision = { kind: 'join-approved' | 'join-declined'; code: string };
 type PushData = { kind: 'join-request'; groupId: string } | Decision;
 
-const text = {
-  'join-request': {
-    title: 'Join Request',
-    body: 'Someone wants to join your shared group.',
+// These messages need no text parameters. Group and invite IDs only route taps.
+type Message = { code: 'request' | 'approval' | 'rejection'; parameters: [] };
+type PendingPush = {
+  recipients: PushRecipient[];
+  message: Message;
+  data: PushData;
+};
+
+const text: Record<
+  Language,
+  Record<Message['code'], { title: string; body: string }>
+> = {
+  en: {
+    request: {
+      title: 'Join Request',
+      body: 'Someone wants to join your shared group.',
+    },
+    approval: {
+      title: 'Request Approved',
+      body: "You've joined the shared group.",
+    },
+    rejection: {
+      title: 'Request Declined',
+      body: "Your request to join wasn't approved.",
+    },
   },
-  'join-approved': {
-    title: 'Request Approved',
-    body: "You've joined the shared group.",
-  },
-  'join-declined': {
-    title: 'Request Declined',
-    body: "Your request to join wasn't approved.",
+  'zh-Hant': {
+    request: { title: '加入申請', body: '有人想加入你的共用群組。' },
+    approval: { title: '申請已核准', body: '你已加入共用群組。' },
+    rejection: { title: '申請遭拒', body: '你的加入申請未獲核准。' },
   },
 };
 
 /** Take the recipients in the transaction, and send only once the route sees it commit. */
 export class JoinPush {
-  private pending?: { recipients: Recipient[]; data: PushData };
+  private pending?: PendingPush;
 
   constructor(private readonly env: AppEnv['Bindings']) {}
 
   async toMembers(tx: ISql, groupId: string) {
     if (!this.env.expoAccessToken) return;
-    const recipients = await tx<Recipient[]>`
-      SELECT device_id, token FROM group_members JOIN push_tokens USING (device_id)
+    const recipients = await tx<PushRecipient[]>`
+      SELECT device_id, token, language FROM group_members JOIN push_tokens USING (device_id)
       WHERE group_id = ${groupId} ORDER BY device_id`;
-    this.pending = { recipients, data: { kind: 'join-request', groupId } };
+    this.pending = {
+      recipients,
+      message: { code: 'request', parameters: [] },
+      data: { kind: 'join-request', groupId },
+    };
   }
 
   async toApplicant(tx: ISql, deviceId: string, data: Decision) {
     if (!this.env.expoAccessToken) return;
-    const recipients = await tx<Recipient[]>`
-      SELECT device_id, token FROM push_tokens WHERE device_id = ${deviceId}`;
-    this.pending = { recipients, data };
+    const recipients = await tx<PushRecipient[]>`
+      SELECT device_id, token, language FROM push_tokens WHERE device_id = ${deviceId}`;
+    this.pending = {
+      recipients,
+      message: {
+        code: data.kind === 'join-approved' ? 'approval' : 'rejection',
+        parameters: [],
+      },
+      data,
+    };
   }
 
   send() {
     const { sql, now, expoAccessToken, usage } = this.env;
     if (!expoAccessToken || !this.pending?.recipients.length) return;
-    const { recipients, data } = this.pending;
     usage.afterAnswer(
-      sendPush(sql, now, expoAccessToken, recipients, data).catch(() => {
+      sendPush(sql, now, expoAccessToken, this.pending).catch(() => {
         // Expo's errors and the request itself may contain secrets.
         console.error('Could not send join notifications');
       }),
@@ -111,12 +144,11 @@ async function sendPush(
   sql: Sql,
   now: () => number,
   accessToken: string,
-  recipients: Recipient[],
-  data: PushData,
+  { recipients, message, data }: PendingPush,
 ) {
-  const messages = recipients.map(({ token }) => ({
+  const messages = recipients.map(({ token, language }) => ({
     to: token,
-    ...text[data.kind],
+    ...text[language][message.code],
     sound: 'default',
     priority: 'high',
     ttl: 604_800,
