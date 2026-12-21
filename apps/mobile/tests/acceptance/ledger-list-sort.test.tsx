@@ -200,6 +200,14 @@ test('[LEDGER-122.5] [LEDGER-35.7] shows no count beside the sort button on All 
   await choosePeriod('Expenses', 'All Time');
 
   expect(listTotal()).toEqual(['2 items']);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(true);
+  expect(
+    inTreeOrder(
+      within(expensesRoot()).getByText('2 items'),
+      dateHeading('Oct 30, 2026'),
+      card('Lunch'),
+    ),
+  ).toBe(true);
   expect(listCount(expensesRoot())).toBeUndefined();
   expect(sortName(expensesRoot())).toBe('Sort By, Newest First');
 });

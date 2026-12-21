@@ -518,7 +518,7 @@ test('[LEDGER-125.3] [LEDGER-117.2] [LEDGER-79.6] keeps the search when Restore 
   expect(cardTitles()).toEqual(['Lunch']);
 });
 
-test('[LEDGER-146.2] [LEDGER-125.3] keeps the search when the app comes back in a later month, and shows that month once the search ends', async () => {
+test('[LEDGER-146.3] [LEDGER-125.3] keeps the search when the app comes back in a later month, and shows that month once the search ends', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-01');
   await spend('Lunch', '2026-10-02');
@@ -988,10 +988,10 @@ test('[LEDGER-442.1] shows a late note match on a group card, but no note for a 
   await showGroup('Brisbane');
   await typeSearch('Brisbane', 'x-ray');
   const shown = groupCard('Brisbane', 'Dentist');
-  expect(linesIn(shown).filter((line) => line.includes('X-Ray'))).toHaveLength(
-    1,
-  );
-  expect(readOut(shown)).toContain('X-Ray');
+  expect(linesIn(shown).filter((line) => line.includes('X-Ray'))).toEqual([
+    '…X-Ray required',
+  ]);
+  expect(readOut(shown)).toContain('…X-Ray required');
   await typeSearch('Brisbane', 'dentist');
   expect(linesIn(groupCard('Brisbane', 'Dentist')).join(' ')).not.toContain(
     'X-Ray',

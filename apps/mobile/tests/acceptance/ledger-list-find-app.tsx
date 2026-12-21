@@ -154,9 +154,25 @@ const textOf = (node: HostView | string): string =>
 
 /** Whether `view` is part of the total above the cards, which on All Time is a number of items too (LEDGER-35.7). */
 function inTotal(view: HostView, root: HostView) {
-  for (let outer = view.parent; outer && outer !== root; outer = outer.parent)
-    if (nameOf(outer).startsWith('View expense insights.')) return true;
-  return linesIn(root).includes('All Time') && capsuleRow(root) === undefined;
+  if (!linesIn(root).includes('All Time') || capsuleRow(root) !== undefined)
+    return false;
+  // Even a single count beside Sort is misplaced. Only exempt a count
+  // above the whole first date line, whichever way that row is laid out.
+  const heading = within(root)
+    .queryAllByRole('header')
+    .find(
+      (node) =>
+        inContentOf(root, node) &&
+        /\d{4}$/.test(asRead(nameOf(node))) &&
+        !asRead(nameOf(node)).startsWith('No '),
+    );
+  const sort = sortView(root);
+  if (!heading || !sort) return !heading && !sort;
+  let line = heading.parent;
+  while (line && !holds(line, sort)) line = line.parent;
+  if (!line || line === root) return false;
+  const tree = root.queryAll(() => true);
+  return tree.indexOf(view) >= 0 && tree.indexOf(view) < tree.indexOf(line);
 }
 
 /** The text of the list in `root` that says how many expenses it lists, such as 22 items, if it shows one. */

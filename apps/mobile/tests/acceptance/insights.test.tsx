@@ -1,3 +1,4 @@
+import { choose } from './ledger-list-filter-app';
 import {
   periodChoices,
   defaultPeriods,
@@ -1338,4 +1339,21 @@ test('[INSIGHTS-40.2] [INSIGHTS-69.1] retains a visit from the amount if editing
   expect(selectedPeriod()).toBe('October 2026');
   expect(totals()).toEqual([]);
   expect(chartMenu()).toBeUndefined();
+});
+
+test('[INSIGHTS-40.2] moving the last match picks the latest remaining filtered month even with other spending in October', async () => {
+  await startWithGroups(BRISBANE);
+  await addExpense({ title: 'Tea', amount: '11' });
+  await addExpense({ title: 'Bag', amount: '2', category: 'Shopping' });
+  await addExpense({ title: 'Old food', date: '2026-08-01', amount: '13' });
+  await tapTab('Expenses');
+  await choose('Expenses', 'Category', 'Shopping');
+  await pressTotal(expensesRoot());
+  await expectInsights();
+  await expectPeriod('October 2026');
+  expect(totals()).toEqual(['$2.00']);
+  await editExpense(await expenseId('Bag'), { date: '2026-08-15' });
+  await tapTab('Expenses');
+  await expectPeriod('August 2026');
+  expect(totals()).toEqual(['$2.00']);
 });

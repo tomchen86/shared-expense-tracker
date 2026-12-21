@@ -39,7 +39,8 @@ import {
   storedExpenses,
   titleField,
 } from './ledger-expense-app';
-import { linesIn } from './ledger-expense-list-app';
+import { addExpenseAt, resetMap } from './ledger-store-app';
+import { expensesRoot, linesIn } from './ledger-expense-list-app';
 import {
   addGroupExpense,
   startWithGroups,
@@ -57,6 +58,11 @@ import {
 } from './categories-icon-app';
 import {
   choosePeriod,
+  periodChoices,
+  pickPeriod,
+  pressTotal,
+  setShortcut,
+  setPayday,
   closeFilters,
   filtersRoot,
   leaveAndComeBack,
@@ -73,7 +79,7 @@ import {
 import * as phone from './sync-app';
 import { screenOf } from './group-details-app';
 import { showGroup } from './group-balances-app';
-import { openInsights } from './insights-app';
+import { expectInsights, openInsights } from './insights-app';
 import { openCategory } from './insights-category-app';
 import {
   componentsIn,
@@ -115,7 +121,13 @@ import {
 import type { SyncStamp } from '@shared-expense/domain';
 import { DateField } from '../../src/ui/date-field';
 import { Label, Picker, Toggle } from '@expo/ui/swift-ui';
+import { CapsuleMenu } from '../../src/ui/filter-capsules';
 import { MenuField, type MenuFieldProps } from '../../src/ui/menu-field';
+import { MenuOverlay } from '../../src/ui/menu-field.ios';
+
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 // Substitute a frozen input before lookup, never the renderer or a screen.
 let mockBlankThree = false;
@@ -1892,18 +1904,128 @@ test('[LEDGER-440.1] translates both group search headings and reads an expense 
   expect(lines()).not.toContain('你的群組中也有：');
 });
 
+// On iOS the native menu overlay receives the spoken name separately
+// from the visible label and value. Inspect the name sent to it.
+const spokenNames = (root = front()) =>
+  componentsIn(root, (type) => type === MenuOverlay)
+    .map(({ props }) => props?.accessibilityLabel)
+    .filter((name): name is string => typeof name === 'string');
+
+const breakdownMenu = () =>
+  componentsIn(front(), (type) => type === MenuField || type === CapsuleMenu)
+    .map(({ props }) => props as MenuFieldProps)
+    .find((m) => m.label === '分析方式');
+
 test('[INSIGHTS-62.1] [INSIGHTS-66.1] uses the Traditional Chinese breakdown name and reads the currency heading without printing it', async () => {
   await startExpenses();
   await addExpense({ title: 'Tea' });
   await openInsights();
   await switchToChinese();
-  const menu = menusIn().find((m) => m.label === '分析方式');
+  const menu = breakdownMenu();
   expect(menu?.options.map((o) => o.name)).toEqual(['分類', '商店', '帳本']);
   expect(menu?.value).toBe('分類');
+  expect(spokenNames()).toContain('分析方式，分類');
   expect(labels()).toContain('USD 支出分類');
   expect(linesIn(front())).not.toContain('USD 支出分類');
   await act(async () => menu!.onSelect(menu!.options[1].id));
   await settle();
   expect(labels()).toContain('USD 商店');
   expect(linesIn(front())).toContain('未指定商店');
+  const ledger = breakdownMenu()!;
+  await act(async () => ledger.onSelect(ledger.options[2].id));
+  await settle();
+  expect(spokenNames()).toContain('分析方式，帳本');
+  expect(labels()).toContain('USD 帳本');
+  expect(linesIn(front())).not.toContain('USD 帳本');
+});
+
+test('[SHELL-88.1] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the optional periods, their settings and their full spoken ranges in Traditional Chinese', async () => {
+  await startExpenses('Asia/Taipei', '2026-01-10T04:00:00Z');
+  await tapTab('Settings');
+  await setShortcut('Quarter', true);
+  await setShortcut('Fortnight', true);
+  await setPayday('2026-01-01');
+  await switchToChinese();
+  expect(linesIn(front())).toContain('期間選單');
+  for (const name of ['雙週', '季度'])
+    expect(screen.getByRole('switch', { name })).toBeTruthy();
+  expect(
+    componentsIn(front(), (t) => t === DateField).map(
+      ({ props }) => props.label,
+    ),
+  ).toContain('發薪日');
+  await backToEnglish();
+  await tapTab('Expenses');
+  await switchToChinese();
+  expect(periodChoices(front()).options.map((o) => o.name)).toEqual([
+    '本月',
+    '最近 3 個月',
+    '本期（雙週）',
+    '本季',
+    '今年',
+    '全部期間',
+    '選擇月份…',
+    '選擇年份…',
+    '自訂期間…',
+  ]);
+  await pickPeriod(front(), '本季');
+  expect(linesIn(front())).toContain('2026年第1季');
+  expect(spokenNames()).toContain('選擇期間。2026年第1季');
+  await pickPeriod(front(), '本期（雙週）');
+  expect(linesIn(front())).toContain('2026年1月1日至2026年1月14日');
+  expect(spokenNames()).toContain('選擇期間。2026年1月1日至2026年1月14日');
+});
+
+test('[LEDGER-443.1] names the missing store and reads the selected count in the Traditional Chinese row and capsule', async () => {
+  resetMap();
+  await startExpenses();
+  await addExpenseAt('Elm', { title: 'Tea' });
+  await addExpense({ title: 'Rent' });
+  await choose('Expenses', 'Store', 'Elm', 'No Store');
+  await switchToChinese();
+  expect(linesIn(front())).toContain('2 間商店');
+  expect(spokenNames()).toContain('商店，2 間商店');
+  await backToEnglish();
+  await openFilters('Expenses');
+  const root = filtersRoot();
+  await switchToChinese();
+  const store = menusIn(root).find((m) => m.label === '商店');
+  expect(store?.options.map((o) => o.name)).toContain('未指定商店');
+  expect(store?.value).toBe('2 間商店');
+  expect(spokenNames(root)).toContain('商店，2 間商店');
+});
+
+test('[INSIGHTS-62.1] [INSIGHTS-66.1] names the payer choice and currency heading in Traditional Chinese', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Taxi',
+    amount: '2',
+    payer: 'Casey',
+    sharers: ['Casey'],
+  });
+  await showGroup('Brisbane');
+  await pressTotal(screenOf('Brisbane'));
+  await expectInsights('Groups');
+  await switchToChinese();
+  const menu = breakdownMenu();
+  expect(menu?.options.map((o) => o.name)).toEqual(['分類', '商店', '付款人']);
+  await act(async () => menu!.onSelect(menu!.options[2].id));
+  await settle();
+  expect(spokenNames()).toContain('分析方式，付款人');
+  expect(labels()).toContain('USD 付款人');
+  expect(linesIn(front())).not.toContain('USD 付款人');
+});
+
+test('[INSIGHTS-68.1] names the actual expenses in Traditional Chinese when all three dimensions have one selection', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await addExpense({ title: 'Tea' });
+  await choose('Expenses', 'Category', 'Food & Dining');
+  await choose('Expenses', 'Store', 'No Store');
+  await choose('Expenses', 'Ledger', 'Personal');
+  await pressTotal(expensesRoot());
+  await expectInsights();
+  await switchToChinese();
+  expect(linesIn(front())).toEqual(expect.arrayContaining(['支出', 'Tea']));
+  expect(breakdownMenu()).toBeUndefined();
 });

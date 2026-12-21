@@ -1,3 +1,4 @@
+import { endSearch, listCount, typeSearch } from './ledger-list-find-app';
 import { MenuField, type MenuFieldProps } from '../../src/ui/menu-field';
 import { choose } from './ledger-list-filter-app';
 import * as fs from 'node:fs';
@@ -1184,7 +1185,67 @@ test('[LEDGER-117.2] leaves the expense list where it is when the group expense 
 const comeBackOn = (day: string) =>
   leaveAndComeBack(() => setPhoneClock('Asia/Taipei', `${day}T04:00:00Z`));
 
-test('[LEDGER-146.2] moves the expense list to this month when the app comes back in a later month than the one it opened on', async () => {
+test.each([true, false])(
+  '[LEDGER-146.3] only the current quarter follows New Year on both lists (group current %s)',
+  async (groupCurrent) => {
+    await startWithGroups(BRISBANE);
+    await comeBackOn('2026-12-30');
+    await tapTab('Settings');
+    await setShortcut('Quarter', true);
+    await tapTab('Expenses');
+    await pickPeriod(expensesRoot(), 'This Quarter');
+    if (groupCurrent) await pressPreviousPeriod(expensesRoot());
+    await showGroup('Brisbane');
+    await pickPeriod(brisbane(), 'This Quarter');
+    if (!groupCurrent) await pressPreviousPeriod(brisbane());
+    await expectPeriod(brisbane, groupCurrent ? '2026 Q4' : '2026 Q3');
+
+    await comeBackOn('2027-01-02');
+    await expectPeriod(brisbane, groupCurrent ? '2027 Q1' : '2026 Q3');
+    await tapTab('Expenses');
+    await expectPeriod(expensesRoot, groupCurrent ? '2026 Q3' : '2027 Q1');
+  },
+);
+
+test.each([true, false])(
+  '[LEDGER-146.3] [LEDGER-439.1] only the current fortnight changes behind search and on the other tab (group current %s)',
+  async (groupCurrent) => {
+    await startWithGroups(BRISBANE);
+    await comeBackOn('2027-01-07');
+    await brisbaneSpends('Dinner', '2026-12-26');
+    await tapTab('Settings');
+    await setShortcut('Fortnight', true);
+    await setPayday('2026-12-25');
+    await tapTab('Expenses');
+    await pickPeriod(expensesRoot(), 'This Fortnight');
+    if (groupCurrent) await pressPreviousPeriod(expensesRoot());
+    await showGroup('Brisbane');
+    await pickPeriod(brisbane(), 'This Fortnight');
+    if (!groupCurrent) await pressPreviousPeriod(brisbane());
+    const earlier = 'Dec 11, 2026 – Dec 24, 2026';
+    const current = 'Jan 8, 2027 – Jan 21, 2027';
+    await expectPeriod(
+      brisbane,
+      groupCurrent ? 'Dec 25, 2026 – Jan 7, 2027' : earlier,
+    );
+    await typeSearch('Brisbane', 'dinner');
+    expect(listCount(brisbane())).toBe('1 item');
+
+    await comeBackOn('2027-01-08');
+    expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
+    expect(listCount(brisbane())).toBe('1 item');
+    expect(periodName(brisbane())).toBeUndefined();
+    expect(totalLines(brisbane())).toEqual([]);
+    await endSearch('Brisbane');
+    await expectPeriod(brisbane, groupCurrent ? current : earlier);
+    expect(groupCardTitles('Brisbane')).toEqual([]);
+    await tapTab('Expenses');
+    await expectPeriod(expensesRoot, groupCurrent ? earlier : current);
+    expect(cardTitles()).toEqual([]);
+  },
+);
+
+test('[LEDGER-146.3] moves the expense list to this month when the app comes back in a later month than the one it opened on', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30');
   await expectPeriod(expensesRoot, 'October 2026');
@@ -1199,7 +1260,7 @@ test('[LEDGER-146.2] moves the expense list to this month when the app comes bac
   expect(dateRow()).toBe('Date, This Month');
 });
 
-test('[LEDGER-146.2] leaves the expense list on its month when the app comes back in the same month', async () => {
+test('[LEDGER-146.3] leaves the expense list on its month when the app comes back in the same month', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30');
 
@@ -1209,7 +1270,7 @@ test('[LEDGER-146.2] leaves the expense list on its month when the app comes bac
   expect(cardTitles()).toEqual(['Coffee run']);
 });
 
-test('[LEDGER-146.2] leaves a month the user stepped to, the next day and in a later month', async () => {
+test('[LEDGER-146.3] leaves a month the user stepped to, the next day and in a later month', async () => {
   await startExpenses();
   await pressPreviousPeriod(expensesRoot());
   await expectPeriod(expensesRoot, 'September 2026');
@@ -1222,7 +1283,7 @@ test('[LEDGER-146.2] leaves a month the user stepped to, the next day and in a l
   expect(periodName(expensesRoot())).toBe('September 2026');
 });
 
-test('[LEDGER-146.2] follows the calendar again once the user has stepped back to this month', async () => {
+test('[LEDGER-146.3] follows the calendar again once the user has stepped back to this month', async () => {
   await startExpenses();
   await pressPreviousPeriod(expensesRoot());
   await expectPeriod(expensesRoot, 'September 2026');
@@ -1234,7 +1295,7 @@ test('[LEDGER-146.2] follows the calendar again once the user has stepped back t
   await expectPeriod(expensesRoot, 'November 2026');
 });
 
-test('[LEDGER-146.2] moves a list on this year to the new year when the app comes back after New Year', async () => {
+test('[LEDGER-146.3] moves a list on this year to the new year when the app comes back after New Year', async () => {
   await startExpenses('Asia/Taipei', '2026-12-31T04:00:00Z');
   await choosePeriod('Expenses', 'This Year');
   await expectPeriod(expensesRoot, '2026');
@@ -1245,7 +1306,7 @@ test('[LEDGER-146.2] moves a list on this year to the new year when the app come
   expect(enabledArrows(expensesRoot())).toEqual(['Previous period']);
 });
 
-test("[LEDGER-146.2] moves a group's screen on this month and the expense list behind it, and leaves a group's screen on Group Total", async () => {
+test("[LEDGER-146.3] moves a group's screen on this month and the expense list behind it, and leaves a group's screen on Group Total", async () => {
   await startWithGroups({ ...BRISBANE, Osaka: [] });
   await brisbaneSpends('Dinner', '2026-10-29');
   await addGroupExpense({
@@ -1270,7 +1331,7 @@ test("[LEDGER-146.2] moves a group's screen on this month and the expense list b
   expect(periodName(expensesRoot())).toBe('November 2026');
 });
 
-test("[LEDGER-146.2] leaves a group's screen that is open on Group Total, and the expense list behind it on All Time, when the app comes back in a later month", async () => {
+test("[LEDGER-146.3] leaves a group's screen that is open on Group Total, and the expense list behind it on All Time, when the app comes back in a later month", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-10-29');
   await tapTab('Expenses');
@@ -1288,7 +1349,7 @@ test("[LEDGER-146.2] leaves a group's screen that is open on Group Total, and th
   expect(cardTitles()).toEqual(['Dinner']);
 });
 
-test('[LEDGER-146.2] shows the last three months up to the new today when the app comes back', async () => {
+test('[LEDGER-146.3] shows the last three months up to the new today when the app comes back', async () => {
   await startExpenses();
   await choosePeriod('Expenses', 'Last 3 Months');
   await expectPeriod(expensesRoot, 'Aug – Oct 2026');
@@ -1298,7 +1359,7 @@ test('[LEDGER-146.2] shows the last three months up to the new today when the ap
   await expectPeriod(expensesRoot, 'Sep – Nov 2026');
 });
 
-test('[LEDGER-146.2] keeps a custom range and its dates when the app comes back in a later month', async () => {
+test('[LEDGER-146.3] keeps a custom range and its dates when the app comes back in a later month', async () => {
   await startExpenses();
   await choosePeriod('Expenses', 'Custom Range');
   expect(rangeDates(expensesRoot())).toMatchObject({
@@ -1315,7 +1376,7 @@ test('[LEDGER-146.2] keeps a custom range and its dates when the app comes back 
   });
 });
 
-test('[LEDGER-146.2] [LEDGER-109.3] leaves the period at midnight while the app stays in front, and moves it when the app next comes back', async () => {
+test('[LEDGER-146.3] [LEDGER-109.3] leaves the period at midnight while the app stays in front, and moves it when the app next comes back', async () => {
   await startExpenses('Asia/Taipei', '2026-10-31T04:00:00Z');
   await expectPeriod(expensesRoot, 'October 2026');
 
@@ -1562,6 +1623,31 @@ test('[SHELL-88.1] [LEDGER-439.1] [LEDGER-107.3] [INSIGHTS-60.1] [INSIGHTS-71.1]
   expect(selectedPeriod()).toBe('Dec 26, 2025 – Jan 8, 2026');
   expect(totalCards()).toEqual([['$24.00']]);
   expect(enabledArrows(insightsScreen())).toEqual(['Previous period']);
+});
+
+test('[LEDGER-439.1] steps fourteen local dates across the Los Angeles fall clock change', async () => {
+  // Check the real local offsets in jest.config.cjs's zone as well as the phone clock.
+  await startExpenses('America/Los_Angeles', '2026-11-10T17:00:00Z');
+  const anchor = new Date(2026, 9, 23);
+  expect(anchor.getTimezoneOffset()).toBe(420);
+  expect(new Date(2026, 10, 6).getTimezoneOffset()).toBe(480);
+  const elapsed = new Date(anchor.getTime() + 336 * 3600000);
+  expect([elapsed.getDate(), elapsed.getHours()]).toEqual([5, 23]);
+  await spend('Last', '2026-11-05', '2');
+  await spend('First', '2026-11-06', '4');
+  await tapTab('Settings');
+  await setShortcut('Fortnight', true);
+  await setPayday('2026-10-23');
+  await tapTab('Expenses');
+  await pickPeriod(expensesRoot(), 'This Fortnight');
+  expect(periodName(expensesRoot())).toBe('Nov 6, 2026 – Nov 19, 2026');
+  expect(cardTitles()).toEqual(['First']);
+  await pressPreviousPeriod(expensesRoot());
+  expect(periodName(expensesRoot())).toBe('Oct 23, 2026 – Nov 5, 2026');
+  expect(cardTitles()).toEqual(['Last']);
+  await pressNextPeriod(expensesRoot());
+  expect(periodName(expensesRoot())).toBe('Nov 6, 2026 – Nov 19, 2026');
+  expect(cardTitles()).toEqual(['First']);
 });
 
 const yearButtons = () =>

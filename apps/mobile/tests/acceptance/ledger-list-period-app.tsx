@@ -485,7 +485,7 @@ function appStateListeners() {
 }
 
 /**
- * The user leaves the app and comes back to it (LEDGER-146.2): the app goes to the background,
+ * The user leaves the app and comes back to it (LEDGER-146.3): the app goes to the background,
  * `away` happens, such as the phone's clock moving on, and the app is active again. The app
  * hears of both as React Native tells it, through AppState's change event.
  */

@@ -4,7 +4,7 @@
 
 Spending analysis: the calculation rules, and Insights, which shows it in the mobile app. The calculation rules are which expenses count in a personal or group context and how much each counts, building periods by month and year, also working out one period for a date range, totaling by currency and category, comparing with the previous period, and which chart each currency draws; these rules live in `packages/domain` (ADR-0002). Amounts are all integers in minor units (ADR-0004), and expense dates are `YYYY-MM-DD` (LEDGER-8.1). The domain only calculates over the expenses and the category list passed to it: it does not decide whether an expense is in the trash, and does not look at whether a group or a category is archived. Two category names are the same when the two are the same after both are trimmed and lowercased, compared as in CATEGORIES-4.1.
 
-Insights is the mobile app's screen that analyzes expenses: personal Insights analyzes the personal context (INSIGHTS-1.1), a group's Insights analyzes one group (INSIGHTS-2.1), and the two screens are the same. Counted expenses are the expenses the domain counts (INSIGHTS-3.1). The selected period is the interval shown on screen, including an empty interval selected by navigation. Steps use adjacent intervals. Comparisons use the closest earlier month or year with counted expenses (INSIGHTS-9.1), including when there are intervening empty periods. The period menu is LEDGER-434.1. The category expenses screen is the screen that opens when a category's row on Insights is tapped (INSIGHTS-47.1); its period, currency and category are the period Insights showed when the row was tapped, the currency the row is under, and the row's category. The chart type is Auto, Donut or Bar (INSIGHTS-10.1), stored in the local data, and personal and group Insights use the same one. For the phone region's currency format, see LEDGER-40.3; the phone region's number format and percent format are the formats in which the same language and region that the currency format uses show numbers and percentages. The screen reader is VoiceOver on iOS or TalkBack on Android.
+Insights is the mobile app's screen that analyzes expenses: personal Insights analyzes the personal context (INSIGHTS-1.1), a group's Insights analyzes one group (INSIGHTS-2.1), and the two screens are the same. Counted expenses are the expenses the domain counts (INSIGHTS-3.1). The selected period is the interval shown on screen, including an empty interval selected by navigation. Month and year modes select a calendar month and calendar year respectively. Custom mode selects an inclusive From and To range. The latest period of the same kind is the most recent month or year respectively with counted expenses. Steps use adjacent intervals. The previous period for comparisons is the closest earlier month or year with counted expenses (INSIGHTS-9.1), including when there are intervening empty periods. The period menu is LEDGER-434.1. The category expenses screen is the screen that opens when a category's row on Insights is tapped (INSIGHTS-47.1); its period, currency and category are the period Insights showed when the row was tapped, the currency the row is under, and the row's category. The chart type is Auto, Donut or Bar (INSIGHTS-10.1), stored in the local data, and personal and group Insights use the same one. For the phone region's currency format, see LEDGER-40.3; the phone region's number format and percent format are the formats in which the same language and region that the currency format uses show numbers and percentages. The screen reader is VoiceOver on iOS or TalkBack on Android.
 
 ## Requirements
 
@@ -680,7 +680,12 @@ WHEN the user swipes horizontally on the period bar or the content below it outs
 
 ### Requirement: INSIGHTS-40.2 The selected period no longer has expenses
 
-IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
+IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
+
+#### Scenario: the last matching expense disappears
+
+- **WHEN** October and August have Food and October's only Shopping expense moves to August during a visit filtered to Shopping
+- **THEN** Insights shows August with the Shopping filter still applied
 
 #### Scenario: the same year still has months
 
@@ -1250,7 +1255,7 @@ WHEN an amount opens Insights (LEDGER-35.7, GROUPS-68.10), the mobile app SHALL 
 
 ### Requirement: INSIGHTS-61.1 Filter capsules
 
-WHILE Insights has a filter and shows its period bar, the mobile app SHALL show the list's filter capsules with their values, selection, accessibility and actions (LEDGER-133.3, LEDGER-443.1). A change applies immediately within this visit, across period changes and returns from details, without changing the originating list or its saved filters. Clearing the last condition removes the row as on the list. No explanation is added.
+WHILE Insights has a filter and shows its period bar, the mobile app SHALL show the list's filter capsules with their values, selection, accessibility and actions (LEDGER-133.3, LEDGER-443.1). The current selection applies immediately throughout this visit, across period changes and returns from details, without changing the originating list or its saved filters. An empty selection has no row. No explanation is added.
 
 #### Scenario: clearing in Insights
 
@@ -1259,7 +1264,7 @@ WHILE Insights has a filter and shows its period bar, the mobile app SHALL show 
 
 ### Requirement: INSIGHTS-62.1 Available breakdowns
 
-WHILE the selected period has counted expenses, the mobile app SHALL offer Category, Store and Ledger in that order on personal Insights, or Category, Store and Paid By on a group's Insights, omitting exactly those conditions with one selected value. The number of results or distinct values in them does not limit the choices. With two or three choices the visible selection below the total opens the "Breakdown" menu, read as "Breakdown, <choice>". The choices form a single-selection system menu on iOS and a single-selection sheet on Android. With one choice the name is a plain label. With none see INSIGHTS-68.1. Traditional Chinese uses "分析方式", "分類", "商店", "帳本" and "付款人".
+WHILE the selected period has counted expenses, the mobile app SHALL offer Category, Store and Ledger in that order on personal Insights, or Category, Store and Paid By on a group's Insights, omitting exactly those conditions with one selected value. The number of results or distinct values in them does not limit the choices. One selected payer excludes Paid By even with both solo and joint payments. With two or three choices the visible selection below the total opens the "Breakdown" menu, read as "Breakdown, <choice>". The choices form a single-selection system menu on iOS and a single-selection sheet on Android. With one choice the name is a plain label. With none see INSIGHTS-68.1. Traditional Chinese uses "分析方式", "分類", "商店", "帳本" and "付款人".
 
 #### Scenario: one expense
 
@@ -1268,7 +1273,7 @@ WHILE the selected period has counted expenses, the mobile app SHALL offer Categ
 
 ### Requirement: INSIGHTS-63.1 Choosing a breakdown
 
-WHEN Insights opens, the mobile app SHALL select the first available breakdown independently of earlier visits. A choice applies to all currencies for this visit, including on returning from a row or changing dates. When the selection becomes unavailable or choices return after none, the first remaining choice takes its place. A choice that becomes available again does not displace a valid selection.
+WHEN Insights opens, the mobile app SHALL select the first available breakdown independently of earlier visits. A choice applies to all currencies for this visit, including on returning from a row or changing dates. The first available choice replaces an unavailable or absent selection. A choice that becomes available again does not displace a valid selection.
 
 #### Scenario: leaving and coming back
 
@@ -1277,7 +1282,7 @@ WHEN Insights opens, the mobile app SHALL select the first available breakdown i
 
 ### Requirement: INSIGHTS-64.1 Grouping by store or ledger
 
-WHILE Store or Ledger is selected, the mobile app SHALL group each currency's counted amounts once per distinct Store choice (LEDGER-443.1) or once per ledger respectively. Personal and every individual group are separate ledgers even with identical labels. Ledger names follow LEDGER-130.2. Equal store names combine across ledgers and addresses. A missing store stays distinct from a literal "No Store".
+WHILE Store or Ledger is selected, the mobile app SHALL group each currency's counted amounts once per distinct Store choice (LEDGER-443.1) or once per ledger respectively. Personal and every individual group are separate ledgers even with identical labels. Ledger names follow LEDGER-130.2. Equal store names combine across ledgers and addresses. A missing store stays distinct from a literal "No Store" and comes first for equal totals and identical labels.
 
 #### Scenario: names that coincide
 

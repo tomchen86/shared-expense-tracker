@@ -930,3 +930,48 @@ test('[LEDGER-443.1] [INSIGHTS-64.1] [INSIGHTS-62.1] [INSIGHTS-67.1] combines a 
   await openFilters('Brisbane');
   expect(await rowOptions('Store')).toEqual([['Elm', false]]);
 });
+
+test('[INSIGHTS-62.1] one selected payer hides Paid By even when the matches include both solo and joint payments', async () => {
+  await startWithGroups(BRISBANE);
+  const shared = { group: 'Brisbane', sharers: [me, 'Blake'] };
+  await addGroupExpense({
+    ...shared,
+    title: 'Lunch',
+    amount: '10',
+    payers: [
+      ['Blake', '3'],
+      ['Casey', '7'],
+    ],
+  });
+  await addGroupExpense({
+    ...shared,
+    title: 'Milk',
+    amount: '4',
+    payer: 'Casey',
+  });
+  await addGroupExpense({
+    ...shared,
+    title: 'Other',
+    amount: '8',
+    payer: 'Blake',
+  });
+  await showGroup('Brisbane');
+  await choose('Brisbane', 'Paid by', 'Casey');
+  await fromGroup();
+  expect(totalCards('Groups')).toEqual([['$14.00', 'Your share: $7.00']]);
+  expectMenu(['Category', 'Store'], 'Category', 'Groups');
+});
+
+test('[INSIGHTS-64.1] a missing store comes first when a literal No Store ties it on both amount and label', async () => {
+  await startExpenses();
+  await addExpenseAt('No Store', { title: 'Shop', amount: '3' });
+  await addExpense({ title: 'Rent', amount: '3' });
+  await fromExpenses();
+  await select('Store');
+  expect(rowsRead()).toEqual([
+    'No Store, $3.00, 50.0 percent',
+    'No Store, $3.00, 50.0 percent',
+  ]);
+  await openCategory('No Store');
+  expect(categoryCardTitles('No Store')).toEqual(['Rent']);
+});

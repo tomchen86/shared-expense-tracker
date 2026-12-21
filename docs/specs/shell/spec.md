@@ -1638,7 +1638,12 @@ The mobile app SHALL offer a "PERIOD MENU" section in Settings with independent 
 
 ### Requirement: SHELL-89.1 Remembering period preferences
 
-The mobile app SHALL remember both switches and the last Payday on this phone across relaunches, including while Fortnight is off. Turning off a shortcut removes it from the menus without changing the dates already on screen.
+The mobile app SHALL remember both switches and the last Payday on this phone across relaunches, including while Fortnight is off. These preferences belong to this phone alone. Export excludes them and Replace leaves them unchanged. Turning off a shortcut removes it from the menus without changing the dates already on screen.
+
+#### Scenario: replacing expenses on another phone
+
+- **WHEN** a phone with Quarter off, Fortnight on and Payday `2026-09-25` replaces its data with an export from a phone with different settings
+- **THEN** the imported expenses replace the old ones and the receiving phone still has Quarter off, Fortnight on and Payday `2026-09-25`
 
 #### Scenario: enabling again
 

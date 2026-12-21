@@ -9,6 +9,7 @@ import {
   allowWrites,
   close,
   copyOf,
+  dataIn,
   exportData,
   exportFrom,
   failWrites,
@@ -19,6 +20,7 @@ import {
   removePhones,
   resetPhones,
   startOn,
+  tablesIn,
   writeData,
   writeSamsData,
   type Phone,
@@ -56,6 +58,8 @@ import {
   paidByMeOn,
   pressDeleteSaved,
   pressInFilters,
+  pressInRow,
+  rowOptions,
   rowView,
   savedFilters,
   setAmounts,
@@ -65,6 +69,10 @@ import {
 import {
   closeFilters,
   filtersRoot,
+  payday,
+  setPayday,
+  setShortcut,
+  shortcutOn,
   openFilters,
 } from './ledger-list-period-app';
 import {
@@ -282,7 +290,7 @@ const spaceOf = (file: string, list: List) =>
 
 // The texts stored for a list
 
-/** Every condition of a filter, off, as the app writes them. */
+/** All conditions off as written, including the omission of Store. */
 const OFF = {
   categories: [],
   ledgers: [],
@@ -312,7 +320,7 @@ function filterText(first: Conditions = {}, second: Conditions = {}): string {
     .join(',')}}`;
 }
 
-/** The stored text `text` with `key` added after what it holds, a key the app does not write. */
+/** The stored text `text` with `key` added after what it holds. */
 const withKey = (text: string, key: string, value: unknown) =>
   `${text.slice(0, -1)},${JSON.stringify(key)}:${JSON.stringify(value)}}`;
 
@@ -2788,10 +2796,96 @@ test('[LEDGER-142.1] leaves stored filters with every condition off as they are 
   expect(storedIn(copy, 'Brisbane').filter).toBe(ALL_OFF);
 });
 
-// A missing Store condition on a filter with another condition is off.
+// Read the Store key from an actual selection. Only the distinction between
+// missing and named stores, and the form of a choice, matter to these files.
+let writtenStoreKey: string | undefined;
+async function storeKey() {
+  if (writtenStoreKey !== undefined) return writtenStoreKey;
+  const source = newPhone();
+  await writeData(source, TAYLORS_DATA);
+  const app = await startOn(source, { url: '/' });
+  await openFilters('Expenses');
+  await pressInRow('Store', 'No Store');
+  await closeFilters();
+  const { filter } = await exportedFor(app, 'Expenses');
+  const written = JSON.parse(filter!);
+  const keys = Object.keys(written).filter((key) => !(key in OFF));
+  expect(keys).toHaveLength(1);
+  expect(written).toEqual({ ...OFF, [keys[0]]: [null] });
+  writtenStoreKey = keys[0];
+  return keys[0];
+}
+
+test.each(['omitted', 'empty'])(
+  '[LEDGER-444.1] Store off (%s) preserves other conditions in both current and saved filters',
+  async (form) => {
+    const key = form === 'empty' ? await storeKey() : undefined;
+    const off = (text: string) =>
+      key === undefined ? text : withKey(text, key, []);
+    const file = withStored(await taylorsFile(), 'Expenses', {
+      filter: off(filterText({ min: '25' })),
+      saved: `[${savedText('Small', off(filterText({ max: '9' })))}]`,
+    });
+    const app = await importOnSamsPhone(file);
+    expect(cardTitles()).toEqual(['Dinner']);
+    await openFilters('Expenses');
+    expect(conditionRow('Store')).toBe('Store, All');
+    await applySaved('Small');
+    expect(cardTitles()).toEqual(['Coffee run']);
+    await setAmounts('Expenses', '1');
+    const { filter } = await exportedFor(app, 'Expenses');
+    expect(JSON.parse(filter!)).toEqual({ ...OFF, min: '1', max: '9' });
+  },
+);
+
+test('[LEDGER-444.1] [LEDGER-443.1] missing and literal No Store remain distinct through Replace, applying saved filters and exporting again', async () => {
+  const key = await storeKey();
+  const source = await taylorsFile();
+  const db = new DatabaseSync(source);
+  try {
+    db.exec(
+      "UPDATE expenses SET storeName = 'No Store' WHERE title = 'Coffee run'",
+    );
+  } finally {
+    db.close();
+  }
+  const missing = withKey(filterText(), key, [null]);
+  const named = withKey(filterText(), key, ['No Store']);
+  const file = withStored(source, 'Expenses', {
+    filter: missing,
+    saved: `[${savedText('Named', named)},${savedText('Missing', missing)}]`,
+  });
+  const app = await importOnSamsPhone(file);
+  expect(cardTitles()).toEqual(['Taxi', 'Dinner', 'Shoes']);
+  await openFilters('Expenses');
+  expect(await rowOptions('Store')).toEqual([
+    ['No Store', true],
+    ['No Store', false],
+  ]);
+  await applySaved('Named');
+  expect(cardTitles()).toEqual(['Coffee run']);
+  await openFilters('Expenses');
+  expect(await rowOptions('Store')).toEqual([
+    ['No Store', false],
+    ['No Store', true],
+  ]);
+  await closeFilters();
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+  await startOn(phone);
+  await importFile(copy);
+  expect(cardTitles()).toEqual(['Coffee run']);
+  await openFilters('Expenses');
+  await applySaved('Missing');
+  expect(cardTitles()).toEqual(['Taxi', 'Dinner', 'Shoes']);
+});
+
 // Exercise invalid active and saved filters independently so one cannot mask the other.
 const BAD_STORES: [string, unknown][] = [
   ['duplicate', ['Elm', 'Elm']],
+  ['duplicate missing store', [null, null]],
+  ['null instead of list', null],
   ['empty name', ['']],
   ['non-text', [7]],
   ['NUL', ['A\u0000B']],
@@ -2801,7 +2895,7 @@ const BAD_STORES: [string, unknown][] = [
 test.each(BAD_STORES)(
   '[LEDGER-444.1] rejects %s in Store in the active filter, including its valid minimum',
   async (_what, stores) => {
-    const filter = withKey(filterText({ min: '25' }), 'stores', stores);
+    const filter = withKey(filterText({ min: '25' }), await storeKey(), stores);
     const file = withStored(await taylorsFile(), 'Expenses', { filter });
     await importOnSamsPhone(file);
     await expectNoFilter('Expenses', EVERY_CARD);
@@ -2811,7 +2905,7 @@ test.each(BAD_STORES)(
 test.each(BAD_STORES)(
   '[LEDGER-444.1] leaves out a saved filter with %s in Store, keeping both neighbours',
   async (_what, stores) => {
-    const filter = withKey(filterText({ min: '25' }), 'stores', stores);
+    const filter = withKey(filterText({ min: '25' }), await storeKey(), stores);
     const file = withStored(await taylorsFile(), 'Expenses', {
       saved: `[${BIG},${savedText('Bad', filter)},${SMALL}]`,
     });
@@ -2821,11 +2915,41 @@ test.each(BAD_STORES)(
 );
 
 test('[LEDGER-444.1] [LEDGER-443.1] a stored selection of two unused stores survives alongside another condition', async () => {
-  const filter = withKey(filterText({ min: '25' }), 'stores', ['Elm', 'ELM']);
+  const filter = withKey(filterText({ min: '25' }), await storeKey(), [
+    'Elm',
+    'ELM',
+  ]);
   const file = withStored(await taylorsFile(), 'Expenses', { filter });
   await importOnSamsPhone(file);
   expect(cardTitles()).toEqual([]);
   await openFilters('Expenses');
   expect(conditionRow('Store')).toBe('Store, 2 Stores');
   expect(amountTexts()).toEqual(['25', '']);
+});
+
+test('[SHELL-89.1] Export Data leaves out period preferences and Replace keeps this phone’s switches and Payday', async () => {
+  const source = newPhone();
+  await writeData(source, TAYLORS_DATA);
+  const app = await startOn(source);
+  const before = dataIn(source.database);
+  await setShortcut('Quarter', true);
+  await setShortcut('Fortnight', true);
+  await setPayday('2026-11-01');
+  await setShortcut('Fortnight', false);
+  const { copy } = await exportData();
+  await close(app);
+  expect(tablesIn(dataIn(copy), before)).toEqual(before);
+
+  await writeSamsData(phone);
+  await startOn(phone);
+  await setShortcut('Quarter', false);
+  await setShortcut('Fortnight', true);
+  await setPayday('2026-09-25');
+  await importFile(copy);
+  expect(alertTitles()).toEqual([REPLACE]);
+  expect(cardTitles()).toEqual(EVERY_CARD);
+  await tapTab('Settings');
+  expect(shortcutOn('Quarter')).toBe(false);
+  expect(shortcutOn('Fortnight')).toBe(true);
+  expect(payday()?.value).toBe('2026-09-25');
 });
