@@ -3,7 +3,8 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { addGroupMember, renameGroup } from '../../src/groups';
 import { SEED_OPTIONS } from '../../src/sharing/device-identity';
 import {
-  expectClosed,
+  alertsShown,
+  barItemsOn,
   memberField,
   membersButton,
   openMemberField,
@@ -18,6 +19,8 @@ import {
   codeIn,
   closeInvite,
   eachTestGetsAnInvitingPhone,
+  expectInviteClosed,
+  inviteBar,
   inviteLines,
   inviteOnApi,
   inviteRequests,
@@ -53,6 +56,7 @@ jest.mock('../../src/storage/expo', () => ({
       )
       .openPhone(),
 }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock(
   'expo-crypto',
   () =>
@@ -105,9 +109,42 @@ test('a retained key can create and revoke an invite', async () => {
     expect.objectContaining({ text: 'Revoke', style: 'destructive' }),
   ]);
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   expect(inviteOnApi(code)?.revoked).toBe(true);
 });
+
+test.each([false, true])(
+  'a failed clipboard result belongs only to the opening that requested it (reopened: %s)',
+  async (reopen) => {
+    await startAt({ Brisbane: [] });
+    const link = await invited('Brisbane');
+    const before = alertsShown().length;
+    const { setStringAsync } = jest.requireMock('expo-clipboard');
+    let finish!: (copied: boolean) => void;
+    setStringAsync.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const bar = inviteBar()!;
+    const copy = barItemsOn(bar, 'Right')
+      .flatMap((item) => item.menu?.items ?? [])
+      .find((item) => item.title === 'Copy Link')!;
+    await fireEvent(bar, 'pressHeaderBarButtonMenuItem', {
+      nativeEvent: { menuId: copy.menuId },
+    });
+    expect(setStringAsync.mock.lastCall[0]).toBe(link);
+    if (reopen) {
+      await closeInvite();
+      await pressInvite();
+    }
+    await act(async () => finish(false));
+    expect(alertsShown().slice(before)).toEqual(
+      reopen ? [] : [[WENT_WRONG, undefined]],
+    );
+    expect(shownLink()).toBe(link);
+  },
+);
 
 test('a late creation reply cannot resurrect a link another member already revoked', async () => {
   await startAt({ Brisbane: [] });

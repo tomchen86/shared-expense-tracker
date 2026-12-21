@@ -57,6 +57,10 @@ export const join = {
   ),
   'join.cancel': label('Cancel Request', '取消申請'),
   'join.title': label('Join Group', '加入群組'),
+  'join.welcome': label(
+    'Welcome! Ask to join this group to track expenses together.',
+    '歡迎！申請加入群組，一起記錄支出吧。',
+  ),
   'join.connect': label(
     'Connect to the internet to finish joining.',
     '請連上網路以完成加入群組。',
@@ -74,8 +78,8 @@ export const join = {
     '無法從這部手機分享此群組。',
   ),
   'join.existing': label(
-    'Another member has already created an invite link. It appears here after this phone syncs.',
-    '其他成員已建立邀請連結。這部手機同步後，連結就會顯示在這裡。',
+    'Another member has already created an invite link. Its QR code appears here after this phone syncs.',
+    '其他成員已建立邀請連結。這部手機同步後，這裡就會顯示邀請連結的 QR 碼。',
   ),
   'join.fullInvite': label(
     'A shared group can have up to 20 members. Remove members to invite people.',
@@ -100,8 +104,23 @@ export const join = {
     '尚未加入的人將無法使用這個連結。',
   ),
   'join.revoke': label('Revoke', '撤銷'),
-  'join.qr': label('Invite link QR code', '邀請連結的 QR 碼'),
-  'join.share': label('Share Link', '分享連結'),
+  'join.enlarge': label('Enlarge invite QR code', '放大邀請連結的 QR 碼'),
+  'join.shrink': label('Shrink invite QR code', '縮小邀請連結的 QR 碼'),
+  'join.actions': label('Invite actions', '邀請操作'),
+  'join.copy': label('Copy Link', '複製連結'),
+  'join.saveImage': label('Save Image', '儲存影像'),
+  'join.allowPhotos': label(
+    'Allow access to add photos to save the QR code.',
+    '若要儲存 QR 碼，請允許應用程式加入照片。',
+  ),
+  'join.share': label('Share', '分享'),
+  'join.introduction': phrase(
+    { app: 'text', group: 'text' },
+    ({ app, group }) =>
+      `Welcome! Use ${app} to track expenses with “${group}”. Tap the link to ask to join.`,
+    ({ app, group }) =>
+      `歡迎！一起用 ${app} 記錄「${group}」的支出吧。點一下連結即可申請加入。`,
+  ),
   'join.shareHint': label(
     'Anyone with this link can ask to join. A member has to approve each request.',
     '任何取得連結的人都能申請加入。每項申請都須經群組成員核准。',
