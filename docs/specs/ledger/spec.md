@@ -7318,7 +7318,17 @@ WHERE an iPhone or an Android phone, WHILE a screen has 2,000 expenses it can li
 
 ### Requirement: LEDGER-146.3 On coming back to the app, a current period follows the calendar
 
-WHEN the app returns to the foreground, the mobile app SHALL update Expenses and each group's list, including screens out of view, by the new local date. A month, year, quarter or fortnight containing today at selection follows today to the period of the same kind containing the new date, including the opening month (LEDGER-107.3). Fortnights keep their Payday anchor (LEDGER-439.1). Last 3 Months follows the new date too. Other selections stay fixed, including earlier periods, All Time and both ends of a custom range (LEDGER-112.2). The period row, total and cards reflect the updated period. During search (LEDGER-125.3), the update stays hidden until search ends, with the same results and count and no period row or total (LEDGER-126.2). Midnight alone in the foreground leaves the period unchanged.
+WHEN the app returns to the foreground, the mobile app SHALL update Expenses and each group's list, including screens out of view, by the new local date. A month, year, quarter or fortnight that contained the local date when the list switched to it follows the calendar to the period of the same kind containing the new date. This includes the opening month (LEDGER-107.3) and each period reached on a previous return to the foreground. Fortnights keep their Payday anchor (LEDGER-439.1). Last 3 Months follows the new date too. Other selections stay fixed, including earlier periods, All Time and both ends of a custom range (LEDGER-112.2). The period row, total and cards reflect the updated period. During search (LEDGER-125.3), the update stays hidden until search ends, with the same results and count and no period row or total (LEDGER-126.2). Midnight alone in the foreground leaves the period unchanged.
+
+#### Scenario: the opening month follows two changes of month
+
+- **WHEN** Expenses opens in October 2026 and the app returns to the foreground on `2026-11-02` and again on `2026-12-02` without a period selection
+- **THEN** Expenses shows "November 2026" on the first return and "December 2026" on the second
+
+#### Scenario: a current quarter keeps moving and an earlier quarter stays fixed
+
+- **WHEN** one list shows This Quarter and the other shows "2026 Q3" on `2026-12-30`, and the app returns on `2027-01-02` and `2027-04-02` without a new selection
+- **THEN** the first list shows "2027 Q1" and then "2027 Q2", and the other shows "2026 Q3" on both returns
 
 #### Scenario: a quarter changes behind another screen
 
@@ -11268,7 +11278,7 @@ WHILE Expenses is searching, the mobile app SHALL list one button for each group
 
 ### Requirement: LEDGER-441.1 Searching the matching group
 
-WHEN the user taps a group search result, the mobile app SHALL open that group with the same text in its open search field (SHELL-73.2), already searching, showing the group's matching expenses including those involving the user. Neither filter applies for the duration of this group search visit only. The group's remembered filter is unchanged and applies again outside the visit. The Expenses search and filter remain in place. The group opens on the same tab, including for an archived group, with its normal read-only restrictions.
+WHEN the user taps a group search result, the mobile app SHALL open that group with the same text in its open search field (SHELL-73.2), already searching, showing the group's matching expenses including those involving the user. Neither filter applies during this search. The group's remembered filter stays unchanged and resumes when this search ends or the user leaves it. The Expenses search and filter remain in place. The group opens on the same tab, including for an archived group, with its normal read-only restrictions.
 
 #### Scenario: a remembered filter hides the hit
 
@@ -11277,12 +11287,17 @@ WHEN the user taps a group search result, the mobile app SHALL open that group w
 
 ### Requirement: LEDGER-442.1 Showing a note match
 
-WHILE an expense card on either list matches a search in the note but no normally displayed search field on that card matches, the mobile app SHALL show one secondary line below the title with an excerpt containing the match in its original case, bolding only the matching text. The screen reader includes the excerpt with the card. The line keeps the matching text visible even near the end of a long note. For a first match preceded by more than 16 characters, the excerpt replaces the entire prefix with "…" immediately before the match. Short notes that fit appear in full. Cards without such a match and cards outside search have no excerpt.
+WHILE an expense card on either list matches a search in the note but no normally displayed search field on that card matches, the mobile app SHALL show one secondary line below the title with an excerpt containing the match in its original case, bolding only the matching text. The screen reader reads the same excerpt once with the card, without a separate reading of the note. The line keeps the matching text visible even near the end of a long note. With 16 or fewer characters before the first match, the excerpt starts at the beginning of the note. With more than 16, it replaces the entire prefix with "…" immediately before the match, even for a short note. This boundary is independent of screen width. Cards without such a match and cards outside search have no excerpt.
 
 #### Scenario: the title alone gives no clue
 
 - **WHEN** the user searches for "x-ray" and Dentist has note "Dental X-Ray required" and category Health
 - **THEN** the card includes "Dental X-Ray required" with only "X-Ray" bold, and the line disappears on clearing the search
+
+#### Scenario: short notes on either side of the cutoff
+
+- **WHEN** only the notes "Referral letter X-Ray" and "Referral letters X-Ray" match "x-ray"
+- **THEN** the first card shows and reads "Referral letter X-Ray" and the second shows and reads only "…X-Ray" for its note
 
 #### Scenario: a late match
 

@@ -974,6 +974,22 @@ test('[LEDGER-442.1] [LEDGER-33.6] adds just the note line and stresses only the
   expect(readOut(card('Dentist'))).not.toContain('X-Ray');
 });
 
+test.each<[number, string, string]>([
+  [16, 'Referral letter X-Ray', 'Referral letter X-Ray'],
+  [17, 'Referral letters X-Ray', '…X-Ray'],
+])(
+  '[LEDGER-442.1] shows and reads one exact excerpt with %i characters before a short note match',
+  async (_, note, excerpt) => {
+    await startExpenses();
+    await addExpense({ title: 'Dentist', note });
+    await search('x-ray');
+    const shown = card('Dentist');
+    const matches = (line: string) => /x-ray/i.test(line);
+    expect(linesIn(shown).filter(matches)).toEqual([excerpt]);
+    expect(readOut(shown).split(', ').filter(matches)).toEqual([excerpt]);
+  },
+);
+
 test('[LEDGER-442.1] shows a late note match on a group card, but no note for a visible group-name match on Expenses', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({

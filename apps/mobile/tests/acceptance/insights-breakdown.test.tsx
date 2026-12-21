@@ -279,6 +279,44 @@ test('[INSIGHTS-61.1] [INSIGHTS-62.1] [INSIGHTS-63.1] multiple selections with o
   expectMenu(['Category', 'Store'], 'Store');
 });
 
+test('[INSIGHTS-40.2] [INSIGHTS-69.1] removing Food & Dining in the capsule leaves October empty until the user steps to September', async () => {
+  await startExpenses();
+  await addExpense({
+    title: 'Shoes',
+    amount: '7',
+    category: 'Shopping',
+    date: '2026-09-01',
+  });
+  await addExpense({
+    title: 'Tea',
+    amount: '3',
+    category: food,
+    date: '2026-10-09',
+  });
+  await choose('Expenses', 'Category', food, 'Shopping');
+  expect(periodName(expensesRoot())).toBe('October 2026');
+  expect(capsuleName(expensesRoot(), 'Category')).toBe(
+    'Category, 2 Categories',
+  );
+  expect(cardTitles()).toEqual(['Tea']);
+  expect(totalLines(expensesRoot())).toEqual(['$3.00']);
+
+  await fromExpenses();
+  expect(selectedPeriod()).toBe('October 2026');
+  expect(totals()).toEqual(['$3.00']);
+  expect(capsuleName(personal(), 'Category')).toBe('Category, 2 Categories');
+  await pressInCapsule(personal, 'Category', food);
+  expect(selectedPeriod()).toBe('October 2026');
+  expect(insightsLines()).toEqual(expect.arrayContaining(NO_EXPENSES_IN_DATES));
+  expect(capsuleName(personal(), 'Category')).toBe('Category, Shopping');
+  expect(totals()).toEqual([]);
+
+  await pressPrevious();
+  expect(selectedPeriod()).toBe('September 2026');
+  expect(capsuleName(personal(), 'Category')).toBe('Category, Shopping');
+  expect(totals()).toEqual(['$7.00']);
+});
+
 test('[INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-22.4] [INSIGHTS-49.2] [INSIGHTS-69.1] comparison and category details use the same inclusive amount limits, even across an empty month', async () => {
   await startExpenses();
   for (const [date, title, amount] of [

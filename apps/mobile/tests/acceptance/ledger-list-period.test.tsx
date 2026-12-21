@@ -1204,6 +1204,11 @@ test.each([true, false])(
     await expectPeriod(brisbane, groupCurrent ? '2027 Q1' : '2026 Q3');
     await tapTab('Expenses');
     await expectPeriod(expensesRoot, groupCurrent ? '2026 Q3' : '2027 Q1');
+
+    await comeBackOn('2027-04-02');
+    await expectPeriod(expensesRoot, groupCurrent ? '2026 Q3' : '2027 Q2');
+    await tapTab('Groups');
+    await expectPeriod(brisbane, groupCurrent ? '2027 Q2' : '2026 Q3');
   },
 );
 
@@ -1244,6 +1249,15 @@ test.each([true, false])(
     expect(cardTitles()).toEqual([]);
   },
 );
+
+test('[LEDGER-146.3] the opening month follows two successive returns without a new selection', async () => {
+  await startExpenses();
+  await expectPeriod(expensesRoot, 'October 2026');
+  await comeBackOn('2026-11-02');
+  await expectPeriod(expensesRoot, 'November 2026');
+  await comeBackOn('2026-12-02');
+  await expectPeriod(expensesRoot, 'December 2026');
+});
 
 test('[LEDGER-146.3] moves the expense list to this month when the app comes back in a later month than the one it opened on', async () => {
   await startExpenses();

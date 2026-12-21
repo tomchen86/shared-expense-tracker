@@ -682,6 +682,11 @@ WHEN the user swipes horizontally on the period bar or the content below it outs
 
 IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
 
+#### Scenario: changing Category alone leaves October empty
+
+- **WHEN** October 2026 has only Tea ($3.00) in Food & Dining, September has only Shoes ($7.00) in Shopping, and the user opens October's $3.00 total with both categories selected and deselects Food & Dining in the Insights capsule
+- **THEN** Insights stays on "October 2026" with Shopping selected, "No Expenses in These Dates" and no total. Choosing the previous month shows "September 2026" with Shopping still selected and a total of $7.00
+
 #### Scenario: the last matching expense disappears
 
 - **WHEN** October and August have Food and October's only Shopping expense moves to August during a visit filtered to Shopping
