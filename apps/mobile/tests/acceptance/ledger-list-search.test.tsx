@@ -986,7 +986,9 @@ test.each<[number, string, string]>([
     const shown = card('Dentist');
     const matches = (line: string) => /x-ray/i.test(line);
     expect(linesIn(shown).filter(matches)).toEqual([excerpt]);
-    expect(readOut(shown).split(', ').filter(matches)).toEqual([excerpt]);
+    const spoken = readOut(shown);
+    expect(spoken).toMatch(new RegExp(`(?<!…)${excerpt}\\b`));
+    expect(spoken.replace(excerpt, '')).not.toMatch(/referral|letter|x-ray/i);
   },
 );
 
