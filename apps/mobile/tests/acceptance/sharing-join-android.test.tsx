@@ -90,11 +90,13 @@ test('[SHARING-434.1] welcomes the recipient below the group name on Android', a
   await startAs();
   await openLink(BRISBANE_LINK);
 
-  expect(joinLines().slice(0, 3)).toEqual([
-    'Brisbane',
-    'Welcome! Ask to join this group to track expenses together.',
-    'Join as',
-  ]);
+  const form = within(screenOf('Join Group'));
+  const group = form.getByText('Brisbane');
+  const name = form.getByDisplayValue('Dana');
+  const joinAs = form.getByText('Join as');
+  const welcome = 'Welcome! Ask to join this group to track expenses together.';
+  expect(joinLines().slice(0, 3)).toEqual(['Brisbane', welcome, 'Join as']);
+  expect(inTreeOrder(group, form.getByText(welcome), name, joinAs)).toBe(true);
 });
 
 test('[SHARING-434.1] [SHELL-79.2] welcomes the recipient in Traditional Chinese after returning to the form on Android', async () => {

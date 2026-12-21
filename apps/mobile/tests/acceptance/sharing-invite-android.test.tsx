@@ -77,6 +77,11 @@ jest.mock('expo-symbols', () => ({
   }),
 }));
 
+// jest-expo otherwise maps every PNG to the same number.
+jest.mock('../../assets/android-foreground.png', () => ({
+  uri: 'asset:/android-foreground.png',
+}));
+
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }), {
   virtual: true,
 });
@@ -86,6 +91,7 @@ jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }), {
 jest.mock(
   'expo-media-library',
   () => ({
+    getPermissionsAsync: jest.fn(),
     requestPermissionsAsync: jest.fn(),
     Asset: { create: jest.fn() },
   }),

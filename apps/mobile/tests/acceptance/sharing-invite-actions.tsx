@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ActionSheetIOS, PlatformColor, Share, StyleSheet } from 'react-native';
+import {
+  ActionSheetIOS,
+  Dimensions,
+  PermissionsAndroid,
+  PlatformColor,
+  Share,
+  StyleSheet,
+} from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
 import {
   alertsShown,
@@ -70,9 +77,11 @@ const { captureRef: capture } = jest.requireMock('react-native-view-shot') as {
   captureRef: jest.Mock;
 };
 const {
+  getPermissionsAsync: preflight,
   requestPermissionsAsync: permission,
   Asset: { create: save },
 } = jest.requireMock('expo-media-library') as {
+  getPermissionsAsync: jest.Mock;
   requestPermissionsAsync: jest.Mock;
   Asset: { create: jest.Mock };
 };
@@ -135,6 +144,64 @@ function expectHighCorrection(paper: View) {
   expect([dark(0, 8), dark(1, 8)]).toEqual([false, false]);
 }
 
+// The image and any overlay around it must share the paper's centre.
+// Accept absolute offsets or a centred child of a flex container.
+function expectLogo(paper: View, target = paper) {
+  const images = nativeViews(/^Image$/, target);
+  expect(images).toHaveLength(1);
+  const [logo] = images;
+  expect(nativeViews(/^Image$/, paper).includes(logo)).toBe(true);
+  expect(logo.props.source).toEqual({ uri: 'asset:/android-foreground.png' });
+  expect(logo).toBeVisible();
+  const side = style(logo).width;
+  expect(side).toBeGreaterThan(0);
+  expect(side).toBeLessThan(style(paper).width);
+  expect(style(logo).height).toBe(side);
+  for (let child = logo; child !== paper;) {
+    const parent = child.parent!;
+    const box = style(child);
+    const frame = style(parent);
+    expect(box.transform ?? []).toEqual([]);
+    for (const key of Object.keys(box))
+      if (key.startsWith('margin')) expect(box[key]).toBe(0);
+    for (const [size, start, end] of [
+      ['width', 'left', 'right'],
+      ['height', 'top', 'bottom'],
+    ]) {
+      const span = frame[size] ?? style(paper)[size];
+      const length = box[size] ?? span - box[start] - box[end];
+      expect(length).toBeGreaterThanOrEqual(side);
+      expect(length).toBeLessThanOrEqual(span);
+      const gap = (span - length) / 2;
+      if (
+        box.position === 'absolute' &&
+        (box[start] != null || box[end] != null)
+      ) {
+        expect(Math.abs((box[start] ?? box[end]) - gap)).toBeLessThanOrEqual(
+          0.5,
+        );
+      } else {
+        const horizontal = frame.flexDirection === 'row';
+        const align =
+          (size === 'width') === horizontal
+            ? frame.justifyContent
+            : (box.alignSelf ?? frame.alignItems);
+        expect(align).toBe('center');
+        expect(box[start] ?? box[end] ?? 0).toBe(0);
+      }
+    }
+    child = parent;
+  }
+}
+
+const granted = { status: 'granted', granted: true, canAskAgain: true };
+const needed = { status: 'undetermined', granted: false, canAskAgain: true };
+
+function expectWriteOnly(mock: jest.Mock) {
+  for (const args of mock.mock.calls)
+    expect([[true], [true, []]]).toContainEqual(args);
+}
+
 export function testInviteActions(
   os: 'ios' | 'android',
   findSheet: () => View | undefined,
@@ -149,19 +216,57 @@ export function testInviteActions(
     expect(codes.length).toBe(1);
     return codes[0];
   };
+  function swiftButtons(name: string | RegExp) {
+    if (
+      os !== 'ios' ||
+      (typeof name === 'string' && !['Share', '分享'].includes(name))
+    )
+      return [];
+    const { Button } =
+      jest.requireActual<typeof import('@expo/ui/swift-ui')>(
+        '@expo/ui/swift-ui',
+      );
+    return componentsIn(sheet(), (type) => type === Button).filter(
+      ({ props }) =>
+        typeof name === 'string'
+          ? props.label === name
+          : name.test(props.label),
+    );
+  }
   const button = (name: string | RegExp) => {
     const matches = within(sheet()).queryAllByRole('button', { name });
-    expect(matches.length).toBe(1);
+    const native = swiftButtons(name);
+    expect(matches.length + native.length).toBe(1);
+    if (native.length) {
+      const { view, props } = native[0];
+      const { disabled, labelStyle, buttonStyle } = jest.requireActual<
+        typeof import('@expo/ui/swift-ui/modifiers')
+      >('@expo/ui/swift-ui/modifiers');
+      expect(props.modifiers).toContainEqual(buttonStyle('borderedProminent'));
+      expect(props.modifiers).not.toContainEqual(disabled(true));
+      expect(props.modifiers).not.toContainEqual(labelStyle('iconOnly'));
+      expect(props.modifiers).not.toContainEqual(labelStyle('titleOnly'));
+      for (const modifier of props.modifiers)
+        if (modifier.$type === 'accessibilityLabel')
+          expect(modifier.label).toBe(props.label);
+      expect(props.systemImage).toBe('square.and.arrow.up');
+      expect(view.props.onButtonPress).toEqual(expect.any(Function));
+      return view;
+    }
     expect(matches[0]).toBeEnabled();
     return matches[0];
   };
   const press = async (name: string | RegExp) => {
-    await tap(button(name));
+    const target = button(name);
+    if (target.props.onButtonPress) await fireEvent(target, 'buttonPress');
+    else await tap(target);
     await settle();
   };
-  const choose = async (action: string) => {
+  const choose = async (action: string, menu = MENU) => {
     if (os === 'ios') return chooseIOS(action);
-    await press(MENU);
+    await press(menu);
+    expect(permission).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     await androidMenu().pressInListDialog(action);
     await settle();
     expect(androidMenu().listDialog()).toBeUndefined();
@@ -201,6 +306,7 @@ export function testInviteActions(
 
   function expectShareCaption(label: string) {
     const primary = button(label);
+    if (primary.props.onButtonPress) return primary;
     const captions = linesIn(primary);
     if (os === 'android') {
       const { Text } = jest.requireActual<
@@ -239,14 +345,71 @@ export function testInviteActions(
     expect(shared()).toEqual([]);
   };
 
+  // React Native caches the Android constants. Its Jest preset supplies
+  // no API level. Set the device value before opening Invite and restore it.
+  const device =
+    os === 'android'
+      ? jest.requireActual<{
+          default: { constants: { Version?: number }; Version: number };
+        }>('react-native/Libraries/Utilities/Platform').default
+      : undefined;
+  const originalLevel = device?.constants.Version;
+  function androidApi(level: number) {
+    device!.constants.Version = level;
+    expect(device!.Version).toBe(level);
+    preflight.mockResolvedValue(level >= 33 ? granted : needed);
+  }
+
   beforeEach(() => {
     copy.mockReset().mockResolvedValue(true);
     capture.mockReset().mockResolvedValue(photo);
-    permission
-      .mockReset()
-      .mockResolvedValue({ status: 'granted', granted: true });
+    preflight.mockReset().mockResolvedValue(needed);
+    permission.mockReset().mockResolvedValue(granted);
     save.mockReset().mockResolvedValue({ id: 'photo' });
+    if (device) {
+      androidApi(34);
+      jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue('denied');
+      jest
+        .spyOn(PermissionsAndroid, 'requestMultiple')
+        .mockRejectedValue(new Error('Unexpected Android permission request'));
+    }
   });
+
+  afterEach(() => {
+    if (!device) return;
+    if (originalLevel === undefined) delete device.constants.Version;
+    else device.constants.Version = originalLevel;
+    const extra = [
+      ...jest.mocked(PermissionsAndroid.request).mock.calls,
+      ...jest.mocked(PermissionsAndroid.requestMultiple).mock.calls,
+    ];
+    jest.mocked(PermissionsAndroid.request).mockRestore();
+    jest.mocked(PermissionsAndroid.requestMultiple).mockRestore();
+    expect(extra).toEqual([]);
+  });
+
+  // Keep the prompt unanswered for a turn even when the press handler
+  // awaits it. Record writes before resolving, outside the app's catch.
+  function answerPrompt(allow: boolean) {
+    const writesWhileWaiting: number[] = [];
+    const { setImmediate: nextTurn } =
+      jest.requireActual<typeof import('node:timers')>('node:timers');
+    permission.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => nextTurn(resolve));
+      writesWhileWaiting.push(save.mock.calls.length);
+      const answer = allow
+        ? granted
+        : { status: 'denied', granted: false, canAskAgain: false };
+      preflight.mockResolvedValue(answer);
+      return answer;
+    });
+    return () => {
+      expectWriteOnly(preflight);
+      expectWriteOnly(permission);
+      expect(permission).toHaveBeenCalledTimes(1);
+      expect(writesWhileWaiting).toEqual([0]);
+    };
+  }
 
   test('[SHARING-98.2] hides the URL and fragment from text and accessibility and shows no greeting or long-press hint', async () => {
     await open();
@@ -278,19 +441,21 @@ export function testInviteActions(
     await open();
     const primary = button(/^Share( Link)?$/);
     const revoke = button('Revoke Link');
-    expect(iconNames(primary, os)).toEqual([
-      os === 'ios' ? 'square.and.arrow.up' : 'share',
-    ]);
+    if (!primary.props.onButtonPress)
+      expect(iconNames(primary, os)).toEqual([
+        os === 'ios' ? 'square.and.arrow.up' : 'share',
+      ]);
     expect(
       inOneRow(within(sheet()).getByText('Expires Nov 25, 2026'), revoke),
     ).toBe(true);
     if (os === 'ios') {
-      expect(
-        [primary, ...nativeViews(/^View$/, primary)].some((part) => {
-          const fill = style(part).backgroundColor;
-          return fill && fill !== 'transparent';
-        }),
-      ).toBe(true);
+      if (!primary.props.onButtonPress)
+        expect(
+          [primary, ...nativeViews(/^View$/, primary)].some((part) => {
+            const fill = style(part).backgroundColor;
+            return fill && fill !== 'transparent';
+          }),
+        ).toBe(true);
       expect(style(within(revoke).getByText('Revoke Link')).color).toEqual(
         PlatformColor('systemRedColor'),
       );
@@ -338,6 +503,7 @@ export function testInviteActions(
     const release = holdTheApi();
     const unavailable = (line: string) => {
       expect(linesIn(sheet())).toContain(line);
+      expect(swiftButtons(/Share/)).toHaveLength(0);
       expect(inviteCodes(sheet()).length).toBe(0);
       if (os === 'ios') expect(barItemsOn(inviteBar()!, 'Right')).toEqual([]);
       expect(
@@ -461,8 +627,7 @@ export function testInviteActions(
       await press(ZH_MENU);
       expect(androidMenu().listDialogTitle()).toBe(ZH_MENU);
       const buttons = androidMenu().listDialogButtons();
-      // The last button dismisses the dialog.
-      expect(buttons.slice(0, -1)).toEqual(ZH_ACTIONS);
+      expect(buttons).toEqual([...ZH_ACTIONS, '取消']);
       await androidMenu().pressInListDialog('分享');
       await settle();
     }
@@ -529,26 +694,69 @@ export function testInviteActions(
     expect(code().value).toBe(TOKYO_LINK);
   });
 
-  test('[SHARING-427.1] saves just the QR image of this link once, leaving the same invite open', async () => {
-    await open();
-    expectNoExports();
-    await choose('Save Image');
-    if (os === 'ios') expect(permission.mock.calls).toEqual([[true]]);
-    else expect(permission).not.toHaveBeenCalled();
-    expect(capture).toHaveBeenCalledTimes(1);
-    const [ref] = capture.mock.calls[0];
-    const target: View = ref.current ?? ref;
-    const image = code().view;
-    expect(
-      target === image || target.queryAll((v) => v === image).length === 1,
-    ).toBe(true);
-    expect(linesIn(target)).toEqual([]);
-    expect(within(target).queryAllByRole('button').length).toBe(0);
-    expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
-    expect(copy).not.toHaveBeenCalled();
-    expect(shared()).toEqual([]);
-    expect(code().value).toBe(TOKYO_LINK);
-  });
+  const promptPhones: (number | 'iOS')[] = os === 'ios' ? ['iOS'] : [24, 29];
+  const savePhones = os === 'ios' ? promptPhones : [...promptPhones, 30, 34];
+  test.each(savePhones)(
+    '[SHARING-427.1] asks only when required and waits before writing one photo on %s',
+    async (level) => {
+      if (typeof level === 'number') androidApi(level);
+      const needsPrompt = level === 'iOS' || level < 30;
+      const checkPrompt = needsPrompt ? answerPrompt(true) : undefined;
+      await open();
+      expectNoExports();
+      const before = alertsShown().length;
+      await choose('Save Image');
+      await settle();
+      if (checkPrompt) checkPrompt();
+      else {
+        expectWriteOnly(preflight);
+        expect(permission).not.toHaveBeenCalled();
+      }
+      expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
+      expect(alertsShown()).toHaveLength(before);
+      expect(code().value).toBe(TOKYO_LINK);
+    },
+  );
+
+  test.each(['normal', 'enlarged'])(
+    '[SHARING-427.1] [SHARING-431.1] [SHARING-435.1] saves just the complete level H code with its centred logo from the %s view',
+    async (size) => {
+      await open();
+      if (size === 'enlarged') await press(ENLARGE);
+      expectNoExports();
+      // Inspect the actual target at capture time, before a later render
+      // could replace its contents. Report a mismatch outside the app.
+      let captureError: unknown;
+      capture.mockImplementationOnce(async (ref) => {
+        try {
+          const target: View = ref.current ?? ref;
+          const { view: image, value } = code();
+          expect(value).toBe(TOKYO_LINK);
+          expect(
+            target === image ||
+              target.queryAll((v) => v === image).length === 1,
+          ).toBe(true);
+          expect(linesIn(target)).toEqual([]);
+          expect(within(target).queryAllByRole('button').length).toBe(0);
+          expectHighCorrection(image);
+          expectLogo(image, target);
+        } catch (error) {
+          captureError = error;
+        }
+        return photo;
+      });
+      await choose('Save Image');
+      expectWriteOnly(preflight);
+      expectWriteOnly(permission);
+      expect(permission).toHaveBeenCalledTimes(os === 'ios' ? 1 : 0);
+      expect(capture).toHaveBeenCalledTimes(1);
+      if (captureError) throw captureError;
+      expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
+      expect(copy).not.toHaveBeenCalled();
+      expect(shared()).toEqual([]);
+      expect(code().value).toBe(TOKYO_LINK);
+    },
+  );
 
   if (os === 'ios') {
     test.each([
@@ -563,21 +771,6 @@ export function testInviteActions(
         expect(strings.ios.NSPhotoLibraryAddUsageDescription).toBe(expected);
       },
     );
-
-    test('[SHARING-427.1] [SHARING-428.1] explains a refused add-only request in Traditional Chinese', async () => {
-      await open();
-      await switchToChinese();
-      expectNoExports();
-      permission.mockResolvedValueOnce({ status: 'denied', granted: false });
-      const before = alertsShown().length;
-      await chooseIOS('儲存影像');
-      expect(permission.mock.calls).toEqual([[true]]);
-      expect(save).not.toHaveBeenCalled();
-      const alerts = alertsShown().slice(before);
-      expect(alerts).toHaveLength(1);
-      expect(alerts[0]).toContain('若要儲存 QR 碼，請允許應用程式加入照片。');
-      expect(code().value).toBe(TOKYO_LINK);
-    });
 
     test('[SHARING-99.2] [SHARING-428.1] dismissing the iOS share sheet keeps the same invite without an error', async () => {
       await open();
@@ -595,50 +788,99 @@ export function testInviteActions(
     });
   }
 
-  test.each([
-    'Copy Link',
-    'Save Image',
-    ...(os === 'ios' ? ['permission denied'] : []),
-    'Share',
-    'Share from the menu',
-  ])(
-    '[SHARING-428.1] reports a failure of %s and leaves the same invite usable',
-    async (action) => {
-      await open();
-      const error = new Error('unavailable');
-      const before = alertsShown().length;
-      if (action === 'permission denied')
-        permission.mockResolvedValueOnce({ status: 'denied', granted: false });
-      if (action === 'Save Image') save.mockRejectedValueOnce(error);
-      if (action === 'Copy Link') copy.mockRejectedValueOnce(error);
-      const sharing = action.startsWith('Share');
-      if (sharing) {
-        jest.mocked(Share.share).mockRejectedValueOnce(error);
-        if (action === 'Share') await press(/^Share( Link)?$/);
-        else await choose('Share');
-      } else
-        await choose(action === 'permission denied' ? 'Save Image' : action);
-      if (action === 'permission denied')
-        expect(permission.mock.calls).toEqual([[true]]);
-      if (action === 'Copy Link')
-        expect(copy.mock.calls.map(([text]) => text)).toEqual([TOKYO_LINK]);
-      else expect(copy).not.toHaveBeenCalled();
-      if (action === 'Save Image')
-        expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
-      else expect(save).not.toHaveBeenCalled();
-      expect(shared()).toHaveLength(sharing ? 1 : 0);
-      const alerts = alertsShown().slice(before);
-      expect(alerts).toHaveLength(1);
-      expect(alerts[0]).toContain(
-        action === 'permission denied' ? denied : WENT_WRONG,
-      );
-      expect(lastAlertButtons()).toEqual(['OK']);
-      await pressAlertButton('OK');
+  for (const locale of ['en', 'zh-Hant']) {
+    const zh = locale === 'zh-Hant';
+    const menu = zh ? ZH_MENU : MENU;
+    const [copyLabel, saveLabel, shareLabel] = zh ? ZH_ACTIONS : ACTIONS;
+    const ok = zh ? '好' : 'OK';
+    const expected = zh
+      ? chineseShare
+      : { message: message('Tokyo', TOKYO_LINK) };
+    async function dismissError(before: number, title: string) {
+      expect(alertsShown().slice(before)).toEqual([[title, undefined]]);
+      expect(lastAlertButtons()).toEqual([ok]);
+      await pressAlertButton(ok);
       expect(code().value).toBe(TOKYO_LINK);
-      await press('Share');
-      expect(shared().at(-1)).toEqual({
-        message: message('Tokyo', TOKYO_LINK),
-      });
+      const count = shared().length;
+      await press(shareLabel);
+      expect(shared()).toHaveLength(count + 1);
+      expect(shared().at(-1)).toEqual(expected);
+      expect(alertsShown()).toHaveLength(before + 1);
+    }
+
+    test.each(promptPhones)(
+      `[SHARING-427.1] [SHARING-428.1] refuses the save on %s with only the permission sentence in ${locale}`,
+      async (level) => {
+        if (typeof level === 'number') androidApi(level);
+        const checkPrompt = answerPrompt(false);
+        await open();
+        if (zh) await switchToChinese();
+        expectNoExports();
+        const before = alertsShown().length;
+        await choose(saveLabel, menu);
+        await settle();
+        checkPrompt();
+        expect(save).not.toHaveBeenCalled();
+        expect(copy).not.toHaveBeenCalled();
+        expect(shared()).toEqual([]);
+        await dismissError(
+          before,
+          zh ? '若要儲存 QR 碼，請允許應用程式加入照片。' : denied,
+        );
+        expect(save).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each([
+      'Copy Link',
+      'QR capture',
+      'photo write',
+      'Share',
+      'Share from the menu',
+    ])(
+      `[SHARING-428.1] reports a failure of %s in ${locale} and leaves the same invite usable`,
+      async (action) => {
+        await open();
+        if (zh) await switchToChinese();
+        expectNoExports();
+        const error = new Error('unavailable');
+        const before = alertsShown().length;
+        if (action === 'photo write') save.mockRejectedValueOnce(error);
+        if (action === 'QR capture') capture.mockRejectedValueOnce(error);
+        if (action === 'Copy Link') copy.mockRejectedValueOnce(error);
+        const sharing = action.startsWith('Share');
+        if (sharing) {
+          jest.mocked(Share.share).mockRejectedValueOnce(error);
+          if (action === 'Share')
+            await press(zh ? /^分享(連結)?$/u : /^Share( Link)?$/);
+          else await choose(shareLabel, menu);
+        } else
+          await choose(action === 'Copy Link' ? copyLabel : saveLabel, menu);
+        if (action === 'Copy Link')
+          expect(copy.mock.calls.map(([text]) => text)).toEqual([TOKYO_LINK]);
+        else expect(copy).not.toHaveBeenCalled();
+        expect(capture).toHaveBeenCalledTimes(
+          action === 'QR capture' || action === 'photo write' ? 1 : 0,
+        );
+        if (action === 'photo write')
+          expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
+        else expect(save).not.toHaveBeenCalled();
+        expectWriteOnly(preflight);
+        expectWriteOnly(permission);
+        if (os === 'android' || sharing || action === 'Copy Link')
+          expect(permission).not.toHaveBeenCalled();
+        expect(shared()).toHaveLength(sharing ? 1 : 0);
+        await dismissError(before, zh ? '發生錯誤，請稍後再試。' : WENT_WRONG);
+      },
+    );
+  }
+
+  test.each(['normal', 'enlarged'])(
+    '[SHARING-435.1] shows one centred app logo in the %s invite QR code',
+    async (size) => {
+      await open();
+      if (size === 'enlarged') await press(ENLARGE);
+      expectLogo(code().view);
     },
   );
 
@@ -651,6 +893,7 @@ export function testInviteActions(
     await open();
     const normal = style(code().view).width;
     expect(normal).toBeGreaterThan(0);
+    expect(normal).toBeLessThanOrEqual(Dimensions.get('window').width);
     const initial = code().view;
     expect(
       button(ENLARGE).queryAll((view) => view === initial, {
@@ -661,6 +904,9 @@ export function testInviteActions(
     const larger = code();
     expect(larger.value).toBe(TOKYO_LINK);
     expect(style(larger.view).width).toBeGreaterThan(normal);
+    expect(style(larger.view).width).toBeLessThanOrEqual(
+      Dimensions.get('window').width,
+    );
     expect(style(larger.view).height).toBe(style(larger.view).width);
     expect(
       button(SHRINK).queryAll((view) => view === larger.view, {
