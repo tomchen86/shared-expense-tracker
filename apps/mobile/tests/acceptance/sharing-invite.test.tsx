@@ -1288,7 +1288,7 @@ test('[SHARING-111.1] gives each request 60 seconds of its own: a registration a
 
 // Other answers
 
-test('[SHARING-106.3] says the group cannot be shared from this phone when its ID is already a group of another phone', async () => {
+test('[SHARING-106.4] says the group cannot be shared from this phone when its ID is already a group of another phone', async () => {
   await startAt(ALONE);
   apiAnswersNext(isCreateGroup, 403, JSON.stringify({ error: 'not-a-member' }));
 
@@ -1301,7 +1301,7 @@ test('[SHARING-106.3] says the group cannot be shared from this phone when its I
   );
 });
 
-test('[SHARING-106.3] says the group cannot be shared from this phone, and sends nothing, when its authorization is lost', async () => {
+test('[SHARING-106.4] says the group cannot be shared from this phone, and sends nothing, when its authorization is lost', async () => {
   await startAt(TWO_GROUPS);
   await invitedAndLeft('Tokyo');
   const seed = secureStoreEntries().find(({ key }) =>
@@ -1316,7 +1316,7 @@ test('[SHARING-106.3] says the group cannot be shared from this phone, and sends
   expect(asked()).toBe(sent);
 });
 
-test('[SHARING-106.3] says another member has an invite when the API has one this phone does not hold, then shows it once its event is applied', async () => {
+test('[SHARING-106.4] says another member has an invite when the API has one this phone does not hold, then shows it once its event is applied', async () => {
   await startAt(ALONE);
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
@@ -1328,7 +1328,8 @@ test('[SHARING-106.3] says another member has an invite when the API has one thi
 
   await pressInvite();
 
-  expect(inviteLines()).toEqual([INVITE_EXISTS, 'Try Again']);
+  const explanation = inviteLines();
+  expect(shownLink()).toBeUndefined();
   expect(await unsent()).toHaveLength(events);
   const cards = inviteRequests().length;
 
@@ -1337,9 +1338,10 @@ test('[SHARING-106.3] says another member has an invite when the API has one thi
 
   expect(shownLink()).toBe(LINK_B);
   expect(inviteRequests()).toHaveLength(cards);
+  expect(explanation).toEqual([INVITE_EXISTS, 'Try Again']);
 });
 
-test('[SHARING-106.3] takes a new code when the API says the one it sent names no invite', async () => {
+test('[SHARING-106.4] takes a new code when the API says the one it sent names no invite', async () => {
   await startAt(ALONE);
   apiAnswersNext(isPutInvite, 404, JSON.stringify({ error: 'no-invite' }));
 
@@ -1372,7 +1374,7 @@ test.each<[string, () => void]>([
     },
   ],
 ])(
-  '[SHARING-106.3] says something went wrong, with Try Again, when the API %s',
+  '[SHARING-106.4] says something went wrong, with Try Again, when the API %s',
   async (_case, tellTheApi) => {
     await startAt(ALONE);
     tellTheApi();
@@ -1387,7 +1389,7 @@ test.each<[string, () => void]>([
   },
 );
 
-test('[SHARING-106.3] takes a 404 that gives no reason for an answer it cannot read, not for a used code', async () => {
+test('[SHARING-106.4] takes a 404 that gives no reason for an answer it cannot read, not for a used code', async () => {
   await startAt(ALONE);
   apiAnswersNext(isPutInvite, 404, '404 Not Found');
 
@@ -1397,7 +1399,7 @@ test('[SHARING-106.3] takes a 404 that gives no reason for an answer it cannot r
   expect(inviteRequests()).toHaveLength(1);
 });
 
-test('[SHARING-106.3] says something went wrong when the API still refuses for too many requests after the wait', async () => {
+test('[SHARING-106.4] says something went wrong when the API still refuses for too many requests after the wait', async () => {
   await startAt(ALONE);
   for (let times = 0; times < 2; times += 1) {
     apiRefusesNext(isCreateGroup, {
@@ -1447,7 +1449,7 @@ async function brisbaneWithDinner() {
   });
 }
 
-test('[SHARING-106.3] says how many groups the phone can share in 24 hours, without Try Again, and keeps the group as it was', async () => {
+test('[SHARING-106.4] says how many groups the phone can share in 24 hours, without Try Again, and keeps the group as it was', async () => {
   await brisbaneWithDinner();
   const id = await groupId('Brisbane');
   const before = localDataBesideIdentity();
@@ -1491,7 +1493,7 @@ test('[SHARING-106.3] says how many groups the phone can share in 24 hours, with
   expect((await expenseTitled('Taxi')).title).toBe('Taxi');
 });
 
-test('[SHARING-106.3] does not send the request again by itself after a refusal for too many groups', async () => {
+test('[SHARING-106.4] does not send the request again by itself after a refusal for too many groups', async () => {
   await startAt(ALONE);
   apiAnswersNext(
     isCreateGroup,
@@ -1507,7 +1509,7 @@ test('[SHARING-106.3] does not send the request again by itself after a refusal 
   expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
 });
 
-test('[SHARING-106.3] asks for the same group again the next time Invite with Link is pressed, and shares it', async () => {
+test('[SHARING-106.4] asks for the same group again the next time Invite with Link is pressed, and shares it', async () => {
   await brisbaneWithDinner();
   const id = await groupId('Brisbane');
   apiAnswersNext(
@@ -1540,7 +1542,7 @@ test.each<[string, string]>([
   ],
   ['gives no wait', JSON.stringify({ error: 'too-many-groups' })],
 ])(
-  '[SHARING-106.3] takes a refusal for too many groups that %s for an answer it cannot read',
+  '[SHARING-106.4] takes a refusal for too many groups that %s for an answer it cannot read',
   async (_case, body) => {
     await startAt(ALONE);
     apiAnswersNext(isCreateGroup, 429, body);
@@ -1553,7 +1555,7 @@ test.each<[string, string]>([
 
 const NO_NEW_GROUPS = "New groups can't be shared right now. Try again later.";
 
-test('[SHARING-106.3] says new groups cannot be shared right now when the API creates no new group, without Try Again, and keeps the group as it was', async () => {
+test('[SHARING-106.4] says new groups cannot be shared right now when the API creates no new group, without Try Again, and keeps the group as it was', async () => {
   await brisbaneWithDinner();
   const id = await groupId('Brisbane');
   const before = localDataBesideIdentity();
@@ -1591,7 +1593,7 @@ test('[SHARING-106.3] says new groups cannot be shared right now when the API cr
   expect((await expenseTitled('Taxi')).title).toBe('Taxi');
 });
 
-test('[SHARING-106.3] does not send the request again by itself after a refusal to create a new group', async () => {
+test('[SHARING-106.4] does not send the request again by itself after a refusal to create a new group', async () => {
   await startAt(ALONE);
   apiAnswersNext(
     isCreateGroup,
@@ -1607,7 +1609,7 @@ test('[SHARING-106.3] does not send the request again by itself after a refusal 
   expect(inviteLines()).toEqual([NO_NEW_GROUPS]);
 });
 
-test('[SHARING-106.3] asks for the same group again after a refusal to create a new group, the next time Invite with Link is pressed', async () => {
+test('[SHARING-106.4] asks for the same group again after a refusal to create a new group, the next time Invite with Link is pressed', async () => {
   await brisbaneWithDinner();
   const id = await groupId('Brisbane');
   apiAnswersNext(
@@ -1637,7 +1639,7 @@ test.each<[string, number, string]>([
   ['has no body', 507, ''],
   ['comes as 503', 503, JSON.stringify({ error: 'no-new-groups' })],
 ])(
-  '[SHARING-106.3] takes a refusal to create a new group that %s for an answer it cannot read',
+  '[SHARING-106.4] takes a refusal to create a new group that %s for an answer it cannot read',
   async (_case, status, body) => {
     await startAt(ALONE);
     apiAnswersNext(isCreateGroup, status, body);

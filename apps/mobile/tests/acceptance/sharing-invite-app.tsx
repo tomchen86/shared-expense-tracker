@@ -59,7 +59,7 @@ export const OFFLINE =
   'Connect to the internet to invite people to this group.';
 export const CANNOT_SHARE = "This group can't be shared from this phone.";
 export const INVITE_EXISTS =
-  'Another member has already created an invite link. It appears here after this phone syncs.';
+  'Another member has already created an invite link. Its QR code appears here after this phone syncs.';
 export const WENT_WRONG = 'Something went wrong. Try again later.';
 export const TOO_MANY_MEMBERS =
   'A shared group can have up to 20 members. Remove members to invite people.';

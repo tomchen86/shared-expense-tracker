@@ -447,10 +447,10 @@ describe('SHARING-125.3', () => {
     await comesToForeground();
     await expectOpen('加入群組');
     const form = within(screenOf('加入群組'));
-    const greeting = form.queryAllByText(/歡迎/u);
-    expect(greeting.length).toBe(1);
-    const name = form.getByLabelText('你的名稱');
-    expect(name.props.value).toBe('Dana');
+    const name = form.getByDisplayValue('Dana');
+    const greeting =
+      form.queryAllByText('歡迎！申請加入群組，一起記錄支出吧。');
+    expect(greeting).toHaveLength(1);
     expect(inTreeOrder(form.getByText('Brisbane'), greeting[0], name)).toBe(
       true,
     );

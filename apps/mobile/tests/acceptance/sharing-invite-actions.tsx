@@ -14,6 +14,7 @@ import { inOneRow, linesIn } from './ledger-expense-list-app';
 import { API, T, goOffline, goOnline } from './sharing-app';
 import {
   CREATING,
+  INVITE_EXISTS,
   OFFLINE,
   EXPLANATION,
   WEEK,
@@ -22,6 +23,7 @@ import {
   holdTheApi,
   inviteRequests,
   inviteBar,
+  inviteByAnotherPhone,
   swipeInviteDown,
   inviteCodes,
   secondsPass,
@@ -47,13 +49,15 @@ import {
 } from './sync-app';
 
 type View = ReturnType<typeof nativeViews>[number];
-const appName: string = JSON.parse(
-  readFileSync(join(__dirname, '../../app.json'), 'utf8'),
-).expo.name;
+const app = JSON.parse(readFileSync(join(__dirname, '../../app.json'), 'utf8'))
+  .expo as { name: string; locales: Record<string, string> };
+const appName = app.name;
 const ENLARGE = 'Enlarge invite QR code';
 const SHRINK = 'Shrink invite QR code';
 const MENU = 'Invite actions';
 const ACTIONS = ['Copy Link', 'Save Image', 'Share'];
+const ZH_MENU = '邀請操作';
+const ZH_ACTIONS = ['複製連結', '儲存影像', '分享'];
 const denied = 'Allow access to add photos to save the QR code.';
 
 // Stand in for the phone at the SDK boundary. A native view ref in
@@ -76,6 +80,10 @@ const photo = 'file:///cache/qr.png';
 
 const message = (group: string, link: string) =>
   `Welcome! Use ${appName} to track expenses with “${group}”. Tap the link to ask to join.\n${link}`;
+
+const chineseShare = {
+  message: `歡迎！一起用 ${appName} 記錄「Tokyo」的支出吧。點一下連結即可申請加入。\n${TOKYO_LINK}`,
+};
 
 const androidMenu = () =>
   jest.requireActual<typeof import('./android-dialog-app')>(
@@ -184,6 +192,27 @@ export function testInviteActions(
     expect(code().value).toBe(TOKYO_LINK);
   }
 
+  async function switchToChinese() {
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await settle();
+  }
+
+  function expectShareCaption(label: string) {
+    const primary = button(label);
+    const captions = linesIn(primary);
+    if (os === 'android') {
+      const { Text } = jest.requireActual<
+        typeof import('@expo/ui/jetpack-compose')
+      >('@expo/ui/jetpack-compose');
+      for (const { props } of componentsIn(primary, (type) => type === Text))
+        captions.push(props.children);
+    }
+    expect(captions).toContain(label);
+    return primary;
+  }
+
   function expectPrivateCode() {
     const labels = sheet()
       .queryAll(() => true)
@@ -230,7 +259,7 @@ export function testInviteActions(
     const content = nativeViews(/^RCTScrollView$/, root)[0];
     // Native Android buttons need not expose their captions as React Native Text.
     const labels = ['Share', 'Revoke Link'];
-    const shareButton = button('Share');
+    const shareButton = expectShareCaption('Share');
     const revoke = button('Revoke Link');
     expect(linesIn(content).filter((line) => !labels.includes(line))).toEqual([
       EXPLANATION,
@@ -408,43 +437,84 @@ export function testInviteActions(
     expect(code().value).toBe(TOKYO_LINK);
   });
 
-  test('[SHARING-99.2] [SHELL-79.2] welcomes in Traditional Chinese after a language change and keeps both names and the entire link', async () => {
+  test('[SHARING-98.2] [SHARING-99.2] [SHELL-79.2] the button shares the exact Traditional Chinese message after a language change', async () => {
     await open();
-    await goesToBackground();
-    setAppLanguage('zh-Hant');
-    await comesToForeground();
-    await settle();
-    await press(/分享/);
-    expect(shared()).toHaveLength(1);
-    const [sent] = shared();
-    const lines = (sent.message ?? '').split('\n');
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/歡迎/u);
-    expect(lines[0]).toContain(appName);
-    expect(lines[0]).toContain('Tokyo');
-    expect(lines[0]).toMatch(/支出|費用|開銷|花費|記帳/u);
-    expect(lines[0]).toMatch(/申請|請求/u);
-    expect(lines[1]).toBe(TOKYO_LINK);
-    expect(shared()).toEqual([{ message: lines.join('\n') }]);
-    let labels;
+    await switchToChinese();
+    // Reach the share sheet on the old phone too, before checking the new label.
+    await press(/^分享(連結)?$/u);
+    expect(shared()).toEqual([chineseShare]);
+    expectShareCaption('分享');
+  });
+
+  test('[SHARING-425.1] [SHARING-99.2] the menu and its Share action follow the app language change', async () => {
+    await open();
+    await switchToChinese();
     if (os === 'ios') {
-      const menu = barItemsOn(inviteBar()!, 'Right')[0];
-      expect(menu?.accessibilityLabel).toMatch(/邀請/u);
-      labels = menu.menu?.items.map((item) => item.title);
-      await chooseIOS(labels![2]!);
+      const menus = barItemsOn(inviteBar()!, 'Right');
+      expect(menus).toHaveLength(1);
+      expect(menus[0].accessibilityLabel).toBe(ZH_MENU);
+      expect(menus[0].menu?.items?.map((item) => item.title)).toEqual(
+        ZH_ACTIONS,
+      );
+      await chooseIOS('分享');
     } else {
-      await press(/邀請.*(操作|選單|選項)/u);
-      labels = androidMenu().listDialogButtons();
-      expect(labels.pop()).toBe('取消');
-      await androidMenu().pressInListDialog(labels[2]);
+      await press(ZH_MENU);
+      expect(androidMenu().listDialogTitle()).toBe(ZH_MENU);
+      const buttons = androidMenu().listDialogButtons();
+      // The last button dismisses the dialog.
+      expect(buttons.slice(0, -1)).toEqual(ZH_ACTIONS);
+      await androidMenu().pressInListDialog('分享');
       await settle();
     }
-    expect(labels).toEqual([
-      expect.stringMatching(/複製/u),
-      expect.stringMatching(/儲存|保存/u),
-      expect.stringMatching(/分享/u),
+    expect(shared()).toEqual([chineseShare]);
+  });
+
+  test('[SHARING-429.1] the Traditional Chinese QR action names track the displayed size', async () => {
+    await open();
+    await switchToChinese();
+    const normal = style(code().view).width;
+    await press('放大邀請連結的 QR 碼');
+    expect(style(code().view).width).toBeGreaterThan(normal);
+    await press('縮小邀請連結的 QR 碼');
+    expect(style(code().view).width).toBe(normal);
+    button('放大邀請連結的 QR 碼');
+    expect(code().value).toBe(TOKYO_LINK);
+  });
+
+  test('[SHARING-106.4] explains in both languages that the other member’s QR code will appear after sync', async () => {
+    await startAt({ Brisbane: [] });
+    await showMembers('Brisbane');
+    const id = await groupId('Brisbane');
+    await fireEvent.press(membersButton('Invite with Link'));
+    await until(
+      () => !!findSheet() && inviteCodes(sheet()).length === 1,
+      'an invite',
+    );
+    await press('Revoke Link');
+    await pressAlertButton('Revoke');
+    await until(() => !findSheet(), 'revocation');
+    inviteByAnotherPhone(id, CODE_B);
+    await fireEvent.press(membersButton('Invite with Link'));
+    await until(
+      () =>
+        !!findSheet() &&
+        within(sheet()).queryAllByRole('button', { name: 'Try Again' })
+          .length === 1,
+      'the refusal with Try Again',
+    );
+    expect(inviteCodes(sheet())).toHaveLength(0);
+    const english = linesIn(sheet());
+    await switchToChinese();
+    expect(inviteCodes(sheet())).toHaveLength(0);
+    const chinese = linesIn(sheet());
+    const translated =
+      '其他成員已建立邀請連結。這部手機同步後，這裡就會顯示邀請連結的 QR 碼。';
+    expect([english, chinese]).toEqual([
+      expect.arrayContaining([INVITE_EXISTS]),
+      expect.arrayContaining([translated]),
     ]);
-    expect(shared()).toEqual([sent, sent]);
+    expect(english).not.toContain(translated);
+    expect(chinese).not.toContain(INVITE_EXISTS);
   });
 
   test('[SHARING-426.1] copies just the whole link as text, leaving the same invite open', async () => {
@@ -481,6 +551,34 @@ export function testInviteActions(
   });
 
   if (os === 'ios') {
+    test.each([
+      ['en', 'Save the invite QR code to your photos.'],
+      ['zh-Hant', '將邀請連結的 QR 碼儲存到你的照片中。'],
+    ])(
+      '[SHARING-427.1] supplies the iOS add-only explanation in %s',
+      (locale, expected) => {
+        const strings = JSON.parse(
+          readFileSync(join(__dirname, '../..', app.locales[locale]), 'utf8'),
+        );
+        expect(strings.ios.NSPhotoLibraryAddUsageDescription).toBe(expected);
+      },
+    );
+
+    test('[SHARING-427.1] [SHARING-428.1] explains a refused add-only request in Traditional Chinese', async () => {
+      await open();
+      await switchToChinese();
+      expectNoExports();
+      permission.mockResolvedValueOnce({ status: 'denied', granted: false });
+      const before = alertsShown().length;
+      await chooseIOS('儲存影像');
+      expect(permission.mock.calls).toEqual([[true]]);
+      expect(save).not.toHaveBeenCalled();
+      const alerts = alertsShown().slice(before);
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toContain('若要儲存 QR 碼，請允許應用程式加入照片。');
+      expect(code().value).toBe(TOKYO_LINK);
+    });
+
     test('[SHARING-99.2] [SHARING-428.1] dismissing the iOS share sheet keeps the same invite without an error', async () => {
       await open();
       jest.mocked(Share.share).mockResolvedValueOnce({

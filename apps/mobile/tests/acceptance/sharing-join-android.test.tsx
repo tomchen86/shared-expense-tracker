@@ -1,3 +1,7 @@
+import { within } from '@testing-library/react-native';
+import { expectOpen, screenOf } from './group-details-app';
+import { inTreeOrder, setAppLanguage } from './ledger-expense-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { iconNames } from './shell-actions-app';
 import {
   BRISBANE_LINK,
@@ -91,4 +95,24 @@ test('[SHARING-434.1] welcomes the recipient below the group name on Android', a
     'Welcome! Ask to join this group to track expenses together.',
     'Join as',
   ]);
+});
+
+test('[SHARING-434.1] [SHELL-79.2] welcomes the recipient in Traditional Chinese after returning to the form on Android', async () => {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+  await goesToBackground();
+  setAppLanguage('zh-Hant');
+  await comesToForeground();
+  await expectOpen('加入群組');
+  const form = within(screenOf('加入群組'));
+  const name = form.getByDisplayValue('Dana');
+  const greeting = form.queryAllByText('歡迎！申請加入群組，一起記錄支出吧。');
+  expect(greeting).toHaveLength(1);
+  expect(inTreeOrder(form.getByText('Brisbane'), greeting[0], name)).toBe(true);
+  expect(
+    form.queryByText(
+      'Welcome! Ask to join this group to track expenses together.',
+    ),
+  ).toBeNull();
 });
