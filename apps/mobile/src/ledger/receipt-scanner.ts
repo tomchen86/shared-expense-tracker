@@ -1,5 +1,5 @@
 /**
- * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.1 to
+ * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.2 to
  * LEDGER-562.1, is in scan-receipt. This is the only file that names the app's own module,
  * modules/receipt-scanner (ADR-0059, ADR-0084, ADR-0085), and the acceptance tests stand in for
  * it (receipt-scanner-stand-in). Where the module is not built in, as in Jest, every step rejects.
@@ -50,25 +50,29 @@ const notBuiltIn = (): Promise<never> =>
   Promise.reject(new Error('This phone cannot scan a receipt'));
 
 /**
- * Whether this phone can scan a receipt at all, from any source: false on an Android older than 9,
- * whose reader of pictures ignores which way up a photo is and takes damaged ones. True where the
- * module does not have this step, as on iOS.
+ * Which Android the phone has, by its API level (`Build.VERSION.SDK_INT`): 27 is Android 8.1, and
+ * 28 is Android 9. Null on an iPhone, and wherever the module does not have this step.
  */
-export const canScan: () => Promise<boolean> = notBuiltIn;
+export const androidLevel: () => Promise<number | null> = notBuiltIn;
 
 /**
- * How the system's document camera stands:
+ * How the system's document camera stands. On Android the module finds it out in this order:
+ * - `none`: this phone cannot have it. `isGooglePlayServicesAvailable` says that Google Play
+ *   services are missing, disabled or invalid, or `getStartScanIntent` fails with `UNSUPPORTED`,
+ *   because the phone has less than 1.7 GB of memory. It comes first, since such a phone has no
+ *   scanner downloaded either, and would be asked to download what it cannot have.
+ * - `notDownloaded`: `isGooglePlayServicesAvailable` says that they need an update or are being
+ *   updated, or `areModulesAvailable` that they do not have Google's scanner yet. `chooseReceipt`
+ *   would open a screen of Google's that waits for it, and that Back may not leave without a
+ *   network.
  * - `ready`: it can open. So it is where the module does not have this step, as on iOS.
- * - `notDownloaded`: Google Play services do not have Google's scanner yet. `chooseReceipt` would
- *   open a screen of Google's that waits for it, and that Back may not leave without a network.
- * - `none`: this phone cannot have it. Google Play services are missing or turned off, or the phone
- *   has less memory than Google's scanner needs, 1.7 GB.
  */
 export type DocumentCamera = 'ready' | 'notDownloaded' | 'none';
 
 /**
  * Finds out how the document camera stands, and opens and downloads nothing. It asks Google Play
- * services, which photos and files do without. Rejects when it cannot tell.
+ * services, which photos and files do without, and which may never answer. Rejects when it cannot
+ * tell.
  */
 export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
 
@@ -89,15 +93,21 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
 
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
- * is loaded, with the number of pages: each page scanned, each photo in the order chosen, each
- * page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it, in
- * any way, a swipe included, without choosing, and when it went without an answer, as on Android
- * when the user goes to the home screen and comes back by the app's icon: a step that never ended
- * would stand in the way of every later scan (LEDGER-551.1). The photo picker, and a document
- * camera that can, lets the user choose at most `limit`. Rejects when it cannot open, when the
- * camera fails, and when the file cannot be opened: one that is damaged, empty or locked with a
- * password, is neither a PDF nor a picture, or is a TIFF of several pages, or on Android any TIFF.
- * Any other file with several pictures counts as one page.
+ * is loaded, with the number of pages, in the order of LEDGER-541.2: each page scanned, each photo,
+ * each page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it,
+ * in any way, a swipe included, without choosing, and when it went without an answer, as on Android
+ * when the user goes to the home screen and comes back by the app's icon. The photo picker, and a
+ * document camera that can, lets the user choose at most `limit`; a file picker that takes the
+ * photo picker's place may give more. Rejects when it cannot open, when the camera fails, and when
+ * the file cannot be opened: one that is damaged, empty or locked with a password, is neither a PDF
+ * nor a picture, or is a TIFF of several pages, or on Android any TIFF. Any other file with several
+ * pictures counts as one page.
+ *
+ * A step that never ended would stand in the way of every later scan (LEDGER-551.1), and only the
+ * module can tell a user who takes long from a system that does not answer. So it also rejects when
+ * Google Play services do not say how to open their screen, or when the app that keeps a chosen file
+ * does not hand it over. What was chosen for an earlier scan, or for an earlier run of the app, is
+ * never the answer, however late it comes.
  */
 export const chooseReceipt: (
   source: ReceiptSource,
@@ -116,7 +126,8 @@ export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
  * The text the system recognizes in a part of an opened page, in no order, once the page has been
  * given `turns`. The part counts on the page so turned, and each line's corners are fractions of
  * the part. A line that the part's edge cuts through comes back wrong or not at all, and small
- * print in a long part may not come back. Rejects when recognition fails.
+ * print in a long part may not come back. Android's recognizer reads any language in Latin letters,
+ * and takes no `languages`. Rejects when recognition fails.
  */
 export const recognizeText: (
   page: number,

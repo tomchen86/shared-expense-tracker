@@ -24,8 +24,9 @@ import type {
 // little differently. A step can be slow, be held until the test lets it go on, or fail.
 // Every step the app takes is in `scanner.calls`, in order.
 //
-// How the document camera stands, and whether the phone can scan at all, are answered as Android
-// does (tried with Google's scanner on Android 15 and 17), and as iOS does unless a test sets them.
+// The phone is an iPhone until a test makes it an Android (`onAndroid`), whose document camera is
+// answered for as Google's was on Android 15 and 17. A test file is one run of the app in which the
+// phone changes from test to test: ask for its Android and its document camera at every scan.
 
 export interface StandInPage {
   /** The page's size as it is shown: 1000 by 1250 unless given. */
@@ -58,8 +59,8 @@ let untilFailure = 0;
 export const scanner = {
   /** Whether the app may use the camera, once the system has asked or before. */
   camera: true,
-  /** Whether the phone can scan at all: not on an Android older than 9. */
-  canScan: true,
+  /** The API level of the phone's Android, or null on an iPhone. */
+  android: null as number | null,
   documentCamera: 'ready' as DocumentCamera,
   calls: [] as string[],
   /** The languages of each recognition. */
@@ -74,10 +75,16 @@ export function resetScanner() {
   gates = [];
   untilFailure = 0;
   scanner.camera = true;
-  scanner.canScan = true;
+  scanner.android = null;
   scanner.documentCamera = 'ready';
   scanner.calls = [];
   scanner.languages = [];
+}
+
+/** From now on the phone is an Android, Android 16 unless given, whose document camera stands so. */
+export function onAndroid(documentCamera: DocumentCamera, level = 36) {
+  scanner.android = level;
+  scanner.documentCamera = documentCamera;
 }
 
 /**
@@ -150,9 +157,9 @@ const sizeOf = ({ width = 1000, height = 1250 }: StandInPage) => ({
   height,
 });
 
-export async function canScan(): Promise<boolean> {
-  await take('can scan');
-  return scanner.canScan;
+export async function androidLevel(): Promise<number | null> {
+  await take('android');
+  return scanner.android;
 }
 
 export async function findDocumentCamera(): Promise<DocumentCamera> {

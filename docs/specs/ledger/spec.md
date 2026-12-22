@@ -881,9 +881,9 @@ The domain package SHALL read a Cyrillic letter that looks like a Latin one as t
 - **WHEN** an item's line is `Soup 10` with a Cyrillic `o` and `p`, or is `TOMATO HAM BAP CHEX COKE` or `peace oxy` with every letter Cyrillic
 - **THEN** the item's name is the same text with Latin letters
 
-### Requirement: LEDGER-541.1 A scan gives the text of every page chosen
+### Requirement: LEDGER-541.2 A scan gives the text of every page chosen
 
-WHEN the user has chosen a receipt on the system's document camera, in its photo picker or, as one PDF or picture, in its file picker, the mobile app SHALL give the text of every page of it, as LEDGER-500.1 takes it, and in the order the pages were scanned or chosen or stand in the file, whichever is read first. A scan goes from the moment a screen asks for it until the app says how it ended; a page is one page scanned, one photo, one page of a PDF or the picture in a file. The app recognizes the text of a page on the phone, as English.
+WHEN the user has chosen a receipt on the system's document camera, in its photo picker or, as one PDF or picture, in its file picker, the mobile app SHALL give the text of every page of it, as LEDGER-500.1 takes it, in this order, whichever is read first: scanned pages as the document camera gives them, where the user can reorder them; the pages of a PDF as they stand in the file; and photos as they were chosen where the system tells that order, otherwise as the picker gives them. A scan goes from the moment a screen asks for it until the app says how it ended; a page is one page scanned, one photo, one page of a PDF or the picture in a file. The app recognizes the text of a page on the phone, as English, or on Android as any language in Latin letters.
 
 #### Scenario: two pages from each source
 
@@ -901,7 +901,7 @@ WHEN the user has chosen a receipt that the app goes on to read, the mobile app 
 
 #### Scenario: nothing to read
 
-- **WHEN** the user closes the picker, the file chosen cannot be opened, 11 pages are chosen (LEDGER-549.1), or the app may not use the camera (LEDGER-550.1)
+- **WHEN** the user closes the picker, the file chosen cannot be opened, 11 pages are chosen (LEDGER-549.2), or the app may not use the camera (LEDGER-550.1)
 - **THEN** the screen is not told
 
 ### Requirement: LEDGER-543.1 Where a line stands on its page
@@ -1018,9 +1018,9 @@ IF the camera, the picker, the file or any page of the receipt cannot be opened,
 - **WHEN** a receipt is to be scanned from the camera, the photos or a file in a build without the module
 - **THEN** the receipt could not be read each time
 
-### Requirement: LEDGER-549.1 A receipt has at most 10 pages
+### Requirement: LEDGER-549.2 A receipt has at most 10 pages
 
-IF more than 10 pages were chosen, THEN the mobile app SHALL say that they are too many and read none of them. The photo picker lets the user choose at most 10 photos.
+IF more than 10 pages were chosen, THEN the mobile app SHALL say that they are too many and read none of them. The photo picker lets the user choose at most 10 photos, except on an Android phone without one, where a file picker without a limit takes its place.
 
 #### Scenario: 10 and 11 pages
 
@@ -1057,12 +1057,12 @@ WHEN another scan is started before the last one has ended, the mobile app SHALL
 
 ### Requirement: LEDGER-552.2 Nothing of a receipt is sent, kept or logged
 
-The mobile app SHALL read a receipt on the phone and send nothing of it anywhere, write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google, which the app cannot turn off: the phone's model, system and language, the app's version, an identifier of the phone and one of the installation, what was done, how long it took, errors, and the number, size and format of the pictures, but no picture and no text of a receipt.
+The mobile app SHALL read a receipt on the phone and send nothing of it anywhere, write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google and may ask it for updates of their own, which the app cannot turn off. They report the phone's make, model, hardware, system and language; the app's name and version; an identifier of the installation and, for the document camera, one of the phone; what a library did, in which version and with which settings, how long it took, and error codes; and the number, size and format of the pictures and the size of what was read; but no picture and no text of a receipt.
 
 #### Scenario: after a scan
 
 - **WHEN** Taylor's phone, with its expenses and groups, scans a photo of `Soup 6.50`
-- **THEN** the scan gives `Soup 6.50`; the app has sent no request, other than the reports of Google's libraries on Android, the local data and the temporary files are as before, and no copy of the photo is left
+- **THEN** the scan gives `Soup 6.50`; the app has sent no request, other than what Google's libraries send on Android; the local data and the temporary files are as before, and no copy of the photo is left
 
 #### Scenario: a scan that was not read
 
@@ -1133,7 +1133,7 @@ WHILE the phone's Android is older than 9, the mobile app SHALL tell a screen th
 
 ### Requirement: LEDGER-561.1 A phone without the document camera
 
-IF the phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. On Android the document camera is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner. The app looks before it asks whether it may use the camera (LEDGER-550.1), and does not look for a scan from the photos or a file, which such a phone reads as any other does. When it cannot find out how the document camera stands, that cannot be opened (LEDGER-548.2).
+IF an Android phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. The document camera there is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner; one where they are out of date or being updated has not downloaded it yet. The app finds out which before it asks whether it may use the camera (LEDGER-550.1), and only for a scan with the camera: such a phone reads photos and files as any other does. When it cannot find out, or has no answer after 5 seconds, it says that the receipt could not be read (LEDGER-548.2), and an answer that comes later opens nothing and downloads nothing.
 
 #### Scenario: each of the two
 
@@ -1145,9 +1145,14 @@ IF the phone does not have the document camera when a receipt is to be scanned w
 - **WHEN** the user chooses a photo or a file with `Soup 6.50` on either of the first two phones
 - **THEN** the scan gives `Soup 6.50`
 
+#### Scenario: no answer
+
+- **WHEN** the app has not been told within 5 seconds how the document camera stands, is told only then that it is there, or that it is not downloaded yet, and the user then chooses a photo of `Soup 6.50`; and when it is told after 4 seconds that the document camera is there, and the user takes a minute to scan `Soup 6.50`
+- **THEN** the scan says that the receipt could not be read, no camera opens, the system is not asked to download anything, and the photo gives `Soup 6.50`; and the scan gives `Soup 6.50`
+
 ### Requirement: LEDGER-562.1 Downloading the document camera
 
-WHEN a scan with the camera finds that the document camera is not downloaded yet (LEDGER-561.1), or a screen asks for it ahead of any scan, the mobile app SHALL ask the system to download it. The scan waits neither for the system's answer nor for the download, and it ends in the same way, and the screen is told nothing, when the system cannot be asked. A phone that has the document camera, that has no scanner, or that is too old (LEDGER-560.1) is not asked to download anything.
+WHEN a scan with the camera finds that the document camera is not downloaded yet (LEDGER-561.1), or a screen asks for it ahead of any scan, the mobile app SHALL ask the system to download it at once, over mobile data too. The scan waits neither for the system's answer nor for the download, and it ends in the same way, and the screen is told nothing, when the system cannot be asked. A phone that has the document camera, that has no scanner, or that is too old (LEDGER-560.1) is not asked to download anything.
 
 #### Scenario: a scan before the download
 
@@ -1161,21 +1166,21 @@ WHEN a scan with the camera finds that the document camera is not downloaded yet
 
 ### Requirement: LEDGER-563.1 (manual) Scanning a printed receipt on an Android phone
 
-WHEN the user scans a printed receipt on an Android phone, the mobile app SHALL read it from the document camera, from a photo and from a file, with no network once the document camera is downloaded.
+WHEN the user scans a printed receipt on an Android phone, the mobile app SHALL read it from a photo and from a file with no network, and from the document camera with none once that is downloaded.
 
 #### Scenario: before and after the download
 
-- **WHEN** on a phone that has not downloaded the document camera, the user starts a scan with the camera in airplane mode, and then once a minute with a network
-- **THEN** the app says that the document camera is not downloaded yet, and no screen of Google's opens, until within five minutes the document camera does; the system does not ask whether the app may use the camera
+- **WHEN** on a phone that has not downloaded the document camera, the user starts a scan with the camera in airplane mode, and then with a network, again and again until the document camera opens
+- **THEN** until then the app says each time that the document camera is not downloaded yet, and no screen of Google's opens; the document camera offers no photos to import, and the system does not ask whether the app may use the camera
 
 #### Scenario: the document camera
 
 - **WHEN** in airplane mode, the user scans a supermarket receipt longer than the screen, in one page and then again in two
-- **THEN** the total, the date and the items that the app shows of it are those printed, both times
+- **THEN** both times the total, the date and the amounts that the app shows of it are those printed, and every item is there once; a letter in a name may be wrong
 
 #### Scenario: photos and files
 
-- **WHEN** the user chooses a photo in which the same receipt lies on its side, a PDF receipt from a shop's email, a PDF that a scanning app made of the paper, a PDF locked with a password, and a TIFF of one picture
+- **WHEN** in airplane mode, the user chooses a photo in which the same receipt lies on its side, a PDF receipt from a shop's email, a PDF that a scanning app made of the paper, a PDF locked with a password, and a TIFF of one picture
 - **THEN** the total and the date that the app reads of the first three are those printed, it says that it could not read the last two, and the photo and the files are still where they were
 
 #### Scenario: closing without choosing

@@ -10,7 +10,8 @@ export const canScanReceipts: () => Promise<boolean> = () =>
 
 /**
  * Has the system download the document camera ahead of the first scan with it, where it is not
- * downloaded yet (LEDGER-562.1). Never rejects, and does not say whether the system will.
+ * downloaded yet (LEDGER-562.1). Never rejects, and does not say whether the system will. No screen
+ * waits for it: it may resolve at once, or only when the system has answered, if it ever does.
  */
 export const downloadScanner: () => Promise<void> = () =>
   Promise.reject(new Error('Not built yet'));
@@ -34,7 +35,7 @@ export type ReceiptScan =
     };
 
 /**
- * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.1).
+ * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
  * Never rejects.
  */
