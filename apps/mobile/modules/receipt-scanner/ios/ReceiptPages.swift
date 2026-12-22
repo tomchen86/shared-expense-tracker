@@ -115,7 +115,32 @@ func mainPicture(of file: Data) -> ReceiptPage? {
   let properties = CGImageSourceCopyPropertiesAtIndex(source, main, nil) as? [CFString: Any]
   let mark = (properties?[kCGImagePropertyOrientation] as? UInt32)
     .flatMap(CGImagePropertyOrientation.init(rawValue:))
-  return ReceiptPage(picture: picture, mark: mark ?? .up)
+  // Vision sees nothing of black print on a clear ground.
+  guard let shown = picture.isOpaque ? picture : onWhite(picture.width, picture.height, draw: { context in
+    context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+  }) else { return nil }
+  return ReceiptPage(picture: shown, mark: mark ?? .up)
+}
+
+extension CGImage {
+  fileprivate var isOpaque: Bool {
+    switch alphaInfo {
+    case .none, .noneSkipFirst, .noneSkipLast: return true
+    default: return false
+    }
+  }
+}
+
+private func onWhite(_ width: Int, _ height: Int, draw: (CGContext) -> Void) -> CGImage? {
+  guard
+    let context = CGContext(
+      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+  else { return nil }
+  context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+  context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+  draw(context)
+  return context.makeImage()
 }
 
 /// Whether the end of a JPEG or a PNG is missing. ImageIO opens such a file without a word and
@@ -147,16 +172,11 @@ func openedPage(of document: PDFDocument, at number: Int) -> ReceiptPage? {
   // As sharp as print, and no larger than a photo: some apps make a point of every pixel.
   let scale = min(300 / 72, (12_000_000 / (size.width * size.height)).squareRoot())
   let (width, height) = (Int((size.width * scale).rounded()), Int((size.height * scale).rounded()))
-  guard
-    let context = CGContext(
-      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-  else { return nil }
-  context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
-  context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-  context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
-  page.draw(with: .cropBox, to: context)
-  guard let picture = context.makeImage() else { return nil }
+  let picture = onWhite(width, height) { context in
+    context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
+    page.draw(with: .cropBox, to: context)
+  }
+  guard let picture else { return nil }
   let ownText = (page.selection(for: box)?.selectionsByLine() ?? []).map { line in
     let place = line.bounds(for: page).applying(shown)
     let (left, right) = (place.minX / size.width, place.maxX / size.width)
