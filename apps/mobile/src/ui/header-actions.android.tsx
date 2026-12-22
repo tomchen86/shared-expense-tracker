@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { ListDialog } from './list-dialog.android';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 import { circle } from './sizes';
 
@@ -42,7 +43,12 @@ export function ActionButton({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <SymbolView name={{ android: icon }} tintColor={color} size={24} />
+        <SymbolView
+          name={{ android: icon }}
+          tintColor={color}
+          size={24}
+          style={materialSymbolFrame}
+        />
         {badge && (
           <View style={[styles.badge, { backgroundColor: colors.error }]} />
         )}

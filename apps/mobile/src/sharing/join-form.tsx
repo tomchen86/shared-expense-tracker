@@ -121,6 +121,7 @@ export function JoinForm({
       >
         {card.name}
       </Text>
+      {!onCancel && <Text style={secondary}>{t('join.welcome')}</Text>}
       <GroupedSection>
         <TextInput
           accessibilityLabel={t('join.yourName')}
