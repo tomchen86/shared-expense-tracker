@@ -162,7 +162,7 @@ function figureOf(word: string, currency: string) {
   return minor === undefined
     ? undefined
     : {
-        minor: signs && minor ? -minor : minor,
+        minor: signs ? -minor : minor,
         // In the expense's currency only when all that is printed says so.
         isOwn: owns.length ? owns.every(Boolean) : undefined,
         whole,
@@ -205,7 +205,6 @@ const isDetail = (word: string) =>
  * its amounts, `Net` and `Km` measure nothing: they are the label.
  */
 export const isQuantity = (words: string, hasNumber: boolean) =>
-  words !== '' &&
   words
     .trim()
     .split(' ')
@@ -338,10 +337,7 @@ const LETTER = /[a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u1fff\u3040-\uffef]/gi;
 function nameOf(text: string): string {
   const bare = (name: string) =>
     name.replace(/^(?:[\s*^#~|_,:;=-]|\.(?!\d))+|[\s*^#~|_,:;=-]+$/g, '');
-  const name = bare(
-    // `2 x 7UP` has a name behind its count, and `2 x 500` has none.
-    bare(text).replace(/^\d+ ?[x\u00d7] +(?=\D|.*[a-z]{2})/i, ''),
-  );
+  const name = bare(bare(text).replace(/^\d+ ?[x\u00d7] +/i, ''));
   const letters = name.match(LETTER)?.join('') ?? '';
   // One letter of these is no name, but one of another script may be a word.
   return name.includes('%') || letters.length > 1 || /[^a-z]/i.test(letters)

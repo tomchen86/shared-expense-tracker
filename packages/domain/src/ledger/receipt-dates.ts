@@ -4,10 +4,11 @@ import type { Label } from './receipt-labels';
 
 /** A date as it is printed. */
 export interface PrintedDate {
+  /** Its three numbers with the marks between them, or the name of its month. */
   printed: string;
   /** Every day that it can be. */
   days: readonly string[];
-  /** The three numbers of a date with the year last, whose order the form does not say. */
+  /** Missing when the month has its name. */
   numbers?: Numbers;
 }
 
@@ -46,7 +47,8 @@ function dayOf(year: string, month: string | number, day: string): string[] {
 function inOrder([first, second, third]: Numbers, order: Order): string[] {
   if (order === 'day') return dayOf(third, second, first);
   if (order === 'month') return dayOf(third, first, second);
-  return first.length === 2 && third.length === 2
+  // `2026-5-4` is a date, but `14/05/6` is none.
+  return first.length > 2 || third.length > 1
     ? dayOf(first, second, third)
     : [];
 }
@@ -58,18 +60,11 @@ export function datesIn(text: string): PrintedDate[] {
   let rest = text;
   if (/[-/.]\d{1,2}[-/.]/.test(text))
     rest = rest.replace(NUMBERS, (printed, _, first, _mark, second, third) => {
-      if (first.length === 4 && third.length <= 2)
-        dates.push({ printed, days: dayOf(first, second, third) });
-      else if (
-        first.length <= 2 &&
-        (third.length === 2 || third.length === 4)
-      ) {
-        const numbers: Numbers = [first, second, third];
-        const days = (['day', 'month', 'year'] as const).flatMap((order) =>
-          inOrder(numbers, order),
-        );
-        dates.push({ printed, days, numbers });
-      }
+      const numbers: Numbers = [first, second, third];
+      const days = (['day', 'month', 'year'] as const).flatMap((order) =>
+        inOrder(numbers, order),
+      );
+      dates.push({ printed, days, numbers });
       return ' ';
     });
   if (/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(rest))
@@ -81,7 +76,7 @@ export function datesIn(text: string): PrintedDate[] {
       const year = day && YEAR_BEHIND.exec(behind);
       const both = DAY_BEHIND.exec(behind);
       dates.push({
-        printed: `${day?.[0] ?? ''}${name}${(both ?? year)?.[0] ?? ''}`,
+        printed: name,
         days: [
           ...(year ? dayOf(year[1], month, day[1]) : []),
           ...(both ? dayOf(both[2], month, both[1]) : []),
@@ -140,15 +135,13 @@ export function dateOf(
   for (const { page, words, label, dates } of rows) {
     if (!ELSEWHERE.test(words) && below !== page)
       for (const { days: every, numbers } of dates) {
-        const each = new Set(every);
-        const [known] =
-          numbers && each.size > 1
-            ? [
-                ...(printed ? inOrder(numbers, printed) : []),
-                ...(dayFirst ? inOrder(numbers, 'day') : []),
-              ]
-            : [];
-        days.push(known ? [known] : [...each]);
+        const [known] = numbers
+          ? [
+              ...(printed ? inOrder(numbers, printed) : []),
+              ...(dayFirst ? inOrder(numbers, 'day') : []),
+            ]
+          : [];
+        days.push(known ? [known] : [...new Set(every)]);
       }
     // `Amount Due` says nothing about it either.
     const isAbout =
@@ -157,10 +150,6 @@ export function dateOf(
       ELSEWHERE.test(words.replace(NOT_BELOW, ''));
     below = isAbout && !dates.length ? page : undefined;
   }
-  const [date, ...others] = new Set(
-    days.flatMap((each) => (each.length === 1 ? each : [])),
-  );
-  return !others.length && days.every((each) => each.includes(date))
-    ? date
-    : undefined;
+  const [date] = days.flatMap((each) => (each.length === 1 ? each : []));
+  return days.every((each) => each.includes(date)) ? date : undefined;
 }

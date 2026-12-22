@@ -115,7 +115,7 @@ export function rowOf(
       });
     });
     if (line.hasBroken) isRead = false;
-    before = line.code && said.includes(line) ? undefined : line;
+    before = line;
   }
   const last = isRead ? amounts.at(-1)?.minor : undefined;
   const hasCard = isCard(text);

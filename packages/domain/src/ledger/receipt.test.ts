@@ -365,6 +365,19 @@ describe('the amount that was charged', () => {
     });
   });
 
+  test('is not the last of the price of one, though only a word says so', () => {
+    for (const honey of [
+      ['each', '2.70'],
+      ['Qty', '2', '2.70'],
+    ])
+      expect(
+        read([['Soup', '6.50'], 'Honey', honey, ['Total', '9.20']]),
+      ).toMatchObject({
+        items: [soup, { name: 'Honey', amountMinor: 270 }],
+        differenceMinor: 0,
+      });
+  });
+
   test('is not a part of a number with a space in it', () => {
     for (const total of ['$1 234.50', '1, 234.50', '$1, 234.50', '1 234.50'])
       expect(read([...BOUGHT, '2 Items', ['Total', total]])).toEqual(NO_TOTAL);
@@ -390,6 +403,27 @@ describe('a sign and a currency', () => {
 
   test.each(['\u20ac', 'US$', 'EUR'])('%p is of another currency', (mark) => {
     expect(read(inColumns(mark))).toEqual(NOTHING);
+  });
+
+  test('a code alone in its box is a name only when it is all that its row says', () => {
+    const rows: Row[] = [
+      ['Soup', 'AUD', '6.50'],
+      ['Rye Bread', 'AUD', ''],
+      ['PEN', '', ''],
+      ['Total', 'AUD', '10.50'],
+    ];
+    expect(read(rows).items).toEqual([
+      soup,
+      { name: 'Rye Bread' },
+      { name: 'PEN' },
+    ]);
+    const bent = { off: () => 0.5 };
+    expect(
+      read([BOUGHT[0], ['PEN', '4.00'], ['Total', '10.50']], bent),
+    ).toMatchObject({
+      items: [soup, { name: 'PEN', amountMinor: 400 }],
+      differenceMinor: 0,
+    });
   });
 
   test('a sign at the end of a line is no part of the name', () => {
@@ -422,22 +456,92 @@ describe('a sign and a currency', () => {
     });
   });
 
-  test('a bracket without its other one, and two signs, make no amount', () => {
-    for (const total of ['( 10.50', '10.50 )', '- 10.50 -'])
+  test('of two currencies beside a total only its own counts', () => {
+    expect(read([...BOUGHT, ['Total', '\u20ac6.30', '$10.50']])).toEqual(WHOLE);
+    const inOneLine = [...BOUGHT, 'Total 10.50 NZD 11.40'];
+    expect(read(inOneLine).totalMinor).toBeUndefined();
+  });
+
+  test('a bracket without its other one, two signs, and other letters make no amount', () => {
+    for (const total of ['( 10.50', '10.50 )', '- 10.50 -', 'REF10.50'])
       expect(read([...ENDED, ['Total', total]])).toEqual(NO_TOTAL);
   });
 
-  test('a dash that leads to more words takes nothing off', () => {
-    expect(
-      read(['Soup 6.50', 'Rye Bread 4.00 - 20% off', 'Total 10.50']),
-    ).toMatchObject({
-      items: [soup, { amountMinor: 400 }],
-      differenceMinor: 0,
-    });
+  test.each(['G', 'M', 'X'])(
+    '%p behind an amount is a mark for tax',
+    (mark) => {
+      const rows = [
+        `Soup 6.50 ${mark}`,
+        `Rye Bread 4.00 ${mark}`,
+        'Total 10.50',
+      ];
+      expect(read(rows)).toEqual(WHOLE);
+    },
+  );
+
+  test('a dash behind an amount takes it off, but not when it leads to more words', () => {
+    for (const [bread, deal] of [
+      ['Rye Bread 5.00', 'Rye Bread Deal 1.00 - A'],
+      ['Rye Bread 4.00 - 20% off', ''],
+      ['Rye Bread 4.00 - hot', ''],
+    ])
+      expect(read(['Soup 6.50', bread, deal, 'Total 10.50'])).toMatchObject({
+        items: [soup, { amountMinor: 400 }],
+        differenceMinor: 0,
+      });
   });
 });
 
 describe('what was paid', () => {
+  /** A total of 10.50 with these rows below it, each amount in its column. */
+  const after = (rows: string) =>
+    read([
+      ...BOUGHT,
+      ['Total', '10.50'],
+      ...rows.split(', ').map((row) => {
+        const [, words, amount = ''] = /^(.*?) ?(-?\d+\.\S+)?$/.exec(row)!;
+        return [words, amount];
+      }),
+    ]);
+
+  test.each([
+    'EFTPOS 10.50, GST 0.95, Amount Due 0.00',
+    'Visa 10.50, Cash 0.00, Change 0.00',
+    'EFTPOS 4.00, Amount Due 6.50, Cash 6.50',
+    'Subtotal 9.55, Gift Card 4.00, Amount Due 6.50, EFTPOS 6.50',
+    'Gift Card 3.98, Amount Due 6.52, Rounding -0.02, EFTPOS 6.50',
+    'Gift Card 20.00, Balance Due -9.50',
+    'Subtotal 9.55, Amount Due',
+    'Change 4.50, Amount Due',
+    'Thank you, Amount Due',
+    'Discount',
+  ])('says nothing against the total: %s', (rows) => {
+    expect(after(rows)).toEqual(WHOLE);
+  });
+
+  // A tip need not lead to a later amount, and tax may be in the total already.
+  test.each([
+    'GST 0.95, Amount Due',
+    'GST 1.05, Tip 10% 1.00, Invoice Sum 12.55',
+    'GST 1.05, Tip 10% 1.00, Invoice Sum 11.55',
+    'GST 0.95, Tip 10% 1.00, Invoice Sum 11.50',
+    'GST 0.95, Tip 10% 1.00, Delivery 0.01, Invoice Sum 10.51',
+    'Weekend surcharge 10%, Amount Due 10.50',
+    'EFTPOS 10.50, Paid 4.00',
+    'Paid 10.50, Visa 10.50, Mastercard 10.50',
+    'Visa 20.00, Balance Due -9.50',
+    'Member price, 9.50',
+  ])('leaves the total open: %s', (rows) => {
+    expect(after(rows)).toEqual(NO_TOTAL);
+  });
+
+  test.each([
+    ['GST 0.95, Booking Fee 1.00, EFTPOS 11.50', 1150],
+    ['Tip 10% 1.00, Booking Fee 0.16, EFTPOS 10.66', 1066],
+  ])('was charged on top of the total: %s', (rows, totalMinor) => {
+    expect(after(rows)).toMatchObject({ totalMinor, differenceMinor: 0 });
+  });
+
   test('a total in another currency is not replaced by a payment', () => {
     expect(read([...BOUGHT, ['Total', 'EUR 6.80'], ['Visa', '10.50']])).toEqual(
       NOTHING,
@@ -454,6 +558,44 @@ describe('what was paid', () => {
       'Card Surcharge 0.7\u0142',
     ])
       expect(read([...BOUGHT, ['Total', '10.50'], row])).toEqual(NO_TOTAL);
+  });
+
+  test('a surcharge known only by its rate leaves a total that was not read open', () => {
+    const rows: Row[] = ['Total', 'Weekend surcharge 10%', ['EFTPOS', '10.50']];
+    expect(read([...BOUGHT, ...rows])).toEqual(NO_TOTAL);
+  });
+
+  test('a charge counts though its amount stands right behind its words', () => {
+    expect(
+      read([...BOUGHT, 'Gratuity 1.00', ['Total', '11.50']]),
+    ).toMatchObject({
+      items: [soup, bread],
+      adjustments: [{ name: 'Gratuity', amountMinor: 100 }],
+      differenceMinor: 0,
+    });
+  });
+
+  test('a fee below a payment that stands for the total leads to none', () => {
+    const rows: Row[] = [
+      ['EFTPOS', '10.50'],
+      ['GST', '0.95'],
+      ['Booking Fee', '1.00'],
+    ];
+    expect(read([...BOUGHT, ...rows])).toEqual(NO_TOTAL);
+  });
+
+  test('a refund is no expense, though the total was not read or stands below it', () => {
+    const mug: Row = ['Mug', '12.00'];
+    for (const rows of [
+      [
+        ['EFTPOS', '-12.00'],
+        ['Total', '-12.00'],
+      ],
+      ['Total', ['Visa', '12.00'], ['Refund Visa', '12.00']],
+      [['Total', '12.00'], 'Tip', ['Refund Visa', '12.00']],
+      [['Total', '12.00'], 'Purchase Refund'],
+    ])
+      expect(read([mug, ...rows])).toEqual(NOTHING);
   });
 
   test('only the last amount above what is due may be an old balance', () => {
@@ -517,6 +659,11 @@ describe('the words of a row', () => {
     },
   );
 
+  test('a balance beside the number of its card is not bought', () => {
+    const balance = ['Balance XXXX XXXX XXXX 0000', '20.00'];
+    expect(read([...BOUGHT, balance, ['Total', '10.50']])).toEqual(WHOLE);
+  });
+
   test('a long number is no part of a name', () => {
     expect(named('Account 0000000000/01').items[2].name).toBe('Account');
   });
@@ -530,6 +677,7 @@ describe('the words of a row', () => {
       WHOLE,
     );
     expect(read([...BOUGHT, ['2', 'Items']])).toEqual(NO_TOTAL);
+    expect(read([...BOUGHT, ['2', 'Total', '10.50']])).toEqual(WHOLE);
   });
 
   test('money off comes off the item, though its amount stands on the next row', () => {
@@ -560,10 +708,21 @@ describe('the words of a row', () => {
     expect(read([...rows, ['Total', '10.50']])).toEqual(WHOLE);
   });
 
-  test('the order of a date is printed behind another word too', () => {
-    const rows = ['Day (MM/DD/YYYY)', '03/04/2026', ...BOUGHT];
-    expect(read([...rows, ['Total', '10.50']]).date).toBe('2026-03-04');
-  });
+  test.each(['Day (MM/DD/YYYY)', 'MM/DD/YYYY'])(
+    '%p says in which order a date is printed',
+    (order) => {
+      const rows = [order, '03/04/2026', ...BOUGHT];
+      expect(read([...rows, ['Total', '10.50']]).date).toBe('2026-03-04');
+    },
+  );
+
+  test.each(['Date:14 May 2026', ':14 May 2026', 'Dt.14/05/2026'])(
+    '%p prints a date',
+    (date) => {
+      const rows = [date, ...BOUGHT, ['Total', '10.50']];
+      expect(read(rows)).toEqual({ ...WHOLE, date: '2026-05-14' });
+    },
+  );
 });
 
 test.each([
@@ -579,4 +738,12 @@ test.each([
   const line = text.repeat(100_000 / text.length);
   const page = photo([...BOUGHT, ['Total', '10.50'], '', line]);
   expect(readReceipt([page], 'AUD').items).toEqual([soup, bread]);
+});
+
+// A pattern that tries each of these marks again as the first one needs more than ten seconds.
+test('a page of long rows of marks is read at once', () => {
+  const lines = Array.from({ length: 200 }, () => `${'x'.repeat(390)} 1.00`);
+  const start = Date.now();
+  read(lines);
+  expect(Date.now() - start < 3000).toBe(true);
 });

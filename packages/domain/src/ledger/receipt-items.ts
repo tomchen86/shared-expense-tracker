@@ -59,8 +59,7 @@ function roleOf(row: Row, above: Above): Role {
   if (label.tax) return 'tax';
   if (label.heading || dates.length || hasTime || hasCard) return 'other';
   // Taken off, what was saved is money off everything.
-  if ((label.information || label.noItem) && !(minor && minor < 0))
-    return 'other';
+  if ((label.information || label.noItem) && (minor ?? 0) >= 0) return 'other';
   return 'words';
 }
 
@@ -79,7 +78,7 @@ function isPaidAgain(
     return false;
   const paid = Math.abs(minor);
   const totals = rows.flatMap((row, one) =>
-    roles[one] === 'total' && row.minor && row.minor > 0 ? [one] : [],
+    roles[one] === 'total' && (row.minor ?? 0) > 0 ? [one] : [],
   );
   const isUnder = totals.some((one) => one < at);
   const next = totals.find((one) => one > at) ?? rows.length;
@@ -100,8 +99,7 @@ export function rolesOf(rows: readonly Row[]): Role[] {
   // `Parking Fee` may be bought too, but it does not show where the items start.
   const first = rows.findIndex(
     (row) =>
-      row.minor &&
-      row.minor > 0 &&
+      (row.minor ?? 0) > 0 &&
       !row.label.chargeBelow &&
       roleOf(row, above) === 'words',
   );
@@ -117,7 +115,7 @@ export function rolesOf(rows: readonly Row[]): Role[] {
   );
 }
 
-/** So many of the nearest rows say where the amounts stand. */
+/** So many rows above and as many below say where the amounts stand. */
 const NEAR = 8;
 
 /**
@@ -132,9 +130,7 @@ function chargesOf(rows: readonly Row[]): (number | undefined)[] {
   priced.forEach(({ at, page, right }, index) => {
     const others = priced
       .slice(Math.max(0, index - NEAR), index + NEAR + 1)
-      .filter((other) => other.at !== at && other.page === page)
-      .sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))
-      .slice(0, NEAR);
+      .filter((other) => other.at !== at && other.page === page);
     // From right to left: of two columns, the amounts are in the right one.
     const column = middle(
       others.map((other) => other.right).sort((a, b) => b - a),
@@ -245,15 +241,13 @@ export function boughtOn(rows: readonly Row[], roles: readonly Role[]): Bought {
     // `Discount` above its amount takes it off as beside it.
     const minor = label.discount ? -Math.abs(charge) : charge;
     // Its name alone was an item without an amount so far.
-    if (named.at < at && items.at(-1)?.at === named.at) items.pop();
+    if (items.at(-1)?.at === named.at) items.pop();
     if (role === 'words' && minor > 0) {
       items.push({ ...named, minor });
       continue;
     }
     const item =
-      role === 'words' && at > first
-        ? itemOff(items, words, label, minor)
-        : undefined;
+      role === 'words' ? itemOff(items, words, label, minor) : undefined;
     if (!item) adjustments.push({ ...named, minor });
     else if (item.minor! + minor > 0) item.minor! += minor;
     else items.splice(items.indexOf(item), 1);

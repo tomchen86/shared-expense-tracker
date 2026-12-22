@@ -323,13 +323,9 @@ export function settle(
   const steps = stepsOf(printed);
   if (isLeftOpen(printed, steps)) return undefined;
 
-  // Only a total above the first part says what everything cost.
   const ends = figures.filter((figure) => !steps.has(figure));
-  const above = roles.includes('part') ? roles.indexOf('part') : rows.length;
-  const payments = paymentsOf(
-    ends,
-    ends.find(({ at, isTotal }) => isTotal && at < above)?.minor,
-  );
+  const payments = paymentsOf(ends, ends.find(({ isTotal }) => isTotal)?.minor);
+  // Only a total above the first part says what everything cost.
   const part = firstPart(printed, payments);
   const hasPart = part < rows.length;
   const standsIn = !figures.some(({ isTotal }) => isTotal);
