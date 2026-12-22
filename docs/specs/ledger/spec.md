@@ -604,7 +604,7 @@ IF the receipt prints a row for a part that was paid in another way, or for mone
 - `Deposit` or `Prepaid`, alone or behind `Less`, with a minus sign, or below the count of items, a subtotal or a total
 - `Voucher` or `Coupon`, below a total or without a minus sign
 
-A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total, a charge above 0 and the balance of a gift card or a store credit are none of these.
+A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total, a charge above 0 and the balance of a gift card or a store credit above 0 are none of these.
 
 #### Scenario: a gift card
 

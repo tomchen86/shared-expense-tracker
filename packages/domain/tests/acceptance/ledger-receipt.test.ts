@@ -2428,6 +2428,8 @@ describe('the total', () => {
     ['Visa', '-4.00'],
     ['Card', '-4.00'],
     ['Booking Fee Paid', '-4.00'],
+    ['Gift Card Balance', '-4.00'],
+    ['Store Credit Balance', '-4.00'],
   ])(
     '[LEDGER-540.1] takes only a total printed above %s %s, which is no item and no adjustment',
     (label, amount) => {
