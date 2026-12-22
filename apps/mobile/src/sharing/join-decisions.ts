@@ -53,7 +53,6 @@ import {
   departingEntries,
   fetchKeysToJoin,
   inviteDueForRevocation,
-  latestDeparture,
   rotationDevices,
   saveGroupKey,
   sealRotation,
@@ -482,7 +481,8 @@ async function readDecision(
       tx,
       groupId,
       request.code,
-      latestDeparture(roster),
+      roster,
+      group.device,
     ))
   )
     decision.reason = 'revoking';
@@ -1142,13 +1142,13 @@ async function join(
   try {
     // Straight to the secure store: the group is no shared ledger here until the
     // snapshot is in, and the snapshot is what these keys have to open (SHARING-217.2).
-    // Whose they are is remembered beside them, for a phone that is removed before it
-    // joins (SHARING-282.1).
-    const remember = (upTo: number) =>
-      rememberJoinKeys(request.code, groupId, upTo);
-    await remember(epoch);
-    for (const { epoch: of, key } of keys)
-      await storeGroupKey(groupId, of, hexToBytes(key));
+    // The entry beside them says first whose each is, for a phone that is removed before
+    // it joins (SHARING-282.1).
+    const save = async (of: number, key: Uint8Array) => {
+      await rememberJoinKeys(request.code, groupId, of);
+      await storeGroupKey(groupId, of, key);
+    };
+    for (const { epoch: of, key } of keys) await save(of, hexToBytes(key));
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
@@ -1160,9 +1160,8 @@ async function join(
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),
       // The group rotated since the approval: the keys after the handover's come from
       // the boxes of those rotations, opened from the handover's key on (SHARING-281.1).
-      missingKey: async (of) => {
-        await remember(of);
-        await fetchKeysToJoin(database, ledger, epoch);
+      missingKey: async () => {
+        await fetchKeysToJoin(database, ledger, epoch, save);
       },
       replaces: async (tx) => {
         if ((await heldGroup(tx, groupId)) === 'copy') {
