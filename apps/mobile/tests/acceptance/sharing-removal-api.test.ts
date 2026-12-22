@@ -43,6 +43,7 @@ import {
   keyEntry,
   keyOf,
   ledgerOf,
+  loseAnswerOn,
   loseAnswerTo,
   loseSeed,
   mark,
@@ -54,8 +55,10 @@ import {
   repay,
   repaymentsOf,
   requestHolds,
+  restart,
   restoreData,
   saveKey,
+  secureStoreEntries,
   secureStoreEntry,
   secureStoreWorks,
   sentBy,
@@ -1592,6 +1595,49 @@ describe('SHARING-281.1', () => {
   });
 });
 
+/**
+ * Evan's phone, approved at key epoch 1, has not joined, and Dana has been removed since:
+ * Brisbane is at key epoch 2, and so is the snapshot the API holds for Evan's phone. The one
+ * the approval left is gone: the test dates it 31 days back, and the cleanup takes it.
+ * The invite is revoked by then, unless it `staysActive`: Taylor's phone then gets no
+ * answer when it revokes it.
+ */
+async function evanBehindARotation({ staysActive = false } = {}) {
+  const world = await danaIn();
+  const { invite, taylor, brisbane, ids } = world;
+  const { phone: evan, device: E } = await joins(invite, 'Evan', {
+    memberId: ids.Casey,
+    join: false,
+  });
+  if (staysActive) noAnswerTo('DELETE', 20);
+  expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+  await sync(taylor);
+  await apiSql()`
+    UPDATE group_snapshots SET started_at_ms = started_at_ms - ${31 * DAY}
+    WHERE recipient = ${E}`;
+  await cleanUpAt(LATER);
+  const ask = (phone: Phone) =>
+    on(phone, () => phone.sharing.askJoinResult(phone.database, invite.code));
+  // It is told that there is no snapshot, and Taylor's phone uploads the new one.
+  expect(await ask(evan)).toMatchObject({ outcome: 'approved' });
+  await sync(taylor);
+
+  /** The key epochs of the keys of Brisbane in the phone's secure store. */
+  const epochsHeld = (phone: Phone) =>
+    secureStoreEntries(phone)
+      .filter((name) => name.startsWith(`group-key.${brisbane}.`))
+      .map((name) => Number(name.split('.').at(-1)))
+      .sort();
+  /** Tries to join, and gets no answer for the snapshot's first chunk. */
+  const triesInVain = async (phone: Phone) => {
+    loseAnswerOn('GET', `/groups/${brisbane}/snapshots/`);
+    expect(await ask(phone)).toEqual(NO_ANSWER);
+    expect(epochsHeld(phone)).toEqual([1, 2]);
+  };
+  return { ...world, evan, E, ask, epochsHeld, triesInVain };
+}
+const NO_ANSWER = { outcome: 'approved', reason: 'no-answer' };
+
 describe('SHARING-282.1', () => {
   test('[SHARING-282.1] takes a request that was approved for declined once the API holds no handover for it, and keeps none of its keys', async () => {
     const world = await danaIn();
@@ -1635,6 +1681,58 @@ describe('SHARING-282.1', () => {
 
     expect(secureStoreEntry(evan, keyEntry(brisbane, 1))).toBeUndefined();
     expect(await hasGroup(evan)).toBe(false);
+  });
+
+  test('[SHARING-282.1] keeps no key of a later epoch either, which the first of two unfinished tries had fetched', async () => {
+    const world = await evanBehindARotation({ staysActive: true });
+    const { evan, ids, ask, epochsHeld, triesInVain } = world;
+    await triesInVain(evan);
+    await triesInVain(evan);
+
+    expect(await remove(world, ids.Casey)).toEqual({ outcome: 'removed' });
+    expect(await ask(evan)).toEqual({ outcome: 'declined' });
+
+    expect(epochsHeld(evan)).toEqual([]);
+  });
+});
+
+describe('SHARING-214.1', () => {
+  test('[SHARING-214.1] keeps no key of a later epoch that an earlier try had fetched, once the invite is gone, though the last try, in a new run of the app, got no answer about the snapshot', async () => {
+    const world = await evanBehindARotation();
+    const { ids, ask, epochsHeld, triesInVain } = world;
+    await triesInVain(world.evan);
+    const evan = await restart(world.evan);
+    // The question whether there is a snapshot.
+    noAnswerTo('GET');
+    expect(await ask(evan)).toEqual(NO_ANSWER);
+
+    expect(await remove(world, ids.Casey)).toEqual({ outcome: 'removed' });
+    expect(await ask(evan)).toEqual({ outcome: 'invalid' });
+
+    expect(epochsHeld(evan)).toEqual([]);
+  });
+});
+
+describe('SHARING-321.1', () => {
+  test('[SHARING-321.1] deletes the keys of later epochs too, which an unfinished join of the old identity had fetched, before it sends a request as a new one', async () => {
+    const world = await evanBehindARotation();
+    const { invite, taylor, evan, E, epochsHeld, triesInVain } = world;
+    await triesInVain(evan);
+    await triesInVain(evan);
+    await loseSeed(evan);
+    await taylor.groups.createGroup(taylor.database, 'Tokyo', taylor.identity);
+    const [tokyo] = (await taylor.groups.listGroups(taylor.database)).filter(
+      ({ name }) => name === 'Tokyo',
+    );
+    const other = await on(taylor, () =>
+      taylor.sharing.prepareInvite(taylor.database, tokyo.id),
+    );
+    if (typeof other === 'string') throw new Error(`No invite: ${other}`);
+
+    expect(await asks(evan, { ...invite, ...other })).not.toBe(E);
+
+    expect(epochsHeld(evan)).toEqual([]);
+    expect(secureStoreEntries(evan)).not.toContain(`join-keys.${invite.code}`);
   });
 });
 

@@ -1443,12 +1443,12 @@ describe('SHARING-131.2', () => {
 
 // Invites that cannot be used or reached
 
-describe('SHARING-132.1', () => {
+describe('SHARING-132.2', () => {
   test.each([
     ['has expired', () => setClock(T + WEEK)],
     ['was revoked', () => revokedByAnotherPhone(CODE_A)],
   ])(
-    '[SHARING-132.1] says a link cannot be used when its invite %s, and leaves nothing behind',
+    '[SHARING-132.2] says a link cannot be used when its invite %s, and leaves nothing behind',
     async (_, end) => {
       brisbaneInvites();
       await startAs();
@@ -1463,7 +1463,7 @@ describe('SHARING-132.1', () => {
     },
   );
 
-  test('[SHARING-132.1] says a link cannot be used when the API has never seen its code', async () => {
+  test('[SHARING-132.2] says a link cannot be used when the API has never seen its code', async () => {
     await startAs();
     const before = everything();
 
@@ -1473,7 +1473,7 @@ describe('SHARING-132.1', () => {
     expectNothingLeft(before);
   });
 
-  test('[SHARING-132.1] says a link cannot be used when the API refuses the read as written wrongly', async () => {
+  test('[SHARING-132.2] says a link cannot be used when the API refuses the read as written wrongly', async () => {
     brisbaneInvites();
     await startAs();
     apiAnswersNext(isRead, 400, json({ error: 'request' }));
@@ -1483,7 +1483,7 @@ describe('SHARING-132.1', () => {
     expect(joinLines()).toEqual([CANNOT_USE]);
   });
 
-  test("[SHARING-132.1] says a link cannot be used when its secret does not open the invite's card", async () => {
+  test("[SHARING-132.2] says a link cannot be used when its secret does not open the invite's card", async () => {
     brisbaneInvites();
     await startAs();
     const before = everything();
@@ -1512,10 +1512,25 @@ describe('SHARING-132.1', () => {
       { name: 'Brisbane', members: [{ ...taylor, hasDevice: 'yes' }] },
     ],
     ['text that is no JSON', 'Brisbane'],
+    // What no group's name holds (SYNC-468.1), so no request may store it.
+    ...[
+      ['NUL in it', 'Bris\u0000bane'],
+      ['a line feed at its end', 'Brisbane\n'],
+      ['a tab at its start', '\tBrisbane'],
+      ['a carriage return at its end', 'Brisbane\r'],
+      ['U+001F at its end', 'Brisbane\u001f'],
+      ['DEL at its end', 'Brisbane\u007f'],
+      ['U+009F at its end', 'Brisbane\u009f'],
+      ['an unpaired high surrogate at its end', 'Brisbane\ud800'],
+      ['an unpaired low surrogate at its start', '\udc00Brisbane'],
+    ].map(([what, name]): [string, unknown] => [
+      `a group name with ${what}`,
+      { ...BRISBANE_CARD, name },
+    ]),
   ];
 
   test.each(NOT_CARDS)(
-    '[SHARING-132.1] says a link cannot be used when its card opens to %s',
+    '[SHARING-132.2] says a link cannot be used when its card opens to %s',
     async (_, content) => {
       invites(CODE_A, S, content);
       await startAs();
@@ -1523,12 +1538,28 @@ describe('SHARING-132.1', () => {
 
       await openLink(BRISBANE_LINK);
 
-      expect(joinLines()).toEqual([CANNOT_USE]);
+      // As JSON, so that a failure prints no such character. JSON leaves DEL to U+009F as they are.
+      const lines = json(joinLines()).replace(
+        /[\u007f-\u009f]/g,
+        (one) => `\\u00${one.charCodeAt(0).toString(16)}`,
+      );
+      expect(lines).toBe(json([CANNOT_USE]));
       expectNothingLeft(before);
     },
   );
 
-  test('[SHARING-132.1] shows the form for a card with fields it does not know', async () => {
+  test('[SHARING-132.2] shows the form, and stores the request, for a group name with an emoji, a joined emoji, a line separator and letters outside ASCII', async () => {
+    const name = 'Zoë 🍜 👨‍👩‍👧\u2028晚餐';
+    invites(CODE_A, S, { ...BRISBANE_CARD, name });
+    await startAs();
+
+    await requested();
+
+    expect(joinLines()[0]).toBe(WAITING);
+    expect(rowsWith(CODE_A, name)).toHaveLength(1);
+  });
+
+  test('[SHARING-132.2] shows the form for a card with fields it does not know', async () => {
     invites(CODE_A, S, {
       ...BRISBANE_CARD,
       note: 'hi',
@@ -1544,7 +1575,7 @@ describe('SHARING-132.1', () => {
     expect(joinLines()).toEqual(FORM);
   });
 
-  test('[SHARING-132.1] says to update the app when the card has a format version it does not know', async () => {
+  test('[SHARING-132.2] says to update the app when the card has a format version it does not know', async () => {
     const card = sealedCard(CODE_A, S, BRISBANE_CARD);
     card[0] = 0x02;
     inviteWithCard(BRISBANE_ID, TAYLORS_PHONE, CODE_A, card);

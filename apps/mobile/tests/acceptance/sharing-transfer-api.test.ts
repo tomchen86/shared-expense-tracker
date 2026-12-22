@@ -1,10 +1,12 @@
 import {
+  approvalsBy,
   asks,
   endApprovalWorld,
   isMemberDevice,
   membersOn,
   on,
   phoneOf,
+  sendAs,
   startApprovalWorld,
   taylorInvites,
   type Inviting,
@@ -13,6 +15,8 @@ import {
   MINUTE,
   Prepared,
   answerNext,
+  noAnswerTo,
+  restart,
   sentBy,
   editExpense,
   mark,
@@ -382,6 +386,130 @@ describe('SHARING-360.2', () => {
     await sync(newer);
     const last = (await storedEvents(brisbane)).at(-1)!;
     expect(last).toMatchObject({ deviceId: N, epoch: 2 });
+  });
+});
+
+describe('SHARING-490.1', () => {
+  /** Taylor's phone, Brisbane's only member device. It made the invite and has approved no request, so the roster has no entry for it. */
+  async function taylorAlone(): Promise<Inviting> {
+    const invite = await taylorInvites();
+    setApiTime(LATER);
+    setClock(invite.taylor, LATER);
+    await sync(invite.taylor);
+    return invite;
+  }
+
+  /** The codes of the invites the phone holds for Brisbane. */
+  const invitesHeld = async (phone: Phone) =>
+    (
+      await phone.database.all<{ id: string }>(
+        'SELECT id FROM group_invites WHERE groupId = ?',
+        [phone.brisbane],
+      )
+    ).map(({ id }) => id);
+
+  /** The phone makes an invite; its code. */
+  async function invites(phone: Phone, group: string) {
+    const made = await on(phone, () =>
+      phone.sharing.prepareInvite(phone.database, group),
+    );
+    if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+    return made.code;
+  }
+
+  /** How each revocation of the invite that the phone has sent was answered: the status, or undefined for no answer. */
+  const revocationsOf = async (code: string, phone: Phone) =>
+    (await sentBy(phone))
+      .filter(
+        ({ method, path }) =>
+          method === 'DELETE' && path.endsWith(`/invites/${code}`),
+      )
+      .map(({ status }) => status);
+
+  test('[SHARING-490.1] revokes the invite of an only phone that moved, which no roster entry names, and not the one the new phone makes next', async () => {
+    const invite = await taylorAlone();
+    const { taylor, brisbane, code } = invite;
+
+    const { newer } = await movesTo(taylor, invite);
+    await sync(newer);
+    await sync(newer);
+
+    expect(await revocationsOf(code, newer)).toEqual([200]);
+    expect(await invitesHeld(newer)).toEqual([]);
+    // The event that deletes it has gone up.
+    expect(await unsent(newer)).toEqual([]);
+    // The old phone still knows the link, which opens nothing now.
+    expect(await sendAs(taylor, 'GET', `/invites/${code}`)).toEqual({
+      status: 404,
+      body: { error: 'no-invite' },
+    });
+
+    const next = await invites(newer, brisbane);
+    await sync(newer);
+    await sync(newer);
+    expect(next).not.toBe(code);
+    expect(await revocationsOf(next, newer)).toEqual([]);
+    expect(await invitesHeld(newer)).toEqual([next]);
+  });
+
+  test('[SHARING-490.1] keeps that invite, with no deletion written, while its revocation gets no answer, and revokes it after a later sync, though the app has started again', async () => {
+    const invite = await taylorAlone();
+    const { taylor, code } = invite;
+    noAnswerTo('DELETE', 2);
+
+    const { newer } = await movesTo(taylor, invite);
+    await sync(newer);
+
+    expect(await revocationsOf(code, newer)).toContain(undefined);
+    expect(await invitesHeld(newer)).toEqual([code]);
+    expect(await unsent(newer)).toEqual([]);
+
+    const again = await restart(newer);
+    await sync(again);
+    await sync(again);
+
+    expect((await revocationsOf(code, again)).at(-1)).toBe(200);
+    expect(await invitesHeld(again)).toEqual([]);
+  });
+
+  test('[SHARING-490.1] approves no request under that invite while it is not revoked', async () => {
+    const invite = await taylorAlone();
+    const { taylor, brisbane } = invite;
+    const evan = await phoneOf('Evan', invite);
+    const E = await asks(evan, invite);
+    // The new phone cannot revoke the invite for now.
+    noAnswerTo('DELETE', 8);
+    const { newer } = await movesTo(taylor, invite);
+    await sync(newer);
+    const request = (
+      await on(newer, () =>
+        newer.sharing.listReceivedJoinRequests(newer.database, brisbane),
+      )
+    ).find(({ deviceId: by }) => by === E)!;
+
+    expect(
+      await on(newer, () =>
+        newer.sharing.approveJoinRequest(newer.database, brisbane, request),
+      ),
+    ).toMatchObject({ outcome: 'cannot-approve', reason: 'revoking' });
+
+    expect(await approvalsBy(newer)).toEqual([]);
+    expect(await isMemberDevice(brisbane, E)).toBe(false);
+  });
+
+  test('[SHARING-490.1] keeps the invite another member’s phone, which the roster names, makes after a move', async () => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    const { newer } = await movesTo(dana, invite);
+    await sync(newer);
+    await sync(taylor);
+    const next = await invites(taylor, brisbane);
+    await sync(taylor);
+
+    await sync(newer);
+    await sync(newer);
+
+    expect(await invitesHeld(newer)).toEqual([next]);
+    expect(await revocationsOf(next, newer)).toEqual([]);
   });
 });
 

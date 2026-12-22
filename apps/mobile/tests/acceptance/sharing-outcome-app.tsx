@@ -112,8 +112,11 @@ export const memberRemovesThePhone = () =>
   removedOnApi(BRISBANE_ID, phoneDevice());
 
 /** A member's phone uploads a new card for Brisbane's invite: the card of the scenarios with these changes. */
-export function cardBecomes(members: typeof BRISBANE_CARD.members) {
-  cardOnApi(CODE_A, sealedCard(CODE_A, S, { ...BRISBANE_CARD, members }));
+export function cardBecomes(
+  members: typeof BRISBANE_CARD.members,
+  name = BRISBANE_CARD.name,
+) {
+  cardOnApi(CODE_A, sealedCard(CODE_A, S, { name, members }));
 }
 
 const stamp = (counter: number) => ({ ms: T, counter, device: TAYLORS_PHONE });
