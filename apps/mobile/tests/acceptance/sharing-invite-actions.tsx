@@ -4,11 +4,13 @@ import {
   ActionSheetIOS,
   Dimensions,
   PermissionsAndroid,
+  PixelRatio,
   PlatformColor,
   Share,
   StyleSheet,
 } from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
+import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import {
   alertsShown,
   barItemsOn,
@@ -113,34 +115,46 @@ async function chooseIOS(action: string) {
 
 const style = (view: View) => StyleSheet.flatten(view.props.style) ?? {};
 
+// Without its own file, the decoder downloads one.
+prepareZXingModule({
+  overrides: {
+    wasmBinary: readFileSync(
+      require.resolve('zxing-wasm/reader/zxing_reader.wasm'),
+    ),
+  },
+});
+
 /**
- * Sample the visible QR format marks. Just below the top-left finder,
- * the first two modules are white for H (10 masked with 10). Check the
- * finder and the dark timing mark too, so blank space cannot pass.
+ * The code in the phone's pixels, each view over the ones before it: the paper, the ink and
+ * the logo's backing. The artwork, which stays inside its backing, is left out.
  */
-function expectHighCorrection(paper: View) {
-  const ink = nativeViews(/^View$/, paper)
-    .map(style)
-    .filter((part) => part.backgroundColor === 'black');
-  const top = Math.min(...ink.map((part) => part.top));
-  const left = Math.min(...ink.map((part) => part.left));
-  const cell = ink.find(
-    (part) => part.top === top && part.left === left,
-  )?.height;
-  expect(cell).toBeGreaterThan(0);
-  function dark(col: number, row: number) {
-    const x = left + (col + 0.5) * cell;
-    const y = top + (row + 0.5) * cell;
-    return ink.some(
-      (part) =>
-        x >= part.left &&
-        x < part.left + part.width &&
-        y >= part.top &&
-        y < part.top + part.height,
+function draw(paper: View) {
+  const density = PixelRatio.get();
+  const side = Math.round(style(paper).width * density);
+  const data = new Uint8ClampedArray(side * side * 4);
+  for (const part of nativeViews(/^View$/, paper).map(style)) {
+    if (!part.backgroundColor) continue;
+    expect(['black', 'white']).toContain(part.backgroundColor);
+    const { left = 0, top = 0, width, height } = part;
+    const [x, y, right, bottom] = [left, top, left + width, top + height].map(
+      (length) => Math.round(length * density),
     );
+    expect([x, y, right, bottom]).not.toContainEqual(NaN);
+    for (let row = y; row < bottom; row++)
+      data.fill(
+        part.backgroundColor === 'white' ? 255 : 0,
+        (row * side + x) * 4,
+        (row * side + right) * 4,
+      );
   }
-  expect([dark(0, 6), dark(0, 7), dark(6, 8)]).toEqual([true, false, true]);
-  expect([dark(0, 8), dark(1, 8)]).toEqual([false, false]);
+  return { data, width: side, height: side } as ImageData;
+}
+
+async function expectWholeLink(picture: ImageData) {
+  const codes = await readBarcodes(picture, { formats: ['QRCode'] });
+  expect(codes.map(({ text, ecLevel }) => [text, ecLevel])).toEqual([
+    [TOKYO_LINK, 'H'],
+  ]);
 }
 
 // The image and any overlay around it must share the paper's centre.
@@ -192,6 +206,13 @@ function expectLogo(paper: View, target = paper) {
     child = parent;
   }
 }
+
+// At the top level, so that it runs once Testing Library has unmounted the app.
+const jestSizes = {
+  window: Dimensions.get('window'),
+  screen: Dimensions.get('screen'),
+};
+afterEach(() => Dimensions.set(jestSizes));
 
 const granted = { status: 'granted', granted: true, canAskAgain: true };
 const needed = { status: 'undetermined', granted: false, canAskAgain: true };
@@ -726,6 +747,7 @@ export function testInviteActions(
       // Inspect the actual target at capture time, before a later render
       // could replace its contents. Report a mismatch outside the app.
       let captureError: unknown;
+      let picture: ImageData;
       capture.mockImplementationOnce(async (ref: unknown) => {
         try {
           const instance =
@@ -752,8 +774,8 @@ export function testInviteActions(
           ).toBe(true);
           expect(linesIn(target)).toEqual([]);
           expect(within(target).queryAllByRole('button').length).toBe(0);
-          expectHighCorrection(image);
           expectLogo(image, target);
+          picture = draw(image);
         } catch (error) {
           captureError = error;
         }
@@ -765,12 +787,65 @@ export function testInviteActions(
       expect(permission).toHaveBeenCalledTimes(os === 'ios' ? 1 : 0);
       expect(capture).toHaveBeenCalledTimes(1);
       if (captureError) throw captureError;
+      await expectWholeLink(picture!);
       expect(save.mock.calls.map(([uri]) => uri)).toEqual([photo]);
       expect(copy).not.toHaveBeenCalled();
       expect(shared()).toEqual([]);
       expect(code().value).toBe(TOKYO_LINK);
     },
   );
+
+  for (const result of ['load', 'error']) {
+    const orders: [string, string[], string[]][] = [
+      ['before the save', ['loadStart', result], []],
+      ['after the save', ['loadStart'], [result]],
+    ];
+    if (os === 'ios') {
+      // iOS reports loadStart last when the image was ready before its view.
+      orders.push(['before its view mounts', [result, 'loadStart'], []]);
+      if (result === 'load')
+        orders.push([
+          'again at the larger size',
+          ['load', 'loadStart', ENLARGE, 'load', 'loadStart'],
+          [],
+        ]);
+    }
+    test.each(orders)(
+      result === 'load'
+        ? '[SHARING-427.1] [SHARING-435.1] saves one photo when the logo loads %s'
+        : '[SHARING-427.1] [SHARING-428.1] saves nothing and shows one alert when the logo fails %s',
+      async (_, before, after) => {
+        await open();
+        const alerts = alertsShown().length;
+        async function report(steps: string[]) {
+          for (const step of steps) {
+            if (step === ENLARGE) await press(step);
+            else await fireEvent(nativeViews(/^Image$/, code().view)[0], step);
+          }
+        }
+        await report(before);
+        await choose('Save Image');
+        if (after.length) {
+          expect(capture).not.toHaveBeenCalled();
+          expect(alertsShown()).toHaveLength(alerts);
+          await report(after);
+          await settle();
+        }
+        const loaded = result === 'load';
+        expect(save.mock.calls.map(([uri]) => uri)).toEqual(
+          loaded ? [photo] : [],
+        );
+        expect(alertsShown().slice(alerts)).toEqual(
+          loaded ? [] : [[WENT_WRONG, undefined]],
+        );
+        if (!loaded) {
+          expect(lastAlertButtons()).toEqual(['OK']);
+          await pressAlertButton('OK');
+        }
+        expect(code().value).toBe(TOKYO_LINK);
+      },
+    );
+  }
 
   if (os === 'ios') {
     test.each([
@@ -900,43 +975,52 @@ export function testInviteActions(
 
   test('[SHARING-431.1] the rendered invite code carries the whole link at level H', async () => {
     await open();
-    expectHighCorrection(code().view);
+    await expectWholeLink(draw(code().view));
   });
 
-  test('[SHARING-429.1] [SHARING-431.1] a tap enlarges the same complete code, a second tap restores its size', async () => {
-    await open();
-    const normal = style(code().view).width;
-    expect(normal).toBeGreaterThan(0);
-    expect(normal).toBeLessThanOrEqual(Dimensions.get('window').width);
-    const initial = code().view;
-    expect(
-      button(ENLARGE).queryAll((view) => view === initial, {
-        includeSelf: true,
-      }).length,
-    ).toBe(1);
-    await press(ENLARGE);
-    const larger = code();
-    expect(larger.value).toBe(TOKYO_LINK);
-    expect(style(larger.view).width).toBeGreaterThan(normal);
-    expect(style(larger.view).width).toBeLessThanOrEqual(
-      Dimensions.get('window').width,
-    );
-    expect(style(larger.view).height).toBe(style(larger.view).width);
-    expect(
-      button(SHRINK).queryAll((view) => view === larger.view, {
-        includeSelf: true,
-      }).length,
-    ).toBe(1);
-    expectHighCorrection(larger.view);
-    expectPrivateCode();
-    button('Share');
-    button('Revoke Link');
-    await press(SHRINK);
-    expect(style(code().view).width).toBe(normal);
-    expect(code().value).toBe(TOKYO_LINK);
-    button(ENLARGE);
-    expectNoExports();
-  });
+  // Jest's own window, then a small phone's: iPhone SE (3rd generation), and the size this
+  // repo's Android checks use.
+  test.each([[750, 1334], os === 'ios' ? [375, 667] : [360, 640]])(
+    '[SHARING-429.1] [SHARING-431.1] a tap enlarges the same complete code, a second tap restores its size, in a window of %i by %i',
+    async (width, height) => {
+      Dimensions.set({
+        window: { ...jestSizes.window, width, height },
+        screen: { ...jestSizes.screen, width, height },
+      });
+      await open();
+      const normal = style(code().view).width;
+      expect(normal).toBeGreaterThan(0);
+      expect(normal).toBeLessThanOrEqual(Dimensions.get('window').width);
+      const initial = code().view;
+      expect(
+        button(ENLARGE).queryAll((view) => view === initial, {
+          includeSelf: true,
+        }).length,
+      ).toBe(1);
+      await press(ENLARGE);
+      const larger = code();
+      expect(larger.value).toBe(TOKYO_LINK);
+      expect(style(larger.view).width).toBeGreaterThan(normal);
+      expect(style(larger.view).width).toBeLessThanOrEqual(
+        Dimensions.get('window').width,
+      );
+      expect(style(larger.view).height).toBe(style(larger.view).width);
+      expect(
+        button(SHRINK).queryAll((view) => view === larger.view, {
+          includeSelf: true,
+        }).length,
+      ).toBe(1);
+      await expectWholeLink(draw(larger.view));
+      expectPrivateCode();
+      button('Share');
+      button('Revoke Link');
+      await press(SHRINK);
+      expect(style(code().view).width).toBe(normal);
+      expect(code().value).toBe(TOKYO_LINK);
+      button(ENLARGE);
+      expectNoExports();
+    },
+  );
 
   test('[SHARING-429.1] [SHARING-91.2] the usual dismissal returns to Members even with the larger code', async () => {
     await open();
