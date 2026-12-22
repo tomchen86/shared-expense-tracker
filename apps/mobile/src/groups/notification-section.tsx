@@ -234,6 +234,7 @@ export function NotificationSection({ groupId }: { groupId: string }) {
                   disabled={saving !== undefined}
                   value={settings[setting]}
                   onValueChange={(on) => void turn(setting, on)}
+                  style={styles.switch}
                 />
               )}
             </View>
@@ -316,6 +317,8 @@ const styles = StyleSheet.create({
   lines: { flex: 1, gap: 2 },
   name: { fontSize: fontSizes.body },
   line: { fontSize: fontSizes.rowDetail },
+  // React Native's own style puts it at the top of the row.
+  switch: { alignSelf: 'center' },
   note: {
     fontSize: fontSizes.callout,
     marginHorizontal: 16,
