@@ -2,11 +2,14 @@ import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
   expectClosed,
+  memberField,
   membersShown,
   openGroup,
+  openMemberField,
   openMembers,
   pressAlertButton,
   pressOnBar,
+  pressReturn,
   tapMember,
 } from '../acceptance/group-details-app';
 import { startExpenses } from '../acceptance/ledger-expense-app';
@@ -39,7 +42,7 @@ import {
   releaseRemovals,
   startRemovalApi,
 } from '../acceptance/sharing-removal-app';
-import { settle } from '../acceptance/shell-appearance-app';
+import { holdWrites, settle } from '../acceptance/shell-appearance-app';
 import {
   navigationBarTitles,
   selectedTab,
@@ -50,6 +53,7 @@ import {
   YOU,
   eachTestGetsAPhone,
   groupId,
+  groupNamed,
   showMembers,
 } from '../acceptance/sync-app';
 import { startEventApi, startSynced } from '../acceptance/sync-screens-app';
@@ -283,6 +287,22 @@ describe('a tap for a group that waits while Members cannot be closed', () => {
     await releaseRemovals();
     await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
     expect(selectedTab()).toBe('Groups');
+  });
+
+  test("a member's name that is being saved is waited for as well", async () => {
+    const { brisbane } = await inMembers();
+    await openMemberField();
+    await fireEvent.changeText(memberField()!, 'Erin');
+    const writes = holdWrites();
+    await pressReturn(memberField()!);
+
+    await tapsNotification(expenseTap(brisbane));
+
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+    await writes.release();
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+    const { members } = await groupNamed('Brisbane');
+    expect(members.map(({ name }) => name)).toContain('Erin');
   });
 
   test('a removal that begins while the tap still reads the group is waited for', async () => {
