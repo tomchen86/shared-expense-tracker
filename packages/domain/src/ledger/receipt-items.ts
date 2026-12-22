@@ -78,7 +78,7 @@ function isPaidAgain(
     return false;
   const paid = Math.abs(minor);
   const totals = rows.flatMap((row, one) =>
-    roles[one] === 'total' && (row.minor ?? 0) > 0 ? [one] : [],
+    roles[one] === 'total' && row.minor && row.minor > 0 ? [one] : [],
   );
   const isUnder = totals.some((one) => one < at);
   const next = totals.find((one) => one > at) ?? rows.length;

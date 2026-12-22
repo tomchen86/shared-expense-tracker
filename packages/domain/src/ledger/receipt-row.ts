@@ -55,17 +55,17 @@ export function rowOf(
 ): Row {
   // A code alone in its line is the currency of the amount behind it. It is a name only when the row
   // prints no other words, such as `PEN` (LEDGER-502.1).
-  const hasWords = lines.some(({ code, words }) => !code && words);
-  const said = lines.filter(
-    ({ code }) => !code || (!hasWords && code !== currency),
-  );
+  const others = lines.filter(({ code }) => !code);
+  const said = others.some(({ words }) => words)
+    ? others
+    : lines.filter(({ code }) => code !== currency);
   const text = lines.map((line) => line.text).join(' ');
   const words = said
-    .map((line, at) =>
+    .map(({ words }, at) =>
       // A number in a line of its own is a word only as the count of `Items`.
-      /^\d+$/.test(line.text) && ITEMS.test(said[at + 1]?.words ?? '')
-        ? ` ${line.text} `
-        : line.words,
+      ITEMS.test(words)
+        ? ` ${said[at - 1]?.text.match(/^\d+$/)?.[0] ?? ''}${words}`
+        : words,
     )
     .join('')
     .replace(/ {2,}/g, ' ');
