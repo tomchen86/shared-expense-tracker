@@ -1051,6 +1051,11 @@ The domain package SHALL provide a list of common merchants, each with one or mo
 - **WHEN** every alias on the list is looked up as a title
 - **THEN** "McDonald's", "McDonalds", "麥當勞", "Starbucks", "星巴克", "KFC", "肯德基", "Burger King", "漢堡王", "Domino's", "Dominos", "達美樂", "Pizza Hut", "必勝客", "Dunkin", "Uber Eats", "UberEats", "7-Eleven", "7 Eleven", "7-11" each give Food & Dining; "Uber", "Lyft", "DiDi", "滴滴" each give Transportation; "Amazon", "亞馬遜", "AMZN Mktp", "AMZN.COM/BILL", "IKEA", "宜家", "Uniqlo", "優衣庫", "Zara", "H&M", "Nike", "Costco", "好市多", "Walmart", "沃爾瑪" each give Shopping; "Netflix", "Spotify", "YouTube", "Disney+", "Disney Plus", "Steam", "PlayStation", "Nintendo", "任天堂" each give Entertainment; "Airbnb", "Booking.com", "Expedia" each give Travel
 
+#### Scenario: Amazon's names on a bill
+
+- **WHEN** the title is "AMZN Mktp US *A1B2C3D4E", "AMZN.COM/BILL WA", "AMZN", "AMZNXCOM/BILL"
+- **THEN** the first two give Shopping, and the last two give none
+
 #### Scenario: 30 merchants
 
 - **WHEN** the merchants on the list are counted
@@ -1058,7 +1063,7 @@ The domain package SHALL provide a list of common merchants, each with one or mo
 
 ### Requirement: CATEGORIES-62.4 A title matched to a merchant
 
-WHEN an expense's title is looked up for a merchant, the domain package SHALL first apply Unicode's NFKC normalization to the title and to the aliases, lowercase them, and replace the curly apostrophe "’" with "'", then find the aliases that occur in the title (CATEGORIES-61.2), its asterisks and spaces taken as CATEGORIES-90.1 says: when an alias's first character is an ASCII letter or digit, the character right before it in the title cannot be an ASCII letter or digit, and when the alias's last character is an ASCII letter or digit, the character right after it cannot be one either; when an alias's first character is an ASCII digit, the character right before it also cannot be a hyphen "-" preceded by an ASCII digit, and when the alias's last character is an ASCII digit, the character right after it also cannot be a hyphen followed by an ASCII digit; an occurrence of "滴滴" in the title that is part of "點點滴滴", "点点滴滴" or "滴滴答答" does not count, and an occurrence of "亞馬遜" that is part of "亞馬遜雨林" or "亞馬遜河" does not count, while each other "滴滴" or "亞馬遜" in the title is still judged by these rules on its own; an occurrence that CATEGORIES-91.1 or CATEGORIES-92.1 rules out does not count; otherwise an occurrence anywhere in the title counts; when several aliases match, the longest is taken, where the length is the alias's number of characters, except that one Han character (Unicode's Han script) counts as two, and among equally long ones the one earliest in the title is taken, where the position is that of the alias's earliest occurrence that counts, occurrences that do not count being ignored; the answer is the name of the default category of that alias's merchant, and when no alias matches, the answer is none.
+WHEN an expense's title is looked up for a merchant, the domain package SHALL first apply Unicode's NFKC normalization to the title and to the aliases, lowercase them, and replace the curly apostrophe "’" with "'", then find the aliases that occur in the title (CATEGORIES-61.2), its asterisks taken as CATEGORIES-90.1 says: when an alias's first character is an ASCII letter or digit, the character right before it in the title cannot be an ASCII letter or digit, and when the alias's last character is an ASCII letter or digit, the character right after it cannot be one either; when an alias's first character is an ASCII digit, the character right before it also cannot be a hyphen "-" preceded by an ASCII digit, and when the alias's last character is an ASCII digit, the character right after it also cannot be a hyphen followed by an ASCII digit; an occurrence of "滴滴" in the title that is part of "點點滴滴", "点点滴滴" or "滴滴答答" does not count, and an occurrence of "亞馬遜" that is part of "亞馬遜雨林" or "亞馬遜河" does not count, while each other "滴滴" or "亞馬遜" in the title is still judged by these rules on its own; an occurrence that CATEGORIES-91.1 or CATEGORIES-92.1 rules out does not count; otherwise an occurrence anywhere in the title counts; when several aliases match, the longest is taken, where the length is the alias's number of characters, except that one Han character (Unicode's Han script) counts as two, and among equally long ones the one earliest in the title is taken, where the position is that of the alias's earliest occurrence that counts, occurrences that do not count being ignored; the answer is the name of the default category of that alias's merchant, and when no alias matches, the answer is none.
 
 #### Scenario: case and the words around it
 
@@ -1155,104 +1160,117 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 - **WHEN** the title is empty, only spaces, "Coffee run", "Booking", "Burger"
 - **THEN** each gives none
 
-### Requirement: CATEGORIES-90.1 Asterisks and runs of spaces, as a bill prints them
+### Requirement: CATEGORIES-90.1 Asterisks in a name, as a bill prints them
 
-WHEN a title that is looked up for a merchant has, once normalized (CATEGORIES-62.4), an asterisk "*" or several spaces in a row, the domain package SHALL look for the aliases with each asterisk taken as a space and then each run of spaces taken as one space. This is only for finding the merchant: the name to show for a store that names none (CATEGORIES-85.1) and the names that LEDGER-521.1 compares keep their asterisks.
+WHEN a title that is looked up for a merchant has, once normalized (CATEGORIES-62.4), an asterisk "*" in it, the domain package SHALL look for the aliases, and for the words and names of CATEGORIES-91.1 and CATEGORIES-92.1, with the asterisk and the spaces around it taken as one space, and so with several asterisks that have nothing but spaces between them. Several spaces in a row with no asterisk among them stay as they are. This is only for finding the merchant: the name to show for a store that names none (CATEGORIES-85.1) and the names that LEDGER-521.1 compares keep their asterisks.
 
 #### Scenario: an asterisk inside a merchant's name
 
-- **WHEN** the title, or the store's name, is "UBER *EATS", "UBER* EATS", "UBER*EATS", "UBER * EATS", "UBER   *EATS" with three spaces, "ＵＢＥＲ　＊ＥＡＴＳ", "UBER *EATS SYDNEY AU", "午餐 UBER *EATS", "PAYPAL *UBER *EATS", "BURGER*KING"
-- **THEN** each gives Food & Dining, and the name to show is "Uber Eats" for the first nine and "Burger King" for the last
+- **WHEN** the title, or the store's name, is "UBER *EATS", "UBER* EATS", "UBER*EATS", "UBER * EATS", "UBER   *EATS" with three spaces, "ＵＢＥＲ　＊ＥＡＴＳ", "UBER**EATS", "UBER *EATS SYDNEY AU", "午餐 UBER *EATS", "PAYPAL *UBER *EATS", "UBER *EATS *PENDING", "BURGER*KING", "BURGER * * KING"
+- **THEN** each gives Food & Dining, and the name to show is "Uber Eats" for the first eleven and "Burger King" for the last two
 
 #### Scenario: an asterisk before or after a merchant's name
 
-- **WHEN** the title, or the store's name, is "UBER   *TRIP" with three spaces, "UBER*TRIP", "UBER *TRIP HELP.UBER.COM", "UBER *FEATS", "SQ *STARBUCKS*#02943", "GOOGLE *YouTube Videos", "AMZN Mktp US *A1B2C3D4E"
-- **THEN** the first four give Transportation, and the last three Food & Dining, Entertainment and Shopping, and the names to show are "Uber" four times, "Starbucks", "YouTube", "Amazon" respectively
+- **WHEN** the title, or the store's name, is "UBER   *TRIP" with three spaces, "UBER*TRIP", "UBER *TRIP HELP.UBER.COM", "UBER *FEATS", "SQ *STARBUCKS*#02943", "GOOGLE *YouTube Videos"
+- **THEN** the first four give Transportation, and the last two Food & Dining and Entertainment, and the names to show are "Uber" four times, "Starbucks", "YouTube" respectively
 
-#### Scenario: several spaces inside a merchant's name
+#### Scenario: several spaces with no asterisk among them
 
-- **WHEN** the title, or the store's name, is "BURGER   KING 0456" with three spaces after "BURGER", "PIZZA  HUT", "7  ELEVEN", "DISNEY  PLUS" and "SYDNEY UBER  EATS" with two spaces before the last word
-- **THEN** they give Food & Dining, Food & Dining, Food & Dining, Entertainment, Food & Dining, and the names to show are "Burger King", "Pizza Hut", "7-Eleven", "Disney+", "Uber Eats" respectively
+- **WHEN** the title, or the store's name, is "JOE'S BURGER  KING ST" or "SQ *JOE'S BURGER  KING ST", each with two spaces after "BURGER"
+- **THEN** each gives none, and the name to show is the store's name as it came, with both spaces
 
-#### Scenario: line breaks and tabs
+#### Scenario: a longer name in the same title
 
-- **WHEN** the store's name is "UBER" and "*EATS" with a line break between them, or "BURGER" and "KING" with a tab and a line break between them (CATEGORIES-86.1)
-- **THEN** the names to show are "Uber Eats" and "Burger King"
+- **WHEN** the title, or the store's name, is "PLAYSTATION UBER   *EATS" with three spaces before the asterisk
+- **THEN** it gives Entertainment, and the name to show is "PlayStation", whose 11 characters are more than the 9 of "Uber Eats" (CATEGORIES-62.4)
+
+#### Scenario: a line break before an asterisk
+
+- **WHEN** the store's name is "UBER" and "*EATS" with a line break between them (CATEGORIES-86.1)
+- **THEN** the name to show is "Uber Eats"
 
 #### Scenario: a store that is not on the list
 
-- **WHEN** the store's name is "SQ *ACME  CAFE" with two spaces between the last two words, and "SQ *ACME CAFE" and "SQ ACME CAFE" are compared as LEDGER-521.1 compares names
-- **THEN** the name to show is "SQ *ACME  CAFE" with both spaces, and the other two are not the same name
+- **WHEN** the store's name is "SQ *ACME  CAFE" with two spaces between the last two words, and "SQ *ACME CAFE" and "SQ ACME CAFE" are looked up for the personal space, whose only expense is "Lunch" with the store "SQ *ACME CAFE" in Travel (LEDGER-520.1)
+- **THEN** the name to show is "SQ *ACME  CAFE" with both spaces, and the answers are Travel and none (LEDGER-525.1): the two are not the same name
 
-### Requirement: CATEGORIES-91.1 A merchant's name next to a word for a place that is not that merchant's
+#### Scenario: the category of a store
 
-IF a title that is looked up for a merchant (CATEGORIES-62.4) has one of the words below in it, THEN the domain package SHALL count no occurrence of the aliases "Amazon", "亞馬遜", "H&M", "Nike", "Steam", "Zara" and "宜家" in it. The words are, in any case and with or without an "s" at the end, "bakery", "bistro", "cafe", "café", "clinic", "cuisine", "diner", "gallery", "grill", "hotel", "house", "inn", "kitchen", "lodge", "museum", "pub", "restaurant", "salon" and "spa", where no ASCII letter or digit is right before or right after the word, and "餐廳", "餐館", "小館", "咖啡廳", "咖啡館", "酒吧", "飯店", "旅館", "民宿", "髮廊" and "診所" anywhere in the title.
+- **WHEN** the personal space has "Ride" with the store "UBER *TRIP" in Travel, and "UBER *EATS" is looked up for it (LEDGER-520.1), then "Dinner" with the store "UBER *EATS SYDNEY" in Health is added, and "UBER *EATS" and "UBER *TRIP HELP.UBER.COM" are looked up
+- **THEN** the answers are Food & Dining (LEDGER-524.1), then Health and Travel
+
+### Requirement: CATEGORIES-91.1 "Steam" and "Zara" with a word of another store's name anywhere in the title
+
+IF a title that is looked up for a merchant (CATEGORIES-62.4) has one of the words below anywhere in it, THEN the domain package SHALL count no occurrence of the aliases "Steam" and "Zara" in it. The words are "教育" and "課程", and these in English, each in any case and with or without an "s" at its end, where no ASCII letter or digit is right before or right after it: "academy", "bao", "bar", "bun", "cafe", "café", "camp", "class", "classes", "cleaning", "coffee", "dumpling", "education", "grill", "hotel", "house", "inn", "kitchen", "laundry", "museum", "noodle", "restaurant", "rice", "room", "salon", "spa" and "train".
 
 #### Scenario: another store
 
-- **WHEN** the title, or the store's name, is "Steam Dumpling House", "SQ *STEAM DUMPLING HOUSE 0123", "Zara Indian Kitchen", "CAFE AMAZON", "Café Amazon", "Nike Art Gallery", "H&M Grill", "亞馬遜民宿", "宜家民宿", "ＳＴＥＡＭ　ＨＯＵＳＥ"
+- **WHEN** the title, or the store's name, is "Steam Dumpling House", "SQ *STEAM DUMPLING HOUSE 0123", "ＳＴＥＡＭ　ＨＯＵＳＥ", "Steam Rice Roll", "CARPET STEAM CLEANING SYDNEY", "STEAM教育中心", "Zara Indian Kitchen", "House of Zara", "ZARA HOUSE ZARA", "ZARA CAFE台北店", "ZARA CAFE_23"
 - **THEN** each gives none, and the name to show is the store's name as it came
 
 #### Scenario: every word
 
-- **WHEN** the title is "Zara" with a space and each of the 19 English words after it, the same with an "s" at the end of each, each of the 19 and a space before "Zara", "Zara" with each of the 11 Chinese words right after it, and each of the 11 and a space before "Zara"
-- **THEN** each gives none
+- **WHEN** the title is "Steam" or "Zara" with one of the 27 English and 2 Chinese words, or with "bars", "buns", "cafes", "cafés", "camps", "dumplings", "grills", "hotels", "houses", "inns", "kitchens", "museums", "noodles", "restaurants", "rooms", "salons", "spas" or "trains": the name, a space and the word; the name, " 台北", the word and "門市"; or the word, " Taipei " and the name
+- **THEN** each gives none, and the name to show is the store's name as it came
 
 #### Scenario: only part of another word
 
-- **WHEN** the title, or the store's name, is "ZARA SPAIN", "Amazon Warehouse", "NIKE INNSBRUCK", "Amazon greenhouse", "Nike house2"
-- **THEN** each gives Shopping, and the names to show are "Zara", "Amazon", "Nike", "Amazon", "Nike" respectively
+- **WHEN** the title, or the store's name, is "Steam Campaign", "Steam low price", "Steam 2house", "ZARA SPAIN", "Zara trainers", "Zara house2"
+- **THEN** the first three give Entertainment and the last three Shopping, and the names to show are "Steam" three times and "Zara" three times
 
 #### Scenario: no such word
 
-- **WHEN** the title, or the store's name, is "Steam game", "Steam sale", "Steam Hades", "Steam 遊戲", "STEAM PURCHASE", "Amazon Prime", "Amazon protein bars", "亞馬遜訂單", "Nike shoes", "ZARA TAIPEI", "Zara Home", "H&M Home"
-- **THEN** the first five give Entertainment and the other seven Shopping, and the names to show are "Steam" five times, "Amazon", "Amazon", "亞馬遜", "Nike", "Zara", "Zara", "H&M" respectively
+- **WHEN** the title, or the store's name, is "Steam game", "Steam sale", "Steam Hades", "Steam Hearts of Iron", "Steam 遊戲", "STEAM PURCHASE", "Zara dress", "ZARA TAIPEI", "Zara Home"
+- **THEN** the first six give Entertainment and the last three Shopping, and the names to show are "Steam" six times and "Zara" three times
 
 #### Scenario: the other merchants
 
-- **WHEN** the title, or the store's name, is "Uber to the hotel", "DiDi to a restaurant", "STARBUCKS CAFE", "McDonald's Restaurant", "IKEA 餐廳", "Airbnb house"
-- **THEN** they give Transportation, Transportation, Food & Dining, Food & Dining, Shopping, Travel, and the names to show are "Uber", "DiDi", "Starbucks", "McDonald's", "IKEA", "Airbnb" respectively
+- **WHEN** the title is the name on the list of one of the other 28 merchants, or one of their 13 aliases in Han characters (CATEGORIES-61.2), with a space and "House" after it, and the title, or the store's name, is "Amazon kitchen towels", "亞馬遜課程", "NIKE HOUSE OF INNOVATION NYC", "H&M Home kitchen towels", "宜家親子課程", "Uber to the hotel", "DiDi to a restaurant", "STARBUCKS CAFE", "McDonald's Restaurant"
+- **THEN** each of the 41 gives its merchant's default category; the nine others give Shopping five times, Transportation twice and Food & Dining twice, and the names to show are "Amazon", "亞馬遜", "Nike", "H&M", "宜家", "Uber", "DiDi", "Starbucks", "McDonald's" respectively
 
 #### Scenario: another merchant in the same title
 
-- **WHEN** the title, or the store's name, is "ZARA KITCHEN UBER", "UBER *EATS STEAM DUMPLING HOUSE", "NIKE ZARA CAFE", "AMAZON 亞馬遜餐廳"
-- **THEN** the first gives Transportation and shows "Uber", the second gives Food & Dining and shows "Uber Eats", and the last two give none and show the name as it came
+- **WHEN** the title, or the store's name, is "ZARA KITCHEN UBER", "UBER *EATS STEAM DUMPLING HOUSE", "STEAM ZARA CAFE"
+- **THEN** the first gives Transportation and shows "Uber", the second gives Food & Dining and shows "Uber Eats", and the last gives none and shows the name as it came
+
+#### Scenario: the category of a store
+
+- **WHEN** the personal space has "Game" with the store "STEAM PURCHASE" in Travel, and "STEAM DUMPLING HOUSE" is looked up for it (LEDGER-520.1), then "Dinner" with the store "Steam Dumpling House" in Health is added, and "STEAM DUMPLING HOUSE" and "STEAM PURCHASE" are looked up
+- **THEN** the answers are none (LEDGER-525.1), then Health and Travel
 
 ### Requirement: CATEGORIES-92.1 A merchant's name that is only part of another word or name
 
-IF an occurrence of an alias in a title that is looked up for a merchant (CATEGORIES-62.4) is part of one of the words and names below, THEN the domain package SHALL not count that occurrence. Each other occurrence in the title is still judged on its own. The words and names are, in any case, and in English only where no ASCII letter or digit is right after them:
-
-- "Amazon River", "Amazon Rainforest", "Amazon Rain Forest", "Amazon Jungle", "亞馬遜熱帶雨林", "亞馬遜叢林", "亞馬遜森林";
-- "DiDi's", "Zara's";
-- "嬌滴滴", "娇滴滴", "滴滴香濃", "滴滴香浓";
-- "麥當勞道";
-- "便宜家", "適宜家", "适宜家", "合宜家", "宜室宜家", "宜家宜室";
-- "Steam", with or without a space after it, and then "academy", "bao", "bar", "bun", "camp", "class", "classes", "cleaner", "cleaning", "coffee", "dumpling", "education", "iron", "laundry", "mop", "noodle", "room" or "train", each with or without an "s" at the end, or "教育", "教室", "課程", "夏令營" or "營隊".
+IF an occurrence of an alias in a title that is looked up for a merchant (CATEGORIES-62.4) is part of one of the words and names below, THEN the domain package SHALL not count that occurrence. Each other occurrence in the title is still judged on its own. The words and names are "嬌滴滴", "滴滴香濃", "便宜家", "適宜家", "宜室宜家" and "麥當勞道", and these, each in any case, where no ASCII letter or digit is right before or right after it: "Cafe Amazon", "Café Amazon", "Amazon River", "Amazon Rainforest", "DiDi's" and "Zara's".
 
 #### Scenario: every word and name
 
-- **WHEN** the title, or the store's name, is each of these words and names, alone, with "Tour" and a space before it, and with a space and "0123" after it, "Steam" being followed in turn by a space and each of its 18 English words, by "buns", "dumplings" and "noodles" after a space, and by each of its 5 Chinese words after a space and without one
+- **WHEN** the title, or the store's name, is each of these 12 words and names: alone, with "Tour" and a space before it, with a space and "0123" after it, and with "台北" right before it and "門市" right after it
 - **THEN** each gives none, and the name to show is the store's name as it came
 
 #### Scenario: in the middle of a name
 
-- **WHEN** the title, or the store's name, is "AMAZON RIVER CRUISE", "AMAZON  RIVER CRUISE" with two spaces after "AMAZON", "Didi’s Dosa", "ZARA'S NAILS", "便宜家具", "適宜家庭旅遊", "嬌滴滴美妝", "麥當勞道停車場", "CARPET STEAM CLEANING SYDNEY", "STEAM教育中心", "Steam Dumplings"
+- **WHEN** the title, or the store's name, is "SQ *CAFE AMAZON", "CAFE AMAZON_23", "AMAZON RIVER CRUISE", "AMAZON*RIVER CRUISE", "Didi’s Dosa", "ZARA'S NAILS", "嬌滴滴美妝", "便宜家具", "適宜家庭旅遊", "麥當勞道停車場"
 - **THEN** each gives none, and the name to show is the store's name as it came
 
-#### Scenario: not one of these words
+#### Scenario: not one of these words and names
 
-- **WHEN** the title, or the store's name, is "Amazon Riverside", "Steam Campaign", "Steam The Room", "Steam Hearts of Iron", "DiDi ride", "Zara dress", "便宜宜家櫃子", "滴滴香港", "麥當勞 大道店"
-- **THEN** they give Shopping, Entertainment, Entertainment, Entertainment, Transportation, Shopping, Shopping, Transportation, Food & Dining, and the names to show are "Amazon", "Steam", "Steam", "Steam", "DiDi", "Zara", "宜家", "滴滴", "麥當勞" respectively
+- **WHEN** the title, or the store's name, is "Amazon Riverside", "Amazon River2", "Nescafe Amazon", "7cafe Amazon", "DiDi ride", "Zara dress", "滴滴香港", "便宜宜家櫃子", "麥當勞 大道店"
+- **THEN** the first four give Shopping, and the others Transportation, Shopping, Transportation, Shopping, Food & Dining, and the names to show are "Amazon" four times, "DiDi", "Zara", "滴滴", "宜家", "麥當勞" respectively
 
 #### Scenario: another occurrence, or another merchant
 
-- **WHEN** the title, or the store's name, is "Steam iron Steam", "便宜家具 宜家", "AMAZON RIVER COSTCO AMAZON", "ZARA'S UBER", "KFC 麥當勞道"
-- **THEN** they give Entertainment, Shopping, Shopping, Transportation, Food & Dining, and the names to show are "Steam", "宜家", "Costco", "Uber", "KFC" respectively
+- **WHEN** the title, or the store's name, is "便宜家具 宜家", "Amazon River book, Amazon", "AMAZON RIVER COSTCO AMAZON", "ZARA'S UBER", "KFC 麥當勞道"
+- **THEN** they give Shopping, Shopping, Shopping, Transportation, Food & Dining, and the names to show are "宜家", "Amazon", "Costco", "Uber", "KFC" respectively
 
 #### Scenario: a merchant's name in Chinese that does not count
 
-- **WHEN** the store's name is "AMAZON 亞馬遜叢林", "MCDONALD'S 麥當勞道", "IKEA 便宜家具"
-- **THEN** the name to show is "Amazon", "McDonald's", "IKEA" respectively
+- **WHEN** the store's name is "MCDONALD'S 麥當勞道", "IKEA 便宜家具"
+- **THEN** the name to show is "McDonald's", "IKEA" respectively
+
+#### Scenario: the category of a store
+
+- **WHEN** the personal space has "Books" with the store "AMAZON.COM" in Travel, and "CAFE AMAZON" is looked up for it (LEDGER-520.1), then "Coffee" with the store "Cafe Amazon" in Health is added, and "CAFE AMAZON" and "AMAZON.COM" are looked up
+- **THEN** the answers are none (LEDGER-525.1), then Health and Travel
 
 ### Requirement: CATEGORIES-85.1 The name to show for a store
 

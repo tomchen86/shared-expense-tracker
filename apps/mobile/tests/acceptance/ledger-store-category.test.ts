@@ -778,3 +778,55 @@ test("[CATEGORIES-86.1] takes a tab or a line break in the store's name as a spa
     ['PIZZA\tHUT', 'personal: Food & Dining'],
   ]);
 });
+
+// A store's name as a bill prints it, and one that has a merchant's name in it
+
+test('[CATEGORIES-90.1] takes "UBER *EATS" and "UBER *TRIP" as two stores', async () => {
+  await add('personal', 'Ride', 'Travel', { store: 'UBER *TRIP' });
+  const before = await answer('UBER *EATS');
+  await add('personal', 'Dinner', 'Health', { store: 'UBER *EATS SYDNEY' });
+
+  expect([
+    before,
+    await answer('UBER *EATS'),
+    await answer('UBER *TRIP HELP.UBER.COM'),
+  ]).toEqual([
+    // The merchant list's own (LEDGER-524.1).
+    'personal: Food & Dining',
+    'personal: Health',
+    'personal: Travel',
+  ]);
+});
+
+test('[CATEGORIES-90.1] takes two stores that are not on the list as two when only one has an asterisk in its name', async () => {
+  await add('personal', 'Lunch', 'Travel', { store: 'SQ *ACME CAFE' });
+
+  expect(await answers(['SQ *ACME CAFE', 'SQ ACME CAFE'])).toEqual([
+    ['SQ *ACME CAFE', 'personal: Travel'],
+    ['SQ ACME CAFE', undefined],
+  ]);
+});
+
+test('[CATEGORIES-91.1] takes "STEAM DUMPLING HOUSE" as another store than Steam', async () => {
+  await add('personal', 'Game', 'Travel', { store: 'STEAM PURCHASE' });
+  const before = await answer('STEAM DUMPLING HOUSE');
+  await add('personal', 'Dinner', 'Health', { store: 'Steam Dumpling House' });
+
+  expect([
+    before,
+    await answer('STEAM DUMPLING HOUSE'),
+    await answer('STEAM PURCHASE'),
+  ]).toEqual([undefined, 'personal: Health', 'personal: Travel']);
+});
+
+test('[CATEGORIES-92.1] takes "CAFE AMAZON" as another store than Amazon', async () => {
+  await add('personal', 'Books', 'Travel', { store: 'AMAZON.COM' });
+  const before = await answer('CAFE AMAZON');
+  await add('personal', 'Coffee', 'Health', { store: 'Cafe Amazon' });
+
+  expect([
+    before,
+    await answer('CAFE AMAZON'),
+    await answer('AMAZON.COM'),
+  ]).toEqual([undefined, 'personal: Health', 'personal: Travel']);
+});
