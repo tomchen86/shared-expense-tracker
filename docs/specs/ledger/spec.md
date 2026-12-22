@@ -10289,111 +10289,22 @@ WHEN a store's name that names a merchant (CATEGORIES-62.3) is looked up for a c
 
 ### Requirement: LEDGER-525.1 No category when nothing gives one
 
-IF neither an expense (LEDGER-520.1), nor the merchant list (LEDGER-524.1), nor the on-device model (LEDGER-526.1) gives a category for a store's name, THEN the mobile app SHALL answer that there is none, and not with Uncategorized or any other category. An empty name, or one of only spaces, is no store's name and gives none.
+IF neither an expense (LEDGER-520.1) nor the merchant list (LEDGER-524.1) gives a category for a store's name, THEN the mobile app SHALL answer that there is none, and not with Uncategorized or any other category. An empty name, or one of only spaces, is no store's name and gives none.
 
 #### Scenario: a store nothing tells
 
-- **WHEN** the phone has no on-device model, the personal space has "Acme Cafe" in Shopping and "Joe's Diner" in Uncategorized, and "阿明麵店" and "JOE'S DINER" are looked up for it
+- **WHEN** the personal space has "Acme Cafe" in Shopping and "Joe's Diner" in Uncategorized, and "阿明麵店" and "JOE'S DINER" are looked up for it
 - **THEN** both answers are none
 
 #### Scenario: the merchant's category renamed, archived or deleted
 
-- **WHEN** the phone has no on-device model, no expense is at Netflix, the personal space's Entertainment is renamed "Fun", archived, or deleted, and "NETFLIX.COM" is looked up for the personal space
+- **WHEN** no expense is at Netflix, the personal space's Entertainment is renamed "Fun", archived, or deleted, and "NETFLIX.COM" is looked up for the personal space
 - **THEN** the answer is none
 
 #### Scenario: an empty name
 
-- **WHEN** the personal space has "Lunch" in Shopping, with no store, the on-device model would choose "Travel", and an empty name and one of only spaces are looked up for the personal space
-- **THEN** both answers are none, and the model is not asked
-
-### Requirement: LEDGER-526.1 On iOS, the on-device model chooses when nothing else gives a category
-
-WHERE iOS, WHEN a store's name is looked up for a category and neither an expense (LEDGER-520.1) nor the merchant list (LEDGER-524.1) gives one, the mobile app SHALL ask the on-device model once which of the choices of LEDGER-527.1 fits a store of that name, and answer with the category it chooses. The on-device model is the language model that Apple Intelligence runs on the iPhone itself; no model on a server is asked, Apple's own included. The on-device model is given the store's name as it came, without the spaces around it. On Android no model is asked.
-
-#### Scenario: a store that nothing else knows
-
-- **WHEN** " 阿明麵店 " is looked up for Tokyo, which has the default categories, and the on-device model chooses "Health"
-- **THEN** the model was asked once, with the name "阿明麵店", and the answer is Tokyo's Health
-
-#### Scenario: a merchant whose category the space no longer has
-
-- **WHEN** the personal space's Entertainment is renamed "Fun", "NETFLIX.COM" is looked up for it, and the on-device model chooses "Fun"
-- **THEN** the model was asked once, with the name "NETFLIX.COM", and the answer is Fun
-
-#### Scenario: only an expense in Uncategorized
-
-- **WHEN** the only expense at Acme Cafe is one of the personal space, in Uncategorized, "ACME CAFE" is looked up for it, and the on-device model chooses "Shopping"
-- **THEN** the answer is the personal space's Shopping
-
-#### Scenario: an expense or the merchant list gives a category
-
-- **WHEN** the personal space has "Acme Cafe" in Other and, added later, in Uncategorized, and "Netflix" in Uncategorized, the on-device model would choose "Travel", and "ACME CAFE" and "NETFLIX.COM" are looked up for the personal space
-- **THEN** the answers are Other and Entertainment, and the model is not asked
-
-#### Scenario: on Android
-
-- **WHEN** on Android, the personal space has "Acme Cafe" in Shopping, and "ACME CAFE", "NETFLIX.COM" and "阿明麵店" are looked up for it
-- **THEN** the answers are Shopping, Entertainment and none, and no model is asked
-
-### Requirement: LEDGER-527.1 What the on-device model chooses from
-
-WHEN the on-device model is asked for a store's category (LEDGER-526.1), the mobile app SHALL offer it the names of the space's unarchived categories, in the stored order (CATEGORIES-7.5), and after them two choices of the app's own that mean none, "Other" and "Can't tell" (LEDGER-528.1). A default category that was never renamed is offered by its English name, whatever the interface language (CATEGORIES-79.1). Uncategorized is not offered. Neither is a category with the same name as one of the app's own choices (CATEGORIES-4.1), as the default category Other has until it is renamed.
-
-#### Scenario: the categories of the space
-
-- **WHEN** the interface is in Traditional Chinese, the personal space's Transportation is archived, its Travel deleted, its Shopping renamed "Groceries" and "寵物" added to it, and "阿明麵店" is looked up for the personal space
-- **THEN** the choices are, in order, "Food & Dining", "Groceries", "Entertainment", "Bills & Utilities", "Health", "寵物", "Other", "Can't tell"
-
-#### Scenario: categories named like the app's own choices, and Other renamed
-
-- **WHEN** Brisbane's Other is renamed "OTHER" and its Travel "can't tell", Tokyo's Other is renamed "Gifts", and "阿明麵店" is looked up for Brisbane, then for Tokyo
-- **THEN** the choices for Brisbane are, in order, "Food & Dining", "Transportation", "Shopping", "Entertainment", "Bills & Utilities", "Health", "Other", "Can't tell", and for Tokyo "Food & Dining", "Transportation", "Shopping", "Entertainment", "Bills & Utilities", "Health", "Travel", "Gifts", "Other", "Can't tell"
-
-### Requirement: LEDGER-528.1 No category from the on-device model
-
-IF the on-device model cannot be asked, gives no answer, or answers with one of the app's own choices (LEDGER-527.1), a name it was not offered, or a category that was archived or deleted meanwhile, THEN the mobile app SHALL answer that there is no category (LEDGER-525.1), show no message, and not ask the user to turn anything on. The model cannot be asked before iOS 26, on an iPhone without Apple Intelligence or with it off, and while iOS does not have the model ready. It gives no answer when it refuses, when it does not support the language, and when it fails in any other way.
-
-#### Scenario: no answer, or one that gives no category
-
-- **WHEN** the personal space's Travel is archived, "阿明麵店" is looked up for it, and the on-device model cannot be asked, or answers "Other", "Can't tell", "Groceries", "Uncategorized" or "Travel"
-- **THEN** the answer is none each time, the model was asked no second time, and no message shows
-
-#### Scenario: the category goes while the model is asked
-
-- **WHEN** "阿明麵店" is looked up for the personal space, and the on-device model chooses "Health", which was archived, or deleted, after the model was asked
-- **THEN** the answer is none
-
-### Requirement: LEDGER-529.1 The on-device model is waited for 10 seconds at most
-
-IF the on-device model has not answered 10 seconds (10,000 milliseconds) after it was asked, THEN the mobile app SHALL answer at that moment that there is no category (LEDGER-525.1), and ignore what the model answers later.
-
-#### Scenario: an answer in time
-
-- **WHEN** "阿明麵店" is looked up for the personal space, and the on-device model chooses "Health" 9.9 seconds after it was asked
-- **THEN** the answer is the personal space's Health
-
-#### Scenario: no answer in time
-
-- **WHEN** "阿明麵店" is looked up for the personal space, and the on-device model chooses "Health" 12 seconds after it was asked
-- **THEN** 9.9 seconds after the model was asked there is no answer yet, at 10 seconds the answer is none, and it is still none at 12 seconds
-
-### Requirement: LEDGER-530.1 Looking up a store's category stores and sends nothing
-
-WHEN a store's name is looked up for a category, the mobile app SHALL store nothing and send nothing from the phone, neither what it asks the on-device model nor what the model answers.
-
-#### Scenario: a lookup that the model answers
-
-- **WHEN** "阿明麵店" is looked up for the personal space, and the on-device model chooses "Health"
-- **THEN** the answer is the personal space's Health, everything in the local data is as it was before the lookup, and no request is sent
-
-### Requirement: LEDGER-531.1 (manual) The on-device model on an iPhone
-
-WHERE an iPhone with Apple Intelligence, the mobile app SHALL look up a store's category as LEDGER-526.1 to LEDGER-530.1 say, with no network too: a name that says what the store sells gives the category that fits, a name that does not say it gives none, and with Apple Intelligence off both give none, with no message.
-
-#### Scenario: all in one go
-
-- **WHEN** on an iPhone in airplane mode with Apple Intelligence on, an hour after the app was last used, "阿明麵店", "RIVERSIDE BAKERY 12" and "ACME GROUP" are looked up for the personal space, which has the default categories and no expense at these stores; then Apple Intelligence is turned off and "阿明麵店" is looked up again
-- **THEN** the answers are Food & Dining, Food & Dining and none, then none, and no message shows
+- **WHEN** the personal space has "Lunch" in Shopping, with no store, and an empty name and one of only spaces are looked up for it
+- **THEN** both answers are none
 
 ### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
 
