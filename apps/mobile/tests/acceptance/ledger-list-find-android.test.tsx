@@ -2,7 +2,12 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import {
+  fireEvent,
+  within,
+  renderHook,
+  waitFor,
+} from '@testing-library/react-native';
 import {
   addExpense,
   phoneDatabase,
@@ -30,7 +35,7 @@ import {
 } from './ledger-group-expense-app';
 import { screenOf } from './group-details-app';
 import { showGroup } from './group-balances-app';
-import { allowWrites } from './shell-appearance-app';
+import { allowWrites, settle } from './shell-appearance-app';
 import { useThemeColors } from '../../src/ui/theme';
 import type { Database } from '../../src/storage';
 
@@ -166,7 +171,7 @@ test('[SHELL-73.2] puts the system search field in the header of the expense lis
   expect(searchField('Expenses')?.props.placeholder).toBe('Search');
 });
 
-test('[LEDGER-125.2] [LEDGER-126.2] [SHELL-73.2] searches at each change of the text on Android, and ends the search when the field closes', async () => {
+test('[LEDGER-125.3] [LEDGER-126.2] [SHELL-73.2] searches at each change of the text on Android, and ends the search when the field closes', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -188,7 +193,7 @@ test('[LEDGER-125.2] [LEDGER-126.2] [SHELL-73.2] searches at each change of the 
   expect(listCount(expensesRoot())).toBeUndefined();
 });
 
-test('[LEDGER-127.2] says No Results for the text on Android', async () => {
+test('[LEDGER-127.3] says No Results for the text on Android', async () => {
   await startExpenses();
   await spend('Coffee run');
 
@@ -197,4 +202,39 @@ test('[LEDGER-127.2] says No Results for the text on Android', async () => {
   expect(noResultsTitle(expensesRoot())).toBe('No Results for “pizza”');
   expect(cardTitles()).toEqual([]);
   expect(sortName(expensesRoot())).toBeUndefined();
+});
+
+test('[LEDGER-440.1] [LEDGER-441.1] [LEDGER-442.1] opens the matching group with the same query on Android, showing the reason for the note match', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+  await addExpense({ title: 'Tea' });
+  await addGroupExpense({
+    title: 'Dentist',
+    note: 'Dental X-Ray required',
+    amount: '4',
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Blake'],
+  });
+  await addGroupExpense({
+    title: 'Coffee',
+    amount: '2',
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Blake'],
+  });
+  await typeSearch('Expenses', 'x-ray');
+  expect(noResultsTitle(expensesRoot())).toBe('No Results for “x-ray”');
+  const hit = within(expensesRoot()).queryByRole('button', {
+    name: 'Brisbane, 1 expense',
+  });
+  expect(hit).toBeTruthy();
+  await fireEvent.press(hit!);
+  await settle();
+  expect(groupCardTitles('Brisbane')).toEqual(['Dentist']);
+  expect(listCount(screenOf('Brisbane'))).toBe('1 item');
+  expect(
+    within(screenOf('Brisbane')).getByText('Dental X-Ray required'),
+  ).toBeVisible();
+  await endSearch('Brisbane');
+  expect(groupCardTitles('Brisbane')).toEqual(['Coffee', 'Dentist']);
 });

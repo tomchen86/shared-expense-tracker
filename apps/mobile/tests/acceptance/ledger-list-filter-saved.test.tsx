@@ -56,7 +56,7 @@ import {
   watchPrompts,
 } from './ledger-list-filter-app';
 import {
-  choosePeriod,
+  chooseLastMonth,
   closeFilters,
   filtersOpen,
   openFilters,
@@ -76,7 +76,7 @@ import { tapTab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS, as ledger-list-filter.test.tsx does. A filter is named in a system prompt
-// (LEDGER-143.4): the tests answer it as the system reports the button pressed and the text in
+// (LEDGER-143.5): the tests answer it as the system reports the button pressed and the text in
 // its field (ledger-list-filter-app).
 
 let mockOpen: () => Promise<Database>;
@@ -177,7 +177,7 @@ async function saveBigShopping() {
 
 // Saving the filter a list has
 
-test('[LEDGER-143.4] asks for a name in a system prompt titled Save Filter, starting from the texts of the capsules that are on', async () => {
+test('[LEDGER-143.5] asks for a name in a system prompt titled Save Filter, starting from the texts of the capsules that are on', async () => {
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
   await turnPaidByMe(true);
@@ -196,7 +196,7 @@ test('[LEDGER-143.4] asks for a name in a system prompt titled Save Filter, star
   expect(prompts.suggested()).toBe('Shopping, Paid by Me, 10 or more');
 });
 
-test('[LEDGER-143.4] [LEDGER-144.1] saves the conditions under the name given, without the spaces around it, and then reads Filter Saved', async () => {
+test('[LEDGER-143.5] [LEDGER-144.1] saves the conditions under the name given, without the spaces around it, and then reads Filter Saved', async () => {
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
   await setAmounts('Expenses', '10');
@@ -213,7 +213,7 @@ test('[LEDGER-143.4] [LEDGER-144.1] saves the conditions under the name given, w
   expect(filtersButtonEnabled(FILTER_SAVED)).toBe(false);
 });
 
-test('[LEDGER-143.4] offers to save again once a condition differs from every saved filter', async () => {
+test('[LEDGER-143.5] offers to save again once a condition differs from every saved filter', async () => {
   await startWithShopping();
   await saveBigShopping();
   expect(filtersButton(FILTER_SAVED)).toBeDefined();
@@ -225,7 +225,7 @@ test('[LEDGER-143.4] offers to save again once a condition differs from every sa
   expect(savedFilters()).toEqual([['Big shopping', false]]);
 });
 
-test('[LEDGER-143.4] [LEDGER-144.1] takes an amount written another way for the same condition while its value is the same', async () => {
+test('[LEDGER-143.5] [LEDGER-144.1] takes an amount written another way for the same condition while its value is the same', async () => {
   await startWithShopping();
   await setAmounts('Expenses', '10');
   await openFilters('Expenses');
@@ -244,7 +244,7 @@ test('[LEDGER-143.4] [LEDGER-144.1] takes an amount written another way for the 
   expect(savedFilters()).toEqual([['Ten up', false]]);
 });
 
-test('[LEDGER-143.4] [LEDGER-144.1] replaces the saved filter of the same name, which then comes last', async () => {
+test('[LEDGER-143.5] [LEDGER-144.1] replaces the saved filter of the same name, which then comes last', async () => {
   await startWithShopping();
   await saveBigShopping();
   await pressInFilters(CLEAR_FILTERS);
@@ -265,7 +265,7 @@ test('[LEDGER-143.4] [LEDGER-144.1] replaces the saved filter of the same name, 
 });
 
 test.each(['', '   '])(
-  '[LEDGER-143.4] saves nothing under the name %p',
+  '[LEDGER-143.5] saves nothing under the name %p',
   async (name) => {
     await startWithShopping();
     await setAmounts('Expenses', '1');
@@ -288,7 +288,7 @@ test.each([
   ['a tab, a line feed, a carriage return and U+0085', '\t\n\r\u0085'],
   ['unpaired surrogates around U+009F', '\udc00\u009f\ud800'],
 ])(
-  '[LEDGER-427.1] [LEDGER-143.4] saves nothing when the iOS prompt returns %s',
+  '[LEDGER-427.1] [LEDGER-143.5] saves nothing when the iOS prompt returns %s',
   async (_what, text) => {
     const app = await startExpenses();
     await setAmounts('Expenses', '7');
@@ -325,7 +325,7 @@ test('[LEDGER-429.1] saves a group filter under the new name after removing cont
   expect(amountTexts()).toEqual(['7', '']);
 });
 
-test('[LEDGER-143.4] saves nothing when the prompt is answered with Cancel', async () => {
+test('[LEDGER-143.5] saves nothing when the prompt is answered with Cancel', async () => {
   await startWithShopping();
   await setAmounts('Expenses', '1');
   await openFilters('Expenses');
@@ -337,7 +337,7 @@ test('[LEDGER-143.4] saves nothing when the prompt is answered with Cancel', asy
   expect(amountTexts()).toEqual(['1', '']);
 });
 
-test('[LEDGER-143.4] [LEDGER-140.2] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
+test('[LEDGER-143.5] [LEDGER-140.3] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
   const alerts = watchAlerts();
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
@@ -359,7 +359,7 @@ test('[LEDGER-143.4] [LEDGER-140.2] says the settings could not be saved when a 
   expect(capsuleOf(expensesRoot(), 'Category')).toBe('Shopping');
 });
 
-test("[LEDGER-143.4] keeps the saved filters of the expense list and of each group's screen apart, and names a group's from its own capsules", async () => {
+test("[LEDGER-143.5] keeps the saved filters of the expense list and of each group's screen apart, and names a group's from its own capsules", async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] });
   await spend('Coffee run');
   for (const group of ['Brisbane', 'Tokyo'])
@@ -426,7 +426,7 @@ test('[LEDGER-144.1] shows no SAVED FILTERS while the list has no saved filter, 
   expect(rowView('Date')).toBeDefined();
 });
 
-test('[LEDGER-144.1] [LEDGER-143.4] applies a saved filter, closes Filters, and keeps the period and the order of the list', async () => {
+test('[LEDGER-144.1] [LEDGER-143.5] applies a saved filter, closes Filters, and keeps the period and the order of the list', async () => {
   await startExpenses();
   await spend('Shoes', {
     date: '2026-09-12',
@@ -447,7 +447,7 @@ test('[LEDGER-144.1] [LEDGER-143.4] applies a saved filter, closes Filters, and 
   await saveBigShopping();
   await pressInFilters(CLEAR_FILTERS);
   await closeFilters();
-  await choosePeriod('Expenses', 'Last Month');
+  await chooseLastMonth('Expenses');
   await chooseSort(expensesRoot(), 'Oldest First');
   expect(capsuleRow(expensesRoot())).toBeUndefined();
 
@@ -552,7 +552,7 @@ test('[LEDGER-144.1] keeps the saved filter when the question is answered with C
   expect(savedFilterNames()).toEqual(['Big shopping']);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.2] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
+test('[LEDGER-144.1] [LEDGER-140.3] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
   await startWithShopping();
   await saveBigShopping();
   failWrites();
@@ -569,7 +569,7 @@ test('[LEDGER-144.1] [LEDGER-140.2] says the settings could not be saved when a 
   expect(savedFilterNames()).toEqual(['Big shopping']);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.2] keeps the saved filters over a restart', async () => {
+test('[LEDGER-144.1] [LEDGER-140.3] keeps the saved filters over a restart', async () => {
   const app = await startWithShopping();
   await saveBigShopping();
   await pressInFilters(CLEAR_FILTERS);
@@ -725,7 +725,7 @@ test("[LEDGER-141.2] shows a group's screen and its saved filters when the saved
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-141.2] [LEDGER-143.4] [LEDGER-144.1] marks the saved filter that matches once both drop the category, though the drop cannot be written', async () => {
+test('[LEDGER-141.2] [LEDGER-143.5] [LEDGER-144.1] marks the saved filter that matches once both drop the category, though the drop cannot be written', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',

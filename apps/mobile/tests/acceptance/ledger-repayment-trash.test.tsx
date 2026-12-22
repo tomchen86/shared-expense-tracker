@@ -1037,7 +1037,7 @@ test('[GROUPS-75.3] [GROUPS-71.3] lists no former member whom only a deleted rep
   ]);
 });
 
-test("[GROUPS-75.3] [GROUPS-68.9] [GROUPS-73.4] shows no period row, total or net balance, and No spending yet on the card, once the group's expense and repayment are both in the trash", async () => {
+test("[GROUPS-75.3] [GROUPS-68.10] [GROUPS-73.4] shows no period row, total or net balance, and No spending yet on the card, once the group's expense and repayment are both in the trash", async () => {
   await startWithCaseysRepayment();
   await deleteFromGroup('Brisbane', 'Dinner');
 
@@ -1054,7 +1054,7 @@ test("[GROUPS-75.3] [GROUPS-68.9] [GROUPS-73.4] shows no period row, total or ne
   );
 });
 
-test('[GROUPS-68.9] shows the period row and — again once the repayment of a group with no expense is restored', async () => {
+test('[GROUPS-68.10] shows the period row and — again once the repayment of a group with no expense is restored', async () => {
   await startWithCaseysRepayment();
   await deleteFromGroup('Brisbane', 'Dinner');
   await deleteRepayment('Brisbane', ROW);

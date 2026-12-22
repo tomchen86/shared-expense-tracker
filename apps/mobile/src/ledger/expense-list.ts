@@ -102,7 +102,7 @@ const limits = (text: string, minimum: boolean) =>
 const ofCurrency = (json: string) =>
   `json_extract(${json}, '$.' || e.currency)`;
 
-/** The conditions of the filter (LEDGER-129.1); none when it is off. */
+/** The conditions of the filter (LEDGER-129.2); none when it is off. */
 function passing(
   sql: Parameters,
   identity: ListIdentity,
@@ -118,6 +118,13 @@ function passing(
       `COALESCE((SELECT name FROM categories WHERE id = e.categoryId), e.categoryName)
         IN ${list(filter.categories)}`,
     );
+  if (filter.stores?.length) {
+    // IS, so that null finds the expenses without a store.
+    const stores = sql.add(JSON.stringify(filter.stores));
+    conditions.push(
+      `EXISTS (SELECT 1 FROM json_each(${stores}) WHERE value IS e.storeName)`,
+    );
+  }
   if (filter.ledgers.length)
     conditions.push(`e.spaceId IN ${list(filter.ledgers)}`);
   if (filter.payers.length)
@@ -202,6 +209,19 @@ export interface ListSummary {
   latestBefore?: string;
 }
 
+/** What readListSummary gives for all dates without a filter, where nothing is added up (LEDGER-35.7). */
+export async function readListCount(
+  database: SqlExecutor,
+  identity: ListIdentity,
+): Promise<ListSummary> {
+  const sql = new Parameters();
+  const [{ count }] = await database.all<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM expenses AS e WHERE ${inList(sql, identity, undefined)}`,
+    sql.values,
+  );
+  return { count, any: count > 0, totals: [] };
+}
+
 /** The count and totals of what the list shows, and what it says when it shows nothing. */
 export async function readListSummary(
   database: SqlExecutor,
@@ -271,6 +291,18 @@ export async function filterHides(
   return listed === 1 && passes === 0;
 }
 
+/** The SQL that picks every expense the list shows, for listExpensesForCards. */
+export function insightsSelection(
+  identity: ListIdentity,
+  selection: ListSelection,
+) {
+  const sql = new Parameters();
+  return {
+    where: `WHERE ${where(sql, identity, selection)}`,
+    parameters: sql.values,
+  };
+}
+
 /**
  * The SQL that picks the first `limit` expenses the list shows, in its order: a WHERE clause of
  * their rowids, its ORDER BY and their parameters, for listExpensesForCards.
@@ -293,7 +325,7 @@ export function listPage(
   };
 }
 
-/** The words a search looks in for each expense (LEDGER-125.2). */
+/** The words a search looks in for each expense (LEDGER-125.3). */
 export interface ExpenseTexts {
   id: string;
   title: string;
@@ -302,9 +334,19 @@ export interface ExpenseTexts {
   categoryName: string;
   nameTemplate?: CategoryTemplate | null;
   isUncategorized?: number;
+  /** The group it is in, or your space. */
+  spaceId: string;
   /** Its group's, if it is in one. */
   groupName: string | null;
 }
+
+/** The words of the expenses `conditions` picks. */
+const textsOf = (conditions: string) =>
+  `SELECT e.id AS id, e.title AS title, e.note AS note,
+     COALESCE(c.name, e.categoryName) AS categoryName, c.nameTemplate, c.isUncategorized,
+     e.spaceId AS spaceId, (SELECT name FROM groups WHERE id = e.spaceId) AS groupName
+   FROM expenses AS e LEFT JOIN categories c ON c.id=e.categoryId
+   WHERE ${conditions}`;
 
 /** The words of every expense the list shows on any date, in its order. */
 export function readListTexts(
@@ -316,17 +358,28 @@ export function readListTexts(
   const sql = new Parameters();
   const inGroup = selection.groupId !== undefined;
   return database.all<ExpenseTexts>(
-    `SELECT e.id AS id, e.title AS title, e.note AS note,
-       COALESCE(c.name, e.categoryName) AS categoryName, c.nameTemplate, c.isUncategorized,
-       (SELECT name FROM groups WHERE id = e.spaceId) AS groupName
-     FROM expenses AS e LEFT JOIN categories c ON c.id=e.categoryId
-     WHERE ${where(sql, identity, { ...selection, dates: undefined })}
+    `${textsOf(where(sql, identity, { ...selection, dates: undefined }))}
      ORDER BY ${ordering(sql, identity, order, inGroup)}`,
     sql.values,
   );
 }
 
+/** The words of the groups' expenses the expense list leaves out (LEDGER-440.1). */
+export function readTextsOutsideList(
+  database: SqlExecutor,
+  identity: ListIdentity,
+) {
+  const sql = new Parameters();
+  return database.all<ExpenseTexts>(
+    textsOf(
+      `e.trashOrder IS NULL AND NOT (${inList(sql, identity, undefined)})`,
+    ),
+    sql.values,
+  );
+}
+
 type OptionRow = {
+  store: string | null;
   category: string;
   categoryId: string;
   currency: string;
@@ -335,7 +388,7 @@ type OptionRow = {
 };
 
 /**
- * The four lists of stable filter values, in first appearance order (LEDGER-130.2).
+ * The lists of stable filter values, in first appearance order (LEDGER-130.2).
  * Keep the source IDs with the result so an open filter can relabel its choices
  * on a language change, without a second scan of the expenses (LEDGER-431.3).
  */
@@ -344,6 +397,8 @@ export class ListOptions {
   readonly currencies: string[];
   readonly ledgers: string[];
   readonly payers: string[];
+  /** Null for the expenses without a store (LEDGER-443.1). */
+  readonly stores: (string | null)[];
   readonly #sources = new Map<string, Set<string>>();
 
   constructor(
@@ -353,6 +408,9 @@ export class ListOptions {
   ) {
     const options = (key: 'category' | 'currency' | 'spaceId') =>
       inFirstOrder(rows.map((row) => ({ value: row[key], seen: row.seen })));
+    this.stores = inFirstOrder(
+      rows.map(({ store, seen }) => ({ value: store, seen })),
+    );
     this.categories = options('category');
     this.currencies = options('currency');
     this.ledgers = groupId === undefined ? options('spaceId') : [];
@@ -381,7 +439,7 @@ const latest = (payment?: string) =>
   })`;
 
 /** The values in the order of their rows' keys, the last first. No two rows have the same key. */
-function inFirstOrder(rows: { value: string; seen: string }[]) {
+function inFirstOrder<T>(rows: { value: T; seen: string }[]) {
   return [
     ...new Set(
       rows.sort((a, b) => (a.seen < b.seen ? 1 : -1)).map(({ value }) => value),
@@ -399,9 +457,9 @@ export async function readListOptions(
   const sql = new Parameters();
   const rows = await database.all<OptionRow>(
     `SELECT COALESCE((SELECT name FROM categories WHERE id = e.categoryId), e.categoryName) AS category,
-       e.currency AS currency, e.spaceId AS spaceId, e.categoryId AS categoryId, ${latest()} AS seen
+       e.currency AS currency, e.spaceId AS spaceId, e.categoryId AS categoryId, e.storeName AS store, ${latest()} AS seen
      FROM expenses AS e WHERE ${inList(sql, identity, groupId)}
-     GROUP BY 1, 2, 3, 4`,
+     GROUP BY 1, 2, 3, 4, 5`,
     sql.values,
   );
   let payers: string[] = [];
@@ -417,6 +475,21 @@ export async function readListOptions(
     );
   }
   return new ListOptions(rows, groupId, payers);
+}
+
+/** The years the list has an expense in, latest first, whatever its filter (LEDGER-435.1). */
+export async function readListYears(
+  database: SqlExecutor,
+  identity: ListIdentity,
+  groupId?: string,
+) {
+  const sql = new Parameters();
+  const rows = await database.all<{ year: string }>(
+    `SELECT DISTINCT substr(e.date,1,4) AS year FROM expenses AS e
+      WHERE ${inList(sql, identity, groupId)} ORDER BY year DESC`,
+    sql.values,
+  );
+  return rows.map(({ year }) => year);
 }
 
 /** The dates of those of `ids`, expenses and repayments, that the list can show on some date. */

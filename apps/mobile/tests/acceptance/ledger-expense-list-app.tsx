@@ -193,7 +193,7 @@ const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}\uFE0F?)+$/u;
 
 /**
  * The lines of text shown inside `root`, top to bottom. A text of emoji alone, such as a
- * card's category emoji (LEDGER-33.5), is not a line: `emojiIn` reads those.
+ * card's category emoji (LEDGER-33.6), is not a line: `emojiIn` reads those.
  */
 export const linesIn = (root: HostView) =>
   root
@@ -259,6 +259,16 @@ export function inContentOf(root: HostView, view: HostView) {
   return false;
 }
 
+/** The capsule row of the list in `root`: the sideways scroll view among what the list shows itself, if it shows one. */
+export const capsuleRow = (root: HostView): HostView | undefined =>
+  root.queryAll(
+    (view) =>
+      typeof view.type === 'string' &&
+      /ScrollView$/.test(view.type) &&
+      (view.props.horizontal === true || /Horizontal/.test(view.type)) &&
+      inContentOf(root, view),
+  )[0];
+
 const LIST_CONTROLS = [
   /^Previous period$/,
   /^Next period$/,
@@ -268,9 +278,10 @@ const LIST_CONTROLS = [
   /^To$/,
   /^Sort By, /,
   /^Clear Filters$/,
+  /, \d+ expenses?$/,
 ];
 
-/** Whether `view` is inside a scroll view that scrolls sideways, as a capsule of the capsule row is (LEDGER-133.2). */
+/** Whether `view` is inside a scroll view that scrolls sideways, as a capsule of the capsule row is (LEDGER-133.3). */
 function inSidewaysScrollView(view: HostView) {
   for (let node = view.parent; node; node = node.parent)
     if (
@@ -286,7 +297,7 @@ function inSidewaysScrollView(view: HostView) {
  * Whether a button above a list's cards is one of the list's own controls: the period row, the
  * dates of a custom range, the total, a group's net balance, the way out of a period with no
  * expense, the sort button, a capsule of the capsule row, or the Clear Filters under a notice
- * (LEDGER-108.3 to LEDGER-116.3, LEDGER-122.5, LEDGER-133.2, LEDGER-138.1, GROUPS-68.9,
+ * (LEDGER-108.4 to LEDGER-116.3, LEDGER-122.5, LEDGER-133.3, LEDGER-138.1, GROUPS-68.10,
  * GROUPS-69.6).
  */
 export const isListControl = (button: HostView) =>
@@ -321,7 +332,7 @@ export const cardTitles = () => cards().map((shown) => linesIn(shown)[0]);
 /** What a screen reader reads for a card: its name. */
 export const readOut = (shown: HostView) => asRead(nameOf(shown));
 
-/** The button under the period row that shows the list's total and opens Insights (LEDGER-35.6). */
+/** The button under the period row that shows the list's total and opens Insights (LEDGER-35.7). */
 export const listTotalButton = () =>
   within(expensesRoot()).getByRole('button', {
     name: /^View expense insights\./,
@@ -331,11 +342,43 @@ export const listTotalButton = () =>
  * What the total above the cards shows, without the › at its right: one line, or nothing while
  * the list shows no total.
  */
-export const listTotal = () =>
-  within(expensesRoot())
-    .queryAllByRole('button', { name: /^View expense insights\./ })
-    .flatMap(linesIn)
-    .filter((line) => line !== '›');
+export const listTotal = () => {
+  const root = expensesRoot();
+  const amount = within(root).queryAllByRole('button', {
+    name: /^View expense insights\./,
+  });
+  if (amount.length)
+    return amount.flatMap(linesIn).filter((line) => line !== '›');
+  const lines = linesIn(root);
+  if (lines.includes('All Time') && capsuleRow(root) === undefined)
+    return lines.filter((line) => /^\d[\d.,\s'’]* items?$/.test(line));
+  return within(root)
+    .queryAllByLabelText(/^Nothing spent in /)
+    .flatMap(linesIn);
+};
+
+/** The count or dash remains readable without offering navigation. */
+export async function expectPlainTotal(text: string, spoken = text) {
+  const root = expensesRoot();
+  const labeled = within(root).queryAllByLabelText(spoken);
+  const views =
+    labeled.length || spoken !== text
+      ? labeled
+      : within(root).queryAllByText(text);
+  expect(views.map(readOut)).toEqual([spoken]);
+  const [view] = views;
+  expect(linesIn(view)).toEqual([text]);
+  expect(view.props.accessibilityHint).toBeFalsy();
+  expect(within(root).queryAllByRole('button').map(readOut)).not.toContain(
+    spoken,
+  );
+  expect(
+    root.queryAll((v) => v.props.accessibilityHint === 'Opens Insights'),
+  ).toHaveLength(0);
+  await fireEvent.press(view);
+  await settle();
+  expect(expensesRoot()).toBeVisible();
+}
 
 // Category color dots
 
@@ -384,7 +427,7 @@ export const colorDots = (root: HostView) =>
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
 
-// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.4) at the card's left, with no fill
+// A card's category (LEDGER-33.6): its emoji (CATEGORIES-63.4) at the card's left, with no fill
 // of its own, and a dot in the category's color before the category's name, which colorDots and
 // dotColors find.
 

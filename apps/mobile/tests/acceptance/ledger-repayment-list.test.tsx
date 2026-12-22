@@ -65,6 +65,7 @@ import {
   rows,
 } from './insights-app';
 import {
+  chooseLastMonth,
   choosePeriod,
   emptyPeriodTitle,
   periodName,
@@ -523,7 +524,7 @@ test('[LEDGER-350.3] lists the repayments dated in the period, under the notice 
   );
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
 
-  await choosePeriod('Brisbane', 'Last Month');
+  await chooseLastMonth('Brisbane');
   const expected = [
     'No Expenses in September 2026',
     'Sep 30, 2026',
@@ -738,7 +739,7 @@ test('[LEDGER-353.2] leaves a repayment out of Deleted Expenses', async () => {
 
 // The group's total
 
-test('[GROUPS-68.9] leaves a repayment out of the Group Total', async () => {
+test('[GROUPS-68.10] leaves a repayment out of the Group Total', async () => {
   await startWithDinner();
 
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -749,7 +750,7 @@ test('[GROUPS-68.9] leaves a repayment out of the Group Total', async () => {
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $60.00']);
 });
 
-test('[GROUPS-68.9] keeps the period row and shows — for a group left with repayments only', async () => {
+test('[GROUPS-68.10] keeps the period row and shows — for a group left with repayments only', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
 

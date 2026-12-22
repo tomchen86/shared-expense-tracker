@@ -12,8 +12,7 @@ import {
   cardTitles,
   expensesRoot,
   listTotal,
-  listTotalButton,
-  readOut,
+  expectPlainTotal,
 } from './ledger-expense-list-app';
 import { listCount, typeSearch } from './ledger-list-find-app';
 import { setAmounts } from './ledger-list-filter-app';
@@ -139,7 +138,7 @@ const thousandExpenses = () =>
 // These two get a longer limit than usual: a thousand expenses are slow wherever a list draws
 // a card for each of them.
 
-test("[LEDGER-35.6] writes how many cards All Time has in the phone's number format", async () => {
+test("[LEDGER-35.7] writes how many cards All Time has in the phone's number format", async () => {
   const phone = newPhone();
   await writeData(phone, { expenses: thousandExpenses() });
   await startOn(phone, { url: '/' });
@@ -147,12 +146,10 @@ test("[LEDGER-35.6] writes how many cards All Time has in the phone's number for
   await choosePeriod('Expenses', 'All Time');
 
   expect(listTotal()).toEqual(['1,000 items']);
-  expect(readOut(listTotalButton())).toBe(
-    'View expense insights. 1,000 items.',
-  );
+  await expectPlainTotal('1,000 items');
 }, 60_000);
 
-test('[LEDGER-35.6] groups the digits of that number as the region the phone is set to does', async () => {
+test('[LEDGER-35.7] groups the digits of that number as the region the phone is set to does', async () => {
   // English (United States) on a phone set to Germany.
   setPhoneRegion('DE');
   const phone = newPhone();
@@ -162,9 +159,7 @@ test('[LEDGER-35.6] groups the digits of that number as the region the phone is 
   await choosePeriod('Expenses', 'All Time');
 
   expect(listTotal()).toEqual(['1.000 items']);
-  expect(readOut(listTotalButton())).toBe(
-    'View expense insights. 1.000 items.',
-  );
+  await expectPlainTotal('1.000 items');
 }, 60_000);
 
 // The count while searching
