@@ -18,6 +18,8 @@ export interface MenuFieldProps {
   value: string;
   /** A custom button face, with its own size and its decoration hidden from screen readers. */
   trigger?: ReactElement;
+  /** On Android, opens the sheet of a form row from a custom button too, and not a menu. */
+  sheet?: boolean;
   /** The sheet's title on Android and the menu heading for a custom trigger on iOS. */
   title: string;
   /** Also show the title above the options of a standard iOS form row. */

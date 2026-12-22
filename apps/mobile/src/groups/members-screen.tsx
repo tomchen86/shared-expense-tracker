@@ -46,6 +46,7 @@ import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 
 import { outstandingBalances } from './format-balance';
+import type { GroupBase } from './group-base';
 import { readGroupAmounts } from './group-amounts';
 import {
   addGroupMember,
@@ -59,7 +60,7 @@ import {
 import { JoinRequests } from './join-requests';
 import { nameSaveErrorMessage } from './name-save-error';
 import { alertReadOnlyCopy } from './read-only-copy-alert';
-import { readGroupDetails, useGroup } from './use-group';
+import { readGroupDetails, useGroup, type GroupDetails } from './use-group';
 import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
@@ -80,11 +81,7 @@ function memberSyncLine(ms: number | undefined, locale: string) {
     : t('groups.synced', { date: formatExpenseDate(day, locale) });
 }
 
-export function MembersScreen({
-  inSettings = false,
-}: {
-  inSettings?: boolean;
-}) {
+export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
   const t = useMessages();
 
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -144,7 +141,6 @@ export function MembersScreen({
   // An archived group and a read-only copy only list their members (GROUPS-156.2).
   const editable = group && !isReadOnlyGroup(group);
   const canAdd = group && canAddGroupMember(group.shared, group.members.length);
-  const base = inSettings ? '/settings/archived-groups' : '/groups';
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // The member whose phones are being removed, or you while you leave (GROUPS-151.1).
@@ -348,8 +344,7 @@ export function MembersScreen({
   }
 
   /** Asks first, with what you still owe or are owed (GROUPS-152.2). */
-  async function confirmLeave(you: GroupMember) {
-    if (!group) return;
+  async function confirmLeave(group: GroupDetails, you: GroupMember) {
     const amounts = (await readGroupAmounts(database, [group])).get(group.id)!;
     const balance = outstandingBalances(amounts, you.id, currentLocale());
     const message = [
@@ -416,7 +411,7 @@ export function MembersScreen({
                   label: t('groups.leave'),
                   destructive: true,
                   onPress: () =>
-                    void confirmLeave(member).catch(() => undefined),
+                    void confirmLeave(group, member).catch(() => undefined),
                 },
               ]
             : []

@@ -1,5 +1,5 @@
 # On Android, scrolls the capsule row back to its start with a drag from the capsule named FROM,
-# so the first capsules are on screen again (LEDGER-133.2). iOS shows the whole row. Not a flow of
+# so the first capsules are on screen again (LEDGER-133.3). iOS shows the whole row. Not a flow of
 # its own: Maestro runs only the files at the top of a folder.
 appId: com.tomchen.sharedexpensetracker
 ---
@@ -12,3 +12,14 @@ appId: com.tomchen.sharedexpensetracker
             text: ${FROM}
           direction: RIGHT
       - waitForAnimationToEnd
+      # The Store capsule makes the row longer than one drag, so drag on until Category shows.
+      - repeat:
+          times: 3
+          while:
+            notVisible: Category.*
+          commands:
+            - swipe:
+                from:
+                  text: 'Ledger.*|Paid by.*'
+                direction: RIGHT
+            - waitForAnimationToEnd

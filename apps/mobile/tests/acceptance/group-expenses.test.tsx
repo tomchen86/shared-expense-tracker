@@ -340,7 +340,7 @@ test("[GROUPS-61.7] keeps a former member's name on the card of an expense they 
   );
 });
 
-test("[GROUPS-61.7] [LEDGER-33.5] draws the category's emoji and dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
+test("[GROUPS-61.7] [LEDGER-33.6] draws the category's emoji and dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');

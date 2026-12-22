@@ -37,7 +37,7 @@ export async function saveLocalAppearance(
   );
 }
 
-/** The chart type both Insights use (INSIGHTS-26.1). */
+/** The chart type both Insights use (INSIGHTS-26.2). */
 export async function readLocalChartType(
   executor: SqlExecutor,
 ): Promise<InsightChartPreference> {

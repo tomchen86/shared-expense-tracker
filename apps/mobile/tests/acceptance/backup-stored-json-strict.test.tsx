@@ -288,7 +288,7 @@ test.each<[string, Stored, string]>([
 );
 
 // A stored list filter is no text of BACKUP-58.1: its table's CHECK already takes only JSON
-// (BACKUP-16.8), and JSON of a form the app does not write reads as no filter (LEDGER-416.2).
+// (BACKUP-16.8), and JSON of a form the app does not write reads as no filter (LEDGER-416.3).
 
 /** SQL that stores, for Brisbane's list, the current filter and the saved filters given as SQL values. */
 const listFilters = (current: string, saved: string) =>
