@@ -61,10 +61,12 @@ export function InviteSheet({
   const locale = useLocale();
   const [result, setResult] = useState<InviteResult>();
   const [attempt, setAttempt] = useState(0);
-  const revoking = useRef(false);
+  // This component outlives an opening, so each opening gets a guard of its own.
+  const revoking = useRef({ sent: false });
   const paper = useInvitePaper();
 
   useEffect(() => {
+    revoking.current = { sent: false };
     if (!visible) {
       setResult(undefined);
       return;
@@ -106,8 +108,9 @@ export function InviteSheet({
   }, [database, groupId, code, onClose]);
 
   async function revoke(codeToRevoke: string) {
-    if (revoking.current) return;
-    revoking.current = true;
+    const guard = revoking.current;
+    if (guard.sent) return;
+    guard.sent = true;
     const target = paper.view.current;
     try {
       await revokeInvite(database, groupId, codeToRevoke);
@@ -122,12 +125,12 @@ export function InviteSheet({
           [{ text: currentMessage('common.ok') }],
         );
     } finally {
-      revoking.current = false;
+      guard.sent = false;
     }
   }
 
   const askToRevoke = () => {
-    if (!code || revoking.current) return;
+    if (!code || revoking.current.sent) return;
     Alert.alert(
       currentMessage('join.revokeTitle'),
       currentMessage('join.revokeWarning'),

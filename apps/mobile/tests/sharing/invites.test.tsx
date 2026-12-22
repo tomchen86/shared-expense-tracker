@@ -12,7 +12,12 @@ import {
   pressReturn,
 } from '../acceptance/group-details-app';
 import { setPhoneClock } from '../acceptance/ledger-expense-app';
-import { T, received, secureStore } from '../acceptance/sharing-app';
+import {
+  T,
+  apiAnswersNext,
+  received,
+  secureStore,
+} from '../acceptance/sharing-app';
 import {
   WENT_WRONG,
   TOO_MANY_MEMBERS,
@@ -27,6 +32,7 @@ import {
   invited,
   isCreateGroup,
   isPutInvite,
+  isRevoke,
   keepAnswersBack,
   openedCard,
   partsOf,
@@ -109,6 +115,42 @@ test('a retained key can create and revoke an invite', async () => {
     expect.objectContaining({ text: 'Revoke', style: 'destructive' }),
   ]);
   await pressAlertButton('Revoke');
+  await expectInviteClosed();
+  expect(inviteOnApi(code)?.revoked).toBe(true);
+});
+
+test('a revoke still on its way holds back a second one in its own opening of Invite only', async () => {
+  await startAt({ Brisbane: [] });
+  const { code } = partsOf(await invited('Brisbane'));
+  const before = alertsShown().length;
+  const questions = () =>
+    alertsShown()
+      .slice(before)
+      .map(([title]) => title);
+  const revokes = () => received().filter(isRevoke).length;
+  apiAnswersNext(isRevoke, 403, JSON.stringify({ error: 'not-a-member' }));
+  const answerFirst = keepAnswersBack(isRevoke);
+  await pressInInvite('Revoke Link');
+  await pressAlertButton('Revoke');
+  await until(() => revokes() === 1, 'the first revoke');
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?']);
+
+  await closeInvite();
+  await pressInvite();
+  const answerSecond = keepAnswersBack(isRevoke);
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?', 'Revoke Link?']);
+  await pressAlertButton('Revoke');
+  await until(() => revokes() === 2, 'the second revoke');
+
+  // The first opening's failure neither shows here nor lets a third request go.
+  await answerFirst();
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?', 'Revoke Link?']);
+  expect(revokes()).toBe(2);
+
+  await answerSecond();
   await expectInviteClosed();
   expect(inviteOnApi(code)?.revoked).toBe(true);
 });
