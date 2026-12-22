@@ -703,6 +703,12 @@ test('[INSIGHTS-28.3] shows Previous period, the period name and Next period abo
   expect(
     within(insightsScreen()).queryByLabelText('Period aggregation'),
   ).toBeNull();
+  // A native iOS control holds its name in `label`, which the query above does not read.
+  expect(
+    insightsScreen().queryAll(
+      (view) => view.props.label === 'Period aggregation',
+    ),
+  ).toHaveLength(0);
 });
 
 test('[INSIGHTS-32.2] [INSIGHTS-69.1] steps into empty months across New Year and back, without changing the comparison', async () => {

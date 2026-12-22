@@ -60,7 +60,7 @@ import {
 import { JoinRequests } from './join-requests';
 import { nameSaveErrorMessage } from './name-save-error';
 import { alertReadOnlyCopy } from './read-only-copy-alert';
-import { readGroupDetails, useGroup } from './use-group';
+import { readGroupDetails, useGroup, type GroupDetails } from './use-group';
 import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
@@ -344,8 +344,7 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
   }
 
   /** Asks first, with what you still owe or are owed (GROUPS-152.2). */
-  async function confirmLeave(you: GroupMember) {
-    if (!group) return;
+  async function confirmLeave(group: GroupDetails, you: GroupMember) {
     const amounts = (await readGroupAmounts(database, [group])).get(group.id)!;
     const balance = outstandingBalances(amounts, you.id, currentLocale());
     const message = [
@@ -412,7 +411,7 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
                   label: t('groups.leave'),
                   destructive: true,
                   onPress: () =>
-                    void confirmLeave(member).catch(() => undefined),
+                    void confirmLeave(group, member).catch(() => undefined),
                 },
               ]
             : []

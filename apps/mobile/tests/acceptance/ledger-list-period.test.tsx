@@ -100,6 +100,7 @@ import {
 } from './group-details-app';
 import { balanceLines, showGroup } from './group-balances-app';
 import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
+import { recordRepayment } from './ledger-repayment-app';
 import {
   deleteByAction,
   pressUndo,
@@ -1268,6 +1269,37 @@ test('[LEDGER-146.3] the opening month follows two successive returns without a 
   await expectPeriod(expensesRoot, 'December 2026');
 });
 
+test('[LEDGER-146.3] a fortnight follows the calendar over two successive returns', async () => {
+  await startExpenses('Asia/Taipei', '2027-01-07T04:00:00Z');
+  await tapTab('Settings');
+  await setShortcut('Fortnight', true);
+  await setPayday('2026-12-25');
+  await tapTab('Expenses');
+  await pickPeriod(expensesRoot(), 'This Fortnight');
+  await expectPeriod(expensesRoot, 'Dec 25, 2026 – Jan 7, 2027');
+  await comeBackOn('2027-01-08');
+  await expectPeriod(expensesRoot, 'Jan 8, 2027 – Jan 21, 2027');
+  await comeBackOn('2027-01-22');
+  await expectPeriod(expensesRoot, 'Jan 22, 2027 – Feb 4, 2027');
+});
+
+test('[LEDGER-108.4] [INSIGHTS-32.2] Insights stays on October when the app comes back in November, and can then step forward', async () => {
+  await startExpenses('Asia/Taipei', '2026-10-31T04:00:00Z');
+  await spend('Coffee run', '2026-10-30');
+  await pressTotal(expensesRoot());
+  await expectInsights();
+  expect(selectedPeriod()).toBe('October 2026');
+  expect(enabledArrows(insightsScreen())).toEqual(['Previous period']);
+
+  await comeBackOn('2026-11-01');
+
+  expect(selectedPeriod()).toBe('October 2026');
+  expect(enabledArrows(insightsScreen())).toEqual([
+    'Previous period',
+    'Next period',
+  ]);
+});
+
 test('[LEDGER-146.3] moves the expense list to this month when the app comes back in a later month than the one it opened on', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-30');
@@ -1589,6 +1621,27 @@ test('[SHELL-88.1] [SHELL-89.1] [LEDGER-109.3] enables shortcuts independently i
   );
 });
 
+test('[SHELL-88.1] first enabling Fortnight after coming back in a new month starts Payday on the first of that month', async () => {
+  await startExpenses('Asia/Taipei', '2026-10-31T04:00:00Z');
+  await tapTab('Settings');
+
+  await comeBackOn('2026-11-01');
+  await setShortcut('Fortnight', true);
+
+  expect(payday()?.value).toBe('2026-11-01');
+});
+
+test('[SHELL-88.1] offers a Payday through the new today when the app comes back to an open Settings', async () => {
+  await startExpenses();
+  await tapTab('Settings');
+  await setShortcut('Fortnight', true);
+  expect(payday()?.maximumDate).toBe('2026-10-30');
+
+  await comeBackOn('2026-10-31');
+
+  expect(payday()?.maximumDate).toBe('2026-10-31');
+});
+
 test('[LEDGER-438.1] [LEDGER-107.3] [LEDGER-108.4] [INSIGHTS-60.1] [INSIGHTS-71.1] calendar quarters cross the year and carry the whole selected quarter into Insights', async () => {
   await startExpenses('Asia/Taipei', '2026-01-07T04:00:00Z');
   await spend('Before', '2025-09-30', '1');
@@ -1723,6 +1776,44 @@ test('[LEDGER-435.1] [LEDGER-64.5] offers the years before filtering, including 
   await showGroup('Brisbane');
   await pickPeriod(screenOf('Brisbane'), 'Select Year…');
   expect(yearButtons()).toEqual(['2023', '2022']);
+});
+
+test('[LEDGER-435.1] offers no year for a repayment, on Expenses or in the group', async () => {
+  await startWithGroups(BRISBANE);
+  await brisbaneSpends('Dinner', '2025-07-01');
+  await recordRepayment('Brisbane', {
+    from: 'Taylor (You)',
+    to: 'Casey',
+    amount: '20',
+    date: '2023-07-01',
+  });
+  await pickPeriod(brisbane(), 'Select Year…');
+  const inGroup = yearButtons();
+  await pressOnBar('Select Year', 'Cancel');
+  await tapTab('Expenses');
+  await pickPeriod(expensesRoot(), 'Select Year…');
+  expect({ inGroup, onExpenses: yearButtons() }).toEqual({
+    inGroup: ['2025'],
+    onExpenses: ['2025'],
+  });
+});
+
+test('[LEDGER-436.1] opens Select Month on the earliest year from a period before every expense', async () => {
+  await startExpenses();
+  for (const year of ['2024', '2025', '2026'])
+    await spend(`In ${year}`, `${year}-03-10`);
+  await choosePeriod('Expenses', 'This Year');
+  for (let steps = 0; steps < 3; steps++)
+    await pressPreviousPeriod(expensesRoot());
+  await expectPeriod(expensesRoot, '2023');
+
+  await pickPeriod(expensesRoot(), 'Select Month…');
+
+  const picker = screenOf('Select Month');
+  expect(linesIn(picker).filter((line) => /^\d{4}$/.test(line))).toEqual([
+    '2024',
+  ]);
+  expect(enabledArrows(picker)).toEqual(['Next period']);
 });
 
 test('[LEDGER-436.1] [LEDGER-437.1] jumps from All Time to an empty month across a gap, with a direct year menu and bounded arrows', async () => {

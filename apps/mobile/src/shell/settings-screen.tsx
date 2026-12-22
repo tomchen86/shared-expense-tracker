@@ -33,6 +33,7 @@ import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
 import { firstRange, today } from '../ledger/list-period';
 import { usePersonalTrashCount } from '../ledger/use-deleted-expenses';
+import { useToday } from '../ledger/use-today';
 import {
   useAppearanceOption,
   useLocalIdentity,
@@ -65,7 +66,7 @@ export function SettingsScreen() {
   const trashCount = usePersonalTrashCount();
   const saveName = useSaveLocalName();
   const { preferences, change } = usePeriodPreferences();
-  const day = today();
+  const day = useToday();
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
   const backup = useBackup();
@@ -341,7 +342,7 @@ export function SettingsScreen() {
             onChange={(fortnight) =>
               change({
                 fortnight,
-                payday: preferences.payday ?? firstRange(day).from,
+                payday: preferences.payday ?? firstRange(today()).from,
               })
             }
           />

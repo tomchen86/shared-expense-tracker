@@ -522,6 +522,28 @@ test('[INSIGHTS-65.1] [INSIGHTS-67.1] [INSIGHTS-48.2] two joint payments form on
   expectMenu(['Category', 'Store', 'Paid By'], 'Paid By', 'Groups');
 });
 
+test('[INSIGHTS-65.1] puts You before the other payers of a joint payment', async () => {
+  await startWithGroups(BRISBANE);
+  const shared = { group: 'Brisbane', sharers: [me, 'Blake'] };
+  await addGroupExpense({
+    ...shared,
+    title: 'Lunch',
+    amount: '6',
+    payers: [
+      ['Casey', '4'],
+      [me, '2'],
+    ],
+  });
+  await addGroupExpense({ ...shared, title: 'Tea', amount: '4', payer: me });
+  await showGroup('Brisbane');
+  await fromGroup();
+  await select('Paid By', 'Groups');
+  expect(rows('Groups')).toEqual([
+    ['You + Casey', '$6.00 · 60.0%'],
+    ['You', '$4.00 · 40.0%'],
+  ]);
+});
+
 test('[INSIGHTS-64.1] [INSIGHTS-66.1] [INSIGHTS-67.1] separates absent and literal No Store, merges equal names across addresses and drills into the tapped identity', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee', amount: '3' });
@@ -732,6 +754,26 @@ test('[INSIGHTS-62.1] [INSIGHTS-63.1] [INSIGHTS-68.1] [LEDGER-443.1] [LEDGER-129
     ['Shopping', '$12.00 · 66.7%'],
     [food, '$6.00 · 33.3%'],
   ]);
+});
+
+test('[INSIGHTS-68.1] with no breakdown left lists the cards of every currency by date, newest first, then the one added last', async () => {
+  await startExpenses();
+  setRegionCurrency('JPY');
+  await addExpense({ title: 'Ramen', date: '2026-10-08', amount: '300' });
+  setRegionCurrency('USD');
+  await addExpense({ title: 'Tea', date: '2026-10-09', amount: '3' });
+  await addExpense({ title: 'Milk', date: '2026-10-08', amount: '1' });
+  await choose('Expenses', 'Category', food);
+  await choose('Expenses', 'Ledger', 'Personal');
+  await choose('Expenses', 'Store', 'No Store');
+  await fromExpenses();
+  expect(breakdown()).toBeUndefined();
+  expect(totals()).toEqual(['¥300', '$4.00']);
+  expect(
+    insightsLines().filter((line) =>
+      /^(Tea|Milk|Ramen|Oct \d+, 2026)$/.test(line),
+    ),
+  ).toEqual(['Oct 9, 2026', 'Tea', 'Oct 8, 2026', 'Milk', 'Ramen']);
 });
 
 test('[INSIGHTS-68.1] [INSIGHTS-62.1] [LEDGER-443.1] all three group conditions keep full cards and matching share, including a joint payment with no store', async () => {
