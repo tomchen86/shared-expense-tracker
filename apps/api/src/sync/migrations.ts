@@ -9,7 +9,10 @@ import type { Migration } from '../database/migrate';
  *   turns (ADR-0016).
  * - `group_members`: a member device of a group, with its progress: the cursor of its
  *   latest download and the API's time then, both empty until it has downloaded. While
- *   it waits for a snapshot, it also has the time it was last marked as waiting.
+ *   it waits for a snapshot, it also has the time it was last marked as waiting. The
+ *   columns of sharing/0014 are its notification settings in the group, and the times of
+ *   the last uploads that sent it a push for an expense and for a repayment
+ *   (SHARING-400.3).
  * - `group_events`: an event as it was uploaded, with what the API recorded about it. A
  *   group has each event ID once and each sequence number once.
  * - `group_snapshots` and `snapshot_chunks`: the envelope for one recipient, the time

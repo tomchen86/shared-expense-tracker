@@ -11,6 +11,7 @@ import {
   secureStoreEntries,
 } from '../../tests/acceptance/sharing-app';
 import { syncGroup } from '../sync/loop';
+import { countLocalDataReplacement } from '../sync/replacements';
 import { fetchDeviceSyncTimes } from '../sync/roster';
 import { sendApiRequest } from './api-request';
 import { putInvite } from './invite-api';
@@ -225,6 +226,67 @@ test('a request made for a lost identity that is still stored is told the author
       deviceId: 'lost-phone',
     }),
   ).resolves.toEqual({ outcome: 'authorization-lost' });
+  expect(exchange).not.toHaveBeenCalled();
+});
+
+test('of two requests handed over together by a phone with no identity, the second makes none once an import has left the phone with none', async () => {
+  await db.exec(`
+    DELETE FROM sync_groups;
+    DELETE FROM join_requests;
+    DELETE FROM device_identity;
+  `);
+  const exchange = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(async () => {
+      const [{ deviceId }] = await db.all<{ deviceId: string }>(
+        'SELECT deviceId FROM device_identity',
+      );
+      // As an import of the file of a phone that never had one, before the API answers the
+      // first request's registration.
+      await db.transaction(async (tx) => {
+        countLocalDataReplacement(db);
+        await tx.run('DELETE FROM device_identity');
+      });
+      return new Response(JSON.stringify({ deviceId }), { status: 200 });
+    });
+  const request = () =>
+    sendApiRequest(db, {
+      apiUrl: 'https://api.example.test',
+      method: 'GET',
+      path: '/pending',
+    });
+
+  const [first, second] = await Promise.allSettled([request(), request()]);
+
+  expect(first).toEqual({
+    status: 'rejected',
+    reason: new Error('The device identity changed'),
+  });
+  expect(second).toEqual({
+    status: 'fulfilled',
+    value: { outcome: 'identity-changed' },
+  });
+  expect(exchange).toHaveBeenCalledTimes(1);
+  expect(await db.all('SELECT deviceId FROM device_identity')).toEqual([]);
+});
+
+test('a request that waits for its turn while the import of a file with the same identity commits sends nothing', async () => {
+  await db.run(
+    "UPDATE device_identity SET deviceId = 'phone-a', registered = 1",
+  );
+  addSecureStoreEntry('device-seed.phone-a', 'a1'.repeat(32));
+  const exchange = jest.spyOn(globalThis, 'fetch');
+
+  const waiting = sendApiRequest(db, {
+    apiUrl: 'https://api.example.test',
+    method: 'POST',
+    path: '/groups/active/events',
+    body: 'made on the data before the import',
+    deviceId: 'phone-a',
+  });
+  countLocalDataReplacement(db);
+
+  await expect(waiting).resolves.toEqual({ outcome: 'identity-changed' });
   expect(exchange).not.toHaveBeenCalled();
 });
 

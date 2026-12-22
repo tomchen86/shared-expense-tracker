@@ -221,7 +221,7 @@ describe('LEDGER-265.2', () => {
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
   });
 
-  test('[LEDGER-265.2] [SYNC-67.1] the other phone has the store, and the API never saw its name, its address or its location', async () => {
+  test('[LEDGER-265.2] [SYNC-67.2] the other phone has the store, and the API never saw its name, its address or its location', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 

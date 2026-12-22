@@ -1,3 +1,4 @@
+import type { AddedKind } from '@shared-expense/domain/api';
 import type { ISql } from 'postgres';
 import type { AppEnv } from '../app';
 import type { Sql } from '../database/connect';
@@ -9,80 +10,139 @@ export type PushRecipient = {
   language: Language;
 };
 type Decision = { kind: 'join-approved' | 'join-declined'; code: string };
-type PushData = { kind: 'join-request'; groupId: string } | Decision;
+/** What a message carries: its kind, and the group or the invite a tap on it opens. */
+type PushData =
+  | { kind: 'join-request' | 'new-expense' | 'new-repayment'; groupId: string }
+  | Decision;
+type Message = { recipient: PushRecipient; data: PushData };
 
-// These messages need no text parameters. Group and invite IDs only route taps.
-type Message = { code: 'request' | 'approval' | 'rejection'; parameters: [] };
-type PendingPush = {
-  recipients: PushRecipient[];
-  message: Message;
-  data: PushData;
-};
+/** The shortest time between two pushes of one kind to a phone for a group (SHARING-452.1). */
+const PUSH_INTERVAL_MS = 60_000;
 
+// The texts take no parameters: the API knows no name, amount or number to put in them.
 const text: Record<
   Language,
-  Record<Message['code'], { title: string; body: string }>
+  Record<PushData['kind'], { title: string; body: string }>
 > = {
   en: {
-    request: {
+    'join-request': {
       title: 'Join Request',
       body: 'Someone wants to join your shared group.',
     },
-    approval: {
+    'join-approved': {
       title: 'Request Approved',
       body: "You've joined the shared group.",
     },
-    rejection: {
+    'join-declined': {
       title: 'Request Declined',
       body: "Your request to join wasn't approved.",
     },
+    'new-expense': {
+      title: 'New Expense',
+      body: "There's a new expense in your shared group.",
+    },
+    'new-repayment': {
+      title: 'Repayment',
+      body: "There's a new repayment in your shared group.",
+    },
   },
   'zh-Hant': {
-    request: { title: '加入申請', body: '有人想加入你的共用群組。' },
-    approval: { title: '申請已核准', body: '你已加入共用群組。' },
-    rejection: { title: '申請遭拒', body: '你的加入申請未獲核准。' },
+    'join-request': {
+      title: '加入申請',
+      body: '有人想加入你的共用群組。',
+    },
+    'join-approved': { title: '申請已核准', body: '你已加入共用群組。' },
+    'join-declined': { title: '申請遭拒', body: '你的加入申請未獲核准。' },
+    'new-expense': { title: '新支出', body: '你的共用群組有新的支出。' },
+    'new-repayment': { title: '還款', body: '你的共用群組有新的還款。' },
   },
 };
 
-/** Take the recipients in the transaction, and send only once the route sees it commit. */
-export class JoinPush {
-  private pending?: PendingPush;
+/** The Android notification category of each kind. The phone makes all three (SHARING-468.1). */
+const category: Record<PushData['kind'], string> = {
+  'join-request': 'join-requests',
+  'join-approved': 'join-requests',
+  'join-declined': 'join-requests',
+  'new-expense': 'new-expenses',
+  'new-repayment': 'repayments',
+};
+
+/** What is pushed for a kind of record, and a member phone's columns for it (sharing/0014). */
+const pushOf = {
+  expense: {
+    kind: 'new-expense',
+    setting: 'notify_expenses',
+    pushedAt: 'expense_pushed_at_ms',
+  },
+  repayment: {
+    kind: 'new-repayment',
+    setting: 'notify_repayments',
+    pushedAt: 'repayment_pushed_at_ms',
+  },
+} as const;
+
+/**
+ * What a request will push once it has stored what it stores (ADR-0068): the code that
+ * writes takes the recipients in its transaction, and the route sends after the commit.
+ */
+export class PushNews {
+  private readonly messages: Message[] = [];
 
   constructor(private readonly env: AppEnv['Bindings']) {}
 
+  private add(recipients: PushRecipient[], data: PushData) {
+    this.messages.push(...recipients.map((recipient) => ({ recipient, data })));
+  }
+
+  /** A request to join, to the member phones that have those on in the group (SHARING-401.3). */
   async toMembers(tx: ISql, groupId: string) {
     if (!this.env.expoAccessToken) return;
     const recipients = await tx<PushRecipient[]>`
       SELECT device_id, token, language FROM group_members JOIN push_tokens USING (device_id)
-      WHERE group_id = ${groupId} ORDER BY device_id`;
-    this.pending = {
-      recipients,
-      message: { code: 'request', parameters: [] },
-      data: { kind: 'join-request', groupId },
-    };
+      WHERE group_id = ${groupId} AND notify_join_requests ORDER BY device_id`;
+    this.add(recipients, { kind: 'join-request', groupId });
   }
 
   async toApplicant(tx: ISql, deviceId: string, data: Decision) {
     if (!this.env.expoAccessToken) return;
     const recipients = await tx<PushRecipient[]>`
       SELECT device_id, token, language FROM push_tokens WHERE device_id = ${deviceId}`;
-    this.pending = {
-      recipients,
-      message: {
-        code: data.kind === 'join-approved' ? 'approval' : 'rejection',
-        parameters: [],
-      },
-      data,
-    };
+    this.add(recipients, data);
+  }
+
+  /**
+   * Each kind an upload adds, to the group's other member phones that have the kind on
+   * there and were sent none for a minute (SHARING-450.1, SHARING-452.1). The statement
+   * that finds those phones records the upload's time for them. The upload holds the
+   * group's row until it commits, so the next one judges by the time recorded here.
+   */
+  async toOtherMembers(
+    tx: ISql,
+    upload: { groupId: string; deviceId: string; now: number },
+    added: readonly AddedKind[],
+  ) {
+    if (!this.env.expoAccessToken) return;
+    const { groupId, deviceId, now } = upload;
+    for (const adds of added) {
+      const { kind, setting, pushedAt } = pushOf[adds];
+      const recipients = await tx<PushRecipient[]>`
+        UPDATE group_members m SET ${tx(pushedAt)} = ${now}
+        FROM push_tokens t
+        WHERE m.group_id = ${groupId} AND m.device_id <> ${deviceId}
+          AND t.device_id = m.device_id AND m.${tx(setting)}
+          AND coalesce(m.${tx(pushedAt)} <= ${now - PUSH_INTERVAL_MS}, true)
+        RETURNING t.device_id, t.token, t.language`;
+      this.add(recipients, { kind, groupId });
+    }
   }
 
   send() {
     const { sql, now, expoAccessToken, usage } = this.env;
-    if (!expoAccessToken || !this.pending?.recipients.length) return;
+    if (!expoAccessToken || !this.messages.length) return;
     usage.afterAnswer(
-      sendPush(sql, now, expoAccessToken, this.pending).catch(() => {
+      sendPush(sql, now, expoAccessToken, this.messages).catch(() => {
         // Expo's errors and the request itself may contain secrets.
-        console.error('Could not send join notifications');
+        console.error('Could not send notifications');
       }),
     );
   }
@@ -144,26 +204,29 @@ async function sendPush(
   sql: Sql,
   now: () => number,
   accessToken: string,
-  { recipients, message, data }: PendingPush,
+  messages: readonly Message[],
 ) {
-  const messages = recipients.map(({ token, language }) => ({
-    to: token,
-    ...text[language][message.code],
-    sound: 'default',
-    priority: 'high',
-    ttl: 604_800,
-    channelId: 'join-requests',
-    ...(data.kind === 'join-request' && { threadId: data.groupId }),
-    data,
-  }));
-  const tickets = await expo(accessToken, 'send', messages);
-  if (!Array.isArray(tickets) || tickets.length !== recipients.length) {
+  const tickets = await expo(
+    accessToken,
+    'send',
+    messages.map(({ recipient: { token, language }, data }) => ({
+      to: token,
+      ...text[language][data.kind],
+      sound: 'default',
+      priority: 'high',
+      ttl: 604_800,
+      channelId: category[data.kind],
+      ...('groupId' in data && { threadId: data.groupId }),
+      data,
+    })),
+  );
+  if (!Array.isArray(tickets) || tickets.length !== messages.length) {
     throw new Error('Missing push tickets');
   }
 
   const time = now();
   await Promise.all(
-    recipients.map(async ({ device_id, token }, index) => {
+    messages.map(async ({ recipient: { device_id, token } }, index) => {
       const ticket: unknown = tickets[index];
       if (notRegistered(ticket)) {
         await sql`DELETE FROM push_tokens WHERE device_id = ${device_id} AND token = ${token}`;

@@ -41,6 +41,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著是一列，照 Settings 裡顯示值的列：左邊「Store」，右邊次要文字顏色的店名和同色的系統符號 `chevron.right`，沒有強調色，整列是一個連結（LEDGER-263.2）；地址在下面，不在連結裡。按這一列或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時整列和地圖變淡（不透明度 0.7，和按著時一樣），最多 3 秒，沒有網路時不找，直接打開地圖 App（LEDGER-270.3、LEDGER-418.1、LEDGER-419.1）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
 | 支出明細「HOW IT WAS SPLIT」裡 By item 的品項列 | 明細的列，左邊名稱下面多一行較小的灰字，是給誰的人（LEDGER-66.6），右邊是金額；未定：照原廠的副標題列做，沒有找過對照的畫面，也還沒在手機上看過 | | |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Members 最下面的「Notifications」區塊：三列各一個開關（GROUPS-215.1、SHARING-460.1 到 SHARING-466.1） | Reminders 裡共享列表的「Notify When」區塊，每種通知一個開關；開關是系統的。只從系統檔的字串知道有這個區塊和它的兩個開關，版面還沒有對照過：模擬器沒有 Reminders，共享列表也要登入 Apple 帳號。對照以前，標題和列照同一張 sheet 的 Requests 區塊畫，列之間沒有分隔線，和 Members 的其他列一樣。通知在系統設定裡關掉、還沒問過、或讀不到設定時，那一句和按鈕自己一張卡片：上面是一般文字，下面是一列強調色的文字按鈕，和「Add Member」一樣，不是警告的顏色；只有按鈕時（Android 關掉其中一種）卡片裡只有那一列。原廠怎麼排那一句：未定 | 27.2（字串） | |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |

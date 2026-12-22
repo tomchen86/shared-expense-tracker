@@ -483,8 +483,8 @@ describe('SHARING-271.1', () => {
   });
 });
 
-describe('GROUPS-151.1', () => {
-  test('[GROUPS-151.1] shows Removing… on the member’s row and locks Members until the removal has ended', async () => {
+describe('GROUPS-151.2', () => {
+  test('[GROUPS-151.2] shows Removing… on the member’s row and locks Members until the removal has ended', async () => {
     await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -507,7 +507,7 @@ describe('GROUPS-151.1', () => {
     expect(await tapMember('Casey')).toBeDefined();
   });
 
-  test('[GROUPS-151.1] shows Leaving… on your row and locks Members until the leave has ended', async () => {
+  test('[GROUPS-151.2] shows Leaving… on your row and locks Members until the leave has ended', async () => {
     await inMembersWithDana();
     await askToLeave();
     const from = mark();
@@ -521,7 +521,7 @@ describe('GROUPS-151.1', () => {
     await releaseRemovals();
   });
 
-  test('[GROUPS-151.1] shows the member as before, and unlocks Members, when the removal did not go through', async () => {
+  test('[GROUPS-151.2] shows the member as before, and unlocks Members, when the removal did not go through', async () => {
     await inMembersWithDana();
     await askToRemoveDana();
     apiAnswersRemoval('rotation', 500, {});
