@@ -32,7 +32,7 @@ public class ReceiptScannerModule: Module {
           promise.reject(error)
         }
       }
-      picking.present(try picking.picker(for: source, limit: limit), over: presenter)
+      picking.present(source, limit: limit, over: presenter)
     }.runOnQueue(.main)
 
     AsyncFunction("open") { (number: Int) async throws -> [String: Any] in
@@ -48,8 +48,8 @@ public class ReceiptScannerModule: Module {
       return try await self.chosen().recognize(number, in: place, turns: turns, languages: languages)
     }
 
-    // A step that is still at work keeps what it needs until it ends, and then lets go of it too.
     AsyncFunction("giveBack") { () throws in
+      MainActor.assumeIsolated { self.receipt?.giveBack() }
       self.receipt = nil
       try ChosenFile.removeAll()
     }.runOnQueue(.main)
@@ -75,6 +75,10 @@ private struct PagePart: Record {
 /// One page at a time, off the main thread and off the queue that Expo's modules share.
 private let reading = DispatchQueue(
   label: "receipt-scanner.reading", qos: .userInitiated, autoreleaseFrequency: .workItem)
+/// A chosen file is opened here, so that its picker does not wait for the text of an earlier
+/// receipt: the first recognition after an install can take a minute.
+private let choosing = DispatchQueue(
+  label: "receipt-scanner.choosing", qos: .userInitiated, autoreleaseFrequency: .workItem)
 
 private func whileReading<Value>(_ work: @escaping () throws -> Value) async throws -> Value {
   try await withCheckedThrowingContinuation { done in
@@ -83,6 +87,7 @@ private func whileReading<Value>(_ work: @escaping () throws -> Value) async thr
 }
 
 /// What the user chose, and the page of it that was opened last.
+@MainActor
 private final class Receipt {
   enum Source {
     case scan(VNDocumentCameraScan)
@@ -91,15 +96,17 @@ private final class Receipt {
     case picture(ReceiptPage)
   }
 
-  private let source: Source
-  /// Only one, because an open photo takes up to 200 MB. Read and written on `reading`.
+  /// Never changes, and only one step at a time uses it.
+  nonisolated(unsafe) private let source: Source
+  /// Only one, because an open photo takes up to 200 MB.
   private var opened: (number: Int, page: ReceiptPage)?
+  private var isGivenBack = false
 
-  init(_ source: Source) {
+  nonisolated init(_ source: Source) {
     self.source = source
   }
 
-  var pageCount: Int {
+  nonisolated var pageCount: Int {
     switch source {
     case .scan(let scan): return scan.pageCount
     case .photos(let photos): return photos.count
@@ -110,31 +117,41 @@ private final class Receipt {
 
   func open(_ number: Int) async throws -> ReceiptPage {
     guard (0..<pageCount).contains(number) else { throw ReceiptError.noSuchPage }
+    // Before the next one is loaded: a photo that is still in iCloud can take long.
+    opened = nil
     let load: () -> ReceiptPage?
     switch source {
     case .scan(let scan): load = { ReceiptPage(scan.imageOfPage(at: number)) }
     case .photos(let photos):
-      // Not on `reading`: a photo that is still in iCloud can take long.
       let photo = try await data(of: photos[number])
       load = { mainPicture(of: photo) }
     case .pdf(let document): load = { openedPage(of: document, at: number) }
     case .picture(let page): load = { page }
     }
-    return try await whileReading {
-      self.opened = nil
+    guard !isGivenBack else { throw ReceiptError.noSuchPage }
+    let page = try await whileReading {
       guard let page = load() else { throw ReceiptError.cannotOpen }
-      self.opened = (number, page)
       return page
     }
+    guard !isGivenBack else { throw ReceiptError.noSuchPage }
+    opened = (number, page)
+    return page
   }
 
   func recognize(
     _ number: Int, in part: CGRect, turns: Int, languages: [String]
   ) async throws -> [[String: Any]] {
-    try await whileReading {
-      guard let opened = self.opened, opened.number == number else { throw ReceiptError.noSuchPage }
-      return try opened.page.recognize(in: part, turns: turns, languages: languages)
+    guard let opened, opened.number == number else { throw ReceiptError.noSuchPage }
+    return try await whileReading {
+      try opened.page.recognize(in: part, turns: turns, languages: languages)
     }
+  }
+
+  /// Lets go of the page, and neither opens nor keeps another. Only a step that is at work ends
+  /// with the page it has.
+  func giveBack() {
+    isGivenBack = true
+    opened = nil
   }
 }
 
@@ -177,11 +194,17 @@ private enum ChosenFile {
   private static let folder = FileManager.default.temporaryDirectory
     .appendingPathComponent("ReceiptScanner", isDirectory: true)
 
-  /// Moves the picker's copy to `folder`, under a name that says nothing.
+  /// Moves the picker's copy to `folder`, under a name that says nothing. A copy that cannot be
+  /// moved is deleted: nobody would look for it where the system put it.
   static func keep(_ copy: URL) throws -> URL {
     let kept = folder.appendingPathComponent(UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    try FileManager.default.moveItem(at: copy, to: kept)
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try FileManager.default.moveItem(at: copy, to: kept)
+    } catch {
+      try? FileManager.default.removeItem(at: copy)
+      throw error
+    }
     return kept
   }
 
@@ -231,10 +254,11 @@ private final class Picking: NSObject, UIAdaptivePresentationControllerDelegate,
     picker.dismiss(animated: true) { self.finish() }
   }
 
-  func picker(for source: ReceiptSource, limit: Int) throws -> UIViewController {
+  /// Nil on a phone without a document camera.
+  private func picker(for source: ReceiptSource, limit: Int) -> UIViewController? {
     switch source {
     case .camera:
-      guard VNDocumentCameraViewController.isSupported else { throw ReceiptError.cannotOpen }
+      guard VNDocumentCameraViewController.isSupported else { return nil }
       let camera = VNDocumentCameraViewController()
       camera.delegate = self
       return camera
@@ -255,7 +279,11 @@ private final class Picking: NSObject, UIAdaptivePresentationControllerDelegate,
     }
   }
 
-  func present(_ picker: UIViewController, over presenter: UIViewController) {
+  func present(_ source: ReceiptSource, limit: Int, over presenter: UIViewController) {
+    guard let picker = picker(for: source, limit: limit) else {
+      chosen = .failure(ReceiptError.cannotOpen)
+      return finish()
+    }
     objc_setAssociatedObject(picker, &Picking.held, self, .OBJC_ASSOCIATION_RETAIN)
     picker.presentationController?.delegate = self
     presenter.present(picker, animated: true)
@@ -291,7 +319,7 @@ private final class Picking: NSObject, UIAdaptivePresentationControllerDelegate,
     guard let copy = urls.first else { return close(controller, .success(nil)) }
     let file = Result { try ChosenFile.keep(copy) }
     chosen = .failure(ReceiptError.cannotOpen)
-    reading.async {
+    choosing.async {
       let receipt = (try? file.get()).flatMap(ChosenFile.open)
       DispatchQueue.main.async {
         self.close(controller, receipt.map { .success($0) } ?? .failure(ReceiptError.cannotOpen))

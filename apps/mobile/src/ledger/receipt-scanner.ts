@@ -116,8 +116,9 @@ export const recognizeText = async (
 
 /**
  * Deletes every copy the module holds when this is called, in memory and in files, those that an
- * earlier run of the app left included, and resolves once they are gone. The user's own photo or
- * file stays where it is, and so does what is chosen after the call. A step still at work on a
- * copy may then reject.
+ * earlier run of the app left included, and resolves once they are gone. Only a step that is
+ * already at work on a page keeps it, until it ends; a photo that arrives later is not opened, and
+ * its step rejects. The user's own photo or file stays where it is, and so does what is chosen
+ * after the call.
  */
 export const giveBack = async (): Promise<void> => native().giveBack();

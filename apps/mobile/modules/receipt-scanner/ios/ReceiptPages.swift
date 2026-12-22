@@ -148,7 +148,8 @@ private func onWhite(_ width: Int, _ height: Int, draw: (CGContext) -> Void) -> 
 private func isCutShort(_ file: Data, _ type: UTType) -> Bool {
   switch type {
   case .png:
-    return file.range(of: Data("IEND".utf8), options: .backwards) == nil
+    // With the length that it always has, 0: a comment in the picture can hold the word too.
+    return file.range(of: Data([0, 0, 0, 0]) + Data("IEND".utf8), options: .backwards) == nil
   case .jpeg:
     // Past what stands before the picture itself, where a small copy of it has an end of its own.
     var at = file.startIndex + 2
