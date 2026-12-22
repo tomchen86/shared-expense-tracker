@@ -517,7 +517,7 @@ test("[LEDGER-521.1] takes a listed merchant's names as one store: an alias, its
   await add('personal', 'Burger King', 'Travel');
   await add('personal', '7Eleven', 'Health');
   await add('personal', 'Disney+', 'Shopping');
-  // Of the two merchants in it, it names the one with the longer name (CATEGORIES-62.3).
+  // Of the two merchants in it, it names the one with the longer name (CATEGORIES-62.4).
   await add('personal', 'Lunch', 'Entertainment', { store: 'KFC Pizza Hut' });
 
   expect(

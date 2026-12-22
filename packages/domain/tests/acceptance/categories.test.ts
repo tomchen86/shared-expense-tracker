@@ -5,6 +5,7 @@ import {
   availableCategoryColors,
   categoryNameProblem,
   merchantCategory,
+  storeNameKey,
   tidyStoreName,
 } from '../../src';
 
@@ -239,7 +240,7 @@ const MERCHANT_LIST: [name: string, category: string, aliases: string[]][] = [
   ['Uber', 'Transportation', ['Uber']],
   ['Lyft', 'Transportation', ['Lyft']],
   ['DiDi', 'Transportation', ['DiDi', '滴滴']],
-  ['Amazon', 'Shopping', ['Amazon', '亞馬遜']],
+  ['Amazon', 'Shopping', ['Amazon', '亞馬遜', 'AMZN Mktp', 'AMZN.COM/BILL']],
   ['IKEA', 'Shopping', ['IKEA', '宜家']],
   ['Uniqlo', 'Shopping', ['Uniqlo', '優衣庫']],
   ['Zara', 'Shopping', ['Zara']],
@@ -266,7 +267,7 @@ const byName = (one: [string, ...unknown[]], other: [string, ...unknown[]]) =>
 const answers = (titles: string[]) =>
   titles.map((title) => [title, merchantCategory(title)]);
 
-test('[CATEGORIES-61.1] lists the 30 merchants, each with its aliases and its default category', () => {
+test('[CATEGORIES-61.2] lists the 30 merchants, each with its aliases and its default category', () => {
   expect(MERCHANT_LIST).toHaveLength(30);
   expect(
     MERCHANTS.map(
@@ -281,7 +282,7 @@ test('[CATEGORIES-61.1] lists the 30 merchants, each with its aliases and its de
   );
 });
 
-test('[CATEGORIES-61.1] counts 9 merchants of Food & Dining, 3 of Transportation, 8 of Shopping, 7 of Entertainment and 3 of Travel', () => {
+test('[CATEGORIES-61.2] counts 9 merchants of Food & Dining, 3 of Transportation, 8 of Shopping, 7 of Entertainment and 3 of Travel', () => {
   const counts: Record<string, number> = {};
   for (const { category } of MERCHANTS)
     counts[category] = (counts[category] ?? 0) + 1;
@@ -295,7 +296,7 @@ test('[CATEGORIES-61.1] counts 9 merchants of Food & Dining, 3 of Transportation
   });
 });
 
-test('[CATEGORIES-61.1] gives every merchant a default category by its name', () => {
+test('[CATEGORIES-61.2] gives every merchant a default category by its name', () => {
   const defaults = DEFAULT_CATEGORIES.map(({ name }) => name);
 
   expect(MERCHANTS).toHaveLength(30);
@@ -304,7 +305,7 @@ test('[CATEGORIES-61.1] gives every merchant a default category by its name', ()
   ).toEqual([]);
 });
 
-test('[CATEGORIES-61.1] answers every alias, as a title, with the default category of its merchant', () => {
+test('[CATEGORIES-61.2] answers every alias, as a title, with the default category of its merchant', () => {
   const expected = MERCHANT_LIST.flatMap(([, category, aliases]) =>
     aliases.map((alias) => [alias, category]),
   );
@@ -410,13 +411,13 @@ test.each([
     ],
   ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-62.3] matches %s',
+  '[CATEGORIES-62.4] matches %s',
   (_rule, expected) => {
     expect(answers(expected.map(([title]) => title))).toEqual(expected);
   },
 );
 
-test('[CATEGORIES-62.3] matches no alias that is only part of a word or a number', () => {
+test('[CATEGORIES-62.4] matches no alias that is only part of a word or a number', () => {
   // Uber and Netflix match, so a list that matched nothing would fail here.
   expect(
     answers([
@@ -447,7 +448,7 @@ test('[CATEGORIES-62.3] matches no alias that is only part of a word or a number
   ]);
 });
 
-test('[CATEGORIES-62.3] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
+test('[CATEGORIES-62.4] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
   expect(
     answers([
       '滴滴',
@@ -489,7 +490,7 @@ test('[CATEGORIES-62.3] matches 滴滴 and 亞馬遜 anywhere in a title, but no
   ]);
 });
 
-test('[CATEGORIES-62.3] matches a 滴滴 or 亞馬遜 of its own in a title that has an excluded word elsewhere', () => {
+test('[CATEGORIES-62.4] matches a 滴滴 or 亞馬遜 of its own in a title that has an excluded word elsewhere', () => {
   expect(
     answers([
       '點點滴滴 滴滴',
@@ -509,7 +510,7 @@ test('[CATEGORIES-62.3] matches a 滴滴 or 亞馬遜 of its own in a title that
   ]);
 });
 
-test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, and nothing in the Simplified 亚马逊, 亚马逊雨林 or 亚马逊河', () => {
+test('[CATEGORIES-62.4] matches no 滴滴 inside the Simplified 点点滴滴, and nothing in the Simplified 亚马逊, 亚马逊雨林 or 亚马逊河', () => {
   // 滴滴 matches, so a list that matched nothing would fail here. 点点滴滴纪念册 fails a
   // check that skips 点点滴滴 only when it is the whole title.
   expect(
@@ -533,7 +534,7 @@ test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, an
   ]);
 });
 
-test('[CATEGORIES-62.3] matches no 7-11 joined to a number by a hyphen, as in a date', () => {
+test('[CATEGORIES-62.4] matches no 7-11 joined to a number by a hyphen, as in a date', () => {
   expect(
     answers([
       '7-11-2026',
@@ -559,7 +560,7 @@ test('[CATEGORIES-62.3] matches no 7-11 joined to a number by a hyphen, as in a 
   ]);
 });
 
-test('[CATEGORIES-62.3] matches no 7-Eleven or 7 Eleven whose 7 is joined to a number before it by a hyphen', () => {
+test('[CATEGORIES-62.4] matches no 7-Eleven or 7 Eleven whose 7 is joined to a number before it by a hyphen', () => {
   expect(
     answers([
       '2026-7-Eleven',
@@ -575,13 +576,13 @@ test('[CATEGORIES-62.3] matches no 7-Eleven or 7 Eleven whose 7 is joined to a n
   ]);
 });
 
-test('[CATEGORIES-62.3] matches an alias that starts with a letter right after a number and a hyphen', () => {
+test('[CATEGORIES-62.4] matches an alias that starts with a letter right after a number and a hyphen', () => {
   expect(answers(['2026-12-Uber'])).toEqual([
     ['2026-12-Uber', 'Transportation'],
   ]);
 });
 
-test('[CATEGORIES-62.3] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
+test('[CATEGORIES-62.4] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
   expect(merchantCategory('Burger King')).toBe('Food & Dining');
   expect(answers(['', '   ', 'Coffee run', 'Booking', 'Burger'])).toEqual([
     ['', undefined],
@@ -590,6 +591,316 @@ test('[CATEGORIES-62.3] answers nothing for an empty title, spaces, or a title t
     ['Booking', undefined],
     ['Burger', undefined],
   ]);
+});
+
+// What a title is answered with as a title and as a store's name, so that each case also shows
+// that the category and the name to show agree.
+
+/** What each title is answered with, as [title, name to show, category]. */
+const namesAndCategories = (titles: string[]) =>
+  titles.map((title) => [title, tidyStoreName(title), merchantCategory(title)]);
+
+/** The answer for titles that name no merchant: each shown as it came, with no category. */
+const noMerchant = (titles: string[]) =>
+  titles.map((title) => [title, title, undefined]);
+
+const expectNamed = (expected: [string, string, string][]) =>
+  expect(namesAndCategories(expected.map(([title]) => title))).toEqual(
+    expected,
+  );
+
+test('[CATEGORIES-62.4] [CATEGORIES-90.1] finds a merchant whose name has an asterisk in it, with or without spaces around it', () => {
+  expectNamed([
+    ['UBER *EATS', 'Uber Eats', 'Food & Dining'],
+    ['UBER* EATS', 'Uber Eats', 'Food & Dining'],
+    ['UBER*EATS', 'Uber Eats', 'Food & Dining'],
+    ['UBER * EATS', 'Uber Eats', 'Food & Dining'],
+    ['UBER   *EATS', 'Uber Eats', 'Food & Dining'],
+    ['ＵＢＥＲ　＊ＥＡＴＳ', 'Uber Eats', 'Food & Dining'],
+    ['UBER *EATS SYDNEY AU', 'Uber Eats', 'Food & Dining'],
+    ['午餐 UBER *EATS', 'Uber Eats', 'Food & Dining'],
+    ['PAYPAL *UBER *EATS', 'Uber Eats', 'Food & Dining'],
+    // An asterisk that was dropped would leave no name here, and UberEats above.
+    ['BURGER*KING', 'Burger King', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-90.1] finds a merchant whose name has an asterisk before or after it', () => {
+  expectNamed([
+    ['UBER   *TRIP', 'Uber', 'Transportation'],
+    ['UBER*TRIP', 'Uber', 'Transportation'],
+    ['UBER *TRIP HELP.UBER.COM', 'Uber', 'Transportation'],
+    ['UBER *FEATS', 'Uber', 'Transportation'],
+    ['SQ *STARBUCKS*#02943', 'Starbucks', 'Food & Dining'],
+    ['GOOGLE *YouTube Videos', 'YouTube', 'Entertainment'],
+    ['AMZN Mktp US *A1B2C3D4E', 'Amazon', 'Shopping'],
+  ]);
+});
+
+test('[CATEGORIES-90.1] finds a merchant whose name is printed with several spaces in it', () => {
+  expectNamed([
+    ['BURGER   KING 0456', 'Burger King', 'Food & Dining'],
+    ['PIZZA  HUT', 'Pizza Hut', 'Food & Dining'],
+    ['7  ELEVEN', '7-Eleven', 'Food & Dining'],
+    ['DISNEY  PLUS', 'Disney+', 'Entertainment'],
+    ['SYDNEY UBER  EATS', 'Uber Eats', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-90.1] finds a merchant whose name has a line break next to an asterisk or a tab', () => {
+  expect(['UBER\n*EATS', 'BURGER\t\nKING'].map(tidyStoreName)).toEqual([
+    'Uber Eats',
+    'Burger King',
+  ]);
+});
+
+// The asterisk counts as a space only where the merchants are looked for.
+test('[CATEGORIES-90.1] keeps the asterisks and the spaces of a store that is not on the list', () => {
+  expect(tidyStoreName('SQ *ACME  CAFE')).toBe('SQ *ACME  CAFE');
+  expect(storeNameKey('SQ *ACME CAFE')).not.toBe(storeNameKey('SQ ACME CAFE'));
+});
+
+const PLACES = [
+  'bakery',
+  'bistro',
+  'cafe',
+  'café',
+  'clinic',
+  'cuisine',
+  'diner',
+  'gallery',
+  'grill',
+  'hotel',
+  'house',
+  'inn',
+  'kitchen',
+  'lodge',
+  'museum',
+  'pub',
+  'restaurant',
+  'salon',
+  'spa',
+];
+const CHINESE_PLACES = [
+  '餐廳',
+  '餐館',
+  '小館',
+  '咖啡廳',
+  '咖啡館',
+  '酒吧',
+  '飯店',
+  '旅館',
+  '民宿',
+  '髮廊',
+  '診所',
+];
+
+test('[CATEGORIES-91.1] finds no merchant in the name of another store that has its name in it', () => {
+  const stores = [
+    'Steam Dumpling House',
+    'SQ *STEAM DUMPLING HOUSE 0123',
+    'Zara Indian Kitchen',
+    'CAFE AMAZON',
+    'Café Amazon',
+    'Nike Art Gallery',
+    'H&M Grill',
+    '亞馬遜民宿',
+    '宜家民宿',
+    'ＳＴＥＡＭ　ＨＯＵＳＥ',
+  ];
+  expect(namesAndCategories([...stores, 'Steam'])).toEqual([
+    ...noMerchant(stores),
+    ['Steam', 'Steam', 'Entertainment'],
+  ]);
+});
+
+test('[CATEGORIES-91.1] finds no merchant next to any of the words for a place', () => {
+  const titles = [
+    ...PLACES.flatMap((word) => [
+      `Zara ${word}`,
+      `Zara ${word}s`,
+      `${word} Zara`,
+    ]),
+    ...CHINESE_PLACES.flatMap((word) => [`Zara${word}`, `${word} Zara`]),
+  ];
+  expect(titles).toHaveLength(79);
+  expect(namesAndCategories([...titles, 'Zara'])).toEqual([
+    ...noMerchant(titles),
+    ['Zara', 'Zara', 'Shopping'],
+  ]);
+});
+
+test('[CATEGORIES-91.1] still finds a merchant when such a word is only part of another word', () => {
+  expectNamed([
+    ['ZARA SPAIN', 'Zara', 'Shopping'],
+    ['Amazon Warehouse', 'Amazon', 'Shopping'],
+    ['NIKE INNSBRUCK', 'Nike', 'Shopping'],
+    ['Amazon greenhouse', 'Amazon', 'Shopping'],
+    ['Nike house2', 'Nike', 'Shopping'],
+  ]);
+  expect(merchantCategory('Nike house')).toBeUndefined();
+});
+
+test('[CATEGORIES-91.1] still finds a merchant in a title without such a word', () => {
+  expectNamed([
+    ['Steam game', 'Steam', 'Entertainment'],
+    ['Steam sale', 'Steam', 'Entertainment'],
+    ['Steam Hades', 'Steam', 'Entertainment'],
+    ['Steam 遊戲', 'Steam', 'Entertainment'],
+    ['STEAM PURCHASE', 'Steam', 'Entertainment'],
+    ['Amazon Prime', 'Amazon', 'Shopping'],
+    ['Amazon protein bars', 'Amazon', 'Shopping'],
+    ['亞馬遜訂單', '亞馬遜', 'Shopping'],
+    ['Nike shoes', 'Nike', 'Shopping'],
+    ['ZARA TAIPEI', 'Zara', 'Shopping'],
+    ['Zara Home', 'Zara', 'Shopping'],
+    ['H&M Home', 'H&M', 'Shopping'],
+  ]);
+});
+
+test('[CATEGORIES-91.1] still finds the other merchants next to such a word', () => {
+  expectNamed([
+    ['Uber to the hotel', 'Uber', 'Transportation'],
+    ['DiDi to a restaurant', 'DiDi', 'Transportation'],
+    ['STARBUCKS CAFE', 'Starbucks', 'Food & Dining'],
+    ["McDonald's Restaurant", "McDonald's", 'Food & Dining'],
+    ['IKEA 餐廳', 'IKEA', 'Shopping'],
+    ['Airbnb house', 'Airbnb', 'Travel'],
+  ]);
+});
+
+test('[CATEGORIES-62.4] [CATEGORIES-91.1] finds the other merchant in the title, if there is one', () => {
+  expect(
+    namesAndCategories([
+      'ZARA KITCHEN UBER',
+      'UBER *EATS STEAM DUMPLING HOUSE',
+      'NIKE ZARA CAFE',
+      'AMAZON 亞馬遜餐廳',
+    ]),
+  ).toEqual([
+    ['ZARA KITCHEN UBER', 'Uber', 'Transportation'],
+    ['UBER *EATS STEAM DUMPLING HOUSE', 'Uber Eats', 'Food & Dining'],
+    ...noMerchant(['NIKE ZARA CAFE', 'AMAZON 亞馬遜餐廳']),
+  ]);
+});
+
+const AFTER_STEAM = [
+  'academy',
+  'bao',
+  'bar',
+  'bun',
+  'camp',
+  'class',
+  'classes',
+  'cleaner',
+  'cleaning',
+  'coffee',
+  'dumpling',
+  'education',
+  'iron',
+  'laundry',
+  'mop',
+  'noodle',
+  'room',
+  'train',
+];
+const CHINESE_AFTER_STEAM = ['教育', '教室', '課程', '夏令營', '營隊'];
+const NOT_THE_MERCHANT = [
+  'Amazon River',
+  'Amazon Rainforest',
+  'Amazon Rain Forest',
+  'Amazon Jungle',
+  '亞馬遜熱帶雨林',
+  '亞馬遜叢林',
+  '亞馬遜森林',
+  "DiDi's",
+  "Zara's",
+  '嬌滴滴',
+  '娇滴滴',
+  '滴滴香濃',
+  '滴滴香浓',
+  '麥當勞道',
+  '便宜家',
+  '適宜家',
+  '适宜家',
+  '合宜家',
+  '宜室宜家',
+  '宜家宜室',
+  ...[...AFTER_STEAM, 'buns', 'dumplings', 'noodles'].map(
+    (word) => `Steam ${word}`,
+  ),
+  ...CHINESE_AFTER_STEAM.flatMap((word) => [`STEAM ${word}`, `STEAM${word}`]),
+];
+
+test('[CATEGORIES-92.1] finds no merchant in any of the words and names that have its name in them', () => {
+  const titles = NOT_THE_MERCHANT.flatMap((words) => [
+    words,
+    `Tour ${words}`,
+    `${words} 0123`,
+  ]);
+  expect(titles).toHaveLength(153);
+  expect(
+    namesAndCategories([...titles, 'Amazon', '滴滴', '宜家', '麥當勞']),
+  ).toEqual([
+    ...noMerchant(titles),
+    ['Amazon', 'Amazon', 'Shopping'],
+    ['滴滴', '滴滴', 'Transportation'],
+    ['宜家', '宜家', 'Shopping'],
+    ['麥當勞', '麥當勞', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-92.1] finds no merchant in a longer name that has one of them in it', () => {
+  const stores = [
+    'AMAZON RIVER CRUISE',
+    'AMAZON  RIVER CRUISE',
+    'Didi’s Dosa',
+    "ZARA'S NAILS",
+    '便宜家具',
+    '適宜家庭旅遊',
+    '嬌滴滴美妝',
+    '麥當勞道停車場',
+    'CARPET STEAM CLEANING SYDNEY',
+    'STEAM教育中心',
+    'Steam Dumplings',
+  ];
+  expect(namesAndCategories([...stores, 'AMAZON CRUISE'])).toEqual([
+    ...noMerchant(stores),
+    ['AMAZON CRUISE', 'Amazon', 'Shopping'],
+  ]);
+});
+
+test('[CATEGORIES-92.1] still finds a merchant next to other words', () => {
+  expectNamed([
+    ['Amazon Riverside', 'Amazon', 'Shopping'],
+    ['Steam Campaign', 'Steam', 'Entertainment'],
+    ['Steam The Room', 'Steam', 'Entertainment'],
+    ['Steam Hearts of Iron', 'Steam', 'Entertainment'],
+    ['DiDi ride', 'DiDi', 'Transportation'],
+    ['Zara dress', 'Zara', 'Shopping'],
+    ['便宜宜家櫃子', '宜家', 'Shopping'],
+    ['滴滴香港', '滴滴', 'Transportation'],
+    ['麥當勞 大道店', '麥當勞', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-62.4] [CATEGORIES-92.1] finds the merchant that another part of the title names', () => {
+  expectNamed([
+    ['Steam iron Steam', 'Steam', 'Entertainment'],
+    ['便宜家具 宜家', '宜家', 'Shopping'],
+    // Costco comes before the only Amazon that counts.
+    ['AMAZON RIVER COSTCO AMAZON', 'Costco', 'Shopping'],
+    ["ZARA'S UBER", 'Uber', 'Transportation'],
+    ['KFC 麥當勞道', 'KFC', 'Food & Dining'],
+  ]);
+});
+
+test("[CATEGORIES-92.1] [CATEGORIES-85.1] shows no merchant's name in Chinese where it does not count", () => {
+  expect(
+    ['AMAZON 亞馬遜叢林', "MCDONALD'S 麥當勞道", 'IKEA 便宜家具'].map(
+      tidyStoreName,
+    ),
+  ).toEqual(['Amazon', "McDonald's", 'IKEA']);
 });
 
 test.each([
