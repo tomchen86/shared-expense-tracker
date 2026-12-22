@@ -1,5 +1,5 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "The camera scans the QR code on your new phone when you move your data to it."
+    "NSCameraUsageDescription": "The camera scans your receipts, and the QR code on your new phone when you move your data to it."
   }
 }

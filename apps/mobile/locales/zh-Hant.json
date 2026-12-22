@@ -1,5 +1,5 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "移轉資料時，相機會掃描新手機上的 QR 碼。"
+    "NSCameraUsageDescription": "相機用來掃描收據，移轉資料時也用來掃描新手機上的 QR 碼。"
   }
 }
