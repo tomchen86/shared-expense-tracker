@@ -256,20 +256,22 @@ function isSameLine(a: Reading, b: Reading): boolean {
   );
 }
 
-/** Letters that English does not have, such as the end of `42.9\u0105\u0142` for a small `42.99`. */
-const FOREIGN = /[\u0100-\u024f]/g;
-const foreignLetters = ({ text }: Reading) => text.match(FOREIGN)?.length ?? 0;
+/**
+ * How much of an English receipt is in a reading. Other letters do not count: they are what is left
+ * of digits, as in `42.9łł` for a small `42.99`.
+ */
+const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
 
 /**
  * Each printed line once. Of several readings the best is one that no edge of its part cut, then
- * the one with the fewest letters that English does not have, then the longest.
+ * the one with the most that can be read, then the one with the least besides.
  */
 function withoutRepeats(readings: Reading[]): Reading[] {
   const bestFirst = [...readings].sort(
     (a, b) =>
       Number(b.isWhole) - Number(a.isWhole) ||
-      foreignLetters(a) - foreignLetters(b) ||
-      b.text.length - a.text.length,
+      readable(b) - readable(a) ||
+      a.text.length - b.text.length,
   );
   const kept: Reading[] = [];
   for (const reading of bestFirst)
