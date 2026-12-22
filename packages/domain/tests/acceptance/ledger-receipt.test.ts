@@ -446,6 +446,14 @@ describe('what a reading returns', () => {
     'Transaction Type: Refund',
     'Credit Card Refund',
     'Tax Invoice - Refund',
+    'Refund Slip',
+    'Cash Refund',
+    'Refund No. 1042',
+    'Refund Receipt No. 1042',
+    'Refund Transaction ID: 88',
+    'Return / Refund',
+    'Order Refund',
+    'Refund Processed',
   ])('[LEDGER-501.1] reads nothing from a receipt headed %s', (heading) => {
     const rows = (first: string): Row[] => [
       first,
@@ -461,6 +469,9 @@ describe('what a reading returns', () => {
     'Refund Policy',
     'No refund on sale items',
     'Refunds within 30 days',
+    'No cash refund',
+    'No return / refund',
+    'Receipt required for refund',
   ])('[LEDGER-501.1] reads a receipt that prints "%s"', (words) => {
     expect(read(['14/05/2026', words, ...MUG])).toEqual(MUG_READ);
     expect(read(['14/05/2026', ...MUG, words])).toEqual(MUG_READ);
@@ -1941,6 +1952,11 @@ describe('the total', () => {
       [['Card Surcharge (incl. GST)', '0.75']],
       [],
     ],
+    [
+      'only the label of a surcharge that includes its tax',
+      ['Card Surcharge (incl. GST)'],
+      [],
+    ],
     ['only the label of a credit card fee', ['Credit Card Fee'], []],
     ['only the rate of a surcharge', ['Surcharge 1.5%'], []],
     [
@@ -2736,6 +2752,16 @@ describe('the total', () => {
     expect(read([...UNREAD_TOTAL, ['EFTPOS Savings', '10.50']])).toEqual(WHOLE);
   });
 
+  test.each(['Purchase Savings', 'Purchase - Saved Card'])(
+    '[LEDGER-507.1] takes %s for a payment, not for what was saved',
+    (label) => {
+      expect(read([...UNREAD_TOTAL, [label, '10.50']])).toEqual(WHOLE);
+      expect(read([...BOUGHT, ['Total', '10.50'], [label, '12.50']])).toEqual(
+        NO_TOTAL,
+      );
+    },
+  );
+
   test('[LEDGER-507.1] takes no total from a card payment that the items come to more than', () => {
     const paid = (amount: string): Row[] => ['Total', ['EFTPOS', amount]];
     expect(read([...BOUGHT, ...paid('8.50')])).toEqual(NO_TOTAL);
@@ -2769,6 +2795,40 @@ describe('the total', () => {
     ['Amount Due', '6.50'],
     ['EFTPOS', '6.50'],
   ];
+
+  test.each(['Paid', 'Payment Received', 'Paid by card'])(
+    '[LEDGER-540.1] returns no total when a payment of another amount is printed again as %s',
+    (label) => {
+      const paid = (...below: Row[]) =>
+        read([...BOUGHT, ['Total', '10.50'], ...below]);
+      const twice = (amount: string) => paid(['Visa', amount], [label, amount]);
+      expect(twice('11.25')).toEqual(NO_TOTAL);
+      expect(paid(['Visa', '11.25'], [label, '-11.25'])).toEqual(NO_TOTAL);
+      expect(paid([label, '11.25'], ['Visa', '11.25'])).toEqual(NO_TOTAL);
+      expect(twice('10.50')).toEqual(WHOLE);
+      // Two halves.
+      expect(twice('5.25')).toEqual(WHOLE);
+    },
+  );
+
+  test.each(['Paid', 'Payment Received', 'Paid by card'])(
+    '[LEDGER-540.1] returns no total when half was paid before, beside %s, and the rest now',
+    (label) => {
+      const rest: Row[] = [
+        [label, '6.50'],
+        ['Amount Due', '6.50'],
+        ['EFTPOS', '6.50'],
+      ];
+      const soup = { name: 'Soup', amountMinor: 650 };
+      expect(read([['Soup', '6.50'], ...rest])).toEqual({
+        items: [soup],
+        adjustments: [],
+      });
+      expect(
+        read([['Lunch', '13.00'], ['Total', '13.00'], ...rest]),
+      ).toMatchObject({ totalMinor: 1300, differenceMinor: 0 });
+    },
+  );
 
   test.each([
     ['Gift Card', '-4.00'],
@@ -3117,11 +3177,27 @@ describe('the date', () => {
     '14-05-2026',
     'Date: 14/05/2026 12:31',
     '12:31 May 14, 2026',
-    'Table 12 May 14, 2026',
     '14 May 26 0926',
+    '14 May 26 2130',
   ])('[LEDGER-508.1] reads %s', (text) => {
     expect(read(dated(text))).toEqual({ ...WHOLE, date: '2026-05-14' });
   });
+
+  test.each([
+    '14 May 26 2015',
+    '14 May 26, 1930',
+    '14MAY26 2000',
+    'Table 12 May 14, 2026',
+  ])(
+    '[LEDGER-508.1] reads no date from %s, which can be two, unless another says which',
+    (text) => {
+      expect(read(dated(text))).toEqual(WHOLE);
+      expect(read(dated(text, '2026-05-14'))).toEqual({
+        ...WHOLE,
+        date: '2026-05-14',
+      });
+    },
+  );
 
   test.each([
     ['4 May 2026', '2026-05-04'],

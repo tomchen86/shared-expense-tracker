@@ -418,7 +418,7 @@ WHEN it is given a receipt's lines of text, page by page, and the expense's curr
 
 ### Requirement: LEDGER-501.1 A text without an expense's figures reads as nothing
 
-IF neither a total nor the amount of any item was read, or the receipt is for a refund, or its total or every amount of it that says a currency is in another one than the expense's, or the expense's currency does not have two decimal places (LEDGER-1.1), THEN the domain package SHALL return nothing at all, and leave out the date and the store too. A receipt is for a refund when its total, or a later one with no payment, cash or row of LEDGER-540.1 above it, is below 0; when it takes money off and no item was read; when a row says only `Refund`, `Refund Total` or `Total Refund`; when a row without an amount says `Refund` and besides it only what paper or payment it is (`Receipt`, `Docket`, `Transaction`, `Type`, `Approved`, `Customer`, `Copy`, `Sale`, `Sales`, `Tax Invoice`, `Payment`, `Card`, `Credit`, `Debit` or a word that makes a row a payment in LEDGER-507.1); when a row that begins with `Refund` has an amount; or when a row that says `Refund` or `Refunded` among other words has the amount of the total.
+IF neither a total nor the amount of any item was read, or the receipt is for a refund, or its total or every amount of it that says a currency is in another one than the expense's, or the expense's currency does not have two decimal places (LEDGER-1.1), THEN the domain package SHALL return nothing at all, and leave out the date and the store too. A receipt is for a refund when its total, or a later one with no payment, cash or row of LEDGER-540.1 above it, is below 0; when it takes money off and no item was read; when a row says only `Refund`, `Refund Total` or `Total Refund`; when a row without an amount says `Refund` and besides it only what paper or payment it is (`Receipt`, `Docket`, `Slip`, `Invoice`, `Order`, `Transaction`, `Type`, `Status`, `Approved`, `Issued`, `Processed`, `Completed`, `Successful`, `Customer`, `Merchant`, `Store`, `Copy`, `Sale`, `Sales`, `Tax Invoice`, `Amount`, `Cash`, `Return`, `Payment`, `Card`, `Credit`, `Debit`, a word that makes a row a payment in LEDGER-507.1, or `No.` or `ID` with no word behind it); when a row that begins with `Refund` has an amount; or when a row that says `Refund` or `Refunded` among other words has the amount of the total.
 
 #### Scenario: a shop's sign
 
@@ -526,7 +526,7 @@ The domain package SHALL take as a total only an amount above 0 on a row whose o
 
 ### Requirement: LEDGER-505.1 What is charged after a total is part of the total
 
-WHEN rows for a charge (LEDGER-515.1), or that say `Discount`, are printed below a total or a payment (LEDGER-507.1), and that amount together with them comes to a total or a payment printed further down, the domain package SHALL take the later amount as the receipt's total, and go on from it in the same way. There is no total when they come to none, when the amount of the total above them was not read, or when a row for a charge of one or two words has no amount (`Credit Card` and `Debit Card` count as one word, and a percentage as none); this does not hold for `Rounding`, 0.00, a tip with a percentage, a row that begins with `Total` or says that it is `Suggested` or included, and a charge with a percentage and no amount (`Weekend surcharge 10%`) that stands between the total and a payment of the same amount. Nor is there one when the amount of a later total was not read and another amount than the one above it, except a subtotal, cash, change and tax that is included, stands between it and the total or the payment above it. A charge that says, as a total may (LEDGER-504.1), that its amount includes tax (`Card Surcharge (incl. GST)`) is charged all the same.
+WHEN rows for a charge (LEDGER-515.1), or that say `Discount`, are printed below a total or a payment (LEDGER-507.1), and that amount together with them comes to a total or a payment printed further down, the domain package SHALL take the later amount as the receipt's total, and go on from it in the same way. There is no total when they come to none, when the amount of the total above them was not read, or when a row for a charge of one or two words has no amount (`Credit Card` and `Debit Card` count as one word, and a percentage and what says that the amount includes tax as none); this does not hold for `Rounding`, 0.00, a tip with a percentage, a row that begins with `Total` or says that it is `Suggested` or included, and a charge with a percentage and no amount (`Weekend surcharge 10%`) that stands between the total and a payment of the same amount. Nor is there one when the amount of a later total was not read and another amount than the one above it, except a subtotal, cash, change and tax that is included, stands between it and the total or the payment above it. A charge that says, as a total may (LEDGER-504.1), that its amount includes tax (`Card Surcharge (incl. GST)`) is charged all the same.
 
 #### Scenario: a surcharge for paying by card
 
@@ -607,7 +607,7 @@ IF the figures that state the receipt's total are not all the same, THEN the dom
 
 ### Requirement: LEDGER-507.1 A card payment stands in for a total that was not read
 
-IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked; a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings` is a payment. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
+IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked; a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings`, `Purchase Savings` and `Purchase - Saved Card` are payments. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
 
 #### Scenario: the total's amount was not read
 
@@ -635,7 +635,7 @@ IF the receipt prints a row for a part that was paid in another way, or for mone
 - `Deposit` or `Prepaid`, alone or behind `Less`, with a minus sign, or below the count of items, a subtotal or a total
 - `Voucher` or `Coupon`, below a total or without a minus sign
 
-A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total, a charge above 0 and the balance of a gift card or a store credit above 0 are none of these.
+A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total, a charge above 0 and the balance of a gift card or a store credit above 0 are none of these. Nor is a row that says `Paid` or `Payment` and no other of these words, when it has, with a minus sign or without, the amount of a payment (LEDGER-507.1) that stands above it, or below it under the same total, and this is not half the total: it is that payment printed again.
 
 #### Scenario: a gift card
 
@@ -652,18 +652,23 @@ A row without an amount is one, too, when it says only such words, `Less` or `Al
 - **WHEN** a receipt prints `Soup` `5.25`, `2 Items`, `Total` without an amount, `Visa` `5.25` and `Mastercard` `5.25`; and the same with `Total` `10.50`
 - **THEN** the item is returned and there is no total; and the total is 10.50
 
+#### Scenario: a payment printed again, and half paid before
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, and `11.25` beside `Visa` and beside `Payment Received`; or `Soup` `6.50`, `Paid` `6.50`, `Amount Due` `6.50` and `EFTPOS` `6.50`
+- **THEN** the items are returned and there is no total each time
+
 ### Requirement: LEDGER-508.1 The forms of a date
 
-The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates. A date after today is returned as printed.
+The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). A date after today is returned as printed.
 
 #### Scenario: one date in several forms
 
-- **WHEN** a receipt's date is `2026-05-14`, `14 May 2026`, `14-MAY-2026`, `14 May 26`, `May 14, 2026`, `Table 12 May 14, 2026` or `14/05/2026`
+- **WHEN** a receipt's date is `2026-05-14`, `14 May 2026`, `14-MAY-2026`, `14 May 26`, `May 14, 2026` or `14/05/2026`
 - **THEN** the date is 2026-05-14 each time
 
 #### Scenario: what is no date, and a date to come
 
-- **WHEN** a receipt prints `31/02/2026`, `14 May 12:31`, `14 May 9.26 am`, `14 May - 20 May` or `12 Marks 2026`; or `31/12/2099`
+- **WHEN** a receipt prints `31/02/2026`, `14 May 12:31`, `14 May 9.26 am`, `14 May - 20 May`, `14 May 26 2015`, `Table 12 May 14, 2026` or `12 Marks 2026`; or `31/12/2099`
 - **THEN** there is no date; and the date is 2099-12-31
 
 ### Requirement: LEDGER-509.1 A date that more than one order fits
