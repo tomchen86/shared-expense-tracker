@@ -183,7 +183,7 @@ export async function readSavedFilters(
   return next;
 }
 
-/** Saving requires a current filter, so the list already has a row (LEDGER-143.5). */
+/** Saving requires a current filter, so the list already has a row (LEDGER-143.6). */
 export function writeSavedFilters(
   tx: SqlExecutor,
   spaceId: string,
