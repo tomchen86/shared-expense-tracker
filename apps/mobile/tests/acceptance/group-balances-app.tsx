@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
 import { nameOf } from './ledger-expense-app';
 import { asRead, linesIn } from './ledger-expense-list-app';
@@ -12,7 +13,6 @@ import {
   pressOnBar,
   screenOf,
 } from './group-details-app';
-import { groupLines } from './ledger-group-expense-app';
 import { totalButtons, totalRead } from './ledger-list-period-app';
 
 // The group amount tests add group expenses through New Expense, as the group
@@ -45,18 +45,67 @@ export const groupTotals = (group: string) => totalRead(screenOf(group));
 export const groupTotalButtons = (group: string) =>
   totalButtons(screenOf(group));
 
-/** A line of your net balance on the group's screen (GROUPS-69.6). */
-const BALANCE = /^(You're owed: |You owe: |Settled up$)/;
-
-/** The lines of your net balance on the group's screen, top to bottom. */
-export const balanceLines = (group: string) =>
-  groupLines(group).filter((line) => BALANCE.test(line));
-
-/** The buttons on the group's screen that hold a line of your net balance. */
+/** The card of your net on the group's screen, a button that opens Balances (GROUPS-69.7). */
 export const balanceButtons = (group: string) =>
   within(screenOf(group))
     .queryAllByRole('button')
-    .filter((button) => linesIn(button).some((line) => BALANCE.test(line)));
+    .filter((button) => button.props.accessibilityHint === 'Opens Balances');
+
+/**
+ * Your net on the group's screen, one entry for each line of its card, top to bottom: which way
+ * it goes and how much, such as You owe $20.00, or Settled up. The card shows the amount before
+ * the words, in one text or in two. A card that shows anything else gives its texts as they are.
+ */
+export function balanceLines(group: string) {
+  const [card] = balanceButtons(group);
+  if (card === undefined) return [];
+  const texts = linesIn(card).filter(
+    (line) => line !== 'Balances' && line !== '›',
+  );
+  const shown = texts.join(' ');
+  const nets = [...shown.matchAll(/(\S+) (You owe|You're owed)(?= |$)/g)];
+  if (nets.length === 0 || nets.map(([net]) => net).join(' ') !== shown)
+    return texts;
+  return nets.map(([, amount, way]) => `${way} ${amount}`);
+}
+
+/** The whole text a text view shows, with that of the texts inside it. */
+export function textIn(view: HostView) {
+  const words = (node: HostView | string): string =>
+    typeof node === 'string' ? node : node.children.map(words).join('');
+  return asRead(words(view));
+}
+
+type Drawn = { color?: unknown; size?: number; weight?: unknown };
+
+/**
+ * How each text that reads exactly `text` in `root` is drawn, top to bottom: its color, font size
+ * and weight, its own or those of the text it is part of.
+ */
+export function drawnIn(root: HostView, text: string): Drawn[] {
+  const reads = (view: HostView) => textIn(view) === text;
+  const texts = root.queryAll((view) => String(view.type) === 'Text');
+  return texts
+    .filter(
+      (view) =>
+        reads(view) &&
+        !texts.some((other) => other.parent === view && reads(other)),
+    )
+    .map((view) => {
+      const drawn: Drawn = {};
+      for (
+        let outer: HostView | null = view;
+        outer && String(outer.type) === 'Text';
+        outer = outer.parent
+      ) {
+        const style = StyleSheet.flatten(outer.props.style) ?? {};
+        drawn.color ??= style.color;
+        drawn.size ??= style.fontSize;
+        drawn.weight ??= style.fontWeight;
+      }
+      return drawn;
+    });
+}
 
 /** Opens the group's Balances by pressing your net balance on its screen. */
 export async function openBalances(group: string) {
@@ -77,12 +126,46 @@ export const EVERYONE_SETTLED = 'Everyone is settled up';
 /** Every line Balances shows, top to bottom, with Everyone is settled up and its Record Repayment row. */
 export const allBalancesLines = () => linesIn(screenOf('Balances'));
 
-/** The lines of the blocks of Balances, top to bottom: what it shows without Everyone is settled up (GROUPS-181.1) and its Record Repayment row (GROUPS-178.1). */
+/** What makes up a net, such as Paid $60.00 (GROUPS-71.4). */
+const NET_ITEM = /^(Paid|Share|Repaid|Received) /;
+
+/**
+ * The lines of the blocks of Balances, top to bottom: what it shows without Everyone is settled
+ * up (GROUPS-181.1) and its Record Repayment row (GROUPS-178.1). What makes up a person's net is
+ * one entry, its items separated by " · ", whether the row draws them as one text or as several.
+ */
 export function balancesLines() {
   const lines = allBalancesLines().filter((line) => line !== EVERYONE_SETTLED);
   const row = lines.indexOf(RECORD_REPAYMENT);
   if (row >= 0) lines.splice(row, lines[row + 1] === '›' ? 2 : 1);
-  return lines;
+  const read: string[] = [];
+  for (const line of lines) {
+    const item = line.replace(/^·\s*|\s*·$/g, '');
+    const last = read.at(-1);
+    if (NET_ITEM.test(item) && last !== undefined && NET_ITEM.test(last))
+      read[read.length - 1] = `${last} · ${item}`;
+    else if (item !== '') read.push(item);
+  }
+  return read;
+}
+
+/** What a screen reader reads for each person in Balances, item by item, top to bottom (GROUPS-206.1). */
+export function readInBalances(root = screenOf('Balances')) {
+  const isItem = (view: HostView) =>
+    view.props.accessible === true ||
+    (String(view.type) === 'Text' && view.props.accessible !== false);
+  const isInsideItem = (view: HostView) => {
+    for (let outer = view.parent; outer; outer = outer.parent)
+      if (isItem(outer)) return true;
+    return false;
+  };
+  return root
+    .queryAll((view) => isItem(view) && !isInsideItem(view))
+    .map((view) => asRead(nameOf(view)))
+    .filter(
+      (name) =>
+        ![RECORD_REPAYMENT, '記錄還款', EVERYONE_SETTLED].includes(name),
+    );
 }
 
 export async function closeBalances() {

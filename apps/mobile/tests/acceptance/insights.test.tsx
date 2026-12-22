@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { ActionSheetIOS, processColor } from 'react-native';
 import {
   fireEvent,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -90,10 +91,12 @@ import {
   rows,
   rowsRead,
   selectedPeriod,
+  totalCardViews,
   totalCards,
   totalCardsRead,
   totals,
 } from './insights-app';
+import { drawnIn } from './group-balances-app';
 import {
   allowWrites,
   colorsInBoth,
@@ -110,6 +113,7 @@ import {
   tab,
   tapTab,
 } from './shell-tabs-app';
+import { useThemeColors } from '../../src/ui/theme';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS. Each test starts the app on a phone database file of its own, in
@@ -876,6 +880,27 @@ test('[INSIGHTS-22.4] shows no comparison for the earliest period', async () => 
 
   expect(totalCards()).toEqual([['$8.00']]);
   expect(totalCardsRead()).toEqual(['Total spent $8.00.']);
+});
+
+test('[INSIGHTS-72.1] draws your share in the secondary text color and regular weight, under the total in the text color', async () => {
+  const { text, textMuted } = (await renderHook(() => useThemeColors())).result
+    .current;
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Taylor (You)', 'Casey', 'Blake'],
+    amount: '60.00',
+  });
+
+  await openGroupInsights(await groupId('Brisbane'));
+
+  const [card] = totalCardViews('Groups');
+  const totals = drawnIn(card, '$60.00');
+  expect(totals.map(({ color }) => color)).toEqual([text]);
+  const shares = drawnIn(card, 'Your share: $20.00');
+  expect(shares.map(({ color }) => color)).toEqual([textMuted]);
+  expect([undefined, '400', 400, 'normal']).toContain(shares[0].weight);
 });
 
 test("[INSIGHTS-22.4] shows your share under each total of a group's Insights", async () => {

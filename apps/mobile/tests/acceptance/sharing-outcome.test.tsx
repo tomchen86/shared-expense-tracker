@@ -1947,7 +1947,7 @@ describe('SHARING-289.6', () => {
     await waitFor(() =>
       expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
     );
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $30.00"]);
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $30.00"]);
   });
 
   test('[SHARING-289.6] [LEDGER-354.4] [GROUPS-175.3] moves a repayment of the copy to the trash when the snapshot holds it there, with no dot on Group actions', async () => {
@@ -1974,7 +1974,7 @@ describe('SHARING-289.6', () => {
     await showGroup('Brisbane');
     await settle();
     expect(repaymentRowTitles('Brisbane')).toEqual([]);
-    expect(balanceLines('Brisbane')).not.toEqual(["You're owed: $20.00"]);
+    expect(balanceLines('Brisbane')).not.toEqual(["You're owed $20.00"]);
     expect(groupMenuBadged('Brisbane')).toBe(false);
     await openDeletedExpenses('Brisbane');
     await expectDeleted(['You paid Taylor']);
@@ -2073,7 +2073,7 @@ describe('SHARING-289.6', () => {
 
   test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.4] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
     const PAID = 'You paid Taylor';
-    const COUNTED = ["You're owed: $20.00"];
+    const COUNTED = ["You're owed $20.00"];
     await waiting();
     memberApproves();
     await comesBack();

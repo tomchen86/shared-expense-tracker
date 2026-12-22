@@ -1085,7 +1085,7 @@ WHEN the user taps a card on the category expenses screen, the mobile app SHALL 
 
 ### Requirement: INSIGHTS-51.1 The category expenses screen is view-only
 
-The mobile app SHALL make the category expenses screen view-only: the cards have no accessibility action named "Delete expense", the screen has no + button and no sort button (LEDGER-122.5), and the header has no actions other than back, no filter action (SHELL-72.2) and no search field (SHELL-73.2); the cards of personal expenses, unarchived groups' expenses and archived groups' expenses are all the same in this.
+The mobile app SHALL make the category expenses screen view-only: the cards have no accessibility action named "Delete expense", the screen has no + button and no sort button (LEDGER-122.5), and the header has no actions other than back, no filter action (SHELL-72.3) and no search field (SHELL-73.2); the cards of personal expenses, unarchived groups' expenses and archived groups' expenses are all the same in this.
 
 #### Scenario: personal Insights
 
@@ -1356,3 +1356,12 @@ WHILE Insights shows All Time, Last 3 Months, a quarter or a fortnight, the mobi
 
 - **WHEN** October 2025 and October 2026 each have 5,000,000,000,000,000 counted USD minor units and All Time is selected
 - **THEN** the period bar stays above "Totals Too Large" and "These totals are too large to show."
+
+### Requirement: INSIGHTS-72.1 Your share is secondary to the total
+
+The mobile app SHALL show the total card's "Your share: <…>" (INSIGHTS-22.4) in the secondary text color and in regular weight, so that only the total above it stands out.
+
+#### Scenario: a group's Insights
+
+- **WHEN** the name is "Taylor", Brisbane has only Dinner of 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's Insights is opened
+- **THEN** "$60.00" is in the text color, and "Your share: $20.00" below it is in the secondary text color and not bold

@@ -497,7 +497,7 @@ test('[GROUPS-204.1] lists that ID in Balances after the members, with what it p
   await startWithLunch();
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $48.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $48.34']),
   );
 
   await openBalances('Brisbane');
@@ -505,13 +505,13 @@ test('[GROUPS-204.1] lists that ID in Balances after the members, with what it p
   expect(balancesLines()).toEqual([
     'Taylor (You)',
     'Owes $48.34',
-    'Paid $0.00 · Share $48.34',
+    'Share $48.34',
     'Casey',
     'Is Owed $66.68',
     'Paid $100.01 · Share $33.33',
     'Blake',
     'Owes $33.34',
-    'Paid $0.00 · Share $33.34',
+    'Share $33.34',
     STRANGER,
     'Is Owed $15.00',
     'Paid $30.00 · Share $15.00',
@@ -536,19 +536,16 @@ test('[GROUPS-204.1] [GROUPS-181.1] lists two IDs that are no members, one payin
   expect(balancesLines()).toEqual([
     'Taylor (You)',
     'Settled up',
-    'Paid $0.00 · Share $0.00',
     'Casey',
     'Settled up',
-    'Paid $0.00 · Share $0.00',
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $0.00',
     OTHER_STRANGER,
     'Owes $30.00',
-    'Paid $0.00 · Share $30.00',
+    'Share $30.00',
     STRANGER,
     'Is Owed $30.00',
-    'Paid $30.00 · Share $0.00',
+    'Paid $30.00',
   ]);
 });
 
@@ -561,15 +558,14 @@ test('[GROUPS-204.1] [GROUPS-196.1] gives an ID that an expense and a repayment 
 
   await waitFor(() => expect(balancesLines()).toContain(STRANGER));
   expect(balancesLines().filter((line) => line === STRANGER)).toHaveLength(1);
-  expect(balancesLines().slice(-4)).toEqual([
+  expect(balancesLines().slice(-3)).toEqual([
     STRANGER,
     'Is Owed $65.00',
-    'Paid $30.00 · Share $15.00',
-    'Repaid $50.00 · Received $0.00',
+    'Paid $30.00 · Share $15.00 · Repaid $50.00',
   ]);
 });
 
-test('[GROUPS-204.1] [GROUPS-196.1] [GROUPS-71.3] lists an ID only an expense names and an ID only a repayment names together, after the former member, in the order of their UTF-16 code units', async () => {
+test('[GROUPS-204.1] [GROUPS-196.1] [GROUPS-71.4] lists an ID only an expense names and an ID only a repayment names together, after the former member, in the order of their UTF-16 code units', async () => {
   const brisbane = await startWithDinner();
   const ids = await members('Brisbane');
   // By UTF-16 code units OTHER_STRANGER, which only Lunch names, comes before STRANGER,
@@ -588,7 +584,7 @@ test('[GROUPS-204.1] [GROUPS-196.1] [GROUPS-71.3] lists an ID only an expense na
   );
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $48.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $48.34']),
   );
 
   await openBalances('Brisbane');
@@ -596,21 +592,19 @@ test('[GROUPS-204.1] [GROUPS-196.1] [GROUPS-71.3] lists an ID only an expense na
   expect(balancesLines()).toEqual([
     'Taylor (You)',
     'Owes $48.34',
-    'Paid $0.00 · Share $48.34',
+    'Share $48.34',
     'Casey',
     'Is Owed $16.68',
-    'Paid $100.01 · Share $33.33',
-    'Repaid $0.00 · Received $50.00',
+    'Paid $100.01 · Share $33.33 · Received $50.00',
     'Blake',
     'Owes $33.34',
-    'Paid $0.00 · Share $33.34',
+    'Share $33.34',
     OTHER_STRANGER,
     'Is Owed $15.00',
     'Paid $30.00 · Share $15.00',
     STRANGER,
     'Is Owed $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $50.00 · Received $0.00',
+    'Repaid $50.00',
   ]);
 });
 
@@ -634,11 +628,7 @@ test('[GROUPS-204.1] lists that ID though its only share is 0, as settled up', a
 
   await openBalances('Brisbane');
 
-  expect(balancesLines().slice(-3)).toEqual([
-    STRANGER,
-    'Settled up',
-    'Paid $0.00 · Share $0.00',
-  ]);
+  expect(balancesLines().slice(-2)).toEqual([STRANGER, 'Settled up']);
 });
 
 test('[GROUPS-204.1] does not list that ID once its only expense is in the trash', async () => {

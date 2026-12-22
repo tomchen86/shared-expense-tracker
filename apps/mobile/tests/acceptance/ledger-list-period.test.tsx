@@ -665,7 +665,7 @@ test('[LEDGER-109.3] offers no Filters when the group is not found', async () =>
   expect(hasFilters('Group Details')).toBe(false);
 });
 
-test('[SHELL-72.2] puts Filters at the right of the title bar as a plain button with the filter symbol on iOS', async () => {
+test('[SHELL-72.3] puts Filters at the right of the title bar as a plain button with the filter symbol on iOS', async () => {
   await startExpenses();
 
   await waitFor(() =>
@@ -677,7 +677,7 @@ test('[SHELL-72.2] puts Filters at the right of the title bar as a plain button 
   );
 });
 
-test("[SHELL-72.2] puts a screen's menu to the right of Filters on iOS", async () => {
+test("[SHELL-72.3] puts a screen's menu to the right of Filters on iOS", async () => {
   await startWithGroups(BRISBANE);
 
   await showGroup('Brisbane');
@@ -767,7 +767,14 @@ test("[LEDGER-112.2] shows the dates of a group's custom range between its perio
     from: '2026-10-01',
     to: '2026-10-30',
   });
-  const expected = ['Custom Range', '–', '$60.00', 'You owe: $20.00', 'Dinner'];
+  const expected = [
+    'Custom Range',
+    '–',
+    '$60.00',
+    '$20.00',
+    'You owe',
+    'Dinner',
+  ];
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
 });
 
@@ -968,9 +975,10 @@ test("[LEDGER-116.3] says a group's period holds no expenses, not that the group
   expect(groupCardTitles('Brisbane')).toEqual([]);
   expect(emptyPeriodTitle(brisbane())).toBe('No Expenses in October 2026');
   expect(groupLines('Brisbane')).not.toContain(NO_EXPENSES);
-  // Where the cards would be: under your net balance, which counts Dinner still (GROUPS-69.6).
+  // Where the cards would be: under your net balance, which counts Dinner still (GROUPS-69.7).
   const expected = [
-    'You owe: $20.00',
+    '$20.00',
+    'You owe',
     'No Expenses in October 2026',
     'Show September 2026',
   ];
@@ -1467,7 +1475,7 @@ test("[GROUPS-68.10] opens the group's Insights on the month the group's screen 
   await expectTotals(['$25.00'], 'Groups');
 });
 
-test('[GROUPS-69.6] keeps your net balance that of every expense, whatever the period', async () => {
+test('[GROUPS-69.7] keeps your net balance that of every expense, whatever the period', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -1478,14 +1486,14 @@ test('[GROUPS-69.6] keeps your net balance that of every expense, whatever the p
   });
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
   );
 
   await choosePeriod('Brisbane', 'This Month');
 
   expect(totalLines(brisbane())).toEqual(['—']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
-  const expected = ['—', "You're owed: $40.00"];
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
+  const expected = ['—', '$40.00', "You're owed"];
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
 });
 

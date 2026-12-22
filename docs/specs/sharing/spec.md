@@ -8747,6 +8747,35 @@ WHEN a request is approved by the approval request (SHARING-173.2) or by a reque
 - **WHEN** Casey's phone has a push token and no member phone has; Taylor's phone approves with cursor 0 while Brisbane has three events, and is refused; it rejects naming the SHA-256 of other content than P, and is refused; then Casey's phone cancels request P; or Taylor's phone revokes code A
 - **THEN** Expo receives no request
 
+### Requirement: SHARING-436.1 A language chosen in the app is reported at once
+
+WHEN the user chooses a language in the app's Settings (shell's SHELL-93.1), the mobile app SHALL hand its push token as if the app had just opened (SHARING-412.2), with the interface language after the choice (SHARING-423.1): under the same conditions, not at all when that language is the one the last hand-over was confirmed for, and after an earlier hand-over still in progress has ended. A hand-over with no result is left to the next opening, as SHARING-413.2 says. The choice applies to the interface whatever becomes of the hand-over.
+
+#### Scenario: choosing Traditional Chinese
+
+- **WHEN** Brisbane is a shared ledger on Taylor's phone, notifications are allowed and the API confirmed the phone's token in English; Taylor chooses "繁體中文" in Settings, and later leaves the app and comes back
+- **THEN** the API receives one `PUT /push-token` right after the choice, with `{"token":"ExponentPushToken[TaylorTaylorTaylorTayl]","language":"zh-Hant"}`, and none when the app comes back
+
+#### Scenario: the interface language stays the same
+
+- **WHEN** next, with Traditional Chinese as the phone's first language, "依照系統" is chosen
+- **THEN** the API receives no `PUT /push-token`
+
+#### Scenario: offline
+
+- **WHEN** the API confirmed Taylor's token in English, and Taylor chooses "繁體中文" while the phone is offline; the network comes back, and later Taylor leaves the app and comes back
+- **THEN** the interface is in Traditional Chinese at once, with no alert; the API receives nothing when the network comes back, and one `PUT /push-token` with `"language":"zh-Hant"` when the app comes back
+
+#### Scenario: changed back before the answer
+
+- **WHEN** Taylor chooses "繁體中文", and chooses "English" while the answer to that hand-over is still on the way; then the answer arrives with 200
+- **THEN** the interface is in English at once; the API receives no second `PUT /push-token` before the answer arrives, and one in English after it
+
+#### Scenario: a phone that does not report
+
+- **WHEN** "繁體中文" is chosen on a phone that has no shared ledger and no request, or on Taylor's phone while notifications are not allowed
+- **THEN** the push token is not read, no prompt shows, and the API receives no `PUT /push-token`
+
 ### Requirement: SHARING-424.1 The language of each push
 
 WHEN the API sends a push (SHARING-401.2, SHARING-402.2), the API SHALL supply its title and body as plain text in the language of the recipient device's last accepted hand-over (SHARING-397.2). The choice is separate for each message, even within one request to Expo. Until the API accepts a change it can still use the old language. The next push triggered after acceptance uses the new language.
@@ -8979,7 +9008,7 @@ WHEN one of these three happens while the system says the user has not yet been 
 
 ### Requirement: SHARING-423.1 The phone reports its interface language with its push token
 
-WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.2), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.1, SHELL-82.2, SHELL-86.1) in the same signed request. The phone uses the body for that language in SHARING-398.2, including the English body when the interface falls back to English.
+WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.2), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.2, SHELL-82.2, SHELL-86.1) in the same signed request. The phone uses the body for that language in SHARING-398.2, including the English body when the interface falls back to English.
 
 #### Scenario: the app uses Traditional Chinese on an English phone
 

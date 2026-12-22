@@ -1,0 +1,62 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[SHELL-92.1] [SHELL-93.1] Chooses Traditional Chinese in the Language row of Settings, a system menu on iOS and a sheet on Android, sees the app change at once without leaving Settings, keeps it after a restart, and goes back to the language of the phone'
+tags:
+  - android
+---
+# Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014). The phone is in
+# English. No launch argument here names a language: one would win over what the app stores.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      text: Expenses
+      selected: true
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: Settings
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Language, System
+- tapOn: Language, System
+- waitForAnimationToEnd
+- assertVisible: English
+- takeScreenshot: language-list
+- tapOn: 繁體中文
+# At once, still on Settings and still in the app.
+- extendedWaitUntil:
+    visible:
+      text: 設定
+      selected: true
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible: 語言，繁體中文
+- assertVisible: 支出
+- assertVisible: 群組
+- assertNotVisible: Expenses
+# The system keeps the choice, so the app starts in it.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: 支出
+      selected: true
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 設定
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 語言，繁體中文
+- tapOn: 語言，繁體中文
+- waitForAnimationToEnd
+# Appearance has an option of this name too, further up than the list's first one.
+- tapOn:
+    text: 依照系統
+    above: English
+- extendedWaitUntil:
+    visible:
+      text: Settings
+      selected: true
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible: Language, System
+- assertVisible: Expenses

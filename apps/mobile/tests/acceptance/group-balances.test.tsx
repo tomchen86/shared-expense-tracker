@@ -5,6 +5,7 @@ import { ActionSheetIOS, StyleSheet } from 'react-native';
 import {
   act,
   fireEvent,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -66,6 +67,7 @@ import {
   renameInGroup,
   startWithGroups,
 } from './ledger-group-expense-app';
+import { recordRepayment } from './ledger-repayment-app';
 import { pressUndo, restoreFromDeleted } from './ledger-trash-app';
 import {
   NO_SPENDING,
@@ -73,17 +75,21 @@ import {
   balanceLines,
   balancesLines,
   closeBalances,
+  drawnIn,
   groupRootCard,
   groupRootCardLines,
   groupTotalButtons,
   groupTotals,
   openBalances,
   readAfterName,
+  readInBalances,
   showGroup,
+  textIn,
 } from './group-balances-app';
 import { expectInsights, expectTotals } from './insights-app';
 import { periodName } from './ledger-list-period-app';
 import type { Database, SqlValue } from '../../src/storage';
+import { useThemeColors } from '../../src/ui/theme';
 
 // Runs on iOS; group-balances-android.test.tsx checks the Android back button. Each
 // test starts the app as the group expense tests do: its own phone database file,
@@ -213,23 +219,22 @@ const USD_ROWS = [
   'Paid $100.00 · Share $20.00',
   'Casey',
   'Owes $30.00',
-  'Paid $0.00 · Share $30.00',
+  'Share $30.00',
   'Blake',
   'Owes $50.00',
-  'Paid $0.00 · Share $50.00',
+  'Share $50.00',
 ];
 
 /** Balances for Casey's Sushi, 3000 JPY split between Taylor and Casey, with Blake still a member. */
 const JPY_ROWS = [
   YOU,
   'Owes ¥1,500',
-  'Paid ¥0 · Share ¥1,500',
+  'Share ¥1,500',
   'Casey',
   'Is Owed ¥1,500',
   'Paid ¥3,000 · Share ¥1,500',
   'Blake',
   'Settled up',
-  'Paid ¥0 · Share ¥0',
 ];
 
 const addSushi = (payer = 'Casey') =>
@@ -388,7 +393,7 @@ test("[GROUPS-68.10] pushes an archived group's Insights onto the Settings tab w
 /** Taylor pays for Dinner, 60.00 split between all three, and is owed 40.00. */
 const addTaylorsDinner = () => addToBrisbane('Dinner', '60.00', YOU, EVERYONE);
 
-test('[GROUPS-69.6] shows what you are owed below the total, as one button above the cards', async () => {
+test('[GROUPS-69.7] shows what you are owed in a card headed Balances below the total, as one button above the cards', async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsDinner();
   await addToBrisbane('Taxi', '25.00', 'Casey', ['Blake']);
@@ -396,38 +401,77 @@ test('[GROUPS-69.6] shows what you are owed below the total, as one button above
   await showGroup('Brisbane');
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
   );
-  const expected = ['Group Total', '$85.00', "You're owed: $40.00", 'Taxi'];
+  const expected = [
+    'Group Total',
+    '$85.00',
+    'Balances',
+    '$40.00',
+    "You're owed",
+    'Taxi',
+  ];
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
   const buttons = balanceButtons('Brisbane');
   expect(buttons).toHaveLength(1);
-  expect(within(buttons[0]).getByText('›')).toBeOnTheScreen();
-  expect(asRead(nameOf(buttons[0]))).toBe("You're owed: $40.00");
-  expect(buttons[0].props.accessibilityHint).toBe('Opens Balances');
+  expect(within(buttons[0]).getByText('Balances')).toBeOnTheScreen();
+  expect(within(buttons[0]).getAllByText('›')).toHaveLength(1);
+  expect(asRead(nameOf(buttons[0]))).toBe("Balances, You're owed $40.00");
 });
 
-test('[GROUPS-69.6] says what you owe when someone else paid', async () => {
+test('[GROUPS-69.7] draws only the amount large and in the text color, the words around it in the secondary text color', async () => {
+  const { text, textMuted } = (await renderHook(() => useThemeColors())).result
+    .current;
+  await startWithGroups(BRISBANE);
+  await addTaylorsDinner();
+
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(balanceButtons('Brisbane')).toHaveLength(1));
+  const [card] = balanceButtons('Brisbane');
+  const drawn = ['Balances', '$40.00', "You're owed"].map((words) =>
+    drawnIn(card, words),
+  );
+  expect(drawn.map((each) => each.map(({ color }) => color))).toEqual([
+    [textMuted],
+    [text],
+    [textMuted],
+  ]);
+  const [heading, amount, way] = drawn.map(([{ size }]) => size!);
+  expect(amount).toBeGreaterThan(heading);
+  expect(amount).toBeGreaterThan(way);
+});
+
+test('[GROUPS-69.7] says what you owe when someone else paid', async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Dinner', '60.00', 'Casey', EVERYONE);
 
   await showGroup('Brisbane');
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $20.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $20.00']),
+  );
+  expect(asRead(nameOf(balanceButtons('Brisbane')[0]))).toBe(
+    'Balances, You owe $20.00',
   );
 });
 
-test('[GROUPS-69.6] says Settled up when your share is what you paid', async () => {
+test('[GROUPS-69.7] says only Settled up under Balances when your share is what you paid', async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Coffee', '20.00', YOU, [YOU]);
 
   await showGroup('Brisbane');
 
   await waitFor(() => expect(balanceLines('Brisbane')).toEqual(['Settled up']));
+  const [card] = balanceButtons('Brisbane');
+  expect(linesIn(card).filter((line) => line !== '›')).toEqual([
+    'Balances',
+    'Settled up',
+  ]);
+  expect(asRead(nameOf(card))).toBe('Balances, Settled up');
 });
 
-test('[GROUPS-69.6] says Settled up when the group has only expenses you have no part in', async () => {
+test('[GROUPS-69.7] says Settled up when the group has only expenses you have no part in', async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Taxi', '25.00', 'Casey', ['Blake']);
 
@@ -436,40 +480,44 @@ test('[GROUPS-69.6] says Settled up when the group has only expenses you have no
   await waitFor(() => expect(balanceLines('Brisbane')).toEqual(['Settled up']));
 });
 
-test('[GROUPS-69.6] puts what you owe above what you are owed, in one button', async () => {
-  await startWithGroups(BRISBANE);
-  // The JPY expense comes first, so the cards, newest first, put USD first.
-  await addSushi();
-  await addTaylorsDinner();
-
-  await showGroup('Brisbane');
-
-  const expected = ['You owe: ¥1,500', "You're owed: $40.00"];
-  await waitFor(() => expect(balanceLines('Brisbane')).toEqual(expected));
-  const buttons = balanceButtons('Brisbane');
-  expect(buttons).toHaveLength(1);
-  expect(linesIn(buttons[0]).filter((line) => line !== '›')).toEqual(expected);
-  expect(within(buttons[0]).getAllByText('›')).toHaveLength(1);
-});
-
-test('[GROUPS-69.6] joins the currencies of one direction on one line, sorted by currency code', async () => {
+test('[GROUPS-69.7] puts what you owe above what you are owed, whatever the currency codes, in one button', async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Taxi', '60.00', YOU, [YOU, 'Casey'], 'AUD');
-  await addTaylorsDinner();
+  await addSushi();
 
   await showGroup('Brisbane');
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: A$30.00, $40.00"]),
+    expect(balanceLines('Brisbane')).toEqual([
+      'You owe ¥1,500',
+      "You're owed A$30.00",
+    ]),
   );
-  expectOneFadingLine(
-    within(balanceButtons('Brisbane')[0]).getByText(
-      "You're owed: A$30.00, $40.00",
-    ),
+  const buttons = balanceButtons('Brisbane');
+  expect(buttons).toHaveLength(1);
+  expect(within(buttons[0]).getAllByText('Balances')).toHaveLength(1);
+  expect(within(buttons[0]).getAllByText('›')).toHaveLength(1);
+  expect(asRead(nameOf(buttons[0]))).toBe(
+    "Balances, You owe ¥1,500, You're owed A$30.00",
   );
 });
 
-test('[GROUPS-69.6] leaves out a currency in which you are settled up', async () => {
+test('[GROUPS-69.7] gives each currency of one direction a line of its own, sorted by currency code', async () => {
+  await startWithGroups(BRISBANE);
+  await addTaylorsDinner();
+  await addToBrisbane('Taxi', '60.00', YOU, [YOU, 'Casey'], 'AUD');
+
+  await showGroup('Brisbane');
+
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual([
+      "You're owed A$30.00",
+      "You're owed $40.00",
+    ]),
+  );
+});
+
+test('[GROUPS-69.7] leaves out a currency in which you are settled up', async () => {
   await startWithGroups(BRISBANE);
   await addSushi();
   await addToBrisbane('Coffee', '20.00', YOU, [YOU]);
@@ -477,10 +525,10 @@ test('[GROUPS-69.6] leaves out a currency in which you are settled up', async ()
   await showGroup('Brisbane');
 
   await waitFor(() => expect(groupTotals('Brisbane')).toHaveLength(1));
-  expect(balanceLines('Brisbane')).toEqual(['You owe: ¥1,500']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe ¥1,500']);
 });
 
-test('[GROUPS-69.6] shows no balance on a group without expenses', async () => {
+test('[GROUPS-69.7] shows no balance on a group without expenses', async () => {
   await startWithGroups(BRISBANE);
 
   await showGroup('Brisbane');
@@ -490,7 +538,7 @@ test('[GROUPS-69.6] shows no balance on a group without expenses', async () => {
   expect(balanceButtons('Brisbane')).toEqual([]);
 });
 
-test("[GROUPS-69.6] [GROUPS-70.1] opens Balances rising from the bottom over the group's screen, with only Close, when your balance is pressed, also when you paid nothing", async () => {
+test("[GROUPS-69.7] [GROUPS-70.1] opens Balances rising from the bottom over the group's screen, with only Close, when your balance is pressed, also when you paid nothing", async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Dinner', '60.00', 'Casey', EVERYONE);
   await showGroup('Brisbane');
@@ -555,7 +603,7 @@ test("[GROUPS-70.1] opens an archived group's Balances over its screen on the Se
 
 // What Balances lists
 
-test("[GROUPS-71.3] lists each member's net, what they paid and their share, the nets summing to 0", async () => {
+test("[GROUPS-71.4] lists each member's net, what they paid and their share, the nets summing to 0", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsThree();
   await showGroup('Brisbane');
@@ -565,7 +613,7 @@ test("[GROUPS-71.3] lists each member's net, what they paid and their share, the
   await waitFor(() => expect(balancesLines()).toEqual(USD_ROWS));
 });
 
-test('[GROUPS-71.3] counts what each of two payers paid of one expense', async () => {
+test('[GROUPS-71.4] counts what each of two payers paid of one expense', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -590,12 +638,12 @@ test('[GROUPS-71.3] counts what each of two payers paid of one expense', async (
       'Paid $60.00 · Share $33.34',
       'Blake',
       'Owes $33.33',
-      'Paid $0.00 · Share $33.33',
+      'Share $33.33',
     ]),
   );
 });
 
-test('[GROUPS-71.3] counts the shares of an expense split by percentage, and a share of 0 for a member who is not in the split', async () => {
+test('[GROUPS-71.4] counts the shares of an expense split by percentage, and a share of 0 for a member who is not in the split', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -612,18 +660,17 @@ test('[GROUPS-71.3] counts the shares of an expense split by percentage, and a s
     expect(balancesLines()).toEqual([
       YOU,
       'Owes $70.01',
-      'Paid $0.00 · Share $70.01',
+      'Share $70.01',
       'Casey',
       'Is Owed $70.01',
       'Paid $100.01 · Share $30.00',
       'Blake',
       'Settled up',
-      'Paid $0.00 · Share $0.00',
     ]),
   );
 });
 
-test('[GROUPS-71.3] lists the rows of each currency, sorted by currency code, with every member in each', async () => {
+test('[GROUPS-71.4] lists the rows of each currency, sorted by currency code, with every member in each', async () => {
   await startWithGroups(BRISBANE);
   await addSushi();
   await addTaylorsThree();
@@ -636,7 +683,7 @@ test('[GROUPS-71.3] lists the rows of each currency, sorted by currency code, wi
   );
 });
 
-test("[GROUPS-71.3] keeps a former member's rows only in the currencies of the expenses they took part in", async () => {
+test("[GROUPS-71.4] keeps a former member's rows only in the currencies of the expenses they took part in", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsThree();
   await addSushi();
@@ -655,7 +702,7 @@ test("[GROUPS-71.3] keeps a former member's rows only in the currencies of the e
   );
 });
 
-test('[GROUPS-71.3] lists former members after the members, in the order they were removed', async () => {
+test('[GROUPS-71.4] lists former members after the members, in the order they were removed', async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsThree();
   // Removed in the other order from the one they joined in, so a list in the
@@ -675,7 +722,7 @@ test('[GROUPS-71.3] lists former members after the members, in the order they we
   );
 });
 
-test('[GROUPS-71.3] lists a member who joined after the expenses as Settled up, and leaves them out once removed', async () => {
+test('[GROUPS-71.4] lists a member who joined after the expenses as Settled up, and leaves them out once removed', async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsThree();
   await addToGroup('Brisbane', 'Riley');
@@ -684,12 +731,7 @@ test('[GROUPS-71.3] lists a member who joined after the expenses as Settled up, 
   await openBalances('Brisbane');
 
   await waitFor(() =>
-    expect(balancesLines()).toEqual([
-      ...USD_ROWS,
-      'Riley',
-      'Settled up',
-      'Paid $0.00 · Share $0.00',
-    ]),
+    expect(balancesLines()).toEqual([...USD_ROWS, 'Riley', 'Settled up']),
   );
   await closeBalances();
   await goBackFrom('Brisbane');
@@ -699,7 +741,7 @@ test('[GROUPS-71.3] lists a member who joined after the expenses as Settled up, 
   await waitFor(() => expect(balancesLines()).toEqual(USD_ROWS));
 });
 
-test("[GROUPS-71.3] shows a member's current name", async () => {
+test("[GROUPS-71.4] shows a member's current name", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsThree();
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -714,7 +756,7 @@ test("[GROUPS-71.3] shows a member's current name", async () => {
   );
 });
 
-test('[GROUPS-71.3] leaves out a former member who is only in expenses in the trash, and lists them again once the expense is back', async () => {
+test('[GROUPS-71.4] leaves out a former member who is only in expenses in the trash, and lists them again once the expense is back', async () => {
   await startWithGroups(BRISBANE);
   await addToBrisbane('Dinner', '60.00', YOU, [YOU, 'Casey']);
   await addToBrisbane('Taxi', '25.00', 'Casey', ['Blake']);
@@ -731,7 +773,7 @@ test('[GROUPS-71.3] leaves out a former member who is only in expenses in the tr
       'Paid $60.00 · Share $30.00',
       'Casey',
       'Owes $30.00',
-      'Paid $0.00 · Share $30.00',
+      'Share $30.00',
     ]),
   );
   await closeBalances();
@@ -741,9 +783,71 @@ test('[GROUPS-71.3] leaves out a former member who is only in expenses in the tr
     expect(balancesLines().slice(-3)).toEqual([
       'Blake',
       'Owes $25.00',
-      'Paid $0.00 · Share $25.00',
+      'Share $25.00',
     ]),
   );
+});
+
+test('[GROUPS-71.4] leaves out every amount that is 0, and shows nothing below someone whose net has none', async () => {
+  await startWithGroups(BRISBANE);
+  await addToBrisbane('Coffee', '20.00', YOU, [YOU]);
+  await showGroup('Brisbane');
+
+  await openBalances('Brisbane');
+
+  await waitFor(() =>
+    expect(balancesLines()).toEqual([
+      YOU,
+      'Settled up',
+      'Paid $20.00 · Share $20.00',
+      'Casey',
+      'Settled up',
+      'Blake',
+      'Settled up',
+    ]),
+  );
+});
+
+test('[GROUPS-71.4] puts the name and the net on one line, and what makes up the net below it in the secondary text color', async () => {
+  const { textMuted } = (await renderHook(() => useThemeColors())).result
+    .current;
+  await startWithGroups(BRISBANE);
+  await addTaylorsDinner();
+  await showGroup('Brisbane');
+
+  await openBalances('Brisbane');
+
+  await waitFor(() => expect(balancesLines()).toContain('Is Owed $40.00'));
+  const shown = within(screenOf('Balances'));
+  const name = shown.getByText(YOU);
+  const items = screenOf('Balances')
+    .queryAll((view) => String(view.type) === 'Text')
+    .filter((view) => /^(Paid \$60\.00|Share \$20\.00)/.test(textIn(view)));
+  expect(inOneRow(name, shown.getByText('Is Owed $40.00'))).toBe(true);
+  expect(items.length).toBeGreaterThan(0);
+  for (const item of items) {
+    expect(inOneRow(name, item)).toBe(false);
+    expect(drawnIn(screenOf('Balances'), textIn(item))[0].color).toEqual(
+      textMuted,
+    );
+  }
+});
+
+test('[GROUPS-206.1] reads each person in Balances as one item: the name, the net and what makes it up', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake', 'Riley'] });
+  await addTaylorsDinner();
+  await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '5' });
+  await showGroup('Brisbane');
+
+  await openBalances('Brisbane');
+
+  await waitFor(() => expect(balancesLines()).toContain('Is Owed $35.00'));
+  expect(readInBalances()).toEqual([
+    'Taylor (You), Is Owed $35.00, Paid $60.00, Share $20.00, Received $5.00',
+    'Casey, Owes $15.00, Share $20.00, Repaid $5.00',
+    'Blake, Owes $20.00, Share $20.00',
+    'Riley, Settled up',
+  ]);
 });
 
 // The member count on the group's card
@@ -888,7 +992,7 @@ test("[GROUPS-77.1] shows a group's amounts in English with the region of a phon
   await waitFor(() =>
     expect(groupTotals('Brisbane')).toEqual(['Group Total: $60.00']),
   );
-  expect(groupLines('Brisbane')).toContain("You're owed: $40.00");
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 
   await openBalances('Brisbane');
   await waitFor(() =>
@@ -1030,19 +1134,19 @@ test("[GROUPS-75.3] leaves an expense in the trash out of the group's amounts", 
   await waitFor(() =>
     expect(groupTotals('Brisbane')).toEqual(['Group Total: $30.00']),
   );
-  expect(balanceLines('Brisbane')).toEqual(['You owe: $10.00']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe $10.00']);
   await openBalances('Brisbane');
   await waitFor(() =>
     expect(balancesLines()).toEqual([
       YOU,
       'Owes $10.00',
-      'Paid $0.00 · Share $10.00',
+      'Share $10.00',
       'Casey',
       'Is Owed $20.00',
       'Paid $30.00 · Share $10.00',
       'Blake',
       'Owes $10.00',
-      'Paid $0.00 · Share $10.00',
+      'Share $10.00',
     ]),
   );
   await closeBalances();
@@ -1072,7 +1176,7 @@ test('[GROUPS-75.3] counts the expense again once Undo puts it back', async () =
   await waitFor(() =>
     expect(groupTotals('Brisbane')).toEqual(['Group Total: $90.00']),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $30.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $30.00"]);
   await goBackFrom('Brisbane');
   await waitFor(() =>
     expect(groupRootCardLines('Brisbane').slice(2)).toEqual([
@@ -1097,7 +1201,7 @@ test('[GROUPS-75.3] counts the expense again once it is restored from Deleted Ex
   await waitFor(() =>
     expect(groupTotals('Brisbane')).toEqual(['Group Total: $90.00']),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $30.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $30.00"]);
 });
 
 test('[GROUPS-75.3] [GROUPS-20.2] shows no amounts once every expense of the group is in the trash', async () => {

@@ -36,7 +36,7 @@ test.each<[string[], string | undefined, string]>([
   [['bad_tag', 'zh-TW'], undefined, traditional],
   [[], undefined, 'en'],
 ])(
-  '[SHELL-77.1] preferences %j with app choice %s use %s',
+  '[SHELL-77.2] preferences %j with app choice %s use %s',
   (list, choice, expected) => {
     expect(
       interfaceLanguage(
@@ -57,7 +57,7 @@ test.each([
   ['zh-Hans-TW', 'Hant', 'TW', 'en'],
   ['fr', 'Hant', 'TW', 'en'],
 ])(
-  '[SHELL-77.1] tag %s with reported script %s and language region %s',
+  '[SHELL-77.2] tag %s with reported script %s and language region %s',
   (languageTag, languageScriptCode, languageRegionCode, expected) => {
     expect(
       interfaceLanguage([

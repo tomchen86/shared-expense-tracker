@@ -11,6 +11,7 @@ import {
 import {
   addExpense,
   editCategory,
+  nameOf,
   resetPhone,
   restart,
   startExpenses,
@@ -18,13 +19,14 @@ import {
 } from './ledger-expense-app';
 import {
   allowReads,
+  asRead,
   cardTitles,
   expensesRoot,
   phoneDatabaseWithReads,
 } from './ledger-expense-list-app';
 import { chooseSort, sortName } from './ledger-list-find-app';
 import {
-  CLEAR_FILTERS,
+  REMOVE_FILTERS,
   FILTER_SAVED,
   SAVE_FILTER,
   amountTexts,
@@ -34,7 +36,7 @@ import {
   capsuleRow,
   capsuleTexts,
   choose,
-  clearInFilters,
+  removeInFilters,
   conditionRow,
   deletableFilters,
   filtersButton,
@@ -43,7 +45,7 @@ import {
   inOrder,
   paidByMeCapsuleSelected,
   paidByMeOn,
-  pressDeleteSaved,
+  deleteSaved,
   pressInFilters,
   pressInRow,
   rowView,
@@ -59,6 +61,7 @@ import {
   chooseLastMonth,
   closeFilters,
   filtersOpen,
+  filtersRoot,
   openFilters,
   periodName,
 } from './ledger-list-period-app';
@@ -76,7 +79,7 @@ import { tapTab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS, as ledger-list-filter.test.tsx does. A filter is named in a system prompt
-// (LEDGER-143.5): the tests answer it as the system reports the button pressed and the text in
+// (LEDGER-143.6): the tests answer it as the system reports the button pressed and the text in
 // its field (ledger-list-filter-app).
 
 let mockOpen: () => Promise<Database>;
@@ -177,7 +180,7 @@ async function saveBigShopping() {
 
 // Saving the filter a list has
 
-test('[LEDGER-143.5] asks for a name in a system prompt titled Save Filter, starting from the texts of the capsules that are on', async () => {
+test('[LEDGER-143.6] asks for a name in a system prompt titled Save Filter, starting from the texts of the capsules that are on', async () => {
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
   await turnPaidByMe(true);
@@ -196,7 +199,7 @@ test('[LEDGER-143.5] asks for a name in a system prompt titled Save Filter, star
   expect(prompts.suggested()).toBe('Shopping, Paid by Me, 10 or more');
 });
 
-test('[LEDGER-143.5] [LEDGER-144.1] saves the conditions under the name given, without the spaces around it, and then reads Filter Saved', async () => {
+test('[LEDGER-143.6] [LEDGER-144.2] saves the conditions under the name given, without the spaces around it, and then reads Filter Saved', async () => {
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
   await setAmounts('Expenses', '10');
@@ -213,7 +216,7 @@ test('[LEDGER-143.5] [LEDGER-144.1] saves the conditions under the name given, w
   expect(filtersButtonEnabled(FILTER_SAVED)).toBe(false);
 });
 
-test('[LEDGER-143.5] offers to save again once a condition differs from every saved filter', async () => {
+test('[LEDGER-143.6] offers to save again once a condition differs from every saved filter', async () => {
   await startWithShopping();
   await saveBigShopping();
   expect(filtersButton(FILTER_SAVED)).toBeDefined();
@@ -225,7 +228,7 @@ test('[LEDGER-143.5] offers to save again once a condition differs from every sa
   expect(savedFilters()).toEqual([['Big shopping', false]]);
 });
 
-test('[LEDGER-143.5] [LEDGER-144.1] takes an amount written another way for the same condition while its value is the same', async () => {
+test('[LEDGER-143.6] [LEDGER-144.2] takes an amount written another way for the same condition while its value is the same', async () => {
   await startWithShopping();
   await setAmounts('Expenses', '10');
   await openFilters('Expenses');
@@ -244,20 +247,20 @@ test('[LEDGER-143.5] [LEDGER-144.1] takes an amount written another way for the 
   expect(savedFilters()).toEqual([['Ten up', false]]);
 });
 
-test('[LEDGER-143.5] [LEDGER-144.1] replaces the saved filter of the same name, which then comes last', async () => {
+test('[LEDGER-143.6] [LEDGER-144.2] replaces the saved filter of the same name, which then comes last', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await typeAmount('Highest amount', '90');
   await saveAs('Cheap');
   expect(savedFilterNames()).toEqual(['Big shopping', 'Cheap']);
 
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await pressInRow('Category', 'Travel');
   await saveAs('Big shopping');
 
   expect(savedFilterNames()).toEqual(['Cheap', 'Big shopping']);
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await applySaved('Big shopping');
   expect(capsuleOf(expensesRoot(), 'Category')).toBe('Travel');
   expect(capsuleOf(expensesRoot(), 'Amount')).toBe('Amount');
@@ -265,7 +268,7 @@ test('[LEDGER-143.5] [LEDGER-144.1] replaces the saved filter of the same name, 
 });
 
 test.each(['', '   '])(
-  '[LEDGER-143.5] saves nothing under the name %p',
+  '[LEDGER-143.6] saves nothing under the name %p',
   async (name) => {
     await startWithShopping();
     await setAmounts('Expenses', '1');
@@ -288,7 +291,7 @@ test.each([
   ['a tab, a line feed, a carriage return and U+0085', '\t\n\r\u0085'],
   ['unpaired surrogates around U+009F', '\udc00\u009f\ud800'],
 ])(
-  '[LEDGER-427.1] [LEDGER-143.5] saves nothing when the iOS prompt returns %s',
+  '[LEDGER-427.1] [LEDGER-143.6] saves nothing when the iOS prompt returns %s',
   async (_what, text) => {
     const app = await startExpenses();
     await setAmounts('Expenses', '7');
@@ -325,7 +328,7 @@ test('[LEDGER-429.1] saves a group filter under the new name after removing cont
   expect(amountTexts()).toEqual(['7', '']);
 });
 
-test('[LEDGER-143.5] saves nothing when the prompt is answered with Cancel', async () => {
+test('[LEDGER-143.6] saves nothing when the prompt is answered with Cancel', async () => {
   await startWithShopping();
   await setAmounts('Expenses', '1');
   await openFilters('Expenses');
@@ -337,7 +340,7 @@ test('[LEDGER-143.5] saves nothing when the prompt is answered with Cancel', asy
   expect(amountTexts()).toEqual(['1', '']);
 });
 
-test('[LEDGER-143.5] [LEDGER-140.3] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
+test('[LEDGER-143.6] [LEDGER-140.3] says the settings could not be saved when a filter cannot be stored under a name, and saves nothing', async () => {
   const alerts = watchAlerts();
   await startWithShopping();
   await choose('Expenses', 'Category', 'Shopping');
@@ -359,7 +362,7 @@ test('[LEDGER-143.5] [LEDGER-140.3] says the settings could not be saved when a 
   expect(capsuleOf(expensesRoot(), 'Category')).toBe('Shopping');
 });
 
-test("[LEDGER-143.5] keeps the saved filters of the expense list and of each group's screen apart, and names a group's from its own capsules", async () => {
+test("[LEDGER-143.6] keeps the saved filters of the expense list and of each group's screen apart, and names a group's from its own capsules", async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] });
   await spend('Coffee run');
   for (const group of ['Brisbane', 'Tokyo'])
@@ -394,10 +397,10 @@ test("[LEDGER-143.5] keeps the saved filters of the expense list and of each gro
 
 // Using the saved filters
 
-test('[LEDGER-144.1] lists the saved filters in the order they were saved, under SAVED FILTERS and above Date, each with a way to delete it', async () => {
+test('[LEDGER-144.2] [LEDGER-446.1] lists the saved filters in the order they were saved, under SAVED FILTERS and above Date, each row one button that also offers Delete', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await typeAmount('Highest amount', '90');
   await saveAs('Cheap');
 
@@ -407,16 +410,23 @@ test('[LEDGER-144.1] lists the saved filters in the order they were saved, under
   expect(
     inOrder(
       filtersButton('Apply saved filter Big shopping'),
-      filtersButton('Delete saved filter Big shopping'),
       filtersButton('Apply saved filter Cheap'),
-      filtersButton('Delete saved filter Cheap'),
       rowView('Date'),
       rowView('Category'),
     ),
   ).toBe(true);
+  // No button beside the row's name, minus or other: only the row itself is one.
+  const named = within(filtersRoot())
+    .queryAllByRole('button')
+    .map((button) => asRead(nameOf(button)))
+    .filter((name) => /Big shopping|Cheap|Delete/.test(name));
+  expect(named).toEqual([
+    'Apply saved filter Big shopping',
+    'Apply saved filter Cheap',
+  ]);
 });
 
-test('[LEDGER-144.1] shows no SAVED FILTERS while the list has no saved filter, with Date as the first row', async () => {
+test('[LEDGER-144.2] shows no SAVED FILTERS while the list has no saved filter, with Date as the first row', async () => {
   await startWithShopping();
 
   await openFilters('Expenses');
@@ -426,7 +436,7 @@ test('[LEDGER-144.1] shows no SAVED FILTERS while the list has no saved filter, 
   expect(rowView('Date')).toBeDefined();
 });
 
-test('[LEDGER-144.1] [LEDGER-143.5] applies a saved filter, closes Filters, and keeps the period and the order of the list', async () => {
+test('[LEDGER-144.2] [LEDGER-143.6] applies a saved filter, closes Filters, and keeps the period and the order of the list', async () => {
   await startExpenses();
   await spend('Shoes', {
     date: '2026-09-12',
@@ -445,7 +455,7 @@ test('[LEDGER-144.1] [LEDGER-143.5] applies a saved filter, closes Filters, and 
   });
   await spend('Coffee run');
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
   await chooseLastMonth('Expenses');
   await chooseSort(expensesRoot(), 'Oldest First');
@@ -461,10 +471,10 @@ test('[LEDGER-144.1] [LEDGER-143.5] applies a saved filter, closes Filters, and 
   expect(cardTitles()).toEqual(['Shoes', 'Hat']);
 });
 
-test('[LEDGER-144.1] puts the saved conditions in place of the ones that were on, and keeps none of those', async () => {
+test('[LEDGER-144.2] puts the saved conditions in place of the ones that were on, and keeps none of those', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await pressInRow('Category', 'Travel');
   await typeAmount('Highest amount', '90');
   await closeFilters();
@@ -477,10 +487,10 @@ test('[LEDGER-144.1] puts the saved conditions in place of the ones that were on
   expect(cardTitles()).toEqual(['Shoes']);
 });
 
-test('[LEDGER-144.1] turns Paid by Me off when the saved filter applied does not have it on', async () => {
+test('[LEDGER-144.2] turns Paid by Me off when the saved filter applied does not have it on', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await setPaidByMe(true);
   await closeFilters();
   expect(paidByMeCapsuleSelected(expensesRoot())).toBe(true);
@@ -492,10 +502,10 @@ test('[LEDGER-144.1] turns Paid by Me off when the saved filter applied does not
   expect(paidByMeOn()).toBe(false);
 });
 
-test('[LEDGER-144.1] marks the saved filter whose conditions the list has now, and no other', async () => {
+test('[LEDGER-144.2] marks the saved filter whose conditions the list has now, and no other', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await typeAmount('Highest amount', '90');
   await saveAs('Cheap');
   expect(savedFilters()).toEqual([
@@ -517,62 +527,101 @@ test('[LEDGER-144.1] marks the saved filter whose conditions the list has now, a
   ]);
 });
 
-test("[LEDGER-144.1] asks before it deletes a saved filter, and leaves the list's filter as it is", async () => {
+// Deleting a saved filter
+
+test("[LEDGER-446.1] deletes a saved filter at once, with no question and no Undo, and leaves the list's filter as it is", async () => {
   await startWithShopping();
   await saveBigShopping();
 
-  await pressDeleteSaved('Big shopping');
+  await deleteSaved('Big shopping');
 
-  const [title, message] = alerts.shown().at(-1) ?? [];
-  expect(title).toBe('Delete “Big shopping”?');
-  expect(message ?? '').toBe('');
-  expect(alerts.buttons()).toEqual([
-    ['Cancel', 'cancel'],
-    ['Delete', 'destructive'],
-  ]);
-  expect(savedFilterNames()).toEqual(['Big shopping']);
-
-  await alerts.choose('Delete');
-
+  expect(alerts.shown()).toEqual([]);
   expect(savedFilterNames()).toEqual([]);
   expect(hasSavedSection()).toBe(false);
+  expect(screen.queryByText(/Undo/)).toBeNull();
+  expect(filtersOpen()).toBe(true);
   expect(conditionRow('Category')).toBe('Category, Shopping');
   expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
   await closeFilters();
+  expect(screen.queryByText(/Undo/)).toBeNull();
   expect(cardTitles()).toEqual(['Shoes']);
 });
 
-test('[LEDGER-144.1] keeps the saved filter when the question is answered with Cancel', async () => {
-  await startWithShopping();
+test('[LEDGER-446.1] deletes only the saved filter in the middle, also after a restart, and keeps the others in their order', async () => {
+  const app = await startWithShopping();
   await saveBigShopping();
+  await pressInFilters(REMOVE_FILTERS);
+  await typeAmount('Highest amount', '90');
+  await saveAs('Cheap');
+  await pressInFilters(REMOVE_FILTERS);
+  await setPaidByMe(true);
+  await saveAs('Mine');
+  expect(savedFilterNames()).toEqual(['Big shopping', 'Cheap', 'Mine']);
 
-  await pressDeleteSaved('Big shopping');
-  await alerts.choose('Cancel');
+  await deleteSaved('Cheap');
 
-  expect(savedFilterNames()).toEqual(['Big shopping']);
+  const kept = [
+    ['Big shopping', false],
+    ['Mine', true],
+  ];
+  expect(savedFilters()).toEqual(kept);
+  expect(paidByMeOn()).toBe(true);
+  await closeFilters();
+  await restart(app);
+  await openFilters('Expenses');
+  expect(savedFilters()).toEqual(kept);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.3] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
+test("[LEDGER-446.1] keeps another screen's saved filter of the same name", async () => {
+  await startWithGroups(BRISBANE);
+  await spend('Coffee run');
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Taylor (You)', 'Casey'],
+    title: 'Taxi',
+  });
+  await setAmounts('Expenses', '1');
+  await openFilters('Expenses');
+  await saveAs('Mine');
+  await closeFilters();
+  await showGroup('Brisbane');
+  await setAmounts('Brisbane', '1');
+  await openFilters('Brisbane');
+  await saveAs('Mine');
+
+  await deleteSaved('Mine');
+
+  expect(savedFilterNames()).toEqual([]);
+  await closeFilters();
+  await tapTab('Expenses');
+  await openFilters('Expenses');
+  expect(savedFilters()).toEqual([['Mine', true]]);
+});
+
+test('[LEDGER-446.1] [LEDGER-140.3] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
   await startWithShopping();
   await saveBigShopping();
   failWrites();
 
-  await pressDeleteSaved('Big shopping');
-  await alerts.choose('Delete');
+  await deleteSaved('Big shopping');
 
   await waitFor(() =>
-    expect(alerts.shown().at(-1)).toEqual([
-      'Unable to Save Settings',
-      'Your settings could not be saved. Please try again.',
+    expect(alerts.shown()).toEqual([
+      [
+        'Unable to Save Settings',
+        'Your settings could not be saved. Please try again.',
+      ],
     ]),
   );
-  expect(savedFilterNames()).toEqual(['Big shopping']);
+  expect(savedFilters()).toEqual([['Big shopping', true]]);
+  expect(deletableFilters()).toEqual(['Big shopping']);
 });
 
-test('[LEDGER-144.1] [LEDGER-140.3] keeps the saved filters over a restart', async () => {
+test('[LEDGER-144.2] [LEDGER-140.3] keeps the saved filters over a restart', async () => {
   const app = await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
 
   await restart(app);
@@ -584,7 +633,7 @@ test('[LEDGER-144.1] [LEDGER-140.3] keeps the saved filters over a restart', asy
   expect(cardTitles()).toEqual(['Shoes']);
 });
 
-test("[LEDGER-144.1] applies a saved filter of a group's screen to that screen only", async () => {
+test("[LEDGER-144.2] applies a saved filter of a group's screen to that screen only", async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await addGroupExpense({
@@ -603,7 +652,7 @@ test("[LEDGER-144.1] applies a saved filter of a group's screen to that screen o
   await choose('Brisbane', 'Paid by', 'Casey');
   await openFilters('Brisbane');
   await saveAs('Casey paid');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi']);
 
@@ -617,13 +666,13 @@ test("[LEDGER-144.1] applies a saved filter of a group's screen to that screen o
 
 // A saved filter with a category that no longer exists
 
-test('[LEDGER-141.2] [LEDGER-144.1] drops from a saved filter a category that no longer exists, and keeps a saved filter left with no condition, which takes every condition off', async () => {
+test('[LEDGER-141.2] [LEDGER-144.2] drops from a saved filter a category that no longer exists, and keeps a saved filter left with no condition, which takes every condition off', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await pressInRow('Category', 'Shopping');
   await saveAs('Only shopping');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
 
   await editCategory('Shopping', 'Groceries');
@@ -656,7 +705,7 @@ test('[LEDGER-141.2] keeps the category of a saved filter once its last expenses
   await choose('Expenses', 'Category', 'Shopping');
   await openFilters('Expenses');
   await saveAs('Only shopping');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
 
   await deleteByAction('Shoes');
@@ -669,7 +718,7 @@ test('[LEDGER-141.2] keeps the category of a saved filter once its last expenses
 test('[LEDGER-141.2] does not bring the category back into a saved filter when the name returns', async () => {
   await startWithShopping();
   await saveBigShopping();
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
 
   await editCategory('Shopping', 'Groceries');
   await editCategory('Groceries', 'Shopping');
@@ -696,7 +745,7 @@ test("[LEDGER-141.2] shows a group's screen and its saved filters when the saved
   await choose('Brisbane', 'Category', 'Shopping');
   await openFilters('Brisbane');
   await saveAs('Only shopping');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   await closeFilters();
   await goBackFrom('Brisbane');
   // Renamed while Brisbane's screen is closed, so nothing has read its saved filters since.
@@ -725,7 +774,7 @@ test("[LEDGER-141.2] shows a group's screen and its saved filters when the saved
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-141.2] [LEDGER-143.5] [LEDGER-144.1] marks the saved filter that matches once both drop the category, though the drop cannot be written', async () => {
+test('[LEDGER-141.2] [LEDGER-143.6] [LEDGER-144.2] marks the saved filter that matches once both drop the category, though the drop cannot be written', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',

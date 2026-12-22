@@ -228,7 +228,7 @@ test("[SYNC-389.3] [LEDGER-350.3] merges a later change of the amount: the row a
   await waitFor(() => expect(order()).toEqual(['Lunch', ROW, 'Dinner']));
   expect(linesIn(repaymentRowOn('Brisbane', ROW))).toContain('$60.00');
   // Dinner and Lunch leave Taylor owing 66.68; 60.00 of it is paid back.
-  expect(balanceLines('Brisbane')).toEqual(['You owe: $6.68']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe $6.68']);
   // Lunch was written at T+240000 and the repayment's change is stamped T+180000: under
   // Recently Edited the repayment stays behind Lunch, though it was applied later.
   await chooseSort(screenOf('Brisbane'), 'Recently Edited');
@@ -383,7 +383,7 @@ test("[SYNC-389.3] keeps a change that arrives before the repayment's first even
   });
   await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
   expect(linesIn(repaymentRowOn('Brisbane', ROW))).toContain('$60.00');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
 });
 
 test('[SYNC-389.3] removes a repayment deleted for good: its open details say Repayment not found, only its tombstone is kept, and nothing that arrives later brings it back', async () => {
@@ -536,7 +536,7 @@ test('[SYNC-389.3] keeps two repayments with the same date and money as two, and
   );
   expect(groupLines('Brisbane')).not.toContain(DUPLICATE);
   expect(reviewButton('Brisbane')).toBeUndefined();
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $66.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $66.66"]);
 });
 
 test("[SYNC-389.3] leaves another shared ledger's repayment as it is when this ledger's events name its ID, and stores nothing for them here", async () => {

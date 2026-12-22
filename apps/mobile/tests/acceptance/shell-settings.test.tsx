@@ -61,6 +61,8 @@ const LAYOUT = [
   'Your Name',
   'Used to identify you in shared expenses and balances.',
   'APP',
+  'Language',
+  'System',
   'Manage Categories',
   'Archived Groups',
   'Trash',
@@ -211,7 +213,7 @@ function scrollViewTheTitleFollows() {
   return view;
 }
 
-test('[SHELL-16.2] shows PROFILE with the name field and its note, then APP with three rows', async () => {
+test('[SHELL-16.3] shows PROFILE with the name field and its note, then APP with four rows, Language first', async () => {
   await startSettings();
 
   expect(inOrder(LAYOUT)).toEqual(LAYOUT);

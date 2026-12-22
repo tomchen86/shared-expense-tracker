@@ -1,0 +1,132 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-447.1] Swipes the row of a saved filter on Filters a little to the left, which only reveals Delete, closes it with a swipe to the right and scrolls from it, neither of which applies the filter, then deletes one filter with Delete and another with a swipe all the way left, with no alert'
+tags:
+  - android
+---
+# Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014), where Filters
+# scrolls, so what a step needs is scrolled to first. Two expenses of today, which every filter
+# here leaves in the list.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","expenses":[{"title":"Coffee","amount":"4.00"},{"title":"Lunch","amount":"9.00"}]}'
+# Saves two filters of the expense list: Mine, a lowest amount of 1, and Small, with Paid by Me too.
+- tapOn: Filters
+- waitForAnimationToEnd
+- tapOn: Lowest amount
+- inputText: '1'
+- runFlow: common/done-after-typing.yaml
+- waitForAnimationToEnd
+- tapOn: Filters.*
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Save Current Filter…
+- tapOn: Save Current Filter…
+- waitForAnimationToEnd
+- eraseText
+- inputText: Mine
+- tapOn: Save
+- waitForAnimationToEnd
+- tapOn: Done
+- waitForAnimationToEnd
+- tapOn: Paid by Me
+- waitForAnimationToEnd
+- tapOn: Filters.*
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Save Current Filter…
+- tapOn: Save Current Filter…
+- waitForAnimationToEnd
+- eraseText
+- inputText: Small
+- tapOn: Save
+- waitForAnimationToEnd
+# No filter is on from here, so a press that applies one shows on the Filters button.
+- scrollUntilVisible:
+    element: Remove Filters
+- tapOn: Remove Filters
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Apply saved filter Mine.*
+    direction: UP
+- waitForAnimationToEnd
+- assertVisible: Apply saved filter Small.*
+# A closed row can keep a Delete that no one can press, so only an enabled one counts.
+- assertNotVisible:
+    text: Delete
+    enabled: true
+# A little to the left: Delete shows, and nothing is deleted or applied, which would close Filters.
+- swipe:
+    from:
+      text: Apply saved filter Mine.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Apply saved filter Mine.*
+- assertVisible: Apply saved filter Small.*
+- assertVisible: Done
+# To the right: the row only closes.
+- swipe:
+    from:
+      text: Apply saved filter Mine.*
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Apply saved filter Mine.*
+- assertVisible: Done
+# Up from the row scrolls Filters, or bounces it where everything fits.
+- swipe:
+    from:
+      text: Apply saved filter Mine.*
+    direction: UP
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Done
+- tapOn: Done
+- waitForAnimationToEnd
+# Filters, not Filters, on: none of the swipes applied a filter.
+- assertVisible: Filters
+- assertNotVisible: Amount, .*
+- tapOn: Filters
+- waitForAnimationToEnd
+# Pressing Delete deletes the filter at once.
+- swipe:
+    from:
+      text: Apply saved filter Mine.*
+    direction: LEFT
+- waitForAnimationToEnd
+- tapOn:
+    text: Delete
+    enabled: true
+- waitForAnimationToEnd
+- assertNotVisible: Apply saved filter Mine.*
+- assertVisible: Apply saved filter Small.*
+- assertNotVisible: Undo.*
+- assertVisible: Done
+# All the way left. A swipe from the middle of a row stops short of SHELL-69.1's 60% of it, so
+# this one goes on from the Delete it reveals, which is at the row's right end.
+- swipe:
+    from:
+      text: Apply saved filter Small.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible: Apply saved filter Small.*
+- swipe:
+    from:
+      text: Delete
+      enabled: true
+    direction: LEFT
+- waitForAnimationToEnd
+- assertNotVisible: Apply saved filter Small.*
+- assertNotVisible: SAVED FILTERS
+- assertVisible: Done
+- tapOn: Done
+- waitForAnimationToEnd
+- assertVisible: Filters
+- assertNotVisible: Amount, .*
