@@ -16,7 +16,9 @@ const FADE = 64;
  * One line of text whose end fades out, instead of ending in "…", when it does not fit. With
  * `minFontSize` it first shrinks down to that size. `expanded` shows all of it, wrapped, at the
  * size the line uses. `keepInSight` is the start of the text that must be seen whatever its size,
- * with its own styles: the line shrinks as far as that takes.
+ * with its own styles: the line shrinks as far as that takes. `widthOfText` is for a container in a
+ * row that is only as wide as its text: it stays as wide as the text at its full size wants, or a
+ * line that shrank would leave itself less room, shrink again, and stay small in a box that grew.
  */
 export function FadeText({
   children,
@@ -24,6 +26,7 @@ export function FadeText({
   containerStyle,
   minFontSize,
   keepInSight,
+  widthOfText = false,
   expanded = false,
 }: {
   children: ReactNode;
@@ -31,6 +34,7 @@ export function FadeText({
   containerStyle?: StyleProp<ViewStyle>;
   minFontSize?: number;
   keepInSight?: ReactNode;
+  widthOfText?: boolean;
   expanded?: boolean;
 }) {
   const fontSize = StyleSheet.flatten(style)?.fontSize ?? 14;
@@ -38,7 +42,11 @@ export function FadeText({
   const boxWidth = useRef(0);
   const textWidth = useRef(0);
   const keptWidth = useRef(0);
-  const [fit, setFit] = useState({ scale: 1, fades: false });
+  const [fit, setFit] = useState<{
+    scale: number;
+    fades: boolean;
+    width?: number;
+  }>({ scale: 1, fades: false });
   function measured() {
     if (boxWidth.current === 0) return;
     const tooWide = textWidth.current > boxWidth.current + 0.5;
@@ -62,10 +70,13 @@ export function FadeText({
       );
     }
     const fades = tooWide && textWidth.current * scale > boxWidth.current + 0.5;
+    const width = widthOfText && scale < 1 ? textWidth.current : undefined;
     setFit((current) =>
-      current.scale === scale && current.fades === fades
+      current.scale === scale &&
+      current.fades === fades &&
+      current.width === width
         ? current
-        : { scale, fades },
+        : { scale, fades, width },
     );
   }
 
@@ -80,7 +91,7 @@ export function FadeText({
   );
   return (
     <View
-      style={containerStyle}
+      style={[containerStyle, fit.width ? { width: fit.width } : undefined]}
       onLayout={(event) => {
         boxWidth.current = event.nativeEvent.layout.width;
         measured();

@@ -33,6 +33,8 @@ export function PeriodName({
       >
         <FadeText
           containerStyle={styles.shrinks}
+          minFontSize={11}
+          widthOfText
           style={[styles.text, { color: colors.text }]}
         >
           {name}
