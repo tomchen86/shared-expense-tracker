@@ -408,12 +408,12 @@ export function useJoinGroup() {
   // A language chosen in Settings is reported at once, as at an opening (SHARING-436.1).
   useEffect(
     () =>
-      onLanguageChosen(() =>
-        refreshPushToken(db, {
-          requests: listJoinRequests(db),
-          language: phoneSettings().language,
-        }),
-      ),
+      onLanguageChosen(() => {
+        const requests = listJoinRequests(db);
+        // Without an API or the permission nothing awaits the read.
+        requests.catch(() => undefined);
+        refreshPushToken(db, { requests, language: phoneSettings().language });
+      }),
     [db],
   );
 
