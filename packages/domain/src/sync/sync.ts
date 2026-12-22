@@ -78,7 +78,7 @@ export interface SyncRepaymentUnits {
 }
 
 /**
- * The value of an expense's store unit (SYNC-5.2): a store, or null for no store. A store
+ * The value of an expense's store unit (SYNC-5.3): a store, or null for no store. A store
  * has both a latitude and a longitude, in degrees, or neither.
  */
 export type SyncStore = {
@@ -91,7 +91,7 @@ export type SyncStore = {
   shortAddress?: string;
 } | null;
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.3, SYNC-250.2). */
+/** Each kind of record's units, and the value each unit holds (SYNC-5.3, SYNC-6.3, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -469,7 +469,7 @@ export function isStamp(value: unknown): value is SyncStamp {
   );
 }
 
-/** The color of a category and the one saved with an expense (SYNC-6.3, SYNC-5.2). */
+/** The color of a category and the one saved with an expense (SYNC-6.3, SYNC-5.3). */
 export function isColor(value: unknown): boolean {
   return (
     typeof value === 'string' &&
@@ -640,15 +640,19 @@ const isDegrees = (value: unknown, bound: number) =>
 
 function isStore(value: unknown): boolean {
   if (value === null) return true;
-  if (!hasFields(value, ['name', 'address', 'latitude', 'longitude'])) {
-    return false;
-  }
-  const { latitude, longitude } = value;
+  if (!isObject(value)) return false;
+  const fields = ['name', 'address', 'latitude', 'longitude'];
+  if (Object.hasOwn(value, 'shortAddress')) fields.push('shortAddress');
+  if (!hasFields(value, fields)) return false;
+  const { address, latitude, longitude } = value;
   return (
     isNonemptyString(value.name) &&
-    (value.address === null || isNonemptyString(value.address)) &&
+    (address === null || isNonemptyString(address)) &&
     ((latitude === null && longitude === null) ||
-      (isDegrees(latitude, 90) && isDegrees(longitude, 180)))
+      (isDegrees(latitude, 90) && isDegrees(longitude, 180))) &&
+    // Only beside an address, and never null: a store with none leaves it out (SYNC-540.1).
+    (fields.length === 4 ||
+      (address !== null && isNonemptyString(value.shortAddress)))
   );
 }
 
@@ -781,7 +785,11 @@ const unitTexts: {
       listOf(fieldOf(fieldOf(value, 'split'), 'rows')).map((row) =>
         fieldOf(row, 'name'),
       ),
-    store: (value) => [fieldOf(value, 'name'), fieldOf(value, 'address')],
+    store: (value) => [
+      fieldOf(value, 'name'),
+      fieldOf(value, 'address'),
+      fieldOf(value, 'shortAddress'),
+    ],
   },
   repayment: {},
   category: { name: itself, icon: itself },
@@ -1048,6 +1056,7 @@ function compareRepaymentMoney(
   );
 }
 
+/** The order of two stores (SYNC-387.1): the short address decides last (SYNC-542.1). */
 function compareStores(
   a: NonNullable<SyncStore>,
   b: NonNullable<SyncStore>,
@@ -1056,7 +1065,8 @@ function compareStores(
     compare(a.name, b.name) ||
     compareNullable(a.address, b.address, compare) ||
     compareNullable(a.latitude, b.latitude, compare) ||
-    compareNullable(a.longitude, b.longitude, compare)
+    compareNullable(a.longitude, b.longitude, compare) ||
+    compareNullable(a.shortAddress, b.shortAddress, compare)
   );
 }
 

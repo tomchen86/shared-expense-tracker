@@ -20,7 +20,8 @@ public class MapSearchModule: Module {
     Name("MapSearch")
 
     // Rejects when the search fails, as with no network, and when Maps finds no place. A place
-    // with no address has an empty one. `meters`: the area around the centre, across and down.
+    // with no address has an empty one, and so with each text of `shortAddress` and `placemark`.
+    // `meters`: the area around the centre, across and down.
     AsyncFunction("search") {
       (text: String, latitude: Double?, longitude: Double?, meters: Double?) async throws -> [[String: Any]] in
       let request = MKLocalSearch.Request()
@@ -41,13 +42,27 @@ public class MapSearchModule: Module {
       await MainActor.run {
         if search == self.searches { self.found = items }
       }
-      return items.map { item in
-        [
+      return items.map { item -> [String: Any] in
+        var place: [String: Any] = [
           "name": item.name ?? text,
           "address": item.placemark.title ?? "",
           "latitude": item.placemark.coordinate.latitude,
           "longitude": item.placemark.coordinate.longitude,
         ]
+        // Maps gives a short address from iOS 26 on (LEDGER-483.1). Before that the app builds
+        // one from these parts, in JavaScript (LEDGER-484.1). This condition alone chooses.
+        if #available(iOS 26.0, *) {
+          let shortAddress: String = item.address?.shortAddress ?? ""
+          place["shortAddress"] = shortAddress
+        } else {
+          let placemark: [String: String] = [
+            "number": item.placemark.subThoroughfare ?? "",
+            "road": item.placemark.thoroughfare ?? "",
+            "locality": item.placemark.locality ?? "",
+          ]
+          place["placemark"] = placemark
+        }
+        return place
       }
     }
 
