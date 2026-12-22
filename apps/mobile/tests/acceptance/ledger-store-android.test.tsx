@@ -456,11 +456,14 @@ test('[LEDGER-274.6] [LEDGER-480.1] shows the gray short addresses under the nam
     [NO_STORE, false],
     [SEARCH_STORES, false],
   ]);
-  for (const [row, short] of [NANJING_SHORT, XINYI_SHORT].entries()) {
-    expect(androidStoreMenuRowTexts(row)).toEqual([
+  for (const [row, { address, shortAddress }] of [NANJING, XINYI].entries()) {
+    const texts = androidStoreMenuRowTexts(row);
+    // The marked row draws its mark after them.
+    expect(texts.slice(0, 2)).toEqual([
       { text: 'Starbucks', color: colors.text },
-      { text: short, color: colors.textMuted },
+      { text: shortAddress, color: colors.textMuted },
     ]);
+    expect(texts.map(({ text }) => text)).not.toContain(address);
     const [name, under] = androidStoreMenuRowTextViews(row);
     expect(inOneRow(name, under)).toBe(false);
     expect(under.props.numberOfLines).toBe(2);
