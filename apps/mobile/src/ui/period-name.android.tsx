@@ -34,6 +34,8 @@ export function PeriodName({
           <Animated.View style={[styles.name, slideStyle]}>
             <FadeText
               containerStyle={styles.shrinks}
+              minFontSize={11}
+              widthOfText
               style={[styles.text, { color: colors.text }]}
             >
               {name}

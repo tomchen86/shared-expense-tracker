@@ -1,0 +1,38 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-440.1] [LEDGER-441.1] [LEDGER-442.1] Opens a matching group already searching, reads the matched note and ends the native search'
+tags:
+  - android
+---
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Coffee","amount":"4.00"},{"title":"Dentist","note":"Dental X-Ray required","amount":"8.00","group":"Brisbane","paidBy":"Casey","splitBetween":["Casey"]},{"title":"Dinner","amount":"6.00","group":"Brisbane","paidBy":"Casey","splitBetween":["Casey"]}]}'
+- tapOn: Search
+- waitForAnimationToEnd
+- inputText: ray
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertVisible: No Results for “ray”
+- assertVisible: 'In your groups:'
+- tapOn: Brisbane, 1 expense
+- waitForAnimationToEnd
+- assertVisible: ray
+- assertVisible: 1 item
+- assertVisible: Dentist, .*X-Ray.*
+- assertNotVisible: Dinner, .*
+- assertNotVisible: Choose period\..*
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Close
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+      - pressKey: back
+- waitForAnimationToEnd
+- assertVisible: Choose period\. Group Total
+- assertVisible: Dinner, .*
+- assertNotVisible: Dentist, .*X-Ray.*
