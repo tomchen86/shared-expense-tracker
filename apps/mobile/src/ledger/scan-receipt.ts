@@ -95,7 +95,6 @@ async function untilItEnds(
       scan.stop = () => resolve(CANCELLED);
     }),
   ]);
-  scan.choosing = false;
   await giveBack().catch(() => undefined);
   if (latest === scan) latest = undefined;
   return scan.replaced ? CANCELLED : result;
@@ -171,8 +170,8 @@ function partsOf({ width, height }: Size): PagePart[] {
 /** A line that was recognized in a part, with its corners on the whole page. */
 interface Reading extends ScannedLine {
   part: PagePart;
-  /** It stays clear of the edges of its part that cut the page. */
-  isWhole: boolean;
+  /** How far it stays from the edges of its part that cut the page, in heights of the line. */
+  clear: number;
   /** The line from the middle of its left end to that of its right, in the page's own lengths. */
   start: ScanPoint;
   end: ScanPoint;
@@ -209,31 +208,31 @@ function readingOf(line: ScannedLine, part: PagePart, size: Size): Reading {
   );
   const heights = CORNERS.map((corner) => placed[corner].y);
   const [bottom, top] = [part.y, part.y + part.height];
+  const type = Math.max(
+    between(topLeft, bottomLeft),
+    between(topRight, bottomRight),
+  );
+  // An edge of the page cuts nothing.
+  const below = bottom > 0 ? Math.min(...heights) - bottom : 1;
+  const above = top < 1 ? top - Math.max(...heights) : 1;
   return {
     ...placed,
     part,
-    isWhole:
-      (bottom <= 0 || Math.min(...heights) > bottom) &&
-      (top >= 1 || Math.max(...heights) < top),
+    clear: (Math.min(below, above) * size.height) / type,
     start: middle(topLeft, bottomLeft),
     end: middle(topRight, bottomRight),
-    type: Math.max(
-      between(topLeft, bottomLeft),
-      between(topRight, bottomRight),
-    ),
+    type,
   };
 }
 
 /**
- * Whether two parts read the same printed line: their middles are less than half a line apart, and
- * they share most of the shorter one's length. Boxes that only touch are not enough, nor are the
- * level boxes compared: on a page that leans these lie over the next rows.
+ * How much of the shorter one's length two readings share, and how many lines their middles are
+ * apart. Their level boxes would not do: on a page that leans, these lie over the next rows.
  */
-function isSameLine(a: Reading, b: Reading): boolean {
+function lieOf(a: Reading, b: Reading) {
   const [long, short] =
     between(a.start, a.end) >= between(b.start, b.end) ? [a, b] : [b, a];
   const length = between(long.start, long.end);
-  if (!length) return false;
   const [x, y] = [
     (long.end.x - long.start.x) / length,
     (long.end.y - long.start.y) / length,
@@ -248,12 +247,25 @@ function isSameLine(a: Reading, b: Reading): boolean {
     Math.min(ends[0].along, ends[1].along),
     Math.max(ends[0].along, ends[1].along),
   ];
-  const shared = Math.min(to, length) - Math.max(from, 0);
-  return (
-    shared > (to - from) / 2 &&
-    Math.abs(ends[0].across + ends[1].across) / 2 <
-      Math.max(long.type, short.type) / 2
-  );
+  return {
+    shared: (Math.min(to, length) - Math.max(from, 0)) / (to - from),
+    apart:
+      Math.abs(ends[0].across + ends[1].across) /
+      2 /
+      Math.max(long.type, short.type),
+  };
+}
+
+/** Whether two parts read the same printed line. Boxes that only touch are not enough. */
+function isSameLine(a: Reading, b: Reading): boolean {
+  const { shared, apart } = lieOf(a, b);
+  return shared > 0.5 && apart < 0.5;
+}
+
+/** Whether two readings of one part are of two rows, one below the other. */
+function areTwoRows(a: Reading, b: Reading): boolean {
+  const { shared, apart } = lieOf(a, b);
+  return shared > 0.3 && apart > 0.7;
 }
 
 /**
@@ -263,15 +275,34 @@ function isSameLine(a: Reading, b: Reading): boolean {
 const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
 
 /**
- * Each printed line once. Of several readings the best is one that no edge of its part cut, then
- * the one with the most that can be read, then the one with the least besides.
+ * Each printed line once. Of several readings the best is, in this order:
+ * - one that stays clear of its part's edges, for the box of a line that an edge cuts can end just
+ *   inside it;
+ * - one that is not of two rows at once, which would take the place of both;
+ * - the one with the most that can be read, and then with the least besides;
+ * - the one farthest from an edge.
  */
 function withoutRepeats(readings: Reading[]): Reading[] {
+  const isOfTwoRows = new Map(
+    readings.map((reading) => {
+      const same = readings.filter(
+        (other) => other.part !== reading.part && isSameLine(other, reading),
+      );
+      return [
+        reading,
+        same.some((a) =>
+          same.some((b) => a.part === b.part && areTwoRows(a, b)),
+        ),
+      ];
+    }),
+  );
   const bestFirst = [...readings].sort(
     (a, b) =>
-      Number(b.isWhole) - Number(a.isWhole) ||
+      Number(b.clear > 0.5) - Number(a.clear > 0.5) ||
+      Number(isOfTwoRows.get(a)) - Number(isOfTwoRows.get(b)) ||
       readable(b) - readable(a) ||
-      a.text.length - b.text.length,
+      a.text.length - b.text.length ||
+      b.clear - a.clear,
   );
   const kept: Reading[] = [];
   for (const reading of bestFirst)
