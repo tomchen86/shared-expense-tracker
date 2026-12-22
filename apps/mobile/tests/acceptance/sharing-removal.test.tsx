@@ -1,22 +1,24 @@
 import { Buffer } from 'node:buffer';
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import {
   alertsShown,
   expectClosed,
   expectMembers,
-  expectOpen,
   goBackFrom,
   isOpen,
   lastAlertButtonStyles,
-  membersButton,
   membersShown,
   pressAlertButton,
-  screenOf,
   tapMember,
   textsOn,
 } from './group-details-app';
-import { linesIn } from './ledger-expense-list-app';
+import {
+  expectInviteClosed,
+  pressInvite,
+  shownLink,
+} from './sharing-invite-app';
+import { BRISBANE_LINK } from './sharing-join-app';
 import { recordRepayment } from './ledger-repayment-app';
 import {
   goOffline,
@@ -986,11 +988,8 @@ describe('SHARING-284.1', () => {
     await danaJoined();
     await showMembers('Brisbane');
     await expectMembers(WITH_DANA);
-    await fireEvent.press(membersButton('Invite with Link'));
-    await expectOpen('Invite');
-    await waitFor(() =>
-      expect(linesIn(screenOf('Invite')).join('\n')).toContain(CODE_A),
-    );
+    await pressInvite();
+    expect(shownLink()).toBe(BRISBANE_LINK);
     // Dana's phone has left: this phone rotates for the group, and revokes as that sync ends.
     groupNeedsRotation(brisbane, [await deviceId()]);
     const from = mark();
@@ -1003,7 +1002,7 @@ describe('SHARING-284.1', () => {
         `/groups/${brisbane}/invites/${CODE_A}`,
       ]),
     );
-    await waitFor(() => expect(isOpen('Invite')).toBe(false));
+    await expectInviteClosed();
     expect(isOpen('Members')).toBe(true);
     expect(alertsShown().slice(before)).toEqual([]);
   });
