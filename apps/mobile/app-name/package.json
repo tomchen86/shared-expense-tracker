@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "main": "index.cjs",
+  "types": "native.ts",
+  "react-native": "native.ts"
+}

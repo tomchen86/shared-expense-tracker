@@ -10767,7 +10767,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 ### Requirement: LEDGER-245.1 New Expense's category follows the title
 
-WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.3), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
 #### Scenario: matching a merchant
 
@@ -10973,7 +10973,7 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for a catego
 
 ### Requirement: LEDGER-521.1 Which expenses are at a store
 
-WHEN a store's name is looked up for a category (LEDGER-520.1), the mobile app SHALL take an expense as one at that store when its store name or its title is the same name, or, when the name looked up names a merchant (CATEGORIES-62.3), when its store name names the same merchant or its title is the same name as the merchant's on the list or as one of its aliases (CATEGORIES-61.1). Two names are the same when they do not differ once normalized as CATEGORIES-62.3 normalizes a title and with all spaces taken out; a name that is only part of the other is not the same.
+WHEN a store's name is looked up for a category (LEDGER-520.1), the mobile app SHALL take an expense as one at that store when its store name or its title is the same name, or, when the name looked up names a merchant (CATEGORIES-62.4), when its store name names the same merchant or its title is the same name as the merchant's on the list or as one of its aliases (CATEGORIES-61.2). Two names are the same when they do not differ once normalized as CATEGORIES-62.4 normalizes a title and with all spaces taken out; a name that is only part of the other is not the same.
 
 #### Scenario: the same name written in another way
 
@@ -11002,7 +11002,7 @@ WHEN a store's name is looked up for a category (LEDGER-520.1), the mobile app S
 
 #### Scenario: the names of one merchant
 
-- **WHEN** the personal space has "麥當勞" in Shopping, "Dunkin’" in Travel, "Uniqlo 台北店" in Health, "Coffee" with the store "星巴克 信義門市" in Entertainment, "Burger King" in Travel, "7Eleven" in Health, "Disney+" in Shopping, and "Lunch" with the store KFC Pizza Hut, which names Pizza Hut (CATEGORIES-62.3), in Entertainment, and "MCDONALD’S 0123", "DUNKIN DONUTS", "UNIQLO 台北店", "ＳＴＡＲＢＵＣＫＳ 45678", "BURGER KING 1234", "7-ELEVEN 2241", "DISNEY PLUS" and "PIZZA HUT 0456" are looked up for it
+- **WHEN** the personal space has "麥當勞" in Shopping, "Dunkin’" in Travel, "Uniqlo 台北店" in Health, "Coffee" with the store "星巴克 信義門市" in Entertainment, "Burger King" in Travel, "7Eleven" in Health, "Disney+" in Shopping, and "Lunch" with the store KFC Pizza Hut, which names Pizza Hut (CATEGORIES-62.4), in Entertainment, and "MCDONALD’S 0123", "DUNKIN DONUTS", "UNIQLO 台北店", "ＳＴＡＲＢＵＣＫＳ 45678", "BURGER KING 1234", "7-ELEVEN 2241", "DISNEY PLUS" and "PIZZA HUT 0456" are looked up for it
 - **THEN** the answers are Shopping, Travel, Health, Entertainment, Travel, Health, Shopping and Entertainment
 
 #### Scenario: a merchant's name in a longer title, and other merchants
@@ -11060,7 +11060,7 @@ IF an expense at a store is in Uncategorized or in an archived category of the s
 
 ### Requirement: LEDGER-524.1 A listed merchant's category when no expense gives one
 
-WHEN a store's name that names a merchant (CATEGORIES-62.3) is looked up for a category and no expense at that store gives one (LEDGER-520.1, LEDGER-523.1), the mobile app SHALL answer with the first unarchived category of the space looked up, in stored order (CATEGORIES-7.5), that has the same name as that merchant's default category (CATEGORIES-61.1), compared as in CATEGORIES-4.1.
+WHEN a store's name that names a merchant (CATEGORIES-62.4) is looked up for a category and no expense at that store gives one (LEDGER-520.1, LEDGER-523.1), the mobile app SHALL answer with the first unarchived category of the space looked up, in stored order (CATEGORIES-7.5), that has the same name as that merchant's default category (CATEGORIES-61.2), compared as in CATEGORIES-4.1.
 
 #### Scenario: no expense at the store
 

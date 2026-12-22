@@ -20,7 +20,6 @@ import {
   alertsShown,
   barItems,
   dismissLastAlert,
-  expectClosed,
   expectMembers,
   goBackFrom,
   isOpen,
@@ -81,7 +80,12 @@ import {
   secureStoreEntries,
 } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
-import { pressInInvite, pressInvite, shownLink } from './sharing-invite-app';
+import {
+  expectInviteClosed,
+  pressInInvite,
+  pressInvite,
+  shownLink,
+} from './sharing-invite-app';
 import {
   LAPSED_BANNER,
   NO_MEMBER_BANNER,
@@ -822,7 +826,7 @@ describe('SYNC-376.1', () => {
 
       await becomesACopy();
 
-      await expectClosed('Invite');
+      await expectInviteClosed();
       expect(isOpen('Members')).toBe(true);
       await waitFor(() => expect(contentButtons('Members')).toEqual([]));
       expect(alertsShown()).toHaveLength(shown);

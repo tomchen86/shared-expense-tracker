@@ -26,6 +26,14 @@
       },
       "googleServicesFile": "./google-services.json",
       "package": "com.tomchen.sharedexpensetracker",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.ACCESS_MEDIA_LOCATION"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -72,6 +80,15 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Save the invite QR code to your photos.",
+          "granularPermissions": []
+        }
+      ],
+      "./plugins/android-photo-write.cjs",
       "./plugins/android-backup-rules.cjs"
     ],
     "locales": {
