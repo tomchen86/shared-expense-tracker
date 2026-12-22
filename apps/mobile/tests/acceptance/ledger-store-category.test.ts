@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import {
   createCategory,
   deleteCategory,
@@ -22,19 +23,36 @@ import { appMigrations } from '../../src/shell/migrations';
 import { initializeDatabase, type Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 import { applySyncEvents, makeReadOnlyCopy, shareGroup } from '../../src/sync';
+import { setMessageLocale } from '../../src/ui/i18n/current';
 
-// The category that the phone's expenses and the merchant list give a store's name, asked of
-// the ledger with no screen. Each test starts on a phone with the personal space and the
-// groups Brisbane and Tokyo, each with the nine default categories, and with no expense. Each
-// time the app reads the clock, a minute has passed, so no two writes have the same moment.
+// The category that the phone's expenses, the merchant list and Apple's on-device model give a
+// store's name, asked of the ledger with no screen. Each test starts on a phone with the
+// personal space and the groups Brisbane and Tokyo, each with the nine default categories, and
+// with no expense. Each time the app reads the clock, a minute has passed, so no two writes
+// have the same moment. The tests stand in for the on-device model (ADR-0059): it cannot be
+// asked until a test says what it answers. ledger-store-category-android.test.ts has Android.
 
 type Space = 'personal' | 'Brisbane' | 'Tokyo';
+
+/** What the on-device model was asked since the test began. */
+let mockQuestions: { storeName: string; choices: string[] }[];
+/** What the on-device model does when it is asked. */
+let mockChoose: () => Promise<string>;
+
+jest.mock('../../src/ledger/on-device-model', () => ({
+  chooseOnDevice: (storeName: string, choices: readonly string[]) => {
+    mockQuestions.push({ storeName, choices: [...choices] });
+    return mockChoose();
+  },
+}));
 
 let database: Database;
 let identity: LocalIdentity;
 let spaces: Record<Space, string>;
 
 beforeEach(async () => {
+  mockQuestions = [];
+  mockChoose = cannotBeAsked;
   let now = Date.parse('2026-10-30T04:00:00Z');
   jest.spyOn(Date, 'now').mockImplementation(() => (now += 60_000));
   database = openNodeDatabase(':memory:');
@@ -59,9 +77,24 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
+  setMessageLocale('en');
   await database.close();
 });
+
+/** As on an iPhone without Apple Intelligence. */
+const cannotBeAsked = async (): Promise<string> => {
+  throw new Error('This phone has no on-device model');
+};
+
+/** Gives the phone an on-device model that answers every question with `choice`. */
+function modelChooses(choice: string) {
+  mockChoose = async () => choice;
+}
+
+/** The store names the on-device model was asked about, in order. */
+const askedAbout = () => mockQuestions.map(({ storeName }) => storeName);
 
 /** The category of the space that is named `name` now. */
 async function categoryNamed(space: Space, name: string) {
@@ -490,11 +523,218 @@ test.each<[string, () => Promise<unknown>]>([
   },
 );
 
-test('[LEDGER-525.1] answers none for an empty name and for one of only spaces', async () => {
+test('[LEDGER-525.1] answers none for an empty name and for one of only spaces, without asking the on-device model', async () => {
   await add('personal', 'Lunch', 'Shopping');
+  modelChooses('Travel');
 
-  expect(await answers(['', '   '])).toEqual([
-    ['', undefined],
-    ['   ', undefined],
+  const given = await answers(['', '   ']);
+
+  expect({ given, asked: askedAbout() }).toEqual({
+    given: [
+      ['', undefined],
+      ['   ', undefined],
+    ],
+    asked: [],
+  });
+});
+
+// Apple's on-device model
+
+test('[LEDGER-526.1] asks the on-device model once about a store nothing else knows, and answers with the category of the space it chooses', async () => {
+  modelChooses('Health');
+
+  const given = await answer(' 阿明麵店 ', 'Tokyo');
+
+  expect({ given, asked: askedAbout() }).toEqual({
+    given: 'Tokyo: Health',
+    asked: ['阿明麵店'],
+  });
+});
+
+test('[LEDGER-526.1] asks about a merchant whose category the space no longer has, by the name as it came', async () => {
+  await rename('personal', 'Entertainment', 'Fun');
+  modelChooses('Fun');
+
+  const given = await answer('NETFLIX.COM');
+
+  expect({ given, asked: askedAbout() }).toEqual({
+    given: 'personal: Fun',
+    asked: ['NETFLIX.COM'],
+  });
+});
+
+test('[LEDGER-526.1] asks about a store whose only expense is in Uncategorized', async () => {
+  await add('personal', 'Acme Cafe', 'Uncategorized');
+  modelChooses('Shopping');
+
+  expect(await answer('ACME CAFE')).toBe('personal: Shopping');
+});
+
+test('[LEDGER-526.1] does not ask when an expense gives a category, Other among them, or the merchant list does', async () => {
+  await add('personal', 'Acme Cafe', 'Other');
+  await add('personal', 'Acme Cafe', 'Uncategorized');
+  await add('personal', 'Netflix', 'Uncategorized');
+  modelChooses('Travel');
+
+  const given = await answers(['ACME CAFE', 'NETFLIX.COM']);
+
+  expect({ given, asked: askedAbout() }).toEqual({
+    given: [
+      ['ACME CAFE', 'personal: Other'],
+      ['NETFLIX.COM', 'personal: Entertainment'],
+    ],
+    asked: [],
+  });
+});
+
+test("[LEDGER-527.1] offers the space's unarchived categories in order, the defaults by their English names in a Chinese interface too, then its own two choices", async () => {
+  setMessageLocale('zh-Hant-TW');
+  await archive('personal', 'Transportation');
+  await remove('personal', 'Travel');
+  await rename('personal', 'Shopping', 'Groceries');
+  await createCategory(database, {
+    name: '寵物',
+    color: '#43A047',
+    createdByUserId: identity.userId,
+    spaceId: spaces.personal,
+  });
+
+  await answer('阿明麵店');
+
+  expect(mockQuestions.map(({ choices }) => choices)).toEqual([
+    [
+      'Food & Dining',
+      'Groceries',
+      'Entertainment',
+      'Bills & Utilities',
+      'Health',
+      '寵物',
+      'Other',
+      "Can't tell",
+    ],
   ]);
+});
+
+test("[LEDGER-527.1] does not offer a category named like one of the app's own choices, and offers Other under another name", async () => {
+  await rename('Brisbane', 'Other', 'OTHER');
+  await rename('Brisbane', 'Travel', "can't tell");
+  await rename('Tokyo', 'Other', 'Gifts');
+
+  await answer('阿明麵店', 'Brisbane');
+  await answer('阿明麵店', 'Tokyo');
+
+  const inBoth = [
+    'Food & Dining',
+    'Transportation',
+    'Shopping',
+    'Entertainment',
+    'Bills & Utilities',
+    'Health',
+  ];
+  expect(mockQuestions.map(({ choices }) => choices)).toEqual([
+    [...inBoth, 'Other', "Can't tell"],
+    [...inBoth, 'Travel', 'Gifts', 'Other', "Can't tell"],
+  ]);
+});
+
+test.each<[string, () => Promise<string>]>([
+  ['cannot be asked', cannotBeAsked],
+  ['answers Other', async () => 'Other'],
+  ["answers Can't tell", async () => "Can't tell"],
+  ['answers with a name it was not offered', async () => 'Groceries'],
+  ['answers Uncategorized', async () => 'Uncategorized'],
+  ['answers with an archived category', async () => 'Travel'],
+])(
+  '[LEDGER-528.1] answers none, with no message and no second question, when the on-device model %s',
+  async (_case, choose) => {
+    await archive('personal', 'Travel');
+    const alert = jest.spyOn(Alert, 'alert').mockReturnValue();
+    mockChoose = choose;
+
+    const given = await answer('阿明麵店');
+
+    expect({
+      given,
+      asked: askedAbout(),
+      messages: alert.mock.calls,
+    }).toEqual({ given: undefined, asked: ['阿明麵店'], messages: [] });
+  },
+);
+
+test.each([
+  ['archived', archive],
+  ['deleted', remove],
+])(
+  '[LEDGER-528.1] answers none when the category the on-device model chooses was %s after it was asked',
+  async (_case, change) => {
+    // The change is saved while the model is asked, so the lookup holds up no other write.
+    let changed = false;
+    mockChoose = async () => {
+      await change('personal', 'Health');
+      changed = true;
+      return 'Health';
+    };
+
+    const given = await answer('阿明麵店');
+
+    expect({ given, changed }).toEqual({ given: undefined, changed: true });
+  },
+);
+
+/**
+ * Looks 阿明麵店 up while the on-device model takes `ms` to choose Health, with the clock
+ * stopped. The list it gives has the answer once there is one.
+ */
+function lookUpWithModelTaking(ms: number) {
+  jest.useFakeTimers();
+  mockChoose = () =>
+    new Promise((resolve) => setTimeout(() => resolve('Health'), ms));
+  const given: string[] = [];
+  void answer('阿明麵店').then((category) => given.push(category ?? 'none'));
+  return given;
+}
+
+test('[LEDGER-529.1] takes what the on-device model answers 9.9 seconds after it was asked', async () => {
+  const given = lookUpWithModelTaking(9_900);
+  await jest.advanceTimersByTimeAsync(9_900);
+
+  expect(given).toEqual(['personal: Health']);
+});
+
+test('[LEDGER-529.1] answers none 10 seconds after the on-device model was asked, and nothing else once it answers', async () => {
+  const given = lookUpWithModelTaking(12_000);
+  const seen: string[][] = [];
+  for (const ms of [9_900, 100, 2_000]) {
+    await jest.advanceTimersByTimeAsync(ms);
+    seen.push([...given]);
+  }
+
+  expect(seen).toEqual([[], ['none'], ['none']]);
+});
+
+/** Every row of every table of the local data, by table. */
+async function everythingStored() {
+  const tables = await database.all<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+  );
+  const rows: [string, unknown[]][] = [];
+  for (const { name } of tables)
+    rows.push([name, await database.all(`SELECT * FROM "${name}"`)]);
+  return rows;
+}
+
+test('[LEDGER-530.1] stores nothing and sends no request when the on-device model answers', async () => {
+  const request = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new Error('No network'));
+  modelChooses('Health');
+  const before = await everythingStored();
+
+  const given = await answer('阿明麵店');
+
+  expect({
+    given,
+    stored: await everythingStored(),
+    requests: request.mock.calls,
+  }).toEqual({ given: 'personal: Health', stored: before, requests: [] });
 });

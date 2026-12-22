@@ -516,12 +516,14 @@ export async function listRecentStores(database: SqlExecutor) {
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
 /**
- * The ID of the category of the space `spaceId` that the expenses on this phone, or else the
- * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
- * gives one (LEDGER-520.1 to LEDGER-525.1).
+ * The ID of the category of the space `spaceId` for a store's name as a receipt or a bank prints
+ * it: the one the expenses on this phone give, or else the merchant list, or else Apple's
+ * on-device model; undefined when none of them gives one (LEDGER-520.1 to LEDGER-530.1). It may
+ * wait seconds for the model, so it takes the database and not a transaction, which would hold
+ * up every other read and write.
  */
 export const categoryForStore: (
-  database: SqlExecutor,
+  database: Database,
   storeName: string,
   spaceId: string,
 ) => Promise<string | undefined> = async () => 'Not implemented: issue 494';
