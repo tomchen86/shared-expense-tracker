@@ -393,6 +393,8 @@ const CARD = new RegExp(
     `(?:[${MASK}][ ./_-]{0,3}){4}(?=[oil]*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
     // Dots lead to an amount or a measure too: `Flour....1000g`.
     `(?:[.${MASK}][ /_-]{0,3}){3}\\d{4}(?![a-z\\d]|[.,]\\d)`,
+    // `Maxx 2000` and `Visual C++ 2022` have two of the marks in their names.
+    `(?:(?![x+])[${MASK}]){2} ?\\d{4}(?![a-z\\d]|[.,]\\d)`,
     `(?:^|\\D)${DIGIT}{16}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])(?:${DIGIT}{4}\\1){2}${DIGIT}{3,4}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])${DIGIT}{6}\\2${DIGIT}{5}(?!\\d)`,

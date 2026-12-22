@@ -651,13 +651,15 @@ describe('the words of a row', () => {
     'Account XXXX0000C',
     'Account \u00d7\u00d7\u00d7\u00d7 0000',
     'Account \uff0a\uff0a\uff0a\uff0a 0000',
-    'Account ***0000',
+    'Account **0000',
     'Account \u20260000',
   ])("%p prints a card's number and is no name", (name) => {
     expect(named(name)).toEqual(NO_TOTAL);
   });
 
   test.each([
+    'Maxx 2000',
+    'Visual C++ 2022',
     'Maxxx 1000g',
     'Water .... 1500ml',
     'Coffee **** 1000ml',
