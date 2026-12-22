@@ -44,10 +44,10 @@ export interface ReceiptReading {
   differenceMinor?: number;
 }
 
-/** What the rows say, and the ways in which the amounts between two rows are set, if any is right. */
+/** What the rows say, and the ways to set the amounts between two rows that may be right. */
 interface Reading {
   sum: Sum;
-  ways?: readonly Way[];
+  ways: readonly (readonly Way[])[];
 }
 
 /**
@@ -71,12 +71,12 @@ function readSheets(sheets: readonly Sheet[], currency: string): Reading {
     ),
   }));
   const whole = tried.filter(({ sum }) => sum.difference === 0);
-  const [nearest, ...others] = whole.length
+  const right = whole.length
     ? whole
     : tried.filter(({ sum }) => (sum.settled?.stated ?? 0) > 1);
-  const totalOf = ({ sum }: Reading) => sum.settled?.minor;
-  if (nearest && others.every((one) => totalOf(one) === totalOf(nearest)))
-    return nearest;
+  const totals = new Set(right.map(({ sum }) => sum.settled?.minor));
+  if (totals.size === 1)
+    return { sum: right[0].sum, ways: right.map(({ ways }) => ways) };
 
   const rows = sheets.flatMap(rowsWithout);
   const sum = sumUp(rows);
@@ -86,7 +86,7 @@ function readSheets(sheets: readonly Sheet[], currency: string): Reading {
       line.amounts.some(({ minor }) => minor !== sum.settled?.minor) &&
       beside.some(({ label }) => label.total || label.payment),
   );
-  return { sum: isDoubtful ? sumUp(rows, true) : sum };
+  return { sum: isDoubtful ? sumUp(rows, true) : sum, ways: [[]] };
 }
 
 /** Reads a receipt from its pages' text, in the expense's currency (LEDGER-500.1). */
@@ -107,18 +107,19 @@ export function readReceipt(
     return nothing;
 
   const store = storeOf(sum);
-  // A date between two rows is read only when it makes no difference on which of them it stands.
-  const [date, other] = [false, true].map((isOther) =>
-    dateOf(
-      sheets.flatMap((sheet, page) =>
-        datedRowsOf(sheet, ways?.[page], isOther),
+  // A date between two rows is read only when it makes no difference on which of them it stands,
+  // in each of the ways that may be right.
+  const [date, ...others] = ways.flatMap((way) =>
+    [false, true].map((isOther) =>
+      dateOf(
+        sheets.flatMap((sheet, page) => datedRowsOf(sheet, way[page], isOther)),
+        currency,
       ),
-      currency,
     ),
   );
   return {
     ...(settled && { totalMinor: settled.minor }),
-    ...(date && date === other && { date }),
+    ...(date && others.every((other) => other === date) && { date }),
     ...(store && { store }),
     items: items.map(({ name, minor }) => ({
       ...(name && { name }),

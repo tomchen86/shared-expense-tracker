@@ -191,6 +191,27 @@ describe('how the photo was taken', () => {
     expect(read(rows, { off: () => 0.6 })).toEqual(NOTHING);
   });
 
+  test('bent paper has no date when two ways to set its amounts give different ones', () => {
+    // Set beside the row above, which is nearer, the amounts add up too, and the date stands
+    // beside the card.
+    const rows = (label: string): Row[] => [
+      'Harbour Deli',
+      ...BOUGHT,
+      '2 Items',
+      ['Total', '10.50'],
+      ['Master Card', '10.50'],
+      [label, '28/12/2026'],
+      'Come back soon',
+    ];
+    const bent = { off: () => -0.6 };
+    expect(read(rows('Served'), bent)).toMatchObject({
+      totalMinor: 1050,
+      date: '2026-12-28',
+    });
+    const { totalMinor, date } = read(rows('Return by'), bent);
+    expect([totalMinor, date]).toEqual([1050, undefined]);
+  });
+
   test('a receipt that fills a small part of the photo is read the same', () => {
     const rows: Row[] = [
       ['Honey', '2', '1.35', ''],
