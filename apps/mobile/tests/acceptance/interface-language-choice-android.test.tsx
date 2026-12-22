@@ -193,7 +193,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
 );
 
 test("[SHELL-92.1] shows what is selected for the app in the phone's settings on Android 13", async () => {
-  phoneOf('Android 13', 'en-US');
+  phoneOf('Android 13', 'en-US', 'zh-Hant-TW');
   await startOnSettings();
 
   await leaveAndComeBack(() => {
@@ -209,7 +209,7 @@ test("[SHELL-92.1] shows what is selected for the app in the phone's settings on
 });
 
 test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its reset there, also after a relaunch, on Android 13", async () => {
-  phoneOf('Android 13', 'en-US');
+  phoneOf('Android 13', 'zh-Hant-TW', 'en');
   const app = await startOnSettings();
   await chooseLanguage('繁體中文');
   expect(tabTitles()).toEqual(CHINESE);
@@ -235,17 +235,17 @@ test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings
     mockAndroid!.appLanguage = null;
   });
   const resetThere = async () => {
-    expect(tabTitles()).toEqual(ENGLISH);
-    expect(languageRow()).toBe('Language, System');
+    expect(tabTitles()).toEqual(CHINESE);
+    expect(languageRow()).toBe('語言，依照系統');
     expect(await languageOptions()).toEqual([
-      ['System', true],
+      ['依照系統', true],
       ['English', false],
       ['繁體中文', false],
     ]);
   };
   await resetThere();
   await restart(again);
-  await tapTab('Settings');
+  await tapTab('設定');
   await resetThere();
 });
 

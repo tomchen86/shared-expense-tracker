@@ -93,7 +93,8 @@ test('[SHELL-92.1] shows Language as System while nothing is selected for the ap
   ]);
 });
 
-test("[SHELL-92.1] [SHELL-77.2] shows what is selected for the app in the phone's settings while the app is in the background", async () => {
+test("[SHELL-92.1] [SHELL-77.2] shows 繁體中文 once it is selected for the app in the phone's settings while the app is in the background", async () => {
+  setPhoneLanguage('en-US', 'zh-Hant-TW');
   await startOnSettings();
   expect(languageRow()).toBe('Language, System');
   expect(await languageOptions()).toEqual([
@@ -109,6 +110,12 @@ test("[SHELL-92.1] [SHELL-77.2] shows what is selected for the app in the phone'
     ['English', false],
     ['繁體中文', true],
   ]);
+});
+
+test('[SHELL-92.1] [SHELL-77.2] shows English once it is selected in the settings of a phone in Traditional Chinese while the app is in the background', async () => {
+  setPhoneLanguage('zh-Hant-TW', 'en');
+  await startOnSettings();
+  expect(languageRow()).toBe('語言，依照系統');
 
   await leaveAndComeBack(() => setAppLanguage('en-AU'));
   expect(languageRow()).toBe('Language, English');
@@ -120,6 +127,7 @@ test("[SHELL-92.1] [SHELL-77.2] shows what is selected for the app in the phone'
 });
 
 test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its removal there, also after a relaunch", async () => {
+  setPhoneLanguage('zh-Hant-TW', 'en');
   const app = await startOnSettings();
   await chooseLanguage('繁體中文');
   expect(tabTitles()).toEqual(CHINESE);
@@ -141,17 +149,17 @@ test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings
 
   await leaveAndComeBack(() => setAppLanguage(null));
   const removedThere = async () => {
-    expect(tabTitles()).toEqual(ENGLISH);
-    expect(languageRow()).toBe('Language, System');
+    expect(tabTitles()).toEqual(CHINESE);
+    expect(languageRow()).toBe('語言，依照系統');
     expect(await languageOptions()).toEqual([
-      ['System', true],
+      ['依照系統', true],
       ['English', false],
       ['繁體中文', false],
     ]);
   };
   await removedThere();
   await restart(again);
-  await tapTab('Settings');
+  await tapTab('設定');
   await removedThere();
 });
 

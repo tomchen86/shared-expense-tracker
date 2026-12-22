@@ -11,11 +11,11 @@ ADR-0073 left the choice of the app's language to the system: "The system owns t
 
 Put the choice in the app's Settings, and make it the same choice as the system's. Choosing a language writes the per-app language the system's settings show, and choosing System removes it. The row shows what is stored there, wherever it was chosen. To that extent this supersedes four sentences of ADR-0073: "The system owns the preference", "There is no language choice in app settings", "Earlier Android follows the phone" and "An in-app preference would duplicate system state". The rest of ADR-0073 stands: the same two languages, the same matching in TypeScript, one reading for the whole app, and no language in a ledger, an export or an account.
 
-- On iOS the choice is the app's own `AppleLanguages` preference. While it is there, `Locale.preferredLanguages` is the choice alone, in the running app too; once it is removed, the phone's list is back. The region does not change with it, and the system tells the app of neither (measured on iOS 27.2).
+- On iOS the choice is the app's own `AppleLanguages` preference. While it is there, the choice is the first entry of `Locale.preferredLanguages`, in the running app too: a value the app wrote is there alone, and one chosen in iOS Settings is followed by the phone's list. Once it is removed, the phone's list is back. The region does not change with it, and the system tells the app of neither (measured on iOS 27.2).
 - On Android 13 and later it is `LocaleManager.applicationLocales`.
 - On Android 12 and earlier, which have no per-app language, the app keeps the choice itself, outside the local database.
 
-Keep the choice out of the SQLite database, because the first screen needs it before the database is open and also when it cannot be opened. That also keeps it out of an export file, which holds the database's data, and a replace leaves it alone.
+Keep the choice out of the SQLite database, because the first screen needs it before the database is open and also when it cannot be opened. That also keeps it out of an export file, which holds the database's data, and a replace leaves it alone. For this one setting, this sets aside ADR-0006's statement that settings live in the database. The copy on Android 12 and earlier is not kept the way ADR-0083 keeps its file either, because that file is read only once the database is open.
 
 After a choice, take ADR-0073's reading again at once and update the open interface without remounting it, whether or not the system reports the change. A native module of the app's own (ADR-0059) may read and write the choice where Expo does not. It passes language tags only, and the matching stays in TypeScript.
 

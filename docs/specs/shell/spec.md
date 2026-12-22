@@ -1428,7 +1428,7 @@ WHEN launched, the mobile app SHALL use the language selected for it, in the app
 
 ### Requirement: SHELL-78.2 (manual) The phone's language settings
 
-The mobile app SHALL offer English and Traditional Chinese as its only languages in iOS's per-app language settings where available and in Android's app languages from Android 13 on. What is selected there and what is selected in the app's Language row (SHELL-92.1) are one selection: each place shows the last one made in either, and choosing "System" in the app removes it from the phone's settings too. Earlier Android versions have no app languages in the phone's settings; there the selection is made only in the app and otherwise works the same.
+The mobile app SHALL offer English and Traditional Chinese as its only languages in iOS's per-app language settings where available and in Android's app languages from Android 13 on. What is selected there and what is selected in the app's Language row (SHELL-92.1) are one selection: each place shows the last one made in either, and choosing "System" in the app removes it from the phone's settings too. Earlier Android versions have no app languages in the phone's settings; there the selection is made only in the app and otherwise works the same. A phone upgraded from Android 12 to 13 starts with nothing selected for the app.
 
 #### Scenario: iOS selection and reset
 
@@ -1438,7 +1438,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 #### Scenario: returning to the iPhone's first preference
 
 - **WHEN** on that English-first iPhone with the app in Traditional Chinese the user returns the app to English in iOS Settings and opens it again
-- **THEN** the selected tab reads "Expenses", the action reads "Add expense" and the Language row shows "English", or "System" if iOS removed the selection instead of keeping English
+- **THEN** the selected tab reads "Expenses", the action reads "Add expense" and the Language row shows "System"
 
 #### Scenario: selected in the app on an iPhone
 
@@ -1718,13 +1718,13 @@ The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the l
 
 #### Scenario: selected in the phone's settings
 
-- **WHEN** while the app is in the background, `zh-Hant-TW` is selected for it in the settings of a phone in English, and the user returns to Settings in the app; later `en-AU` is selected there instead, and the user returns again
-- **THEN** the row is "語言，繁體中文" the first time and "Language, English" the second time
+- **WHEN** while the app is in the background, `zh-Hant-TW` is selected for it in the settings of a phone whose preferred languages are English then Traditional Chinese, and the user returns to Settings in the app; and `en-AU` is selected in the same way on a phone whose preferred languages are Traditional Chinese then English
+- **THEN** the row is "語言，繁體中文" on the first phone and "Language, English" on the second
 
 #### Scenario: chosen in the app, then changed in the phone's settings
 
-- **WHEN** on a phone in English "繁體中文" is chosen in the row; then `en-AU` is selected for the app in the phone's settings, and the user returns to the app; later the selection is removed there, and the user returns again
-- **THEN** the first time the interface is in English, the row is "Language, English" and only "English" is marked; the second time the row is "Language, System" and only "System" is marked; each is still so after a relaunch
+- **WHEN** on a phone whose preferred languages are Traditional Chinese then English "繁體中文" is chosen in the row; then `en-AU` is selected for the app in the phone's settings, and the user returns to the app; later the selection is removed there, and the user returns again
+- **THEN** the first time the interface is in English, the row is "Language, English" and only "English" is marked; the second time the interface is in Traditional Chinese, the row is "語言，依照系統" and only "依照系統" is marked; each is still so after a relaunch
 
 #### Scenario: Android
 
@@ -1757,7 +1757,7 @@ WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app
 
 ### Requirement: SHELL-94.1 The selected language stays on this phone
 
-The mobile app SHALL keep the language selected in the Language row (SHELL-93.1) on this phone after the app is relaunched, and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file, what Move to a New Phone sends (SHARING-334.1) and a sync event do not contain it, and importing or receiving a move leaves it unchanged.
+The mobile app SHALL keep the language selected in the Language row (SHELL-93.1) on this phone after the app is relaunched, except after an upgrade from Android 12 to 13 (SHELL-78.2), and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file, what Move to a New Phone sends (SHARING-334.1) and a sync event do not contain it, and importing or receiving a move leaves it unchanged.
 
 #### Scenario: the local data cannot be opened
 
