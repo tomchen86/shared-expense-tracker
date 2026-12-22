@@ -2118,6 +2118,27 @@ describe('the total', () => {
         ['Purchase', '50.00'],
       ],
     ],
+    [
+      'one card printed twice, once with a minus sign',
+      [
+        ['EFTPOS', '-50.00'],
+        ['Purchase', '50.00'],
+      ],
+    ],
+    [
+      'a card that is printed again as paid',
+      [
+        ['EFTPOS', '50.00'],
+        ['Paid', '50.00'],
+      ],
+    ],
+    [
+      'a gift card and what is left on it',
+      [
+        ['Gift Card', '50.00'],
+        ['Gift Card Balance', '34.50'],
+      ],
+    ],
   ])('[LEDGER-506.1] keeps the total above %s', (_, below) => {
     expect(read([...LUNCH, ...below])).toEqual(LUNCH_READ);
   });
@@ -2403,6 +2424,10 @@ describe('the total', () => {
     ['Arrears', '52.00'],
     ['Overdue Amount', '52.00'],
     ['Past Due', '52.00'],
+    ['Gift Voucher', '-4.00'],
+    ['Visa', '-4.00'],
+    ['Card', '-4.00'],
+    ['Booking Fee Paid', '-4.00'],
   ])(
     '[LEDGER-540.1] takes only a total printed above %s %s, which is no item and no adjustment',
     (label, amount) => {
@@ -2419,6 +2444,24 @@ describe('the total', () => {
         adjustments: [],
         differenceMinor: -400,
       });
+    },
+  );
+
+  test.each([
+    ['Card Surcharge', '0.10', '6.60'],
+    ['Tip 10%', '0.65', '7.15'],
+  ])(
+    '[LEDGER-540.1] returns no total when %s %s is added to what was left to pay',
+    (label, amount, due) => {
+      const rest: Row[] = [
+        ['Total', '10.50'],
+        ['Gift Card', '-4.00'],
+        ['Amount Due', '6.50'],
+      ];
+      expect(read([...BOUGHT, ...rest])).toEqual(WHOLE);
+      expect(
+        read([...BOUGHT, ...rest, [label, amount], ['Total Due', due]]),
+      ).toEqual(NO_TOTAL);
     },
   );
 
@@ -3771,14 +3814,19 @@ describe('the items', () => {
       1155,
       [bought('Weekend Surcharge', 105)],
     ],
-    ...['Delivery Fee', 'Service Fees', 'Staff Tip', 'Donation', 'Loading'].map(
-      (name): [string, Row[], number, ReturnType<typeof bought>[]] => [
-        `${name} between the count of items and the total`,
-        ['2 Items', [name, '1.05'], ['Total', '11.55']],
-        1155,
-        [bought(name, 105)],
-      ],
-    ),
+    ...[
+      'Delivery Fee',
+      'Service Fees',
+      'Payment Fee',
+      'Staff Tip',
+      'Donation',
+      'Loading',
+    ].map((name): [string, Row[], number, ReturnType<typeof bought>[]] => [
+      `${name} between the count of items and the total`,
+      ['2 Items', [name, '1.05'], ['Total', '11.55']],
+      1155,
+      [bought(name, 105)],
+    ]),
     [
       'a voucher between the count of items and the total',
       ['2 Items', ['Voucher', '-2.00'], ['Total', '8.50']],

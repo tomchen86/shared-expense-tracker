@@ -541,7 +541,7 @@ IF the figures that state the receipt's total are not all the same, THEN the dom
 - the payment (LEDGER-507.1); beside a payment that comes to the total, one that differs from it in one digit only is the same payment, unless it is by another kind of card
 - the subtotal, when it is more than the first total or payment below it and the rows between do not come to the difference (LEDGER-515.1)
 - the cash less the change, when it is more than 0.05 from the others, since cash is rounded
-- all that was paid below the total: the payments, the cash and the amounts of LEDGER-540.1 together, less the change, the cash taken out and an old balance, when these are two or more amounts that come to more than the total, or when another amount than the total stands between it and the first of them, except `Rounding` and what its row says is included. A payment printed again counts once, two kinds of card are two payments, and 0.05 makes no difference when cash was paid
+- all that was paid below the total: the payments, the cash and the amounts of LEDGER-540.1 together, less the change, the cash taken out and an old balance, when these are two or more amounts that come to more than the total, or when another amount than the total stands between it and the first of them, except `Rounding` and what its row says is included. A payment printed again, with a minus sign or without, or as `Paid` or `Payment` alone, counts once, two kinds of card are two payments, and 0.05 makes no difference when cash was paid
 - an amount other than the total whose name was not read (a percentage is a name), when it is taken off, or is below the items and either above the last total printed or, tax aside, the first amount below it
 
 #### Scenario: a payment that differs
@@ -595,15 +595,16 @@ IF no amount of a total was read, THEN the domain package SHALL take the amount 
 
 ### Requirement: LEDGER-540.1 What is left to pay is not the receipt's total
 
-IF the receipt prints a row for a part that was paid in another way, or for money that is not for what was bought, THEN the domain package SHALL take as its total only a total printed above the first such row. Later amounts say that it is another one only together (LEDGER-506.1). Such a row is never an item or an adjustment. It has an amount and says, among other words or alone:
+IF the receipt prints a row for a part that was paid in another way, or for money that is not for what was bought, THEN the domain package SHALL take as its total only a total printed above the first such row. Later amounts say that it is another one only together (LEDGER-506.1), and there is none when a charge other than `Rounding` leads from one of them to another (LEDGER-505.1). Such a row is never an item or an adjustment. It has an amount and says, among other words or alone:
 
-- `Gift Card`, `Giftcard`, `eGift`, `Gift Certificate`, `Store Credit`, `Account Credit`, `Credit Note`, `Redeemed`, `Prepayment`, `Payment` or `Paid`, unless it is a payment (LEDGER-507.1)
+- `Gift Card`, `Giftcard`, `eGift`, `Gift Certificate`, `Gift Voucher`, `Store Credit`, `Account Credit`, `Credit Note`, `Redeemed`, `Prepayment`, `Payment` or `Paid`, unless it is a payment (LEDGER-507.1)
+- what LEDGER-507.1 calls a payment, but with a minus sign (`Visa` `-4.00`)
 - cash taken out: `Cash Out`, `Cashout`, `Cash Back`, `Cashback`, `Cash Advance` or `Withdrawal`
 - an old balance: `Previous`, `Prior`, `Opening`, `Last` or `Outstanding Balance`, `Balance Forward`, `Brought Forward`, `B/F`, `Arrears`, `Overdue` or `Past Due`
 - `Deposit` or `Prepaid`, alone or behind `Less`, with a minus sign, or below the count of items, a subtotal or a total
 - `Voucher` or `Coupon`, below a total or without a minus sign
 
-A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total and a charge are none of these.
+A row without an amount is one, too, when it says only such words, `Less` or `Already`, but not `Paid`, `Payment`, `Prepaid`, `Voucher` or `Coupon` alone. So are the payments that LEDGER-505.1 does not follow, when they differ or are by two kinds of card (`Visa`, `Mastercard`, `Amex`), and cash beside a payment. An amount of 0.00, a total, a charge above 0 and the balance of a gift card or a store credit are none of these.
 
 #### Scenario: a gift card
 
