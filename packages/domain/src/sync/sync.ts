@@ -769,10 +769,10 @@ const unitIds: {
 const itself = (value: unknown): unknown[] => [value];
 
 /**
- * Where a unit's value holds a text a person typed (SYNC-468.1), or the icon a person chose
- * for a category (SYNC-469.1). Each reads a value of any shape, as `unitIds` does, and may
- * find what is no text: a note that is null, a row with no name, a store with no address,
- * an icon that is none.
+ * Where a unit's value holds a text a person typed (SYNC-468.1), a store's short address
+ * (SYNC-540.1), or the icon a person chose for a category (SYNC-469.1). Each reads a value
+ * of any shape, as `unitIds` does, and may find what is no text: a note that is null, a row
+ * with no name, a store with no address, an icon that is none.
  */
 const unitTexts: {
   [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
@@ -875,11 +875,11 @@ export function syncUnitUuids(
 
 /**
  * Whether every text a person typed that the value of a record's unit holds is one
- * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. A category's
- * icon is held to the same characters, and is the one text here that may not be empty
- * either (SYNC-469.1). Like `syncUnitIds`, it reads a value of any shape: what is no text
- * there is not judged, and nothing is for a kind or a unit that holds no such text, nor for
- * a `type` that is no kind.
+ * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. A store's short
+ * address (SYNC-540.1) and a category's icon are held to the same characters, and the icon
+ * is the one text here that may not be empty either (SYNC-469.1). Like `syncUnitIds`, it
+ * reads a value of any shape: what is no text there is not judged, and nothing is for a
+ * kind or a unit that holds no such text, nor for a `type` that is no kind.
  */
 export function hasSyncTexts(
   type: unknown,
