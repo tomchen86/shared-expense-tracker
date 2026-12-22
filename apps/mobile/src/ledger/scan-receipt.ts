@@ -171,8 +171,8 @@ function partsOf({ width, height }: Size): PagePart[] {
 /** A line that was recognized in a part, with its corners on the whole page. */
 interface Reading extends ScannedLine {
   part: PagePart;
-  /** How far it stays from an edge of its part that cuts the page, below 0 when it is past it. */
-  clearance: number;
+  /** It stays clear of the edges of its part that cut the page. */
+  isWhole: boolean;
   /** The line from the middle of its left end to that of its right, in the page's own lengths. */
   start: ScanPoint;
   end: ScanPoint;
@@ -208,15 +208,13 @@ function readingOf(line: ScannedLine, part: PagePart, size: Size): Reading {
     inLengths(placed[corner]),
   );
   const heights = CORNERS.map((corner) => placed[corner].y);
+  const [bottom, top] = [part.y, part.y + part.height];
   return {
     ...placed,
     part,
-    clearance: Math.min(
-      part.y > 0 ? Math.min(...heights) - part.y : 1,
-      part.y + part.height < 1
-        ? part.y + part.height - Math.max(...heights)
-        : 1,
-    ),
+    isWhole:
+      (bottom <= 0 || Math.min(...heights) > bottom) &&
+      (top >= 1 || Math.max(...heights) < top),
     start: middle(topLeft, bottomLeft),
     end: middle(topRight, bottomRight),
     type: Math.max(
@@ -258,13 +256,23 @@ function isSameLine(a: Reading, b: Reading): boolean {
   );
 }
 
+/** Letters that English does not have, such as the end of `42.9\u0105\u0142` for a small `42.99`. */
+const FOREIGN = /[\u0100-\u024f]/g;
+const foreignLetters = ({ text }: Reading) => text.match(FOREIGN)?.length ?? 0;
+
 /**
- * Each printed line once: of several readings the one farthest from an edge that cuts the page,
- * since an edge spoils the lines it goes through.
+ * Each printed line once. Of several readings the best is one that no edge of its part cut, then
+ * the one with the fewest letters that English does not have, then the longest.
  */
 function withoutRepeats(readings: Reading[]): Reading[] {
+  const bestFirst = [...readings].sort(
+    (a, b) =>
+      Number(b.isWhole) - Number(a.isWhole) ||
+      foreignLetters(a) - foreignLetters(b) ||
+      b.text.length - a.text.length,
+  );
   const kept: Reading[] = [];
-  for (const reading of [...readings].sort((a, b) => b.clearance - a.clearance))
+  for (const reading of bestFirst)
     if (
       !kept.some(
         (other) => other.part !== reading.part && isSameLine(other, reading),
