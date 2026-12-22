@@ -1,7 +1,7 @@
 # ADR-0012: E2E flows run once per PR, last, on a Release build
 
 - Date: 2026-11-05
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0080
 
 ## Context
 
