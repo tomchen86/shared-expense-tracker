@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MemberAndStoreRows } from '../../tests/ui/row-accessibility-fixtures';
 import { LanguageProvider } from './i18n/provider';
 import { ListDialog } from './list-dialog.android';
@@ -52,7 +53,14 @@ test.each([
     mockLanguage = language;
     await render(
       <LanguageProvider>
-        <MemberAndStoreRows />
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 402, height: 874 },
+            insets: { top: 62, right: 0, bottom: 34, left: 0 },
+          }}
+        >
+          <MemberAndStoreRows />
+        </SafeAreaProvider>
         {Platform.OS === 'android' && (
           <>
             <MenuField
