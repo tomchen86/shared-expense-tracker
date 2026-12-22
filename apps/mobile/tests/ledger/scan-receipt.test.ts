@@ -49,7 +49,8 @@ beforeEach(() => {
   jest.resetAllMocks();
   steps.askForCamera.mockResolvedValue(true);
   steps.chooseReceipt.mockResolvedValue(1);
-  steps.openPage.mockResolvedValue({ width: 1000, height: 700, ownText: [] });
+  // So low that it is one part.
+  steps.openPage.mockResolvedValue({ width: 1000, height: 200, ownText: [] });
   steps.recognizeText.mockResolvedValue([seen(SOUP)]);
   steps.giveBack.mockResolvedValue(undefined);
 });
@@ -62,8 +63,8 @@ async function textsOf(scan: ReturnType<typeof scanReceipt>) {
     : result;
 }
 
-// Each part of a page of 3024 by 4032 by where it starts, with what Vision read in it. All but the
-// last are of drawn receipts, on macOS 27.3.
+// The parts of a page by where they start on it, with what Vision read in them. All but the last are
+// of drawn receipts, on macOS 27.3 and, where a short part is among them, on iOS 27.2.
 describe('a line that several parts read', () => {
   test.each<[string, Record<string, Line[]>, string[]]>([
     [
@@ -227,13 +228,38 @@ describe('a line that several parts read', () => {
       ['32.09ł'],
     ],
     [
-      'keeps the reading farthest from an edge of those that are as good otherwise',
+      'keeps what a short part read of those that are as good otherwise',
       {
         0.475: [
-          ['7.19', [0.7, 0.492], [0.74, 0.492], [0.74, 0.482], [0.7, 0.482]],
+          [
+            '54.01',
+            [0.6078, 0.9208],
+            [0.6358, 0.9208],
+            [0.6358, 0.916],
+            [0.6078, 0.916],
+          ],
         ],
-        0.2375: [
+        0.775: [
+          [
+            '54.07',
+            [0.609, 0.9222],
+            [0.6391, 0.9222],
+            [0.6391, 0.9147],
+            [0.609, 0.9147],
+          ],
+        ],
+      },
+      ['54.07'],
+    ],
+    [
+      'keeps what most parts read of those that are as good otherwise',
+      {
+        0.475: [
           ['2.19', [0.7, 0.492], [0.74, 0.492], [0.74, 0.482], [0.7, 0.482]],
+        ],
+        0: [['2.19', [0.7, 0.492], [0.74, 0.492], [0.74, 0.482], [0.7, 0.482]]],
+        0.4429: [
+          ['7.19', [0.7, 0.492], [0.74, 0.492], [0.74, 0.482], [0.7, 0.482]],
         ],
       },
       ['2.19'],
@@ -244,12 +270,16 @@ describe('a line that several parts read', () => {
       height: 4032,
       ownText: [],
     });
-    steps.recognizeText.mockImplementation(async (_page, part) =>
-      (readings[Number(part.y.toFixed(4))] ?? []).map((line) =>
-        seen(line, part),
-      ),
-    );
+    const left = new Map(Object.entries(readings));
+    steps.recognizeText.mockImplementation(async (_page, part) => {
+      const from = String(Number(part.y.toFixed(4)));
+      const lines = left.get(from) ?? [];
+      // Only once: a long and a short part start at the bottom.
+      left.delete(from);
+      return lines.map((line) => seen(line, part));
+    });
     expect(await textsOf(scanReceipt('photos'))).toEqual(texts);
+    expect(left.size).toBe(0);
   });
 });
 

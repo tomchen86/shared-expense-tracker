@@ -32,10 +32,12 @@ const MOST_PAGES = 10;
 /** LEDGER-541.1 */
 const LANGUAGES = ['en-US'];
 /**
- * How long a part of a page may be, in widths of the page (LEDGER-545.1). Measured: longer parts
- * lose small print, and shorter ones lose lines of a page that leans.
+ * How long the parts of a page are, in widths of the page: the longest that LEDGER-545.1 allows, and
+ * shorter ones. A page is read in both, because each loses lines that the other has. Measured on
+ * iOS 27.2: of a whole receipt of 33 cm or more in one photo, long parts can lose every amount;
+ * short ones lose lines here and there of any receipt that leans.
  */
-const LONGEST_PART = 0.7;
+const PART_LENGTHS = [0.7, 0.3];
 
 const CANCELLED: ReceiptScan = { outcome: 'cancelled' };
 const notRead = (reason: 'camera' | 'tooLong' | 'unreadable'): ReceiptScan => ({
@@ -153,18 +155,23 @@ interface Size {
 }
 
 /**
- * The parts a page is recognized in (LEDGER-545.1), from its top. Each lies half over the next, so
- * a line that one of them cuts stands whole in another.
+ * The parts a page is recognized in (LEDGER-545.1), those of each length from the top. Each lies
+ * half over the next, so a line that one of them cuts stands whole in another.
  */
 function partsOf({ width, height }: Size): PagePart[] {
-  const length = Math.min(1, (LONGEST_PART * width) / height);
-  const steps = Math.ceil((1 - length) / (length / 2));
-  return Array.from({ length: steps + 1 }, (_, step) => ({
-    x: 0,
-    y: steps ? (1 - length) * (1 - step / steps) : 0,
-    width: 1,
-    height: length,
-  }));
+  const lengths = PART_LENGTHS.map((length) =>
+    Math.min(1, (length * width) / height),
+  );
+  // A page so low that it is one part either way is read once.
+  return [...new Set(lengths)].flatMap((length) => {
+    const steps = Math.ceil((1 - length) / (length / 2));
+    return Array.from({ length: steps + 1 }, (_, step) => ({
+      x: 0,
+      y: steps ? (1 - length) * (1 - step / steps) : 0,
+      width: 1,
+      height: length,
+    }));
+  });
 }
 
 /** A line that was recognized in a part, with its corners on the whole page. */
@@ -226,10 +233,11 @@ function readingOf(line: ScannedLine, part: PagePart, size: Size): Reading {
 }
 
 /**
- * How much of the shorter one's length two readings share, and how many lines their middles are
- * apart. Their level boxes would not do: on a page that leans, these lie over the next rows.
+ * Whether two parts read the same printed line: they share more than half of the shorter one's
+ * length, and are less than half a line apart. Boxes that only touch are not enough, and level ones
+ * would not do: on a page that leans, these lie over the next rows.
  */
-function lieOf(a: Reading, b: Reading) {
+function isSameLine(a: Reading, b: Reading): boolean {
   const [long, short] =
     between(a.start, a.end) >= between(b.start, b.end) ? [a, b] : [b, a];
   const length = between(long.start, long.end);
@@ -247,25 +255,10 @@ function lieOf(a: Reading, b: Reading) {
     Math.min(ends[0].along, ends[1].along),
     Math.max(ends[0].along, ends[1].along),
   ];
-  return {
-    shared: (Math.min(to, length) - Math.max(from, 0)) / (to - from),
-    apart:
-      Math.abs(ends[0].across + ends[1].across) /
-      2 /
-      Math.max(long.type, short.type),
-  };
-}
-
-/** Whether two parts read the same printed line. Boxes that only touch are not enough. */
-function isSameLine(a: Reading, b: Reading): boolean {
-  const { shared, apart } = lieOf(a, b);
-  return shared > 0.5 && apart < 0.5;
-}
-
-/** Whether two readings of one part are of two rows, one below the other. */
-function areTwoRows(a: Reading, b: Reading): boolean {
-  const { shared, apart } = lieOf(a, b);
-  return shared > 0.3 && apart > 0.7;
+  return (
+    Math.min(to, length) - Math.max(from, 0) > (to - from) / 2 &&
+    Math.abs(ends[0].across + ends[1].across) < Math.max(long.type, short.type)
+  );
 }
 
 /**
@@ -278,31 +271,27 @@ const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
  * Each printed line once. Of several readings the best is, in this order:
  * - one that stays clear of its part's edges, for the box of a line that an edge cuts can end just
  *   inside it;
- * - one that is not of two rows at once, which would take the place of both;
  * - the one with the most that can be read, and then with the least besides;
- * - the one farthest from an edge.
+ * - the one that most parts agree on;
+ * - the one of the shorter part, where small print is read better.
  */
 function withoutRepeats(readings: Reading[]): Reading[] {
-  const isOfTwoRows = new Map(
-    readings.map((reading) => {
-      const same = readings.filter(
-        (other) => other.part !== reading.part && isSameLine(other, reading),
-      );
-      return [
-        reading,
-        same.some((a) =>
-          same.some((b) => a.part === b.part && areTwoRows(a, b)),
-        ),
-      ];
-    }),
+  const agreeing = new Map(
+    readings.map((reading) => [
+      reading,
+      readings.filter(
+        (other) => other.text === reading.text && isSameLine(other, reading),
+      ).length,
+    ]),
   );
+  const partsThatAgreeOn = (reading: Reading) => agreeing.get(reading) ?? 0;
   const bestFirst = [...readings].sort(
     (a, b) =>
       Number(b.clear > 0.5) - Number(a.clear > 0.5) ||
-      Number(isOfTwoRows.get(a)) - Number(isOfTwoRows.get(b)) ||
       readable(b) - readable(a) ||
       a.text.length - b.text.length ||
-      b.clear - a.clear,
+      partsThatAgreeOn(b) - partsThatAgreeOn(a) ||
+      a.part.height - b.part.height,
   );
   const kept: Reading[] = [];
   for (const reading of bestFirst)
