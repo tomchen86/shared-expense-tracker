@@ -46,7 +46,7 @@ import {
   startRemovalApi,
 } from '../acceptance/sharing-removal-app';
 import { settle } from '../acceptance/shell-appearance-app';
-import { navigationBarTitles, tab } from '../acceptance/shell-tabs-app';
+import { navigationBarTitles, tab, tapTab } from '../acceptance/shell-tabs-app';
 import {
   YOU,
   eachTestGetsAPhone,
@@ -209,6 +209,26 @@ test('Members that gets the focus back asks for the settings again, and has no s
       repayments: false,
     }),
   );
+});
+
+test('coming back to Members from another tab asks for the settings again', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  await showMembers('Brisbane');
+  await expectSection(UNCHANGED);
+  await tapTab('Expenses');
+  await settle();
+  const from = mark();
+  const answer = keepAnswersBack(reading);
+
+  await tapTab('Groups');
+
+  await expectSection([TITLE, ...NAMES]);
+  expect(settingsRequests(from)).toEqual([
+    ['GET', notificationsPath(brisbane)],
+  ]);
+  await answer();
+  await expectSection(UNCHANGED);
 });
 
 test('an answer to an earlier question does not bring its settings back once Members has asked again', async () => {

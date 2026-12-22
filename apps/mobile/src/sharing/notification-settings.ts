@@ -9,8 +9,8 @@ import { sendApiRequest } from './api-request';
 import { storedDeviceId } from './device-identity';
 
 // This phone's notification settings in a shared ledger. Only the API keeps them
-// (ADR-0077): each opening of Members asks, and a change is a request of its own, which
-// goes on when Members closes (SHARING-460.1, SHARING-462.1).
+// (ADR-0077): each opening of Members and each return to it asks, and a change is a request
+// of its own, which goes on when Members closes (SHARING-460.2, SHARING-462.1).
 
 /** What the API said, or why it said nothing the phone can use (SHARING-461.1). */
 export type SettingsAnswer = NotificationSettings | 'no-answer' | 'failed';
