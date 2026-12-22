@@ -161,8 +161,9 @@ function merchantIn(text: string): Merchant | undefined {
 export const merchantCategory = (title: string): string | undefined =>
   merchantIn(normalized(title))?.category;
 
-/** A store's name with a space for each tab and each line break in it (CATEGORIES-86.1). */
-const withSpaces = (storeName: string) => storeName.replace(/[\t\n]/g, ' ');
+/** A store's name with a space for each tab and each line break in it, "\r\n" being one (CATEGORIES-86.1). */
+const withSpaces = (storeName: string) =>
+  storeName.replace(/\r\n|[\t\n\r\u2028\u2029]/g, ' ');
 
 /** The merchant that a store's name names, if it names one, as a title does (CATEGORIES-62.3, CATEGORIES-86.1). */
 export const storeMerchant = (storeName: string): Merchant | undefined =>

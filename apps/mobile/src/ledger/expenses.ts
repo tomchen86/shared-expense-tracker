@@ -538,25 +538,28 @@ export async function categoryForStore(
     : [key];
   // ponytail: reads every expense, and the code compares the names; keep each one's key in a
   // column if that shows up in a profile.
-  const expenses = await database.all<{
-    title: string;
-    store: string | null;
-    spaceId: string;
-    categoryId: string;
-    categoryName: string;
-  }>(
-    `SELECT e.title, e.storeName AS store, e.spaceId, c.id AS categoryId, c.name AS categoryName
-     FROM expenses e JOIN categories c ON c.id = e.categoryId
-     WHERE e.trashOrder IS NULL AND c.isUncategorized = 0
-     ORDER BY e.spaceId = ? DESC, ${RECENTLY_EDITED}`,
-    [spaceId],
-  );
-  // The categories that can be given, in stored order (CATEGORIES-7.5).
-  const categories = await database.all<{ id: string; name: string }>(
-    `SELECT id, name FROM categories
-     WHERE spaceId = ? AND isArchived = 0 AND isUncategorized = 0 ORDER BY position`,
-    [spaceId],
-  );
+  // Both reads are queued together, so no write comes between them.
+  const [expenses, categories] = await Promise.all([
+    database.all<{
+      title: string;
+      store: string | null;
+      spaceId: string;
+      categoryId: string;
+      categoryName: string;
+    }>(
+      `SELECT e.title, e.storeName AS store, e.spaceId, c.id AS categoryId, c.name AS categoryName
+       FROM expenses e JOIN categories c ON c.id = e.categoryId
+       WHERE e.trashOrder IS NULL AND c.isUncategorized = 0
+       ORDER BY e.spaceId = ? DESC, ${RECENTLY_EDITED}`,
+      [spaceId],
+    ),
+    // The categories that can be given, in stored order (CATEGORIES-7.5).
+    database.all<{ id: string; name: string }>(
+      `SELECT id, name FROM categories
+       WHERE spaceId = ? AND isArchived = 0 AND isUncategorized = 0 ORDER BY position`,
+      [spaceId],
+    ),
+  ]);
   const named = (name: string) =>
     categories.find(
       (category) => categoryNameKey(category.name) === categoryNameKey(name),

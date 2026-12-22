@@ -9,6 +9,16 @@ test('takes every tab and every line break in a store name as a space', () => {
   expect(storeMerchant('SYDNEY\tPIZZA\tHUT')?.name).toBe('Pizza Hut');
 });
 
+test.each(['\r\n', '\r', '\u2028', '\u2029'])(
+  'takes the line break %j in a store name as one space',
+  (lineBreak) => {
+    expect(tidyStoreName(`ACME${lineBreak}CAFE`)).toBe('ACME CAFE');
+    expect(tidyStoreName(`UBER${lineBreak}EATS`)).toBe('Uber Eats');
+    expect(storeMerchant(`UBER${lineBreak}EATS`)?.name).toBe('Uber Eats');
+    expect(storeNameKey(`ACME${lineBreak}CAFE`)).toBe('acmecafe');
+  },
+);
+
 test.each([
   ['KFC STARBUCKS', 'Starbucks'],
   ['STARBUCKS KFC', 'Starbucks'],
