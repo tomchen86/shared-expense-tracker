@@ -63,8 +63,8 @@ async function textsOf(scan: ReturnType<typeof scanReceipt>) {
     : result;
 }
 
-// The parts of a page by where they start on it, with what Vision read in them. All but the last are
-// of drawn receipts, on macOS 27.3 and, where a short part is among them, on iOS 27.2.
+// The parts of a page by where they start on it, with what Vision read in them. All but the last two
+// are of drawn receipts, on macOS 27.3 or iOS 27.2.
 describe('a line that several parts read', () => {
   test.each<[string, Record<string, Line[]>, string[]]>([
     [
@@ -162,6 +162,53 @@ describe('a line that several parts read', () => {
       ['31.30', '38.43'],
     ],
     [
+      'keeps two rows when a part has the upper one in a box that lies over both',
+      {
+        0: [
+          [
+            '51.38',
+            [0.5523, 0.4945],
+            [0.577, 0.4945],
+            [0.577, 0.488],
+            [0.5523, 0.488],
+          ],
+          [
+            '7.76',
+            [0.5567, 0.488],
+            [0.577, 0.488],
+            [0.577, 0.4814],
+            [0.5567, 0.4814],
+          ],
+        ],
+        0.3321: [
+          [
+            '51.38',
+            [0.5513, 0.4943],
+            [0.5775, 0.4943],
+            [0.5775, 0.4887],
+            [0.5513, 0.4887],
+          ],
+          [
+            '7.76',
+            [0.555, 0.4878],
+            [0.5775, 0.4878],
+            [0.5775, 0.4812],
+            [0.555, 0.4812],
+          ],
+        ],
+        0.4429: [
+          [
+            '51.38',
+            [0.55, 0.4963],
+            [0.5775, 0.4963],
+            [0.5775, 0.4804],
+            [0.55, 0.4804],
+          ],
+        ],
+      },
+      ['51.38', '7.76'],
+    ],
+    [
       'keeps no amount that the edge of a part ran through, though its box ends inside the part',
       {
         0.475: [
@@ -250,6 +297,21 @@ describe('a line that several parts read', () => {
         ],
       },
       ['54.07'],
+    ],
+    [
+      'keeps the most that can be read, though more parts, and shorter ones, stopped early',
+      {
+        0.475: [
+          ['38.03', [0.7, 0.592], [0.74, 0.592], [0.74, 0.582], [0.7, 0.582]],
+        ],
+        0.4429: [
+          ['38', [0.7, 0.592], [0.716, 0.592], [0.716, 0.582], [0.7, 0.582]],
+        ],
+        0.5536: [
+          ['38', [0.7, 0.592], [0.716, 0.592], [0.716, 0.582], [0.7, 0.582]],
+        ],
+      },
+      ['38.03'],
     ],
     [
       'keeps what most parts read of those that are as good otherwise',

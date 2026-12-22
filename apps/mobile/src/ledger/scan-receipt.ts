@@ -233,11 +233,11 @@ function readingOf(line: ScannedLine, part: PagePart, size: Size): Reading {
 }
 
 /**
- * Whether two parts read the same printed line: they share more than half of the shorter one's
- * length, and are less than half a line apart. Boxes that only touch are not enough, and level ones
- * would not do: on a page that leans, these lie over the next rows.
+ * How two readings lie that share more than half of the shorter one's length: in one line when they
+ * are less than half a line apart, and in two rows when they are more. Boxes that only touch are not
+ * enough, and level ones would not do: on a page that leans, these lie over the next rows.
  */
-function isSameLine(a: Reading, b: Reading): boolean {
+function lieOf(a: Reading, b: Reading): 'oneLine' | 'twoRows' | undefined {
   const [long, short] =
     between(a.start, a.end) >= between(b.start, b.end) ? [a, b] : [b, a];
   const length = between(long.start, long.end);
@@ -255,11 +255,12 @@ function isSameLine(a: Reading, b: Reading): boolean {
     Math.min(ends[0].along, ends[1].along),
     Math.max(ends[0].along, ends[1].along),
   ];
-  return (
-    Math.min(to, length) - Math.max(from, 0) > (to - from) / 2 &&
-    Math.abs(ends[0].across + ends[1].across) < Math.max(long.type, short.type)
-  );
+  if (Math.min(to, length) - Math.max(from, 0) <= (to - from) / 2) return;
+  const apart = Math.abs(ends[0].across + ends[1].across) / 2;
+  return apart < Math.max(long.type, short.type) / 2 ? 'oneLine' : 'twoRows';
 }
+
+const isSameLine = (a: Reading, b: Reading) => lieOf(a, b) === 'oneLine';
 
 /**
  * How much of an English receipt is in a reading. Other letters do not count: they are what is left
@@ -271,6 +272,8 @@ const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
  * Each printed line once. Of several readings the best is, in this order:
  * - one that stays clear of its part's edges, for the box of a line that an edge cuts can end just
  *   inside it;
+ * - one that lies over a single row, for a part now and then reads two rows as one, and the other row
+ *   would be lost with it;
  * - the one with the most that can be read, and then with the least besides;
  * - the one that most parts agree on;
  * - the one of the shorter part, where small print is read better.
@@ -285,9 +288,21 @@ function withoutRepeats(readings: Reading[]): Reading[] {
     ]),
   );
   const partsThatAgreeOn = (reading: Reading) => agreeing.get(reading) ?? 0;
+  // Another part has two rows where these have one line.
+  const overTwoRows = new Set(
+    readings.filter((reading) => {
+      const same = readings.filter(
+        (other) => other.part !== reading.part && isSameLine(other, reading),
+      );
+      return same.some((a) =>
+        same.some((b) => a.part === b.part && lieOf(a, b) === 'twoRows'),
+      );
+    }),
+  );
   const bestFirst = [...readings].sort(
     (a, b) =>
       Number(b.clear > 0.5) - Number(a.clear > 0.5) ||
+      Number(overTwoRows.has(a)) - Number(overTwoRows.has(b)) ||
       readable(b) - readable(a) ||
       a.text.length - b.text.length ||
       partsThatAgreeOn(b) - partsThatAgreeOn(a) ||
