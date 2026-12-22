@@ -7,8 +7,8 @@
 #   main's AGENTS.md ("- Acceptance tests: `path`, `path`"), never from the PR's copy.
 #
 # The approved version is the branch spec/<branch>, which only the owner's account can
-# push (.github/rulesets/spec-branches.json). In delegated mode a session pushes it with
-# that account (ADR-0044), so ok does not show that the owner has read it. A PR without
+# push (.github/rulesets/spec-branches.json). A session may push it for the owner with
+# that account (ADR-0044, ADR-0079), so ok does not show that they have read it. A PR without
 # one has nothing approved, so it must leave these files exactly as main has them.
 #
 # The head must already contain main (main-integrity requires that before merging),

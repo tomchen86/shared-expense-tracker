@@ -25,12 +25,12 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
 
    It passes only when it exits successfully and prints an `ok` line; keep that line, including main's SHA, for your report. Differences in specs or acceptance tests go to the spec author. A PR that changes specs or acceptance tests without changing what they require (`AGENTS.md`, Roles) has no `spec/<branch>`, so this step flags those files. List them in your report as changes the owner's merge will approve, and confirm that every acceptance test kept its cases, assertions, and IDs.
 
-   `ok` shows that the owner's account pushed `spec/<branch>`, not who ran the push. When a PR comment says a session published it in delegated mode (ADR-0044), say so in your report, copy the PR body's `Decided without the owner` list into it, and say that the owner's merge will be the first approval of that spec. If such a comment has no comment from a reviewer naming that commit before it, report that as well.
+   `ok` shows that the owner's account pushed `spec/<branch>`, not who ran the push. When a PR comment says a session published it for the owner (ADR-0044, ADR-0079), say so in your report, copy the PR body's `Decided without the owner` list into it, and say that the owner may not have seen that spec. If such a comment has no comment from a reviewer naming that commit before it, report that as well.
 4. Spec, code, and tests say the same thing, and every test that cites a requirement actually checks it. No test outside the acceptance test paths cites an ID: the implementer's own tests are not evidence for a requirement.
 5. "Rules discovered during implementation": each must already be in the spec with a test, added by the spec author before it was implemented. Send back any behavior a user or another component would notice that exists only in the code.
 6. Traced coverage: when you start the review, run `gh workflow run traced.yml --ref <branch>`; when it finishes, `gh run download <run-id> --name coverage`. List the new branches no test citing an ID executes. Each is a missing requirement, dead code, or defensive code. Read function and branch coverage, not line coverage. For text-only documentation changes that do not affect code, tests, or how they run, report `N/A` with a reason instead. Refactors and dependency updates do not qualify for this exception.
 7. Read every change to `AGENTS.md`, `CLAUDE.md`, `skills/`, `.github/`, `scripts/`, test configuration, and dependency files line by line. The first three are the instructions for every later session.
-8. E2E record (ADR-0012, ADR-0014): when the PR changes `apps/mobile` outside `apps/mobile/tests/`, or changes an E2E flow, tell the implementer once you have nothing left to change in the code, and wait for it to run the flows on iOS and the flows tagged `android` on Android. Verification then names the commit they ran on, each flow's result on each platform, and any fix with the flows it reran: read each fix. Check that none of the PR's own later commits changes those paths apart from those fixes; merges from main do not count. Both logs print only those fixes when the record still holds:
+8. E2E record (ADR-0080): when the PR changes `apps/mobile` outside `apps/mobile/tests/`, or changes an E2E flow, Verification names the flows it touches (those it adds or edits, and those that check behavior it changes), the commit they ran on, each one's result on each platform, and any fix with the flows it reran, or says that it touches none. Check that no flow is missing, and read each fix. Check too that none of the PR's own later commits, which these print, changes what a flow in the record checks; merges from main do not count:
 
    ```bash
    git fetch -q --no-tags origin refs/heads/main
@@ -38,7 +38,7 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
    git log --no-merges --oneline <recorded commit>..HEAD ^FETCH_HEAD -- apps/mobile/tests/acceptance/e2e
    ```
 
-   Send a missing or outdated record back to the implementer.
+   Send a missing or outdated record back to the implementer. A PR that fixes a failed `e2e` run on `main` has a run of all the flows on its last code change; ask no other PR for one.
 9. Post the report as a PR comment, whether or not CI has finished: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit=<sha> --no-browser` (with a space, `gh` reads the SHA as a second path). Give the owner a brief summary and the comment's link. The Merge commands below wait for CI: once `gh pr checks <N> --watch --fail-fast` shows it green on the reviewed head, give them to the owner, filled in; never put those commands in the comment. When CI fails on that head, tell the implementer, and review what the fix changes as under Merge.
 
 ## Rounds
@@ -51,14 +51,14 @@ Each thing under review gets at most three rounds: the spec before its first pub
 
 ## Merge
 
-Only the owner merges, by running the commands from your report in this repository:
+The owner merges, or a session they have told to merge for them (`AGENTS.md`, Roles), by running the commands from your report in this repository:
 
 ```bash
 GH_CONFIG_DIR=~/.config/gh-owner gh pr merge <N> --squash --admin --match-head-commit <reviewed SHA>
 git push owner --delete refs/heads/spec/<branch>
 ```
 
-Leave out the second line when there is no spec branch. `--admin` is required, since only the owner may update main, and safe: it cannot skip a failing `check` or merge a branch behind main. If the head moved after the review, the merge fails; if the PR fell behind main, update it as in step 1 and run step 3 again. Review again only what these print (its own new commits, hand edits in its merges), then, once CI is green on the new head, give the owner the commands with the new SHA:
+Leave out the second line when there is no spec branch. The `owner` remote asks for the owner's passphrase, so a session runs that line with the credentials and the URL of the push command in `skills/delegated-mode/SKILL.md`. `--admin` is required, since only the owner may update main, and safe: it cannot skip a failing `check` or merge a branch behind main. If the head moved after the review, the merge fails; if the PR fell behind main, update it as in step 1 and run step 3 again. Review again only what these print (its own new commits, hand edits in its merges), then, once CI is green on the new head, give the owner the commands with the new SHA:
 
 ```bash
 git fetch -q --no-tags origin refs/heads/main
