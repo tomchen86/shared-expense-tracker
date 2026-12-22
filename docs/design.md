@@ -47,7 +47,9 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。一打開就是整個可用高度，列出或拿掉什麼高度都不變，照 Calendar 的 Location 搜尋（LEDGER-420.1），所以是不透明的 sheet；沒有截過對照的圖。其他沒有對照的原廠畫面：同上 | | |
 | 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著是一列，照 Settings 裡顯示值的列：左邊「Store」，右邊次要文字顏色的店名和同色的系統符號 `chevron.right`，沒有強調色，整列是一個連結（LEDGER-263.2）；地址在下面，不在連結裡。按這一列或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時整列和地圖變淡（不透明度 0.7，和按著時一樣），最多 3 秒，沒有網路時不找，直接打開地圖 App（LEDGER-270.3、LEDGER-418.1、LEDGER-419.1）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
 | 支出明細「HOW IT WAS SPLIT」裡 By item 的品項列 | 明細的列，左邊名稱下面多一行較小的灰字，是給誰的人（LEDGER-66.6），右邊是金額；未定：照原廠的副標題列做，沒有找過對照的畫面，也還沒在手機上看過 | | |
-| Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Members | Contacts 的聯絡人列表。Invite with Link 直接開啟 sheet，這一列沒有向右的箭頭（GROUPS-106.2） | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Invite | 依 issue 333 確認的設計，未定原廠對照。共用的 `Sheet` 用群組名稱當標題，左邊是關閉鈕，右邊是系統選單。邀請區塊裡的 QR 碼可以原地放大，下面是帶圖示的實心分享鈕和核准說明。分隔線下方左邊是到期日，右邊是紅色的撤銷按鈕。收到的申請沿用 Members 的區塊（SHARING-91.2、SHARING-98.2、SHARING-425.1、SHARING-429.1、SHARING-432.1） | | |
+| Join Group | 未定。從有效連結開啟的表單在群組名稱下方用次要文字顯示歡迎詞（SHARING-434.1） | | |
 | Expenses、群組和 Insights 的期間列 | 未定。共用的玻璃膠囊，期間名稱打開系統選單，前後箭頭留在兩端。選月份和年份用同一種 sheet，選月份時年份在格子上方（LEDGER-108.4、LEDGER-434.1 至 LEDGER-437.1、INSIGHTS-28.3） | | |
 | Expenses 和群組的總額 | 未定。只有金額右邊有「›」。筆數和「—」是文字。整個期間的群組總額只在沒套用篩選條件時叫 Group Total（LEDGER-35.7、GROUPS-68.10、LEDGER-108.4） | | |
 | Expenses 和群組的搜尋結果 | 未定。只在備註找到的文字在標題下多一行，符合的部分用粗體。Expenses 的群組按鈕另列在卡片或沒有結果的說明下，打開後還在 Expenses 分頁（LEDGER-440.1 至 LEDGER-442.1） | | |
@@ -93,12 +95,13 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
+| `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫。備註的摘要放不下時先縮小，讓符合的部分不被漸層蓋住 | 沒有：原廠顯示「…」 | SHELL-68.1、LEDGER-442.1 |
 | `CategoryChart` | 自己畫，圖表和列首的圓點用同一個顏色 | 未定 | INSIGHTS-23.5、INSIGHTS-24.2、INSIGHTS-66.1 |
 | `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.6、CATEGORIES-63.4、CATEGORIES-64.1 |
-| `QrCode` | 自己畫 | 未定 | |
+| `QrCode` | 自己畫。邀請連結的 QR 碼中央放彩色的應用程式圖示 | 未定 | SHARING-435.1 |
 
 ## 因為需求而和原廠不同的地方
 

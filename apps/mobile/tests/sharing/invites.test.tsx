@@ -3,7 +3,8 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { addGroupMember, renameGroup } from '../../src/groups';
 import { SEED_OPTIONS } from '../../src/sharing/device-identity';
 import {
-  expectClosed,
+  alertsShown,
+  barItemsOn,
   memberField,
   membersButton,
   openMemberField,
@@ -11,19 +12,27 @@ import {
   pressReturn,
 } from '../acceptance/group-details-app';
 import { setPhoneClock } from '../acceptance/ledger-expense-app';
-import { T, received, secureStore } from '../acceptance/sharing-app';
+import {
+  T,
+  apiAnswersNext,
+  received,
+  secureStore,
+} from '../acceptance/sharing-app';
 import {
   WENT_WRONG,
   TOO_MANY_MEMBERS,
   codeIn,
   closeInvite,
   eachTestGetsAnInvitingPhone,
+  expectInviteClosed,
+  inviteBar,
   inviteLines,
   inviteOnApi,
   inviteRequests,
   invited,
   isCreateGroup,
   isPutInvite,
+  isRevoke,
   keepAnswersBack,
   openedCard,
   partsOf,
@@ -53,6 +62,7 @@ jest.mock('../../src/storage/expo', () => ({
       )
       .openPhone(),
 }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock(
   'expo-crypto',
   () =>
@@ -105,9 +115,78 @@ test('a retained key can create and revoke an invite', async () => {
     expect.objectContaining({ text: 'Revoke', style: 'destructive' }),
   ]);
   await pressAlertButton('Revoke');
-  await expectClosed('Invite');
+  await expectInviteClosed();
   expect(inviteOnApi(code)?.revoked).toBe(true);
 });
+
+test('a revoke still on its way holds back a second one in its own opening of Invite only', async () => {
+  await startAt({ Brisbane: [] });
+  const { code } = partsOf(await invited('Brisbane'));
+  const before = alertsShown().length;
+  const questions = () =>
+    alertsShown()
+      .slice(before)
+      .map(([title]) => title);
+  const revokes = () => received().filter(isRevoke).length;
+  apiAnswersNext(isRevoke, 403, JSON.stringify({ error: 'not-a-member' }));
+  const answerFirst = keepAnswersBack(isRevoke);
+  await pressInInvite('Revoke Link');
+  await pressAlertButton('Revoke');
+  await until(() => revokes() === 1, 'the first revoke');
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?']);
+
+  await closeInvite();
+  await pressInvite();
+  const answerSecond = keepAnswersBack(isRevoke);
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?', 'Revoke Link?']);
+  await pressAlertButton('Revoke');
+  await until(() => revokes() === 2, 'the second revoke');
+
+  // The first opening's failure neither shows here nor lets a third request go.
+  await answerFirst();
+  await pressInInvite('Revoke Link');
+  expect(questions()).toEqual(['Revoke Link?', 'Revoke Link?']);
+  expect(revokes()).toBe(2);
+
+  await answerSecond();
+  await expectInviteClosed();
+  expect(inviteOnApi(code)?.revoked).toBe(true);
+});
+
+test.each([false, true])(
+  'a failed clipboard result belongs only to the opening that requested it (reopened: %s)',
+  async (reopen) => {
+    await startAt({ Brisbane: [] });
+    const link = await invited('Brisbane');
+    const before = alertsShown().length;
+    const { setStringAsync } = jest.requireMock('expo-clipboard');
+    let finish!: (copied: boolean) => void;
+    setStringAsync.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const bar = inviteBar()!;
+    const copy = barItemsOn(bar, 'Right')
+      .flatMap((item) => item.menu?.items ?? [])
+      .find((item) => item.title === 'Copy Link')!;
+    await fireEvent(bar, 'pressHeaderBarButtonMenuItem', {
+      nativeEvent: { menuId: copy.menuId },
+    });
+    expect(setStringAsync.mock.lastCall[0]).toBe(link);
+    if (reopen) {
+      await closeInvite();
+      await pressInvite();
+    }
+    await act(async () => finish(false));
+    expect(alertsShown().slice(before)).toEqual(
+      reopen ? [] : [[WENT_WRONG, undefined]],
+    );
+    expect(shownLink()).toBe(link);
+  },
+);
 
 test('a late creation reply cannot resurrect a link another member already revoked', async () => {
   await startAt({ Brisbane: [] });

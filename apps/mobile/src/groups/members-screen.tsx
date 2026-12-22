@@ -29,13 +29,12 @@ import {
 import { formatExpenseDate } from '../ledger/format-date';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
-import { InviteContent } from '../sharing/invite-sheet';
+import { InviteSheet } from '../sharing/invite-sheet';
 import { leaveSharedGroup, removeMemberDevices } from '../sharing/removal';
 import { fetchDeviceSyncTimes } from '../sync/roster';
 import { showActionMenu } from '../ui/action-menu';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
-import { Sheet } from '../ui/sheet';
 import { useThemeColors } from '../ui/theme';
 import {
   useLocale,
@@ -487,9 +486,6 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
               >
                 {t('join.inviteLink')}
               </Text>
-              <Text accessible={false} style={{ color: colors.textMuted }}>
-                ›
-              </Text>
             </Pressable>
           </GroupedSection>
         )}
@@ -618,19 +614,21 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
           </Text>
         )}
       </ScrollView>
-      <Sheet
-        visible={inviteOpen}
-        title={t('groups.invite')}
-        cancel={{
-          label: t('common.close'),
-          icon: 'close',
-          onPress: closeInvite,
-        }}
-        onClose={closeInvite}
-        measureDetent
-      >
-        {inviteOpen && <InviteContent groupId={id} onClose={closeInvite} />}
-      </Sheet>
+      {group && (
+        <InviteSheet
+          visible={inviteOpen}
+          groupId={id}
+          groupName={group.name}
+          onClose={closeInvite}
+        >
+          <JoinRequests
+            groupId={id}
+            members={group.members}
+            formerMembers={group.formerMembers}
+            refreshOnOpen={false}
+          />
+        </InviteSheet>
+      )}
     </>
   );
 }
