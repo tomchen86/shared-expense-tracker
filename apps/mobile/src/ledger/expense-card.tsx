@@ -1,3 +1,4 @@
+import { displayName } from '../categories/display';
 import type { Translate } from '../ui/i18n';
 import { formatCurrency } from '../ui/i18n/formats';
 import {
@@ -17,6 +18,7 @@ import { useThemeColors } from '../ui/theme';
 import { useLocale, useMessages } from '../ui/i18n/provider';
 import { useLocalIdentity } from '../shell';
 import { formatExpenseDate } from './format-date';
+import { noteExcerpt } from './list-search';
 import type { RepaymentPeople, RepaymentRow } from './repayments';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import { expenseCategory, type ExpenseView } from './use-expenses';
@@ -67,6 +69,7 @@ export function ExpenseCard({
   expense,
   amountMinor = expense.amountMinor,
   trailing,
+  search = '',
   onPress,
   onDelete,
 }: {
@@ -74,6 +77,8 @@ export function ExpenseCard({
   amountMinor?: number;
   /** What the card shows at the right of the category, in place of the group's name. */
   trailing?: string;
+  /** What the list is searched for: the card shows where its note matches (LEDGER-442.1). */
+  search?: string;
   onPress: () => void;
   onDelete?: () => void;
 }) {
@@ -94,7 +99,19 @@ export function ExpenseCard({
     ...(expense.yours ? [t(REPLACED)] : []),
     ...(expense.duplicateOf ? [t(POSSIBLE_DUPLICATE)] : []),
   ];
+  const excerpt = noteExcerpt(expense.note, search, [
+    expense.title,
+    displayName(expense.category, t),
+    trailing === undefined ? expense.group?.name : undefined,
+  ]);
+  const throughMatch = excerpt && (
+    <>
+      {excerpt.before}
+      <Text style={styles.match}>{excerpt.match}</Text>
+    </>
+  );
   const metadata = [
+    ...(excerpt ? [excerpt.before + excerpt.match + excerpt.after] : []),
     expenseCategory(expense, t),
     ...(right ? [right] : []),
     date,
@@ -142,6 +159,15 @@ export function ExpenseCard({
               {amount}
             </Text>
           </View>
+          {excerpt && (
+            <FadeText
+              keepInSight={throughMatch}
+              style={[styles.detail, { color: colors.textMuted }]}
+            >
+              {throughMatch}
+              {excerpt.after}
+            </FadeText>
+          )}
           <View style={styles.category}>
             <View
               accessibilityElementsHidden
@@ -352,11 +378,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  // The category's color, which does not grow with the text (LEDGER-33.5).
+  // The category's color, which does not grow with the text (LEDGER-33.6).
   dot: circle(12),
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
   detail: { fontSize: fontSizes.cardDetail },
+  match: { fontWeight: '700' },
   // Where a card's category line is.
   repayment: { marginTop: 8, fontSize: fontSizes.cardDetail },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },

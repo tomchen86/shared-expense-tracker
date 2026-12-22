@@ -38,7 +38,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | --- | --- | --- | --- |
 | Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
-| Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
+| Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
 | Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
@@ -48,6 +48,11 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著是一列，照 Settings 裡顯示值的列：左邊「Store」，右邊次要文字顏色的店名和同色的系統符號 `chevron.right`，沒有強調色，整列是一個連結（LEDGER-263.2）；地址在下面，不在連結裡。按這一列或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時整列和地圖變淡（不透明度 0.7，和按著時一樣），最多 3 秒，沒有網路時不找，直接打開地圖 App（LEDGER-270.3、LEDGER-418.1、LEDGER-419.1）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
 | 支出明細「HOW IT WAS SPLIT」裡 By item 的品項列 | 明細的列，左邊名稱下面多一行較小的灰字，是給誰的人（LEDGER-66.6），右邊是金額；未定：照原廠的副標題列做，沒有找過對照的畫面，也還沒在手機上看過 | | |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Expenses、群組和 Insights 的期間列 | 未定。共用的玻璃膠囊，期間名稱打開系統選單，前後箭頭留在兩端。選月份和年份用同一種 sheet，選月份時年份在格子上方（LEDGER-108.4、LEDGER-434.1 至 LEDGER-437.1、INSIGHTS-28.3） | | |
+| Expenses 和群組的總額 | 未定。只有金額右邊有「›」。筆數和「—」是文字。整個期間的群組總額只在沒套用篩選條件時叫 Group Total（LEDGER-35.7、GROUPS-68.10、LEDGER-108.4） | | |
+| Expenses 和群組的搜尋結果 | 未定。只在備註找到的文字在標題下多一行，符合的部分用粗體。Expenses 的群組按鈕另列在卡片或沒有結果的說明下，打開後還在 Expenses 分頁（LEDGER-440.1 至 LEDGER-442.1） | | |
+| Filters 的 Store 和清單上的 Store 膠囊 | 跟 Category 用同一種多選選單，在其他條件後面（LEDGER-109.3、LEDGER-133.3、LEDGER-443.1） | | |
+| Insights 和每一列的支出 | 未定。期間列與總額之間沿用清單的篩選膠囊。總額下面的分析方式是一個系統選單，只有一種時是文字。多種幣別才在各圖表上方寫幣別。沒有分析方式時和打開一列後，都沿用清單的日期和支出卡片（INSIGHTS-48.2、INSIGHTS-49.2、INSIGHTS-61.1 至 INSIGHTS-69.1） | | |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | Filters 最後的兩個動作 | 沒有卡片，直接在 sheet 的底上，置中，一上一下：「Save Current Filter…」，下面是圓圈裡一個減號和「Remove Filters」；沒有篩選條件時兩個都是灰色（LEDGER-139.2、LEDGER-445.1）。「Remove Filters」的用字和減號照 Photos 的篩選選單。owner 2026-12-22 在 issue 482 的決定，沒有截過對照的圖 | | |
 | Filters 的 SAVED FILTERS 列 | 一列只有名稱，套用中的有打勾；往左滑出現刪除，和類別的列一樣，沒有減號按鈕，刪除前不問（LEDGER-446.1、LEDGER-447.1） | | |
@@ -61,7 +66,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | New Category、Edit Category | Reminders 的 New List 和 List Info：由上到下是名稱、顏色的格子、圖示的格子（owner 2026-12-12 在 issue 296 的決定）。和它不同的地方：圖示是 emoji，沒有底色，不是放在顏色圓底上的符號（CATEGORIES-64.1）；「ICON」下第一個是「Automatic icon」，Reminders 沒有（CATEGORIES-66.1）；表單最上面沒有 Reminders 那個大的預覽圓。圖示的格子和顏色的格子是同一種排法；選著的圖示和選著的顏色一樣，外面多一圈強調色的框；別的類別在用的顏色變淡，選著的顏色也是別的類別在用的時候，變淡的只有顏色，那一圈框和其他選著的顏色的一樣清楚（CATEGORIES-72.1）；格子裡的 emoji 和卡片上的一樣大；「Automatic」那一顆比較寬，寫著「Automatic」和名稱給的 emoji。未定：還沒有在模擬器上對照 Reminders 的畫面，也還沒在手機上看過，文字放大時圖示的格子怎麼排也還沒看過 | | |
 | 其他畫面 | 未定 | | |
 
-各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`）跟著它所在的畫面。
+各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`、`insights/`）跟著它所在的畫面。
 
 ## 共用元件
 
@@ -71,27 +76,28 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | --- | --- | --- | --- |
 | 分頁列（`app/(tabs)/_layout.tsx`） | 系統 | 未定 | SHELL-6.1 |
 | `HeaderActions` | 系統 | 篩選鈕照 Photos：自己一個玻璃圓，不和搜尋鈕或選單鈕連成一個膠囊；有篩選條件時，玻璃圓裡是系統藍的圓底和白色的線，是系統畫的雙色符號，不是圖片，所以跟著深色外觀和「增加對比」變。沒有截過對照的圖。其他按鈕未定 | SHELL-47.2、SHELL-72.3、SHELL-90.1、SHELL-91.1 |
-| `HeaderSearch` | 系統 | 搜尋鈕照 Photos，自己一個玻璃圓。沒有截過對照的圖 | SHELL-73.2、SHELL-90.1 |
-| `PeriodName` | 自己畫，上面疊一個看不見的系統選單 | 未定 | |
-| `PeriodPicker` | 系統（SwiftUI） | 未定 | |
-| 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-145.2 |
+| `HeaderSearch` | 系統，隨著導覽列展開或收起 | 搜尋鈕照 Photos，自己一個玻璃圓。沒有截過對照的圖 | SHELL-73.2、SHELL-90.1、LEDGER-128.1、LEDGER-441.1 |
+| `PeriodBar`、`PeriodName` | `GlassSurface` 上自己畫名稱和箭頭，名稱上疊系統選單 | 未定 | LEDGER-108.4、LEDGER-110.2、LEDGER-114.3、LEDGER-434.1、INSIGHTS-28.3、INSIGHTS-33.3 |
+| `PeriodArrow` | 自己畫，期間列和選月份的年份兩邊用同一種 | 未定 | LEDGER-108.4、LEDGER-436.1 |
+| `PeriodPicker` | 共用的 `Sheet`，裡面自己畫每列三個的年份或月份按鈕，年份選單用 `MenuField` | 未定 | LEDGER-435.1 至 LEDGER-437.1、SHELL-47.2 |
+| `MenuFace` | 自己畫名稱和向下的箭頭，是不在表單裡的 `MenuField` 的外觀：選月份的年份、Insights 的分析方式 | 未定 | LEDGER-436.1、INSIGHTS-62.1 |
+| 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-133.3、LEDGER-145.2、LEDGER-443.1、INSIGHTS-61.1 |
 | `Sheet`、`ListSheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。比整個可用高度矮時整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png`；開到整個可用高度時是系統不透明的 sheet：上面那張 Calendar 的行事曆列表。內容捲到標題後面淡掉：UIKit 的對照 app 裡，放在 sheet 的清單往上捲（26.5），參考檔 `sim26-scroll-edge-in-sheet__uikit-list-in-sheet.png`。鍵盤把 sheet 推到整個可用高度時，列也變成不透明 sheet 上的樣子：UIKit 的對照 app 裡的 inset grouped 清單和 SwiftUI 的 Form（26.5），參考檔 `sim26-keyboard-full-height-rows__uikit-list-and-swiftui-form.png`。Store 的 sheet 不貼合內容，一打開就是整個可用高度（`Sheet` 的 `fullHeight`，LEDGER-420.1） | SHELL-66.3、SHELL-67.5、LEDGER-420.1 |
 | `showActionMenu` | 系統 | 未定 | |
 | `useFilterNamePrompt` | 系統 | 未定 | |
 | `BottomNotice` | 自己畫，底是 `GlassSurface` | 未定 | |
 | `MenuField` | 列自己畫，上面疊一個看不見的系統選單（SwiftUI） | Calendar 的 New Event 裡的 Calendar 選單（26.5），參考檔 `sim26-picker-menu-in-form__calendar-calendar-menu.png` | |
-| `DateField` | 標籤自己畫，日期是系統（SwiftUI） | 未定 | |
-| `DateRange` | 兩個 `DateField` 並排 | 未定 | |
-| `SegmentedControl` | 系統（SwiftUI） | 未定 | |
+| `DateField` | 標籤自己畫，日期是系統（SwiftUI） | 未定 | LEDGER-109.3、SHELL-88.1 |
+| `DateRange` | 兩個 `DateField` 中間隔著「–」，並排放不下時上下排 | 未定 | LEDGER-112.2、INSIGHTS-46.2 |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
-| `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
-| `CategoryChart` | 自己畫 | 未定 | |
-| `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.5、CATEGORIES-63.4、CATEGORIES-64.1 |
+| `FadeText` | 自己畫。備註的摘要放不下時先縮小，讓符合的部分不被漸層蓋住 | 沒有：原廠顯示「…」 | SHELL-68.1、LEDGER-442.1 |
+| `CategoryChart` | 自己畫，圖表和列首的圓點用同一個顏色 | 未定 | INSIGHTS-23.5、INSIGHTS-24.2、INSIGHTS-66.1 |
+| `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.6、CATEGORIES-63.4、CATEGORIES-64.1 |
 | `QrCode` | 自己畫 | 未定 | |
 
 ## 因為需求而和原廠不同的地方
@@ -103,6 +109,8 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 不在 sheet 裡的卡片和區塊的外框有一條光從上面來的細邊 | Settings 的區塊沒有邊 | SHELL-75.2 |
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底；Store 的 sheet 例外，一打開就是整個可用高度（LEDGER-420.1） | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.3、SHELL-67.5 |
+| 搜尋命中備註深處時，開頭用「…」省略整段前文，直接接上粗體的符合文字 | 一般單行文字在尾端截短 | LEDGER-442.1 |
+| 月份和年份的選擇器在同一種 sheet 裡用格子選，只有自訂期間使用兩個日期欄位 | 系統的日期選擇器選到日 | LEDGER-435.1、LEDGER-436.1、LEDGER-112.2、INSIGHTS-46.2 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
 | 在支出表單選了群組、多了付款人，或換了會多出欄位的分法之後，sheet 先長高，放不下時表單往上捲，把多出來的列捲進看得見的範圍 | 未定：沒有在原廠 app 裡找過選了選項、下面多出列時會不會自己捲動 | LEDGER-400.2 |
 | 支出表單、New Repayment 和 Edit Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.2，Edit Repayment 是 LEDGER-372.1 |

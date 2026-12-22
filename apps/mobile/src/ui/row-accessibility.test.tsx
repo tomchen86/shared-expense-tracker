@@ -1,5 +1,6 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
+import { holdDown } from '../../tests/acceptance/shell-actions-app';
 import { MemberAndStoreRows } from '../../tests/ui/row-accessibility-fixtures';
 import { LanguageProvider } from './i18n/provider';
 import { ListDialog } from './list-dialog.android';
@@ -83,3 +84,17 @@ test.each([
     }
   },
 );
+
+test('the row of a member shows that it is pressed', async () => {
+  mockLanguage = 'en';
+  await render(
+    <LanguageProvider>
+      <MemberAndStoreRows />
+    </LanguageProvider>,
+  );
+  const row = screen.getByRole('button', { name: 'Alex, Joined' });
+  const background = () => StyleSheet.flatten(row.props.style).backgroundColor;
+  expect(background()).toBeUndefined();
+  await holdDown(row);
+  expect(background()).toBeDefined();
+});

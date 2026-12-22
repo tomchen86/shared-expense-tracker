@@ -1,6 +1,14 @@
 import { label, phrase } from './contract';
 
 export const filters = {
+  'filters.alsoGroups': label('Also in your groups:', '你的群組中也有：'),
+  'filters.inGroups': label('In your groups:', '在你的群組中：'),
+  'filters.groupMatches': phrase(
+    { name: 'text', count: 'count' },
+    ({ name, count }) =>
+      `${name}, ${count} ${count === 1 ? 'expense' : 'expenses'}`,
+    ({ name, count }) => `${name}，${count} 筆支出`,
+  ),
   'filters.saved': label('Filter Saved', '已儲存篩選條件'),
   'filters.saveCurrent': label('Save Current Filter…', '儲存目前篩選條件…'),
   'filters.ledger': label('Ledger', '帳本'),
@@ -94,6 +102,12 @@ export const filters = {
     { count: 'count' },
     ({ count }) => `${count} ${count === 1 ? 'Category' : 'Categories'}`,
     ({ count }) => `${count} 個分類`,
+  ),
+  'filters.noStore': label('No Store', '未指定商店'),
+  'filters.storesCount': phrase(
+    { count: 'count' },
+    ({ count }) => `${count} ${count === 1 ? 'Store' : 'Stores'}`,
+    ({ count }) => `${count} 間商店`,
   ),
   'filters.ledgersCount': phrase(
     { count: 'count' },
