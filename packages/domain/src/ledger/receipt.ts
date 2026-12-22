@@ -1,6 +1,7 @@
 /**
- * One line of a page's text and the upright box around it. `x` and `width` are fractions of the
- * page's width, `y` and `height` of its height, from the page's top left corner.
+ * One line of a page's text and the level box around it, on a page turned so that its text reads
+ * upright. `x` and `width` are fractions of the page's width, `y` and `height` of its height, from
+ * the page's top left corner.
  */
 export interface ReceiptLine {
   text: string;
@@ -9,8 +10,9 @@ export interface ReceiptLine {
   width: number;
   height: number;
   /**
-   * How far the text itself falls from left to right: the fraction of the page's height that it
-   * would fall over the page's whole width. Below 0 when it rises, 0 in a PDF's own text.
+   * How far the text itself, not its box, falls from left to right: the fraction of the page's
+   * height that it would fall over the page's whole width. Below 0 when it rises, 0 in a PDF's own
+   * text and for a line that runs up or down the page.
    */
   slope: number;
 }
