@@ -441,7 +441,7 @@ test("[BACKUP-14.1] goes back to the Expenses tab and shows the file's data on e
   expect(alertsShown()).toHaveLength(1);
 });
 
-test('[LEDGER-107.2] opens the expense list on this month again once an import is done', async () => {
+test('[LEDGER-107.3] opens the expense list on this month again once an import is done', async () => {
   const { file } = await taylorsExport();
   await startWithSamsData('/');
   await pressPreviousPeriod(expensesRoot());
@@ -1547,7 +1547,7 @@ test('[LEDGER-124.1] [BACKUP-18.1] lists the expenses newest first after importi
   expect(cardTitles()).toEqual(['A2', 'C', 'B']);
 });
 
-// What an import brings of a list's filter and of its saved filters (LEDGER-140.2)
+// What an import brings of a list's filter and of its saved filters (LEDGER-140.3)
 
 /** On the running app's expense list: sets the lowest amount to `min` and saves that filter as `name`. */
 async function saveLowestAmountAs(min: string, name: string) {
@@ -1559,7 +1559,7 @@ async function saveLowestAmountAs(min: string, name: string) {
   await closeFilters();
 }
 
-test("[LEDGER-140.2] [LEDGER-144.1] [BACKUP-13.4] brings the filter and the saved filters of the export file with an import, in place of the phone's own", async () => {
+test("[LEDGER-140.3] [LEDGER-144.1] [BACKUP-13.4] brings the filter and the saved filters of the export file with an import, in place of the phone's own", async () => {
   const source = newPhone();
   await writeData(source, {
     expenses: [
@@ -1589,7 +1589,7 @@ test("[LEDGER-140.2] [LEDGER-144.1] [BACKUP-13.4] brings the filter and the save
   expect(savedFilters()).toEqual([['Five and up', true]]);
 });
 
-test('[BACKUP-18.1] [LEDGER-140.2] imports a file exported before the lists had filters, with no filter and no saved filter, and remembers a filter set afterwards', async () => {
+test('[BACKUP-18.1] [LEDGER-140.3] imports a file exported before the lists had filters, with no filter and no saved filter, and remembers a filter set afterwards', async () => {
   const { file } = await taylorsExport();
   const older = await fromBeforeChartTypes(file);
   expect(dataIn(older)._migrations.length).toBeLessThan(appMigrations.length);

@@ -41,6 +41,7 @@ import {
   type LocalIdentity,
 } from './identity';
 import { appMigrations } from './migrations';
+import { PeriodPreferencesProvider } from './period-preferences';
 
 interface LocalData {
   database: Database;
@@ -305,8 +306,10 @@ export function LocalDataGate({
             changeListOrder,
           }}
         >
-          {/* Everything inside keeps no state from the data that was replaced. */}
-          <Fragment key={startup.starts}>{children}</Fragment>
+          <PeriodPreferencesProvider database={database}>
+            {/* Everything inside keeps no state from the data that was replaced. */}
+            <Fragment key={startup.starts}>{children}</Fragment>
+          </PeriodPreferencesProvider>
         </LocalDataContext.Provider>
       </ReduceTransparencyProvider>
     );

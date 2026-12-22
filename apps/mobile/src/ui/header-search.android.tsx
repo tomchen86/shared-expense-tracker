@@ -6,9 +6,12 @@ import type { HeaderSearchProps } from './header-search';
 
 export const HeaderSearch = memo(function HeaderSearch({
   placeholder,
+  initialText,
   onChangeText,
 }: HeaderSearchProps) {
   const field = useRef<SearchBarCommands>(null);
+  // Android opens the field once for each screen, with `autoFocus`; it takes a text only when open.
+  const pending = useRef(initialText);
   const [open, setOpen] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -36,7 +39,13 @@ export const HeaderSearch = memo(function HeaderSearch({
       allowToolbarIntegration={false}
       hideWhenScrolling={false}
       disableBackButtonOverride
-      onOpen={() => setOpen(true)}
+      autoFocus={initialText !== undefined}
+      onOpen={() => {
+        setOpen(true);
+        if (!pending.current) return;
+        field.current?.setText(pending.current);
+        pending.current = undefined;
+      }}
       onClose={() => {
         setOpen(false);
         onChangeText('');

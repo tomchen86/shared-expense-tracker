@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-114.2] Swipes the words of a month that holds no expense and a year's name, changes no period with a swipe on Last 3 Months, Custom Range or All Time, and opens no Insights with one on the total of All Time"
+name: "[LEDGER-114.3] Swipes the words of a month that holds no expense and a year's name, changes no period with a swipe on Last 3 Months, Custom Range or All Time, and opens no Insights with a swipe on the All Time count"
 ---
 # The names of this month, the two months before it and the years around them, by the
 # simulator's clock.
@@ -38,6 +38,8 @@ name: "[LEDGER-114.2] Swipes the words of a month that holds no expense and a ye
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.twoBackName}
 - assertVisible: No Expenses in ${output.twoBackName}
+- assertVisible: Nothing spent in ${output.twoBackName}\.
+- assertNotVisible: View expense insights\..*
 - assertNotVisible: Last month, .*
 - swipe:
     from:
@@ -67,7 +69,7 @@ name: "[LEDGER-114.2] Swipes the words of a month that holds no expense and a ye
     enabled: true
 - swipe:
     from:
-      text: View expense insights\..*
+      text: (View expense insights|Nothing spent in).*
     direction: LEFT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisYear}
@@ -122,19 +124,19 @@ name: "[LEDGER-114.2] Swipes the words of a month that holds no expense and a ye
 - assertVisible: Choose period\. All Time
 - assertVisible: Today, .*
 - assertVisible: Last month, .*
-# Nor is a swipe on the total a press, though no period can change: to the right and to the
+# Nor is a swipe on the total a press, which is plain text: to the right and to the
 # left, the list stays on All Time with its cards, and Insights, whose total reads Total spent,
 # does not open.
 - swipe:
     from:
-      text: View expense insights\..*
+      text: 2 items
     direction: RIGHT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. All Time
 - assertNotVisible: Total spent.*
 - swipe:
     from:
-      text: View expense insights\..*
+      text: 2 items
     direction: LEFT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. All Time

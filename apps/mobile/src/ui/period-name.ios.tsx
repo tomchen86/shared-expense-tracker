@@ -33,6 +33,8 @@ export function PeriodName({
       >
         <FadeText
           containerStyle={styles.shrinks}
+          minFontSize={11}
+          widthOfText
           style={[styles.text, { color: colors.text }]}
         >
           {name}
@@ -47,6 +49,7 @@ export function PeriodName({
       <MenuOverlay
         accessibilityLabel={t('period.choose', { name })}
         label={t('period.title')}
+        fixedOrder
         options={options}
         selected={selected === undefined ? [] : [selected]}
         onSelect={onSelect}
@@ -61,7 +64,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: 12,
   },
   shrinks: { flexShrink: 1 },

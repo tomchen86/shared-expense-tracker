@@ -155,7 +155,7 @@ async function renameGroup(from: string, to: string) {
 
 // The hint
 
-test('[LEDGER-32.2] says there are no expenses when the only group expense has nothing of yours', async () => {
+test('[LEDGER-32.3] says there are no expenses when the only group expense has nothing of yours', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -169,7 +169,7 @@ test('[LEDGER-32.2] says there are no expenses when the only group expense has n
   expect(cards()).toEqual([]);
 });
 
-test('[LEDGER-32.2] shows the card of a group expense you share instead of the hint', async () => {
+test('[LEDGER-32.3] shows the card of a group expense you share instead of the hint', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -366,7 +366,7 @@ test("[LEDGER-71.3] offers Delete expense on a group expense's card, as on a per
   expect(actionLabels(card('Dinner'))).toContain('Delete expense');
 });
 
-test("[LEDGER-65.4] [LEDGER-33.5] draws the category's emoji and dot on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
+test("[LEDGER-65.4] [LEDGER-33.6] draws the category's emoji and dot on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showExpenses();

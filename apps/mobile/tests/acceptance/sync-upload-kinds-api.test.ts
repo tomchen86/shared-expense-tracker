@@ -83,6 +83,30 @@ const said = async (phone: Phone, from: number) =>
     status,
   ]);
 
+/** The size of the largest event of an expense the phone saves (SYNC-27.3), as `sizeOf` counts. */
+const LARGEST = 65_518;
+
+const sizeOf = (event: Awaited<ReturnType<typeof unsent>>[number]) =>
+  plaintextOf(event.content).length + 41;
+
+/** Adds an expense on `a` for each of `sizes`, a millisecond apart: its event is that large. */
+async function addExpensesOfSizes(
+  { a, b }: Awaited<ReturnType<typeof twoPhones>>,
+  sizes: (trial: { id: string }) => number[],
+) {
+  // Measured on the other phone: the events differ only in what is as long on both.
+  await addExpense(b, { title: 'Big 0', note: 'a' });
+  const [trial] = await unsent(b);
+  for (const [index, bytes] of sizes(trial).entries()) {
+    // A millisecond apart, so every stamp has counter 0 and is as long as the others.
+    setClock(a, NOW + index + 1);
+    await addExpense(a, {
+      title: `Big ${index + 1}`,
+      note: 'a'.repeat(1 + bytes - sizeOf(trial)),
+    });
+  }
+}
+
 describe('SYNC-520.1', () => {
   test('[SYNC-520.1] an upload of an expense the phone added says so', async () => {
     const { a } = await twoPhones();
@@ -136,6 +160,25 @@ describe('SYNC-520.1', () => {
     await sync(a);
 
     expect(await said(a, from)).toEqual([[4, BOTH, 200]]);
+  });
+
+  test('[SYNC-520.1] an upload of both kinds names them in one order, whichever was recorded first', async () => {
+    const { a } = await twoPhones();
+    await addExpense(a);
+    await repay(a, 'Taylor', 'Casey', 5000);
+    const from = mark();
+    await sync(a);
+    await repay(a, 'Blake', 'Casey', 1000);
+    await addExpense(a, { title: 'Lunch' });
+    await sync(a);
+
+    expect(await said(a, from)).toEqual([
+      [2, BOTH, 200],
+      [2, BOTH, 200],
+    ]);
+    const [expenseFirst, repaymentFirst] = await uploads(a, from);
+    // As they were sent, not sorted: the order would say which came first.
+    expect(repaymentFirst.added).toEqual(expenseFirst.added);
   });
 
   test('[SYNC-520.1] a personal expense that becomes the ledger’s is one it adds', async () => {
@@ -366,35 +409,22 @@ describe('SYNC-520.1', () => {
   });
 
   test('[SYNC-520.1] [SYNC-76.2] what an upload says it adds counts in its 1,048,576 bytes', async () => {
-    const { a, b, brisbane } = await twoPhones();
-    const sizeOf = (event: Awaited<ReturnType<typeof unsent>>[number]) =>
-      plaintextOf(event.content).length + 41;
-    // Measured on the other phone: the events differ only in what is as long on both.
-    await addExpense(b, { title: 'Big 0', note: 'a' });
-    const [trial] = await unsent(b);
-    const noteFor = (bytes: number) => 'a'.repeat(1 + bytes - sizeOf(trial));
-
-    // Seven events as large as the phone saves them (SYNC-27.3), and an eighth that, with
-    // nothing said of what they add, would fill the body to the last byte or the one before.
-    const largest = 65_518;
-    const envelope = JSON.stringify({ id: trial.id, content: '' }).length;
-    const taken =
-      JSON.stringify({ epoch: 1, events: [] }).length +
-      7 * (envelope + 2 * largest + 1);
-    const eighth = Math.floor((BODY_LIMIT - taken - envelope) / 2);
-    for (let index = 1; index <= 8; index += 1) {
-      // A millisecond apart, so every stamp has counter 0 and is as long as the others.
-      setClock(a, NOW + index);
-      await addExpense(a, {
-        title: `Big ${index}`,
-        note: noteFor(index < 8 ? largest : eighth),
-      });
-    }
+    const phones = await twoPhones();
+    const { a, brisbane } = phones;
+    // Seven of the largest events, and an eighth that, with nothing said of what they add,
+    // would fill the body to the last byte or the one before.
+    let sizes: number[] = [];
+    await addExpensesOfSizes(phones, ({ id }) => {
+      const envelope = JSON.stringify({ id, content: '' }).length;
+      const taken =
+        JSON.stringify({ epoch: 1, events: [] }).length +
+        7 * (envelope + 2 * LARGEST + 1);
+      const eighth = Math.floor((BODY_LIMIT - taken - envelope) / 2);
+      sizes = [...Array.from({ length: 7 }, () => LARGEST), eighth];
+      return sizes;
+    });
     const events = await unsent(a);
-    expect(events.map(sizeOf)).toEqual([
-      ...Array.from({ length: 7 }, () => largest),
-      eighth,
-    ]);
+    expect(events.map(sizeOf)).toEqual(sizes);
     const from = mark();
 
     await sync(a);
@@ -406,5 +436,22 @@ describe('SYNC-520.1', () => {
     expect(
       (await storedEvents(brisbane)).map(({ eventId }) => eventId),
     ).toEqual(events.map(({ id }) => id));
+  });
+
+  test('[SYNC-520.1] [SYNC-76.2] an upload cut by its size says nothing of the repayment that goes up in the next one', async () => {
+    const phones = await twoPhones();
+    const { a } = phones;
+    await addExpensesOfSizes(phones, () =>
+      Array.from({ length: 8 }, () => LARGEST),
+    );
+    await repay(a, 'Taylor', 'Casey', 5000);
+    const from = mark();
+
+    await sync(a);
+
+    expect(await said(a, from)).toEqual([
+      [7, EXPENSE, 200],
+      [2, BOTH, 200],
+    ]);
   });
 });

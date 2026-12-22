@@ -6245,7 +6245,7 @@ WHEN the mobile app uploads a shared ledger's events waiting to upload, the mobi
 
 ### Requirement: SYNC-520.1 An upload says whether it adds expenses or repayments
 
-WHEN the mobile app uploads events, the mobile app SHALL say in the request's `added` (SYNC-53.2) which kinds of record these events add to the group: `expense`, `repayment` or both. It leaves `added` out when they add neither. An event adds a record when it is that record's first event: for an expense the one of SYNC-22.3, with a store or without, for a repayment the one of SYNC-421.1, or the one SYNC-427.3 writes for a repayment recorded only on this phone. It does not count when this phone, as it makes the request, has that expense or repayment in the trash. Nor does it count when the phone knows that the API has the event already: the API has confirmed it before (SYNC-161.1), or a page the phone has stored (SYNC-70.1) carried it as uploaded by this phone, as after an upload whose answer was lost. The phone remembers that a page carried it until the event is confirmed, also over a relaunch and when the sync that stored the page ends without its upload. That an upload of the event got no answer does not count against it: it may never have arrived. No other event counts. Each request speaks of its own events alone, one sent again included (SYNC-78.2, SYNC-79.1, sharing's SHARING-27.2), and says neither how many they are nor which.
+WHEN the mobile app uploads events, the mobile app SHALL say in the request's `added` (SYNC-53.2) which kinds of record these events add to the group: `expense`, `repayment` or both. It leaves `added` out when they add neither. An event adds a record when it is that record's first event: for an expense the one of SYNC-22.3, with a store or without, for a repayment the one of SYNC-421.1, or the one SYNC-427.3 writes for a repayment recorded only on this phone. It does not count when this phone, as it makes the request, has that expense or repayment in the trash. Nor does it count when the phone knows that the API has the event already: the API has confirmed it before (SYNC-161.1), or a page the phone has stored (SYNC-70.1) carried it as uploaded by this phone, as after an upload whose answer was lost. The phone remembers that a page carried it until the event is confirmed, also over a relaunch and when the sync that stored the page ends without its upload. That an upload of the event got no answer does not count against it: it may never have arrived. No other event counts. Each request speaks of its own events alone, one sent again included (SYNC-78.2, SYNC-79.1, sharing's SHARING-27.2), and says neither how many they are nor which: with both kinds, `added` is the same list whatever order the events are in.
 
 #### Scenario: a new expense
 
@@ -6266,6 +6266,11 @@ WHEN the mobile app uploads events, the mobile app SHALL say in the request's `a
 
 - **WHEN** Taylor's phone, with no network, adds Dinner and Lunch and records two repayments; the network comes back, and it syncs
 - **THEN** one upload carries the four events, and its `added` has `expense` once and `repayment` once, and nothing else
+
+#### Scenario: both kinds, in either order
+
+- **WHEN** Taylor's phone, with no network, adds Dinner and then records a repayment; the network comes back, and it syncs; then, with no network again, it records a repayment and then adds Lunch; the network comes back, and it syncs
+- **THEN** the two uploads have the same `added`, with the two kinds in the same order
 
 #### Scenario: a personal expense changed to Brisbane's
 
@@ -6301,6 +6306,11 @@ WHEN the mobile app uploads events, the mobile app SHALL say in the request's `a
 
 - **WHEN** the events of eight new expenses would make a body of exactly 1,048,576 bytes without `added`, and Taylor's phone syncs
 - **THEN** two uploads are sent, of seven events and of one, each within 1,048,576 bytes (SYNC-76.2) and each with `["expense"]` as its `added`
+
+#### Scenario: cut by its size between the two kinds
+
+- **WHEN** Taylor's phone, with no network, adds eight expenses, each with an event as large as the phone saves it (SYNC-27.3), and then records a repayment; the network comes back, and it syncs
+- **THEN** the first upload carries the events of seven expenses, and its `added` is `["expense"]`; the second carries those of the eighth and of the repayment, and its `added` has both kinds
 
 #### Scenario: sent again, and the first had arrived
 

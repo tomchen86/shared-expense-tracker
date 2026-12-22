@@ -264,6 +264,26 @@ describe('SHARING-450.1', () => {
     expectMessages(request, repaymentMessage(TAYLOR_TOKEN, TOKYO));
   });
 
+  test('[SHARING-450.1] [SHARING-453.1] goes by what the phone has on in the group of the upload, not in another one', async () => {
+    const [taylor, casey] = await threeWithTokens();
+    await tokyoOf(taylor, casey);
+    await turn(taylor, BRISBANE, { newExpenses: true, repayments: false });
+
+    const [toBrisbane] = await sentBy(1, () =>
+      add(casey, BRISBANE, ['expense', 'repayment']),
+    );
+    const [toTokyo] = await sentBy(1, () =>
+      add(casey, TOKYO, ['expense', 'repayment']),
+    );
+
+    expectMessages(
+      toBrisbane,
+      newExpenseMessage(TAYLOR_TOKEN, BRISBANE),
+      repaymentMessage(DANA_TOKEN, BRISBANE),
+    );
+    expectMessages(toTokyo, repaymentMessage(TAYLOR_TOKEN, TOKYO));
+  });
+
   test('[SHARING-450.1] sends nothing to a member phone without a push token, and no request when no other phone has one', async () => {
     const [taylor, casey, dana] = await threeInBrisbane();
     await hasToken(casey, CASEY_TOKEN);

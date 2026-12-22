@@ -40,7 +40,7 @@ test('returns to the native resting offset on each search edit and on close', as
   expect(command.mock.calls).toEqual([[top], [top]]);
 
   await scroll(280);
-  await choosePeriod('Expenses', 'Last Month');
+  await choosePeriod('Expenses', 'Last 3 Months');
   expect(command).toHaveBeenCalledTimes(2);
   await endSearch('Expenses');
   expect(command.mock.calls).toEqual([[top], [top], [top]]);

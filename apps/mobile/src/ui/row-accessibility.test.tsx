@@ -1,6 +1,7 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { holdDown } from '../../tests/acceptance/shell-actions-app';
 import { MemberAndStoreRows } from '../../tests/ui/row-accessibility-fixtures';
 import { LanguageProvider } from './i18n/provider';
 import { ListDialog } from './list-dialog.android';
@@ -29,6 +30,18 @@ jest.mock('./use-sheet-scroll', () => ({
   useSheetScroll: () => ({ scrollProps: {}, bottomPadding: 0 }),
 }));
 
+/** The rows with the safe area that Members reads. */
+const Rows = () => (
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 402, height: 874 },
+      insets: { top: 62, right: 0, bottom: 34, left: 0 },
+    }}
+  >
+    <MemberAndStoreRows />
+  </SafeAreaProvider>
+);
+
 test.each([
   {
     language: 'zh-Hant',
@@ -54,14 +67,7 @@ test.each([
     mockLanguage = language;
     await render(
       <LanguageProvider>
-        <SafeAreaProvider
-          initialMetrics={{
-            frame: { x: 0, y: 0, width: 402, height: 874 },
-            insets: { top: 62, right: 0, bottom: 34, left: 0 },
-          }}
-        >
-          <MemberAndStoreRows />
-        </SafeAreaProvider>
+        <Rows />
         {Platform.OS === 'android' && (
           <>
             <MenuField
@@ -92,3 +98,17 @@ test.each([
     }
   },
 );
+
+test('the row of a member shows that it is pressed', async () => {
+  mockLanguage = 'en';
+  await render(
+    <LanguageProvider>
+      <Rows />
+    </LanguageProvider>,
+  );
+  const row = screen.getByRole('button', { name: 'Alex, Joined' });
+  const background = () => StyleSheet.flatten(row.props.style).backgroundColor;
+  expect(background()).toBeUndefined();
+  await holdDown(row);
+  expect(background()).toBeDefined();
+});

@@ -1155,6 +1155,49 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 - **WHEN** the title is empty, only spaces, "Coffee run", "Booking", "Burger"
 - **THEN** each gives none
 
+### Requirement: CATEGORIES-85.1 The name to show for a store
+
+WHEN a store's name, as a receipt or a bank prints it, is looked up for the name to show, the domain package SHALL give the name of the merchant it names as a title does (CATEGORIES-62.3), or, when it names no merchant, the store's name as it came apart from tabs and line breaks (CATEGORIES-86.1), without the spaces around it. A merchant's name is its alias in Han characters when the store's name has that alias where it counts by CATEGORIES-62.3, and otherwise its name on the list (CATEGORIES-61.1). No name is cut, however long.
+
+#### Scenario: a merchant on the list
+
+- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "DOMINO’S PIZZA", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店", "KFC STARBUCKS", "NIKE ZARA"
+- **THEN** the name to show is "McDonald's", "Dunkin'", "Domino's", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA", "Starbucks", "Nike" respectively
+
+#### Scenario: a merchant's name in Chinese
+
+- **WHEN** the store's name is "麥當勞 忠孝店", "星巴克咖啡 信義門市", "STARBUCKS 星巴克 信義門市", "好市多 COSTCO 中和店"
+- **THEN** the name to show is "麥當勞", "星巴克", "星巴克", "好市多" respectively
+
+#### Scenario: Han characters that are not the merchant's name
+
+- **WHEN** the store's name is "NETFLIX 宜家", "DiDi 點點滴滴"
+- **THEN** the name to show is "Netflix", "DiDi" respectively
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** the store's name is " Acme Cafe ", "ＡＣＭＥ  CAFE" with two spaces between the words, "阿明麵店", "Uberx", "7-11-2026", 300 letters "a"
+- **THEN** the name to show is "Acme Cafe", "ＡＣＭＥ  CAFE" with both spaces, "阿明麵店", "Uberx", "7-11-2026", the same 300 letters respectively
+
+#### Scenario: an empty name
+
+- **WHEN** the store's name is empty, or only spaces
+- **THEN** the name to show is empty
+
+### Requirement: CATEGORIES-86.1 A tab or a line break in a store's name counts as a space
+
+WHEN a store's name looked up for the name to show (CATEGORIES-85.1) or for a category (LEDGER-520.1) has a tab or a line break in it, the domain package and the mobile app SHALL take each as a space, both in the name they match and in the name to show.
+
+#### Scenario: the name to show
+
+- **WHEN** the store's name is "BURGER" and "KING" with a line break between them, "PIZZA" and "HUT" with a tab between them, "ACME" and "CAFE" with a line break between them, the same two with a tab between them, the same two with a tab and a line break between them, "Acme Cafe" with a tab before it and a line break after it
+- **THEN** the name to show is "Burger King", "Pizza Hut", "ACME CAFE", "ACME CAFE", "ACME  CAFE" with two spaces, "Acme Cafe" respectively
+
+#### Scenario: the category
+
+- **WHEN** the personal space has "Acme Cafe" in Travel, and "ACME" and "CAFE" with a line break between them, the same two with a tab between them, "UBER" and "EATS" with a line break between them, "BURGER" and "KING" with a line break between them, and "PIZZA" and "HUT" with a tab between them are looked up for it
+- **THEN** the answers are Travel twice and Food & Dining three times
+
 ### Requirement: CATEGORIES-63.4 A category's emoji
 
 The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android, except for a category whose emoji is its chosen icon (CATEGORIES-64.1): ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
@@ -1162,12 +1205,12 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 #### Scenario: the default categories
 
 - **WHEN** one expense is added in each of the nine default categories
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: Android
 
 - **WHEN** one expense is added in each of the nine default categories on Android
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: categories you added
 
@@ -1216,7 +1259,7 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 
 ### Requirement: CATEGORIES-64.1 A chosen icon is the category's emoji
 
-WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.5) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
+WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.6) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
 
 #### Scenario: a chosen icon
 

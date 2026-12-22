@@ -8,7 +8,12 @@ import {
 } from '@testing-library/react-native';
 import { barTitled } from './group-details-app';
 import { inTreeOrder, nameOf } from './ledger-expense-app';
-import { asRead, inContentOf, linesIn } from './ledger-expense-list-app';
+import {
+  asRead,
+  capsuleRow,
+  inContentOf,
+  linesIn,
+} from './ledger-expense-list-app';
 import {
   closeFilters,
   filtersRoot,
@@ -20,17 +25,17 @@ import { componentsIn, nativeViews } from './shell-tabs-app';
 import type { MenuFieldProps } from '../../src/ui/menu-field';
 
 // The filter tests read and change the filters of a list: the expense list, or a group's screen
-// (LEDGER-129.1). Each helper about a list takes its native screen; the helpers about Filters
+// (LEDGER-129.2). Each helper about a list takes its native screen; the helpers about Filters
 // read the open Filters (ledger-list-period-app).
 //
-// In Filters the rows of Category, Ledger, Paid by and Currency are the ui/ MenuField, read and
+// In Filters the rows of Category, Ledger, Paid by, Currency and Store are the ui/ MenuField, read and
 // pressed as the Date row is: on iOS through its props, since only an E2E flow can open a system
 // menu, on Android through the row's button and the sheet it opens. Paid by Me is a switch, the
 // amounts are two text fields, and the rest are buttons.
 //
-// The capsule row is the sideways scroll view among what a list shows itself (LEDGER-133.2). A
+// The capsule row is the sideways scroll view among what a list shows itself (LEDGER-133.3). A
 // capsule is read from the text it shows and from the fill behind that text. On iOS the capsules
-// of Category, Ledger, Paid by and Currency are system menus (LEDGER-134.1): the tests read what
+// of Category, Ledger, Paid by, Currency and Store are system menus (LEDGER-134.1): the tests read what
 // the list gives the component that draws each one, a component that takes the props of the ui/
 // MenuField with the condition's name as its label, the capsule's value as its value (nothing
 // while the condition is off), its options and the ones chosen, and choose as the menu does. The
@@ -59,7 +64,8 @@ const isOn = (view: HostView) =>
   view.props['aria-checked'] === true;
 
 /** A condition that opens a list, by the label of its row in Filters and of its capsule. */
-export type ListCondition = 'Category' | 'Ledger' | 'Paid by' | 'Currency';
+export type ListCondition =
+  'Store' | 'Category' | 'Ledger' | 'Paid by' | 'Currency';
 
 /** A row of Filters that opens a list: a condition, or the period. */
 type RowLabel = ListCondition | 'Date';
@@ -381,15 +387,7 @@ export const isColor = (tint: unknown, color: unknown) =>
 
 // The capsule row
 
-/** The capsule row of the list in `root`: the sideways scroll view among what the list shows itself, if it shows one. */
-export const capsuleRow = (root: HostView): HostView | undefined =>
-  root.queryAll(
-    (view) =>
-      typeof view.type === 'string' &&
-      /ScrollView$/.test(view.type) &&
-      (view.props.horizontal === true || /Horizontal/.test(view.type)) &&
-      inContentOf(root, view),
-  )[0];
+export { capsuleRow };
 
 const textOf = (node: HostView | string): string =>
   typeof node === 'string' ? node : node.children.map(textOf).join('');
@@ -627,7 +625,7 @@ export async function applySavedFrom(barTitle: string, name: string) {
 export const pressDeleteSaved = (name: string) =>
   pressInFilters(`${DELETE}${name}`);
 
-// Naming a filter to save it: a system prompt on iOS, a dialog on Android (LEDGER-143.4)
+// Naming a filter to save it: a system prompt on iOS, a dialog on Android (LEDGER-143.5)
 
 interface PromptButton {
   text?: string;
