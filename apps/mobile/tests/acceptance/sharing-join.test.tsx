@@ -1624,7 +1624,7 @@ describe('SHARING-132.2', () => {
     await openLink(BRISBANE_LINK);
 
     // `joinLines` gives a tab as a space.
-    expect(joinLines()).toEqual(
+    expect(formLines()).toEqual(
       FORM.map((line) => (line === 'Casey' ? 'Cas ey' : line)),
     );
   });
