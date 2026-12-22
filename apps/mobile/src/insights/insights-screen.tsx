@@ -3,21 +3,25 @@ import {
   displayName,
   type DisplayCategory,
 } from '../categories/display';
-import { formatCurrency, decimalFormat } from '../ui/i18n/formats';
+import {
+  formatCurrency,
+  decimalFormat,
+  compareLabels,
+} from '../ui/i18n/formats';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   Pressable,
-  ScrollView,
+  FlatList,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import {
   GestureDetector,
   GestureHandlerRootView,
+  usePanGesture,
 } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,20 +35,29 @@ import {
   type InsightChartPreference,
   type InsightCurrency,
 } from '@shared-expense/domain';
+import { NO_FILTER, hasFilter, type ListFilter } from '../ledger/list-filter';
+import { FilterCapsules } from '../ledger/list-filter-ui';
+import { listHandoff } from '../ledger/list-handoff';
 import {
+  onPeriod,
   calendarLabel,
+  type ListPeriod,
   datesOf,
   today,
   type Dates,
 } from '../ledger/list-period';
-import { useChartType, useSaveChartType } from '../shell';
+import { PeriodBar, usePeriodBar } from '../ledger/period-bar';
+import { useListOptions } from '../ledger/use-expense-list';
+import type { ExpenseView } from '../ledger/use-expenses';
+import { useCapsuleFilter } from '../ledger/use-list-filter';
+import { useChartType, useSaveChartType, useLocalIdentity } from '../shell';
 import { CategoryChart } from '../ui/category-chart';
 import { DateRange } from '../ui/date-range';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions, type HeaderChoice } from '../ui/header-actions';
-import { PeriodPicker } from '../ui/period-picker';
-import { SegmentedControl } from '../ui/segmented-control';
+import { MenuFace } from '../ui/menu-face';
+import { MenuField } from '../ui/menu-field';
 import { useSidewaysDragIsNoPress } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import {
@@ -53,30 +66,20 @@ import {
   message as currentMessage,
 } from '../ui/i18n/provider';
 import { usePeriodSwipe } from '../ui/use-period-swipe';
+import { rowOf, type Breakdown } from './breakdown';
 import {
   CategoryExpensesScreen,
+  ContributingExpense,
   type CategoryPeriod,
 } from './category-expenses-screen';
+import { rowHandoff } from './row-handoff';
 import { useInsightsInput } from './use-insights-input';
 import { fontSizes, circle } from '../ui/sizes';
 
-/** Insights looks at one month, one year, or with `custom` the days from From to To (INSIGHTS-46.1). */
-type Mode = 'month' | 'year' | 'custom';
+type Mode = 'month' | 'year' | 'custom' | 'all';
 
-const AGGREGATIONS = [
-  { label: 'insights.month', value: 'month' },
-  { label: 'insights.year', value: 'year' },
-  { label: 'insights.custom', value: 'custom' },
-] as const;
-
-/** The first and last day of a month (YYYY-MM) or a year (YYYY), the last no later than `day`. */
-function rangeOf(key: string, day: string): Dates {
-  const { from, to } = datesOf(
-    { period: { kind: key.length === 4 ? 'year' : 'month', key } },
-    day,
-  )!;
-  return { from, to: to < day ? to : day };
-}
+/** The first and last date an expense can have: All Time is a range like any other here. */
+const ALL_DATES: Dates = { from: '0000-01-01', to: '9999-12-31' };
 
 /**
  * Valid dates take precedence over a month or year. The overview caps its initial dates at
@@ -99,7 +102,7 @@ function startOf(
     return { mode: 'month', key: period };
   if (typeof period === 'string' && /^\d{4}$/.test(period))
     return { mode: 'year', key: period };
-  return { mode: 'month' };
+  return { mode: period === 'all' ? 'all' : 'month' };
 }
 
 function orderedDates(range: Dates) {
@@ -171,6 +174,8 @@ export function InsightsScreen({ group = false }: { group?: boolean }) {
   const t = useMessages();
   const params = useLocalSearchParams<{
     groupId?: string;
+    source?: string;
+    row?: string;
     period?: string;
     from?: string;
     to?: string;
@@ -180,6 +185,9 @@ export function InsightsScreen({ group = false }: { group?: boolean }) {
     currency?: string;
   }>();
   const { categoryKey, categoryName, currency, groupId } = params;
+  const row = rowHandoff.useReceived(params.row);
+  const { userId } = useLocalIdentity();
+  const locale = useLocale();
   if (
     typeof categoryKey === 'string' &&
     typeof categoryName === 'string' &&
@@ -197,24 +205,44 @@ export function InsightsScreen({ group = false }: { group?: boolean }) {
         <CategoryExpensesScreen
           group={group}
           groupId={groupId}
+          shownPeriod={row?.period}
+          filter={row?.filter}
+          breakdown={row?.breakdown}
           categoryKey={categoryKey}
-          title={displayName(
-            {
-              name: categoryName,
-              nameTemplate:
-                params.origin === 'template' && isCategoryTemplate(categoryName)
-                  ? categoryName
-                  : undefined,
-              isUncategorized: params.origin === 'reserved',
-            },
-            t,
-          )}
+          title={
+            row?.example && row.breakdown !== 'categories'
+              ? rowOf(
+                  row.example,
+                  row.breakdown,
+                  userId,
+                  compareLabels(locale),
+                  t,
+                ).name
+              : displayName(
+                  {
+                    name: categoryName,
+                    nameTemplate:
+                      params.origin === 'template' &&
+                      isCategoryTemplate(categoryName)
+                        ? categoryName
+                        : undefined,
+                    isUncategorized: params.origin === 'reserved',
+                  },
+                  t,
+                )
+          }
           currency={currency}
           period={period}
         />
       );
   }
-  return <InsightsOverview group={group} groupId={groupId} params={params} />;
+  return (
+    <InsightsOverview
+      group={group}
+      groupId={group ? groupId : undefined}
+      params={params}
+    />
+  );
 }
 
 function InsightsOverview({
@@ -224,13 +252,44 @@ function InsightsOverview({
 }: {
   group: boolean;
   groupId?: string;
-  params: { period?: string; from?: string; to?: string };
+  params: { source?: string; period?: string; from?: string; to?: string };
 }) {
   const t = useMessages();
 
   const colors = useThemeColors();
   const locale = useLocale();
-  const input = useInsightsInput(group, groupId);
+  // What the list whose total opened this showed (INSIGHTS-60.1); none for a URL of its own.
+  const visit = listHandoff.useReceived(params.source);
+  const [filter, setFilter] = useState(visit?.filter ?? NO_FILTER);
+  const [amountOpen, setAmountOpen] = useState(false);
+  // What the total can be broken down by: not by what the filter already leaves one of.
+  const choices: { id: Breakdown; name: string }[] = [];
+  if (filter.categories.length !== 1)
+    choices.push({ id: 'categories', name: t('categories.singular') });
+  if (filter.stores?.length !== 1)
+    choices.push({ id: 'stores', name: t('ledger.store') });
+  if (group) {
+    if (filter.payers.length !== 1)
+      choices.push({ id: 'payers', name: t('insights.paidBy') });
+  } else if (filter.ledgers.length !== 1)
+    choices.push({ id: 'ledgers', name: t('filters.ledger') });
+  const [chosen, setChosen] = useState<Breakdown>();
+  const choice = choices.find((item) => item.id === chosen) ?? choices[0];
+  const breakdown = choice?.id;
+  if (breakdown !== chosen) setChosen(breakdown);
+  const input = useInsightsInput(group, groupId, filter, breakdown);
+  const capsules = useCapsuleFilter(
+    groupId,
+    {
+      filter,
+      change: (edit) =>
+        setFilter(typeof edit === 'function' ? edit : edit.filter),
+    },
+    useListOptions(groupId, hasFilter(filter) || amountOpen),
+    input?.groups ?? [],
+    input?.allCategories ?? [],
+  );
+
   const savedChartType = useChartType();
   const saveChartType = useSaveChartType();
   const [chosenChartType, setChosenChartType] =
@@ -238,66 +297,108 @@ function InsightsOverview({
   const saving = useRef(false);
   const chartType = chosenChartType ?? savedChartType;
   const day = today();
-  // What the URL names, as the screen opens (INSIGHTS-45.1).
   const [start] = useState(() => startOf(params, day));
-  const [mode, setMode] = useState(start.mode);
-  const [key, setKey] = useState(start.key);
-  // The custom range as it was chosen; From can be the later day.
-  const [range, setRange] = useState(
-    start.range ?? rangeOf(day.slice(0, 7), day),
-  );
-  const { from: first, to: last } = orderedDates(range);
-
+  const [list, setList] = useState<ListPeriod>(() => {
+    if (visit) return visit.list;
+    const { mode, key, range } = start;
+    return onPeriod(
+      mode === 'all' || mode === 'custom'
+        ? { kind: mode }
+        : { kind: mode, key: key ?? day.slice(0, 7) },
+      day,
+      range,
+    );
+  });
+  const sendRow = rowHandoff.useSend();
+  const { period } = list;
+  const dates = datesOf(list, day);
+  const bar = usePeriodBar({
+    list,
+    setList,
+    groupId,
+    allName: t('period.all'),
+    // The dates shown, no later than today (INSIGHTS-46.2). Chosen again, a custom range stays.
+    customStart:
+      period.kind === 'custom'
+        ? list.range
+        : dates && { from: dates.from, to: dates.to > day ? day : dates.to },
+  });
+  // A month or a year is compared with the one before it that has expenses; every other period
+  // is totalled as a range of dates (INSIGHTS-70.1).
+  const calendar = period.kind === 'month' || period.kind === 'year';
+  const key = calendar ? period.key : undefined;
+  const { from, to } = dates ?? ALL_DATES;
   const insights = useMemo(
     () => input && buildInsights({ ...input, chartPreference: chartType }),
     [input, chartType],
   );
-  // The currencies of the custom range; undefined when the domain refuses it (INSIGHTS-44.1).
-  const custom = useMemo(
+  const periods =
+    (period.kind === 'year' ? insights?.years : insights?.months) ?? [];
+  const selected = periods.find((item) => item.key === key);
+  const previousKey =
+    periods[periods.findIndex((item) => item.key === key) - 1]?.key;
+  const previous = previousKey
+    ? { label: calendarLabel(previousKey, locale) }
+    : undefined;
+
+  // The month or year of a URL that has no expenses gives way to one that has as the screen opens
+  // (INSIGHTS-45.2). After that only expenses changing does it: a period that had some and has
+  // none left, with the same filter (INSIGHTS-40.2).
+  const [seen, setSeen] = useState<{
+    list: ListPeriod;
+    filter: ListFilter;
+    populated: boolean;
+  }>();
+  const populated = selected !== undefined;
+  const same = seen?.list === list && seen.filter === filter;
+  if (input?.ready && insights && !(same && seen.populated === populated)) {
+    setSeen({ list, filter, populated });
+    const opening = seen === undefined && visit === undefined;
+    // A URL without a period opens on the latest month (INSIGHTS-21.2).
+    const latest = opening && start.key === undefined;
+    if (calendar && (latest || (!populated && (opening || same)))) {
+      const sameYear = periods.filter(
+        (item) => item.key.slice(0, 4) === key?.slice(0, 4),
+      );
+      const next = (latest ? undefined : sameYear.at(-1)) ?? periods.at(-1);
+      if (next) bar.setPeriod({ kind: period.kind, key: next.key });
+    }
+  }
+  const rangeTotals = useMemo(
     () =>
-      input && mode === 'custom'
-        ? buildRangeInsights({
-            ...input,
-            chartPreference: chartType,
-            from: first,
-            to: last,
-          })
+      input && !calendar && insights
+        ? buildRangeInsights({ ...input, chartPreference: chartType, from, to })
         : undefined,
-    [input, mode, chartType, first, last],
+    [input, calendar, insights, chartType, from, to],
   );
-  const periods = (
-    insights && mode !== 'custom'
-      ? mode === 'month'
-        ? insights.months
-        : insights.years
-      : []
-  ).map(({ key, currencies }) => ({
-    key,
-    currencies,
-    label: calendarLabel(key, locale),
-  }));
-  // A period left without expenses, or one the URL names that has none, gives way to the latest
-  // one of its year, else the latest one (INSIGHTS-40.1, INSIGHTS-45.1); with no period named,
-  // none is chosen yet on opening (INSIGHTS-21.2).
-  const selected =
-    periods.find((period) => period.key === key) ??
-    periods
-      .filter((period) => period.key.slice(0, 4) === key?.slice(0, 4))
-      .at(-1) ??
-    periods.at(-1);
-  if (selected && selected.key !== key) setKey(selected.key);
-  const index = selected ? periods.indexOf(selected) : -1;
-  const previous = periods[index - 1];
-  const next = periods[index + 1];
-
+  const currencies = calendar ? (selected?.currencies ?? []) : rangeTotals;
+  const hasExpenses = !!currencies?.length;
+  // The expenses themselves, once there is nothing left to break the total down by (INSIGHTS-68.1).
+  const cards = useMemo(() => {
+    if (!input || breakdown || !hasExpenses) return [];
+    const totals = buildCategoryExpenses({
+      ...input,
+      ...(key ? { period: key } : { from, to }),
+    });
+    const ids = new Set(
+      totals?.flatMap((item) =>
+        item.categories.flatMap((category) =>
+          category.expenses.map((expense) => expense.id),
+        ),
+      ),
+    );
+    return input.expenses.filter((expense) => ids.has(expense.id));
+  }, [breakdown, hasExpenses, from, to, input, key]);
+  const { steps } = bar;
   const swipe = usePeriodSwipe({
-    selectedKey: selected?.key,
-    previous: previous?.key,
-    next: next?.key,
-    enabled: periods.length > 1,
-    onSelect: setKey,
+    selectedKey: bar.name,
+    previous: steps ? 'previous' : undefined,
+    next: steps?.next ? 'next' : undefined,
+    enabled: steps !== undefined,
+    onSelect: (key) =>
+      key === 'previous' ? steps?.previous() : steps?.next?.(),
   });
-
+  const pageSwipe = usePanGesture(swipe.panConfig);
   const dragIsNoPress = useSidewaysDragIsNoPress();
 
   async function chooseChartType(chosen: InsightChartPreference) {
@@ -356,29 +457,6 @@ function InsightsOverview({
       </Text>
     </View>
   );
-  const step = (
-    label: string,
-    to: string | undefined,
-    side: -1 | 1,
-    icon: SymbolViewProps['name'],
-  ) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: to === undefined }}
-      disabled={to === undefined}
-      onPress={() => to && swipe.step(to, side)}
-      style={styles.step}
-    >
-      <SymbolView
-        name={icon}
-        tintColor={to === undefined ? colors.placeholder : colors.text}
-        size={22}
-        weight="semibold"
-      />
-    </Pressable>
-  );
-
   /** Resolve the pressed position against the very data that drew the rows. Only its key travels. */
   function openCategory(
     currency: string,
@@ -386,7 +464,7 @@ function InsightsOverview({
     representative: DisplayCategory,
     period: CategoryPeriod,
   ) {
-    if (!input) return;
+    if (!input?.ready || !breakdown) return;
     const currencies = buildCategoryExpenses({ ...input, ...period });
     const category = currencies?.find((item) => item.currency === currency)
       ?.categories[row];
@@ -398,6 +476,12 @@ function InsightsOverview({
         params: {
           groupId,
           ...period,
+          row: sendRow({
+            period: list.period,
+            filter,
+            breakdown,
+            example: category.expenses[0],
+          }),
           currency,
           categoryKey: encodeURIComponent(category.key),
           categoryName: encodeURIComponent(representative.name),
@@ -422,87 +506,123 @@ function InsightsOverview({
         money={money}
         comparisonOf={comparisonOf}
       />
-      {currencies.map((currency) => {
-        const labels = categoryLabels(
-          currency.categories.map((category, row) => ({
-            ...category,
-            id: String(row),
-          })),
-          t,
-        );
-        return (
-          <View
-            key={currency.currency}
-            style={styles.currency}
-            {...(periods.length > 1 ? {} : dragIsNoPress)}
-          >
-            <Text
-              accessibilityRole="header"
-              style={[styles.heading, { color: colors.textMuted }]}
+      {choice && choices.length > 1 ? (
+        <MenuField
+          sheet
+          showMenuTitle
+          label={t('insights.breakdown')}
+          title={t('insights.breakdown')}
+          value={choice.name}
+          selected={[choice.id]}
+          options={choices}
+          onSelect={(id) => setChosen(id as Breakdown)}
+          trigger={<MenuFace style={styles.name}>{choice.name}</MenuFace>}
+        />
+      ) : (
+        <Text
+          accessibilityRole="header"
+          style={[styles.name, styles.onlyName, { color: colors.text }]}
+        >
+          {choice?.name ?? t('ledger.expenses')}
+        </Text>
+      )}
+      {breakdown &&
+        currencies.map((currency) => {
+          const heading = t(`insights.${breakdown}`, {
+            currency: currency.currency,
+          });
+          const labels =
+            breakdown === 'categories' &&
+            categoryLabels(
+              currency.categories.map((category, row) => ({
+                ...category,
+                id: String(row),
+              })),
+              t,
+            );
+          return (
+            <View
+              key={currency.currency}
+              style={styles.currency}
+              {...(steps ? {} : dragIsNoPress)}
             >
-              {t('insights.categories', { currency: currency.currency })}
-            </Text>
-            <GroupedSection style={styles.categories}>
-              <CategoryChart {...currency.chart} />
-              {currency.categories.map((category, row) => {
-                const amount = money(category.amountMinor, currency.currency);
-                const name = labels.get(String(row))!;
-                return (
-                  <Pressable
-                    key={row}
-                    accessibilityRole="button"
-                    accessibilityHint={t('insights.show')}
-                    onPress={() =>
-                      openCategory(currency.currency, row, category, period)
-                    }
-                    accessibilityLabel={t('insights.row', {
-                      name,
-                      amount,
-                      percentText: decimal.format(category.percent),
-                    })}
-                    style={({ pressed }) => [
-                      styles.row,
-                      pressed && { backgroundColor: colors.pressedSurface },
-                    ]}
-                  >
-                    <View
-                      accessible={false}
-                      style={[styles.dot, { backgroundColor: category.color }]}
-                    />
-                    <View style={styles.rowText}>
-                      <FadeText
-                        style={[styles.rowName, { color: colors.text }]}
-                      >
-                        {name}
-                      </FadeText>
-                      <Text
-                        style={[styles.rowAmount, { color: colors.textMuted }]}
-                      >
-                        {`${amount} · ${percentage.format(category.percent / 100)}`}
-                      </Text>
-                    </View>
-                    <Text
-                      accessible={false}
-                      style={{ color: colors.textMuted }}
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={heading}
+                style={styles.heading}
+              >
+                {currencies.length > 1 && (
+                  <Text style={[styles.code, { color: colors.textMuted }]}>
+                    {currency.currency}
+                  </Text>
+                )}
+              </View>
+              <GroupedSection style={styles.categories}>
+                <CategoryChart {...currency.chart} />
+                {currency.categories.map((category, row) => {
+                  const amount = money(category.amountMinor, currency.currency);
+                  const name = labels
+                    ? labels.get(String(row))!
+                    : category.name;
+                  return (
+                    <Pressable
+                      key={row}
+                      accessibilityRole="button"
+                      accessibilityHint={t('insights.show')}
+                      onPress={() =>
+                        openCategory(currency.currency, row, category, period)
+                      }
+                      accessibilityLabel={t('insights.row', {
+                        name,
+                        amount,
+                        percentText: decimal.format(category.percent),
+                      })}
+                      style={({ pressed }) => [
+                        styles.row,
+                        pressed && { backgroundColor: colors.pressedSurface },
+                      ]}
                     >
-                      ›
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </GroupedSection>
-          </View>
-        );
-      })}
+                      <View
+                        accessible={false}
+                        style={[
+                          styles.dot,
+                          { backgroundColor: category.color },
+                        ]}
+                      />
+                      <View style={styles.rowText}>
+                        <FadeText
+                          style={[styles.rowName, { color: colors.text }]}
+                        >
+                          {name}
+                        </FadeText>
+                        <Text
+                          style={[
+                            styles.rowAmount,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          {`${amount} · ${percentage.format(category.percent / 100)}`}
+                        </Text>
+                      </View>
+                      <Text
+                        accessible={false}
+                        style={{ color: colors.textMuted }}
+                      >
+                        ›
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </GroupedSection>
+            </View>
+          );
+        })}
     </>
   );
 
   const tooLarge = message(t('insights.overflowTitle'), t('insights.overflow'));
-  // Whether the totals of a period show, which the chart menu is for.
-  const charted =
-    mode === 'custom'
-      ? !!insights?.months.length && !!custom?.length
-      : selected !== undefined;
+  const charted = !!(insights && currencies?.length && breakdown);
   let body: ReactNode = null;
   if (input === null)
     body = (
@@ -511,79 +631,41 @@ function InsightsOverview({
       </Text>
     );
   else if (input && !insights) body = tooLarge;
-  else if (insights?.months.length === 0)
+  else if (insights && !visit && !insights.months.length)
     body = message(t('insights.empty'), t('insights.emptyHint'));
-  else if (insights && (selected || mode === 'custom'))
+  else if (insights)
     body = (
       <>
-        <SegmentedControl
-          label={t('insights.period')}
-          options={AGGREGATIONS.map(({ value, label }) => ({
-            value,
-            label: t(label),
-          }))}
-          value={mode}
-          onChange={(chosen) => {
-            if (chosen === mode) return;
-            setMode(chosen);
-            // Custom starts on the dates of the period that was showing (INSIGHTS-46.1). Back
-            // from it, the month or year its dates end in; otherwise the year of the month, or
-            // the latest month of the year (INSIGHTS-29.1).
-            if (chosen === 'custom') setRange(rangeOf(selected!.key, day));
-            else if (mode === 'custom')
-              setKey(last.slice(0, chosen === 'month' ? 7 : 4));
-            else setKey(selected!.key.slice(0, 4));
-          }}
-        />
-        {mode === 'custom' ? (
-          <>
-            <View style={styles.periods}>
+        <GestureDetector gesture={swipe.pan}>
+          <View
+            collapsable={false}
+            style={styles.controls}
+            {...(steps ? {} : dragIsNoPress)}
+          >
+            <PeriodBar bar={bar} swipe={swipe} />
+            {bar.range && (
               <DateRange
-                from={range.from}
-                to={range.to}
+                {...bar.range}
                 maximumDate={day}
-                onChange={setRange}
+                onChange={bar.setRange}
               />
-            </View>
-            {custom === undefined
-              ? tooLarge
-              : custom.length === 0
-                ? message(t('insights.emptyRange'), t('insights.changeDates'))
-                : page(custom, { from: first, to: last })}
-          </>
-        ) : (
-          selected && (
-            <GestureDetector gesture={swipe.pan}>
-              <View collapsable={false}>
-                <View style={styles.periods}>
-                  {periods.length > 1 &&
-                    step(t('insights.previous'), previous?.key, -1, {
-                      ios: 'chevron.left',
-                      android: 'chevron_left',
-                    })}
-                  <View style={styles.period}>
-                    <Animated.View style={swipe.nameStyle}>
-                      <PeriodPicker
-                        kind={mode}
-                        periods={periods}
-                        selectedKey={selected.key}
-                        onSelect={setKey}
-                      />
-                    </Animated.View>
-                  </View>
-                  {periods.length > 1 &&
-                    step(t('insights.next'), next?.key, 1, {
-                      ios: 'chevron.right',
-                      android: 'chevron_right',
-                    })}
-                </View>
-                <Animated.View style={swipe.pageStyle}>
-                  {page(selected.currencies, { period: selected.key })}
-                </Animated.View>
-              </View>
-            </GestureDetector>
-          )
+            )}
+          </View>
+        </GestureDetector>
+        {(capsules.active || amountOpen) && (
+          <FilterCapsules state={capsules} onAmountPresented={setAmountOpen} />
         )}
+        <GestureDetector gesture={pageSwipe}>
+          <View collapsable={false} {...(steps ? {} : dragIsNoPress)}>
+            <Animated.View style={swipe.pageStyle}>
+              {!currencies
+                ? tooLarge
+                : !currencies.length
+                  ? message(t('insights.emptyRange'), t('insights.changeDates'))
+                  : page(currencies, key ? { period: key } : { from, to })}
+            </Animated.View>
+          </View>
+        </GestureDetector>
       </>
     );
 
@@ -610,15 +692,43 @@ function InsightsOverview({
       />
       <GestureHandlerRootView style={{ flex: 1 }}>
         <GestureDetector gesture={swipe.scrollGesture}>
-          <ScrollView
+          <FlatList<ExpenseView>
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.content}
-          >
-            {body}
-          </ScrollView>
+            ListHeaderComponent={body ?? undefined}
+            data={cards}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index }) => (
+              <SwipeCard swipe={swipe}>
+                <ContributingExpense
+                  expense={item}
+                  previous={cards[index - 1]}
+                  group={group}
+                />
+              </SwipeCard>
+            )}
+          />
         </GestureDetector>
       </GestureHandlerRootView>
+      {bar.picker}
     </SafeAreaView>
+  );
+}
+
+function SwipeCard({
+  swipe,
+  children,
+}: {
+  swipe: ReturnType<typeof usePeriodSwipe>;
+  children: ReactNode;
+}) {
+  const pan = usePanGesture(swipe.panConfig);
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View collapsable={false} style={swipe.pageStyle}>
+        {children}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -631,20 +741,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   messageHint: { fontSize: fontSizes.callout, textAlign: 'center' },
-  periods: {
-    marginTop: 16,
-    marginBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  period: { flex: 1, alignItems: 'center', overflow: 'hidden' },
-  step: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  controls: { gap: 8, marginBottom: 16 },
+  name: { fontSize: fontSizes.title3, fontWeight: '600' },
+  onlyName: { textAlign: 'center' },
   card: { padding: 16, marginBottom: 12 },
   cardLabel: { fontSize: fontSizes.footnote, fontWeight: '600' },
   total: { fontSize: fontSizes.title1, fontWeight: '700', marginTop: 4 },
@@ -652,7 +751,8 @@ const styles = StyleSheet.create({
   yourShare: { fontSize: fontSizes.body, fontWeight: '600', marginTop: 2 },
   comparison: { fontSize: fontSizes.subheadline, marginTop: 4 },
   currency: { marginTop: 20 },
-  heading: { fontSize: fontSizes.footnote, marginLeft: 16, marginBottom: 8 },
+  heading: { minHeight: 8, marginLeft: 16 },
+  code: { fontSize: fontSizes.footnote, marginBottom: 8 },
   categories: { paddingHorizontal: 16, paddingBottom: 8 },
   row: {
     minHeight: 52,

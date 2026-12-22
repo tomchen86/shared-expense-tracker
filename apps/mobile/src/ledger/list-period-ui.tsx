@@ -32,16 +32,15 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
+import { router } from 'expo-router';
 import { useListOrder, useLocalIdentity } from '../shell';
 import { DateField } from '../ui/date-field';
 import { DateRange } from '../ui/date-range';
 import { FadeText } from '../ui/fade-text';
-import { GlassSurface } from '../ui/glass-surface';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderSearch } from '../ui/header-search';
 import { MenuField } from '../ui/menu-field';
-import { PeriodName } from '../ui/period-name';
 import { Sheet } from '../ui/sheet';
 import {
   SwipeFlatList,
@@ -57,27 +56,21 @@ import {
 } from '../ui/i18n/provider';
 import { usePeriodSwipe } from '../ui/use-period-swipe';
 import { DateHeading } from './dated-cards';
+import { listHandoff, searchHandoff } from './list-handoff';
 import { ORDER_NAMES, ORDER_OPTIONS, type ListOrder } from './list-order';
 import {
-  periodOptions,
   afterComingBack,
   datesOf,
   earlierPeriod,
   emptyPeriodName,
-  firstRange,
-  hasNext,
   insightsParams,
   monthOf,
   onPeriod,
-  optionOf,
   periodName,
-  periodOf,
-  stepped,
   today,
-  type Dates,
-  type Period,
 } from './list-period';
 import { formatItemCount } from './list-search';
+import { PeriodBar, usePeriodBar } from './period-bar';
 import type { ExpenseView, GroupWithFormerMembers } from './use-expenses';
 import {
   PAGE,
@@ -98,12 +91,15 @@ import {
 import { fontSizes } from '../ui/sizes';
 
 /**
- * The period of one list (LEDGER-107.2), its filter, order and search, and what they leave of
+ * The period of one list (LEDGER-107.3), its filter, order and search, and what they leave of
  * the list's expenses, which the list reads for what it shows (ADR-0053). A group ID names a
- * group's screen, which opens on all dates and calls them Group Total; the expense list opens on
- * this month.
+ * group's screen, which opens on all dates and calls them Group Total while it has no filter; the
+ * expense list opens on this month. A screen with an `initialSearch` opens searching for it.
  */
-export function useListPeriod(groupId: string | undefined) {
+export function useListPeriod(
+  groupId: string | undefined,
+  initialSearch?: string,
+) {
   const t = useMessages();
 
   const inGroup = groupId !== undefined;
@@ -111,12 +107,12 @@ export function useListPeriod(groupId: string | undefined) {
   const remembered = useRememberedFilter(groupId ?? personalSpaceId);
   const [sheetChanges, setSheetChanges] = useState(0);
   const locale = useLocale();
-  const day = today();
-  const [list, setList] = useState(() =>
-    onPeriod(inGroup ? { kind: 'all' } : monthOf(day), day),
-  );
-  // A list left on this month or this year is on the new one when the user comes back to the
-  // app after the calendar has moved on (LEDGER-146.2). Not while the app stays in front.
+  const [list, setList] = useState(() => {
+    const day = today();
+    return onPeriod(inGroup ? { kind: 'all' } : monthOf(day), day);
+  });
+  // A list left on the period with today in it is on the new one when the user comes back to the
+  // app after the calendar has moved on (LEDGER-146.3). Not while the app stays in front.
   useEffect(() => {
     let away = false;
     const subscription = AppState.addEventListener('change', (state) => {
@@ -131,7 +127,7 @@ export function useListPeriod(groupId: string | undefined) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [amountPopoverOpen, setAmountPopoverOpen] = useState(false);
   const { period } = list;
-  const dates = datesOf(list, day);
+  const dates = datesOf(list, today());
 
   const { order: savedOrder, save } = useListOrder(groupId);
   const [order, showOrder] = useOptimistic(savedOrder);
@@ -151,11 +147,21 @@ export function useListPeriod(groupId: string | undefined) {
       }
     });
   };
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setText] = useState(initialSearch ?? '');
+  // The search a screen opens with looks past the filter, which is back when that search ends
+  // (LEDGER-441.1).
+  const [unfiltered, setUnfiltered] = useState(initialSearch !== undefined);
+  const setSearchText = useCallback((text: string) => {
+    setText(text);
+    if (text.trim() === '') setUnfiltered(false);
+  }, []);
+  const sendList = listHandoff.useSend();
+  const sendSearch = searchHandoff.useSend();
   const query = searchText.trim();
+  const applied = unfiltered ? NO_FILTER : remembered.filter;
 
   // The cards are read a page at a time: more as the end of those read comes near.
-  const selection = { groupId, dates, filter: remembered.filter };
+  const selection = { groupId, dates, filter: applied };
   const pages = JSON.stringify([selection, order, query]);
   const [paging, setPaging] = useState({ pages, limit: PAGE });
   const limit = paging.pages === pages ? paging.limit : PAGE;
@@ -176,8 +182,15 @@ export function useListPeriod(groupId: string | undefined) {
   const changeInSheet: ChangeFilter = (update) =>
     filter.change(update, () => setSheetChanges((count) => count + 1));
 
-  const setPeriod = (next: Period) =>
-    setList((current) => onPeriod(next, today(), current.range));
+  const bar = usePeriodBar({
+    list,
+    setList,
+    groupId,
+    allName:
+      inGroup && !filter.active ? t('filters.groupTotal') : t('period.all'),
+    customStart: list.range,
+  });
+  const { day, range, setPeriod } = bar;
 
   // An expense the user just added or put back stays in sight: one dated outside the period
   // moves the list to its month (LEDGER-117.2). The last one decides.
@@ -195,23 +208,6 @@ export function useListPeriod(groupId: string | undefined) {
     if (last) setPeriod(monthOf(shown.placedDates.get(last)!));
   }
 
-  const choose = (id: string) => {
-    const on = today();
-    const next = periodOf(id, on);
-    setList((current) =>
-      // A custom range has the dates of its last time, or on its first time this month up to
-      // today.
-      onPeriod(
-        next,
-        on,
-        next.kind === 'custom'
-          ? (current.range ?? firstRange(on))
-          : current.range,
-      ),
-    );
-  };
-  const allName = inGroup ? t('filters.groupTotal') : t('period.all');
-  const name = periodName(period, day, allName, locale);
   // The list has expenses, but none pass both its dates and its conditions (LEDGER-116.3, LEDGER-138.1).
   const empty = summary?.count === 0 && summary.any;
   const earlier =
@@ -222,10 +218,6 @@ export function useListPeriod(groupId: string | undefined) {
           summary.latestBefore === undefined ? [] : [summary.latestBefore],
         )
       : undefined;
-  const range =
-    period.kind === 'custom' ? (list.range ?? firstRange(day)) : undefined;
-  const setRange = (next: Dates) =>
-    setList((current) => ({ ...current, range: next }));
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
   // The cards with the repayment rows among them (LEDGER-350.3); none while a search is typed
@@ -265,6 +257,16 @@ export function useListPeriod(groupId: string | undefined) {
     },
     searchText,
     setSearchText,
+    /** What the search field opens with, on a screen that opens searching. */
+    initialSearch,
+    /** The groups with matches the search leaves out, on the expense list (LEDGER-440.1). */
+    groupMatches: shown?.groupMatches ?? [],
+    /** Opens one of them on the same search. */
+    openGroup: (id: string) =>
+      router.navigate({
+        pathname: '/matched-group/[id]',
+        params: { id, search: sendSearch(searchText) },
+      }),
     order,
     chooseOrder,
     /**
@@ -273,42 +275,28 @@ export function useListPeriod(groupId: string | undefined) {
      */
     summary,
     filter,
+    /** Whether the filter narrows what the list shows: not in the search a screen opens with. */
+    filtered: filter.active && !unfiltered,
     amountPopoverOpen,
     setAmountPopoverOpen,
     /** Changes that return a scrolled-away period row to view (LEDGER-147.4). */
     key: JSON.stringify([period, range, sheetChanges]),
-    /** The name on the period row. */
-    name,
-    /** Today, the latest day a custom range can reach. */
-    day,
-    /** The option of the Date list the period is; none for another month or year. */
-    option: optionOf(period, day),
-    choose,
-    /** To the month or year before and after; none when the period is neither. */
-    steps:
-      'key' in period
-        ? {
-            previous: () => setPeriod(stepped(period, -1)),
-            next: hasNext(period, day)
-              ? () => setPeriod(stepped(period, 1))
-              : undefined,
-          }
-        : undefined,
-    /** The dates of a custom range as they were chosen; none on another period. */
-    range,
-    setRange,
+    ...bar,
     /** What to say in place of the cards when the period holds none, and the way to an earlier one that does. */
     empty: empty
       ? {
           name: emptyPeriodName(list, day, locale),
           earlier: earlier && {
-            name: periodName(earlier, day, allName, locale),
+            name: periodName(earlier, t('period.all'), locale),
             show: () => setPeriod(earlier),
           },
         }
       : undefined,
-    /** The search params that open Insights on the period. */
-    insights: insightsParams(list, day),
+    /** The search params that open Insights on the period and the filter. */
+    insights: () => ({
+      ...insightsParams(list, day),
+      source: sendList({ list, filter: applied }),
+    }),
     filterAction: {
       label: filter.active ? t('filters.on') : t('filters.title'),
       active: filter.active,
@@ -321,15 +309,7 @@ export function useListPeriod(groupId: string | undefined) {
         change={changeInSheet}
         visible={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        value={
-          periodOptions(t).find(({ id }) => id === optionOf(period, day))
-            ?.name ?? name
-        }
-        selected={optionOf(period, day)}
-        onChoose={choose}
-        range={range}
-        day={day}
-        onRange={setRange}
+        bar={bar}
       />
     ),
   };
@@ -337,33 +317,23 @@ export function useListPeriod(groupId: string | undefined) {
 
 export type ListPeriodState = ReturnType<typeof useListPeriod>;
 
-/** Date and its optional custom range come before the filter conditions (LEDGER-109.2). */
+/** Date and its optional custom range come before the filter conditions (LEDGER-109.3). */
 function Filters({
   filter,
   change,
   visible,
   onClose,
-  value,
-  selected,
-  onChoose,
-  range,
-  day,
-  onRange,
+  bar,
 }: {
   filter: ListFilterState;
   change: ChangeFilter;
   visible: boolean;
   onClose: () => void;
-  /** What the Date row shows. */
-  value: string;
-  selected: string | undefined;
-  onChoose: (id: string) => void;
-  range: Dates | undefined;
-  day: string;
-  onRange: (range: Dates) => void;
+  bar: ReturnType<typeof usePeriodBar>;
 }) {
   const t = useMessages();
 
+  const { range, day, setRange } = bar;
   return (
     <Sheet
       visible={visible}
@@ -380,12 +350,13 @@ function Filters({
       />
       <GroupedSection>
         <MenuField
+          showMenuTitle
           title={t('common.date')}
           label={t('common.date')}
-          value={value}
-          options={periodOptions(t)}
-          selected={selected === undefined ? [] : [selected]}
-          onSelect={onChoose}
+          value={bar.optionName}
+          options={bar.options}
+          selected={bar.option === undefined ? [] : [bar.option]}
+          onSelect={bar.choose}
         />
         {range && (
           <>
@@ -393,13 +364,13 @@ function Filters({
               label={t('period.from')}
               value={range.from}
               maximumDate={day}
-              onChange={(from) => onRange({ ...range, from })}
+              onChange={(from) => setRange({ ...range, from })}
             />
             <DateField
               label={t('period.to')}
               value={range.to}
               maximumDate={day}
-              onChange={(to) => onRange({ ...range, to })}
+              onChange={(to) => setRange({ ...range, to })}
             />
           </>
         )}
@@ -472,7 +443,7 @@ interface PeriodListProps extends Pick<
     value: string;
     plain?: boolean;
     accessibilityLabel: string;
-    onPress: () => void;
+    onPress?: () => void;
   };
   /** What stands under the total and stays while the periods change. */
   summary?: ReactNode;
@@ -518,9 +489,10 @@ function PeriodListBody({
 
   const colors = useThemeColors();
   const locale = useLocale();
-  const { filter, searching, order, chooseOrder } = periods;
+  const { filter, filtered, searching, order, chooseOrder } = periods;
+  const groups = searching ? periods.groupMatches : [];
   const clear = () => filter.change(() => NO_FILTER);
-  const showCapsules = filter.active || periods.amountPopoverOpen;
+  const showCapsules = filtered || periods.amountPopoverOpen;
   const activeText = searching ? periods.searchText : '';
   const latestOnScroll = useRef(onScroll);
   useLayoutEffect(() => {
@@ -563,7 +535,7 @@ function PeriodListBody({
   }, [activeText, periods.key]);
   const { steps } = periods;
   const shown = periods.rows ?? NO_EXPENSES;
-  // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.2): to the
+  // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.3): to the
   // right for the period before, to the left for the one after. A period with neither keeps no
   // drag, so that iOS's back gesture gets one to the right on a pushed screen.
   const swipe = usePeriodSwipe({
@@ -601,34 +573,10 @@ function PeriodListBody({
     transform: [{ translateY: shift.value }],
   }));
 
-  const arrow = (
-    label: string,
-    icon: SymbolViewProps['name'],
-    to: 'previous' | 'next',
-    enabled: boolean,
-  ) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled}
-      // The new period slides in from the side its arrow is on (LEDGER-115.1).
-      onPress={() => swipe.step(to, to === 'previous' ? -1 : 1)}
-      style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-    >
-      <SymbolView
-        name={icon}
-        size={15}
-        weight="semibold"
-        tintColor={enabled ? colors.text : colors.placeholder}
-      />
-    </Pressable>
-  );
-
   // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.5).
   const listLine = (
     <View style={styles.listLine}>
-      {(searching || filter.active) && periods.count !== undefined && (
+      {(searching || filtered) && periods.count !== undefined && (
         <Text style={[styles.matchCount, { color: colors.text }]}>
           {formatItemCount(periods.count, locale)}
         </Text>
@@ -681,32 +629,7 @@ function PeriodListBody({
                   rowHeight.current = event.nativeEvent.layout.height;
                 }}
               >
-                <GlassSurface style={styles.capsule}>
-                  {steps &&
-                    arrow(
-                      t('insights.previous'),
-                      { ios: 'chevron.left', android: 'chevron_left' },
-                      'previous',
-                      true,
-                    )}
-                  {/* Clipped, so the name slides under the arrows and not over them. */}
-                  <View style={styles.period}>
-                    <PeriodName
-                      name={periods.name}
-                      options={periodOptions(t)}
-                      selected={periods.option}
-                      slideStyle={swipe.nameStyle}
-                      onSelect={periods.choose}
-                    />
-                  </View>
-                  {steps &&
-                    arrow(
-                      t('insights.next'),
-                      { ios: 'chevron.right', android: 'chevron_right' },
-                      'next',
-                      steps.next !== undefined,
-                    )}
-                </GlassSurface>
+                <PeriodBar bar={periods} swipe={swipe} />
               </View>
               {periods.range && (
                 <Animated.View
@@ -726,30 +649,7 @@ function PeriodListBody({
                 </Animated.View>
               )}
               <Animated.View style={pageStyle}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={total.accessibilityLabel}
-                  accessibilityHint={t('filters.openInsights')}
-                  onPress={total.onPress}
-                  style={({ pressed }) => [
-                    styles.total,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <FadeText
-                    containerStyle={styles.shrinks}
-                    minFontSize={20}
-                    style={[
-                      total.plain ? styles.count : styles.amount,
-                      { color: colors.text },
-                    ]}
-                  >
-                    {total.value}
-                  </FadeText>
-                  <Text accessible={false} style={{ color: colors.textMuted }}>
-                    ›
-                  </Text>
-                </Pressable>
+                <TotalLine {...total} />
               </Animated.View>
               {summary && (
                 <Animated.View style={[styles.summary, shiftStyle]}>
@@ -774,36 +674,40 @@ function PeriodListBody({
             <Animated.View style={pageStyle}>
               <EmptyPeriod
                 {...periods.empty}
-                clear={filter.active ? clear : undefined}
+                clear={filtered ? clear : undefined}
               />
             </Animated.View>
           </View>
         </GestureDetector>
       )}
       {message}
-      {searching && periods.count === 0 && periods.summary?.any && (
-        <View style={styles.empty}>
-          <SymbolView
-            name={{ ios: 'magnifyingglass', android: 'search' }}
-            size={44}
-            tintColor={colors.textMuted}
-          />
-          <Text
-            accessibilityRole="header"
-            style={[styles.emptyTitle, { color: colors.text }]}
-          >
-            {t('filters.noResults', { query: periods.searched })}
-          </Text>
-          <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
-            {filter.active
-              ? t('filters.filteredSearch')
-              : t('filters.searchHint')}
-          </Text>
-          {filter.active && (
-            <NoticeButton label={t('filters.clear')} onPress={clear} />
-          )}
-        </View>
-      )}
+      {searching &&
+        periods.count === 0 &&
+        (periods.summary?.any || groups.length > 0) && (
+          <View style={[styles.empty, groups.length > 0 && styles.beforeMore]}>
+            <SymbolView
+              name={{ ios: 'magnifyingglass', android: 'search' }}
+              size={44}
+              tintColor={colors.textMuted}
+            />
+            <Text
+              accessibilityRole="header"
+              style={[styles.emptyTitle, { color: colors.text }]}
+            >
+              {t('filters.noResults', { query: periods.searched })}
+            </Text>
+            {(filtered || groups.length === 0) && (
+              <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+                {filtered
+                  ? t('filters.filteredSearch')
+                  : t('filters.searchHint')}
+              </Text>
+            )}
+            {filtered && (
+              <NoticeButton label={t('filters.clear')} onPress={clear} />
+            )}
+          </View>
+        )}
       {/*
         The cards are a list of their own inside the screen's list, which scrolls them and tells
         them where the screen is. So one view around them all slides them with the period: a view
@@ -818,6 +722,16 @@ function PeriodListBody({
           renderItem={renderRow}
         />
       </Animated.View>
+      {/* After the last card: the list reads more of them as the end of those read comes near. */}
+      {groups.length > 0 && shown.length === periods.count && (
+        <GroupMatches
+          title={
+            shown.length > 0 ? t('filters.alsoGroups') : t('filters.inGroups')
+          }
+          groups={groups}
+          onOpen={periods.openGroup}
+        />
+      )}
     </>
   );
 
@@ -850,6 +764,7 @@ function PeriodListBody({
       {search && (
         <HeaderSearch
           placeholder={t('filters.search')}
+          initialText={periods.initialSearch}
           onChangeText={periods.setSearchText}
         />
       )}
@@ -871,7 +786,86 @@ function PeriodListBody({
         renderItem={renderRow}
         ListHeaderComponent={ListHeader}
       />
+      {periods.picker}
     </ListParts.Provider>
+  );
+}
+
+/** The total under the period row: a button that opens Insights, or with no amount only its text. */
+function TotalLine({
+  value,
+  plain,
+  accessibilityLabel,
+  onPress,
+}: NonNullable<PeriodListProps['total']>) {
+  const t = useMessages();
+
+  const colors = useThemeColors();
+  const line = (
+    <FadeText
+      containerStyle={styles.shrinks}
+      minFontSize={20}
+      style={[plain ? styles.count : styles.amount, { color: colors.text }]}
+    >
+      {value}
+    </FadeText>
+  );
+  if (!onPress)
+    return (
+      <View
+        accessible
+        accessibilityLabel={accessibilityLabel}
+        style={styles.total}
+      >
+        {line}
+      </View>
+    );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={t('filters.openInsights')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.total, pressed && styles.pressed]}
+    >
+      {line}
+      <Text accessible={false} style={{ color: colors.textMuted }}>
+        ›
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The groups with matches a search on the expense list leaves out, under its cards (LEDGER-440.1). */
+function GroupMatches({
+  title,
+  groups,
+  onOpen,
+}: {
+  title: string;
+  groups: ListPeriodState['groupMatches'];
+  onOpen: (id: string) => void;
+}) {
+  const t = useMessages();
+
+  const colors = useThemeColors();
+  return (
+    <View style={styles.groupMatches}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.groupMatchesTitle, { color: colors.text }]}
+      >
+        {title}
+      </Text>
+      {groups.map(({ id, name, count }) => (
+        <NoticeButton
+          key={id}
+          label={t('filters.groupMatches', { name, count })}
+          shown={`${name} · ${count} ›`}
+          onPress={() => onOpen(id)}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -927,9 +921,12 @@ function EmptyPeriod({
 
 function NoticeButton({
   label,
+  shown = label,
   onPress,
 }: {
   label: string;
+  /** What it shows, when that is not its accessibility label. */
+  shown?: string;
   onPress: () => void;
 }) {
   const colors = useThemeColors();
@@ -940,15 +937,10 @@ function NoticeButton({
       onPress={onPress}
       style={({ pressed }) => [styles.show, pressed && styles.pressed]}
     >
-      <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
-        {label}
-      </Text>
+      <Text style={[styles.showText, { color: colors.accent }]}>{shown}</Text>
     </Pressable>
   );
 }
-
-/** The period capsule's least height: its ends are round. */
-const CAPSULE_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 112 },
@@ -970,25 +962,6 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  capsule: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: CAPSULE_HEIGHT,
-    borderRadius: CAPSULE_HEIGHT / 2,
-    overflow: 'hidden',
-  },
-  arrow: {
-    width: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  period: {
-    flexGrow: 1,
-    flexShrink: 1,
-    alignItems: 'center',
-    overflow: 'hidden',
   },
   total: {
     flexDirection: 'row',
@@ -1022,5 +995,14 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
   },
+  // Without the room, as the groups with matches follow.
+  beforeMore: { paddingBottom: 0 },
   show: { minHeight: 44, justifyContent: 'center', marginTop: 4 },
+  showText: { fontSize: fontSizes.body, textAlign: 'center' },
+  groupMatches: { alignItems: 'center', marginTop: 24 },
+  groupMatchesTitle: {
+    fontSize: fontSizes.title3,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

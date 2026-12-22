@@ -43,7 +43,7 @@ export interface ExpenseView extends Expense {
   categorySnapshot: Expense['category'];
   category: Expense['category'] &
     Partial<Pick<Category, 'isArchived' | 'isUncategorized' | 'nameTemplate'>>;
-  /** The emoji of the category as it is now (LEDGER-33.5, CATEGORIES-64.1). */
+  /** The emoji of the category as it is now (LEDGER-33.6, CATEGORIES-64.1). */
   categoryEmoji: string;
   group?: Group;
   members: GroupMember[];
@@ -229,25 +229,6 @@ export function useExpenseRead<T>(
 
   if (error && throwOnError) throw error;
   return { data: state?.data, key: state?.key, placed: state?.placed ?? NONE };
-}
-
-/**
- * Every expense out of the trash, with the categories and groups they were read with and
- * `placed` (useExpenseRead).
- */
-export function useReadExpenses() {
-  const { data, placed } = useExpenseRead('expenses', (database, identity) =>
-    readExpenseViews(database, identity, {
-      where: 'WHERE e.trashOrder IS NULL',
-      parameters: [],
-    }),
-  );
-  return {
-    expenses: data?.expenses,
-    categories: data?.context.categories ?? [],
-    groups: data?.context.groups ?? [],
-    placed,
-  };
 }
 
 /**

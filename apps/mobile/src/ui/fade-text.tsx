@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,40 +9,58 @@ import {
 } from 'react-native';
 import { MaskedView } from './masked-view';
 
+/** How wide the fade is, at least: a letter under it is hard to read. */
+const FADE = 64;
+
 /**
  * One line of text whose end fades out, instead of ending in "…", when it does not fit. With
  * `minFontSize` it first shrinks down to that size. `expanded` shows all of it, wrapped, at the
- * size the line uses.
+ * size the line uses. `keepInSight` is the start of the text that must be seen whatever its size,
+ * with its own styles: the line shrinks as far as that takes.
  */
 export function FadeText({
   children,
   style,
   containerStyle,
   minFontSize,
+  keepInSight,
   expanded = false,
 }: {
-  children: string;
+  children: ReactNode;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
   minFontSize?: number;
+  keepInSight?: ReactNode;
   expanded?: boolean;
 }) {
   const fontSize = StyleSheet.flatten(style)?.fontSize ?? 14;
   // Most text fits: only a change in the fit renders again, which a long list of cards would feel.
   const boxWidth = useRef(0);
   const textWidth = useRef(0);
+  const keptWidth = useRef(0);
   const [fit, setFit] = useState({ scale: 1, fades: false });
   function measured() {
     if (boxWidth.current === 0) return;
     const tooWide = textWidth.current > boxWidth.current + 0.5;
     // A little under the exact fit: a line over by a fraction loses its last word on Android.
-    const scale =
-      minFontSize && tooWide
-        ? Math.max(
-            minFontSize / fontSize,
-            (boxWidth.current / textWidth.current) * 0.98,
-          )
-        : 1;
+    const toFit = (room: number, width: number) => (room / width) * 0.98;
+    let scale = 1;
+    if (tooWide && minFontSize)
+      scale = Math.max(
+        minFontSize / fontSize,
+        toFit(boxWidth.current, textWidth.current),
+      );
+    if (tooWide && keptWidth.current > 0) {
+      // Clear of the fade over the text that follows, or of part of it in a narrow box.
+      const fade =
+        textWidth.current > keptWidth.current + 0.5
+          ? Math.min(FADE, boxWidth.current / 4)
+          : 0;
+      scale = Math.min(
+        scale,
+        toFit(boxWidth.current - fade, keptWidth.current),
+      );
+    }
     const fades = tooWide && textWidth.current * scale > boxWidth.current + 0.5;
     setFit((current) =>
       current.scale === scale && current.fades === fades
@@ -83,6 +101,17 @@ export function FadeText({
         >
           {children}
         </Text>
+        {keepInSight && (
+          <Text
+            style={style}
+            onTextLayout={(event) => {
+              keptWidth.current = event.nativeEvent.lines[0]?.width ?? 0;
+              measured();
+            }}
+          >
+            {keepInSight}
+          </Text>
+        )}
       </View>
       {fit.fades && !expanded ? (
         <MaskedView
@@ -92,7 +121,7 @@ export function FadeText({
               <View
                 style={[
                   styles.fade,
-                  { width: Math.max(64, shownFontSize * 3.5) },
+                  { width: Math.max(FADE, shownFontSize * 3.5) },
                 ]}
               />
             </View>

@@ -6,9 +6,6 @@ export const insights = {
     'These totals are too large to show.',
     '無法顯示這麼大的總額。',
   ),
-  'insights.month': label('Month', '月'),
-  'insights.year': label('Year', '年'),
-  'insights.custom': label('Custom', '自訂'),
   'insights.total': label('TOTAL SPENT', '支出總額'),
   'insights.show': label('Shows these expenses', '顯示這些支出'),
   'insights.empty': label('No expenses yet', '尚無支出'),
@@ -16,7 +13,6 @@ export const insights = {
     'Add an expense to see spending insights.',
     '新增支出即可查看支出統計。',
   ),
-  'insights.period': label('Period aggregation', '統計期間'),
   'insights.emptyRange': label(
     'No Expenses in These Dates',
     '這段期間沒有支出',
@@ -73,6 +69,23 @@ export const insights = {
       `${amount} less than ${period}, ${percentText} percent.`,
     ({ amount, period, percentText }) =>
       `比 ${period} 少 ${amount}，減少百分之${percentText}。`,
+  ),
+  'insights.breakdown': label('Breakdown', '分析方式'),
+  'insights.paidBy': label('Paid By', '付款人'),
+  'insights.stores': phrase(
+    { currency: 'text' },
+    ({ currency }) => `${currency} stores`,
+    ({ currency }) => `${currency} 商店`,
+  ),
+  'insights.ledgers': phrase(
+    { currency: 'text' },
+    ({ currency }) => `${currency} ledgers`,
+    ({ currency }) => `${currency} 帳本`,
+  ),
+  'insights.payers': phrase(
+    { currency: 'text' },
+    ({ currency }) => `${currency} payers`,
+    ({ currency }) => `${currency} 付款人`,
   ),
   'insights.categories': phrase(
     { currency: 'text' },

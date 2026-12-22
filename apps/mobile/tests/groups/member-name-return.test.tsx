@@ -105,3 +105,20 @@ test('Return adds the name and keeps the field when all of it comes with Return'
     'Casey',
   ]);
 });
+
+test('a second Return before the first is stored adds the name once', async () => {
+  await startInMembers();
+  const { onSubmitEditing } = memberField()!.props;
+  await act(async () => {
+    onSubmitEditing({ nativeEvent: { text: 'Casey' } });
+    onSubmitEditing({ nativeEvent: { text: 'Casey' } });
+  });
+  await settle();
+
+  await expectMembers(['Taylor (You)', 'Casey']);
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(await storedMemberNames(file, 'Brisbane')).toEqual([
+    'Taylor',
+    'Casey',
+  ]);
+});
