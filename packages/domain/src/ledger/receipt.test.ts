@@ -640,11 +640,15 @@ describe('the words of a row', () => {
     expect(named('1 x 100 Plus').items[2].name).toBe('100 Plus');
   });
 
-  // With a digit misread, a letter right behind it, points between its groups, or a short mask.
+  // With a digit misread or lost, a space or a letter too many, points between its groups, or a
+  // short mask.
   test.each([
     'Account XXXX XXXX 00O0',
     'Account 0000 0000 O000 0000',
     'Account XXXXXXXXXXXX0000C',
+    'Account XXXXXXXXXXXX 00 00',
+    'Account XXXX XXXX XXXX 000',
+    'Account \u25a0\u25a0\u25a0\u25a0 0000',
     'Account 0000.0000.0000.0000',
     'Account ***0000',
     'Account \u20260000',

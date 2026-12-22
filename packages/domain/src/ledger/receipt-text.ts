@@ -383,11 +383,11 @@ function isWhen(text: string): boolean {
 
 /** A digit, or a letter that is read for one. */
 const DIGIT = '[\\doil]';
-const MASK = 'x*#\u2022\u00b7\u2219\u25cf';
+const MASK = 'x*#\u2022\u00b7\u2219\u25cf\u25a0';
 /** A card's number: whole, in one piece or in groups, or with marks for all but its last digits. */
 const CARD = new RegExp(
   [
-    `(?:[${MASK}][ -]?){4}(?=[oil]*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
+    `(?:[${MASK}][ -]?){4}(?=[oil]*\\d)(?:${DIGIT} ?){3,4}(?![a-z]{2}|\\d|[.,]\\d)`,
     // Dots lead to an amount or a measure too: `Flour....1000g`.
     `(?:\u2026 ?|(?:[.${MASK}][ -]?){3})\\d{4}(?![a-z\\d]|[.,]\\d)`,
     `(?:^|\\D)${DIGIT}{16}(?!\\d)`,
