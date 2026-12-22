@@ -530,7 +530,7 @@ const isRequestList = (request: Sent) =>
   request.method === 'GET' &&
   /^\/groups\/[^/?]+\/requests(\?|$)/.test(request.path);
 
-/** Members asking for this phone's notification settings, which it does by itself (SHARING-460.1). */
+/** Members asking for this phone's notification settings, which it does by itself (SHARING-460.2). */
 const isSettingsRead = (request: Sent) =>
   request.method === 'GET' &&
   /^\/groups\/[^/?]+\/notifications$/.test(request.path);

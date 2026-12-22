@@ -352,7 +352,46 @@ describe('SHARING-456.1', () => {
   });
 });
 
+/** Dana's phone, in Brisbane and in Tokyo, approved the move of both that the new phone opened. */
+async function danaApprovedTheMove() {
+  const [taylor, , dana] = await threeInBrisbane();
+  expectCreated(await createGroup(dana, TOKYO), TOKYO);
+  const fresh = await registered(NEW_PHONE);
+  const X = newId();
+  expectOpened(await open(fresh, X), T);
+  expectMoveApproved(
+    await approveMove(dana, X, [brisbane(), { ...brisbane(), groupId: TOKYO }]),
+    T,
+  );
+  return { taylor, dana, fresh, X };
+}
+
 describe('SHARING-459.1', () => {
+  /** Each phone reads its settings in the group and changes them: every request is refused alike, and nothing changes. */
+  async function expectNoMemberPhones(
+    ...asking: (readonly [phone: Phone, groupId: string])[]
+  ) {
+    const answers = await leavingGroupsAsTheyWere(async () => {
+      const all = [];
+      for (const [phone, groupId] of asking) {
+        all.push(await callForHeaders(phone, readingSettings(groupId)));
+        all.push(
+          await callForHeaders(
+            phone,
+            changingSettings(groupId, { ...UNCHANGED, newExpenses: true }),
+          ),
+        );
+      }
+      return all;
+    });
+
+    expect(answers).toHaveLength(2 * asking.length);
+    for (const { status, body, headers } of answers) {
+      expectGroupRefused({ status, body }, NOT_A_MEMBER);
+      expect(headers.get(REPLACED)).toBeNull();
+    }
+  }
+
   test('[SHARING-459.1] refuses a phone that is no member phone of the group, one another phone took the place of, and any phone for a group nobody created, without x-replaced', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
@@ -365,29 +404,23 @@ describe('SHARING-459.1', () => {
     );
     const blake = await registered(BLAKE);
 
-    const answers = await leavingGroupsAsTheyWere(async () => {
-      const all = [];
-      for (const [phone, groupId] of [
-        [blake, BRISBANE],
-        [dana, BRISBANE],
-        [taylor, TOKYO],
-      ] as const) {
-        all.push(await callForHeaders(phone, readingSettings(groupId)));
-        all.push(
-          await callForHeaders(
-            phone,
-            changingSettings(groupId, { ...UNCHANGED, newExpenses: true }),
-          ),
-        );
-      }
-      return all;
-    });
+    await expectNoMemberPhones(
+      [blake, BRISBANE],
+      [dana, BRISBANE],
+      [taylor, TOKYO],
+    );
+  });
 
-    expect(answers).toHaveLength(6);
-    for (const { status, body, headers } of answers) {
-      expectGroupRefused({ status, body }, NOT_A_MEMBER);
-      expect(headers.get(REPLACED)).toBeNull();
-    }
+  test('[SHARING-459.1] refuses a phone that has asked to join the group and that nobody has answered yet', async () => {
+    const { casey } = await caseyAsked();
+
+    await expectNoMemberPhones([casey, BRISBANE]);
+  });
+
+  test('[SHARING-459.1] refuses the new phone of a move that was approved and has not finished', async () => {
+    const { fresh } = await danaApprovedTheMove();
+
+    await expectNoMemberPhones([fresh, BRISBANE], [fresh, TOKYO]);
   });
 });
 
@@ -413,23 +446,6 @@ describe('SHARING-457.1', () => {
 });
 
 describe('SHARING-458.1', () => {
-  /** Dana's phone, in Brisbane and in Tokyo, approved the move of both that the new phone opened. */
-  async function danaApprovedTheMove() {
-    const [taylor, , dana] = await threeInBrisbane();
-    expectCreated(await createGroup(dana, TOKYO), TOKYO);
-    const fresh = await registered(NEW_PHONE);
-    const X = newId();
-    expectOpened(await open(fresh, X), T);
-    expectMoveApproved(
-      await approveMove(dana, X, [
-        brisbane(),
-        { ...brisbane(), groupId: TOKYO },
-      ]),
-      T,
-    );
-    return { taylor, dana, fresh, X };
-  }
-
   test("[SHARING-458.1] a finished move gives the new phone the old phone's settings in each group, as they are when it finishes", async () => {
     const { taylor, dana, fresh, X } = await danaApprovedTheMove();
     await turn(dana, BRISBANE, OPPOSITE);

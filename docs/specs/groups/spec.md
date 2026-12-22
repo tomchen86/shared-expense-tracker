@@ -2428,7 +2428,7 @@ WHEN the user taps a request's row on Members, the mobile app SHALL pop up a men
 
 ### Requirement: GROUPS-215.1 A shared ledger's Members has a notification section
 
-WHILE a group is a shared ledger, archived or not, that is not a read-only copy, and the app was built with the API's URL, the mobile app SHALL show in its Members, below everything else, a section titled "Notifications" with three rows, from top to bottom "Join Requests", "New Expenses" and "Repayments". Once the API has answered with the settings (sharing's SHARING-460.1), each row has at its end a switch with the role switch and the row's name as its accessibility label. What the switches show and do, and the sentences and buttons the section can have, are in sharing (SHARING-460.1 to SHARING-466.1). The section works while Members is locked (GROUPS-27.3, GROUPS-151.2). While Members' name field is open (GROUPS-29.2), the field stays in sight above the keyboard, with the section below it. At the largest text size of the system each name, sentence and button shows whole, wrapping as it needs.
+WHILE a group is a shared ledger, archived or not, that is not a read-only copy, and the app was built with the API's URL, the mobile app SHALL show in its Members, below everything else, a section titled "Notifications" with three rows, from top to bottom "Join Requests", "New Expenses" and "Repayments". Once the API has answered with the settings (sharing's SHARING-460.2), each row has at its end a switch with the role switch and the row's name as its accessibility label. What the switches show and do, and the sentences and buttons the section can have, are in sharing (SHARING-460.2 to SHARING-466.1). The section works while Members is locked (GROUPS-27.3, GROUPS-151.2). While Members' name field is open (GROUPS-29.2), the field stays in sight above the keyboard, with the section below it. At the largest text size of the system each name, sentence and button shows whole, wrapping as it needs.
 
 #### Scenario: a shared ledger
 
@@ -2453,7 +2453,7 @@ WHILE a group is a shared ledger, archived or not, that is not a read-only copy,
 #### Scenario: a group without the section
 
 - **WHEN** Members is opened of Tokyo, a group that is not a shared ledger; of Brisbane as a read-only copy; or of the shared ledger Brisbane in an app built without the API's URL
-- **THEN** none of them has "Notifications", "Join Requests", "New Expenses", "Repayments" or a switch, and no request for the settings is sent (sharing's SHARING-460.1)
+- **THEN** none of them has "Notifications", "Join Requests", "New Expenses", "Repayments" or a switch, and no request for the settings is sent (sharing's SHARING-460.2)
 
 #### Scenario: it stops being one while Members is open
 

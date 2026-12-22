@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { act, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { readOnlyCopyOf } from '../../src/sync';
 import {
   contentButtons,
@@ -11,6 +12,7 @@ import {
   lastAlertButtons,
   membersShown,
   openMembers,
+  openRenameMember,
   pressAlertButton,
   screenOf,
   tapMember,
@@ -75,6 +77,7 @@ import {
   settingsOpened,
   systemPromptsAgain,
   systemSays,
+  tapsNotification,
   tokenReads,
   userAnswers,
   userWillAnswer,
@@ -90,6 +93,7 @@ import {
   startRemovalApi,
 } from './sharing-removal-app';
 import { settle } from './shell-appearance-app';
+import { navigationBarTitles, navigationBars, tab } from './shell-tabs-app';
 import {
   YOU,
   appDatabase,
@@ -270,7 +274,7 @@ describe('GROUPS-215.1', () => {
     ]);
   });
 
-  test('[GROUPS-215.1] [SHARING-460.1] a group that is not a shared ledger has no such section, and its settings are not asked for', async () => {
+  test('[GROUPS-215.1] [SHARING-460.2] a group that is not a shared ledger has no such section, and its settings are not asked for', async () => {
     await startSynced({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] });
     await showMembers('Brisbane');
     await expectSection(UNCHANGED);
@@ -326,7 +330,7 @@ describe('GROUPS-215.1', () => {
     await releaseRemovals();
   });
 
-  test('[GROUPS-215.1] [SHARING-460.1] a read-only copy has no such section, and its settings are not asked for', async () => {
+  test('[GROUPS-215.1] [SHARING-460.2] a read-only copy has no such section, and its settings are not asked for', async () => {
     const brisbane = await inMembers();
     await expectSection(UNCHANGED);
     await leaveMembers('Brisbane');
@@ -342,7 +346,7 @@ describe('GROUPS-215.1', () => {
     await expectNoSection(from);
   });
 
-  test('[GROUPS-215.1] [SHARING-460.1] there is no such section in a build that names no API', async () => {
+  test('[GROUPS-215.1] [SHARING-460.2] there is no such section in a build that names no API', async () => {
     await inMembers();
     await expectSection(UNCHANGED);
     await leaveMembers('Brisbane');
@@ -399,8 +403,8 @@ describe('GROUPS-215.1', () => {
   });
 });
 
-describe('SHARING-460.1', () => {
-  test('[SHARING-460.1] the rows have no switch until the API has answered, and then the settings it answers', async () => {
+describe('SHARING-460.2', () => {
+  test('[SHARING-460.2] the rows have no switch until the API has answered, and then the settings it answers', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     notificationsWere(brisbane, settings(false, true, true));
@@ -421,7 +425,7 @@ describe('SHARING-460.1', () => {
     await expectSection(showing(settings(false, true, true)));
   });
 
-  test('[SHARING-460.1] each opening asks once, and shows no switch from the time before', async () => {
+  test('[SHARING-460.2] each opening asks once, and shows no switch from the time before', async () => {
     const brisbane = await inMembers();
     await expectSection(UNCHANGED);
     await leaveMembers('Brisbane');
@@ -445,7 +449,72 @@ describe('SHARING-460.1', () => {
     expect(settingsRequests(from)).toHaveLength(1);
   });
 
-  test('[SHARING-460.1] a group that becomes a shared ledger while Members is open gets the section, and asks once', async () => {
+  test("[SHARING-460.2] [SHARING-462.1] back on a Members after a second one of the group changed a switch, the rows have none until the API has answered, and a change leaves the second one's as it is", async () => {
+    const brisbane = await inMembers();
+    await expectSection(UNCHANGED);
+    await openRenameMember('Casey');
+    // The tap leaves Rename Member open, and Members under it.
+    await tapsNotification({ kind: 'new-expense', groupId: brisbane });
+    const onTop = () => navigationBars(tab('Groups')).at(-1)!;
+    const members = (
+      onTop().props.headerRightBarButtonItems as {
+        menu?: { items: { title?: string; menuId?: string }[] };
+      }[]
+    )
+      .flatMap(({ menu }) => menu?.items ?? [])
+      .find(({ title }) => title === 'Members');
+    await fireEvent(onTop(), 'pressHeaderBarButtonMenuItem', {
+      nativeEvent: { menuId: members!.menuId },
+    });
+    await settle();
+    expect(navigationBarTitles(tab('Groups'))).toEqual([
+      'Groups',
+      'Brisbane',
+      'Members',
+      'Rename Member',
+      'Brisbane',
+      'Members',
+    ]);
+    // Only the screen on top is there for a role query.
+    const [newExpenses] = await waitFor(() => {
+      const found = within(tab('Groups')).getAllByRole('switch', {
+        name: 'New Expenses',
+      });
+      expect(found).toHaveLength(1);
+      return found;
+    });
+    await fireEvent(newExpenses, 'change', { nativeEvent: { value: true } });
+    await waitFor(() =>
+      expect(notificationsOn(brisbane)).toEqual(settings(true, true, true)),
+    );
+    await settle();
+    const release = keepAnswersBack(reading);
+    const from = mark();
+
+    // Out of the second Members, the group's screen and Rename Member.
+    for (let back = 0; back < 3; back += 1) {
+      await act(async () => router.back());
+      await settle();
+    }
+
+    expect(navigationBarTitles(tab('Groups'))).toEqual([
+      'Groups',
+      'Brisbane',
+      'Members',
+    ]);
+    await millisecondsPass(1_000);
+    expect(section()).toEqual(NO_SWITCHES);
+    await release();
+    await expectSection(showing(settings(true, true, true)));
+    await turn('Repayments', false);
+    await expectSection(showing(settings(true, true, false)));
+    expect(settingsRequests(from)).toEqual([
+      ['GET', notificationsPath(brisbane)],
+      ['PUT', notificationsPath(brisbane), settings(true, true, false)],
+    ]);
+  });
+
+  test('[SHARING-460.2] a group that becomes a shared ledger while Members is open gets the section, and asks once', async () => {
     startInviteApi();
     await startAt({ Tokyo: [] });
     await showMembers('Tokyo');
@@ -460,7 +529,7 @@ describe('SHARING-460.1', () => {
     expect(settingsRequests()).toEqual([['GET', notificationsPath(tokyo)]]);
   });
 
-  test('[SHARING-460.1] [SHARING-462.1] reading and changing the settings leaves the local data as it was', async () => {
+  test('[SHARING-460.2] [SHARING-462.1] reading and changing the settings leaves the local data as it was', async () => {
     await startSynced();
     await showMembers('Brisbane');
     await leaveMembers('Brisbane');
@@ -638,7 +707,7 @@ describe('SHARING-462.1', () => {
     await expectSection(showing(settings(false, true, false)));
   });
 
-  test('[SHARING-462.1] [SHARING-460.1] closing Members does not stop a change, and opening it again asks once the change has been answered', async () => {
+  test('[SHARING-462.1] [SHARING-460.2] closing Members does not stop a change, and opening it again asks once the change has been answered', async () => {
     const brisbane = await inMembers();
     await expectSection(UNCHANGED);
     const release = keepAnswersBack(changing);
