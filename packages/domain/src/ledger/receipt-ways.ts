@@ -48,7 +48,7 @@ const byWorth = (a: Step, b: Step) =>
   a.lost - b.lost || a.lacking - b.lacking || a.distance - b.distance;
 
 /** So many ways are kept for each place of the last amount. */
-const KEPT = 16;
+const KEPT = 8;
 /** So many rows apart, two amounts may be moved by whatever they like. */
 const FAR = 7;
 
