@@ -513,6 +513,58 @@ const taken = (id: string) =>
     member.id === id ? { ...member, hasDevice: true } : member,
   );
 
+describe('SHARING-132.2', () => {
+  test('[SHARING-132.2] [SHARING-211.1] leaves a request waiting when the card read again has a group name that holds a control character, though the member they picked has a phone by now', async () => {
+    await waiting('Casey');
+    cardBecomes(taken(CASEY_ID), 'Bris\u0000bane');
+    const stored = rowsWith(S);
+    const readBefore = reads().length;
+
+    await comesBack();
+    await waitFor(() => expect(reads()).toHaveLength(readBefore + 1));
+    await aMomentPasses();
+
+    expect(await shownCard()).toEqual(['Brisbane', WAITING_CARD]);
+    expect(stored).toHaveLength(1);
+    expect(rowsWith(S)).toEqual(stored);
+  });
+
+  test('[SHARING-132.2] [SHARING-212.2] asks the person to choose again from a card with a field it does not know', async () => {
+    await waiting('Casey');
+    // The app's own fields for a card it could not read.
+    cardBecomes(taken(CASEY_ID), BRISBANE_CARD.name, {
+      kind: 'notice',
+      message: 'Hello',
+    });
+
+    await comesBack();
+
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
+  test('[SHARING-132.2] [SHARING-212.2] draws no form to choose again from a card whose group name holds an unpaired surrogate, and draws it once the card is right', async () => {
+    const app = await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    cardBecomes(taken(CASEY_ID), 'Brisbane\ud800');
+    await restart(app);
+    setClock(T);
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+
+    await openRequest('Brisbane');
+
+    // As JSON, so that a failure prints no such character.
+    await waitFor(() =>
+      expect(json(joinLines())).toBe(json([WENT_WRONG, 'Try Again'])),
+    );
+    cardBecomes(taken(CASEY_ID));
+    await pressInJoin('Try Again');
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    expect(joinLines()[1]).toBe('Brisbane');
+  });
+});
+
 describe('SHARING-212.2', () => {
   test('[SHARING-212.2] asks the person to choose again when the member they picked has a phone by now', async () => {
     await waiting('Casey');
