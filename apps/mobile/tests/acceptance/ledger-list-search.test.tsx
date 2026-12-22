@@ -91,6 +91,7 @@ import {
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
+import { recordRepayment } from './ledger-repayment-app';
 import {
   deleteByAction,
   pressUndo,
@@ -813,6 +814,26 @@ test('[LEDGER-32.3] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an oth
   await search('deleted');
   expect(linesIn(expensesRoot())).toContain(EMPTY_LIST);
   expect(linesIn(expensesRoot())).not.toContain('In your groups:');
+  expect(
+    within(expensesRoot()).queryByRole('button', { name: /^Brisbane,/ }),
+  ).toBeNull();
+});
+
+test('[LEDGER-440.1] counts no repayment among the matches of its group, and shows no group for one alone', async () => {
+  await startWithGroups(BRISBANE);
+  await othersSpend('Taxi');
+  await recordRepayment('Brisbane', {
+    from: 'Blake',
+    to: 'Casey',
+    amount: '20',
+  });
+  await tapTab('Expenses');
+  // The group's name matches everything in the group.
+  await search('brisbane');
+  expect(linesIn(groupHit('Brisbane, 1 expense')).join(' ')).toBe(
+    'Brisbane · 1 ›',
+  );
+  await search('repayment');
   expect(
     within(expensesRoot()).queryByRole('button', { name: /^Brisbane,/ }),
   ).toBeNull();
