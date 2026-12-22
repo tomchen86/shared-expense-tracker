@@ -1161,8 +1161,8 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for the name
 
 #### Scenario: a merchant on the list
 
-- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店"
-- **THEN** the name to show is "McDonald's", "Dunkin'", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA" respectively
+- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店", "KFC STARBUCKS", "NIKE ZARA"
+- **THEN** the name to show is "McDonald's", "Dunkin'", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA", "Starbucks", "Nike" respectively
 
 #### Scenario: a merchant's name in Chinese
 
@@ -1176,13 +1176,27 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for the name
 
 #### Scenario: a store that is not on the list
 
-- **WHEN** the store's name is " Acme Cafe ", "ＡＣＭＥ  CAFE" with two spaces between the words, "阿明麵店", "Uberx", 300 letters "a"
-- **THEN** the name to show is "Acme Cafe", "ＡＣＭＥ  CAFE" with both spaces, "阿明麵店", "Uberx", the same 300 letters respectively
+- **WHEN** the store's name is " Acme Cafe ", "ＡＣＭＥ  CAFE" with two spaces between the words, "阿明麵店", "Uberx", "7-11-2026", 300 letters "a"
+- **THEN** the name to show is "Acme Cafe", "ＡＣＭＥ  CAFE" with both spaces, "阿明麵店", "Uberx", "7-11-2026", the same 300 letters respectively
 
 #### Scenario: an empty name
 
 - **WHEN** the store's name is empty, or only spaces
 - **THEN** the name to show is empty
+
+### Requirement: CATEGORIES-86.1 A tab or a line break in a store's name counts as a space
+
+WHEN a store's name looked up for the name to show (CATEGORIES-85.1) or for a category (LEDGER-520.1) has a tab or a line break in it, the domain package and the mobile app SHALL take each as a space, both in the name they match and in the name to show.
+
+#### Scenario: the name to show
+
+- **WHEN** the store's name is "BURGER" and "KING" with a line break between them, "ACME" and "CAFE" with a line break between them, the same two with a tab between them, "Acme Cafe" with a tab before it and a line break after it
+- **THEN** the name to show is "Burger King", "ACME CAFE", "ACME CAFE", "Acme Cafe" respectively
+
+#### Scenario: the category
+
+- **WHEN** the personal space has "Acme Cafe" in Travel, and "ACME" and "CAFE" with a line break between them, the same two with a tab between them, and "UBER" and "EATS" with a line break between them are looked up for it
+- **THEN** the answers are Travel, Travel and Food & Dining
 
 ### Requirement: CATEGORIES-63.4 A category's emoji
 

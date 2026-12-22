@@ -158,6 +158,6 @@ export function merchantCategory(title: string): string | undefined {
   return best?.category;
 }
 
-/** The name to show for a store's name as a receipt or a bank prints it (CATEGORIES-85.1). */
+/** The name to show for a store's name as a receipt or a bank prints it (CATEGORIES-85.1, CATEGORIES-86.1). */
 export const tidyStoreName: (storeName: string) => string = () =>
   'Not implemented: issue 494';

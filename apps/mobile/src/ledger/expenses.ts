@@ -518,7 +518,7 @@ export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 /**
  * The ID of the category of the space `spaceId` that the expenses on this phone, or else the
  * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
- * gives one (LEDGER-520.1 to LEDGER-525.1).
+ * gives one (LEDGER-520.1 to LEDGER-525.1, LEDGER-532.1, CATEGORIES-86.1).
  */
 export const categoryForStore: (
   database: SqlExecutor,

@@ -1,3 +1,4 @@
+import type { SyncChange } from '@shared-expense/domain';
 import {
   createCategory,
   deleteCategory,
@@ -6,7 +7,12 @@ import {
   setCategoryArchived,
   updateCategory,
 } from '../../src/categories/repository';
-import { createGroup, listGroups, setGroupArchived } from '../../src/groups';
+import {
+  addGroupMember,
+  createGroup,
+  listGroups,
+  setGroupArchived,
+} from '../../src/groups';
 import {
   categoryForStore,
   listExpenses,
@@ -26,17 +32,20 @@ import { applySyncEvents, makeReadOnlyCopy, shareGroup } from '../../src/sync';
 // The category that the phone's expenses and the merchant list give a store's name, asked of
 // the ledger with no screen. Each test starts on a phone with the personal space and the
 // groups Brisbane and Tokyo, each with the nine default categories, and with no expense. Each
-// time the app reads the clock, a minute has passed, so no two writes have the same moment.
+// time the app reads the clock, a minute has passed, so no two writes have the same moment,
+// except in the test that stops the clock.
 
 type Space = 'personal' | 'Brisbane' | 'Tokyo';
 
 let database: Database;
 let identity: LocalIdentity;
 let spaces: Record<Space, string>;
+let clockStep: number;
 
 beforeEach(async () => {
   let now = Date.parse('2026-10-30T04:00:00Z');
-  jest.spyOn(Date, 'now').mockImplementation(() => (now += 60_000));
+  clockStep = 60_000;
+  jest.spyOn(Date, 'now').mockImplementation(() => (now += clockStep));
   database = openNodeDatabase(':memory:');
   identity = await initializeDatabase(
     database,
@@ -72,16 +81,25 @@ async function categoryNamed(space: Space, name: string) {
   return found;
 }
 
-/** Adds an expense in the space, in its category named `category`. */
+/**
+ * Adds an expense in the space, in its category named `category`. A group's is paid by its
+ * member `member` for that member alone: you, unless another one is named.
+ */
 async function add(
   space: Space,
   title: string,
   category: string,
-  { store, date = '2026-10-30' }: { store?: string; date?: string } = {},
+  {
+    store,
+    date = '2026-10-30',
+    member,
+  }: { store?: string; date?: string; member?: string } = {},
 ) {
   const group = (await listGroups(database)).find(
     ({ id }) => id === spaces[space],
   );
+  const payer =
+    group?.members.find(({ name }) => name === member) ?? group?.members[0];
   await saveExpense(
     database,
     identity,
@@ -96,11 +114,12 @@ async function add(
       }),
     },
     undefined,
-    group && {
-      groupId: group.id,
-      payerId: group.members[0].id,
-      participants: [group.members[0].id],
-    },
+    group &&
+      payer && {
+        groupId: group.id,
+        payerId: payer.id,
+        participants: [payer.id],
+      },
   );
 }
 
@@ -141,6 +160,48 @@ const archive = async (space: Space, category: string) =>
 
 const remove = async (space: Space, category: string) =>
   deleteCategory(database, (await categoryNamed(space, category)).id);
+
+const create = (space: Space, name: string) =>
+  createCategory(database, {
+    name,
+    color: '#43A047',
+    createdByUserId: identity.userId,
+    spaceId: spaces[space],
+  });
+
+const shareBrisbane = () =>
+  shareGroup(database, { groupId: spaces.Brisbane, device: 'phone-a' });
+
+/** Applies an event that another phone wrote in Brisbane, a shared ledger. */
+async function receive(change: Pick<SyncChange, 'type' | 'id' | 'units'>) {
+  const ms = Date.now();
+  await applySyncEvents(database, spaces.Brisbane, [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      device: 'phone-b',
+      receivedAtMs: ms,
+      content: {
+        version: 1,
+        stamp: { ms, counter: 0, device: 'phone-b' },
+        ...change,
+      },
+    },
+  ]);
+}
+
+/** Makes Brisbane a shared ledger with "SHOPPING", which another phone added, after its own Shopping. */
+async function shareWithSecondShopping() {
+  await shareBrisbane();
+  await receive({
+    type: 'category',
+    id: '00000000-0000-4000-8000-000000000002',
+    units: {
+      name: { value: 'SHOPPING' },
+      color: { value: '#43A047' },
+      archived: { value: false },
+    },
+  });
+}
 
 /**
  * What the app answers for the store's name in the space: the category whose ID it gives, as
@@ -240,10 +301,7 @@ test.each<[string, () => Promise<unknown>]>([
   [
     'a read-only copy',
     async () => {
-      await shareGroup(database, {
-        groupId: spaces.Brisbane,
-        device: 'phone-a',
-      });
+      await shareBrisbane();
       await makeReadOnlyCopy(database, spaces.Brisbane, 'left');
     },
   ],
@@ -256,31 +314,44 @@ test.each<[string, () => Promise<unknown>]>([
 
 test("[LEDGER-520.1] counts the category another member's phone gave an expense", async () => {
   await add('Brisbane', 'Acme Cafe', 'Food & Dining');
-  await shareGroup(database, { groupId: spaces.Brisbane, device: 'phone-a' });
+  await shareBrisbane();
   const { id, name, color } = await categoryNamed('Brisbane', 'Shopping');
-  const ms = Date.now();
-  await applySyncEvents(database, spaces.Brisbane, [
-    {
-      id: '00000000-0000-4000-8000-000000000001',
-      device: 'phone-b',
-      receivedAtMs: ms,
-      content: {
-        version: 1,
-        stamp: { ms, counter: 0, device: 'phone-b' },
-        type: 'expense',
-        id: (await expenseTitled('Acme Cafe')).id,
-        units: { category: { value: { id, name, color } } },
-      },
-    },
-  ]);
+  await receive({
+    type: 'expense',
+    id: (await expenseTitled('Acme Cafe')).id,
+    units: { category: { value: { id, name, color } } },
+  });
 
   expect(await answer('ACME CAFE', 'Brisbane')).toBe('Brisbane: Shopping');
 });
 
-test('[LEDGER-520.1] counts expenses with no last modified time, after those that have one', async () => {
+test("[LEDGER-520.1] counts a group's expense that you neither pay nor share", async () => {
+  await addGroupMember(database, spaces.Brisbane, 'Casey');
+  await add('Brisbane', 'Acme Cafe', 'Travel', { member: 'Casey' });
+
+  expect(await answer('ACME CAFE', 'Brisbane')).toBe('Brisbane: Travel');
+});
+
+test("[LEDGER-520.1] answers with the expense's own category when an earlier one has the same name", async () => {
+  await shareWithSecondShopping();
+  await add('Brisbane', 'Acme Cafe', 'SHOPPING');
+
+  expect(await answer('ACME CAFE', 'Brisbane')).toBe('Brisbane: SHOPPING');
+});
+
+test('[LEDGER-520.1] takes the one added later of two expenses with the same last modified time', async () => {
+  clockStep = 0;
+  await add('personal', 'Acme Cafe', 'Food & Dining', { date: '2026-10-30' });
+  await add('personal', 'ACME CAFE', 'Shopping', { date: '2026-10-01' });
+
+  expect(await answer('ACME CAFE')).toBe('personal: Shopping');
+});
+
+test('[LEDGER-520.1] counts expenses with no last modified time, after those that have one, and takes the one added later of two', async () => {
   await add('personal', 'Acme Cafe', 'Food & Dining');
   await add('personal', 'ACME CAFE', 'Shopping');
-  await add('personal', "Joe's Diner", 'Travel');
+  await add('personal', "Joe's Diner", 'Shopping', { date: '2026-10-30' });
+  await add('personal', "JOE'S DINER", 'Travel', { date: '2026-10-01' });
   // As the upgrade that added the time leaves the expenses stored before it (LEDGER-120.1).
   await database.run('DELETE FROM expense_changes');
   await edit('Acme Cafe', { note: 'Window seat' });
@@ -307,6 +378,20 @@ test('[LEDGER-521.1] takes a name that differs only in case, width, spaces or th
     ['阿明 麵店', 'personal: Health'],
   ];
   expect(await answers(expected.map(([name]) => name))).toEqual(expected);
+});
+
+test("[LEDGER-521.1] takes an expense's title or store name that differs only in width, spaces or the form of its apostrophe as the same", async () => {
+  await add('personal', 'ＡＣＭＥ　ＣＡＦＥ', 'Shopping');
+  await add('personal', 'Lunch', 'Travel', { store: 'Joe’s  Diner' });
+  await add('personal', 'ＵＢＥＲ　ＥＡＴＳ', 'Health');
+
+  expect(
+    await answers(['Acme Cafe', "JOE'S DINER", 'UBER EATS SYDNEY']),
+  ).toEqual([
+    ['Acme Cafe', 'personal: Shopping'],
+    ["JOE'S DINER", 'personal: Travel'],
+    ['UBER EATS SYDNEY', 'personal: Health'],
+  ]);
 });
 
 test('[LEDGER-521.1] takes a name that is only part of the other as another store', async () => {
@@ -373,6 +458,7 @@ test("[LEDGER-521.1] takes neither a longer title with the merchant's name nor a
   await add('personal', 'Dinner with Zara', 'Entertainment');
   await add('personal', 'Uber', 'Travel');
   await add('personal', 'KFC', 'Health');
+  await add('personal', 'Lunch', 'Health', { store: 'KFC' });
 
   // The merchant list's own (LEDGER-524.1).
   expect(await answers(['ZARA TAIPEI', 'UBER EATS', 'MCDONALDS 0123'])).toEqual(
@@ -382,6 +468,40 @@ test("[LEDGER-521.1] takes neither a longer title with the merchant's name nor a
       ['MCDONALDS 0123', 'personal: Food & Dining'],
     ],
   );
+});
+
+test('[LEDGER-521.1] takes the last expense at the store, whichever of its names or titles says so', async () => {
+  // Each pair is at one store, in two ways: the first expense is the earlier one.
+  await add('personal', 'MCDONALDS 0123', 'Health');
+  await add('personal', '麥當勞', 'Travel');
+  await add('personal', 'Zara', 'Health');
+  await add('personal', 'ZARA TAIPEI', 'Travel');
+  await add('personal', 'Starbucks', 'Health');
+  await add('personal', 'Coffee', 'Travel', { store: '星巴克 信義門市' });
+  await add('personal', 'Snack', 'Health', { store: 'DUNKIN DONUTS' });
+  await add('personal', 'Dunkin', 'Travel');
+  await add('personal', 'Acme Cafe', 'Health');
+  await add('personal', 'Lunch', 'Travel', { store: 'Acme Cafe' });
+  await add('personal', 'Dinner', 'Health', { store: "Joe's Diner" });
+  await add('personal', "Joe's Diner", 'Travel');
+
+  expect(
+    await answers([
+      'MCDONALDS 0123',
+      'ZARA TAIPEI',
+      'STARBUCKS 45678',
+      'DUNKIN 0456',
+      'ACME CAFE',
+      "JOE'S DINER",
+    ]),
+  ).toEqual([
+    ['MCDONALDS 0123', 'personal: Travel'],
+    ['ZARA TAIPEI', 'personal: Travel'],
+    ['STARBUCKS 45678', 'personal: Travel'],
+    ['DUNKIN 0456', 'personal: Travel'],
+    ['ACME CAFE', 'personal: Travel'],
+    ["JOE'S DINER", 'personal: Travel'],
+  ]);
 });
 
 // An expense of another space
@@ -400,14 +520,30 @@ test("[LEDGER-522.1] answers with the category of the same name in the space loo
 test('[LEDGER-522.1] goes by the name the other category has now, not the one saved with the expense', async () => {
   await add('Brisbane', 'Acme Cafe', 'Shopping');
   await rename('Brisbane', 'Shopping', 'Groceries');
-  await createCategory(database, {
-    name: 'Groceries',
-    color: '#43A047',
-    createdByUserId: identity.userId,
-    spaceId: spaces.personal,
-  });
+  await create('personal', 'Groceries');
 
   expect(await answer('ACME CAFE')).toBe('personal: Groceries');
+});
+
+test('[LEDGER-522.1] compares the names without regard to case in letters other than English ones too', async () => {
+  await create('Brisbane', 'Café');
+  await create('Tokyo', 'CAFÉ');
+  await add('Brisbane', 'Acme Cafe', 'Café');
+
+  expect(await answer('ACME CAFE', 'Tokyo')).toBe('Tokyo: CAFÉ');
+});
+
+test('[LEDGER-522.1] answers with the first unarchived one of two categories of the name', async () => {
+  await shareWithSecondShopping();
+  await add('personal', 'Acme Cafe', 'Shopping');
+
+  const both = await answer('ACME CAFE', 'Brisbane');
+  await archive('Brisbane', 'Shopping');
+
+  expect([both, await answer('ACME CAFE', 'Brisbane')]).toEqual([
+    'Brisbane: Shopping',
+    'Brisbane: SHOPPING',
+  ]);
 });
 
 // A category that cannot be given
@@ -455,6 +591,25 @@ test("[LEDGER-524.1] answers with the space's category of the merchant when no e
   ]).toEqual(['personal: Entertainment', 'Brisbane: ENTERTAINMENT']);
 });
 
+test("[LEDGER-524.1] answers with a category the user added in place of the merchant's default one", async () => {
+  await remove('personal', 'Entertainment');
+  await create('personal', 'entertainment');
+
+  expect(await answer('NETFLIX.COM')).toBe('personal: entertainment');
+});
+
+test("[LEDGER-524.1] answers with the first unarchived one of two categories of the merchant's", async () => {
+  await shareWithSecondShopping();
+
+  const both = await answer('ZARA TAIPEI', 'Brisbane');
+  await archive('Brisbane', 'Shopping');
+
+  expect([both, await answer('ZARA TAIPEI', 'Brisbane')]).toEqual([
+    'Brisbane: Shopping',
+    'Brisbane: SHOPPING',
+  ]);
+});
+
 test("[LEDGER-524.1] answers with the merchant's category when every expense there is passed over, and not when one gives a category, in another space too", async () => {
   await add('personal', 'Netflix', 'Uncategorized');
   await add('Brisbane', 'Spotify', 'Bills & Utilities');
@@ -490,11 +645,33 @@ test.each<[string, () => Promise<unknown>]>([
   },
 );
 
-test('[LEDGER-525.1] answers none for an empty name and for one of only spaces', async () => {
-  await add('personal', 'Lunch', 'Shopping');
+test('[LEDGER-532.1] answers none for an empty name and for one of only spaces, also when an expense has such a store or title', async () => {
+  await add('Brisbane', 'Lunch', 'Shopping');
+  await add('Brisbane', 'Dinner', 'Travel', { store: ' ' });
+  await add('Brisbane', 'Coffee', 'Health');
+  await shareBrisbane();
+  await receive({
+    type: 'expense',
+    id: (await expenseTitled('Coffee')).id,
+    units: { title: { value: ' ' } },
+  });
 
-  expect(await answers(['', '   '])).toEqual([
-    ['', undefined],
-    ['   ', undefined],
+  expect([
+    await answer('', 'Brisbane'),
+    await answer(' ', 'Brisbane'),
+    await answer('   ', 'Brisbane'),
+  ]).toEqual([undefined, undefined, undefined]);
+});
+
+// A store's name with a tab or a line break
+
+test("[CATEGORIES-86.1] takes a tab or a line break in the store's name as a space", async () => {
+  await add('personal', 'Acme Cafe', 'Travel');
+
+  expect(await answers(['ACME\nCAFE', 'ACME\tCAFE', 'UBER\nEATS'])).toEqual([
+    ['ACME\nCAFE', 'personal: Travel'],
+    ['ACME\tCAFE', 'personal: Travel'],
+    // Uber Eats's, not Uber's (LEDGER-524.1).
+    ['UBER\nEATS', 'personal: Food & Dining'],
   ]);
 });

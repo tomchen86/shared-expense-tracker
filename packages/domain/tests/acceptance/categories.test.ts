@@ -604,6 +604,9 @@ test.each([
       ['7-11 2241', '7-Eleven'],
       // Han characters, but not 宜家.
       ['ＩＫＥＡ 新莊店', 'IKEA'],
+      // The longest alias, not the earliest, and the earliest of two equally long ones.
+      ['KFC STARBUCKS', 'Starbucks'],
+      ['NIKE ZARA', 'Nike'],
     ],
   ],
   [
@@ -629,6 +632,7 @@ test.each([
       ['ＡＣＭＥ  CAFE', 'ＡＣＭＥ  CAFE'],
       ['阿明麵店', '阿明麵店'],
       ['Uberx', 'Uberx'],
+      ['7-11-2026', '7-11-2026'],
       ['a'.repeat(300), 'a'.repeat(300)],
     ],
   ],
@@ -647,3 +651,15 @@ test.each([
     ).toEqual(expected);
   },
 );
+
+test("[CATEGORIES-86.1] takes a tab or a line break in a store's name as a space", () => {
+  const expected = [
+    ['BURGER\nKING', 'Burger King'],
+    ['ACME\nCAFE', 'ACME CAFE'],
+    ['ACME\tCAFE', 'ACME CAFE'],
+    ['\tAcme Cafe\n', 'Acme Cafe'],
+  ];
+  expect(
+    expected.map(([storeName]) => [storeName, tidyStoreName(storeName)]),
+  ).toEqual(expected);
+});
