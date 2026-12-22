@@ -4,7 +4,7 @@ import type Animated from 'react-native-reanimated';
 export interface PeriodNameProps {
   /** The name of the period a list shows. A screen reader reads it as Choose period. <name>. */
   name: string;
-  /** The six choices in the period menu (LEDGER-110.1, LEDGER-111.2). */
+  /** The choices in the period menu (LEDGER-434.1). */
   options: { id: string; name: string }[];
   /** The ID of the option that is the period shown, when one is. */
   selected?: string;

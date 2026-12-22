@@ -10,7 +10,7 @@ import {
   type GroupMember,
 } from './index';
 
-type GroupDetails = Group & {
+export type GroupDetails = Group & {
   formerMembers: GroupMember[];
   /** Why the group is a read-only copy, and how many of its changes were never sent. */
   copy?: ReadOnlyCopy;

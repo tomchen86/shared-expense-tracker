@@ -237,7 +237,7 @@ const addSushi = (payer = 'Casey') =>
 
 // The Group Total
 
-test('[GROUPS-68.9] shows Group Total on the period row and the total of one currency under it, above the cards, counting every expense of the group', async () => {
+test('[GROUPS-68.10] shows Group Total on the period row and the total of one currency under it, above the cards, counting every expense of the group', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
 
@@ -255,7 +255,7 @@ test('[GROUPS-68.9] shows Group Total on the period row and the total of one cur
   expect(buttons[0].props.accessibilityHint).toBe('Opens Insights');
 });
 
-test('[GROUPS-68.9] joins the currencies on one line of the total, sorted by currency code', async () => {
+test('[GROUPS-68.10] joins the currencies on one line of the total, sorted by currency code', async () => {
   await startWithGroups(BRISBANE);
   // The JPY expense comes first, so the cards, newest first, put USD first.
   await addSushi();
@@ -272,7 +272,7 @@ test('[GROUPS-68.9] joins the currencies on one line of the total, sorted by cur
   expect(linesIn(buttons[0])).toEqual(['¥3,000, $125.01', '›']);
 });
 
-test("[GROUPS-68.9] shows the Group Total that counts an expense's new amount", async () => {
+test("[GROUPS-68.10] shows the Group Total that counts an expense's new amount", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await showGroup('Brisbane');
@@ -291,7 +291,7 @@ test("[GROUPS-68.9] shows the Group Total that counts an expense's new amount", 
   );
 });
 
-test("[GROUPS-68.9] pushes the group's Insights onto the Groups tab when the Group Total is pressed", async () => {
+test("[GROUPS-68.10] pushes the group's Insights onto the Groups tab when the Group Total is pressed", async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await showGroup('Brisbane');
@@ -307,10 +307,11 @@ test("[GROUPS-68.9] pushes the group's Insights onto the Groups tab when the Gro
     'Insights',
   ]);
   expect(app.getPathname()).toBe('/groups/insights');
+  expect(app.getSearchParams()).toMatchObject({ period: 'all' });
   await expectTotals(['$125.01'], 'Groups');
 });
 
-test('[GROUPS-68.9] pushes one Insights when the Group Total is pressed twice', async () => {
+test('[GROUPS-68.10] pushes one Insights when the Group Total is pressed twice', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await showGroup('Brisbane');
@@ -329,7 +330,7 @@ test('[GROUPS-68.9] pushes one Insights when the Group Total is pressed twice', 
   ]);
 });
 
-test('[GROUPS-68.9] shows no period row and no total on a group without expenses', async () => {
+test('[GROUPS-68.10] shows no period row and no total on a group without expenses', async () => {
   await startWithGroups(BRISBANE);
 
   await showGroup('Brisbane');
@@ -339,7 +340,7 @@ test('[GROUPS-68.9] shows no period row and no total on a group without expenses
   expect(periodName(screenOf('Brisbane'))).toBeUndefined();
 });
 
-test("[GROUPS-68.9] [GROUPS-177.1] shows an archived group's period row and total above Restore Group and the cards", async () => {
+test("[GROUPS-68.10] [GROUPS-177.1] shows an archived group's period row and total above Restore Group and the cards", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await archiveGroup('Brisbane');
@@ -359,7 +360,7 @@ test("[GROUPS-68.9] [GROUPS-177.1] shows an archived group's period row and tota
   );
 });
 
-test("[GROUPS-68.9] pushes an archived group's Insights onto the Settings tab when its Group Total is pressed", async () => {
+test("[GROUPS-68.10] pushes an archived group's Insights onto the Settings tab when its Group Total is pressed", async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await archiveGroup('Brisbane');
@@ -378,6 +379,7 @@ test("[GROUPS-68.9] pushes an archived group's Insights onto the Settings tab wh
     'Insights',
   ]);
   expect(app.getPathname()).toBe('/settings/archived-groups/insights');
+  expect(app.getSearchParams()).toMatchObject({ period: 'all' });
   await expectTotals(['$125.01'], 'Settings');
 });
 

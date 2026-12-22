@@ -1,0 +1,33 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-128.1] Tapping Close while lunch has matches across months restores this month and its cards'
+---
+- evalScript: '${output.today = new Date()}'
+- evalScript: "${output.months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}"
+- evalScript: '${output.thisMonth = output.months[output.today.getMonth()]}'
+- evalScript: '${output.thisYear = String(output.today.getFullYear())}'
+- evalScript: '${output.lastMonth15 = new Date(output.today.getFullYear(), output.today.getMonth() - 1, 15)}'
+- evalScript: "${output.lastMonthDate = output.lastMonth15.getFullYear() + '-' + ('0' + (output.lastMonth15.getMonth() + 1)).slice(-2) + '-15'}"
+- evalScript: "${output.seedJson = JSON.stringify({ name: 'Taylor', expenses: [{ title: 'Lunch', amount: '3.00' }, { title: 'Lunch box', amount: '2.00', date: output.lastMonthDate }, { title: 'Coffee', amount: '4.00' }] })}"
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: ${output.seedJson}
+- assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
+- assertVisible: Lunch, .*
+- assertVisible: Coffee, .*
+- assertNotVisible: Lunch box, .*
+- tapOn: Search
+- waitForAnimationToEnd
+- inputText: lunch
+- assertVisible: 2 items
+- assertVisible: Lunch, .*
+- assertVisible: Lunch box, .*
+- assertNotVisible: Coffee, .*
+- assertNotVisible: Choose period\..*
+# Close the field with the matches still showing and without pressing the keyboard's search key.
+- tapOn: Close
+- waitForAnimationToEnd
+- assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
+- assertVisible: Lunch, .*
+- assertVisible: Coffee, .*
+- assertNotVisible: Lunch box, .*

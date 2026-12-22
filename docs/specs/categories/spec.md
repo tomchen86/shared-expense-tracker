@@ -1205,12 +1205,12 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 #### Scenario: the default categories
 
 - **WHEN** one expense is added in each of the nine default categories
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: Android
 
 - **WHEN** one expense is added in each of the nine default categories on Android
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: categories you added
 
@@ -1259,7 +1259,7 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 
 ### Requirement: CATEGORIES-64.1 A chosen icon is the category's emoji
 
-WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.5) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
+WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.6) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
 
 #### Scenario: a chosen icon
 
