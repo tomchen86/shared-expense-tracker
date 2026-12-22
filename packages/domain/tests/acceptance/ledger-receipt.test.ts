@@ -3070,6 +3070,18 @@ describe('the store', () => {
     });
   });
 
+  test('[LEDGER-511.1] does not return a line with an amount beside it, printed above the items', () => {
+    const rows = (amount: string): Row[] => [
+      ['Harbour Rewards', amount],
+      ...BOUGHT,
+      ['Total', '10.50'],
+      'Harbour Rewards',
+    ];
+    expect(read(rows('-2.00')).totalMinor).toBe(1050);
+    expect(read(rows('-2.00')).store).toBeUndefined();
+    expect(read(rows(''))).toEqual({ ...WHOLE, store: 'Harbour Rewards' });
+  });
+
   test('[LEDGER-511.1] returns the store of a receipt without items, from above its total', () => {
     const slip = (last: string) =>
       read(['Harbour Deli', ['Total', '10.50'], last]);
