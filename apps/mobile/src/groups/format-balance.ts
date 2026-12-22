@@ -30,20 +30,18 @@ export function outstandingBalances(
   locale: string,
 ) {
   const t = translate(locale);
-  const owed = (sign: 1n | -1n) =>
-    amounts
-      .filter(({ members }) => sign * members.get(ownId)!.net > 0n)
-      .map(({ currency, members }) =>
-        formatCurrency(sign * members.get(ownId)!.net, currency, locale),
-      )
+  const nets = yourNets(amounts, ownId, locale);
+  const listed = (owed: boolean) =>
+    nets
+      .filter((net) => net.owed === owed)
+      .map(({ amount }) => amount)
       .join(t('common.listSeparator'));
-  const youOwe = owed(-1n);
-  const youAreOwed = owed(1n);
-  const lines = [
+  const youOwe = listed(false);
+  const youAreOwed = listed(true);
+  return [
     ...(youOwe ? [t('groups.youOwe', { amount: youOwe })] : []),
     ...(youAreOwed ? [t('groups.youAreOwed', { amount: youAreOwed })] : []),
   ];
-  return lines;
 }
 
 /**
