@@ -10,7 +10,8 @@ export const filters = {
     ({ name, count }) => `${name}，${count} 筆支出`,
   ),
   'filters.saved': label('Filter Saved', '已儲存篩選條件'),
-  'filters.saveCurrent': label('Save Current Filter…', '儲存目前篩選條件…'),
+  'filters.saveCurrent': label('Save Current Filter…', '儲存為常用篩選條件'),
+  'filters.remove': label('Remove Filters', '移除篩選條件'),
   'filters.ledger': label('Ledger', '帳本'),
   'filters.paidByMe': label('Paid by Me', '由我付款'),
   'filters.lowest': label('Lowest amount', '最低金額'),
@@ -68,20 +69,10 @@ export const filters = {
     ({ amount }) => `${amount} or less`,
     ({ amount }) => `${amount} 以下`,
   ),
-  'filters.delete': phrase(
-    { name: 'text' },
-    ({ name }) => `Delete “${name}”?`,
-    ({ name }) => `要刪除「${name}」嗎？`,
-  ),
   'filters.apply': phrase(
     { name: 'text' },
     ({ name }) => `Apply saved filter ${name}`,
     ({ name }) => `套用已儲存的篩選條件「${name}」`,
-  ),
-  'filters.deleteName': phrase(
-    { name: 'text' },
-    ({ name }) => `Delete saved filter ${name}`,
-    ({ name }) => `刪除已儲存的篩選條件「${name}」`,
   ),
   'filters.noResults': phrase(
     { query: 'text' },

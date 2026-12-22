@@ -85,7 +85,8 @@ export function shortTime(
 }
 
 // Currency symbols in the base formats. When no symbol is assigned, use
-// the ISO code followed by a space, as in the native currency formatter.
+// the ISO code followed by a space, which `formatCurrency` makes a no-break
+// one, as in the native currency formatter.
 const shared = {
   BRL: 'R$',
   CAD: 'CA$',
@@ -136,7 +137,7 @@ export function formatCurrency(
   if (amount < 0n) throw new RangeError('Negative amount');
   const scale = 10n ** BigInt(decimals);
   return (
-    prefix +
+    prefix.replaceAll(' ', '\u00A0') +
     grouped(amount / scale) +
     (decimals ? '.' + String(amount % scale).padStart(decimals, '0') : '')
   );

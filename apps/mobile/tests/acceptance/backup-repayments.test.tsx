@@ -172,15 +172,13 @@ async function expectRefused(file: string, sql: string) {
 const BALANCES = [
   'Taylor (You)',
   'Owes $13.34',
-  'Paid $0.00 · Share $33.34',
-  'Repaid $20.00 · Received $0.00',
+  'Share $33.34 · Repaid $20.00',
   'Casey',
   'Is Owed $46.67',
-  'Paid $100.01 · Share $33.34',
-  'Repaid $0.00 · Received $20.00',
+  'Paid $100.01 · Share $33.34 · Received $20.00',
   'Blake',
   'Owes $33.33',
-  'Paid $0.00 · Share $33.33',
+  'Share $33.33',
 ];
 
 // What an export file carries
@@ -197,7 +195,7 @@ test('[BACKUP-30.1] gives a new phone the repayments of the export file, with th
   ]);
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $13.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $13.34']),
   );
   expect(repaymentRowNames('Brisbane')).toEqual([
     'You paid Casey, $20.00, Repayment, Nov 14, 2026',
@@ -237,7 +235,7 @@ test('[BACKUP-30.1] leaves nothing of a repayment the phone recorded after it ex
   ]);
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $13.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $13.34']),
   );
 });
 
@@ -252,7 +250,7 @@ test('[BACKUP-30.1] leaves no repayment on a phone that imports a file without a
   expect(await storedRepayments(taylors.database)).toEqual([]);
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $33.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $33.34']),
   );
 });
 
@@ -488,7 +486,7 @@ test("[BACKUP-32.1] gives a new phone a deleted repayment in its group's Deleted
   expect(dataIn(phone.database)).toEqual(data);
   await showGroup('Brisbane');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $33.34']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $33.34']),
   );
   expect(repaymentRowNames('Brisbane')).toEqual([]);
   await showDeletedExpenses('Brisbane');
@@ -505,7 +503,7 @@ test('[BACKUP-32.1] restores an imported deleted repayment on the new phone', as
   await waitFor(() =>
     expect(repaymentRowNames('Brisbane')).toEqual([ROW_NAME]),
   );
-  expect(balanceLines('Brisbane')).toEqual(['You owe: $13.34']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe $13.34']);
 });
 
 test('[BACKUP-32.1] keeps the place of a deleted repayment among the deleted expenses', async () => {
@@ -542,7 +540,7 @@ test('[BACKUP-32.1] gives a new phone an edited repayment as it was after the ed
       'Repayment',
     ]),
   );
-  expect(balanceLines('Brisbane')).toEqual(['You owe: $23.34']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe $23.34']);
 });
 
 test.each([

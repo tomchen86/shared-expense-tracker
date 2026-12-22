@@ -38,7 +38,7 @@ export async function readGroupSums(
   // Queued together, so that no other read comes between them (ADR-0006).
   const [totals, paid, shares, repaid, received] = await Promise.all([
     database.all<{ groupId: string; currency: string; total: string }>(
-      // A currency that only a repayment uses has a total of 0 (GROUPS-71.3).
+      // A currency that only a repayment uses has a total of 0 (GROUPS-71.4).
       `SELECT groupId, currency, CAST(SUM(amount) AS TEXT) AS total FROM (
          SELECT e.spaceId AS groupId, e.currency AS currency, e.amountMinor AS amount
          FROM expenses AS e

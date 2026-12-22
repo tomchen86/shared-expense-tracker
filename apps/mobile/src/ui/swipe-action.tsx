@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -101,7 +102,10 @@ export function SwipeListScope({
 export function SwipeScrollView({
   backSwipe,
   ...props
-}: ScrollViewProps & { backSwipe?: boolean }) {
+}: ScrollViewProps & {
+  backSwipe?: boolean;
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+}) {
   return (
     <SwipeListScope backSwipe={backSwipe}>
       <ListGesture>

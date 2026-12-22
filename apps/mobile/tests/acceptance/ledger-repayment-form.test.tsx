@@ -650,11 +650,10 @@ test('[LEDGER-344.1] saves a repayment from a former member under the member ID 
     { amountMinor: 2000, payer: ids.Blake, receiver: ids.Taylor },
   ]);
   await waitFor(() =>
-    expect(balancesLines().slice(-4)).toEqual([
+    expect(balancesLines().slice(-3)).toEqual([
       'Blake',
       'Settled up',
-      'Paid $0.00 · Share $20.00',
-      'Repaid $20.00 · Received $0.00',
+      'Share $20.00 · Repaid $20.00',
     ]),
   );
 });
@@ -709,15 +708,12 @@ test('[LEDGER-344.1] shows the new nets in the Balances that stayed open', async
     expect(balancesLines()).toEqual([
       YOU,
       'Settled up',
-      'Paid $40.00 · Share $20.00',
-      'Repaid $0.00 · Received $20.00',
+      'Paid $40.00 · Share $20.00 · Received $20.00',
       'Casey',
       'Settled up',
-      'Paid $0.00 · Share $20.00',
-      'Repaid $20.00 · Received $0.00',
+      'Share $20.00 · Repaid $20.00',
       'Blake',
       'Settled up',
-      'Paid $0.00 · Share $0.00',
     ]),
   );
 });
@@ -750,7 +746,7 @@ test('[LEDGER-344.1] keeps the repayment and the nets after the app starts again
   const app = await startWithDinner();
   await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]),
   );
 
   await restart(app);
@@ -759,7 +755,7 @@ test('[LEDGER-344.1] keeps the repayment and the nets after the app starts again
   await waitFor(() =>
     expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   expect(await storedRepayments(file)).toHaveLength(1);
 });
 

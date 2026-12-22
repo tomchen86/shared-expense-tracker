@@ -17,6 +17,12 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 
 Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/<頁面>.json`：一般的網頁用抓網頁的工具只拿得到標題。
 
+## 基準的 iOS 版本
+
+設計和檢查都以 iOS 27 的樣子為準（owner 2026-12-22 在 issue 482 的決定）。app 支援的最低 iOS 版本不因此改變，舊版本照系統給的樣子。
+
+下面各表寫著 26.5 的對照，是當時看的版本：改到那個畫面或元件時，在 iOS 27 上重新看過對照的原廠畫面，再更新那一列的版本和參考檔。
+
 ## Token
 
 | 種類 | 定義在哪裡 | 對照 |
@@ -33,6 +39,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
 | Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
+| Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
 | New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、By amount 時每位的分攤的金額欄位、By item 時的品項和「Add Item」、Left over 那一列和它下面的 Between 或 Left over 的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.3、LEDGER-283.2、LEDGER-291.1 到 LEDGER-295.1、LEDGER-300.1 到 LEDGER-303.1、LEDGER-286.3） | Split、Left over、Between 和每個品項的 For 都是 `MenuField`，和表單的其他清單一樣。百分比欄位、分攤的金額欄位和 Left over 的百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫。欄位下面說加起來差多少的那句話（LEDGER-251.2、LEDGER-285.3、LEDGER-296.2）是小字：不夠時是次要文字的顏色，超過時是紅色；百分比的那句在開始填之前不顯示。一個品項是一列：左邊是紅色的減號按鈕（Remove item）和名稱欄位，右邊是靠右的金額欄位，字很大時金額欄位換到下一行，下面是 For 那一列；「Add Item」是一列藍色文字按鈕。都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
@@ -47,6 +54,11 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Filters 的 Store 和清單上的 Store 膠囊 | 跟 Category 用同一種多選選單，在其他條件後面（LEDGER-109.3、LEDGER-133.3、LEDGER-443.1） | | |
 | Insights 和每一列的支出 | 未定。期間列與總額之間沿用清單的篩選膠囊。總額下面的分析方式是一個系統選單，只有一種時是文字。多種幣別才在各圖表上方寫幣別。沒有分析方式時和打開一列後，都沿用清單的日期和支出卡片（INSIGHTS-48.2、INSIGHTS-49.2、INSIGHTS-61.1 至 INSIGHTS-69.1） | | |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
+| Filters 最後的兩個動作 | 沒有卡片，直接在 sheet 的底上，置中，一上一下：「Save Current Filter…」，下面是圓圈裡一個減號和「Remove Filters」；沒有篩選條件時兩個都是灰色（LEDGER-139.2、LEDGER-445.1）。「Remove Filters」的用字和減號照 Photos 的篩選選單。owner 2026-12-22 在 issue 482 的決定，沒有截過對照的圖 | | |
+| Filters 的 SAVED FILTERS 列 | 一列只有名稱，套用中的有打勾；往左滑出現刪除，和類別的列一樣，沒有減號按鈕，刪除前不問（LEDGER-446.1、LEDGER-447.1） | | |
+| 群組的畫面上你的淨額的卡片 | 我們自己的 Insights 的卡片：最上面是灰色的「Balances」和「›」，下面每個幣別一行，金額大，後面是灰色的「You owe」或「You're owed」（GROUPS-69.7）。owner 2026-12-22 在 issue 482 的決定 | | |
+| Balances | 一個人兩行：名字和淨額在同一行，下面一行是灰色的 Paid、Share、Repaid、Received，是 0 的不寫，放不下時整項換行（GROUPS-71.4、GROUPS-207.1）。沒有對照的原廠畫面，是 owner 2026-12-22 在 issue 482 的決定 | | |
+| Insights 的總額卡片上的「Your share」 | 灰色、一般粗細，只有總額是大字（INSIGHTS-72.1）。owner 2026-12-22 在 issue 482 的決定 | | |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 群組的畫面和 Deleted Expenses 上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，是按鈕，點了推入還款的明細，在 Deleted Expenses 是唯讀明細（LEDGER-350.3、LEDGER-370.1、LEDGER-379.1）。還沒上傳時，「<還的人> paid <收的人>」和金額之間是支出的卡片的那個時鐘（LEDGER-388.1）；需要確認時，「Repayment」下面多支出的卡片的那一行標記（LEDGER-384.1） | | |
@@ -63,8 +75,8 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 元件 | iOS 上誰畫 | 對照的原廠畫面（iOS 版本） | 需求 |
 | --- | --- | --- | --- |
 | 分頁列（`app/(tabs)/_layout.tsx`） | 系統 | 未定 | SHELL-6.1 |
-| `HeaderActions` | 系統 | 未定 | SHELL-47.2 |
-| `HeaderSearch` | 系統，隨著導覽列展開或收起 | 未定 | SHELL-73.2、LEDGER-128.1、LEDGER-441.1 |
+| `HeaderActions` | 系統 | 篩選鈕照 Photos：自己一個玻璃圓，不和旁邊的搜尋鈕或選單鈕連成一個膠囊，那兩個也各自一個圓；有篩選條件時，玻璃圓裡是系統藍的圓底和白色的線，是系統畫的雙色符號，不是圖片，所以跟著深色外觀和「增加對比」變。沒有截過對照的圖。沒有篩選鈕的導覽列照系統的樣子，其他按鈕未定 | SHELL-47.2、SHELL-72.3、SHELL-90.1、SHELL-91.1 |
+| `HeaderSearch` | 系統，隨著導覽列展開或收起 | 搜尋鈕照 Photos，自己一個玻璃圓。沒有截過對照的圖 | SHELL-73.2、SHELL-90.1、LEDGER-128.1、LEDGER-441.1 |
 | `PeriodBar`、`PeriodName` | `GlassSurface` 上自己畫名稱和箭頭，名稱上疊系統選單 | 未定 | LEDGER-108.4、LEDGER-110.2、LEDGER-114.3、LEDGER-434.1、INSIGHTS-28.3、INSIGHTS-33.3 |
 | `PeriodArrow` | 自己畫，期間列和選月份的年份兩邊用同一種 | 未定 | LEDGER-108.4、LEDGER-436.1 |
 | `PeriodPicker` | 共用的 `Sheet`，裡面自己畫每列三個的年份或月份按鈕，年份選單用 `MenuField` | 未定 | LEDGER-435.1 至 LEDGER-437.1、SHELL-47.2 |
@@ -79,7 +91,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `DateRange` | 兩個 `DateField` 中間隔著「–」，並排放不下時上下排 | 未定 | LEDGER-112.2、INSIGHTS-46.2 |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
-| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2 |
+| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |

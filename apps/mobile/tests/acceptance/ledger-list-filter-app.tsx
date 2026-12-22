@@ -7,7 +7,12 @@ import {
   within,
 } from '@testing-library/react-native';
 import { barTitled } from './group-details-app';
-import { inTreeOrder, nameOf } from './ledger-expense-app';
+import {
+  doAction,
+  inTreeOrder,
+  nameOf,
+  namesWithAction,
+} from './ledger-expense-app';
 import {
   asRead,
   capsuleRow,
@@ -77,7 +82,10 @@ export const NO_RESULTS_FILTERED_HINT =
   'Filters are on too. Check the spelling, or clear the filters to search every expense.';
 export const SAVE_FILTER = 'Save Current Filter…';
 export const FILTER_SAVED = 'Filter Saved';
+/** The button a list shows itself under a notice (LEDGER-138.1). */
 export const CLEAR_FILTERS = 'Clear Filters';
+/** The action at the end of Filters (LEDGER-139.2). */
+export const REMOVE_FILTERS = 'Remove Filters';
 export const SAVED_FILTERS = 'SAVED FILTERS';
 
 // The rows of Filters that open a list
@@ -273,7 +281,7 @@ export const amountTexts = () =>
     return field && String(field.props.value ?? field.props.defaultValue ?? '');
   });
 
-/** The button of Filters named `name`, such as Clear Filters; undefined while Filters has none. */
+/** The button of Filters named `name`, such as Remove Filters; undefined while Filters has none. */
 export const filtersButton = (name: string) =>
   within(filtersRoot())
     .queryAllByRole('button')
@@ -285,10 +293,17 @@ export function filtersButtonEnabled(name: string) {
   return button !== undefined && !isDisabled(button);
 }
 
+/**
+ * `text` with its control characters escaped: a stored name can hold NUL (LEDGER-417.2), which in a
+ * failure message would make the JUnit XML unreadable.
+ */
+export const escaped = (text: string) => JSON.stringify(text).slice(1, -1);
+
 /** Presses the button of Filters named `name`; a disabled one takes no press. */
 export async function pressInFilters(name: string) {
-  const button = filtersButton(name);
-  if (button === undefined) throw new Error(`Filters has no ${name}`);
+  const buttons = within(filtersRoot()).queryAllByRole('button').map(nameOf);
+  expect(buttons.map((each) => escaped(asRead(each)))).toContain(escaped(name));
+  const button = filtersButton(name)!;
   if (!isDisabled(button)) await fireEvent.press(button);
   await settle();
 }
@@ -326,9 +341,9 @@ export const setAmounts = (barTitle: string, min?: string, max?: string) =>
     if (max !== undefined) await typeAmount('Highest amount', max);
   });
 
-/** Presses Clear Filters in the Filters of the bar titled `barTitle`. */
-export const clearInFilters = (barTitle: string) =>
-  inFilters(barTitle, () => pressInFilters(CLEAR_FILTERS));
+/** Presses Remove Filters in the Filters of the bar titled `barTitle`. */
+export const removeInFilters = (barTitle: string) =>
+  inFilters(barTitle, () => pressInFilters(REMOVE_FILTERS));
 
 // The Filters action in a list's title bar
 
@@ -336,15 +351,28 @@ interface BarItem {
   type: string;
   title?: string;
   accessibilityLabel?: string;
-  tintColor?: unknown;
+  icon?: { type?: string; name?: string };
+  sharesBackground?: boolean;
 }
 
 const FILTERS_NAME = /^Filters(, on)?$/;
 
+/** The icons of the Filters action on iOS while the list has no filter, and while it has one (SHELL-72.3). */
+const FILTER_OFF = 'line.3.horizontal.decrease';
+const FILTER_ON = 'line.3.horizontal.decrease.circle.fill';
+
+/** Every color a bar item on iOS is given, under whatever name it is given. */
+const colorsOf = (item: object): unknown[] =>
+  Object.entries(item).flatMap(([key, value]) => {
+    if (/colou?rs?$/i.test(key)) return Array.isArray(value) ? value : [value];
+    return value !== null && typeof value === 'object' ? colorsOf(value) : [];
+  });
+
 /**
- * The Filters action of the bar titled `barTitle`: what a screen reader reads for it, and the
- * color its icon is drawn in, which on iOS is undefined while the bar draws it as it draws its
- * other buttons.
+ * The Filters action of the bar titled `barTitle`: what a screen reader reads for it, its icon,
+ * and the colors the icon is given, none while the bar draws it as it draws its other buttons. On
+ * iOS the icon is the name of an SF Symbol, undefined for a picture, and `ownCircle` says whether
+ * the item asks for a glass background that it shares with no other (SHELL-90.1).
  */
 export function filtersAction(barTitle: string) {
   const bar = barTitled(barTitle);
@@ -356,7 +384,9 @@ export function filtersAction(barTitle: string) {
   if (item !== undefined)
     return {
       name: item.accessibilityLabel || item.title,
-      tint: item.tintColor,
+      icon: item.icon?.type === 'sfSymbol' ? item.icon.name : undefined,
+      colors: colorsOf(item).filter((color) => color != null),
+      ownCircle: item.sharesBackground === false,
     };
   const button = nativeViews(/^RNSScreenStackHeaderSubview$/, bar)
     .filter((subview) => subview.props.type === 'right')
@@ -364,9 +394,12 @@ export function filtersAction(barTitle: string) {
     .find((candidate) => FILTERS_NAME.test(nameOf(candidate)));
   if (button === undefined)
     throw new Error(`The bar titled ${barTitle} has no Filters`);
+  const [icon] = iconsIn(button, 'android');
   return {
     name: nameOf(button),
-    tint: iconsIn(button, 'android')[0]?.color as unknown,
+    icon: icon?.name,
+    colors: [icon?.color as unknown],
+    ownCircle: undefined,
   };
 }
 
@@ -384,6 +417,22 @@ export const sameColor = (one: unknown, other: unknown) =>
 export const isColor = (tint: unknown, color: unknown) =>
   sameColor(tint, color) ||
   (typeof color === 'string' && tint != null && tint === processColor(color));
+
+/**
+ * How the Filters action of the bar titled `barTitle` is drawn (SHELL-72.3): on, its icon in
+ * `accent`, which on iOS is the disc of the symbol for on; off, the plain icon without that color;
+ * else what it is given.
+ */
+export function filtersIcon(barTitle: string, accent: unknown) {
+  const { icon, colors } = filtersAction(barTitle);
+  const accented = colors.some((color) => isColor(color, accent));
+  const [off, on] = onAndroid()
+    ? ['filter_list', 'filter_list']
+    : [FILTER_OFF, FILTER_ON];
+  if (icon === on && accented) return 'on';
+  if (icon === off && !accented) return 'off';
+  return { icon, accented };
+}
 
 // The capsule row
 
@@ -581,7 +630,7 @@ export async function pressClearFilters(root: HostView) {
 // Saved filters
 
 const APPLY = 'Apply saved filter ';
-const DELETE = 'Delete saved filter ';
+const DELETE = 'Delete';
 
 /** The saved filters Filters lists, top to bottom, as [name, marked as the current one]. */
 export const savedFilters = () =>
@@ -599,12 +648,11 @@ export const savedFilters = () =>
 /** The names of the saved filters Filters lists, top to bottom. */
 export const savedFilterNames = () => savedFilters().map(([name]) => name);
 
-/** The names of the saved filters that Filters offers to delete, top to bottom. */
+/** The names of the saved filters whose row a screen reader can delete with an action, top to bottom (LEDGER-446.1). */
 export const deletableFilters = () =>
-  within(filtersRoot())
-    .queryAllByRole('button')
-    .filter((button) => nameOf(button).startsWith(DELETE))
-    .map((button) => asRead(nameOf(button)).slice(DELETE.length));
+  namesWithAction(filtersRoot(), DELETE).map((name) =>
+    asRead(name).slice(APPLY.length),
+  );
 
 /** Whether Filters shows the SAVED FILTERS heading. */
 export const hasSavedSection = () =>
@@ -621,11 +669,16 @@ export async function applySavedFrom(barTitle: string, name: string) {
   await applySaved(name);
 }
 
-/** Presses the delete button of the saved filter named `name` in the open Filters. */
-export const pressDeleteSaved = (name: string) =>
-  pressInFilters(`${DELETE}${name}`);
+/**
+ * Deletes the saved filter named `name` in the open Filters with its row's screen reader action,
+ * which does what the action a swipe reveals does (LEDGER-446.1); only an E2E flow can swipe.
+ */
+export async function deleteSaved(name: string) {
+  expect(deletableFilters().map(escaped)).toContain(escaped(name));
+  await doAction(filtersRoot(), `${APPLY}${name}`, DELETE);
+}
 
-// Naming a filter to save it: a system prompt on iOS, a dialog on Android (LEDGER-143.5)
+// Naming a filter to save it: a system prompt on iOS, a dialog on Android (LEDGER-143.6)
 
 interface PromptButton {
   text?: string;

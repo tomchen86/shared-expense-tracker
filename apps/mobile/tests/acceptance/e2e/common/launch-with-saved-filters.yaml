@@ -1,0 +1,59 @@
+# Starts the app with three saved filters of the expense list, 1 or more, 11 or more and 111 or
+# more, in this order, and opens Filters with the last one on. Filters is longer than the screen, so
+# it scrolls: on the small Android screen of scripts/e2e-android.sh (ADR-0014) as it is, and on iOS
+# because the app starts again at the largest text size, as in date-row-large-text.yaml. Not a flow
+# of its own: Maestro runs only the files at the top of a folder.
+appId: com.tomchen.sharedexpensetracker
+---
+# Two expenses of today, which every filter here leaves in the list.
+- runFlow:
+    file: launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","expenses":[{"title":"Rent","amount":"400.00"},{"title":"Flight","amount":"900.00"}]}'
+# Each time, one 1 more in Lowest amount, saved under the name the app suggests. Filters opens again
+# without the keyboard, so Save Current Filter… is not under it.
+- repeat:
+    times: 3
+    commands:
+      - tapOn: Filters.*
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: Lowest amount
+      - tapOn: Lowest amount
+      - inputText: '1'
+      - runFlow: done-after-typing.yaml
+      - waitForAnimationToEnd
+      - tapOn: Filters.*
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: Save Current Filter…
+      - tapOn: Save Current Filter…
+      - waitForAnimationToEnd
+      - tapOn: Save
+      - waitForAnimationToEnd
+      - tapOn: Done
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - stopApp
+      - launchApp:
+          arguments:
+            UIPreferredContentSizeCategoryName: UICTContentSizeCategoryAccessibilityXXXL
+      - extendedWaitUntil:
+          visible:
+            text: Expenses
+            selected: true
+          timeout: 30000
+      - waitForAnimationToEnd
+- tapOn: Filters.*
+- waitForAnimationToEnd
+- assertVisible:
+    text: SAVED FILTERS
+    below: Done
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible: Apply saved filter 11 or more.*
+- assertVisible:
+    text: Apply saved filter 111 or more.*
+    selected: true

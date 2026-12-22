@@ -1,0 +1,82 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-449.1] Scrolling Filters or pressing the row of a saved filter closes the row that shows Delete, and deletes nothing'
+tags:
+  - android
+---
+# The filters 1 or more, 11 or more and 111 or more are saved, the last one is on, and Filters is
+# open and longer than the screen. A closed row can keep a Delete that no one can press, so only an enabled one counts.
+- runFlow: common/launch-with-saved-filters.yaml
+# Scrolling, from another row. iOS keeps some offscreen nodes, so a heading that has gone is one no
+# longer below the fixed bar, as in category-row-closes.yaml.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    text: Delete
+    enabled: true
+- swipe:
+    from:
+      text: Apply saved filter 11 or more.*
+    direction: UP
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: SAVED FILTERS
+    below: Done
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- scrollUntilVisible:
+    element:
+      text: SAVED FILTERS
+      below: Done
+    direction: UP
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible: Apply saved filter 11 or more.*
+# Pressing another row applies it, which closes Filters.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    text: Delete
+    enabled: true
+- tapOn: Apply saved filter 11 or more.*
+- waitForAnimationToEnd
+- assertNotVisible: Done
+- tapOn: Filters.*
+- waitForAnimationToEnd
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible:
+    text: Apply saved filter 11 or more.*
+    selected: true
+- assertNotVisible:
+    text: Delete
+    enabled: true
+# So does pressing the row itself.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    text: Delete
+    enabled: true
+- tapOn: Apply saved filter 1 or more.*
+- waitForAnimationToEnd
+- assertNotVisible: Done
+- tapOn: Filters.*
+- waitForAnimationToEnd
+- assertVisible:
+    text: Apply saved filter 1 or more.*
+    selected: true
+- assertVisible: Apply saved filter 11 or more.*
+- assertNotVisible:
+    text: Delete
+    enabled: true

@@ -48,34 +48,32 @@ export const STRANGER = 'c0000000-0000-4000-8000-0000000000c9';
 /** The first line of the row of a repayment Taylor pays Casey. */
 export const ROW = 'You paid Casey';
 /** Your net on Brisbane's screen with Dinner alone, and with Dinner and 50.00 that Taylor paid Casey. */
-export const OWE = ['You owe: $33.34'];
-export const OWED = ["You're owed: $16.66"];
+export const OWE = ['You owe $33.34'];
+export const OWED = ["You're owed $16.66"];
 
 export const DINNER_BALANCES = [
   'Taylor (You)',
   'Owes $33.34',
-  'Paid $0.00 · Share $33.34',
+  'Share $33.34',
   'Casey',
   'Is Owed $66.68',
   'Paid $100.01 · Share $33.33',
   'Blake',
   'Owes $33.34',
-  'Paid $0.00 · Share $33.34',
+  'Share $33.34',
 ];
 
 /** Balances with Dinner and 50.00 that Taylor paid Casey. */
 export const REPAID_BALANCES = [
   'Taylor (You)',
   'Is Owed $16.66',
-  'Paid $0.00 · Share $33.34',
-  'Repaid $50.00 · Received $0.00',
+  'Share $33.34 · Repaid $50.00',
   'Casey',
   'Is Owed $16.68',
-  'Paid $100.01 · Share $33.33',
-  'Repaid $0.00 · Received $50.00',
+  'Paid $100.01 · Share $33.33 · Received $50.00',
   'Blake',
   'Owes $33.34',
-  'Paid $0.00 · Share $33.34',
+  'Share $33.34',
 ];
 
 /** A repayment's money: 5000 USD that Taylor pays Casey, unless `changes` says otherwise. */

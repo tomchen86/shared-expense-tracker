@@ -21,7 +21,7 @@ import {
 import { chooseSort } from './ledger-list-find-app';
 import {
   capsuleOf,
-  clearInFilters,
+  removeInFilters,
   setAmounts,
 } from './ledger-list-filter-app';
 import {
@@ -415,7 +415,7 @@ test('[LEDGER-142.1] keeps the filter of the expense list when another phone res
   await expectCards(['Dinner']);
 
   // The event did put Lunch back: it is on the list once the filter is cleared.
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(cardTitles()).toContain('Lunch');
 });
 
@@ -496,13 +496,13 @@ test('[SYNC-29.3] counts it in Balances and in Insights', async () => {
     expect(balancesLines()).toEqual([
       'Taylor (You)',
       'Owes $48.34',
-      'Paid $0.00 · Share $48.34',
+      'Share $48.34',
       'Casey',
       'Is Owed $81.68',
       'Paid $130.01 · Share $48.33',
       'Blake',
       'Owes $33.34',
-      'Paid $0.00 · Share $33.34',
+      'Share $33.34',
     ]),
   );
 });

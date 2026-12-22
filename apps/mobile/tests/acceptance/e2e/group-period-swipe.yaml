@@ -36,7 +36,7 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
 # not open. You paid for both expenses and share them with Casey, so you are owed half.
 - swipe:
     from:
-      text: "You're owed: .*"
+      text: "Balances, You're owed .*"
     direction: LEFT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. Group Total
@@ -95,7 +95,7 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
 # Balances does not open.
 - swipe:
     from:
-      text: "You're owed: .*"
+      text: "Balances, You're owed .*"
     direction: LEFT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}

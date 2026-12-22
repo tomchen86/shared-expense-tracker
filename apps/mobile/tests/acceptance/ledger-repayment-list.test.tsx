@@ -81,7 +81,7 @@ import {
   sortView,
   typeSearch,
 } from './ledger-list-find-app';
-import { capsuleRow, choose, clearInFilters } from './ledger-list-filter-app';
+import { capsuleRow, choose, removeInFilters } from './ledger-list-filter-app';
 import {
   categoryCardTitles,
   categorySummary,
@@ -579,7 +579,7 @@ test('[LEDGER-351.1] hides repayment rows while a filter is on, counts only expe
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
   expect(listCount(brisbane())).toBe('1 item');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 });
 
 test('[LEDGER-351.1] hides repayment rows during a search, whatever is searched for', async () => {
@@ -606,7 +606,7 @@ test('[LEDGER-351.1] shows the repayment rows again once the filters are cleared
   await choose('Brisbane', 'Paid by', 'You');
   await waitFor(() => expect(capsuleRow(brisbane())).toBeDefined());
 
-  await clearInFilters('Brisbane');
+  await removeInFilters('Brisbane');
 
   await waitFor(() =>
     expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']),
@@ -766,16 +766,16 @@ test('[GROUPS-68.10] keeps the period row and shows — for a group left with re
 // Your net balance
 
 test.each([
-  ['part of what you owe', YOU, '5', 'You owe: $15.00'],
+  ['part of what you owe', YOU, '5', 'You owe $15.00'],
   ['all you owe', YOU, '20', 'Settled up'],
-  ['more than you owe', YOU, '25', "You're owed: $5.00"],
-  ['between two others', 'Blake', '20', 'You owe: $20.00'],
+  ['more than you owe', YOU, '25', "You're owed $5.00"],
+  ['between two others', 'Blake', '20', 'You owe $20.00'],
 ])(
-  '[GROUPS-69.6] counts a repayment of %s in your net balance',
+  '[GROUPS-69.7] counts a repayment of %s in your net balance',
   async (_, from, amount, expected) => {
     await startWithDinner('Casey');
     await showGroup('Brisbane');
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $20.00']);
+    expect(balanceLines('Brisbane')).toEqual(['You owe $20.00']);
 
     await repay({ from, to: 'Casey', amount });
 
@@ -787,23 +787,23 @@ test.each([
   },
 );
 
-test('[GROUPS-69.6] keeps a repayment in one currency out of the net balance of another', async () => {
+test('[GROUPS-69.7] keeps a repayment in one currency out of the net balance of another', async () => {
   await startWithDinner();
   await addSushi();
   await showGroup('Brisbane');
   expect(balanceLines('Brisbane')).toEqual([
-    'You owe: ¥1,500',
-    "You're owed: $40.00",
+    'You owe ¥1,500',
+    "You're owed $40.00",
   ]);
 
   await repay({ to: 'Casey', currency: 'JPY', amount: '1500' });
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
   );
 });
 
-test('[GROUPS-69.6] says Settled up once repayments bring your net to 0 in both currencies', async () => {
+test('[GROUPS-69.7] says Settled up once repayments bring your net to 0 in both currencies', async () => {
   await startWithDinner('Casey');
   await spend('Ramen', YOU, {
     amount: '3000',
@@ -812,8 +812,8 @@ test('[GROUPS-69.6] says Settled up once repayments bring your net to 0 in both 
   });
   await showGroup('Brisbane');
   expect(balanceLines('Brisbane')).toEqual([
-    'You owe: $20.00',
-    "You're owed: ¥1,500",
+    'You owe $20.00',
+    "You're owed ¥1,500",
   ]);
 
   await repay({ to: 'Casey', currency: 'USD', amount: '20' });
@@ -822,7 +822,7 @@ test('[GROUPS-69.6] says Settled up once repayments bring your net to 0 in both 
   await waitFor(() => expect(balanceLines('Brisbane')).toEqual(['Settled up']));
 });
 
-test('[GROUPS-69.6] keeps both lines when nets of two currencies would cancel only if their minor units were added', async () => {
+test('[GROUPS-69.7] keeps both lines when nets of two currencies would cancel only if their minor units were added', async () => {
   // Lunch, 30.00 USD that Casey pays for Taylor and Casey: you owe 1500 cents.
   await startWithGroups(BRISBANE);
   await spend('Lunch', 'Casey', { amount: '30.00', sharers: [YOU, 'Casey'] });
@@ -840,36 +840,36 @@ test('[GROUPS-69.6] keeps both lines when nets of two currencies would cancel on
 
   await waitFor(() =>
     expect(balanceLines('Brisbane')).toEqual([
-      'You owe: $15.00',
-      "You're owed: ¥1,500",
+      'You owe $15.00',
+      "You're owed ¥1,500",
     ]),
   );
 });
 
-test('[GROUPS-69.6] shows the cent that is left when you repay 19.99 of the 20.00 you owe', async () => {
+test('[GROUPS-69.7] shows the cent that is left when you repay 19.99 of the 20.00 you owe', async () => {
   await startWithDinner('Casey');
 
   await repay({ to: 'Casey', amount: '19.99' });
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $0.01']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $0.01']),
   );
 });
 
-test('[GROUPS-69.6] shows your net balance for a group left with repayments only', async () => {
+test('[GROUPS-69.7] shows your net balance for a group left with repayments only', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
 
   await deleteFromGroup('Brisbane', 'Dinner');
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]),
   );
-  const expected = ['Group Total', '—', "You're owed: $20.00"];
+  const expected = ['Group Total', '—', '$20.00', "You're owed"];
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
 });
 
-test('[GROUPS-69.6] counts a repayment dated outside the period in your net balance', async () => {
+test('[GROUPS-69.7] counts a repayment dated outside the period in your net balance', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20', date: '2026-09-30' });
 
@@ -882,7 +882,7 @@ test('[GROUPS-69.6] counts a repayment dated outside the period in your net bala
 
 // Balances
 
-test('[GROUPS-71.3] adds Repaid and Received to the rows of those a repayment names, and counts it in their nets', async () => {
+test('[GROUPS-71.4] adds Repaid and Received to the rows of those a repayment names, and counts it in their nets', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '10' });
@@ -890,19 +890,17 @@ test('[GROUPS-71.3] adds Repaid and Received to the rows of those a repayment na
   expect(await brisbaneBalances()).toEqual([
     YOU,
     'Is Owed $70.00',
-    'Paid $100.00 · Share $20.00',
-    'Repaid $0.00 · Received $10.00',
+    'Paid $100.00 · Share $20.00 · Received $10.00',
     'Casey',
     'Owes $20.00',
-    'Paid $0.00 · Share $30.00',
-    'Repaid $10.00 · Received $0.00',
+    'Share $30.00 · Repaid $10.00',
     'Blake',
     'Owes $50.00',
-    'Paid $0.00 · Share $50.00',
+    'Share $50.00',
   ]);
 });
 
-test('[GROUPS-71.3] shows everyone Settled up once every debt is repaid', async () => {
+test('[GROUPS-71.4] shows everyone Settled up once every debt is repaid', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '30' });
@@ -911,20 +909,17 @@ test('[GROUPS-71.3] shows everyone Settled up once every debt is repaid', async 
   expect(await brisbaneBalances()).toEqual([
     YOU,
     'Settled up',
-    'Paid $100.00 · Share $20.00',
-    'Repaid $0.00 · Received $80.00',
+    'Paid $100.00 · Share $20.00 · Received $80.00',
     'Casey',
     'Settled up',
-    'Paid $0.00 · Share $30.00',
-    'Repaid $30.00 · Received $0.00',
+    'Share $30.00 · Repaid $30.00',
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $50.00',
-    'Repaid $50.00 · Received $0.00',
+    'Share $50.00 · Repaid $50.00',
   ]);
 });
 
-test('[GROUPS-71.3] shows someone who repaid too much as owed the rest', async () => {
+test('[GROUPS-71.4] shows someone who repaid too much as owed the rest', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '40' });
@@ -932,37 +927,33 @@ test('[GROUPS-71.3] shows someone who repaid too much as owed the rest', async (
   expect(await brisbaneBalances()).toEqual([
     YOU,
     'Is Owed $40.00',
-    'Paid $100.00 · Share $20.00',
-    'Repaid $0.00 · Received $40.00',
+    'Paid $100.00 · Share $20.00 · Received $40.00',
     'Casey',
     'Is Owed $10.00',
-    'Paid $0.00 · Share $30.00',
-    'Repaid $40.00 · Received $0.00',
+    'Share $30.00 · Repaid $40.00',
     'Blake',
     'Owes $50.00',
-    'Paid $0.00 · Share $50.00',
+    'Share $50.00',
   ]);
 });
 
-test('[GROUPS-71.3] shows both amounts for someone who repaid and received', async () => {
+test('[GROUPS-71.4] shows both amounts for someone who repaid and received', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '10' });
   await repay({ from: YOU, to: 'Casey', amount: '4' });
 
-  expect((await brisbaneBalances()).slice(0, 8)).toEqual([
+  expect((await brisbaneBalances()).slice(0, 6)).toEqual([
     YOU,
     'Is Owed $74.00',
-    'Paid $100.00 · Share $20.00',
-    'Repaid $4.00 · Received $10.00',
+    'Paid $100.00 · Share $20.00 · Repaid $4.00 · Received $10.00',
     'Casey',
     'Owes $24.00',
-    'Paid $0.00 · Share $30.00',
-    'Repaid $10.00 · Received $4.00',
+    'Share $30.00 · Repaid $10.00 · Received $4.00',
   ]);
 });
 
-test('[GROUPS-71.3] keeps the block of a currency that only a repayment uses', async () => {
+test('[GROUPS-71.4] keeps the block of a currency that only a repayment uses', async () => {
   await startWithDinner();
   await addSushi();
   await repay({ to: 'Casey', currency: 'JPY', amount: '1500' });
@@ -974,20 +965,17 @@ test('[GROUPS-71.3] keeps the block of a currency that only a repayment uses', a
     'JPY',
     YOU,
     'Is Owed ¥1,500',
-    'Paid ¥0 · Share ¥0',
-    'Repaid ¥1,500 · Received ¥0',
+    'Repaid ¥1,500',
     'Casey',
     'Owes ¥1,500',
-    'Paid ¥0 · Share ¥0',
-    'Repaid ¥0 · Received ¥1,500',
+    'Received ¥1,500',
     'Blake',
     'Settled up',
-    'Paid ¥0 · Share ¥0',
   ]);
   expect(lines).toContain('USD');
 });
 
-test('[GROUPS-71.3] lists a former member whom only a repayment names', async () => {
+test('[GROUPS-71.4] lists a former member whom only a repayment names', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee', YOU, { amount: '20.00', sharers: [YOU] });
   await repay({ from: 'Blake', to: 'Casey', amount: '5' });
@@ -1001,12 +989,10 @@ test('[GROUPS-71.3] lists a former member whom only a repayment names', async ()
     'Paid $20.00 · Share $20.00',
     'Casey',
     'Owes $5.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $0.00 · Received $5.00',
+    'Received $5.00',
     'Blake',
     'Is Owed $5.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $5.00 · Received $0.00',
+    'Repaid $5.00',
   ]);
 });
 
@@ -1175,7 +1161,7 @@ test('[GROUPS-75.3] counts the repayments of a group whose expenses are all in t
   await deleteFromGroup('Brisbane', 'Taxi');
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $10.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $10.00']),
   );
   expect(periodName(brisbane())).toBe('Group Total');
   expect(groupTotals('Brisbane')).toEqual(['Group Total: nothing']);
@@ -1184,21 +1170,18 @@ test('[GROUPS-75.3] counts the repayments of a group whose expenses are all in t
   expect(balancesLines()).toEqual([
     YOU,
     'Owes $10.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $0.00 · Received $10.00',
+    'Received $10.00',
     'Casey',
     'Is Owed $10.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $10.00 · Received $0.00',
+    'Repaid $10.00',
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $0.00',
   ]);
 });
 
 // An archived group's notice
 
-test('[GROUPS-177.1] [GROUPS-69.6] puts Restore Group under your net balance on an archived group left with repayments only', async () => {
+test('[GROUPS-177.1] [GROUPS-69.7] puts Restore Group under your net balance on an archived group left with repayments only', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
   await deleteFromGroup('Brisbane', 'Dinner');
@@ -1211,7 +1194,8 @@ test('[GROUPS-177.1] [GROUPS-69.6] puts Restore Group under your net balance on 
   const expected = [
     'Group Total',
     '—',
-    "You're owed: $20.00",
+    '$20.00',
+    "You're owed",
     'Restore Group',
     NO_EXPENSES,
     'Oct 30, 2026',
@@ -1238,13 +1222,12 @@ test('[GROUPS-179.1] keeps the repayments of a member who is removed, and counts
   await waitFor(() =>
     expect(repaymentRowTitles('Brisbane')).toEqual(['Blake paid you']),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   await openBalances('Brisbane');
-  expect(balancesLines().slice(-4)).toEqual([
+  expect(balancesLines().slice(-3)).toEqual([
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $20.00',
-    'Repaid $20.00 · Received $0.00',
+    'Share $20.00 · Repaid $20.00',
   ]);
 });
 
@@ -1259,11 +1242,10 @@ test('[GROUPS-179.1] keeps the repayments under the member ID of a former member
 
   expect((await memberIds(file, 'Brisbane')).Blake).toBe(blake);
   expect(await storedRepayments(file)).toMatchObject([{ payer: blake }]);
-  expect((await brisbaneBalances()).slice(-4)).toEqual([
+  expect((await brisbaneBalances()).slice(-3)).toEqual([
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $20.00',
-    'Repaid $20.00 · Received $0.00',
+    'Share $20.00 · Repaid $20.00',
   ]);
   await closeBalances();
 });
