@@ -32,3 +32,13 @@ test.each([
     expect(tidyStoreName(storeName)).toBe(name);
   },
 );
+
+test.each([
+  // The first "bar" is only part of "barbecue"; the second is a word of its own.
+  'STEAM BARBECUE BAR',
+  // Two names that are not the merchant's, one after the other.
+  "ZARA'S CAFE AMAZON",
+])('finds no merchant in %j', (storeName) => {
+  expect(storeMerchant(storeName)).toBeUndefined();
+  expect(tidyStoreName(storeName)).toBe(storeName);
+});
