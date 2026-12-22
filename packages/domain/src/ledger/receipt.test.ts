@@ -703,6 +703,12 @@ describe('the words of a row', () => {
     });
   });
 
+  // Read with the year first, `14/05/2` would be a day of 2014.
+  test('a date whose year was cut off is none', () => {
+    const rows = ['14/05/2', ...BOUGHT, ['Total', '10.50']];
+    expect(read(rows)).toEqual(WHOLE);
+  });
+
   test('a day that does not exist is no date of the row that names it', () => {
     const rows = ['Expiry 31/02/2026', '14/05/2026', ...BOUGHT];
     expect(read([...rows, ['Total', '10.50']])).toEqual(WHOLE);
