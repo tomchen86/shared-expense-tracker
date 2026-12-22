@@ -125,33 +125,39 @@ prepareZXingModule({
 });
 
 /**
- * The code in the phone's pixels, each view over the ones before it: the paper, the ink and
- * the logo's backing. The artwork, which stays inside its backing, is left out.
+ * The code in the phone's pixels, each view over the ones before it and cut off at the paper's
+ * edge. The artwork is not drawn: its whole box is white, so it hides more than on a phone.
  */
 function draw(paper: View) {
-  const density = PixelRatio.get();
-  const side = Math.round(style(paper).width * density);
-  const data = new Uint8ClampedArray(side * side * 4);
-  for (const part of nativeViews(/^View$/, paper).map(style)) {
-    if (!part.backgroundColor) continue;
-    expect(['black', 'white']).toContain(part.backgroundColor);
-    const { left = 0, top = 0, width, height } = part;
+  const pixels = (length: number) => Math.round(length * PixelRatio.get());
+  const columns = pixels(style(paper).width);
+  const rows = pixels(style(paper).height);
+  const data = new Uint8ClampedArray(columns * rows * 4);
+  for (const part of nativeViews(/^(View|Image)$/, paper)) {
+    const { left = 0, top = 0, width, height, backgroundColor } = style(part);
+    const color = part.type === 'Image' ? 'white' : backgroundColor;
+    if (!color) continue;
+    expect(['black', 'white']).toContain(color);
     const [x, y, right, bottom] = [left, top, left + width, top + height].map(
-      (length) => Math.round(length * density),
+      (length) => Math.max(0, pixels(length)),
     );
     expect([x, y, right, bottom]).not.toContainEqual(NaN);
-    for (let row = y; row < bottom; row++)
+    for (let row = y; row < Math.min(bottom, rows); row++)
       data.fill(
-        part.backgroundColor === 'white' ? 255 : 0,
-        (row * side + x) * 4,
-        (row * side + right) * 4,
+        color === 'white' ? 255 : 0,
+        (row * columns + Math.min(x, columns)) * 4,
+        (row * columns + Math.min(right, columns)) * 4,
       );
   }
-  return { data, width: side, height: side } as ImageData;
+  return { data, width: columns, height: rows } as ImageData;
 }
 
 async function expectWholeLink(picture: ImageData) {
-  const codes = await readBarcodes(picture, { formats: ['QRCode'] });
+  // White on black does not count: a scanner may not read it (ADR-0054).
+  const codes = await readBarcodes(picture, {
+    formats: ['QRCode'],
+    tryInvert: false,
+  });
   expect(codes.map(({ text, ecLevel }) => [text, ecLevel])).toEqual([
     [TOKYO_LINK, 'H'],
   ]);
@@ -799,17 +805,17 @@ export function testInviteActions(
     const orders: [string, string[], string[]][] = [
       ['before the save', ['loadStart', result], []],
       ['after the save', ['loadStart'], [result]],
+      // Neither platform loads the logo again at the larger size.
+      ['before the code is enlarged', ['loadStart', result, ENLARGE], []],
+      [
+        'after the save and the enlarging tap',
+        ['loadStart'],
+        [ENLARGE, result],
+      ],
     ];
-    if (os === 'ios') {
-      // iOS reports loadStart last when the image was ready before its view.
+    // iOS reports loadStart last when the image was ready before its view.
+    if (os === 'ios')
       orders.push(['before its view mounts', [result, 'loadStart'], []]);
-      if (result === 'load')
-        orders.push([
-          'again at the larger size',
-          ['load', 'loadStart', ENLARGE, 'load', 'loadStart'],
-          [],
-        ]);
-    }
     test.each(orders)(
       result === 'load'
         ? '[SHARING-427.1] [SHARING-435.1] saves one photo when the logo loads %s'
@@ -819,11 +825,19 @@ export function testInviteActions(
         const alerts = alertsShown().length;
         async function report(steps: string[]) {
           for (const step of steps) {
-            if (step === ENLARGE) await press(step);
-            else await fireEvent(nativeViews(/^Image$/, code().view)[0], step);
+            if (step === ENLARGE) {
+              await press(step);
+              continue;
+            }
+            const [logo] = nativeViews(/^Image$/, code().view);
+            await fireEvent(logo, step);
+            // Android sends no loadEnd after an error.
+            if (step === 'load' || (step === 'error' && os === 'ios'))
+              await fireEvent(logo, 'loadEnd');
           }
         }
         await report(before);
+        expect(alertsShown()).toHaveLength(alerts);
         await choose('Save Image');
         if (after.length) {
           expect(capture).not.toHaveBeenCalled();
@@ -992,6 +1006,7 @@ export function testInviteActions(
       expect(normal).toBeGreaterThan(0);
       expect(normal).toBeLessThanOrEqual(Dimensions.get('window').width);
       const initial = code().view;
+      await expectWholeLink(draw(initial));
       expect(
         button(ENLARGE).queryAll((view) => view === initial, {
           includeSelf: true,
