@@ -58,14 +58,16 @@ export const androidLevel: () => Promise<number | null> = notBuiltIn;
 /**
  * How the system's document camera stands. On Android the module finds it out in this order:
  * - `none`: this phone cannot have it. `isGooglePlayServicesAvailable` says that Google Play
- *   services are missing, disabled or invalid, or `getStartScanIntent` fails with `UNSUPPORTED`,
- *   because the phone has less than 1.7 GB of memory. It comes first, since such a phone has no
- *   scanner downloaded either, and would be asked to download what it cannot have.
- * - `notDownloaded`: `isGooglePlayServicesAvailable` says that they need an update or are being
- *   updated, or `areModulesAvailable` that they do not have Google's scanner yet. `chooseReceipt`
- *   would open a screen of Google's that waits for it, and that Back may not leave without a
- *   network.
+ *   services are missing, disabled or invalid, or the system that the phone has less memory than
+ *   the 1.7 GB that Google's scanner needs. It comes first, since such a phone has no scanner
+ *   downloaded either, and would be asked to download what it cannot have.
+ * - `notDownloaded`: Google Play services need an update or are being updated, whichever call says
+ *   so, or `areModulesAvailable` says that they do not have the scanner yet. `chooseReceipt` would
+ *   open a screen of Google's that waits for it, and that Back may not leave without a network.
  * - `ready`: it can open. So it is where the module does not have this step, as on iOS.
+ *
+ * Never by `getStartScanIntent`: Google Play services may download what an app uses, and this step
+ * downloads nothing.
  */
 export type DocumentCamera = 'ready' | 'notDownloaded' | 'none';
 
@@ -104,10 +106,9 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
  * pictures counts as one page.
  *
  * A step that never ended would stand in the way of every later scan (LEDGER-551.1), and only the
- * module can tell a user who takes long from a system that does not answer. So it also rejects when
- * Google Play services do not say how to open their screen, or when the app that keeps a chosen file
- * does not hand it over. What was chosen for an earlier scan, or for an earlier run of the app, is
- * never the answer, however late it comes.
+ * module can tell a user who takes long from an app that does not answer. So it also rejects when
+ * the app that keeps a chosen file does not hand it over. What was chosen for an earlier scan, or
+ * for an earlier run of the app, is never the answer, however late it comes.
  */
 export const chooseReceipt: (
   source: ReceiptSource,

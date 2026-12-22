@@ -908,6 +908,26 @@ describe('a phone without the document camera', () => {
       },
     );
 
+    test.each(['photos', 'camera'] as const)(
+      '[LEDGER-561.1] [LEDGER-553.2] has deleted what an earlier scan left, and reads the next receipt from %s, when it is never told how the document camera stands',
+      async (source) => {
+        onAndroid('ready');
+        leaveACopy();
+        // Held until the test is over. The next scan's own question is answered.
+        hold('find camera');
+        const ended = jest.fn();
+        void scanReceipt('camera').then(ended);
+        await pass(6);
+        expect(ended.mock.calls).toEqual([[UNREADABLE]]);
+        expect(holdsACopy()).toBe(false);
+
+        jest.useRealTimers();
+        expectText(await soon(scan([page('Soup 6.50')], source)), [
+          [lineOf('Soup 6.50')],
+        ]);
+      },
+    );
+
     test('[LEDGER-561.1] opens the document camera when it is told after 4 seconds that it is there, and leaves the user a minute to scan', async () => {
       onAndroid('ready');
       const answer = hold('find camera');

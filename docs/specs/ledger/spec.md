@@ -1133,7 +1133,7 @@ WHILE the phone's Android is older than 9, the mobile app SHALL tell a screen th
 
 ### Requirement: LEDGER-561.1 A phone without the document camera
 
-IF an Android phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. The document camera there is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner; one where they are out of date or being updated has not downloaded it yet. The app finds out which before it asks whether it may use the camera (LEDGER-550.1), and only for a scan with the camera: such a phone reads photos and files as any other does. When it cannot find out, or has no answer after 5 seconds, it says that the receipt could not be read (LEDGER-548.2), and an answer that comes later opens nothing and downloads nothing.
+IF an Android phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. The document camera there is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner; one where they are out of date or being updated has not downloaded it yet. The app finds out which before it asks whether it may use the camera (LEDGER-550.1). When it cannot find out, or has no answer after 5 seconds, it says that the receipt could not be read (LEDGER-548.2), and an answer that comes later opens nothing and downloads nothing. For a scan from the photos or of a file it does not try to find out: such a phone reads them as any other does.
 
 #### Scenario: each of the two
 
@@ -1149,6 +1149,11 @@ IF an Android phone does not have the document camera when a receipt is to be sc
 
 - **WHEN** the app has not been told within 5 seconds how the document camera stands, is told only then that it is there, or that it is not downloaded yet, and the user then chooses a photo of `Soup 6.50`; and when it is told after 4 seconds that the document camera is there, and the user takes a minute to scan `Soup 6.50`
 - **THEN** the scan says that the receipt could not be read, no camera opens, the system is not asked to download anything, and the photo gives `Soup 6.50`; and the scan gives `Soup 6.50`
+
+#### Scenario: never an answer
+
+- **WHEN** an earlier scan left a copy (LEDGER-553.2), a scan with the camera is never told how the document camera stands, and after its 5 seconds the user scans `Soup 6.50`, from the photos, and in the same case with the camera, where that scan is told at once that it is there
+- **THEN** the first scan says that the receipt could not be read, and the copy is gone; and the next one gives `Soup 6.50`, each time, although the first question still has no answer
 
 ### Requirement: LEDGER-562.1 Downloading the document camera
 
