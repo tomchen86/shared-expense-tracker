@@ -1438,7 +1438,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 #### Scenario: returning to the iPhone's first preference
 
 - **WHEN** on that English-first iPhone with the app in Traditional Chinese the user returns the app to English in iOS Settings and opens it again
-- **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
+- **THEN** the selected tab reads "Expenses", the action reads "Add expense" and the Language row shows "English", or "System" if iOS removed the selection instead of keeping English
 
 #### Scenario: selected in the app on an iPhone
 
