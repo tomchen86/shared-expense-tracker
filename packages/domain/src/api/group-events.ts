@@ -46,12 +46,17 @@ export interface UploadedEvent {
   content: string;
 }
 
+/** A kind of record whose addition the other member phones may be notified of (ADR-0077). */
+export type AddedKind = 'expense' | 'repayment';
+
 /** The body of an upload, as JSON. */
 export interface UploadEventsRequest {
   /** The key epoch the contents are encrypted under (ADR-0015): a whole number from 1. */
   epoch: number;
   /** 1 to 100 events, each with an ID of its own, in the order the phone wrote them. */
   events: UploadedEvent[];
+  /** The kinds of record the events add to the group, each once. Left out when they add none. */
+  added?: AddedKind[];
 }
 
 /** What the API answers to an upload, with status 200. */
@@ -191,11 +196,22 @@ function everyItem(
   return true;
 }
 
+/** Whether `value` lists kinds of record as an upload may: one or both, each once. */
+const isAdded = (value: unknown): value is AddedKind[] =>
+  Array.isArray(value) &&
+  value.length >= 1 &&
+  everyItem(value, (kind) => kind === 'expense' || kind === 'repayment') &&
+  new Set(value).size === value.length;
+
 /** Whether `value` is exactly the body of an upload (SYNC-53.2). */
 export function isUploadEventsRequest(
   value: unknown,
 ): value is UploadEventsRequest {
-  if (!hasExactly(value, ['epoch', 'events'])) return false;
+  if (hasExactly(value, ['epoch', 'events', 'added'])) {
+    if (!isAdded(value.added)) return false;
+  } else if (!hasExactly(value, ['epoch', 'events'])) {
+    return false;
+  }
   const { epoch, events } = value;
   return (
     isWhole(epoch, 1) &&
