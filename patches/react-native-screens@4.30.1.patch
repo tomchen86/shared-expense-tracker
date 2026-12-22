@@ -106,3 +106,111 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..00f990e922a003eaed73b0649e2feafc
      NSDictionary *style = badgeObj[@"style"];
      if (style) {
        id colorObj = style[@"color"];
+diff --git a/ios/RNSSearchBar.mm b/ios/RNSSearchBar.mm
+index 2345734e9142c5f2ace02ba4f1e6463e53783e29..617414e19915c88c819b7765b780f5e09c64a094 100644
+--- a/ios/RNSSearchBar.mm
++++ b/ios/RNSSearchBar.mm
+@@ -1,6 +1,9 @@
+ #import <UIKit/UIKit.h>
+ 
+ #import "RNSDefines.h"
++#import "RNSScreen.h"
++#import "RNSScreenStackHeaderConfig.h"
++#import "RNSScreenStackHeaderSubview.h"
+ #import "RNSSearchBar.h"
+ 
+ #import <React/RCTComponent.h>
+@@ -14,9 +17,13 @@
+ 
+ namespace react = facebook::react;
+ 
++@interface RNSSearchBar () <UISearchControllerDelegate>
++@end
++
+ @implementation RNSSearchBar {
+   UISearchController *_controller;
+   UIColor *_textColor;
++  BOOL _focusWhenPresented;
+ 
+   // We use those booleans to log a warning if user attempts to restore
+   // default behavior after setting explicit value for the prop.
+@@ -46,6 +53,7 @@ - (void)initCommonProps
+ #endif
+ 
+   _controller.searchBar.delegate = self;
++  _controller.delegate = self;
+ 
+   _isObscureBackgroundSet = NO;
+   _isHideNavigationBarSet = NO;
+@@ -296,11 +304,70 @@ - (void)blur
+   [_controller.searchBar resignFirstResponder];
+ }
+ 
++// A field integrated as a button is not in a window until its controller is active, so it
++// cannot become first responder before. UIKit drops the activation during a push, and the push
++// itself is dispatched after the mount that this command can come with.
+ - (void)focus
+ {
+-  [_controller.searchBar becomeFirstResponder];
++  __weak RNSSearchBar *weakSelf = self;
++  dispatch_async(dispatch_get_main_queue(), ^{
++    [weakSelf activateAndFocus];
++  });
++}
++
++- (void)activateAndFocus
++{
++  UIViewController *screen = [self screenController];
++  if (screen == nil || screen.navigationController.topViewController != screen) {
++    return;
++  }
++
++  __weak RNSSearchBar *weakSelf = self;
++  BOOL waits = [screen.transitionCoordinator
++      animateAlongsideTransition:nil
++                      completion:^(id<UIViewControllerTransitionCoordinatorContext> _Nonnull context) {
++                        [weakSelf focus];
++                      }];
++  if (waits) {
++    return;
++  }
++
++  if (_controller.active) {
++    [_controller.searchBar becomeFirstResponder];
++  } else {
++    _focusWhenPresented = YES;
++    _controller.active = YES;
++  }
+ }
+ 
++- (nullable UIViewController *)screenController
++{
++  RNSScreenStackHeaderSubview *subview = (RNSScreenStackHeaderSubview *)self.superview;
++  RNSScreenStackHeaderConfig *headerConfig = (RNSScreenStackHeaderConfig *)subview.reactSuperview;
++  return headerConfig.screenView.controller;
++}
++
++- (void)didPresentSearchController:(UISearchController *)searchController
++{
++  if (_focusWhenPresented) {
++    _focusWhenPresented = NO;
++    [searchController.searchBar becomeFirstResponder];
++  }
++}
++
++#if !TARGET_OS_TV
++// From iOS 27, closing a field integrated in the navigation bar no longer calls
++// searchBarCancelButtonClicked:, and only the controller hears of it. The search under a pushed
++// screen goes on.
++- (void)didDismissSearchController:(UISearchController *)searchController
++{
++  UIViewController *screen = [self screenController];
++  if (screen.navigationController.topViewController == screen) {
++    [self searchBarCancelButtonClicked:searchController.searchBar];
++  }
++}
++#endif // !TARGET_OS_TV
++
+ - (void)clearText
+ {
+   [_controller.searchBar setText:@""];

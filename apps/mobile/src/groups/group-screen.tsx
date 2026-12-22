@@ -19,6 +19,7 @@ import {
   useMessages,
 } from '../ui/i18n/provider';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
+import { searchHandoff } from '../ledger/list-handoff';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
 import { useUnseenDeletions } from '../ledger/use-deleted-expenses';
@@ -34,6 +35,7 @@ import { deleteReadOnlyCopy, type ReadOnlyCopy } from '../sync/read-only-copy';
 import { useSyncNotices } from '../sync/use-sync-notices';
 import { groupTotals, yourBalanceLines } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
+import type { GroupBase } from './group-base';
 import { GroupLargeTitle, useLargeTitleScroll } from './group-large-title';
 import { CopyBanner } from './copy-banner';
 import { GroupSummary } from './group-summary';
@@ -48,10 +50,13 @@ import { useGroup } from './use-group';
 import { useGroupArchive } from './use-group-archive';
 import { fontSizes } from '../ui/sizes';
 
-export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
+export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
   const t = useMessages();
 
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, search } = useLocalSearchParams<{
+    id: string;
+    search?: string;
+  }>();
   const colors = useThemeColors();
   const [group, setGroup, pendingRead] = useGroup(id);
   const database = useLocalDatabase();
@@ -125,8 +130,10 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const { move } = useTrashActions();
   const { userId } = useLocalIdentity();
   const titleScroll = useLargeTitleScroll();
-  const base = inSettings ? '/settings/archived-groups' : '/groups';
-  const periods = useListPeriod(id);
+  // The Expenses tab has one details screen, whichever list opens it (LEDGER-36.1).
+  const expenses =
+    base === '/matched-group' ? '/expenses' : (`${base}/expenses` as const);
+  const periods = useListPeriod(id, searchHandoff.useReceived(search));
   // Expenses and repayments another phone deleted that this phone has not seen (GROUPS-175.3).
   const unseen = useUnseenDeletions(id) ?? 0;
   // Every expense of the group that needs review, whatever the list shows of them, in the
@@ -139,7 +146,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   // (GROUPS-197.1).
   const repaymentsToReview = useRepaymentsToReview(id) ?? [];
   // Your balance uses every expense and every repayment out of the trash (GROUPS-69.6). The total uses every
-  // card that passes the dates and the filter, and no repayment (GROUPS-68.9, LEDGER-118.2).
+  // card that passes the dates and the filter, and no repayment (GROUPS-68.10, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
   const amounts = (group && read?.get(group.id)) ?? [];
   // Undefined while the period's total is read.
@@ -238,11 +245,13 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
                             amount: total,
                           })
                         : t('groups.emptyTotal', { period: periods.name }),
-                  onPress: () =>
-                    router.navigate({
-                      pathname: `${base}/insights`,
-                      params: { groupId: id, ...periods.insights },
-                    }),
+                  onPress: total
+                    ? () =>
+                        router.navigate({
+                          pathname: `${base}/insights`,
+                          params: { groupId: id, ...periods.insights() },
+                        })
+                    : undefined,
                 }
               : undefined
           }
@@ -273,7 +282,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
                 <ReviewButton
                   count={toReview.length}
                   onPress={() =>
-                    router.navigate(`${base}/expenses/${toReview[0].id}`)
+                    router.navigate(`${expenses}/${toReview[0].id}`)
                   }
                 />
               )}
@@ -338,8 +347,9 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           card={(expense) => (
             <ExpenseCard
               expense={expense}
+              search={periods.searched}
               trailing={paidBy(expense, userId, t)}
-              onPress={() => router.navigate(`${base}/expenses/${expense.id}`)}
+              onPress={() => router.navigate(`${expenses}/${expense.id}`)}
               onDelete={readOnly ? undefined : () => void move(expense)}
             />
           )}

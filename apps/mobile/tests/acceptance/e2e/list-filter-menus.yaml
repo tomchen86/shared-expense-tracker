@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-134.1] [LEDGER-136.2] [LEDGER-133.2] [LEDGER-131.1] Shows the capsule row once a filter is on, chooses categories and a ledger from the menus of their capsules, the system's on iOS and Material's on Android, which stay open, and a payer on a group's screen"
+name: "[LEDGER-134.1] [LEDGER-136.2] [LEDGER-133.3] [LEDGER-131.2] Shows the capsule row once a filter is on, chooses categories and a ledger from the menus of their capsules, the system's on iOS and Material's on Android, which stay open, and a payer on a group's screen"
 tags:
   - android
 ---
@@ -11,11 +11,11 @@ tags:
     file: common/launch-with-seed.yaml
     env:
       SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Coffee","amount":"4.00"},{"title":"Shoes","amount":"20.00","category":"Shopping"},{"title":"Train","amount":"30.00","category":"Travel"},{"title":"Dinner","amount":"60.00","group":"Brisbane"},{"title":"Taxi","amount":"25.00","group":"Brisbane","paidBy":"Casey"}]}'
-# LEDGER-133.2: no capsule row while no filter is on.
+# LEDGER-133.3: no capsule row while no filter is on.
 - assertVisible: Filters
 - assertNotVisible: Category
 - assertNotVisible: Ledger
-# LEDGER-131.1: a lowest amount that every expense passes turns a filter on, so the row shows.
+# LEDGER-131.2: a lowest amount that every expense passes turns a filter on, so the row shows.
 - tapOn: Filters
 - waitForAnimationToEnd
 - tapOn: Lowest amount
@@ -38,7 +38,7 @@ tags:
     env:
       FROM: 'Amount, 1 or more'
 - assertVisible: 5 items
-# LEDGER-133.2: the Paid by Me capsule turns the condition on and off where it is. Taxi, which
+# LEDGER-133.3: the Paid by Me capsule turns the condition on and off where it is. Taxi, which
 # Casey paid, goes while it is on. A screen reader reads it as selected on iOS and as checked on
 # Android, where a Material filter chip is a checkbox.
 - tapOn: Paid by Me

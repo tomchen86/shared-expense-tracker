@@ -2,14 +2,16 @@ import { useLocale } from '../ui/i18n/provider';
 import {
   listPage,
   readListDates,
+  readListCount,
   readListOptions,
   readListSummary,
   readListTexts,
+  readTextsOutsideList,
   type ListSelection,
 } from './expense-list';
 import { hasFilter } from './list-filter';
 import type { ListOrder } from './list-order';
-import { matchingExpenses } from './list-search';
+import { matchesByGroup, matchingExpenses } from './list-search';
 import { readRepaymentRows, withRepayments } from './repayments';
 import { listExpensesForCards } from './expenses';
 import {
@@ -24,7 +26,7 @@ export const PAGE = 100;
 
 /**
  * The first `limit` cards a list shows, read for them alone (ADR-0053): those of its period, or
- * while `query` searches, the ones that match it on any date (LEDGER-125.2), with how many match.
+ * while `query` searches, the ones that match it on any date (LEDGER-125.3), with how many match.
  * Also the dates of the expenses placed since the read before that the list can show
  * (LEDGER-117.2), and the repayments a group's list shows among the cards, read in the same
  * moment as they are (LEDGER-350.3). The cards stay until the next read is in.
@@ -69,6 +71,7 @@ export function useListCards(
           query,
           cards: page.expenses,
           matches: undefined,
+          groupMatches: [],
           context: page.context,
           placedDates,
           repayments,
@@ -77,11 +80,13 @@ export function useListCards(
           complete: page.expenses.length < limit,
         };
       }
-      const ids = matchingExpenses(
-        await readListTexts(database, identity, selection, order),
-        query,
-        locale,
-      ).map(({ id }) => id);
+      const [texts, outside] = await Promise.all([
+        readListTexts(database, identity, selection, order),
+        selection.groupId === undefined
+          ? readTextsOutsideList(database, identity)
+          : [],
+      ]);
+      const ids = matchingExpenses(texts, query, locale).map(({ id }) => id);
       const shown = ids.slice(0, limit);
       const { expenses, context } = await readExpenseViews(database, identity, {
         where: 'WHERE e.id IN (SELECT value FROM json_each(?1))',
@@ -92,6 +97,7 @@ export function useListCards(
         query,
         cards: expenses.sort((a, b) => at.get(a.id)! - at.get(b.id)!),
         matches: ids.length,
+        groupMatches: matchesByGroup(outside, query, locale),
         context,
         placedDates,
         repayments,
@@ -110,7 +116,11 @@ export function useListCards(
 export function useListSummary(selection: ListSelection) {
   const key = JSON.stringify(['summary', selection]);
   const read = useExpenseRead(key, (database, identity) =>
-    readListSummary(database, identity, selection),
+    selection.groupId === undefined &&
+    !selection.dates &&
+    !hasFilter(selection.filter)
+      ? readListCount(database, identity)
+      : readListSummary(database, identity, selection),
   );
   return read.key === key ? read.data : undefined;
 }

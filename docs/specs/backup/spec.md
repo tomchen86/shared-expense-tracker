@@ -1432,7 +1432,7 @@ WHEN checking an export file, the mobile app SHALL accept any text that meets BA
 
 ### Requirement: BACKUP-78.1 The stored list filters need only meet the file's constraints
 
-WHEN checking the current filter and the saved filters kept with an expense list's order, the mobile app SHALL accept what BACKUP-16.8 allows without testing whether the screen would use the decoded conditions or names. The database checks the current filter's JSON and the types of its conditions, using the first occurrence of a repeated key, or allows SQL NULL. For saved filters it requires a JSON array. BACKUP-64.1 concerns the stored text, so the JSON escape `\u0000` is allowed. BACKUP-13.4 preserves the text itself, including entries the screen leaves out under LEDGER-416.2, LEDGER-417.2 and LEDGER-425.1.
+WHEN checking the current filter and the saved filters kept with an expense list's order, the mobile app SHALL accept what BACKUP-16.8 allows without testing whether the screen would use the decoded conditions or names. The database checks the current filter's JSON and the types of its conditions, using the first occurrence of a repeated key, or allows SQL NULL. For saved filters it requires a JSON array. BACKUP-64.1 concerns the stored text, so the JSON escape `\u0000` is allowed. BACKUP-13.4 preserves the text itself, including entries the screen leaves out under LEDGER-416.3, LEDGER-417.2 and LEDGER-425.1.
 
 #### Scenario: the first and last values differ
 
@@ -1634,7 +1634,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 
 #### Scenario: a file exported by an app with no filters yet
 
-- **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.2) is picked, and "Replace" is tapped
+- **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.3) is picked, and "Replace" is tapped
 - **THEN** it is imported as usual; when the import finishes the expense list has no filter, and Filters has no SAVED FILTERS
 
 #### Scenario: a file exported by an app whose expenses had no store yet

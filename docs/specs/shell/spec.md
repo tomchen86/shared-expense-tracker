@@ -1626,3 +1626,26 @@ WHEN content finishes loading, the mobile app SHALL use the settings in effect a
 
 - **WHEN** opening local data begins in English, the phone reports Traditional Chinese and the data then finishes opening
 - **THEN** the selected tab is "支出" and the add action is "新增支出"
+
+### Requirement: SHELL-88.1 Optional periods
+
+The mobile app SHALL offer a "PERIOD MENU" section in Settings with independent "Fortnight" and "Quarter" switches, both off initially. Each enables just its shortcut (LEDGER-434.1). Only while Fortnight is on, "Payday" below it lets the user choose a local date through today for LEDGER-439.1, initially the first day of the month of first enabling it. In Traditional Chinese these labels are "期間選單", "雙週", "季度" and "發薪日".
+
+#### Scenario: one additional choice
+
+- **WHEN** today is `2026-10-30` and the user enables only Fortnight for the first time
+- **THEN** Payday shows "Oct 1, 2026" and the period menus include "This Fortnight" but omit "This Quarter"
+
+### Requirement: SHELL-89.1 Remembering period preferences
+
+The mobile app SHALL remember both switches and the last Payday on this phone across relaunches, including while Fortnight is off. These preferences belong to this phone alone. Export excludes them and Replace leaves them unchanged. Turning off a shortcut removes it from the menus without changing the dates already on screen.
+
+#### Scenario: replacing expenses on another phone
+
+- **WHEN** a phone with Quarter off, Fortnight on and Payday `2026-09-25` replaces its data with an export from a phone with different settings
+- **THEN** the imported expenses replace the old ones and the receiving phone still has Quarter off, Fortnight on and Payday `2026-09-25`
+
+#### Scenario: enabling again
+
+- **WHEN** the user sets Payday to `2026-09-25`, enables Quarter, disables Fortnight and relaunches
+- **THEN** only Quarter is on and turning Fortnight on shows "Sep 25, 2026"

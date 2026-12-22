@@ -13,8 +13,10 @@ import { ensureLocalIdentity, type LocalIdentity } from '../shell/identity';
 import { appMigrations } from '../shell/migrations';
 import { initializeDatabase, type Database } from '../storage';
 import { openNodeDatabase } from '../storage/node';
+import { applySyncEvents, shareGroup } from '../sync';
 import {
   ArchivedExpenseError,
+  categoryForStore,
   listExpenses,
   saveExpense,
   type Expense,
@@ -268,4 +270,43 @@ test('rolls back an edit after every possible partial write, retaining allocatio
       amountMinor: index === 0 ? 3334 : 3333,
     })),
   );
+});
+
+test("gives a merchant's category by the order of the category list, not the order the phone stored them", async () => {
+  const { groupId } = split;
+  await shareGroup(database, { groupId, device: 'phone-a' });
+  // Another phone added it the day before, and it arrives now: it goes before Shopping.
+  const ms = Date.now() - 86_400_000;
+  const id = '00000000-0000-4000-8000-000000000002';
+  await applySyncEvents(database, groupId, [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      device: 'phone-b',
+      receivedAtMs: Date.now(),
+      content: {
+        version: 1,
+        stamp: { ms, counter: 0, device: 'phone-b' },
+        type: 'category',
+        id,
+        units: {
+          name: { value: 'SHOPPING' },
+          color: { value: '#43A047' },
+          archived: { value: false },
+        },
+      },
+    },
+  ]);
+  expect(await categoryForStore(database, 'ZARA TAIPEI', groupId)).toBe(id);
+});
+
+test("reads for a store's category at one moment, before a write that comes after the call", async () => {
+  await save();
+  const during = categoryForStore(database, 'DINNER', split.groupId);
+  await database.run('UPDATE categories SET isArchived = 1 WHERE id = ?', [
+    input.categoryId,
+  ]);
+  expect(await during).toBe(input.categoryId);
+  expect(
+    await categoryForStore(database, 'DINNER', split.groupId),
+  ).toBeUndefined();
 });
