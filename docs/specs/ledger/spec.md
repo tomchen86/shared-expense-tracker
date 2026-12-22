@@ -397,6 +397,478 @@ IF an amount to turn back into text is not an integer from 0 to 9,007,199,254,74
 - **WHEN** 100 XYZ and 100 usd are converted
 - **THEN** the two are both rejected
 
+### Requirement: LEDGER-500.1 Reading a receipt returns what was read and leaves out the rest
+
+WHEN it is given a receipt's lines of text, page by page, and the expense's currency, the domain package SHALL return the receipt's total, its date, its store, its items and its adjustments, and leave out each of them that it did not read, without guessing it or working it out from the others. A line is a text and its place on its page, read from a photo or taken from a PDF's own text by the same rules. The pages are read in the order given, and a place on one page says nothing about another page.
+
+#### Scenario: a photo of a whole receipt
+
+- **WHEN** a photo prints, row by row, `Harbour Deli`; `12 Quay St, Northcote VIC 3070`; `14/05/2026 12:31`; `Soup` `6.50`; `Rye Bread` `4.00`; `Total` `10.50`; `Come back soon`; `Harbour Deli`; each name and each amount is a line of its own, the photo leans a little, the lines do not come in the order printed, and the expense's currency is AUD
+- **THEN** the total is 10.50, the date is 2026-05-14, the store is `Harbour Deli`, the items are `Soup` 6.50 and `Rye Bread` 4.00, in this order, there are no adjustments, and the difference is 0.00
+
+#### Scenario: a PDF's own text
+
+- **WHEN** each of the same rows is one level line, such as `Soup 6.50`
+- **THEN** the result is the same
+
+#### Scenario: two pages
+
+- **WHEN** the first page prints `Harbour Deli`, `14/05/2026`, `Soup` `6.50` and `Rye Bread` `4.00` and leans to one side, and the second prints `Mineral Water` `3.00`, `Total` `13.50` and `Harbour Deli` and leans to the other
+- **THEN** the total is 13.50, the date is 2026-05-14, the store is `Harbour Deli`, the items are `Soup` 6.50, `Rye Bread` 4.00 and `Mineral Water` 3.00, in this order, and the difference is 0.00
+
+#### Scenario: one thing not read
+
+- **WHEN** the whole receipt prints no date; prints `Harbour Deli` only once; or prints `Subtotal` `10.50` and a `Total` whose amount was not read
+- **THEN** the rest is the same, and there is no date; no store; or no total and no difference
+
+### Requirement: LEDGER-501.1 A text without an expense's figures reads as nothing
+
+IF neither a total nor the amount of any item was read, or the receipt states its total only in a currency other than the expense's, or the expense's currency does not have two decimal places (LEDGER-1.1), THEN the domain package SHALL return nothing at all, and leave out the date and the store too.
+
+#### Scenario: a shop's sign
+
+- **WHEN** a photo prints `Harbour Deli`, `Open every day`, `14/05/2026` and `www.harbourdeli.example`; and the same with `Total` `10.50` below them
+- **THEN** nothing is returned; and the total is 10.50, the date is 2026-05-14 and the store is `Harbour Deli`
+
+#### Scenario: a refund
+
+- **WHEN** a receipt prints `14/05/2026`, `Returned Mug` `-12.00` and `Total` `-12.00`
+- **THEN** nothing is returned
+
+#### Scenario: words it does not know
+
+- **WHEN** a receipt prints `Suppe` `6.50`, `Brot` `4.00` and `Summe` `10.50`
+- **THEN** nothing is returned
+
+#### Scenario: another currency
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00` and `Total` `EUR 10.50`, for an expense in AUD and for one in EUR; and the same with `Total` `$10.50`, for an expense in CHF and for one in MXN
+- **THEN** nothing is returned for AUD and CHF; and the total is 10.50, with both items, for EUR and MXN
+
+#### Scenario: the total in two currencies
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `AUD 10.50` and `Visa` `USD 6.80`, for an expense in AUD
+- **THEN** the total is 10.50, with both items
+
+#### Scenario: a currency without two decimal places
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00` and `Total` `10.50`, for an expense in JPY and for one in KWD
+- **THEN** nothing is returned for either
+
+### Requirement: LEDGER-502.1 An amount is read whole or not at all
+
+The domain package SHALL read as an amount only a whole printed number with two decimal places, up to LEDGER-4.1's limit. A point or a comma stands before the decimal places, and the other of the two may separate the thousands. A number cut in two at that mark, `2` beside `.37` or `2.` beside `37`, is one number; what is left of one cut in two anywhere else, such as `4.23` right beside a `1`, is not an amount. Its currency's code or sign may stand beside it: `€` is EUR's, `£` is GBP's, `¥` is JPY's and CNY's, `$` is that of every currency called a dollar or a peso, unless letters before it name one (`US$`, `NT$`), and any other sign is not the expense's; without a code or a sign the amount is in the expense's currency. A minus sign right before or right after it, or brackets around it, make it an amount taken off, and one mark for tax may follow it: a letter, `*`, `&`, or `%` after a space. A percentage, a weight, a measure, a time (`12.31 pm`) and a part of a longer number are not amounts.
+
+#### Scenario: the forms of one amount
+
+- **WHEN** a receipt in AUD prints an item, `Cabinet`, and `Total`, both with `1234.50`, `1,234.50`, `1.234,50`, `1234,50`, `$1,234.50`, `AUD 1,234.50` or `1,234.50 A`
+- **THEN** the item and the total are 1234.50 each time
+
+#### Scenario: an amount cut in two
+
+- **WHEN** a receipt prints `Candle` with the lines `2` and `.37` side by side, or `2.` and `37`, and `Total` `2.37`
+- **THEN** `Candle` is 2.37 and the difference is 0.00
+
+#### Scenario: an amount taken off
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Soup Deal` with `-1.00`, `1.00-`, `-$1.00`, `1.00-A` or `(1.00)`, and `Total` `5.50`
+- **THEN** the item is `Soup` 5.50 and the difference is 0.00 each time
+
+#### Scenario: a number that is not an amount
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `2 Items`, and beside `Total` one of `15.03.26`, `03.5550.10`, `1 234,50`, `12.345`, `12.5`, `12`, `1O.50` with the letter O, `12.50%`, `12.50 kg`, `12.31 pm` and `10000000000.00`
+- **THEN** both items are returned and there is no total
+
+### Requirement: LEDGER-503.1 A name goes with the amount printed on its row
+
+The domain package SHALL read the lines that the receipt prints on one row as one row, and the rows from top to bottom, in whatever order the lines come, also when the photo leans or its paper bends so far that an amount stands nearer to another row's name than to its own. Three things show which lines belong together: how each line falls, a total's label and its amount being on one row, and every amount standing beside a name of its own.
+
+#### Scenario: a photo that leans
+
+- **WHEN** the rows are 0.03 of the page's height apart, every line rises or falls by 0.06 of it over the page's width, and they print `Soup` `6.50`, `Rye Bread` `4.00`, `Mineral Water` `3.00`, an empty row and `Total` `13.50`
+- **THEN** the items are `Soup` 6.50, `Rye Bread` 4.00 and `Mineral Water` 3.00, and the total is 13.50
+
+#### Scenario: paper that bends
+
+- **WHEN** the same rows are printed, every line is level, and every amount stands 0.02 above, or 0.02 below, its name or label
+- **THEN** the result is the same
+
+#### Scenario: paper that bends, and an item's amount that was not read
+
+- **WHEN** the paper bends in the same way and the amount of `Rye Bread` was not read
+- **THEN** the items are `Soup` 6.50, `Rye Bread` without an amount and `Mineral Water` 3.00, the total is 13.50, and the difference is -4.00
+
+#### Scenario: paper that bends, with the cash below the total
+
+- **WHEN** the paper bends in the same way and the rows are `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, `Cash` `50.00` and `Change` `39.50`; and the same when the amount of `Total` was not read
+- **THEN** the total is 10.50; and there is no total, with the items `Soup` 6.50 and `Rye Bread` 4.00 both times
+
+### Requirement: LEDGER-504.1 Which rows state the total
+
+The domain package SHALL take as a total only an amount above 0 on a row whose only words are one of these labels, in capitals or not: `Total`, `Grand Total`, `Order Total`, `Total Due`, `Total Amount`, `Total to Pay`, `Total Payable`, `Amount Due`, `Amount Payable`, `Balance Due` and `To Pay`. The label may also have marks around it such as `*` and `:`, and say how many items there are (`Total for 2 items`, `Total (2 items)`), that the amount includes tax (`inc`, `incl` or `including`, then `GST`, `VAT` or `Tax`) and the expense's currency. When the row has no amount, one that stands alone on the row right below is its amount. Any other word makes it another label: a subtotal (`Subtotal`, `Sub Total` or `Sub-Total`, with the same additions or the count of items before it), a total without tax, the tax a total includes, savings, points and a product's name are not the total.
+
+#### Scenario: labels of a total
+
+- **WHEN** a receipt prints `Soup` `6.50` and `Rye Bread` `4.00`, and below them `10.50` beside `Total`, `** TOTAL **`, `BALANCE DUE`, `Total for 2 items`, `TOTAL (INC TAX)` or `Total AUD`
+- **THEN** the total is 10.50 each time
+
+#### Scenario: labels that are not a total's
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00` and `2 Items`, and below them `19.55` beside `Subtotal`, `Total excl. GST`, `Total includes GST`, `Total GST`, `Total Savings`, `Total Points`, `Change Due` or `You Saved`
+- **THEN** both items are returned and there is no total; with `Total` `10.50` below them, the total is 10.50
+
+#### Scenario: the amount on the row below
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `2 Items` and `Total` without an amount, and the next row prints `10.50` alone; or prints `Cash` `50.00`
+- **THEN** the total is 10.50; or there is no total
+
+### Requirement: LEDGER-505.1 What is charged after a total is part of the total
+
+WHEN rows for a charge or for tax (LEDGER-515.1), or that say `Discount`, are printed below a total, and the total together with them comes to a total or a card payment (LEDGER-507.1) printed further down, the domain package SHALL take that later amount as the receipt's total, and go on from a later total in the same way. The rows for tax are left out of the sum when the total already includes them. A total stays as it is when they come to no later amount: tips that are only suggested change nothing.
+
+#### Scenario: a surcharge for paying by card
+
+- **WHEN** a receipt prints `Lunch` `50.00`, `Total` `50.00`, `Card Surcharge` `0.75` and `EFTPOS` `50.75`
+- **THEN** the total is 50.75, the item is `Lunch` 50.00, the adjustment is `Card Surcharge` 0.75, and the difference is 0.00
+
+#### Scenario: a tip
+
+- **WHEN** a receipt prints `Lunch` `50.00`, `Total` `50.00`, `Tip` `10.00` and `Total` `60.00`; or `Total` `65.00` in the last row
+- **THEN** the total is 60.00, the adjustment is `Tip` 10.00, and the difference is 0.00; or there is no total (LEDGER-506.1)
+
+#### Scenario: a tip, and then a surcharge
+
+- **WHEN** a receipt prints `Lunch` `50.00`, `Total` `50.00`, `Tip` `10.00`, `Total` `60.00`, `Card Surcharge` `0.60` and `EFTPOS` `60.60`
+- **THEN** the total is 60.60, the adjustments are `Tip` 10.00 and `Card Surcharge` 0.60, in this order, and the difference is 0.00
+
+#### Scenario: tax added below the total
+
+- **WHEN** a receipt prints `Lunch` `50.00`, `Total` `50.00`, `GST` `5.00` and `Grand Total` `55.00`
+- **THEN** the total is 55.00, the adjustment is `GST` 5.00, and the difference is 0.00
+
+#### Scenario: suggested tips
+
+- **WHEN** a receipt prints `Lunch` `50.00`, `Total` `50.00`, `Tip 18%` `9.00` and `Tip 20%` `10.00`
+- **THEN** the total is 50.00, there are no adjustments, and the difference is 0.00
+
+### Requirement: LEDGER-506.1 Figures that disagree about the total
+
+IF the amounts that state the receipt's total are not all the same, THEN the domain package SHALL return the amount that two or more of them share, but only when a single other one is left and it is not a larger amount printed below them; otherwise there is no total. These state it:
+
+- each amount above 0 on a total's row (LEDGER-504.1), unless LEDGER-505.1 follows it to a later one
+- the card payments (LEDGER-507.1), which count once however many there are, and are the same as nothing else when they are not all the same
+- the subtotal, or what it comes to with the rows between it and the total (LEDGER-515.1)
+- the items together with the adjustments, but only when they come to the amount of a total or a card payment
+
+An amount that only the subtotal or the items give is never the total.
+
+#### Scenario: a misread total that is printed again
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Subtotal` `10.50`, `Total` `18.50` and `Purchase` `10.50`
+- **THEN** the total is 10.50
+
+#### Scenario: a larger total below
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, `EFTPOS` `10.50` and `Total` `70.50`
+- **THEN** both items are returned and there is no total
+
+#### Scenario: a card charged more than the total, and nothing says why
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00` and `Total` `10.50`, and below them `EFTPOS` `11.25`; or `Cash Out` `20.00` and `EFTPOS` `30.50`
+- **THEN** both items are returned and there is no total
+
+#### Scenario: one against one
+
+- **WHEN** a receipt prints `Soup` `9.00`, `Total` `75.40` and `EFTPOS` `15.40`
+- **THEN** the item is returned and there is no total
+
+#### Scenario: a gift card that paid a part
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, `Gift Card` `-4.00`, `Amount Due` `6.50` and `EFTPOS` `6.50`
+- **THEN** the total is 10.50, there are no adjustments, and the difference is 0.00
+
+#### Scenario: two cards that paid half each
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, `Visa` `5.25` and `Visa` `5.25`; and the same when the row of `Rye Bread` was not read
+- **THEN** the total is 10.50; and the item is `Soup` 6.50 and there is no total
+
+### Requirement: LEDGER-507.1 A card payment stands in for a total that was not read
+
+IF no amount of a total was read, THEN the domain package SHALL take the amount of the card payment as the total. A card payment is a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card` or `Card Payment`, or that prints a card's number, whole or masked; a row about a surcharge, a fee, a balance, a gift card or points is none. It says nothing about the total when cash, a gift card or a voucher paid a part, printed with a minus sign or without. There is no total either when the card payments are not all the same, when the items with the adjustments come to more than they do, or when a row that says only `Tip` has no amount. Cash, change, savings and points never state the total.
+
+#### Scenario: the total's amount was not read
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Subtotal` `10.50`, `Total` without an amount, and `EFTPOS` `10.50`
+- **THEN** the total is 10.50
+
+#### Scenario: amounts that do not stand in
+
+- **WHEN** a receipt prints `Mint` `0.50` and `Total` without an amount, and below them `Cash` `50.00` and `Change` `39.50`; `Visa Surcharge` `0.75`; `Visa` `4.00` and `EFTPOS` `6.50`; `Gift Card` `4.00` and `EFTPOS` `6.50`; or `Purchase` `10.50` and `Tip` without an amount
+- **THEN** the item is returned and there is no total
+
+#### Scenario: a voucher paid a part
+
+- **WHEN** a receipt prints `Soup` `20.00`, a row that was not read, `Total` `25.00`, `Voucher` `5.00` and `EFTPOS` `20.00`
+- **THEN** the total is 25.00 and the difference is -5.00
+
+#### Scenario: a card that was bought
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Birthday Card` `4.00` and `Total` without an amount
+- **THEN** the items are `Soup` 6.50 and `Birthday Card` 4.00, and there is no total
+
+### Requirement: LEDGER-508.1 The forms of a date
+
+The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month or its first three letters (`14 May 2026`, `14-MAY-2026`, `May 14, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates. A date after today is returned as printed.
+
+#### Scenario: one date in several forms
+
+- **WHEN** a receipt's date is `2026-05-14`, `14 May 2026`, `14-MAY-2026`, `14 May 26`, `May 14, 2026` or `14/05/2026`
+- **THEN** the date is 2026-05-14 each time
+
+#### Scenario: not a date
+
+- **WHEN** a receipt's date is `31/02/2026`, or is `14 May 12:31`, without a year
+- **THEN** there is no date
+
+#### Scenario: a date to come
+
+- **WHEN** a receipt's date is `31/12/2099`
+- **THEN** the date is 2099-12-31
+
+### Requirement: LEDGER-509.1 A date that more than one order fits
+
+IF the numbers of a date with the year last are a different day in another order, THEN the domain package SHALL read it with the day first when the receipt prints `ABN` or `GST`, and otherwise read no date. The other orders are the month first and, when the year has two digits, the year first; an order that gives no day that exists does not fit. `GST` is no sign of the order when the receipt also prints `HST`, `PST` or `QST` or the expense's currency is CAD.
+
+#### Scenario: a sign that the day comes first
+
+- **WHEN** a receipt's date is `03/04/2026`, and it prints `ABN 00 000 000 000`; and the same without the ABN
+- **THEN** the date is 2026-04-03; and there is no date
+
+#### Scenario: a year of two digits
+
+- **WHEN** a receipt's date is `14/05/26`, and it prints `ABN 00 000 000 000`; and the same without the ABN
+- **THEN** the date is 2026-05-14; and there is no date (26 May 2014 fits too)
+
+#### Scenario: only one order fits
+
+- **WHEN** a receipt's date is `05/14/2026` or `05/14/26`
+- **THEN** the date is 2026-05-14, with the ABN and without it
+
+#### Scenario: a Canadian receipt
+
+- **WHEN** a receipt's date is `03/04/2026`, it prints `Prices include GST`, and the expense is in CAD
+- **THEN** there is no date
+
+### Requirement: LEDGER-510.1 Which printed date is the receipt's
+
+IF the receipt prints two or more different dates, THEN the domain package SHALL read no date. A date on a row that says `return`, `refund`, `exchange`, `exp`, `expiry`, `expires`, `valid`, `until`, `before`, `ends`, `offer` or `due`, or one of these with an `s`, is about something else and is not one of them.
+
+#### Scenario: a date to return things by
+
+- **WHEN** a receipt prints `14/05/2026` and `Return by 14/06/2026`; and only the second
+- **THEN** the date is 2026-05-14; and there is no date
+
+#### Scenario: two dates
+
+- **WHEN** a receipt prints `14/05/2026` and `15/05/2026`; and `14/05/2026` and `14 May 2026`
+- **THEN** there is no date; and the date is 2026-05-14
+
+### Requirement: LEDGER-511.1 The store is a name that the receipt prints twice
+
+The domain package SHALL return as the store the first line above the items, or above the total when there are no items, that the receipt prints again outside its items, alone or as the first words of another line, or that the name in a web or email address on it spells, written as this first line prints it. Capitals and punctuation make no difference. These are never the store: a line about the receipt or the visit (`Tax Invoice`, `Receipt`, `Welcome`, `Thank You`, `Customer Copy`, `Order`, `Table`, `Served by`), a heading or a label of the amounts (`Item`, `GST`, `Total`), a card, a date, a time, an amount, a phone number, an ABN, a web or email address, an address, and a place that the address names. An address is not the second time.
+
+#### Scenario: printed again
+
+- **WHEN** a receipt prints `Tax Invoice`, `Fresh every day` and `Harbour Deli` above its items, and `Tax Invoice` and `Harbour Deli` below its total
+- **THEN** the store is `Harbour Deli`
+
+#### Scenario: spelled by a web address
+
+- **WHEN** a receipt prints `Harbour Deli` above its items and `www.harbourdeli.example` below its total; and the same without the line `Harbour Deli`
+- **THEN** the store is `Harbour Deli`; and there is no store
+
+#### Scenario: not certain to be a name
+
+- **WHEN** the only line above the items is `Fresh Every Day`, printed once; or is `Quay`, and `Quayside Centre, open late` is printed below the total; or the lines are `Northcote` and `12 Quay St, Northcote VIC 3070`, and `Northcote` is printed again below the total
+- **THEN** there is no store
+
+#### Scenario: a date that is printed twice
+
+- **WHEN** a receipt prints `14 May 2026` above its items and again below its total, and no other line twice
+- **THEN** the date is 2026-05-14, and there is no store
+
+#### Scenario: an item with the name
+
+- **WHEN** a receipt prints `Harbour Deli`, `Harbour Deli Tote Bag` `10.50` and `Total` `10.50`
+- **THEN** there is no store
+
+### Requirement: LEDGER-512.1 Which rows are items
+
+The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or card payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is the row right above. A row that charges 0.00, says what was saved (`You Saved`) or what a price was reduced by (`Price reduced by`), prints a date or a time, prints the headings of the columns (`Item`, `Price`), or says only `Amount` or `Sale` is not an item.
+
+#### Scenario: a card's slip above the total
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `EFTPOS`, `Harbour Terminal` `10.50`, `Purchase` `10.50` and `Total` `10.50`; or `Purchase` `10.50`, `Soup` `6.50`, `Rye Bread` `4.00` and `Total` `10.50`
+- **THEN** the items are `Soup` 6.50 and `Rye Bread` 4.00
+
+#### Scenario: names
+
+- **WHEN** the first item's row prints `9300000000017 Soup` `6.50`, `# Soup ^` `6.50` or `2 x Soup` `6.50`, or it prints `Soup` and the row below `9300000000017` `6.50`
+- **THEN** the item is `Soup` 6.50 each time
+
+#### Scenario: names with a word of another row
+
+- **WHEN** a receipt prints `Soup` `6.50`, one of `Birthday Card`, `Tip Truck`, `Table Salt`, `Phone Charger`, `3 Bean Salad`, `Juice 100% 2L` and `Cola 1.25L` with `4.00`, and `Total` `10.50`
+- **THEN** the second item has that name and is 4.00, and the difference is 0.00
+
+#### Scenario: rows that are not items
+
+- **WHEN** a receipt prints `Soup` `6.50`, one of `Extra Toast` `0.00`, `You Saved` `1.20`, `Price reduced by` `1.00`, `Time` `12.31`, `14 May 2026` `12.31`, `12:31 pm` and `Item` `Price`, then `Rye Bread` `4.00` and `Total` `13.50`
+- **THEN** the items are `Soup` 6.50 and `Rye Bread` 4.00, and the difference is -3.00
+
+#### Scenario: a card's slip with a tip
+
+- **WHEN** a slip prints `Amount` `11.34`, `Tip` `2.00` and `Total` `13.34`
+- **THEN** the total is 13.34, there are no items and no difference, and the adjustment is `Tip` 2.00
+
+#### Scenario: the headings again on the next page
+
+- **WHEN** the first page prints `Soup` `6.50` and `Rye Bread` `4.00`, and the second prints `Item` `Price`, `Mineral Water` `3.00` and `Total` `13.50`
+- **THEN** the items are `Soup` 6.50, `Rye Bread` 4.00 and `Mineral Water` 3.00
+
+#### Scenario: nothing says where the items end
+
+- **WHEN** a photo prints only `Soup` `6.50` and `Rye Bread` `4.00`; and the same with `2 Items` below them
+- **THEN** nothing is returned; and the items are `Soup` 6.50 and `Rye Bread` 4.00
+
+### Requirement: LEDGER-513.1 An item's amount is what the receipt charged for it
+
+The domain package SHALL return as an item's amount what the receipt charged for all of it, which stands in the column of the amounts. The count, the price of one, and the weight or measure with the price of a unit of it, in columns of their own, on the item's row or on the row below its name, are not an item's amount, not an item and not a part of its name.
+
+#### Scenario: a count and the price of one
+
+- **WHEN** a receipt prints `Honey` `2.70` and below it `2 @ $1.35 EACH`; `Honey` and below it `Qty 2 @ $1.35 each` `2.70`; `Honey` `2` `1.35` `2.70` in columns; or `Honey` and below it `1234567` `2x` `1.35` `2.70`
+- **THEN** the item is `Honey` 2.70 each time
+
+#### Scenario: a weight or a measure
+
+- **WHEN** a receipt prints `Honey` and below it `0.500 kg NET @ $5.40/kg` `2.70`; or `Honey` `0.500 L @ $5.40/L` `2.70` on one row
+- **THEN** the item is `Honey` 2.70 each time
+
+#### Scenario: the amount charged was not read
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Honey` `2` `1.35` with nothing in the column of the amounts, `Rye Bread` `4.00` and `Total` `13.20`
+- **THEN** the items are `Soup` 6.50, `Honey` without an amount and `Rye Bread` 4.00, and the difference is -2.70
+
+### Requirement: LEDGER-514.1 Money off an item comes off its amount
+
+WHEN a row below an item takes money off, the domain package SHALL return the item with what is left of its amount, and leave out an item with nothing left. The row is for the last item above it whose name it prints, and otherwise for the item right above it. `Buy` and a number make it for that many packs right above it, and an amount as large as the item right above it or larger is for all the items right above it with that item's name; it is shared evenly by LEDGER-6.1, in the order printed, with every pack counting once. A row that says `Discount` takes money off with a minus sign or without. LEDGER-515.1 says which rows are not for an item.
+
+#### Scenario: the item right above, and the item named
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Bakery Deal` `-1.00` and `Total` `9.50`; and the same with `Promo Soup` instead of `Bakery Deal`
+- **THEN** the items are `Soup` 6.50 and `Rye Bread` 3.00; and they are `Soup` 5.50 and `Rye Bread` 4.00; the difference is 0.00 both times
+
+#### Scenario: an item taken back
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Cancelled`, `Soup` `-6.50` and `Total` `4.00`
+- **THEN** the only item is `Rye Bread` 4.00, and the difference is 0.00
+
+#### Scenario: several items
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Juice` `4.00`, `Tea` `5.00`, `Buy 2 for $7.01` `-1.99` and `Total` `13.51`
+- **THEN** the items are `Soup` 6.50, `Juice` 3.00 and `Tea` 4.01, and the difference is 0.00
+
+#### Scenario: packs
+
+- **WHEN** a receipt prints `Eggs` `2.70` and below it `2 @ $1.35 EACH`, `Tea` `5.00`, `Buy 3 and save` `-0.91` and `Total` `6.79`
+- **THEN** the items are `Eggs` 2.09 and `Tea` 4.70, and the difference is 0.00
+
+#### Scenario: items with the same name
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Bagels` `6.00`, `Bagels` `6.00`, `Pick and Mix` `-6.00` and `Total` `12.50`
+- **THEN** the items are `Soup` 6.50, `Bagels` 3.00 and `Bagels` 3.00, and the difference is 0.00
+
+### Requirement: LEDGER-515.1 What is added to or taken off everything is an adjustment
+
+The domain package SHALL return as adjustments, in the order printed and named as LEDGER-512.1 names an item, the amounts that the receipt adds to or takes off everything bought, those taken off below 0. Between the subtotal and the total, and between a total and the later amount of LEDGER-505.1, they are the rows that come to the difference between the two: all of them, or all but those for tax when the amounts already include it. Above the subtotal, or above the total when there is no subtotal, they are the rows for a charge; those for tax, when the items come to the subtotal or the total only with them; and the money taken off that says `%`, `Voucher`, `Coupon`, `Staff`, `Gift Card`, `Returned` or `Refund`, that is larger than the amounts of the items it would be for, or that has no item above it. A row for a charge says `Gratuity`, `Surcharge`, `Service Charge` or `Rounding`, or only `Tip`, with a percentage or without. A row for tax says `Tax`, `GST`, `VAT`, `HST`, `PST` or `QST`.
+
+#### Scenario: sales tax
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Subtotal` `10.50`, `Sales Tax` `0.84` and `Total` `11.34`
+- **THEN** the total is 11.34, the adjustment is `Sales Tax` 0.84, and the difference is 0.00
+
+#### Scenario: tax that the amounts include
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Subtotal` `10.50`, `Voucher` `-2.00`, `GST included` `0.77` and `Total` `8.50`
+- **THEN** the total is 8.50, the only adjustment is `Voucher` -2.00, and the difference is 0.00
+
+#### Scenario: a surcharge without a subtotal
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `2 Items`, `Weekend Surcharge` `1.05` and `Total` `11.55`
+- **THEN** the items are `Soup` 6.50 and `Rye Bread` 4.00, the adjustment is `Weekend Surcharge` 1.05, and the difference is 0.00
+
+#### Scenario: money off everything
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, one of `Members 10% off`, `Voucher`, `Staff Discount` and `Returned Mug` with `-1.00`, and `Subtotal` `10.50`
+- **THEN** the items are `Soup` 6.50 and `Rye Bread` 4.00, and the adjustment has that name and is -1.00
+
+### Requirement: LEDGER-516.1 A row that was half read
+
+IF only the name or only the amount of a row was read, below the first item and above the end of the items (LEDGER-512.1), THEN the domain package SHALL return it as an item without the other. When the items and the adjustments come to the total without it, a name without an amount is not an item.
+
+#### Scenario: only the name
+
+- **WHEN** a receipt prints `Soup` `6.50`, `Mineral Water` without an amount, `Rye Bread` `4.00` and `Total` `13.50`; and the same with `Total` `10.50`
+- **THEN** the items are `Soup` 6.50, `Mineral Water` without an amount and `Rye Bread` 4.00, and the difference is -3.00; and the items are `Soup` 6.50 and `Rye Bread` 4.00, and the difference is 0.00
+
+#### Scenario: only the amount
+
+- **WHEN** a receipt prints `Soup` `6.50`, `3.00` without a name, `Rye Bread` `4.00` and `Total` `13.50`
+- **THEN** the items are `Soup` 6.50, 3.00 without a name and `Rye Bread` 4.00, and the difference is 0.00
+
+### Requirement: LEDGER-517.1 The difference between the items and the total
+
+WHEN it read a total and the amount of at least one item, the domain package SHALL return the difference: the amounts of the items and the adjustments together, minus the total. It is 0 when they come to the total, below 0 when they come to less and above 0 when they come to more; without a total or an item's amount there is no difference.
+
+#### Scenario: equal, less and more
+
+- **WHEN** the items are `Soup` 6.50 and `Rye Bread` 4.00, and the total is 10.50, 13.50 or 6.50
+- **THEN** the difference is 0.00, -3.00 or 4.00
+
+#### Scenario: with an adjustment
+
+- **WHEN** the only item is `Soup` 6.50, the adjustment is `Weekend Surcharge` 1.00 and the total is 11.50
+- **THEN** the difference is -4.00
+
+### Requirement: LEDGER-518.1 The names returned can be stored, and none is a card's
+
+The domain package SHALL return the names of the store, the items and the adjustments without the characters SYNC-468.1 refuses and without spaces around them, and never a name from a row that prints a card's number, whole or masked. A control character between two words counts as a space.
+
+#### Scenario: characters that cannot be stored
+
+- **WHEN** an item's line is `Soup`, U+0000, `of the`, U+0085, `Day`
+- **THEN** the item's name is `Soup of the Day`
+
+#### Scenario: a card's number
+
+- **WHEN** a receipt prints `XXXX XXXX XXXX 0000` above its items, again with `10.50` below them, and again below its total, and prints no other line twice
+- **THEN** there is no store, and no item and no adjustment for that row
+
+### Requirement: LEDGER-519.1 Letters that look alike
+
+The domain package SHALL read a Cyrillic letter that looks like a Latin one as the Latin one (`А`, `В`, `Е`, `К`, `М`, `Н`, `О`, `Р`, `С`, `Т`, `Х`, `а`, `е`, `о`, `р`, `с`, `у` and `х`), and know the labels of a total and a subtotal also with `0` for `O` and with `1`, `I` and `l` for each other. The digits in a name stay as they were read.
+
+#### Scenario: labels read with other letters
+
+- **WHEN** a receipt prints `Soup` `6.50` and `Rye Bread` `4.00`, and below them `10.50` beside `T0TAL`, `BAIANCE DUE`, `Tota1`, or `TOTAL` with its first four letters Cyrillic
+- **THEN** the total is 10.50 each time
+
+#### Scenario: names
+
+- **WHEN** an item's line is `Soup 10` with a Cyrillic `o` and `p`, or is `TOMATO HAM BAP CHEX COKE` or `peace oxy` with every letter Cyrillic
+- **THEN** the item's name is the same text with Latin letters
+
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
 The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.
