@@ -114,7 +114,9 @@ export const CAMERA_NEEDED = [
   'To scan, allow camera access for this app in the Settings app. You can also paste the code instead.',
 ];
 export const CAMERA_PURPOSE =
-  'The camera scans the QR code on your new phone when you move your data to it.';
+  'The camera scans your receipts, and the QR code on your new phone when you move your data to it.';
+export const CAMERA_PURPOSE_IN_CHINESE =
+  '相機會掃描收據；移轉資料時，也會掃描新手機上的 QR 碼。';
 export const ENTER_CODE = 'Enter the code shown on your new phone.';
 export const CODE_FIELD = 'Verification Code';
 export const MOVE = 'Move to New Phone';
@@ -1283,7 +1285,7 @@ function CameraView(props: Scanner & Record<string, unknown>) {
   void barcodeScannerSettings;
   return <View {...rest} />;
 }
-// The spec has the scanner inside the app (SHARING-376.1), so the system's own is no way in.
+// The spec has the scanner inside the app (SHARING-376.2), so the system's own is no way in.
 CameraView.launchScanner = async () => {
   throw new Error('The tests have no system scanner');
 };

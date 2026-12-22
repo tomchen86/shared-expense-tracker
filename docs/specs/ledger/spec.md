@@ -835,6 +835,202 @@ The domain package SHALL read a Cyrillic letter that looks like a Latin one as t
 - **WHEN** an item's line is `Soup 10` with a Cyrillic `o` and `p`, or is `TOMATO HAM BAP CHEX COKE` or `peace oxy` with every letter Cyrillic
 - **THEN** the item's name is the same text with Latin letters
 
+### Requirement: LEDGER-541.1 A scan gives the text of every page chosen
+
+WHEN the user has chosen a receipt on the system's document camera, in its photo picker or, as one PDF or picture, in its file picker, the mobile app SHALL give the text of every page of it, as LEDGER-500.1 takes it, and in the order the pages were scanned or chosen or stand in the file, whichever is read first. A scan goes from the opening of one of these three until the app says how it ended; a page is one page scanned, one photo, one page of a PDF or one picture in a file. The app recognizes the text of a page on the phone, as English.
+
+#### Scenario: two pages from each source
+
+- **WHEN** the user scans two pages with the document camera, chooses two photos, or chooses a PDF with two pages; `Soup 6.50` is printed on the first and `Bread 4.00` on the second, and the second is recognized sooner
+- **THEN** the scan gives two pages each time, the first with the line `Soup 6.50` and the second with the line `Bread 4.00`
+
+### Requirement: LEDGER-542.1 A scan says when it starts to read
+
+WHEN the user has chosen a receipt that the app goes on to read, the mobile app SHALL say so to the screen that asked for the scan, once, before it loads the first page.
+
+#### Scenario: a photo that takes long to load
+
+- **WHEN** two photos are chosen and the first has not been loaded yet
+- **THEN** the screen has been told once, and is not told again when the text is there; it was not told while the photo picker was open
+
+#### Scenario: nothing to read
+
+- **WHEN** the user closes the picker, the file chosen cannot be opened, 11 pages are chosen (LEDGER-549.1), or the app may not use the camera (LEDGER-550.1)
+- **THEN** the screen is not told
+
+### Requirement: LEDGER-543.1 Where a line stands on its page
+
+The mobile app SHALL give each line with the level box around its four corners and with the slope of the text, as fractions of the page counted from its top left corner. The slope is how far the text falls from its left end to its right, as a fraction of the page's height, divided by how far it goes across, as a fraction of the page's width; it is below 0 when the text rises, and 0 for a line that runs up or down the page and for a line of a PDF's own text.
+
+#### Scenario: a line that falls and one that rises
+
+- **WHEN** on a page 1000 wide and 1250 high, counted from its bottom left corner, the corners of `Soup` are at (0.10, 0.80), (0.30, 0.78), (0.29, 0.75) and (0.09, 0.77), and those of `Total` at (0.20, 0.30), (0.70, 0.325), (0.71, 0.285) and (0.21, 0.26), each from the top left of the word clockwise
+- **THEN** `Soup` is at 0.09 across and 0.20 down, 0.21 wide and 0.05 high, with the slope 0.10; and `Total` is at 0.20 across and 0.675 down, 0.51 wide and 0.065 high, with the slope -0.05
+
+#### Scenario: a line up the edge of the paper
+
+- **WHEN** the corners of `A1`, on the same page, are at (0.95, 0.40), (0.96, 0.50), (0.98, 0.49) and (0.97, 0.39)
+- **THEN** it is at 0.95 across and 0.50 down, 0.03 wide and 0.11 high, with the slope 0
+
+### Requirement: LEDGER-544.1 A receipt that lies on its side or upside down
+
+WHEN most of the characters recognized on a page read up it, down it or upside down, the mobile app SHALL give the lines of the page as they stand once it is turned so that these characters read upright.
+
+#### Scenario: the same receipt lying four ways
+
+- **WHEN** the page of LEDGER-543.1 with `Soup` and `Total` is upright, or lies with its top to the right, to the left or down
+- **THEN** the two lines have the same places, sizes and slopes each time
+
+#### Scenario: print along the edge
+
+- **WHEN** `Harbour Deli Northcote` is upright on a page, and `A1`, `B2` and `C3` run up its edge
+- **THEN** the page is not turned: `Harbour Deli Northcote` is wider than high, and the other three are higher than wide
+
+### Requirement: LEDGER-545.1 Every line of a long page
+
+WHEN a page whose text the app recognizes is more than one and a half times as long as it is wide, whichever way it lies, the mobile app SHALL recognize it in parts, none of them longer than that, and give each printed line once, as it reads where no edge of a part cuts through it. The system leaves lines of a longer picture out without saying so.
+
+#### Scenario: a long receipt
+
+- **WHEN** a page 1000 wide and 6000 high has 40 rows, each with an item, `Item 0` to `Item 39`, and half a row lower its amount, 16 of them `6.50`; and the same page on its side
+- **THEN** the scan gives 80 lines both times, each item once, `6.50` 16 times, and each line in its own place on the whole page
+
+### Requirement: LEDGER-546.1 A PDF's own text
+
+WHEN a page of a PDF holds text of its own that reads upright and has an amount in it, the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. Any other page is recognized as a picture, and the text it holds itself is left out: a line that an app added to a scan is not the receipt.
+
+#### Scenario: a PDF with text on some pages
+
+- **WHEN** the first page of a PDF holds the lines `Harbour Deli` and `6.50`, the second page is a picture of `Bread 4.00` and holds no text, and the third page holds `Total 10,50`
+- **THEN** the first and the third page have the text they hold, and only the second is recognized, as `Bread 4.00`
+
+#### Scenario: a line that an app added
+
+- **WHEN** a page is a picture of `Soup` and `6.50`, and the text it holds itself is only `Made with a scanning app`, `Page 1 of 2`, `Scanned 14.05.26`, `Scanned 14.05.2026` or `Version 3.501`
+- **THEN** the page has the lines `Soup` and `6.50`, and no other
+
+#### Scenario: text that runs up the page
+
+- **WHEN** the only text a page holds itself is `Total 10.50` in a box 0.03 wide and 0.40 high, and the page is recognized as `Soup` and `Total`
+- **THEN** the page has the lines `Soup` and `Total`
+
+### Requirement: LEDGER-547.1 A cancelled scan
+
+WHEN the user closes the document camera, the photo picker or the file picker without choosing anything, the mobile app SHALL say that the scan was cancelled, and not that a receipt could not be read.
+
+#### Scenario: closing each
+
+- **WHEN** the user closes the document camera, the photo picker or the file picker
+- **THEN** the scan was cancelled each time
+
+### Requirement: LEDGER-548.1 A receipt that is not read whole is not read
+
+IF the camera, the picker, the file or any page of the receipt cannot be opened, a page cannot be recognized, or no page has any text, THEN the mobile app SHALL say that the receipt could not be read, and give none of its text. A line of spaces is no text. A page without text among others that have some is given as an empty page in its place. A file that is damaged, empty or locked with a password, or is neither a PDF nor a picture, cannot be opened, and a build without the app's own module cannot open anything.
+
+#### Scenario: one page of two
+
+- **WHEN** a receipt has the pages `Soup 6.50` and `Bread 4.00`, and its first or its second page cannot be loaded, or cannot be recognized; and when all of it can
+- **THEN** the receipt could not be read, and no text is given; and the scan gives both pages
+
+#### Scenario: a blank back
+
+- **WHEN** the three pages of a scan have `Soup 6.50`, nothing, and `Bread 4.00`; and when a scan has two pages with nothing on them
+- **THEN** the scan gives three pages, the second without a line; and the receipt could not be read
+
+#### Scenario: a build that cannot scan
+
+- **WHEN** a receipt is to be scanned from the camera, the photos or a file in a build without the module
+- **THEN** the receipt could not be read each time
+
+### Requirement: LEDGER-549.1 A receipt has at most 10 pages
+
+IF more than 10 pages were chosen, THEN the mobile app SHALL say that they are too many and read none of them. The photo picker lets the user choose at most 10 photos.
+
+#### Scenario: 10 and 11 pages
+
+- **WHEN** a PDF has 10 pages with text; and when it has 11
+- **THEN** the scan gives 10 pages; and it says that there are too many, and gives no text
+
+### Requirement: LEDGER-550.1 The camera is asked for before it opens
+
+WHEN a receipt is to be scanned with the camera, the mobile app SHALL first ask the system whether it may use the camera, which asks the user only when that is not decided yet, and, when it may not, say so and not open the document camera. The photo picker and the file picker need no permission and ask for none.
+
+#### Scenario: not allowed
+
+- **WHEN** the user does not allow the camera when the system asks, or did not allow it before; and when it is allowed
+- **THEN** the document camera does not open, and the scan says that the app may not use the camera, not that the receipt could not be read; and the document camera opens
+
+#### Scenario: photos without the camera
+
+- **WHEN** the app may not use the camera, and the user chooses a photo or a file with `Soup 6.50`
+- **THEN** the system is not asked for the camera, and the scan gives `Soup 6.50`
+
+### Requirement: LEDGER-551.1 One scan at a time
+
+WHEN another scan is started before the last one has ended, the mobile app SHALL go on with only one of them and say that the other was cancelled, as in LEDGER-547.1. It goes on with the last one while the user has not chosen anything for it yet, and opens nothing for the new one. Once the last one is being read, it goes on with the new one, whose camera or picker opens without waiting for the last one's text.
+
+#### Scenario: tapping twice
+
+- **WHEN** a scan with the camera is started, and another from the photos while the system asks for the camera or the document camera is open; the user then scans `Soup 6.50`
+- **THEN** the photo picker does not open, the second scan was cancelled, and the first gives `Soup 6.50`
+
+#### Scenario: another receipt
+
+- **WHEN** a receipt with the pages `Soup 6.50` and `Bread 4.00` is being read, and the user starts another scan and chooses a PDF with the pages `Mug 12.00` and `Total 12.00`
+- **THEN** the first scan was cancelled before the user chooses the PDF, and the second gives `Mug 12.00` and `Total 12.00`
+
+### Requirement: LEDGER-552.1 Nothing of a receipt is sent, kept or logged
+
+The mobile app SHALL read a receipt on the phone and send nothing of it anywhere, write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. When a copy cannot be deleted, the scan ends in the same way.
+
+#### Scenario: after a scan
+
+- **WHEN** Taylor's phone, with its expenses and groups, scans a photo of `Soup 6.50`
+- **THEN** the scan gives `Soup 6.50`; the app has sent no request, the local data and the temporary files are as before, and no copy of the photo is left
+
+#### Scenario: a scan that was not read
+
+- **WHEN** the last page of a PDF cannot be read, nothing is on it, or it has 11 pages
+- **THEN** no copy of the PDF is left
+
+#### Scenario: an error that quotes the receipt
+
+- **WHEN** the system's recognition fails with the message `Could not read Soup 6.50`
+- **THEN** the receipt could not be read, and the message is neither in the log nor in what the scan says
+
+### Requirement: LEDGER-553.1 A copy left by a scan that was cut off
+
+WHEN the app launches, the mobile app SHALL delete the copies left by a scan during which the app ended. When they cannot be deleted, it launches as usual and shows no alert.
+
+#### Scenario: the app ended while it read
+
+- **WHEN** the system ends the app while it reads a PDF, and the app is opened again
+- **THEN** no copy of the PDF is left on the phone
+
+#### Scenario: a copy that cannot be deleted
+
+- **WHEN** the same, and the copy cannot be deleted
+- **THEN** the app opens on Expenses, without an alert
+
+### Requirement: LEDGER-554.1 (manual) Scanning a printed receipt on an iPhone
+
+WHEN the user scans a printed receipt on an iPhone, the mobile app SHALL read it from the system's document camera, from a photo and from a file, with no network.
+
+#### Scenario: the document camera
+
+- **WHEN** in airplane mode, on an app that has not used the camera yet, the user starts a scan with the camera, allows it, and scans a supermarket receipt longer than the screen, in one page and then again in two
+- **THEN** the system's question has the text of SHARING-376.2, and the total, the date and every item that the app reads are those printed, both times
+
+#### Scenario: photos and files
+
+- **WHEN** the user chooses a photo of the same receipt taken with the phone held sideways, a PDF receipt from a shop's email, and a PDF that a scanning app made of the paper
+- **THEN** the total and the date that the app reads are those printed, each time
+
+#### Scenario: a file with a password
+
+- **WHEN** the user chooses a PDF locked with a password, and then closes the file picker without choosing
+- **THEN** the app says that it could not read the receipt; and it says nothing
+
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
 The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.

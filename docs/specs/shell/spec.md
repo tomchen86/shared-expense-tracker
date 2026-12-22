@@ -1539,12 +1539,12 @@ WHEN the app returns to the foreground, the mobile app SHALL reread the settings
 
 ### Requirement: SHELL-83.1 (manual) Text supplied to the operating system
 
-The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.1), dialog actions and native menu items. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.2), dialog actions and native menu items. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
 
 #### Scenario: scanning a code for the first time
 
 - **WHEN** the app in Traditional Chinese first asks for camera access to scan the new phone's code on iOS
-- **THEN** the explanation reads "移轉資料時，相機會掃描新手機上的 QR 碼。"
+- **THEN** the explanation reads "相機會掃描收據；移轉資料時，也會掃描新手機上的 QR 碼。"
 
 ### Requirement: SHELL-84.1 Language and region for display
 

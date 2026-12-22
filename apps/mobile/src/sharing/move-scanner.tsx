@@ -9,7 +9,7 @@ import { useMove } from './move-provider';
 import { fontSizes, radii } from '../ui/sizes';
 
 /**
- * The scanner of Move to a New Phone (SHARING-376.1): it reads QR codes only, closes
+ * The scanner of Move to a New Phone (SHARING-376.2): it reads QR codes only, closes
  * with the first that holds a pairing code and starts the old phone's side with it. The
  * camera is on only while this screen is open, and nothing it sees is kept.
  */

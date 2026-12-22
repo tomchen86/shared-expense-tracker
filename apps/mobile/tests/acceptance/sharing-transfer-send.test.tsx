@@ -79,6 +79,7 @@ import {
   BAD_QR,
   CAMERA_NEEDED,
   CAMERA_PURPOSE,
+  CAMERA_PURPOSE_IN_CHINESE,
   CANCEL,
   CHECK_NEW_PHONE,
   CODE_FIELD,
@@ -534,8 +535,8 @@ describe('SHARING-340.2', () => {
   });
 });
 
-describe('SHARING-376.1', () => {
-  test('[SHARING-376.1] asks the system once, the first time, then covers the screen with the scanner, which reads only QR codes, and sends nothing', async () => {
+describe('SHARING-376.2', () => {
+  test('[SHARING-376.2] asks the system once, the first time, then covers the screen with the scanner, which reads only QR codes, and sends nothing', async () => {
     await startDana();
     cameraIs('undetermined');
     userAnswersTheCameraPrompt('granted');
@@ -558,7 +559,7 @@ describe('SHARING-376.1', () => {
     expect(received().slice(from)).toEqual([]);
   });
 
-  test('[SHARING-376.1] opens the scanner without asking when the system already allows the camera', async () => {
+  test('[SHARING-376.2] opens the scanner without asking when the system already allows the camera', async () => {
     await startDana();
     await openMove();
 
@@ -569,7 +570,7 @@ describe('SHARING-376.1', () => {
     expect(timesAskedForTheCamera()).toBe(0);
   });
 
-  test('[SHARING-376.1] closes the scanner once it reads P, and starts with the sync', async () => {
+  test('[SHARING-376.2] closes the scanner once it reads P, and starts with the sync', async () => {
     const { brisbane } = await startDana();
     await openMove();
     const peer = newPhoneShowsQr();
@@ -586,7 +587,7 @@ describe('SHARING-376.1', () => {
     );
   });
 
-  test('[SHARING-376.1] starts once when the scanner reports P three times in a row', async () => {
+  test('[SHARING-376.2] starts once when the scanner reports P three times in a row', async () => {
     const { brisbane } = await startDana();
     await openMove();
     const peer = newPhoneShowsQr();
@@ -610,7 +611,7 @@ describe('SHARING-376.1', () => {
     ['an invite link', INVITE_LINK],
     ['hello', 'hello'],
   ])(
-    '[SHARING-376.1] stays open and says so when it reads a QR code of %s, sends nothing, then starts with P',
+    '[SHARING-376.2] stays open and says so when it reads a QR code of %s, sends nothing, then starts with P',
     async (_, text) => {
       const { brisbane } = await startDana();
       await openMove();
@@ -642,7 +643,7 @@ describe('SHARING-376.1', () => {
     },
   );
 
-  test('[SHARING-376.1] tells iOS why the app asks for the camera', () => {
+  test('[SHARING-376.2] tells iOS why the app asks for the camera', () => {
     // The text of the system's prompt comes from the app's configuration: the camera
     // package's own option, or the key it writes.
     const { expo } = JSON.parse(
@@ -666,7 +667,24 @@ describe('SHARING-376.1', () => {
     for (const text of given) expect(text).toBe(CAMERA_PURPOSE);
   });
 
-  test('[SHARING-376.1] closes the scanner with Cancel and sends nothing', async () => {
+  test.each([
+    ['en', CAMERA_PURPOSE],
+    ['zh-Hant', CAMERA_PURPOSE_IN_CHINESE],
+  ])(
+    '[SHARING-376.2] tells iOS why in the interface language %s',
+    (language, purpose) => {
+      const { ios } = JSON.parse(
+        fs.readFileSync(
+          path.join(__dirname, `../../locales/${language}.json`),
+          'utf8',
+        ),
+      ) as { ios: { NSCameraUsageDescription?: string } };
+
+      expect(ios.NSCameraUsageDescription).toBe(purpose);
+    },
+  );
+
+  test('[SHARING-376.2] closes the scanner with Cancel and sends nothing', async () => {
     await startDana();
     await openMove();
     await pressInMove(SCAN);
@@ -688,7 +706,7 @@ describe('SHARING-376.1', () => {
     ['the user does not allow it when asked', 'undetermined', 1],
     ['the system already does not allow it', 'denied', 0],
   ] as const)(
-    '[SHARING-376.1] opens no scanner and says camera access is needed when %s',
+    '[SHARING-376.2] opens no scanner and says camera access is needed when %s',
     async (_, status, asked) => {
       await startDana();
       cameraIs(status);
@@ -710,7 +728,7 @@ describe('SHARING-376.1', () => {
     // What a transfer code's link was: the app took it before a move started in the app.
     ['a transfer code', () => '0123456789ABCDEFGHJKMNPQRSTV'],
   ])(
-    '[SHARING-376.1] opens neither Move to a New Phone nor Join Group for a link with %s, and sends nothing',
+    '[SHARING-376.2] opens neither Move to a New Phone nor Join Group for a link with %s, and sends nothing',
     async (_, after) => {
       forgetLinks();
       await startDana();
