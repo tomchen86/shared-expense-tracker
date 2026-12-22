@@ -187,9 +187,16 @@ function BalanceRow({
 
 /**
  * A word and an amount that go to the next line together (GROUPS-207.1). Wider than the row, they
- * break between the two, and an amount still too wide for its line shrinks until it fits.
+ * break between the two, and an amount still too wide for its line shrinks until it fits. That
+ * takes Android's simple line breaker, which breaks inside a word only when the word is alone on
+ * its line: such an amount then needs a third line, so the text shrinks. The default one prefers
+ * two lines, the first of them ending inside the amount.
  */
-const wordAndAmount = { numberOfLines: 2, adjustsFontSizeToFit: true };
+const wordAndAmount = {
+  numberOfLines: 2,
+  adjustsFontSizeToFit: true,
+  textBreakStrategy: 'simple',
+} as const;
 
 /** About a space of the amounts' text. */
 const SPACE = 4;
