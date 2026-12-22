@@ -298,15 +298,14 @@ module.exports = {
     // Pushes of new expenses and repayments (ADR-0077): the kinds an upload says it brings,
     // which the phone works out in one place, whom the API pushes them to and how often, and
     // each member phone's settings, with the section of Members that shows them. Left are
-    // guards no acceptance test reaches: an answer of Expo that is no object, a build that
-    // names no API, an answer or a look at the system's settings that comes too late, and a
-    // button held down.
+    // guards no acceptance test reaches: an answer of Expo that is no object, a look at the
+    // system's settings that comes too late, and a button held down.
     './packages/domain/src/api/notification-settings.ts': { branches: 100 },
     './apps/api/src/sharing/push.ts': { branches: 97.91 },
     './apps/api/src/sharing/notification-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/added-kinds.ts': { branches: 100 },
-    './apps/mobile/src/sharing/notification-settings.ts': { branches: 93.75 },
-    './apps/mobile/src/groups/notification-section.tsx': { branches: 92.5 },
+    './apps/mobile/src/sharing/notification-settings.ts': { branches: 100 },
+    './apps/mobile/src/groups/notification-section.tsx': { branches: 95.83 },
   },
   testTimeout: 15000,
 };
