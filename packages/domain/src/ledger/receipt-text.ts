@@ -383,13 +383,16 @@ function isWhen(text: string): boolean {
 
 /** A digit, or a letter that is read for one. */
 const DIGIT = '[\\doil]';
-const MASK = 'x*#\u2022\u00b7\u2219\u25cf\u25a0';
+/** What is printed for a digit that is hidden, or what recognition makes of it. */
+const MASK = 'x\u00d7*#+\u00b7\u2022\u2217-\u2219\u22c5\u25a0-\u25ff';
 /** A card's number: whole, in one piece or in groups, or with marks for all but its last digits. */
 const CARD = new RegExp(
   [
-    `(?:[${MASK}][ -]?){4}(?=[oil]*\\d)(?:${DIGIT} ?){3,4}(?![a-z]{2}|\\d|[.,]\\d)`,
+    `(?:[${MASK}][ ./_-]{0,3}){6}(?=[oil]*\\d)(?:${DIGIT} ?){3,4}(?![\\d%]|[.,]\\d)`,
+    // Fewer marks may stand before another number: `**** 1000ml`.
+    `(?:[${MASK}][ ./_-]{0,3}){4}(?=[oil]*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
     // Dots lead to an amount or a measure too: `Flour....1000g`.
-    `(?:\u2026 ?|(?:[.${MASK}][ -]?){3})\\d{4}(?![a-z\\d]|[.,]\\d)`,
+    `(?:[.${MASK}][ /_-]{0,3}){3}\\d{4}(?![a-z\\d]|[.,]\\d)`,
     `(?:^|\\D)${DIGIT}{16}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])(?:${DIGIT}{4}\\1){2}${DIGIT}{3,4}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])${DIGIT}{6}\\2${DIGIT}{5}(?!\\d)`,
@@ -398,7 +401,8 @@ const CARD = new RegExp(
 );
 
 /** Whether a text prints a card's number (LEDGER-518.1). */
-export const isCard = (text: string) => /\d/.test(text) && CARD.test(text);
+export const isCard = (text: string) =>
+  /\d/.test(text) && CARD.test(text.normalize('NFKC'));
 
 /** What a line is on its page. */
 function kindOf(

@@ -640,28 +640,32 @@ describe('the words of a row', () => {
     expect(named('1 x 100 Plus').items[2].name).toBe('100 Plus');
   });
 
-  // With a digit misread or lost, a space or a letter too many, points between its groups, or a
-  // short mask.
+  // With a digit misread or lost, a space or letters too many, other marks, or few of them.
   test.each([
-    'Account XXXX XXXX 00O0',
     'Account 0000 0000 O000 0000',
-    'Account XXXXXXXXXXXX0000C',
-    'Account XXXXXXXXXXXX 00 00',
-    'Account XXXX XXXX XXXX 000',
-    'Account \u25a0\u25a0\u25a0\u25a0 0000',
     'Account 0000.0000.0000.0000',
+    'Account XXXX XXXX 00O0',
+    'Account XXXX/XXXX/XXXX/000',
+    'Account XXXXXXXXXXXX 00 00',
+    'Account XXXXXXXXXXXX0000CR',
+    'Account XXXX0000C',
+    'Account \u00d7\u00d7\u00d7\u00d7 0000',
+    'Account \uff0a\uff0a\uff0a\uff0a 0000',
     'Account ***0000',
     'Account \u20260000',
   ])("%p prints a card's number and is no name", (name) => {
     expect(named(name)).toEqual(NO_TOTAL);
   });
 
-  test.each(['Maxxx 1000g', 'Water .... 1500ml', 'Loyalty 0000 0000 0000'])(
-    "%p prints no card's number",
-    (name) => {
-      expect(named(name)).toMatchObject({ items: [soup, bread, { name }] });
-    },
-  );
+  test.each([
+    'Maxxx 1000g',
+    'Water .... 1500ml',
+    'Coffee **** 1000ml',
+    'Rye ****** 100%',
+    'Loyalty 0000 0000 0000',
+  ])("%p prints no card's number", (name) => {
+    expect(named(name)).toMatchObject({ items: [soup, bread, { name }] });
+  });
 
   test('a balance beside the number of its card is not bought', () => {
     const balance = ['Balance XXXX XXXX XXXX 0000', '20.00'];
