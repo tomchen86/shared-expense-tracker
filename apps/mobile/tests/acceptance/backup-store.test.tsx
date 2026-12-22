@@ -21,17 +21,27 @@ import {
   writeSamsData,
   type Phone,
 } from './backup-app';
-import { openEditExpense, resetPhone } from './ledger-expense-app';
+import {
+  openEditExpense,
+  openNewExpense,
+  resetPhone,
+} from './ledger-expense-app';
 import { goBackFromDetails, openDetails } from './ledger-expense-list-app';
 import {
+  NANJING_SHORT,
+  SEARCH_STORES,
   STARBUCKS_101,
+  STARBUCKS_NANJING,
+  STARBUCKS_XINYI,
   TAIPEI_101_ADDRESS,
+  XINYI_SHORT,
   addExpenseAt,
   detailStore,
   detailStoreAsRead,
   phoneShowsNoPlaceCards,
   pressDetailStore,
   resetMap,
+  storeMenuRows,
   storeRowValue,
   watchOpenedUrls,
 } from './ledger-store-app';
@@ -140,6 +150,33 @@ test("[BACKUP-13.4] [LEDGER-262.2] brings each expense's store, with its address
   await openDetails('Snack');
   expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
+});
+
+test("[BACKUP-13.4] [LEDGER-480.1] brings each store's short address to the phone an export file is imported on, whose Store menu shows it", async () => {
+  const source = newPhone();
+  const app = await startOn(source, { url: '/' });
+  await addExpenseAt(
+    { ...STARBUCKS_XINYI, shortAddress: XINYI_SHORT },
+    { title: 'Coffee' },
+  );
+  await addExpenseAt(
+    { ...STARBUCKS_NANJING, shortAddress: NANJING_SHORT },
+    { title: 'Latte' },
+  );
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+  await startOn(phone);
+
+  await importFile(copy);
+  await tapTab('Expenses');
+  await openNewExpense();
+
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', NANJING_SHORT, false],
+    ['Starbucks', XINYI_SHORT, false],
+    [SEARCH_STORES, null, false],
+  ]);
 });
 
 const COFFEE_RUN = "title = 'Coffee run'";
