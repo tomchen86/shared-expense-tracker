@@ -115,15 +115,16 @@ tags:
 - waitForAnimationToEnd
 - assertVisible: Choose period\. Custom Range
 - assertNotVisible: Previous period
-- assertVisible: From
-- assertVisible: To
+# Android reads each date with its name, such as From, Jan 1, 2026.
+- assertVisible: 'From(, .*)?'
+- assertVisible: 'To(, .*)?'
 - swipe:
     from:
       text: Total spent.*
     direction: RIGHT
 - waitForAnimationToEnd
 - assertVisible: Choose period\. Custom Range
-- assertVisible: From
+- assertVisible: 'From(, .*)?'
 - assertVisible: Total spent.*
 - tapOn: Choose period\..*
 - tapOn: This Month
