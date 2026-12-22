@@ -60,6 +60,16 @@ function photo(
   });
 }
 
+/** The same page on a photo that it fills only a small part of. */
+const small = (lines: readonly ReceiptLine[]) =>
+  lines.map((line) => ({
+    ...line,
+    x: 0.4 + line.x / 5,
+    y: 0.4 + line.y / 5,
+    width: line.width / 5,
+    height: line.height / 5,
+  }));
+
 const read = (rows: readonly Row[], options?: Photo, currency = 'AUD') =>
   readReceipt([photo(rows, options)], currency);
 
@@ -204,19 +214,30 @@ describe('how the photo was taken', () => {
       ['Honey', '2', '1.35', ''],
       ['Total', '15.90'],
     ];
-    const small = photo(rows).map((line) => ({
-      ...line,
-      x: 0.4 + line.x / 5,
-      y: 0.4 + line.y / 5,
-      width: line.width / 5,
-      height: line.height / 5,
-    }));
-    expect(readReceipt([small], 'AUD')).toEqual({
+    expect(readReceipt([small(photo(rows))], 'AUD')).toEqual({
       totalMinor: 1590,
       items: [soup, bread, { name: 'Honey' }],
       adjustments: [],
       differenceMinor: -540,
     });
+  });
+
+  test('the amounts of each page have a column of their own', () => {
+    const pages = [
+      photo([...BOUGHT, ['Mineral Water', '3.00'], ['Candle', '5.00']]),
+      small(
+        photo([
+          ['Olive Oil', '8.00'],
+          ['Figs', '2.00'],
+          ['Total', '28.50'],
+        ]),
+      ),
+    ];
+    const reading = readReceipt(pages, 'AUD');
+    expect(reading).toMatchObject({ totalMinor: 2850, differenceMinor: 0 });
+    expect(reading.items.map(({ amountMinor }) => amountMinor)).toEqual([
+      650, 400, 300, 500, 800, 200,
+    ]);
   });
 
   test('short lines whose slopes were misread do not lean the page', () => {
@@ -575,6 +596,15 @@ describe('what was paid', () => {
     });
   });
 
+  test('a charge that names an item is no part of it', () => {
+    const rows = [...BOUGHT, ['Soup Surcharge', '1.00'], ['Total', '11.50']];
+    expect(read(rows)).toEqual({
+      ...WHOLE,
+      totalMinor: 1150,
+      adjustments: [{ name: 'Soup Surcharge', amountMinor: 100 }],
+    });
+  });
+
   test('a fee below a payment that stands for the total leads to none', () => {
     const rows: Row[] = [
       ['EFTPOS', '10.50'],
@@ -582,6 +612,20 @@ describe('what was paid', () => {
       ['Booking Fee', '1.00'],
     ];
     expect(read([...BOUGHT, ...rows])).toEqual(NO_TOTAL);
+    expect(read(rows)).toEqual(NOTHING);
+  });
+
+  test('a fee may be bought when the slip of the card is printed first', () => {
+    const fee = { name: 'Parking Fee', amountMinor: 400 };
+    const rows: Row[] = [
+      'Harbour Deli',
+      ['Sale', '10.50'],
+      ['EFTPOS', '10.50'],
+      BOUGHT[0],
+      ['Parking Fee', '4.00'],
+      ['Total', '10.50'],
+    ];
+    expect(read(rows)).toEqual({ ...WHOLE, items: [soup, fee] });
   });
 
   test('a refund is no expense, though the total was not read or stands below it', () => {
@@ -626,22 +670,27 @@ describe('the words of a row', () => {
   const named = (name: string) =>
     read([...BOUGHT, [name, '3.00'], ['Total', '13.50']]);
 
-  test.each(['24/7 Gym', '50/50 Bread', 'Total 1.25L', 'Total 2in1'])(
-    '%p is a name',
-    (name) => {
-      expect(named(name)).toMatchObject({
-        items: [soup, bread, { name, amountMinor: 300 }],
-        differenceMinor: 0,
-      });
-    },
-  );
+  test.each([
+    '24/7 Gym',
+    '50/50 Bread',
+    '.5L Cream',
+    'Total 1.25L',
+    'Total 2in1',
+  ])('%p is a name', (name) => {
+    expect(named(name)).toMatchObject({
+      items: [soup, bread, { name, amountMinor: 300 }],
+      differenceMinor: 0,
+    });
+  });
 
-  test('a count before a name is no part of it, though a number begins the name', () => {
+  test('a count or a dot before a name is no part of it', () => {
     expect(named('1 x 100 Plus').items[2].name).toBe('100 Plus');
+    expect(named('. Plum Jam').items[2].name).toBe('Plum Jam');
   });
 
   // With a digit misread or lost, a space or letters too many, other marks, or few of them.
   test.each([
+    'Account 0000000000000000',
     'Account 0000 0000 O000 0000',
     'Account 0000.0000.0000.0000',
     'Account XXXX XXXX 00O0',
@@ -715,8 +764,14 @@ describe('the words of a row', () => {
 
   // Read with the year first, `14/05/2` would be a day of 2014.
   test('a date whose year was cut off is none', () => {
-    const rows = ['14/05/2', ...BOUGHT, ['Total', '10.50']];
-    expect(read(rows)).toEqual(WHOLE);
+    const rows = [...BOUGHT, ['Total', '10.50']];
+    expect(read(['14/05/2', ...rows])).toEqual(WHOLE);
+    expect(read(['2026-5-4', ...rows]).date).toBe('2026-05-04');
+  });
+
+  test('a month with its name needs no order', () => {
+    const rows = ['ABN 12 345 678 901', '14 May 2026', ...BOUGHT];
+    expect(read([...rows, ['Total', '10.50']]).date).toBe('2026-05-14');
   });
 
   test('a day that does not exist is no date of the row that names it', () => {
