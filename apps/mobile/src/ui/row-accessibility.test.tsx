@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   usePathname: () => '/',
   useLocalSearchParams: () => ({ id: 'group' }),
+  useNavigation: () => ({}),
 }));
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 0,

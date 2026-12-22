@@ -18,8 +18,13 @@ import {
   View,
   type ScrollViewProps,
 } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import {
+  router,
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+} from 'expo-router';
+import { CommonActions, usePreventRemove } from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
   cleanSyncText,
@@ -155,11 +160,18 @@ export function MembersScreen({
     memberId: string;
     line: 'groups.removing' | 'groups.leaving';
   }>();
-  // Members closes once you have left, when nothing keeps it from closing any more.
+  // Members closes once you have left, when nothing keeps it from closing any more: itself,
+  // and not a screen that a tap on a notification has opened over it (SHARING-276.3).
+  const navigation = useNavigation();
   const [left, setLeft] = useState(false);
   useEffect(() => {
-    if (left && !busy) router.back();
-  }, [left, busy]);
+    if (left && !busy)
+      // With the stack as its target, the action closes the screen it comes from.
+      navigation.dispatch({
+        ...CommonActions.goBack(),
+        target: navigation.getState()?.key,
+      });
+  }, [left, busy, navigation]);
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const closeInvite = useCallback(() => setInviteOpen(false), []);

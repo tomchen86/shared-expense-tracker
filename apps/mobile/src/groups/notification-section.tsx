@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Alert,
   AppState,
@@ -10,6 +16,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useIsFocused } from 'expo-router/react-navigation';
 import type { NotificationSettings } from '@shared-expense/domain/api';
 import {
   readNotificationSettings,
@@ -59,27 +66,37 @@ const REASON = {
 /** This phone's settings in the group, as the API has them, and a change of one of them. */
 function useNotificationSettings(groupId: string) {
   const database = useLocalDatabase();
+  const focused = useIsFocused();
   /** Undefined until the API has answered. */
   const [answer, setAnswer] = useState<SettingsAnswer>();
   const [saving, setSaving] = useState<Setting>();
+  const asked = useRef(0);
   // Two switches can be turned before the first one's change is drawn.
   const busy = useRef(false);
   const open = useRef(true);
 
   const ask = useCallback(() => {
+    const mine = ++asked.current;
     setAnswer(undefined);
     void readNotificationSettings(database, groupId).then((said) => {
-      if (open.current) setAnswer(said);
+      if (open.current && mine === asked.current) setAnswer(said);
     });
   }, [database, groupId]);
 
   useEffect(() => {
     open.current = true;
-    ask();
     return () => {
       open.current = false;
     };
-  }, [ask]);
+  }, []);
+
+  // At each focus, and not only when Members opens: a tap on a notification can lead to a
+  // second Members of the group, and a change sends all three settings, so those this one
+  // had could undo what was changed there: they go before they are drawn again. The answer
+  // to its own change is new enough.
+  useLayoutEffect(() => {
+    if (focused && !busy.current) ask();
+  }, [focused, ask]);
 
   async function turn(setting: Setting, on: boolean) {
     if (busy.current || typeof answer !== 'object') return;
@@ -121,14 +138,17 @@ function useSystemNotifications() {
 
   useEffect(() => {
     let looks = 0;
+    // What cannot be read stays as it was, and hides nothing of the rest.
+    const unread = () => ({});
     const look = () => {
       const mine = ++looks;
-      void Promise.all([readPushPermission(), readPushCategoriesOff()]).then(
-        ([permission, off]) => {
-          if (mine === looks) setSays({ permission, off });
-        },
-        () => undefined,
-      );
+      void Promise.all([
+        readPushPermission().then((permission) => ({ permission }), unread),
+        readPushCategoriesOff().then((off) => ({ off }), unread),
+      ]).then(([permission, off]) => {
+        if (mine === looks)
+          setSays((known) => ({ ...known, ...permission, ...off }));
+      });
     };
     look();
     const appState = AppState.addEventListener('change', (state) => {
@@ -157,7 +177,8 @@ export function NotificationSection({ groupId }: { groupId: string }) {
   const { permission, off } = useSystemNotifications();
   const settings = typeof answer === 'object' ? answer : undefined;
   // Android's categories say nothing while the whole app is off.
-  const categoriesOff = permission === 'allowed' ? off : [];
+  const categoriesOff =
+    permission === undefined || permission === 'allowed' ? off : [];
 
   const openSettings = () => void openPushSettings().catch(() => undefined);
 
