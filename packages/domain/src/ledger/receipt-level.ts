@@ -24,11 +24,11 @@ type Lean = (height: number) => number;
 
 /** Where the middle of a line stands on the level page, which turns around its own middle. */
 function placeOf({ x, y, width, height }: ReceiptLine, lean: Lean): number {
-  const middle = y + height / 2;
+  const printed = y + height / 2;
   const away = x + width / 2 - 0.5;
-  let place = middle;
+  let place = printed;
   for (let round = 0; round < 3; round += 1)
-    place = middle - lean(place) * away;
+    place = printed - lean(place) * away;
   return place;
 }
 

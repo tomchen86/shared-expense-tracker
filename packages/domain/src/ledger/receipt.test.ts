@@ -175,6 +175,22 @@ describe('how the photo was taken', () => {
     }
   });
 
+  test('bent paper has no total when two ways to set its amounts give different ones', () => {
+    // Set beside the row below, which is nearer, the amounts add up too: to 17.80.
+    const rows: Row[] = [
+      'Food',
+      ['Tea Towel', '17.80'],
+      ['Subtotal', '17.80'],
+      'Drinks',
+      ['Candle', '17.80'],
+      ['Subtotal', '17.80'],
+      ['Total', '35.60'],
+      'Come back soon',
+    ];
+    expect(read(rows)).toMatchObject({ totalMinor: 3560, differenceMinor: 0 });
+    expect(read(rows, { off: () => 0.6 })).toEqual(NOTHING);
+  });
+
   test('a receipt that fills a small part of the photo is read the same', () => {
     const rows: Row[] = [
       ['Honey', '2', '1.35', ''],

@@ -52,8 +52,8 @@ interface Reading {
 
 /**
  * Sets the amounts that stand between two rows in the nearest way in which the items come to the
- * total or, when there is none, two figures state it; without such a way they were not read
- * (LEDGER-503.1).
+ * total or, when there is none, two figures state it. Without such a way they were not read, and
+ * neither were they when another such way gives another total (LEDGER-503.1).
  */
 function readSheets(sheets: readonly Sheet[], currency: string): Reading {
   const open = sheets.flatMap(({ amounts, read }) =>
@@ -64,16 +64,19 @@ function readSheets(sheets: readonly Sheet[], currency: string): Reading {
         beside: choices.map(({ row }) => read[row]),
       })),
   );
-  let agreed: Reading | undefined;
-  if (open.length)
-    for (const ways of waysTogether(sheets)) {
-      const sum = sumUp(
-        ways.flatMap((way, page) => rowsIn(sheets[page], way, currency)),
-      );
-      if (sum.difference === 0) return { sum, ways };
-      if ((sum.settled?.stated ?? 0) > 1) agreed ??= { sum, ways };
-    }
-  if (agreed) return agreed;
+  const tried = (open.length ? waysTogether(sheets) : []).map((ways) => ({
+    ways,
+    sum: sumUp(
+      ways.flatMap((way, page) => rowsIn(sheets[page], way, currency)),
+    ),
+  }));
+  const whole = tried.filter(({ sum }) => sum.difference === 0);
+  const [nearest, ...others] = whole.length
+    ? whole
+    : tried.filter(({ sum }) => (sum.settled?.stated ?? 0) > 1);
+  const totalOf = ({ sum }: Reading) => sum.settled?.minor;
+  if (nearest && others.every((one) => totalOf(one) === totalOf(nearest)))
+    return nearest;
 
   const rows = sheets.flatMap(rowsWithout);
   const sum = sumUp(rows);
