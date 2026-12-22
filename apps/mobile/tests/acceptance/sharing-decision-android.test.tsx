@@ -1,9 +1,21 @@
-import { alertsShown, expectMembers, tapMember } from './group-details-app';
-import { mistakes, removeWorld, resetWorld } from './sharing-app';
+import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import { androidInvite, inviteCodes } from './sharing-invite-app';
+import { BRISBANE_LINK } from './sharing-join-app';
+import {
+  alertsShown,
+  expectMembers,
+  membersButton,
+  menuAfterPressing,
+  tapMember,
+} from './group-details-app';
+import { mistakes, received, removeWorld, resetWorld } from './sharing-app';
 import {
   APPROVE,
   CANCEL,
+  D,
   DECLINE,
+  requestHash,
+  requestsOn,
   MAY_SEE,
   NEW_MEMBER,
   approvals,
@@ -89,11 +101,12 @@ afterEach(async () => {
 const DANA_ROW = `Dana, ${NEW_MEMBER}`;
 
 async function inMembersWithDana() {
-  await startWithInvite();
+  const { brisbane } = await startWithInvite();
   await asks();
   await syncs();
   await showMembers('Brisbane');
   await expectMembers([DANA_ROW, YOU, 'Casey', 'Blake', 'Add Member']);
+  return brisbane;
 }
 
 test("[GROUPS-132.2] opens a dialog titled with the applicant's name on Android, with Approve, Decline and Cancel", async () => {
@@ -121,4 +134,38 @@ test('[GROUPS-132.2] does nothing when the dialog is closed with Back or a tap o
   expect(approvals()).toEqual([]);
   expect(rejections()).toEqual([]);
   expect(await tapMember(DANA_ROW)).toBeDefined();
+});
+
+test('[SHARING-432.1] [SHARING-433.1] Android Back dismisses just the request dialog, Decline removes just that request from Invite', async () => {
+  const brisbane = await inMembersWithDana();
+  const shown = requestHash(brisbane);
+  const from = received().length;
+  await fireEvent.press(membersButton('Invite with Link'));
+  const link = () => inviteCodes(androidInvite()!).map(({ value }) => value);
+  await waitFor(() => expect(link()).toEqual([BRISBANE_LINK]));
+  const rows = () =>
+    within(androidInvite()!).queryAllByRole('button', { name: DANA_ROW });
+  expect(rows().length).toBe(1);
+  const menu = await menuAfterPressing(rows()[0]);
+  expect(menu).toMatchObject({
+    title: 'Dana',
+    message: MAY_SEE,
+    items: [APPROVE, DECLINE, CANCEL],
+    cancel: CANCEL,
+    cancelable: true,
+  });
+  await menu!.dismiss();
+  expect(rejections(from)).toEqual([]);
+  expect(link()).toEqual([BRISBANE_LINK]);
+  expect(rows().length).toBe(1);
+  const again = await menuAfterPressing(rows()[0]);
+  await again!.choose(DECLINE);
+  await waitFor(() => expect(rows().length).toBe(0));
+  expect(within(androidInvite()!).queryByText('Requests')).toBeNull();
+  expect(rejections(from).map(({ path }) => path)).toEqual([
+    `/groups/${brisbane}/requests/${D}?request=${shown}`,
+  ]);
+  expect(approvals(from)).toEqual([]);
+  expect(requestsOn(brisbane)).toEqual([]);
+  expect(link()).toEqual([BRISBANE_LINK]);
 });
