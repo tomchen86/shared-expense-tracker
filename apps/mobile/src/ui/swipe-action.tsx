@@ -101,7 +101,7 @@ export function SwipeListScope({
 export function SwipeScrollView({
   backSwipe,
   ...props
-}: ScrollViewProps & { backSwipe?: boolean }) {
+}: ScrollViewProps & { backSwipe?: boolean; ref?: Ref<ScrollView> }) {
   return (
     <SwipeListScope backSwipe={backSwipe}>
       <ListGesture>

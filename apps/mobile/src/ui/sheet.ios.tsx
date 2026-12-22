@@ -15,12 +15,14 @@ import { formScrollInsetAdjustment, liquidGlass } from './form-presentation';
 import type { HeaderAction } from './header-actions';
 import type { SheetProps } from './sheet';
 import { SheetLookProvider, useKeyboardFillsSheet } from './sheet-look';
+import { SwipeScrollView } from './swipe-action';
 import { useThemeColors } from './theme';
 
 type SheetItemProps = ComponentProps<typeof ScreenStackItem> & {
   headerHeight: number;
   measureDetent?: boolean;
   fullHeight?: boolean;
+  swipeRows?: boolean;
 };
 
 function SheetItem(props: SheetItemProps) {
@@ -53,6 +55,7 @@ function SheetScreen({
   headerHeight,
   measureDetent,
   fullHeight,
+  swipeRows,
   contentHeight,
   onContentHeight,
   ...screen
@@ -74,6 +77,18 @@ function SheetScreen({
     requiredHeight > availableHeight
       ? insets.bottom + (liquidGlass ? 0 : headerHeight)
       : 0;
+  const Scroll = swipeRows ? SwipeScrollView : ScrollView;
+  // Swipe rows put the list's gesture around the scroll view, where RNS does not always find it to
+  // size it (#363). So it gets the sheet's height here, with the title's height in it where the
+  // content runs under the title.
+  const titleSpace = liquidGlass ? headerHeight : 0;
+  const ownHeight =
+    swipeRows && contentHeight > 0
+      ? Math.min(
+          contentHeight + titleSpace + scrollEndSpace,
+          availableHeight - headerHeight + titleSpace,
+        )
+      : undefined;
   return (
     <ScreenStackItem
       {...screen}
@@ -102,11 +117,11 @@ function SheetScreen({
             : 'fitToContents'
       }
     >
-      <ScrollView
+      <Scroll
         automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
         keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0 }}
+        style={{ flexGrow: 0, height: ownHeight }}
         contentContainerStyle={{ paddingBottom: scrollEndSpace }}
       >
         <View
@@ -117,9 +132,11 @@ function SheetScreen({
         >
           {children}
         </View>
-      </ScrollView>
+      </Scroll>
       {/* The content runs under the title (SHELL-67.5): see TitleSpace in form-presentation. */}
-      {liquidGlass && <View style={{ height: headerHeight }} />}
+      {liquidGlass && ownHeight === undefined && (
+        <View style={{ height: headerHeight }} />
+      )}
     </ScreenStackItem>
   );
 }
@@ -134,6 +151,7 @@ export function Sheet({
   dismissible = true,
   measureDetent,
   fullHeight,
+  swipeRows,
   children,
 }: SheetProps) {
   const id = useId();
@@ -186,6 +204,7 @@ export function Sheet({
           headerHeight={headerHeight}
           measureDetent={measureDetent}
           fullHeight={fullHeight}
+          swipeRows={swipeRows}
           activityState={2}
           stackPresentation="formSheet"
           sheetInitialDetentIndex={0}

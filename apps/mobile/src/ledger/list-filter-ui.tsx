@@ -1,8 +1,7 @@
-import { message as currentMessage, useMessages } from '../ui/i18n/provider';
+import { useMessages } from '../ui/i18n/provider';
 import type { Translate } from '../ui/i18n';
 import { useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,8 +9,9 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { cleanSyncText } from '@shared-expense/domain';
 import { FadeText } from '../ui/fade-text';
 import {
@@ -19,8 +19,9 @@ import {
   CapsuleButton,
   CapsuleMenu,
 } from '../ui/filter-capsules';
-import { GroupedSection } from '../ui/grouped-section';
+import { GroupedSection, useRowFill } from '../ui/grouped-section';
 import { MenuField } from '../ui/menu-field';
+import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useFilterNamePrompt } from '../ui/use-filter-name-prompt';
 import {
@@ -78,17 +79,9 @@ export function SavedFilterRows({
   const t = useMessages();
 
   const colors = useThemeColors();
+  const rowFill = useRowFill();
+  const closeRows = useCloseSwipeRows();
   if (!state.savedFilters.length) return null;
-  function confirmDelete(name: string) {
-    Alert.alert(currentMessage('filters.delete', { name }), undefined, [
-      { text: currentMessage('common.cancel'), style: 'cancel' },
-      {
-        text: currentMessage('common.delete'),
-        style: 'destructive',
-        onPress: () => state.editSaved(name, 'delete'),
-      },
-    ]);
-  }
   return (
     <>
       <Text
@@ -102,14 +95,33 @@ export function SavedFilterRows({
           const { name } = item;
           const selected = state.selectedNames.has(name);
           return (
-            <View key={name} style={styles.savedRow}>
+            <SwipeAction
+              key={name}
+              icon={{ ios: 'trash.fill', android: 'delete' }}
+              accessibilityLabel={t('common.delete')}
+              // Until the deletion is saved, and for good when it cannot be (LEDGER-448.1).
+              staysInList
+              onPress={() => state.editSaved(name, 'delete')}
+            >
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('filters.apply', { name })}
                 accessibilityState={{ selected }}
-                onPress={() => onApply(item)}
+                accessibilityActions={[
+                  { name: 'delete', label: t('common.delete') },
+                ]}
+                onAccessibilityAction={(event) => {
+                  if (event.nativeEvent.actionName !== 'delete') return;
+                  closeRows();
+                  state.editSaved(name, 'delete');
+                }}
+                onPress={() => {
+                  closeRows();
+                  onApply(item);
+                }}
                 style={({ pressed }) => [
                   styles.apply,
+                  { backgroundColor: rowFill },
                   pressed && { backgroundColor: colors.pressedSurface },
                 ]}
               >
@@ -127,25 +139,7 @@ export function SavedFilterRows({
                   />
                 )}
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('filters.deleteName', { name })}
-                onPress={() => confirmDelete(name)}
-                style={({ pressed }) => [
-                  styles.remove,
-                  pressed && { backgroundColor: colors.pressedSurface },
-                ]}
-              >
-                <SymbolView
-                  name={{
-                    ios: 'minus.circle',
-                    android: 'remove_circle_outline',
-                  }}
-                  size={20}
-                  tintColor={colors.textMuted}
-                />
-              </Pressable>
-            </View>
+            </SwipeAction>
           );
         })}
       </GroupedSection>
@@ -235,12 +229,10 @@ export function FilterRows({
         {state.currency && row(state.currency)}
         {row(state.store)}
       </GroupedSection>
-      <GroupedSection style={styles.section}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={saveLabel}
+      <View style={styles.section}>
+        <EndAction
+          label={saveLabel}
           disabled={!canSave}
-          accessibilityState={{ disabled: !canSave }}
           onPress={() => {
             const suggestion = [
               menuText(state.category, t),
@@ -254,40 +246,55 @@ export function FilterRows({
               .join(t('common.listSeparator'));
             openNameDialog(cleanSyncText(suggestion));
           }}
-          style={styles.row}
-        >
-          <Text
-            style={[
-              styles.label,
-              { color: canSave ? colors.accent : colors.placeholder },
-            ]}
-          >
-            {saveLabel}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('filters.clear')}
+        />
+        <EndAction
+          label={t('filters.remove')}
+          icon={{ ios: 'minus.circle', android: 'do_not_disturb_on' }}
           disabled={!state.active}
-          accessibilityState={{ disabled: !state.active }}
-          style={styles.row}
           onPress={() => {
             setRaw({ min: '', max: '' });
             change(() => NO_FILTER);
           }}
-        >
-          <Text
-            style={[
-              styles.label,
-              { color: state.active ? colors.accent : colors.placeholder },
-            ]}
-          >
-            {t('filters.clear')}
-          </Text>
-        </Pressable>
-      </GroupedSection>
+        />
+      </View>
       {dialog}
     </>
+  );
+}
+
+/** One of the two actions at the end of Filters: centered, with no card around it (LEDGER-445.1). */
+function EndAction({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon?: SymbolViewProps['name'];
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
+  const color = disabled ? colors.textMuted : colors.accent;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.endAction, pressed && styles.pressed]}
+    >
+      {icon && (
+        <SymbolView
+          name={icon}
+          size={fontSizes.body * fontScale}
+          tintColor={color}
+        />
+      )}
+      <Text style={[styles.endActionText, { color }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -347,9 +354,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   savedSection: { marginBottom: 16 },
-  savedRow: { flexDirection: 'row' },
   apply: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -358,7 +363,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   shrinks: { flexShrink: 1 },
-  remove: { width: 48, alignItems: 'center', justifyContent: 'center' },
   section: { marginTop: 16 },
   row: {
     minHeight: 52,
@@ -369,6 +373,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: { flex: 1, fontSize: fontSizes.body },
+  endAction: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  endActionText: {
+    flexShrink: 1,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+  },
+  pressed: { opacity: 0.6 },
   input: {
     width: '25%',
     maxWidth: 100,
