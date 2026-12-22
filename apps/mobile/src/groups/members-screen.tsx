@@ -44,6 +44,7 @@ import {
 } from '../ui/i18n/provider';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
+import { useRevealBelow } from '../ui/use-reveal-below';
 
 import { outstandingBalances } from './format-balance';
 import { readGroupAmounts } from './group-amounts';
@@ -57,6 +58,7 @@ import {
   type GroupMember,
 } from './index';
 import { JoinRequests } from './join-requests';
+import { NotificationSection } from './notification-section';
 import { nameSaveErrorMessage } from './name-save-error';
 import { alertReadOnlyCopy } from './read-only-copy-alert';
 import { readGroupDetails, useGroup } from './use-group';
@@ -95,6 +97,7 @@ export function MembersScreen({
   const keyboardScroll = useKeyboardScroll(
     sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
   );
+  const reveal = useRevealBelow(keyboardScroll.ref);
   const sheetScrollProps: ScrollViewProps = sheetScroll.scrollProps;
 
   const locale = useLocale();
@@ -163,6 +166,7 @@ export function MembersScreen({
   const [name, setName] = useState('');
   const [duplicate, setDuplicate] = useState(false);
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const fieldRow = useRef<ComponentRef<typeof View>>(null);
   usePreventRemove(busy, () => {});
   // Another phone took the last place: the field closes, and is empty when it opens again.
   if (adding && canAdd === false) {
@@ -432,10 +436,10 @@ export function MembersScreen({
     });
   }
 
+  /** The rows above the name field, or the keyboard, have moved it: back into sight (GROUPS-215.1). */
   function scrollToField() {
-    if (field.current?.isFocused()) {
-      keyboardScroll.ref.current?.scrollToEnd({ animated: true });
-    }
+    if (field.current?.isFocused())
+      reveal.reveal({ row: fieldRow, end: fieldRow, edge: 'bottom' });
   }
 
   return (
@@ -466,6 +470,11 @@ export function MembersScreen({
           scrollToField();
         }}
         onLayout={scrollToField}
+        onScroll={(event) => {
+          keyboardScroll.onScroll(event);
+          reveal.onScroll(event);
+        }}
+        onScrollBeginDrag={reveal.onScrollBeginDrag}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: 32 + sheetScroll.bottomPadding },
@@ -563,7 +572,11 @@ export function MembersScreen({
           {editable &&
             canAdd &&
             (adding ? (
-              <View>
+              <View
+                ref={fieldRow}
+                collapsable={false}
+                onLayout={reveal.onLayout}
+              >
                 <TextInput
                   ref={field}
                   accessibilityLabel={t('groups.memberName')}
@@ -621,6 +634,9 @@ export function MembersScreen({
           <Text style={[styles.footer, { color: colors.textMuted }]}>
             {t('groups.limit', { count: MAX_SHARED_GROUP_MEMBERS })}
           </Text>
+        )}
+        {group?.shared && !group.readOnlyCopy && apiUrl() !== undefined && (
+          <NotificationSection key={id} groupId={id} />
         )}
       </ScrollView>
       <Sheet

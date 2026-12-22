@@ -3,6 +3,7 @@ import { backup } from './backup';
 import { categories } from './categories';
 import { groups } from './groups';
 import { join } from './join';
+import { notifications } from './notifications';
 import { sync } from './sync';
 import { insights } from './insights';
 import { ledger } from './ledger';
@@ -20,6 +21,7 @@ const catalog = {
   ...categories,
   ...groups,
   ...join,
+  ...notifications,
   ...sync,
   ...insights,
   ...ledger,

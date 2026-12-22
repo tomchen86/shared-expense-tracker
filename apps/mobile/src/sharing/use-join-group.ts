@@ -11,7 +11,6 @@ import {
   useState,
 } from 'react';
 import { Alert, AppState } from 'react-native';
-import { router } from 'expo-router';
 import { useLocalDatabase, useLocalIdentity, useStartedOn } from '../shell';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
@@ -45,7 +44,7 @@ import {
   type SendResult,
 } from './join-requests';
 import { offerNotifications, refreshPushToken } from './push-token';
-import { usePushTaps } from './use-push-taps';
+import { navigateToGroup, usePushTaps } from './use-push-taps';
 
 type Page =
   | (InviteNotice & { link?: InviteCredentials })
@@ -84,14 +83,6 @@ export const RequestCardsContext = createContext<{
 
 export function useRequestCards() {
   return useContext(RequestCardsContext)!;
-}
-
-function navigateToGroup(group: { id: string; archived: number }) {
-  router.navigate(
-    group.archived
-      ? `/settings/archived-groups/${group.id}`
-      : `/groups/${group.id}`,
-  );
 }
 
 export function useJoinGroup() {
