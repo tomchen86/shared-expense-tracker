@@ -250,10 +250,10 @@ function amountAt(words: readonly string[], at: number, currency: string) {
     !(words[place] === 'X' && /^\d/.test(words[place + 1] ?? ''));
   if (to + (isTaxed(to) ? 1 : 0) < words.length) {
     // A dash leads to what stands behind it: `5.00 - 20% off`.
-    const dash = words.findIndex(
-      (word, place) => place > at && HAS_MINUS.test(word),
-    );
-    if (dash > at && dash < to) to = dash;
+    const dash = words
+      .slice(at + 1, to)
+      .findIndex((word) => HAS_MINUS.test(word));
+    if (dash >= 0) to = at + 1 + dash;
   }
   const figure = figureOf(words.slice(from, to).join(' '), currency);
   if (!figure) return undefined;
@@ -391,9 +391,9 @@ const MASK = 'x*#\u2022\u00b7\u2219\u25cf';
 /** A card's number: whole, in one piece or in groups, or with marks for all but its last digits. */
 const CARD = new RegExp(
   [
-    `(?:[${MASK}][ -]?){4,}(?=\\w*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
+    `(?:[${MASK}][ -]?){4}(?=[oil]*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
     // Dots lead to an amount or a measure too: `Flour....1000g`.
-    `(?:\u2026 ?|(?:[.${MASK}][ -]?){3,})\\d{4}(?![a-z\\d]|[.,]\\d)`,
+    `(?:\u2026 ?|(?:[.${MASK}][ -]?){3})\\d{4}(?![a-z\\d]|[.,]\\d)`,
     `(?:^|\\D)${DIGIT}{16}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])(?:${DIGIT}{4}\\1){2}${DIGIT}{3,4}(?!\\d)`,
     `(?:^|\\D)${DIGIT}{4}([^a-z\\d])${DIGIT}{6}\\2${DIGIT}{5}(?!\\d)`,
