@@ -13,23 +13,34 @@ import {
   alertsShown,
   expectClosed,
   goBackFrom,
+  groupNameField,
+  isOpen,
   memberField,
   membersShown,
   openGroup,
   openMemberField,
   openMembers,
+  openRenameGroup,
   pressAlertButton,
   pressOnBar,
   pressReturn,
   tapMember,
 } from '../acceptance/group-details-app';
-import { startExpenses } from '../acceptance/ledger-expense-app';
+import {
+  expectForm,
+  fillForm,
+  startExpenses,
+  titleField,
+} from '../acceptance/ledger-expense-app';
 import {
   expensesRoot,
   holdReads,
   holdTransactions,
 } from '../acceptance/ledger-expense-list-app';
-import { addGroupExpense } from '../acceptance/ledger-group-expense-app';
+import {
+  addGroupExpense,
+  groupAddButton,
+} from '../acceptance/ledger-group-expense-app';
 import { typeSearch } from '../acceptance/ledger-list-find-app';
 import { mistakes, removeWorld, resetWorld } from '../acceptance/sharing-app';
 import {
@@ -220,6 +231,54 @@ test('an interrupted tap cannot open Members on a later visit', async () => {
   await settle();
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
+
+// The forms are open over the screen of the very group tapped. A tap that went back to that
+// screen would close the form, which asks to discard what is typed in it.
+test.each([
+  {
+    form: 'New Expense',
+    async type() {
+      await fireEvent.press(groupAddButton('Brisbane')!);
+      await expectForm('New Expense');
+      await fillForm({ title: 'Taxi' });
+    },
+    typed: () => titleField().props.value as string,
+    text: 'Taxi',
+  },
+  {
+    form: 'Rename Group',
+    async type() {
+      await openRenameGroup('Brisbane');
+      await fireEvent.changeText(groupNameField(), 'Brisbane X');
+    },
+    typed: () => groupNameField().props.value as string,
+    text: 'Brisbane X',
+  },
+])(
+  "a tap for the group under $form opens the group's screen over it, and going back shows what was typed",
+  async ({ form, type, typed, text }) => {
+    const { brisbane } = await startWithInvite();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await type();
+    const before = navigationBarTitles();
+
+    await tapsNotification({ kind: 'new-expense', groupId: brisbane });
+
+    await waitFor(() =>
+      expect(
+        navigationBarTitles().filter((title) => title === 'Brisbane'),
+      ).toHaveLength(2),
+    );
+    expect(isOpen(form)).toBe(true);
+    expect(alertsShown()).toEqual([]);
+    await act(async () => router.back());
+    await settle();
+    expect(navigationBarTitles()).toEqual(before);
+    expect(typed()).toBe(text);
+    expect(alertsShown()).toEqual([]);
+  },
+);
 
 describe('a tap for a group that waits while Members cannot be closed', () => {
   const expenseTap = (id: string) => ({ kind: 'new-expense', groupId: id });
