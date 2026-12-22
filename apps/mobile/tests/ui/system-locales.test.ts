@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import {
   androidLocaleSettings,
   chooseAppLanguage,
@@ -6,17 +7,21 @@ import {
 
 // The acceptance tests replace this module, so what it makes of each kind of phone is checked here.
 
-const mockNative: {
+jest.mock('expo', () => {
+  // Made here, since the module under test asks for it as it is imported.
+  const phone = { chosen: jest.fn(), choose: jest.fn() };
+  return {
+    ...jest.requireActual<object>('expo'),
+    requireOptionalNativeModule: (name: string) =>
+      name === 'SystemLocales' ? phone : null,
+  };
+});
+
+const phone = requireOptionalNativeModule<{
   read?: jest.Mock;
   chosen: jest.Mock;
   choose: jest.Mock;
-} = { chosen: jest.fn(), choose: jest.fn() };
-
-jest.mock('expo', () => ({
-  ...jest.requireActual<object>('expo'),
-  requireOptionalNativeModule: (name: string) =>
-    name === 'SystemLocales' ? mockNative : null,
-}));
+}>('SystemLocales')!;
 
 const android13 = (appLanguage: string | null) => () => ({
   appLanguage,
@@ -27,31 +32,31 @@ const android13 = (appLanguage: string | null) => () => ({
 
 beforeEach(() => {
   jest.resetAllMocks();
-  delete mockNative.read;
+  delete phone.read;
 });
 
 test('from Android 13 on, reads only what the system has, also after an upgrade that left a kept copy', () => {
-  mockNative.chosen.mockReturnValue('zh-Hant');
+  phone.chosen.mockReturnValue('zh-Hant');
 
-  mockNative.read = jest.fn(android13(null));
+  phone.read = jest.fn(android13(null));
   expect(chosenAppLanguage()).toBeNull();
 
-  mockNative.read = jest.fn(android13('en-AU'));
+  phone.read = jest.fn(android13('en-AU'));
   expect(chosenAppLanguage()).toBe('en-AU');
 });
 
 test('before Android 13, reads the copy the app keeps', () => {
-  mockNative.read = jest.fn(() => null);
-  mockNative.chosen.mockReturnValue(null);
+  phone.read = jest.fn(() => null);
+  phone.chosen.mockReturnValue(null);
   expect(androidLocaleSettings()).toBeNull();
   expect(chosenAppLanguage()).toBeNull();
 
-  mockNative.chosen.mockReturnValue('zh-Hant');
+  phone.chosen.mockReturnValue('zh-Hant');
   expect(chosenAppLanguage()).toBe('zh-Hant');
 });
 
 test('on iOS, whose module has no Android settings, reads what is stored for the app', () => {
-  mockNative.chosen.mockReturnValue('zh-Hant-TW');
+  phone.chosen.mockReturnValue('zh-Hant-TW');
   expect(androidLocaleSettings()).toBeNull();
   expect(chosenAppLanguage()).toBe('zh-Hant-TW');
 });
@@ -59,5 +64,5 @@ test('on iOS, whose module has no Android settings, reads what is stored for the
 test('hands a choice, and its removal, to the phone', () => {
   chooseAppLanguage('zh-Hant');
   chooseAppLanguage(null);
-  expect(mockNative.choose.mock.calls).toEqual([['zh-Hant'], [null]]);
+  expect(phone.choose.mock.calls).toEqual([['zh-Hant'], [null]]);
 });
