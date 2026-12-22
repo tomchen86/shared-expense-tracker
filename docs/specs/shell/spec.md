@@ -1487,7 +1487,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 ### Requirement: SHELL-79.2 The whole interface in each language
 
-The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.3), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1, SHELL-81.1, the two language names of SHELL-92.1, which are the same in both languages, and what SHELL-83.3 leaves to the operating system. Both layouts are left to right.
+The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.4), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1, SHELL-81.1, the two language names of SHELL-92.1, which are the same in both languages, and what SHELL-83.4 leaves to the operating system. Both layouts are left to right.
 
 #### Scenario: first announcement
 
@@ -1549,16 +1549,16 @@ The mobile app SHALL leave data in its original language in either interface, in
 
 ### Requirement: SHELL-82.2 Returning to the foreground
 
-WHEN the app returns to the foreground, the mobile app SHALL reread the settings and apply the current selection by SHELL-77.2 and formats by SHELL-84.1 throughout the open interface, retaining the user's input, selection and place. For a dialog already handed to the operating system the settings apply on its next opening (SHELL-83.3).
+WHEN the app returns to the foreground, the mobile app SHALL reread the settings and apply the current selection by SHELL-77.2 and formats by SHELL-84.1 throughout the open interface, retaining the user's input, selection and place. For a dialog already handed to the operating system the settings apply on its next opening (SHELL-83.4).
 
 #### Scenario: a change without a region change
 
 - **WHEN** the running app returns to the foreground with Traditional Chinese selected instead of English, the region still Australia and "Coffee" typed in New Expense
 - **THEN** the form is still open, its title is "新增支出", its date label is "日期" and its title field still holds "Coffee"
 
-### Requirement: SHELL-83.3 (manual) Text supplied to the operating system
+### Requirement: SHELL-83.4 (manual) Text supplied to the operating system
 
-The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.1), dialog actions and native menu items. After a language is chosen in the app (SHELL-93.1), that explanation and what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+The mobile app SHALL supply its own native strings in the interface language, including the iOS permission explanations for the camera (SHARING-376.1) and for adding photos (SHARING-427.1), dialog actions and native menu items. After a language is chosen in the app (SHELL-93.1), those explanations and what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
 
 #### Scenario: scanning a code for the first time
 
@@ -1733,7 +1733,7 @@ The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the l
 
 ### Requirement: SHELL-93.1 Choosing a language in Settings applies at once
 
-WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface, apart from what SHELL-83.3 leaves in another language, in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
+WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface, apart from what SHELL-83.4 leaves in another language, in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
 
 #### Scenario: choosing Traditional Chinese
 

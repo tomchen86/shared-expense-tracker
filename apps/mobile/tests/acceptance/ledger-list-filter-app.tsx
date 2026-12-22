@@ -368,6 +368,19 @@ const colorsOf = (item: object): unknown[] =>
     return value !== null && typeof value === 'object' ? colorsOf(value) : [];
   });
 
+/** The list of colors a bar item on iOS is given for the layers of its symbol; empty when it has none. */
+const paletteOf = (item: object): unknown[] => {
+  for (const [key, value] of Object.entries(item)) {
+    if (/colou?rs?$/i.test(key)) {
+      if (Array.isArray(value)) return value;
+    } else if (value !== null && typeof value === 'object') {
+      const inside = paletteOf(value);
+      if (inside.length > 0) return inside;
+    }
+  }
+  return [];
+};
+
 /**
  * The Filters action of the bar titled `barTitle`: what a screen reader reads for it, its icon,
  * and the colors the icon is given, none while the bar draws it as it draws its other buttons. On
@@ -386,6 +399,7 @@ export function filtersAction(barTitle: string) {
       name: item.accessibilityLabel || item.title,
       icon: item.icon?.type === 'sfSymbol' ? item.icon.name : undefined,
       colors: colorsOf(item).filter((color) => color != null),
+      palette: paletteOf(item),
       ownCircle: item.sharesBackground === false,
     };
   const button = nativeViews(/^RNSScreenStackHeaderSubview$/, bar)
@@ -399,6 +413,7 @@ export function filtersAction(barTitle: string) {
     name: nameOf(button),
     icon: icon?.name,
     colors: [icon?.color as unknown],
+    palette: [],
     ownCircle: undefined,
   };
 }
@@ -420,18 +435,23 @@ export const isColor = (tint: unknown, color: unknown) =>
 
 /**
  * How the Filters action of the bar titled `barTitle` is drawn (SHELL-72.3): on, its icon in
- * `accent`, which on iOS is the disc of the symbol for on; off, the plain icon without that color;
- * else what it is given.
+ * `accent`, which on iOS is the disc of the symbol for on, with white lines; off, the plain icon
+ * without that color; else what it is given. UIKit draws the lines of that symbol in the first
+ * color of its list and the disc in the second, so the other order is a white disc.
  */
 export function filtersIcon(barTitle: string, accent: unknown) {
-  const { icon, colors } = filtersAction(barTitle);
+  const { icon, colors, palette } = filtersAction(barTitle);
   const accented = colors.some((color) => isColor(color, accent));
   const [off, on] = onAndroid()
     ? ['filter_list', 'filter_list']
     : [FILTER_OFF, FILTER_ON];
-  if (icon === on && accented) return 'on';
+  const whiteOnAccent =
+    palette.length === 2 &&
+    isColor(palette[0], 'white') &&
+    isColor(palette[1], accent);
+  if (icon === on && (onAndroid() ? accented : whiteOnAccent)) return 'on';
   if (icon === off && !accented) return 'off';
-  return { icon, accented };
+  return { icon, colors, palette };
 }
 
 // The capsule row

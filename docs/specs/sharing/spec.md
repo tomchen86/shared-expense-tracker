@@ -2272,7 +2272,7 @@ WHEN the user chooses "Copy Link", the mobile app SHALL put only the whole invit
 
 ### Requirement: SHARING-427.1 Save Image saves the QR code
 
-WHEN the user chooses "Save Image", the mobile app SHALL save one image of just the invite QR code (SHARING-431.1, SHARING-435.1) to the phone's photo library and leave Invite open. Only on that action, if permission is needed, it asks once and waits for a grant before writing. It requests no read access or unrelated permissions. Android 7–10 (API 24–29) needs storage write permission. On Android 11 and later (API 30 and above) there is no request. On iOS the request is for add-only access with the explanation "Save the invite QR code to your photos." in English or "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese (SHELL-83.1).
+WHEN the user chooses "Save Image", the mobile app SHALL save one image of just the invite QR code (SHARING-431.1, SHARING-435.1) to the phone's photo library and leave Invite open. Only on that action, if permission is needed, it asks once and waits for a grant before writing. It requests no read access or unrelated permissions. Android 7–10 (API 24–29) needs storage write permission. On Android 11 and later (API 30 and above) there is no request. On iOS the request is for add-only access with the explanation "Save the invite QR code to your photos." in English or "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese (SHELL-83.4).
 
 #### Scenario: awaiting storage permission on Android 10
 
