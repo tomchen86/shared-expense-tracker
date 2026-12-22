@@ -1,6 +1,6 @@
 /**
- * What the system offers for scanning a receipt, and nothing it decides: LEDGER-541.1 to
- * LEDGER-553.1 say what the app makes of it, in scan-receipt. This is the only file that names
+ * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.1 to
+ * LEDGER-553.1, is in scan-receipt. This is the only file that names
  * the app's own module, modules/receipt-scanner (ADR-0059, ADR-0084), and the acceptance tests
  * stand in for it (receipt-scanner-stand-in). Where the module is not built in, as on Android
  * and in Jest, every step rejects.
@@ -33,7 +33,7 @@ export interface OpenedPage {
   height: number;
   /**
    * The text a PDF's page holds itself, a line at a time, each with the corners of its level
-   * box on the page as it is shown. None for a picture.
+   * box on the page as it is shown. None for a picture, and where the system cannot give it.
    */
   ownText: ScannedLine[];
 }
@@ -52,7 +52,8 @@ const notBuiltIn = (): Promise<never> =>
 
 /**
  * Whether the app may use the camera. The system asks the user when nobody has decided yet, and
- * only then, as for Move to a New Phone (SHARING-376.2).
+ * only then, as for Move to a New Phone (SHARING-376.2). True without asking where the system's
+ * document camera needs no permission of the app's.
  */
 export const askForCamera: () => Promise<boolean> = notBuiltIn;
 
@@ -60,11 +61,11 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
  * is loaded, with the number of pages: each page scanned, each photo in the order chosen, each
  * page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it, in
- * any way, a swipe included, without choosing. The photo picker lets the user choose at most
- * `limit`. Rejects when it cannot open, when the camera fails, and when the file cannot be
- * opened: one that is damaged, empty or locked with a password, is neither a PDF nor a picture,
- * or holds several pictures. Only when the system marks those as views of the same scene does
- * the file count as one picture, its main one.
+ * any way, a swipe included, without choosing. The photo picker, and a document camera that can,
+ * lets the user choose at most `limit`. Rejects when it cannot open, when the camera fails, and
+ * when the file cannot be opened: one that is damaged, empty or locked with a password, is
+ * neither a PDF nor a picture, or is a TIFF of several pages. Any other file with several
+ * pictures counts as one page.
  */
 export const chooseReceipt: (
   source: ReceiptSource,
@@ -73,7 +74,9 @@ export const chooseReceipt: (
 
 /**
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
- * page's own mark says, and cut to what a PDF shows of it. Rejects when it cannot be loaded.
+ * page's own mark says, and cut to what a PDF shows of it. Of a photo or a file with several
+ * pictures, it loads the one that the file names as its main one, which need not be the first.
+ * Rejects when the page cannot be loaded, and for a photo that is a TIFF of several pages.
  */
 export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
 

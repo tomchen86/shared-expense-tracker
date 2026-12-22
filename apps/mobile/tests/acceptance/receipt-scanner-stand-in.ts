@@ -17,9 +17,10 @@ import type {
 //
 // It answers as iOS does (measured with Vision and PDFKit on macOS 27.3): corners count from the
 // bottom left and turn with the text; lines come in no order; recognition leaves print out,
-// without saying so, that is small against the length of the part, and sooner when it does not
-// read upright; a line that the edge of a part cuts comes back wrong, and one near an edge may
-// read a little differently. A step can be slow, be held until the test lets it go on, or fail.
+// without saying so, that is small against the length of the part, sooner when it does not read
+// upright, and all of that in one look at the whole page; a line that the edge of a part cuts
+// comes back wrong, or not at all when little of it is left, and one near an edge may read a
+// little differently. A step can be slow, be held until the test lets it go on, or fail.
 // Every step the app takes is in `scanner.calls`, in order.
 
 export interface StandInPage {
@@ -242,6 +243,7 @@ function seenIn(
     (b.x - a.x) * part.width * width,
     (b.y - a.y) * part.height * height,
   ];
+  const wholePage = part.width > 1 - NEARLY && part.height > 1 - NEARLY;
   const seen: ScannedLine[] = [];
   for (const [index, line] of (page.print ?? []).entries()) {
     const corners = CORNERS.map((name) => inPart(line[name]));
@@ -250,11 +252,14 @@ function seenIn(
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
     const [low, high] = [Math.min(...ys), Math.max(...ys)];
     if (right <= 0 || left >= 1 || high <= 0 || low >= 1) continue;
-    // Of print too small for the part, the system reads every other line.
+    // Of print too small for the part, the system reads every other line; of such print that is
+    // not upright, nothing in one look at the whole page.
     const [across, up] = apart(corners[0], corners[1]);
-    const least = across > Math.abs(up) ? LEAST_UPRIGHT : LEAST_OTHERWISE;
+    const upright = across > Math.abs(up);
+    const least = upright ? LEAST_UPRIGHT : LEAST_OTHERWISE;
     const type = Math.hypot(...apart(corners[3], corners[0]));
-    if (index % 2 && type < least * part.height * height - NEARLY) continue;
+    const tooSmall = type < least * part.height * height - NEARLY;
+    if (tooSmall && (index % 2 || (wholePage && !upright))) continue;
     const whole =
       left > -NEARLY &&
       right < 1 + NEARLY &&
@@ -262,6 +267,8 @@ function seenIn(
       high < 1 + NEARLY;
     const kept = whole ? corners : cutToThePart(corners);
     if (!kept) continue;
+    // A piece shorter than it is high is too little to read.
+    if (!whole && Math.hypot(...apart(kept[0], kept[1])) < type) continue;
     const nearAnEdge =
       (part.y > NEARLY && low < 0.05) ||
       (part.y + part.height < 1 - NEARLY && high > 0.95);

@@ -902,13 +902,13 @@ WHEN the mobile app recognizes a page, it SHALL do so in parts, none of them lon
 
 #### Scenario: a photo of a long receipt
 
-- **WHEN** a page 3000 wide and 4000 high has 90 such rows, `Item 0` to `Item 89`, in print 22 high; and the same page on its side, and upside down
-- **THEN** the scan gives 180 lines each time, each in its own place
+- **WHEN** a page 3000 wide and 4000 high has 160 such rows, `Item 0` to `Item 159`, in print 22 high; and the same page on its side, and upside down
+- **THEN** the scan gives 320 lines each time, each in its own place
 
 #### Scenario: a photo taken askew
 
-- **WHEN** the rows of such a page, 80 of them, fall by 420 over its width, so that the box around each line lies over the rows below it
-- **THEN** the scan gives 160 lines, each in its own place
+- **WHEN** the rows of such a page, 140 of them, fall by 420 over its width, so that the box around each line lies over the rows below it
+- **THEN** the scan gives 280 lines, each in its own place
 
 #### Scenario: a line read two ways
 
@@ -922,7 +922,7 @@ WHEN the mobile app recognizes a page, it SHALL do so in parts, none of them lon
 
 ### Requirement: LEDGER-546.1 A PDF's own text
 
-WHEN a page of a PDF holds text of its own that reads upright and has at least two amounts in it, the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. Any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
+WHEN the system gives the app the text that a page of a PDF holds itself, and that text reads upright and has at least two amounts in it, the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. Any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
 
 #### Scenario: a PDF with text on some pages
 
@@ -950,7 +950,7 @@ WHEN the user closes the document camera, the photo picker or the file picker wi
 
 ### Requirement: LEDGER-548.1 A receipt that is not read whole is not read
 
-IF the camera, the picker, the file or any page of the receipt cannot be opened, a page or a part of one cannot be recognized, or no page has any text, THEN the mobile app SHALL say that the receipt could not be read, and give none of its text. A line of spaces is no text. A page without text among others that have some is given as an empty page in its place. A file cannot be opened when it is damaged, empty or locked with a password, is neither a PDF nor a picture, or holds several pictures; those that the system marks as views of the same scene are one picture. A build without the app's own module cannot open anything.
+IF the camera, the picker, the file or any page of the receipt cannot be opened, a page or a part of one cannot be recognized, or no page has any text, THEN the mobile app SHALL say that the receipt could not be read, and give none of its text. What failed is not tried again. A line of spaces is no text. A page without text among others that have some is given as an empty page in its place. A photo or a file cannot be opened when it is damaged, empty or locked with a password, is neither a PDF nor a picture, or is a TIFF of several pages. Of any other that holds several pictures, such as an animation or a photo for both eyes, the main one counts. A build without the app's own module cannot open anything.
 
 #### Scenario: one page of two
 
@@ -983,7 +983,7 @@ IF more than 10 pages were chosen, THEN the mobile app SHALL say that they are t
 
 ### Requirement: LEDGER-550.1 The camera is asked for before it opens
 
-WHEN a receipt is to be scanned with the camera, the mobile app SHALL first ask the system whether it may use the camera, which asks the user only when that is not decided yet, and, when it may not, say so and not open the document camera. The photo picker and the file picker need no permission and ask for none.
+WHEN a receipt is to be scanned with the camera and the system's document camera needs the app's own permission to use the camera, as it does on iOS, the mobile app SHALL first ask the system whether it may use the camera, which asks the user only when that is not decided yet, and, when it may not, say so and not open the document camera. The photo picker and the file picker need no permission and ask for none.
 
 #### Scenario: not allowed
 
@@ -1058,12 +1058,12 @@ WHEN the user scans a printed receipt on an iPhone, the mobile app SHALL read it
 
 #### Scenario: photos and files
 
-- **WHEN** the user chooses a photo of the same receipt taken with the phone held sideways, a PDF receipt from a shop's email, and a PDF that a scanning app made of the paper
+- **WHEN** the user chooses a photo in which the same receipt lies on its side, a PDF receipt from a shop's email, and a PDF that a scanning app made of the paper
 - **THEN** the total and the date that the app reads are those printed, each time, and the photo and the files are still where they were
 
 #### Scenario: files that cannot be opened
 
-- **WHEN** the user chooses a PDF locked with a password, and a TIFF with two pictures
+- **WHEN** the user chooses a PDF locked with a password, and a TIFF of two pages
 - **THEN** the app says that it could not read the receipt, both times
 
 #### Scenario: closing without choosing

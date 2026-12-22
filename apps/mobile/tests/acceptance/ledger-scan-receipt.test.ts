@@ -482,11 +482,12 @@ describe('a page read in parts', () => {
     type: 0.012,
     slope: 0.005,
   });
-  // 22 high on a page 4000 high: the print of a receipt 40 cm long that fills the photo.
-  const print = { first: 0.01, pitch: 0.0108, type: 0.0055 };
-  const small = receiptOf(90, { ...print, slope: 0 });
+  // 22 high on a page 4000 high: the print of a receipt 40 cm long that fills the photo, with its
+  // rows as close as on paper.
+  const print = { first: 0.01, pitch: 0.0061, type: 0.0055 };
+  const small = receiptOf(160, { ...print, slope: 0 });
   // The same with the phone held 8 degrees askew: the level box of a line lies over the next rows.
-  const askew = receiptOf(80, { ...print, slope: 0.105 });
+  const askew = receiptOf(140, { ...print, slope: 0.105 });
 
   test.each([
     ['upright', 0],
