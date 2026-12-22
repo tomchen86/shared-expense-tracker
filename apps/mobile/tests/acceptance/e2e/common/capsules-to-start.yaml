@@ -12,3 +12,14 @@ appId: com.tomchen.sharedexpensetracker
             text: ${FROM}
           direction: RIGHT
       - waitForAnimationToEnd
+      # The Store capsule makes the row longer than one drag, so drag on until Category shows.
+      - repeat:
+          times: 3
+          while:
+            notVisible: Category.*
+          commands:
+            - swipe:
+                from:
+                  text: 'Ledger.*|Paid by.*'
+                direction: RIGHT
+            - waitForAnimationToEnd
