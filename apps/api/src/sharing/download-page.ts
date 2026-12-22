@@ -2,6 +2,7 @@ import { html, raw } from 'hono/html';
 import { encodeBase64 } from 'hono/utils/encode';
 import type { AppLinks } from './app-links';
 
+// The link tests check this public title against the phone's display name.
 const title = 'Shared Expense Tracker';
 const description =
   'Keep personal and shared expenses in one place, with your partner or friends.';
@@ -68,7 +69,10 @@ export function downloadPage({ iosDownloadUrl, androidDownloadUrl }: AppLinks) {
       <body>
         <main>
           <h1>${title}</h1>
-          <p>You've been invited to join a group.</p>
+          <p>
+            Welcome! You've been invited to join a group to track shared
+            expenses.
+          </p>
           <a id="open-app">Open in App</a>
           <p>${instruction}</p>
           <div class="downloads">${iphone} ${android}</div>

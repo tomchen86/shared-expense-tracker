@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   ANDROID_APP,
   ANDROID_DOWNLOAD,
@@ -31,8 +33,11 @@ import {
 
 const api = useLinksApi();
 
-const APP_NAME = 'Shared Expense Tracker';
-const INVITED = "You've been invited to join a group.";
+const APP_NAME: string = JSON.parse(
+  readFileSync(join(__dirname, '../../../mobile/app.json'), 'utf8'),
+).expo.name;
+const INVITED =
+  "Welcome! You've been invited to join a group to track shared expenses.";
 const OPEN = 'Open in App';
 const INSTALL =
   "Don't have the app? Install it, then tap your invite link again.";
@@ -229,18 +234,10 @@ describe('the download page, whatever the code', () => {
 });
 
 describe('what the download page shows', () => {
-  test('[SHARING-64.1] [SHARING-65.1] shows the name, the invitation, Open in App, how to install and both download links, top to bottom, and nothing else', async () => {
+  test('[SHARING-64.2] [SHARING-65.1] shows the display name, welcome and purpose, Open in App, how to install and both download links, top to bottom, and nothing else', async () => {
     const { html } = await downloadPage(await api.start(EVERYTHING));
     const { document } = await show(html, WHOLE_LINK);
 
-    expect(pageTexts(document)).toEqual([
-      APP_NAME,
-      INVITED,
-      OPEN,
-      INSTALL,
-      FOR_IPHONE,
-      FOR_ANDROID,
-    ]);
     expect(document.title).toBe(APP_NAME);
     const headings = [...document.querySelectorAll('h1')];
     expect(headings.map((heading) => heading.textContent?.trim())).toEqual([
@@ -251,9 +248,17 @@ describe('what the download page shows', () => {
       [FOR_IPHONE, IOS_DOWNLOAD],
       [FOR_ANDROID, ANDROID_DOWNLOAD],
     ]);
+    expect(pageTexts(document)).toEqual([
+      APP_NAME,
+      INVITED,
+      OPEN,
+      INSTALL,
+      FOR_IPHONE,
+      FOR_ANDROID,
+    ]);
   });
 
-  test("[SHARING-64.1] is marked as English and laid out to the device's width", async () => {
+  test("[SHARING-64.2] is marked as English and laid out to the device's width", async () => {
     const { html } = await downloadPage(await api.start(EVERYTHING));
     const document = parse(html);
 
@@ -263,12 +268,13 @@ describe('what the download page shows', () => {
     ]);
   });
 
-  test('[SHARING-65.1] lists only Download for iPhone when the environment has no Android download link', async () => {
+  test('[SHARING-64.2] [SHARING-65.1] welcomes and lists only Download for iPhone when the environment has no Android download link', async () => {
     const { html } = await downloadPage(
       await api.start({ ...EVERYTHING, androidDownloadUrl: undefined }),
     );
     const { document } = await show(html, WHOLE_LINK);
 
+    expect(pageLinks(document).slice(1)).toEqual([[FOR_IPHONE, IOS_DOWNLOAD]]);
     expect(pageTexts(document)).toEqual([
       APP_NAME,
       INVITED,
@@ -276,15 +282,17 @@ describe('what the download page shows', () => {
       INSTALL,
       FOR_IPHONE,
     ]);
-    expect(pageLinks(document).slice(1)).toEqual([[FOR_IPHONE, IOS_DOWNLOAD]]);
   });
 
-  test('[SHARING-65.1] lists only Download for Android when the environment has no iPhone download link', async () => {
+  test('[SHARING-64.2] [SHARING-65.1] welcomes and lists only Download for Android when the environment has no iPhone download link', async () => {
     const { html } = await downloadPage(
       await api.start({ ...EVERYTHING, iosDownloadUrl: undefined }),
     );
     const { document } = await show(html, WHOLE_LINK);
 
+    expect(pageLinks(document).slice(1)).toEqual([
+      [FOR_ANDROID, ANDROID_DOWNLOAD],
+    ]);
     expect(pageTexts(document)).toEqual([
       APP_NAME,
       INVITED,
@@ -292,27 +300,24 @@ describe('what the download page shows', () => {
       INSTALL,
       FOR_ANDROID,
     ]);
-    expect(pageLinks(document).slice(1)).toEqual([
-      [FOR_ANDROID, ANDROID_DOWNLOAD],
-    ]);
   });
 
   test.each([
     ['no app links at all', undefined],
     ['apps but no download link', { iosAppIds: [IOS_APP] }],
   ])(
-    '[SHARING-65.1] says the app is not available to download yet, with Open in App as its only link, when the environment has %s',
+    '[SHARING-64.2] [SHARING-65.1] welcomes and says the app is not available to download yet, with Open in App as its only link, when the environment has %s',
     async (_, appLinks) => {
       const { html } = await downloadPage(await api.start(appLinks));
       const { document } = await show(html, WHOLE_LINK);
 
+      expect(pageLinks(document)).toEqual([[OPEN, expect.any(String)]]);
       expect(pageTexts(document)).toEqual([
         APP_NAME,
         INVITED,
         OPEN,
         NOT_AVAILABLE,
       ]);
-      expect(pageLinks(document)).toEqual([[OPEN, expect.any(String)]]);
     },
   );
 });
@@ -461,7 +466,7 @@ describe('what the download page loads and sends', () => {
 });
 
 describe('link previews', () => {
-  test('[SHARING-68.1] describes only the app: its name and one sentence, with no image and no address', async () => {
+  test('[SHARING-68.2] describes only the app: its name and one sentence, with no image and no address', async () => {
     const { html, status } = await downloadPage(await api.start(EVERYTHING));
     expect(status).toBe(200);
     const document = parse(html);
@@ -484,7 +489,7 @@ describe('link previews', () => {
     'TelegramBot (like TwitterBot)',
     'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
   ])(
-    '[SHARING-68.1] answers %s with the page a browser gets, which has nothing about the invite',
+    '[SHARING-68.2] [SHARING-64.2] answers %s with the same generic welcome as a browser and no invite data',
     async (userAgent) => {
       const server = await api.start(EVERYTHING);
       const page = await downloadPage(server);
