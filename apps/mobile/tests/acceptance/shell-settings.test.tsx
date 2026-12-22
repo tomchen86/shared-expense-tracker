@@ -62,7 +62,6 @@ const LAYOUT = [
   'Used to identify you in shared expenses and balances.',
   'APP',
   'Language',
-  'System',
   'Manage Categories',
   'Archived Groups',
   'Trash',
@@ -178,13 +177,18 @@ const announcements = () =>
       .calls,
   ].map(([message]) => message);
 
-/** The given texts as the screen shows them, top to bottom. */
+/**
+ * The given texts as the screen shows them, top to bottom. The Language row hides its own
+ * from the screen reader, which reads the system menu over them.
+ */
 function inOrder(texts: string[]) {
   const escaped = texts.map((text) =>
     text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
   );
   return screen
-    .getAllByText(new RegExp(`^(${escaped.join('|')})$`))
+    .getAllByText(new RegExp(`^(${escaped.join('|')})$`), {
+      includeHiddenElements: true,
+    })
     .map((element) => element.props.children);
 }
 
