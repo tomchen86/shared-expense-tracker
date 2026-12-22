@@ -10382,7 +10382,7 @@ IF the store's name looked up for a category (LEDGER-520.1) is empty or only spa
 
 #### Scenario: an empty name
 
-- **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.2), and an empty name, one of one space, one of three spaces, and one of a tab and a line break (CATEGORIES-86.1) are looked up for Brisbane
+- **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.3), and an empty name, one of one space, one of three spaces, and one of a tab and a line break (CATEGORIES-86.1) are looked up for Brisbane
 - **THEN** each answer is none
 
 ### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
