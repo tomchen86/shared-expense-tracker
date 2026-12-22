@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo';
+
 /**
  * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.1 to
  * LEDGER-553.1, is in scan-receipt. This is the only file that names
@@ -47,15 +49,33 @@ export interface PagePart extends ScanPoint {
 /** How many quarter turns to the right a page is given before its text is recognized. */
 export type QuarterTurns = 0 | 1 | 2 | 3;
 
-const notBuiltIn = (): Promise<never> =>
-  Promise.reject(new Error('This phone cannot scan a receipt'));
+/** The app's own module. Null where it is not built in: on Android and in Jest. */
+const builtIn = requireOptionalNativeModule<{
+  askForCamera(): Promise<boolean>;
+  /** Null, or nothing at all, when the user closed it. */
+  choose(source: ReceiptSource, limit: number): Promise<number | null>;
+  open(page: number): Promise<OpenedPage>;
+  recognize(
+    page: number,
+    part: PagePart,
+    turns: QuarterTurns,
+    languages: readonly string[],
+  ): Promise<ScannedLine[]>;
+  giveBack(): Promise<void>;
+}>('ReceiptScanner');
+
+function native() {
+  if (!builtIn) throw new Error('This phone cannot scan a receipt');
+  return builtIn;
+}
 
 /**
  * Whether the app may use the camera. The system asks the user when nobody has decided yet, and
  * only then, as for Move to a New Phone (SHARING-376.2). True without asking where the system's
  * document camera needs no permission of the app's.
  */
-export const askForCamera: () => Promise<boolean> = notBuiltIn;
+export const askForCamera = async (): Promise<boolean> =>
+  native().askForCamera();
 
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
@@ -67,10 +87,10 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
  * neither a PDF nor a picture, or is a TIFF of several pages. Any other file with several
  * pictures counts as one page.
  */
-export const chooseReceipt: (
+export const chooseReceipt = async (
   source: ReceiptSource,
   limit: number,
-) => Promise<number | null> = notBuiltIn;
+): Promise<number | null> => (await native().choose(source, limit)) ?? null;
 
 /**
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
@@ -78,7 +98,8 @@ export const chooseReceipt: (
  * pictures, it loads the one that the file names as its main one, which need not be the first.
  * Rejects when the page cannot be loaded, and for a photo that is a TIFF of several pages.
  */
-export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
+export const openPage = async (page: number): Promise<OpenedPage> =>
+  native().open(page);
 
 /**
  * The text the system recognizes in a part of an opened page, in no order, once the page has been
@@ -86,12 +107,12 @@ export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
  * the part. A line that the part's edge cuts through comes back wrong or not at all, and small
  * print in a long part may not come back. Rejects when recognition fails.
  */
-export const recognizeText: (
+export const recognizeText = async (
   page: number,
   part: PagePart,
   turns: QuarterTurns,
   languages: readonly string[],
-) => Promise<ScannedLine[]> = notBuiltIn;
+): Promise<ScannedLine[]> => native().recognize(page, part, turns, languages);
 
 /**
  * Deletes every copy the module holds when this is called, in memory and in files, those that an
@@ -99,4 +120,4 @@ export const recognizeText: (
  * file stays where it is, and so does what is chosen after the call. A step still at work on a
  * copy may then reject.
  */
-export const giveBack: () => Promise<void> = notBuiltIn;
+export const giveBack = async (): Promise<void> => native().giveBack();
