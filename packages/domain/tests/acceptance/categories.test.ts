@@ -5,6 +5,7 @@ import {
   availableCategoryColors,
   categoryNameProblem,
   merchantCategory,
+  tidyStoreName,
 } from '../../src';
 
 const PALETTE = [
@@ -589,4 +590,79 @@ test('[CATEGORIES-62.3] answers nothing for an empty title, spaces, or a title t
     ['Booking', undefined],
     ['Burger', undefined],
   ]);
+});
+
+test.each([
+  [
+    'the name the list has for the merchant it names',
+    [
+      ['MCDONALDS 0123', "McDonald's"],
+      ['DUNKIN DONUTS', "Dunkin'"],
+      ['DOMINO’S PIZZA', "Domino's"],
+      ['NETFLIX.COM', 'Netflix'],
+      ['DISNEY PLUS', 'Disney+'],
+      ['UberEats', 'Uber Eats'],
+      ['7-11 2241', '7-Eleven'],
+      // Han characters, but not 宜家.
+      ['ＩＫＥＡ 新莊店', 'IKEA'],
+      // The longest alias, not the earliest, and the earliest of two equally long ones.
+      ['KFC STARBUCKS', 'Starbucks'],
+      ['NIKE ZARA', 'Nike'],
+    ],
+  ],
+  [
+    "the merchant's alias in Han characters when the name has it, next to a longer alias too",
+    [
+      ['麥當勞 忠孝店', '麥當勞'],
+      ['星巴克咖啡 信義門市', '星巴克'],
+      ['STARBUCKS 星巴克 信義門市', '星巴克'],
+      ['好市多 COSTCO 中和店', '好市多'],
+    ],
+  ],
+  [
+    'no alias in Han characters that is another merchant or does not count',
+    [
+      ['NETFLIX 宜家', 'Netflix'],
+      ['DiDi 點點滴滴', 'DiDi'],
+    ],
+  ],
+  [
+    'the name as it came, without the spaces around it, when it names no merchant',
+    [
+      [' Acme Cafe ', 'Acme Cafe'],
+      ['ＡＣＭＥ  CAFE', 'ＡＣＭＥ  CAFE'],
+      ['阿明麵店', '阿明麵店'],
+      ['Uberx', 'Uberx'],
+      ['7-11-2026', '7-11-2026'],
+      ['a'.repeat(300), 'a'.repeat(300)],
+    ],
+  ],
+  [
+    'an empty name for an empty one and for one of only spaces',
+    [
+      ['', ''],
+      ['   ', ''],
+    ],
+  ],
+] as [string, [string, string][]][])(
+  '[CATEGORIES-85.1] shows %s',
+  (_rule, expected) => {
+    expect(
+      expected.map(([storeName]) => [storeName, tidyStoreName(storeName)]),
+    ).toEqual(expected);
+  },
+);
+
+test("[CATEGORIES-86.1] takes a tab or a line break in a store's name as a space", () => {
+  const expected = [
+    ['BURGER\nKING', 'Burger King'],
+    ['PIZZA\tHUT', 'Pizza Hut'],
+    ['ACME\nCAFE', 'ACME CAFE'],
+    ['ACME\tCAFE', 'ACME CAFE'],
+    ['ACME\t\nCAFE', 'ACME  CAFE'],
+    ['\tAcme Cafe\n', 'Acme Cafe'],
+  ];
+  expect(
+    expected.map(([storeName]) => [storeName, tidyStoreName(storeName)]),
+  ).toEqual(expected);
 });

@@ -2,7 +2,7 @@ import type { CategoryTemplate } from '@shared-expense/domain';
 import { currencyCodes, currencyDecimals } from '@shared-expense/domain';
 import type { SqlExecutor, SqlValue } from '../storage';
 import { boundInMinor, type ListFilter } from './list-filter';
-import type { ListOrder } from './list-order';
+import { RECENTLY_EDITED, type ListOrder } from './list-order';
 import type { Dates } from './list-period';
 
 /**
@@ -174,16 +174,13 @@ function ordering(
   order: ListOrder,
   inGroup: boolean,
 ) {
-  const changedAt =
-    '(SELECT changedAt FROM expense_changes WHERE expenseId = e.id)';
   switch (order) {
     case 'newest':
       return 'e.date DESC, e.rowid DESC';
     case 'oldest':
       return 'e.date, e.rowid';
     case 'edited':
-      // An expense the phone has not written has no change time, and SQLite puts it last.
-      return `${changedAt} DESC, e.rowid DESC`;
+      return RECENTLY_EDITED;
     case 'highest':
     case 'lowest': {
       // The amount in the currency's whole units, as a double, as JavaScript divides it.
