@@ -88,6 +88,7 @@ import {
   openApp,
   selectedTab,
   navigationBarTitles,
+  tab,
   tabs,
   tapTab,
 } from './shell-tabs-app';
@@ -245,6 +246,12 @@ const labels = () =>
     ])
     .filter((v): v is string => typeof v === 'string');
 const front = () => presentedScreen(navigationBars().at(-1)!)!;
+/**
+ * The top screen of the selected tab. Every tab stays mounted, so with no sheet up
+ * `front` is a screen of Settings, the last tab, whichever tab is selected.
+ */
+const tabScreen = () =>
+  presentedScreen(navigationBars(tab(selectedTab()!)).at(-1)!)!;
 const menusIn = (root = front()) =>
   componentsIn(root, (type) => type === MenuField).map(
     ({ props }) => props as MenuFieldProps,
@@ -1906,13 +1913,16 @@ test('[LEDGER-440.1] translates both group search headings and reads an expense 
 
 // On iOS the native menu overlay receives the spoken name separately
 // from the visible label and value. Inspect the name sent to it.
-const spokenNames = (root = front()) =>
+const spokenNames = (root = tabScreen()) =>
   componentsIn(root, (type) => type === MenuOverlay)
     .map(({ props }) => props?.accessibilityLabel)
     .filter((name): name is string => typeof name === 'string');
 
 const breakdownMenu = () =>
-  componentsIn(front(), (type) => type === MenuField || type === CapsuleMenu)
+  componentsIn(
+    tabScreen(),
+    (type) => type === MenuField || type === CapsuleMenu,
+  )
     .map(({ props }) => props as MenuFieldProps)
     .find((m) => m.label === '分析方式');
 
@@ -1926,17 +1936,17 @@ test('[INSIGHTS-62.1] [INSIGHTS-66.1] uses the Traditional Chinese breakdown nam
   expect(menu?.value).toBe('分類');
   expect(spokenNames()).toContain('分析方式，分類');
   expect(labels()).toContain('USD 支出分類');
-  expect(linesIn(front())).not.toContain('USD 支出分類');
+  expect(linesIn(tabScreen())).not.toContain('USD 支出分類');
   await act(async () => menu!.onSelect(menu!.options[1].id));
   await settle();
   expect(labels()).toContain('USD 商店');
-  expect(linesIn(front())).toContain('未指定商店');
+  expect(linesIn(tabScreen())).toContain('未指定商店');
   const ledger = breakdownMenu()!;
   await act(async () => ledger.onSelect(ledger.options[2].id));
   await settle();
   expect(spokenNames()).toContain('分析方式，帳本');
   expect(labels()).toContain('USD 帳本');
-  expect(linesIn(front())).not.toContain('USD 帳本');
+  expect(linesIn(tabScreen())).not.toContain('USD 帳本');
 });
 
 test('[SHELL-88.1] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the optional periods, their settings and their full spoken ranges in Traditional Chinese', async () => {
@@ -1946,18 +1956,18 @@ test('[SHELL-88.1] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the option
   await setShortcut('Fortnight', true);
   await setPayday('2026-01-01');
   await switchToChinese();
-  expect(linesIn(front())).toContain('期間選單');
+  expect(linesIn(tabScreen())).toContain('期間選單');
   for (const name of ['雙週', '季度'])
     expect(screen.getByRole('switch', { name })).toBeTruthy();
   expect(
-    componentsIn(front(), (t) => t === DateField).map(
+    componentsIn(tabScreen(), (t) => t === DateField).map(
       ({ props }) => props.label,
     ),
   ).toContain('發薪日');
   await backToEnglish();
   await tapTab('Expenses');
   await switchToChinese();
-  expect(periodChoices(front()).options.map((o) => o.name)).toEqual([
+  expect(periodChoices(tabScreen()).options.map((o) => o.name)).toEqual([
     '本月',
     '最近 3 個月',
     '本期（雙週）',
@@ -1968,11 +1978,11 @@ test('[SHELL-88.1] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the option
     '選擇年份…',
     '自訂期間…',
   ]);
-  await pickPeriod(front(), '本季');
-  expect(linesIn(front())).toContain('2026年第1季');
+  await pickPeriod(tabScreen(), '本季');
+  expect(linesIn(tabScreen())).toContain('2026年第1季');
   expect(spokenNames()).toContain('選擇期間。2026年第1季');
-  await pickPeriod(front(), '本期（雙週）');
-  expect(linesIn(front())).toContain('2026年1月1日至2026年1月14日');
+  await pickPeriod(tabScreen(), '本期（雙週）');
+  expect(linesIn(tabScreen())).toContain('2026年1月1日至2026年1月14日');
   expect(spokenNames()).toContain('選擇期間。2026年1月1日至2026年1月14日');
 });
 
@@ -1983,7 +1993,7 @@ test('[LEDGER-443.1] names the missing store and reads the selected count in the
   await addExpense({ title: 'Rent' });
   await choose('Expenses', 'Store', 'Elm', 'No Store');
   await switchToChinese();
-  expect(linesIn(front())).toContain('2 間商店');
+  expect(linesIn(tabScreen())).toContain('2 間商店');
   expect(spokenNames()).toContain('商店，2 間商店');
   await backToEnglish();
   await openFilters('Expenses');
@@ -2014,7 +2024,7 @@ test('[INSIGHTS-62.1] [INSIGHTS-66.1] names the payer choice and currency headin
   await settle();
   expect(spokenNames()).toContain('分析方式，付款人');
   expect(labels()).toContain('USD 付款人');
-  expect(linesIn(front())).not.toContain('USD 付款人');
+  expect(linesIn(tabScreen())).not.toContain('USD 付款人');
 });
 
 test('[INSIGHTS-68.1] names the actual expenses in Traditional Chinese when all three dimensions have one selection', async () => {
@@ -2026,6 +2036,6 @@ test('[INSIGHTS-68.1] names the actual expenses in Traditional Chinese when all 
   await pressTotal(expensesRoot());
   await expectInsights();
   await switchToChinese();
-  expect(linesIn(front())).toEqual(expect.arrayContaining(['支出', 'Tea']));
+  expect(linesIn(tabScreen())).toEqual(expect.arrayContaining(['支出', 'Tea']));
   expect(breakdownMenu()).toBeUndefined();
 });
