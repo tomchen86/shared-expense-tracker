@@ -20,6 +20,7 @@ import {
   CapsuleMenu,
 } from '../ui/filter-capsules';
 import { GroupedSection, useRowFill } from '../ui/grouped-section';
+import { materialSymbolFrame, symbolScale } from '../ui/material-symbol-frame';
 import { MenuField } from '../ui/menu-field';
 import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
@@ -289,7 +290,8 @@ function EndAction({
       {icon && (
         <SymbolView
           name={icon}
-          size={fontSizes.body * fontScale}
+          size={fontSizes.body * symbolScale(fontScale)}
+          style={materialSymbolFrame}
           tintColor={color}
         />
       )}
