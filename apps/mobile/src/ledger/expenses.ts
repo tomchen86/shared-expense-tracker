@@ -60,6 +60,8 @@ export interface Store {
   /** Both, in degrees, or neither. */
   latitude: number | null;
   longitude: number | null;
+  /** Left out when the store has no short address (LEDGER-483.1). */
+  shortAddress?: string;
 }
 
 /** The value of an expense's store unit (SYNC-22.3): only the four fields, or null. */

@@ -87,6 +87,8 @@ export type SyncStore = {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Left out when the store has no short address (SYNC-540.1). */
+  shortAddress?: string;
 } | null;
 
 /** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.3, SYNC-250.2). */

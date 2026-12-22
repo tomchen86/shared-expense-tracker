@@ -338,7 +338,7 @@ test('[SYNC-23.5] writes no store when a save leaves the store as it was, also w
   });
 });
 
-test('[SYNC-23.5] [SYNC-390.3] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+test('[SYNC-23.5] [SYNC-390.4] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -519,6 +519,92 @@ test('[SYNC-410.1] gives the store of an expense in the trash its unit too, with
   const units = await keptUnits(dinner.id);
   expect(units.trashed!.value).toBe(true);
   expect(units.store).toEqual({ value: STALL, stamp: units.title!.stamp });
+});
+
+// SYNC-543.1: the store's short address
+
+const SHORT = 'No. 7 Xinyi Rd Sec 5, Xinyi District';
+/** "Starbucks with its short address" of the sync spec, and the place on the map it is. */
+const STARBUCKS_SHORT = { ...STARBUCKS, shortAddress: SHORT };
+const WITH_SHORT = { ...STARBUCKS_101, shortAddress: SHORT };
+
+test('[SYNC-543.1] writes the short address of the store a shared expense is added at into its event, and keeps it in the record', async () => {
+  await startShared();
+
+  const events = await eventsOf(() => addDinnerAt(WITH_SHORT));
+
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS_SHORT });
+  const dinner = await expenseTitled('Dinner');
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STARBUCKS_SHORT,
+    stamp: stamped(0),
+  });
+});
+
+test('[SYNC-543.1] writes only the store, with its short address, when it is chosen on Edit Expense, and no short address for a store that has none', async () => {
+  await startShared();
+  await addDinnerAt('Night market stall');
+  const dinner = await expenseTitled('Dinner');
+
+  const events = await eventsOf(async () => {
+    await editWith(dinner.id, () => chooseStore(WITH_SHORT));
+    await editWith(dinner.id, () => chooseStore('Night market stall'));
+  });
+
+  expect(events.map(unitsIn)).toEqual([
+    { store: { value: STARBUCKS_SHORT, base: stamped(0) } },
+    { store: { value: STALL, base: stamped(1) } },
+  ]);
+});
+
+test("[SYNC-543.1] writes the short address of a personal expense's store into its first event when it becomes the shared ledger's", async () => {
+  await startShared();
+  await addExpenseAt(WITH_SHORT);
+  const coffee = await expenseTitled('Coffee run');
+
+  const events = await eventsOf(() =>
+    editWith(coffee.id, async () => {
+      await chooseGroup('Brisbane');
+      await choosePayer(YOU);
+      await chooseSharers(YOU, 'Casey');
+    }),
+  );
+
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS_SHORT });
+});
+
+test('[SYNC-543.1] gives the record the short address of the store an expense had before its group was shared, and none for a store that has none', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinnerAt(WITH_SHORT);
+  await addDinnerAt('Night market stall', 'Lunch');
+
+  await share('Brisbane');
+
+  const dinner = await keptUnits((await expenseTitled('Dinner')).id);
+  expect(dinner.store?.value).toEqual(STARBUCKS_SHORT);
+  const lunch = await keptUnits((await expenseTitled('Lunch')).id);
+  expect(lunch.store?.value).toEqual(STALL);
+});
+
+test("[LEDGER-486.1] [SYNC-23.5] writes no store when a save changes the title and the form's store only in the short address", async () => {
+  await startShared();
+  await addDinnerAt(STARBUCKS_101);
+  await addDinnerAt(WITH_SHORT, 'Lunch');
+  const lunch = await expenseTitled('Lunch');
+  expect((await keptUnits(lunch.id)).store?.value).toEqual(STARBUCKS_SHORT);
+  const dinner = await expenseTitled('Dinner');
+
+  const events = await eventsOf(() =>
+    editWith(dinner.id, async () => {
+      await chooseStore(WITH_SHORT);
+      await fillForm({ title: 'Supper' });
+    }),
+  );
+
+  expect(events.map(unitsOf)).toEqual([['title']]);
+  expect((await keptUnits(dinner.id)).store?.value).toEqual(STARBUCKS);
 });
 
 // LEDGER-265.2: personal expenses

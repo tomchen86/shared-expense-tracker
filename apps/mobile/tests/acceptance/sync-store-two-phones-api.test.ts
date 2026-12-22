@@ -83,6 +83,11 @@ const STALL: Store = {
   latitude: null,
   longitude: null,
 };
+/** "Starbucks with its short address" of the sync spec (SYNC-540.1). */
+const STARBUCKS_SHORT: Store = {
+  ...STARBUCKS,
+  shortAddress: 'No. 7 Xinyi Rd Sec 5, Xinyi District',
+};
 const LATER = NOW + MINUTE;
 
 /** Syncs the phones in turn, twice each: enough for both to hold every event of the two. */
@@ -133,6 +138,24 @@ async function heldOnlyHere(
       typeof kept === 'object' ? JSON.stringify(kept) : (kept ?? null),
       (await expenseOf(phone, title)).id,
     ],
+  );
+}
+
+/** As heldOnlyHere, for a store with this short address, or with none. */
+async function heldWithShortAddress(
+  phone: Phone,
+  title: string,
+  store: Store,
+  kept?: SyncStamp,
+) {
+  await heldOnlyHere(phone, title, store, kept);
+  const columns = await phone.database.all<{ name: string }>(
+    "SELECT name FROM pragma_table_info('expenses')",
+  );
+  expect(columns.map(({ name }) => name)).toContain('storeShortAddress');
+  await phone.database.run(
+    'UPDATE expenses SET storeShortAddress = ? WHERE id = ?',
+    [store.shortAddress ?? null, (await expenseOf(phone, title)).id],
   );
 }
 
@@ -202,7 +225,7 @@ const storeAlone = async (
 });
 
 describe('LEDGER-265.2', () => {
-  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.3] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
+  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.4] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 
@@ -318,7 +341,7 @@ describe('SYNC-411.3', () => {
     ['its record already holds', true],
     ['this sync downloads', false],
   ])(
-    "[SYNC-411.3] [SYNC-390.3] a store with no kept stamp gives way to the other phone's store that %s, with no event",
+    "[SYNC-411.3] [SYNC-390.4] a store with no kept stamp gives way to the other phone's store that %s, with no event",
     async (_, alreadyHeld) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -415,7 +438,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test("[SYNC-411.3] [SYNC-390.3] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
+  test("[SYNC-411.3] [SYNC-390.4] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -490,7 +513,7 @@ describe('SYNC-411.3', () => {
     ['earlier: its own store is written and both phones hold it', true],
     ["later: it takes the other phone's store and writes nothing", false],
   ])(
-    "[SYNC-411.3] [SYNC-390.3] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
+    "[SYNC-411.3] [SYNC-390.4] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
     async (_, otherIsEarlier) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -557,7 +580,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] [SYNC-390.3] writes no event and has no store when the record holds a later No Store of another phone', async () => {
+  test('[SYNC-411.3] [SYNC-390.4] writes no event and has no store when the record holds a later No Store of another phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await editExpense(b, 'Dinner', { store: STALL });
@@ -574,7 +597,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test('[SYNC-411.3] [SYNC-390.3] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
+  test('[SYNC-411.3] [SYNC-390.4] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -627,7 +650,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(3);
   });
 
-  test("[SYNC-411.3] [SYNC-390.3] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
+  test("[SYNC-411.3] [SYNC-390.4] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -1124,7 +1147,7 @@ describe('SYNC-411.3', () => {
   });
 });
 
-test('[SYNC-479.1] [SYNC-390.3] moving a later note leaves the store at the recovered version of the save that changed both', async () => {
+test('[SYNC-479.1] [SYNC-390.4] moving a later note leaves the store at the recovered version of the save that changed both', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'], tokyoShared: true });
   const { b, A, brisbane, tokyo, key } = setup;
   setClock(setup.a, NOW + 5 * MINUTE);
@@ -1166,4 +1189,66 @@ test('[SYNC-479.1] [SYNC-390.3] moving a later note leaves the store at the reco
       units: { note: { value: 'Aisle', base: first.content.stamp } },
     },
   ]);
+});
+
+describe('SYNC-543.1', () => {
+  test('[SYNC-543.1] the short address of the store one phone chooses reaches the other phone, and goes there with the store when one with none replaces it', async () => {
+    const { a, b } = await twoPhones();
+    await addExpense(a, { title: 'Dinner', store: STARBUCKS_SHORT });
+
+    await syncBoth(a, b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS_SHORT);
+    expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS_SHORT);
+
+    await editExpense(a, 'Dinner', { store: STALL });
+    await syncBoth(a, b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STALL);
+    expect(await storeOn(a, 'Dinner')).toEqual(STALL);
+    expect(await refusals(b)).toEqual([]);
+  });
+
+  test('[SYNC-543.1] a sync writes the short address of a store only this phone holds into its event', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    const kept = await stampOf(a, T + MINUTE / 2, 3);
+    await heldWithShortAddress(a, 'Dinner', STARBUCKS_SHORT, kept);
+    everyClockAt(setup, T + 10 * MINUTE);
+
+    await sync(a);
+
+    expect(await storeEvents(setup)).toEqual([
+      await storeAlone(a, 'Dinner', STARBUCKS_SHORT, kept),
+    ]);
+    await sync(b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS_SHORT);
+  });
+});
+
+describe('SYNC-544.1', () => {
+  test.each([
+    ['no short address where its record has one', STARBUCKS, STARBUCKS_SHORT],
+    ['a short address where its record has none', STARBUCKS_SHORT, STARBUCKS],
+  ])(
+    '[SYNC-544.1] a sync replaces a stored store that has %s, with no event, and counts it as an edit',
+    async (_, held, recorded) => {
+      const setup = await twoPhones({ expenses: ['Dinner'] });
+      const { a, b } = setup;
+      const edited = await lastEdited(a, 'Dinner');
+      everyClockAt(setup, LATER);
+      await editExpense(b, 'Dinner', { store: recorded });
+      await sync(b);
+      await sync(a);
+      await heldWithShortAddress(a, 'Dinner', held);
+      await editedBack(a, 'Dinner', edited);
+      expect(await storeOn(a, 'Dinner')).toEqual(held);
+      const from = mark();
+
+      await sync(a);
+
+      expect(await uploads(a, from)).toEqual([]);
+      expect(await storeOn(a, 'Dinner')).toEqual(recorded);
+      expect(await lastEdited(a, 'Dinner')).toBe(LATER);
+      expect(await storeEvents(setup)).toHaveLength(1);
+    },
+  );
 });

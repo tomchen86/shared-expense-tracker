@@ -278,7 +278,7 @@ test.each<[string, unknown]>([
   ],
   ['a trashed mark in text', dinnerWith('trashed', 'yes')],
 ])(
-  '[SYNC-5.2] refuses an expense with %s for its structure',
+  '[SYNC-5.3] refuses an expense with %s for its structure',
   (_case, content) => {
     expect(judge(content)).toEqual(refused('structure'));
   },
@@ -314,7 +314,7 @@ test.each<[string, unknown]>([
     }),
   ],
   ['a place in the trash', dinnerWith('trashed', true)],
-])('[SYNC-5.2] accepts an expense with %s', (_case, content) => {
+])('[SYNC-5.3] accepts an expense with %s', (_case, content) => {
   expect(judge(content)).toEqual(VALID(content));
 });
 

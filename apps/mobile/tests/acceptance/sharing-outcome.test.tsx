@@ -2,7 +2,7 @@ import { openCategories, closeCategories } from './categories-icon-app';
 import { setAppLanguage } from './ledger-expense-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { listRepayments } from '../../src/ledger';
+import { listExpenses, listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
 import { snapshotRecords } from '../../src/sync/records';
 import { showGroup } from './group-balances-app';
@@ -1688,6 +1688,7 @@ interface StoreValue {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  shortAddress?: string;
 }
 
 const STARBUCKS: StoreValue = {
@@ -1756,6 +1757,106 @@ async function storeUnit(id: string, group = BRISBANE_ID) {
     Record<string, { value: unknown; stamp: unknown }> | undefined;
   return units?.store;
 }
+
+describe('SHARING-480.1', () => {
+  const STARBUCKS_SHORT: StoreValue = {
+    ...STARBUCKS,
+    shortAddress: 'No. 7 Xinyi Rd Sec 5, Xinyi District',
+  };
+
+  /** Dinner's title and store as the phone stores them. */
+  async function dinnerHere() {
+    const found = (await listExpenses(appDatabase(), BRISBANE_ID)).find(
+      ({ id }) => id === DINNER_ID,
+    );
+    return { title: found?.title, store: found?.store };
+  }
+
+  /**
+   * A phone removed from Brisbane holds `held` for Dinner in its read-only copy, which no
+   * event carried, with the stamp `kept`. It joins again, with a snapshot whose Dinner,
+   * titled Supper, has the store `brought`, or no store unit.
+   */
+  async function joinsAgain(
+    held: StoreValue,
+    kept: { ms: number; counter: number; device: string },
+    brought?: StoreValue,
+  ) {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Dinner')] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    const columns = await appDatabase().all<{ name: string }>(
+      "SELECT name FROM pragma_table_info('expenses')",
+    );
+    expect(columns.map(({ name }) => name)).toContain('storeShortAddress');
+    await act(async () => {
+      await appDatabase().run(
+        'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeShortAddress = ?, storeStamp = ? WHERE id = ?',
+        [
+          held.name,
+          held.address,
+          held.latitude,
+          held.longitude,
+          held.shortAddress ?? null,
+          JSON.stringify(kept),
+          DINNER_ID,
+        ],
+      );
+    });
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    memberApproves({ expenses: [storeDinner('Supper', DINNER_ID, brought)] });
+    await comesBack();
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+  }
+
+  test('[SHARING-480.1] keeps the short address of a store only the copy holds, and writes it into its event in the sync after joining', async () => {
+    const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
+
+    await joinsAgain(STARBUCKS_SHORT, kept);
+
+    const dinner = { title: 'Supper', store: STARBUCKS_SHORT };
+    expect(await dinnerHere()).toEqual(dinner);
+    await waitFor(async () =>
+      expect(await unsentStores(DINNER_ID)).toEqual([
+        expect.objectContaining({
+          stamp: { ...kept, device: phoneDevice() },
+          units: { store: { value: STARBUCKS_SHORT } },
+        }),
+      ]),
+    );
+    expect(await dinnerHere()).toEqual(dinner);
+  });
+
+  test('[SHARING-480.1] keeps a store only the copy holds with no short address, though the store the snapshot brings has one', async () => {
+    // Later than the snapshot's stamps, which are at T with smaller counters.
+    const kept = { ms: T, counter: 500, device: 'phone-c' };
+
+    await joinsAgain(STALL, kept, STARBUCKS_SHORT);
+
+    const dinner = { title: 'Supper', store: STALL };
+    expect(await dinnerHere()).toEqual(dinner);
+    await waitFor(async () =>
+      expect(await unsentStores(DINNER_ID)).toEqual([
+        expect.objectContaining({
+          stamp: { ...kept, device: phoneDevice() },
+          units: { store: { value: STALL } },
+        }),
+      ]),
+    );
+    expect(await dinnerHere()).toEqual(dinner);
+  });
+});
 
 describe('SHARING-289.6', () => {
   const JOINED = [
