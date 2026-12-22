@@ -36,6 +36,7 @@ import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { InviteContent } from '../sharing/invite-sheet';
 import { leaveSharedGroup, removeMemberDevices } from '../sharing/removal';
+import { useHoldPushTaps } from '../sharing/use-push-taps';
 import { fetchDeviceSyncTimes } from '../sync/roster';
 import { showActionMenu } from '../ui/action-menu';
 import { GroupedSection } from '../ui/grouped-section';
@@ -168,6 +169,8 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
         target: navigation.getState()?.key,
       });
   }, [left, busy, navigation]);
+  // Until there is a result, and until Members has closed itself after a leave.
+  useHoldPushTaps(busy || left);
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const closeInvite = useCallback(() => setInviteOpen(false), []);

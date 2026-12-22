@@ -1,11 +1,18 @@
-import { waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
   expectClosed,
+  membersShown,
   openGroup,
+  openMembers,
+  pressAlertButton,
   pressOnBar,
+  tapMember,
 } from '../acceptance/group-details-app';
 import { startExpenses } from '../acceptance/ledger-expense-app';
+import { expensesRoot, holdReads } from '../acceptance/ledger-expense-list-app';
+import { addGroupExpense } from '../acceptance/ledger-group-expense-app';
+import { typeSearch } from '../acceptance/ledger-list-find-app';
 import { mistakes, removeWorld, resetWorld } from '../acceptance/sharing-app';
 import {
   startDecisionApi,
@@ -20,10 +27,32 @@ import {
   comesToForeground,
   goesToBackground,
 } from '../acceptance/sharing-refresh-app';
+import {
+  LEAVE,
+  LEAVE_GROUP,
+  LEAVING,
+  REMOVE,
+  REMOVE_FROM_GROUP,
+  REMOVING,
+  danaJoined,
+  holdRemovals,
+  releaseRemovals,
+  startRemovalApi,
+} from '../acceptance/sharing-removal-app';
 import { settle } from '../acceptance/shell-appearance-app';
-import { navigationBarTitles, tab, tapTab } from '../acceptance/shell-tabs-app';
-import { eachTestGetsAPhone } from '../acceptance/sync-app';
-import { startEventApi } from '../acceptance/sync-screens-app';
+import {
+  navigationBarTitles,
+  selectedTab,
+  tab,
+  tapTab,
+} from '../acceptance/shell-tabs-app';
+import {
+  YOU,
+  eachTestGetsAPhone,
+  groupId,
+  showMembers,
+} from '../acceptance/sync-app';
+import { startEventApi, startSynced } from '../acceptance/sync-screens-app';
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -99,6 +128,8 @@ afterEach(async () => {
   expect(wrong).toEqual([]);
 });
 
+const titles = (name = 'Groups') => navigationBarTitles(tab(name));
+
 test.each(['background', 'launch'])(
   'a notification from %s shows the group title under Members and after closing it',
   async (source) => {
@@ -114,7 +145,6 @@ test.each(['background', 'launch'])(
     if (source === 'launch') await startExpenses();
     else await comesToForeground();
 
-    const titles = () => navigationBarTitles(tab('Groups'));
     await waitFor(() =>
       expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']),
     );
@@ -140,4 +170,132 @@ test('an interrupted tap cannot open Members on a later visit', async () => {
   await openGroup('Brisbane');
   await settle();
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
+});
+
+describe('a tap for a group that waits while Members cannot be closed', () => {
+  const expenseTap = (id: string) => ({ kind: 'new-expense', groupId: id });
+
+  /** Opens Brisbane's Members, with Dana in it, whom her own phone represents. Tokyo is a shared ledger too. */
+  async function inMembers(open = () => showMembers('Brisbane')) {
+    startRemovalApi();
+    await startSynced({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] }, [
+      'Brisbane',
+      'Tokyo',
+    ]);
+    const brisbane = await danaJoined();
+    await open();
+    return { brisbane, tokyo: await groupId('Tokyo') };
+  }
+
+  /** Removes Dana or leaves, whose request the API keeps unanswered. */
+  async function locks(
+    [row, action, confirm, line]: readonly string[],
+    kind: 'rotation' | 'leave',
+  ) {
+    const menu = await tapMember(row);
+    await menu!.choose(action);
+    holdRemovals(kind);
+    await pressAlertButton(confirm);
+    await waitFor(() => expect(membersShown()).toContain(line));
+  }
+  const removesDana = () =>
+    locks(
+      ['Dana, Joined', REMOVE_FROM_GROUP, REMOVE, `Dana, ${REMOVING}`],
+      'rotation',
+    );
+  const leaves = () =>
+    locks([YOU, LEAVE_GROUP, LEAVE, `${YOU}, ${LEAVING}`], 'leave');
+
+  test('of two taps, the first leaves no screen behind on a tab where nothing of the group was open', async () => {
+    const { brisbane, tokyo } = await inMembers(async () => {
+      await addGroupExpense({
+        group: 'Brisbane',
+        payer: 'Casey',
+        sharers: ['Casey'],
+        title: 'Taxi',
+        amount: '9',
+      });
+      await typeSearch('Expenses', 'taxi');
+      await fireEvent.press(
+        within(expensesRoot()).getByRole('button', {
+          name: 'Brisbane, 1 expense',
+        }),
+      );
+      await settle();
+      await openMembers('Brisbane');
+    });
+    await removesDana();
+
+    await tapsNotification(expenseTap(tokyo));
+    await tapsNotification(expenseTap(brisbane));
+
+    expect(titles()).toEqual(['Groups']);
+    expect(titles('Expenses')).toEqual(['Expenses', 'Brisbane', 'Members']);
+    await releaseRemovals();
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+    await settle();
+    expect(titles()).toEqual(['Groups', 'Brisbane']);
+    expect(titles('Expenses')).toEqual(['Expenses', 'Brisbane']);
+    expect(selectedTab()).toBe('Groups');
+  });
+
+  test.each([
+    ['a request to join', 'join-request', ['Tokyo', 'Members']],
+    ['something this app does not know', 'new-comment', []],
+  ])(
+    'a later tap for %s takes its place',
+    async (_, kind, opened: string[]) => {
+      const { brisbane, tokyo } = await inMembers();
+      await removesDana();
+
+      await tapsNotification(expenseTap(brisbane));
+      await tapsNotification({ kind, groupId: tokyo });
+
+      const shown = ['Groups', 'Brisbane', 'Members', ...opened];
+      await waitFor(() => expect(titles()).toEqual(shown));
+      await releaseRemovals();
+      await settle();
+      expect(titles()).toEqual(shown);
+    },
+  );
+
+  test('once the user has left, the screen of the copy stays under that of the group tapped', async () => {
+    const { tokyo } = await inMembers();
+    await leaves();
+
+    await tapsNotification(expenseTap(tokyo));
+
+    await releaseRemovals();
+    await waitFor(() => expect(titles().at(-1)).toBe('Tokyo'));
+    await settle();
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Tokyo']);
+  });
+
+  test('a Members on a tab that does not show is waited for and closed too', async () => {
+    const { brisbane } = await inMembers();
+    await removesDana();
+    await tapTab('Expenses');
+
+    await tapsNotification(expenseTap(brisbane));
+
+    expect(selectedTab()).toBe('Expenses');
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+    await releaseRemovals();
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+    expect(selectedTab()).toBe('Groups');
+  });
+
+  test('a removal that begins while the tap still reads the group is waited for', async () => {
+    const { brisbane } = await inMembers();
+    const reads = holdReads();
+    await tapsNotification(expenseTap(brisbane));
+    await removesDana();
+
+    await reads.release();
+    await settle();
+
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+    await releaseRemovals();
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+  });
 });

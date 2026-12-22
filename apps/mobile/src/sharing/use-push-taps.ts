@@ -38,10 +38,28 @@ export function useMembersFromPush(
   }, [db, focused, group, id, membersTap]);
 }
 
+// Each Members that cannot be closed now, and the taps that wait for it (SHARING-467.2).
+const held = new Set<object>();
+const waiting = new Set<() => void>();
+
+/** While `holding`, this Members cannot be closed, and a tap that would close it waits. */
+export function useHoldPushTaps(holding: boolean) {
+  useEffect(() => {
+    if (!holding) return;
+    const members = {};
+    held.add(members);
+    return () => {
+      held.delete(members);
+      waiting.forEach((goOn) => goOn());
+      waiting.clear();
+    };
+  }, [holding]);
+}
+
 interface NavigatorState {
   key: string;
   index?: number;
-  routes: { name: string; state?: unknown }[];
+  routes: { key: string; name: string; state?: unknown }[];
 }
 
 /** Closes Members, whichever group's it is and whichever tab it is on. */
@@ -51,13 +69,20 @@ function closeMembers(navigation: {
     type: string;
     payload: { count: number };
     target: string;
+    source: string;
   }) => void;
 }) {
   const closeIn = ({ key, index, routes }: NavigatorState) => {
     for (const { state } of routes) if (state) closeIn(state as NavigatorState);
     const top = routes[index ?? routes.length - 1];
+    // It names Members: one that is closing already must not take the screen under it along.
     if (top && /(^|\/)members$/.test(top.name))
-      navigation.dispatch({ type: 'POP', payload: { count: 1 }, target: key });
+      navigation.dispatch({
+        type: 'POP',
+        payload: { count: 1 },
+        target: key,
+        source: top.key,
+      });
   };
   const root = navigation.getRootState();
   if (root) closeIn(root as NavigatorState);
@@ -114,14 +139,20 @@ export function usePushTaps(
         'groupId' in data &&
         isGroupId(data.groupId)
       ) {
-        const [group] = await db.all<{ id: string; archived: number }>(
-          `SELECT g.id, g.archived FROM groups g JOIN sync_groups s ON s.groupId = g.id
-           WHERE g.id = ? AND s.readOnly IS NULL`,
-          [data.groupId],
-        );
+        let group: { id: string; archived: number } | undefined;
+        do {
+          if (held.size > 0)
+            await new Promise<void>((goOn) => waiting.add(goOn));
+          // After the wait, for the group as it is by then: one the user left is a copy.
+          [group] = await db.all<{ id: string; archived: number }>(
+            `SELECT g.id, g.archived FROM groups g JOIN sync_groups s ON s.groupId = g.id
+             WHERE g.id = ? AND s.readOnly IS NULL`,
+            [data.groupId],
+          );
+        } while (held.size > 0);
         if (tap === current && group) {
           close();
-          // Else a second screen of the group would open over it (SHARING-467.1).
+          // Else a second screen of the group would open over it (SHARING-467.2).
           closeMembers(navigation);
           navigateToGroup(group);
         }
