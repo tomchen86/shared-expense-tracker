@@ -3083,12 +3083,12 @@ IF, when a link is opened, reading the invite is refused, with the reason no suc
 
 #### Scenario: extra fields
 
-- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"` and an extra `"kind":"notice"`, and each member has an extra `"color":"#D81B60"`
+- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, an extra `"kind":"notice"` and an extra `"message":"Hello"`, and each member has an extra `"color":"#D81B60"`
 - **THEN** Join Group shows the form
 
 #### Scenario: extra fields when the invite is read again
 
-- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the card has an extra `"kind":"notice"`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the card has an extra `"kind":"notice"` and an extra `"message":"Hello"`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
 - **THEN** the request must choose again (SHARING-212.2): its card is "Brisbane" and "Choose again"
 
 #### Scenario: an unsupported format version

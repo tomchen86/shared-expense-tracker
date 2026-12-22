@@ -1582,8 +1582,9 @@ describe('SHARING-132.2', () => {
     invites(CODE_A, S, {
       ...BRISBANE_CARD,
       note: 'hi',
-      // The app's own word for a card it could not read.
+      // The app's own fields for a card it could not read.
       kind: 'notice',
+      message: 'Hello',
       members: BRISBANE_CARD.members.map((member) => ({
         ...member,
         color: '#D81B60',

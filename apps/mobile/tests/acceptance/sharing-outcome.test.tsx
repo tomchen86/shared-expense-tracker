@@ -531,8 +531,11 @@ describe('SHARING-132.2', () => {
 
   test('[SHARING-132.2] [SHARING-212.2] asks the person to choose again from a card with a field it does not know', async () => {
     await waiting('Casey');
-    // The app's own word for a card it could not read.
-    cardBecomes(taken(CASEY_ID), BRISBANE_CARD.name, { kind: 'notice' });
+    // The app's own fields for a card it could not read.
+    cardBecomes(taken(CASEY_ID), BRISBANE_CARD.name, {
+      kind: 'notice',
+      message: 'Hello',
+    });
 
     await comesBack();
 
