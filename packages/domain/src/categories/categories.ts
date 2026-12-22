@@ -71,6 +71,15 @@ export const DEFAULT_CATEGORIES: readonly {
 /** Stable category name comparison across spaces and clients. */
 export const categoryNameKey = (name: string) => name.trim().toLowerCase();
 
+/** The first of `categories` that has the same name as `name`, if one has (CATEGORIES-4.1). */
+export const categoryNamed = <Named extends { name: string }>(
+  categories: readonly Named[],
+  name: string,
+): Named | undefined =>
+  categories.find(
+    (category) => categoryNameKey(category.name) === categoryNameKey(name),
+  );
+
 /** Why `name` cannot be used next to the other categories, if it cannot. */
 export function categoryNameProblem(
   name: string,

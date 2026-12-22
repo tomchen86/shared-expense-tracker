@@ -1,6 +1,9 @@
 import {
+  categoryNamed,
   isStamp,
   sameSyncUnitValue,
+  storeMerchant,
+  storeNameKey,
   type Share,
   type SyncMoney,
   type SyncRecord,
@@ -36,6 +39,7 @@ import {
 import { storedJson } from '../sync/stored-json';
 import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
+import { RECENTLY_EDITED } from './list-order';
 import { paysInFull } from './payer-amounts';
 import {
   SPLIT_COLUMNS,
@@ -494,7 +498,7 @@ export async function listRecentStores(database: SqlExecutor) {
     `SELECT e.storeName AS name, e.storeAddress AS address,
        e.storeLatitude AS latitude, e.storeLongitude AS longitude
      FROM expenses e WHERE e.storeName IS NOT NULL AND e.trashOrder IS NULL
-     ORDER BY (SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC, e.rowid DESC`,
+     ORDER BY ${RECENTLY_EDITED}`,
   );
   const stores: Store[] = [];
   // The stores listed so far under each name, so a ledger with many stores is read through
@@ -520,11 +524,54 @@ export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
  * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
  * gives one (LEDGER-520.1 to LEDGER-525.1, LEDGER-532.1, CATEGORIES-86.1).
  */
-export const categoryForStore: (
+export async function categoryForStore(
   database: SqlExecutor,
   storeName: string,
   spaceId: string,
-) => Promise<string | undefined> = async () => 'Not implemented: issue 494';
+): Promise<string | undefined> {
+  const key = storeNameKey(storeName);
+  if (key === '') return undefined;
+  const merchant = storeMerchant(storeName);
+  // What the title of an expense at the store can be.
+  const titles = merchant
+    ? [key, ...[merchant.name, ...merchant.aliases].map(storeNameKey)]
+    : [key];
+  // ponytail: reads every expense, and the code compares the names; keep each one's key in a
+  // column if that shows up in a profile.
+  const expenses = await database.all<{
+    title: string;
+    store: string | null;
+    spaceId: string;
+    categoryId: string;
+    categoryName: string;
+  }>(
+    `SELECT e.title, e.storeName AS store, e.spaceId, c.id AS categoryId, c.name AS categoryName
+     FROM expenses e JOIN categories c ON c.id = e.categoryId
+     WHERE e.trashOrder IS NULL AND c.isUncategorized = 0
+     ORDER BY e.spaceId = ? DESC, ${RECENTLY_EDITED}`,
+    [spaceId],
+  );
+  // The categories that can be given, in stored order (CATEGORIES-7.5).
+  const categories = await database.all<{ id: string; name: string }>(
+    `SELECT id, name FROM categories
+     WHERE spaceId = ? AND isArchived = 0 AND isUncategorized = 0 ORDER BY position`,
+    [spaceId],
+  );
+  for (const { title, store, ...expense } of expenses) {
+    const atStore =
+      titles.includes(storeNameKey(title)) ||
+      (store !== null &&
+        (storeNameKey(store) === key ||
+          (merchant && storeMerchant(store) === merchant)));
+    if (!atStore) continue;
+    const category =
+      expense.spaceId === spaceId
+        ? categories.find(({ id }) => id === expense.categoryId)
+        : categoryNamed(categories, expense.categoryName);
+    if (category) return category.id;
+  }
+  return merchant && categoryNamed(categories, merchant.category)?.id;
+}
 
 type ExpenseInput = Pick<
   Expense,

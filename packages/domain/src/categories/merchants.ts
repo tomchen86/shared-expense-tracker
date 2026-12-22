@@ -73,7 +73,7 @@ const NOT_THE_MERCHANT: Readonly<Record<string, readonly string[]>> = {
 
 interface Alias {
   text: string;
-  category: string;
+  merchant: Merchant;
   /** The alias's length, a Han character counted as two (CATEGORIES-62.3). */
   length: number;
   /** Each word the alias does not count inside, with where in it the alias starts. */
@@ -93,12 +93,12 @@ function wordsNotInside(alias: string) {
   });
 }
 
-const ALIASES: readonly Alias[] = MERCHANTS.flatMap(({ aliases, category }) =>
-  aliases.map((alias) => {
+const ALIASES: readonly Alias[] = MERCHANTS.flatMap((merchant) =>
+  merchant.aliases.map((alias) => {
     const text = normalized(alias);
     return {
       text,
-      category,
+      merchant,
       length: Array.from(text).reduce(
         (sum, character) => sum + (isHan(character) ? 2 : 1),
         0,
@@ -140,10 +140,9 @@ function aliasPosition(title: string, alias: Alias): number {
   return -1;
 }
 
-/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.3). */
-export function merchantCategory(title: string): string | undefined {
-  const text = normalized(title);
-  let best: { length: number; at: number; category: string } | undefined;
+/** The merchant that `text`, a normalized title or store's name, names, if it names one (CATEGORIES-62.3). */
+function merchantIn(text: string): Merchant | undefined {
+  let best: { length: number; at: number; merchant: Merchant } | undefined;
   for (const alias of ALIASES) {
     const at = aliasPosition(text, alias);
     if (at === -1) continue;
@@ -153,11 +152,36 @@ export function merchantCategory(title: string): string | undefined {
       length > best.length ||
       (length === best.length && at < best.at)
     )
-      best = { length, at, category: alias.category };
+      best = { length, at, merchant: alias.merchant };
   }
-  return best?.category;
+  return best?.merchant;
 }
 
+/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.3). */
+export const merchantCategory = (title: string): string | undefined =>
+  merchantIn(normalized(title))?.category;
+
+/** A store's name with a space for each tab and each line break in it (CATEGORIES-86.1). */
+const withSpaces = (storeName: string) => storeName.replace(/[\t\n]/g, ' ');
+
+/** The merchant that a store's name names, if it names one, as a title does (CATEGORIES-62.3, CATEGORIES-86.1). */
+export const storeMerchant = (storeName: string): Merchant | undefined =>
+  merchantIn(normalized(withSpaces(storeName)));
+
+/** The same text for two names that are the same: normalized, without spaces, tabs and line breaks (LEDGER-521.1). */
+export const storeNameKey = (name: string): string =>
+  normalized(name).replace(/\s/g, '');
+
 /** The name to show for a store's name as a receipt or a bank prints it (CATEGORIES-85.1, CATEGORIES-86.1). */
-export const tidyStoreName: (storeName: string) => string = () =>
-  'Not implemented: issue 494';
+export function tidyStoreName(storeName: string): string {
+  const name = withSpaces(storeName);
+  const merchant = storeMerchant(name);
+  if (!merchant) return name.trim();
+  const inHan = ALIASES.find(
+    (alias) =>
+      alias.merchant === merchant &&
+      Array.from(alias.text).every(isHan) &&
+      aliasPosition(normalized(name), alias) !== -1,
+  );
+  return inHan?.text ?? merchant.name;
+}
