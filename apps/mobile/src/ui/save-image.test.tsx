@@ -60,6 +60,96 @@ test.each(['load', 'error', 'unmount'])(
   },
 );
 
+// iOS subscribes to the image request before it reports loadStart, so a request that is already
+// complete reports its result first. "resize" is a tap on the code, which loads a new size there.
+test.each<[string, string[], boolean | 'waiting']>([
+  ['a finished first load', ['load', 'loadStart'], true],
+  [
+    'a finished load after a resize',
+    ['load', 'loadStart', 'resize', 'load', 'loadStart'],
+    true,
+  ],
+  [
+    'a slow load after a resize',
+    ['load', 'loadStart', 'resize', 'loadStart'],
+    true,
+  ],
+  [
+    'a slow load after a resize in the usual order',
+    ['loadStart', 'load', 'resize', 'loadStart'],
+    true,
+  ],
+  ['a failed first load', ['error', 'loadStart'], false],
+  [
+    'a load that works after a failed one',
+    ['error', 'loadStart', 'resize', 'load', 'loadStart'],
+    true,
+  ],
+  [
+    'a resize that fails after a load',
+    ['load', 'loadStart', 'resize', 'error', 'loadStart'],
+    false,
+  ],
+  ['a first load in flight', ['loadStart'], 'waiting'],
+  [
+    'a resize while the first load is in flight',
+    ['loadStart', 'resize', 'loadStart'],
+    'waiting',
+  ],
+])('a save after %s', async (_, steps, expected) => {
+  const { result } = await renderHook(useInvitePaper);
+  const paper = result.current;
+  const code = (enlarged: boolean) => (
+    <QrCode value="sample" invite={{ paper, enlarged }} />
+  );
+  const { root, rerender } = await render(code(false));
+  const [logo] = root!.queryAll((node) => node.type === 'Image');
+  for (const step of steps) {
+    if (step === 'resize') await rerender(code(true));
+    else await fireEvent(logo, step);
+  }
+  await expect(
+    Promise.race([paper.logo.current, Promise.resolve('waiting')]),
+  ).resolves.toBe(expected);
+});
+
+test('a save that waits for the first load gets the logo after a resize', async () => {
+  const { result } = await renderHook(useInvitePaper);
+  const paper = result.current;
+  const { root, rerender } = await render(
+    <QrCode value="sample" invite={{ paper, enlarged: false }} />,
+  );
+  const [logo] = root!.queryAll((node) => node.type === 'Image');
+  await fireEvent(logo, 'loadStart');
+  const pending = paper.logo.current;
+  await rerender(<QrCode value="sample" invite={{ paper, enlarged: true }} />);
+  await fireEvent(logo, 'load');
+  await fireEvent(logo, 'loadStart');
+  await expect(pending).resolves.toBe(true);
+});
+
+test('a new opening waits for its own logo', async () => {
+  const { result } = await renderHook(useInvitePaper);
+  const paper = result.current;
+  const code = <QrCode value="sample" invite={{ paper, enlarged: false }} />;
+  const first = await render(code);
+  const [shown] = first.root!.queryAll((node) => node.type === 'Image');
+  await fireEvent(shown, 'load');
+  await fireEvent(shown, 'loadStart');
+  await first.unmount();
+  expect(paper.logo.current).toBeNull();
+
+  const second = await render(code);
+  const [logo] = second.root!.queryAll((node) => node.type === 'Image');
+  await fireEvent(logo, 'loadStart');
+  const pending = paper.logo.current;
+  await expect(
+    Promise.race([pending, Promise.resolve('waiting')]),
+  ).resolves.toBe('waiting');
+  await fireEvent(logo, 'load');
+  await expect(pending).resolves.toBe(true);
+});
+
 test('saves one PNG from the mounted view and releases the original file after the write', async () => {
   const { paper, save } = await mountPaper();
   create.mockImplementationOnce(async () => {

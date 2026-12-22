@@ -11,7 +11,7 @@ import { toQR } from 'toqr';
 // toqr's ECLevel is a const enum, not exported at runtime.
 const HIGH = 2;
 
-/** A save must wait for an in-flight image load, even for a bundled asset. */
+/** A save must wait for the logo's first load, even for a bundled asset. */
 export function useInvitePaper() {
   const view = useRef<ComponentRef<typeof View>>(null);
   const logo = useRef<Promise<boolean> | null>(null);
@@ -109,6 +109,13 @@ function InviteLogo({
     },
     [load],
   );
+  // Only the first load is worth a wait: the shown logo stays while iOS loads a new size. A wait
+  // begun later might never end, because iOS reports loadStart after the result when the request
+  // finished before the view mounted.
+  const settle = (ok: boolean) => {
+    finish.current?.(ok);
+    load.current = Promise.resolve(ok);
+  };
   // Cover an odd number of whole modules. The artwork occupies the middle
   // half of the transparent adaptive icon. Leave a white module around it.
   const backing = (2 * Math.floor(side / 10) + 1) * cell;
@@ -128,13 +135,12 @@ function InviteLogo({
         accessible={false}
         fadeDuration={0}
         onLoadStart={() => {
-          finish.current?.(false);
-          load.current = new Promise((resolve) => {
+          load.current ??= new Promise((resolve) => {
             finish.current = resolve;
           });
         }}
-        onLoad={() => finish.current?.(true)}
-        onError={() => finish.current?.(false)}
+        onLoad={() => settle(true)}
+        onError={() => settle(false)}
         style={[styles.icon, centre(icon)]}
       />
     </>
