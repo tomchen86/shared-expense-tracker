@@ -49,6 +49,7 @@ import {
   capsuleTexts,
   conditionRow,
   deletableFilters,
+  escaped,
   filtersAction,
   filtersButton,
   filtersButtonEnabled,
@@ -2658,7 +2659,9 @@ test.each(['Expenses', 'Brisbane'] as const)(
       rows.map(({ name }) => name),
       list,
     );
-    expect(deletableFilters()).toEqual(rows.map(({ name }) => name));
+    expect(deletableFilters().map(escaped)).toEqual(
+      rows.map(({ name }) => escaped(name)),
+    );
     for (const { name } of rows) {
       expect(drawnTexts(filtersRoot(), name)).toHaveLength(1);
     }
@@ -2676,13 +2679,11 @@ test.each(['Expenses', 'Brisbane'] as const)(
     app = await relaunch(app);
     await show(list);
     await openFilters(list);
-    expect(deletableFilters()).toEqual([
-      'Pine',
-      '\u0000',
-      'Ash\u0001Elm',
-      'Bay\u0080Sea',
-      'PineOak',
-    ]);
+    expect(deletableFilters().map(escaped)).toEqual(
+      ['Pine', '\u0000', 'Ash\u0001Elm', 'Bay\u0080Sea', 'PineOak'].map(
+        escaped,
+      ),
+    );
     expect(amountTexts()).toEqual(['25', '']);
     await closeFilters();
     await tapTab('Settings');

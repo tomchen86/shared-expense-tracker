@@ -45,19 +45,23 @@ export const groupTotals = (group: string) => totalRead(screenOf(group));
 export const groupTotalButtons = (group: string) =>
   totalButtons(screenOf(group));
 
-/** The card of your net on the group's screen, a button that opens Balances (GROUPS-69.7). */
-export const balanceButtons = (group: string) =>
+/** The cards of your net on the group's screen, also while another screen covers it if `covered`. */
+const netCards = (group: string, covered: boolean) =>
   within(screenOf(group))
-    .queryAllByRole('button')
+    .queryAllByRole('button', { includeHiddenElements: covered })
     .filter((button) => button.props.accessibilityHint === 'Opens Balances');
+
+/** The card of your net on the group's screen, a button that opens Balances (GROUPS-69.7). */
+export const balanceButtons = (group: string) => netCards(group, false);
 
 /**
  * Your net on the group's screen, one entry for each line of its card, top to bottom: which way
  * it goes and how much, such as You owe $20.00, or Settled up. The card shows the amount before
  * the words, in one text or in two. A card that shows anything else gives its texts as they are.
+ * The screen may be covered, as by the details of a repayment.
  */
 export function balanceLines(group: string) {
-  const [card] = balanceButtons(group);
+  const [card] = netCards(group, true);
   if (card === undefined) return [];
   const texts = linesIn(card).filter(
     (line) => line !== 'Balances' && line !== '›',

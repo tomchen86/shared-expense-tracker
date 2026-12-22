@@ -293,10 +293,16 @@ export function filtersButtonEnabled(name: string) {
   return button !== undefined && !isDisabled(button);
 }
 
+/**
+ * `text` with its control characters escaped: a stored name can hold NUL (LEDGER-417.2), which in a
+ * failure message would make the JUnit XML unreadable.
+ */
+export const escaped = (text: string) => JSON.stringify(text).slice(1, -1);
+
 /** Presses the button of Filters named `name`; a disabled one takes no press. */
 export async function pressInFilters(name: string) {
   const buttons = within(filtersRoot()).queryAllByRole('button').map(nameOf);
-  expect(buttons.map(asRead)).toContain(name);
+  expect(buttons.map((each) => escaped(asRead(each)))).toContain(escaped(name));
   const button = filtersButton(name)!;
   if (!isDisabled(button)) await fireEvent.press(button);
   await settle();
@@ -668,7 +674,7 @@ export async function applySavedFrom(barTitle: string, name: string) {
  * which does what the action a swipe reveals does (LEDGER-446.1); only an E2E flow can swipe.
  */
 export async function deleteSaved(name: string) {
-  expect(deletableFilters()).toContain(name);
+  expect(deletableFilters().map(escaped)).toContain(escaped(name));
   await doAction(filtersRoot(), `${APPLY}${name}`, DELETE);
 }
 
