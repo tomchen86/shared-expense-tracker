@@ -18,6 +18,10 @@ import { putInvite } from './invite-api';
 import { prepareInvite } from './invites';
 import { askJoinResult } from './join-decisions';
 import { renewBeforeCopyConfirmation } from './join-requests';
+import {
+  readNotificationSettings,
+  saveNotificationSettings,
+} from './notification-settings';
 import { refreshReceivedRequests } from './received-requests';
 import { refreshInviteCard } from './refresh-invite-card';
 
@@ -336,6 +340,69 @@ describe('a request made from local data read before the identity changed', () =
   }
 
   const renew = () => renewBeforeCopyConfirmation(db);
+
+  describe('for the notification settings', () => {
+    const ALL = { joinRequests: true, newExpenses: true, repayments: true };
+    // Signed requests take no other form of ID.
+    const phoneA = 'a0000000-0000-4000-8000-000000000001';
+    const phoneB = 'a0000000-0000-4000-8000-000000000002';
+    const identities = () => db.all('SELECT deviceId FROM device_identity');
+
+    test.each([
+      {
+        left: 'none',
+        change: () => db.run('DELETE FROM device_identity'),
+        holds: [],
+      },
+      {
+        left: 'another',
+        change: () =>
+          db.run('UPDATE device_identity SET deviceId = ?', [phoneB]),
+        holds: [{ deviceId: phoneB }],
+      },
+    ])(
+      'reading them after a change of them that was being saved sends nothing once an import has left the phone with $left',
+      async ({ change, holds }) => {
+        await db.run('UPDATE device_identity SET deviceId = ?', [phoneA]);
+        // Both could send: only whose request it is stops the second.
+        addSecureStoreEntry(`device-seed.${phoneA}`, 'a1'.repeat(32));
+        addSecureStoreEntry(`device-seed.${phoneB}`, 'b2'.repeat(32));
+        let answer!: (response: Response) => void;
+        const sent = new Promise<void>((resolve) => {
+          exchange.mockImplementationOnce(() => {
+            resolve();
+            return new Promise<Response>((answered) => (answer = answered));
+          });
+        });
+        const save = saveNotificationSettings(db, group, ALL);
+        await sent;
+
+        const read = readNotificationSettings(db, group);
+        await db.transaction(async () => {
+          countLocalDataReplacement(db);
+        });
+        await change();
+        answer(new Response(JSON.stringify(ALL), { status: 200 }));
+
+        await save;
+        await expect(read).resolves.toBe('failed');
+        expect(exchange).toHaveBeenCalledTimes(1);
+        expect(await identities()).toEqual(holds);
+      },
+    );
+
+    test('a phone with no identity makes none to read or change them', async () => {
+      await db.run('DELETE FROM device_identity');
+
+      await expect(readNotificationSettings(db, group)).resolves.toBe('failed');
+      await expect(saveNotificationSettings(db, group, ALL)).resolves.toBe(
+        'failed',
+      );
+
+      expect(exchange).not.toHaveBeenCalled();
+      expect(await identities()).toEqual([]);
+    });
+  });
 
   test('asking what became of a join request sends nothing for the request the change deleted', async () => {
     changeAfterTransaction(1, renew);

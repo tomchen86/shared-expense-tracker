@@ -15,21 +15,30 @@ import { storedDeviceId } from './device-identity';
 /** What the API said, or why it said nothing the phone can use (SHARING-461.1). */
 export type SettingsAnswer = NotificationSettings | 'no-answer' | 'failed';
 
-/** Reads the settings, or changes them to `change`. */
+/** The identity whose settings a request is about: read as soon as it is asked for. */
+const askingPhone = (database: Database) =>
+  storedDeviceId(database).catch(() => null);
+
+/**
+ * Reads the settings of `phone`, or changes them to `change`. Without an identity it sends
+ * nothing: the request would make one, on a phone that an import left with none (BACKUP-86.1).
+ */
 async function exchange(
   database: Database,
   groupId: string,
+  phone: Promise<string | null>,
   change?: NotificationSettings,
 ): Promise<SettingsAnswer> {
   const url = apiUrl();
-  if (!url) return 'failed';
+  const deviceId = await phone;
+  if (!url || !deviceId) return 'failed';
   try {
     const answer = await sendApiRequest(database, {
       apiUrl: url,
       method: change ? 'PUT' : 'GET',
       path: `/groups/${groupId}/notifications`,
       body: change && JSON.stringify(change),
-      deviceId: await storedDeviceId(database),
+      deviceId,
       giveUpAfterMs: GIVE_UP_AFTER_MS,
     });
     if (answer.outcome === 'no-answer') return 'no-answer';
@@ -49,8 +58,10 @@ export async function readNotificationSettings(
   database: Database,
   groupId: string,
 ): Promise<SettingsAnswer> {
+  // Before the wait, in which an import can give the phone another identity, or none.
+  const phone = askingPhone(database);
   await saving.get(database)?.get(groupId);
-  return exchange(database, groupId);
+  return exchange(database, groupId, phone);
 }
 
 /** Sends the API all three settings, and resolves with what it has now. Never rejects. */
@@ -61,9 +72,12 @@ export function saveNotificationSettings(
 ): Promise<SettingsAnswer> {
   let groups = saving.get(database);
   if (!groups) saving.set(database, (groups = new Map()));
-  const save = exchange(database, groupId, change).finally(() =>
-    groups.delete(groupId),
-  );
+  const save = exchange(
+    database,
+    groupId,
+    askingPhone(database),
+    change,
+  ).finally(() => groups.delete(groupId));
   groups.set(groupId, save);
   return save;
 }
