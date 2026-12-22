@@ -435,6 +435,59 @@ describe('what a reading returns', () => {
     },
   );
 
+  const MUG: Row[] = [
+    ['Mug', '12.00'],
+    ['Total', '12.00'],
+  ];
+
+  test.each([
+    'Refund Receipt',
+    'EFTPOS REFUND',
+    'Transaction Type: Refund',
+    'Credit Card Refund',
+    'Tax Invoice - Refund',
+  ])('[LEDGER-501.1] reads nothing from a receipt headed %s', (heading) => {
+    const rows = (first: string): Row[] => [
+      first,
+      '14/05/2026',
+      ...MUG,
+      ['Visa', '12.00'],
+    ];
+    expect(read(rows(heading))).toEqual(NOTHING);
+    expect(read(rows('Tax Invoice'))).toEqual(MUG_READ);
+  });
+
+  test.each([
+    'Refund Policy',
+    'No refund on sale items',
+    'Refunds within 30 days',
+  ])('[LEDGER-501.1] reads a receipt that prints "%s"', (words) => {
+    expect(read(['14/05/2026', words, ...MUG])).toEqual(MUG_READ);
+    expect(read(['14/05/2026', ...MUG, words])).toEqual(MUG_READ);
+  });
+
+  test.each(['Visa Refund', 'Refunded to card'])(
+    '[LEDGER-501.1] reads nothing when the amount of the total is printed beside %s',
+    (label) => {
+      expect(read(['14/05/2026', ...MUG, [label, '12.00']])).toEqual(NOTHING);
+      expect(read(['14/05/2026', ...MUG, [label, '5.00']])).toEqual(MUG_READ);
+    },
+  );
+
+  test('[LEDGER-501.1] reads nothing when a later total is below 0, unless something was paid above it', () => {
+    const tea: Row[] = [
+      ['Tea', '4.00'],
+      ['Total', '4.00'],
+      ['Returned Mug', '-8.00'],
+    ];
+    expect(read([...tea, ['Grand Total', '-4.00']])).toEqual(NOTHING);
+    // What is left after cash was given is the change.
+    for (const cash of [['Cash', '20.00'], 'Cash'] as Row[])
+      expect(
+        read([...BOUGHT, ['Total', '10.50'], cash, ['Balance Due', '-9.50']]),
+      ).toEqual(WHOLE);
+  });
+
   test('[LEDGER-501.1] reads nothing from no page and from a page without text', () => {
     expect(readReceipt([], 'AUD')).toEqual(NOTHING);
     expect(readReceipt([[]], 'AUD')).toEqual(NOTHING);
@@ -684,6 +737,13 @@ describe('amounts and rows', () => {
     '1.00-A',
     '(1.00)',
     '($1.00)',
+    '1.00 -',
+    '-$ 1.00',
+    '$- 1.00',
+    '-AUD 1.00',
+    '( 1.00 )',
+    '\u2014 1.00',
+    '\u20141.00',
   ])('[LEDGER-502.1] reads %s as taken off', (text) => {
     expect(
       read([
@@ -709,6 +769,60 @@ describe('amounts and rows', () => {
       adjustments: [],
       differenceMinor: 0,
     });
+  });
+
+  test.each(['-$ 12.00', '( 12.00 )'])(
+    '[LEDGER-502.1] reads nothing from a receipt whose every amount is taken off as %s',
+    (text) => {
+      const rows = (amount: string): Row[] => [
+        '14/05/2026',
+        ['Mug', amount],
+        ['Total', amount],
+      ];
+      expect(read(rows(text))).toEqual(NOTHING);
+      expect(read(rows('$ 12.00'))).toEqual(MUG_READ);
+    },
+  );
+
+  test('[LEDGER-502.1] reads a minus sign in a column of its own as the amount taken off', () => {
+    const rows = (sign: string): Row[] => [
+      '14/05/2026',
+      ['Mug', at(0.75, sign), '12.00'],
+      ['Total', at(0.75, sign), '12.00'],
+    ];
+    expect(read(rows('-'))).toEqual(NOTHING);
+    expect(read(rows('$'))).toEqual(MUG_READ);
+  });
+
+  test.each([
+    ['EUR', NOTHING],
+    ['CR', NOTHING],
+    ['L', NOTHING],
+    ['AUD', WHOLE],
+    ['A', WHOLE],
+    ['%', WHOLE],
+  ])(
+    '[LEDGER-502.1] reads %s in a column behind the amount of the total as it does right beside it',
+    (sign, reading) => {
+      const total: Row = ['Total', at(0.75, '10.50'), sign];
+      expect(read([...BOUGHT, total])).toEqual(reading);
+      expect(read([...BOUGHT, ['Total', at(0.75, '10.50')]])).toEqual(WHOLE);
+    },
+  );
+
+  test('[LEDGER-502.1] reads no payment from an amount with CR in a column of its own', () => {
+    const paid = (sign: string) =>
+      read([...BOUGHT, 'Total', ['Visa', at(0.75, '10.50'), sign]]);
+    expect(paid('CR')).toEqual(NO_TOTAL);
+    expect(paid('A')).toEqual(WHOLE);
+  });
+
+  test('[LEDGER-502.1] takes the currency behind a label for that of an amount with a $', () => {
+    const total: Row = ['Total', '10.50'];
+    expect(read([...BOUGHT, ['Total USD', '$10.50']])).toEqual(NOTHING);
+    expect(read([...BOUGHT, ['Total AUD', '$10.50']])).toEqual(WHOLE);
+    expect(read([...BOUGHT, total, ['Visa USD', '$10.50']])).toEqual(NOTHING);
+    expect(read([...BOUGHT, total, ['Visa AUD', '$10.50']])).toEqual(WHOLE);
   });
 
   test.each([
@@ -1108,6 +1222,104 @@ describe('amounts and rows', () => {
     },
   );
 
+  /** Level paper whose right-hand lines stand so many rows below their own. */
+  const shifted = (off: number | ((index: number) => number), rows: Row[]) =>
+    readReceipt(
+      [
+        photo(rows, {
+          lean: 0,
+          bend: (index) => 0.03 * (typeof off === 'number' ? off : off(index)),
+        }),
+      ],
+      'AUD',
+    );
+
+  test.each([0.2, -0.2])(
+    '[LEDGER-503.1] keeps an amount on its row when it stands %s of a row from it, though nothing adds up',
+    (off) => {
+      const rows = among(...THREE, ['Total', '14.50']);
+      expect(shifted(off, rows)).toEqual({
+        ...THREE_READ,
+        totalMinor: 1450,
+        differenceMinor: -100,
+      });
+      // A little further, and it stands between two rows.
+      expect(shifted(off * 1.5, rows)).toEqual(NOTHING);
+    },
+  );
+
+  test.each([0.05, -0.05])(
+    '[LEDGER-503.1] gives each name its own amount on a short receipt that leans from %s to the other side',
+    (most) => {
+      const curled = (total: string) => {
+        const rows: Row[] = [...THREE, ['Total', total], ['EFTPOS', total]];
+        const lean = (index: number) => most - (most * index) / 2;
+        return readReceipt([photo(rows, { lean })], 'AUD');
+      };
+      expect(curled('13.50')).toEqual(THREE_READ);
+      expect(curled('14.50')).toEqual({
+        ...THREE_READ,
+        totalMinor: 1450,
+        differenceMinor: -100,
+      });
+    },
+  );
+
+  test.each([0.5, -0.5])(
+    '[LEDGER-503.1] takes the cash less the change for a second figure of the total on paper bent by %s of a row',
+    (off) => {
+      const rows = (change: string): Row[] => [
+        ['Soup', ''],
+        ['Rye Bread', '4.00'],
+        ['Total', '10.50'],
+        ['Cash', '20.00'],
+        ['Change', change],
+      ];
+      expect(shifted(off, rows('9.50'))).toMatchObject({ totalMinor: 1050 });
+      expect(shifted(off, rows('9.00'))).toEqual(NOTHING);
+    },
+  );
+
+  test("[LEDGER-503.1] returns no total when another row's amount stands beside its label", () => {
+    const rows: Row[] = [...THREE, ['Total', '13.50'], 'Thank You'];
+    expect(shifted(0.66, rows)).toMatchObject({ totalMinor: 1350 });
+    expect(shifted((index) => (index === 2 ? 0.8 : 0.66), rows)).toEqual(
+      NOTHING,
+    );
+  });
+
+  test('[LEDGER-503.1] returns no total when two ways to set the amounts of bent paper come to different ones', () => {
+    // Set beside the row below, which is nearer, they add up too: to 17.80.
+    const rows: Row[] = [
+      'Food',
+      ['Tea Towel', '17.80'],
+      ['Subtotal', '17.80'],
+      'Drinks',
+      ['Candle', '17.80'],
+      ['Subtotal', '17.80'],
+      ['Total', '35.60'],
+      'Come back soon',
+    ];
+    expect(shifted(0, rows)).toMatchObject({ totalMinor: 3560 });
+    expect(shifted(0.6, rows)).toEqual(NOTHING);
+  });
+
+  test("[LEDGER-503.1] returns no date when only one of two ways to set the amounts of bent paper makes it the receipt's", () => {
+    // Set beside the row above, which is nearer, everything adds up too, and the date stands
+    // beside the card.
+    const dateOf = (label: string) =>
+      shifted(-0.6, [
+        'Harbour Deli',
+        ...ENDED,
+        ['Total', '10.50'],
+        ['Master Card', '10.50'],
+        [label, '28/12/2026'],
+        'Come back soon',
+      ]).date;
+    expect(dateOf('Served')).toBe('2026-12-28');
+    expect(dateOf('Return by')).toBeUndefined();
+  });
+
   test.each<[string, (a: ReceiptLine, b: ReceiptLine) => number]>([
     ['from top to bottom', (a, b) => a.y - b.y],
     ['from bottom to top', (a, b) => b.y - a.y],
@@ -1266,6 +1478,8 @@ describe('the total', () => {
     'TOTAL (INC TAX)',
     'Total including VAT',
     'Total AUD',
+    'Total AUD (incl. GST)',
+    'Total AUD (2 items)',
   ])('[LEDGER-504.1] takes the amount of %s as the total', (label) => {
     expect(read([...BOUGHT, [label, '10.50']])).toEqual(WHOLE);
     // Whether the items come to it or not.
@@ -1526,6 +1740,15 @@ describe('the total', () => {
       5075,
       [{ name: 'Card Surcharge', amountMinor: 75 }],
     ],
+    [
+      'a surcharge that includes its tax and a card payment',
+      [
+        ['Card Surcharge (incl. GST)', '0.75'],
+        ['EFTPOS', '50.75'],
+      ],
+      5075,
+      [{ name: 'Card Surcharge (incl. GST)', amountMinor: 75 }],
+    ],
   ])(
     '[LEDGER-505.1] takes what was charged in the end when a total is followed by %s',
     (_, after, totalMinor, adjustments) => {
@@ -1646,6 +1869,8 @@ describe('the total', () => {
     ['rounding that comes to no other amount', [['Rounding', '0.02']]],
     ['the sum of the discounts', [['Total Discount', '2.00']]],
     ['a word about surcharges', ['A surcharge applies to cards']],
+    ['a word about card fees', ['Credit card fees may apply']],
+    ['how much tax a surcharge includes', [['Surcharge includes GST', '0.01']]],
     ['a word about tips', ['Tips are welcome']],
   ])('[LEDGER-505.1] stays at a total that is followed by %s', (_, after) => {
     expect(read([...LUNCH, ...after])).toEqual(LUNCH_READ);
@@ -1710,6 +1935,28 @@ describe('the total', () => {
       'only the label of a card surcharge',
       ['Card Surcharge', ['EFTPOS', '50.00']],
       [['EFTPOS', '50.00']],
+    ],
+    [
+      'a surcharge that includes its tax',
+      [['Card Surcharge (incl. GST)', '0.75']],
+      [],
+    ],
+    ['only the label of a credit card fee', ['Credit Card Fee'], []],
+    ['only the rate of a surcharge', ['Surcharge 1.5%'], []],
+    [
+      'only the rate of a credit card surcharge',
+      ['Credit Card Surcharge 1.5%'],
+      [],
+    ],
+    [
+      'the rate of a surcharge and a payment that includes it',
+      ['Weekend Surcharge 10%', ['EFTPOS', '55.00']],
+      ['Weekend Surcharge 10%', ['EFTPOS', '50.00']],
+    ],
+    [
+      'a payment and only then the rate of a surcharge',
+      [['Purchase', '50.00'], 'Surcharge 1.5%'],
+      [['Purchase', '50.00']],
     ],
   ])(
     '[LEDGER-505.1] returns no total when it is followed by %s, since nothing shows whether that was paid',
@@ -1923,6 +2170,82 @@ describe('the total', () => {
         ['Change', '9.50'],
       ],
     ],
+    [
+      'two kinds of card each paid all of it',
+      [
+        ['Total', '10.50'],
+        ['Visa', '10.50'],
+        ['Mastercard', '10.50'],
+      ],
+      [
+        ['Total', '10.50'],
+        ['Visa', '10.50'],
+        ['Purchase', '10.50'],
+      ],
+    ],
+    [
+      'a deposit was paid besides the payment',
+      [
+        ['Total', '10.50'],
+        ['Deposit Paid', '10.50'],
+        ['EFTPOS', '10.50'],
+      ],
+      [
+        ['Total', '10.50'],
+        ['Total Payments', '10.50'],
+        ['EFTPOS', '10.50'],
+      ],
+    ],
+    ...(
+      [
+        ['a delivery', 'Delivery', '5.00', 'Invoice Total', '15.50'],
+        ['a delivery', 'Delivery', '5.00', 'Total Charged', '15.50'],
+        ['a delivery', 'Delivery', '5.00', 'Apple Pay', '15.50'],
+        ['a delivery', 'Delivery', '5.00', 'Sale', '15.50'],
+        ['money off', 'Loyalty', '-1.00', 'Net Total', '9.50'],
+        ['the tax', 'GST', '1.05', 'Invoice Total', '11.55'],
+        ['a tip', 'Tip 10%', '1.05', 'Total Charged', '11.55'],
+      ] as const
+    ).map(([what, name, amount, label, sum]): [string, Row[], Row[]] => [
+      `it comes with ${what} to the amount of ${label}`,
+      [
+        ['Total', '10.50'],
+        [name, amount],
+        [label, sum],
+      ],
+      [
+        ['Total', '10.50'],
+        [name, amount],
+      ],
+    ]),
+    [
+      'it comes with a delivery and the tax to a later amount',
+      [
+        ['Total', '10.50'],
+        ['Delivery', '5.00'],
+        ['GST', '1.55'],
+        ['Invoice Total', '17.05'],
+      ],
+      [
+        ['Total', '10.50'],
+        ['Delivery', '5.00'],
+        ['GST', '1.55'],
+      ],
+    ],
+    [
+      'it comes with a delivery to a later amount, without the tax',
+      [
+        ['Total', '10.50'],
+        ['Delivery', '5.00'],
+        ['GST', '1.41'],
+        ['Invoice Total', '15.50'],
+      ],
+      [
+        ['Total', '10.50'],
+        ['Delivery', '5.00'],
+        ['GST', '1.41'],
+      ],
+    ],
   ])('[LEDGER-506.1] returns no total when %s', (_, differ, agree) => {
     expect(read([...BOUGHT, ...differ])).toEqual(NO_TOTAL);
     expect(read([...BOUGHT, ...agree])).toEqual(WHOLE);
@@ -1952,6 +2275,11 @@ describe('the total', () => {
     expect(paid(['Cash', '20.00'], ['Change', '9.40'])).toEqual(NO_TOTAL);
     expect(paid(['Cash', '20.00'])).toEqual(reading);
     expect(paid(['Change', '9.40'])).toEqual(reading);
+    // Also when less was paid than the total, and by the other labels.
+    expect(paid(['Cash', '20.00'], ['Change', '9.60'])).toEqual(NO_TOTAL);
+    const tendered: Row = ['Cash Tendered', '20.00'];
+    expect(paid(tendered, ['Change Due', '9.50'])).toEqual(reading);
+    expect(paid(tendered, ['Change Due', '9.40'])).toEqual(NO_TOTAL);
   });
 
   // The last amount of each decides: 5.00 more was paid than the total, or not.
@@ -2132,6 +2460,36 @@ describe('the total', () => {
         ['Paid', '50.00'],
       ],
     ],
+    ...['Total Payments', 'Payment Received', 'Paid by card'].map(
+      (label): [string, Row[]] => [
+        `a card that is printed again as ${label}`,
+        [
+          ['EFTPOS', '50.00'],
+          [label, '50.00'],
+        ],
+      ],
+    ),
+    [
+      'two halves that were paid',
+      [
+        ['Payment 1', '25.00'],
+        ['Payment 2', '25.00'],
+      ],
+    ],
+    [
+      'the tax it includes and what is left without it',
+      [
+        ['VAT 20%', '8.33'],
+        ['Net', '41.67'],
+      ],
+    ],
+    [
+      'what was saved and what it was before',
+      [
+        ['You Saved', '5.00'],
+        ['Was', '55.00'],
+      ],
+    ],
     [
       'a gift card and what is left on it',
       [
@@ -2233,6 +2591,20 @@ describe('the total', () => {
     });
   });
 
+  test.each(['Amount Due', 'BALANCE DUE', 'Total to Pay', 'Total Payable'])(
+    '[LEDGER-506.1] returns no total when the last amount above %s has no name, which may be an old balance',
+    (label) => {
+      const items = [soup, { amountMinor: 400 }];
+      const rows = (...end: Row[]) =>
+        read([['Soup', '6.50'], ['', '4.00'], ...end]);
+      expect(rows([label, '10.50'])).toEqual({ items, adjustments: [] });
+      const reading = { ...WHOLE, items };
+      expect(rows('2 Items', [label, '10.50'])).toEqual(reading);
+      expect(rows(['Subtotal', '10.50'], [label, '10.50'])).toEqual(reading);
+      expect(rows(['Total', '10.50'])).toEqual(reading);
+    },
+  );
+
   // The total's own amount was not read.
   const UNREAD_TOTAL: Row[] = [...BOUGHT, ['Subtotal', '10.50'], 'Total'];
 
@@ -2294,9 +2666,12 @@ describe('the total', () => {
     ['a card fee', [['EFTPOS Fee', '0.75']]],
     ['the balance of a card', [['Visa Balance', '30.00']]],
     ['a gift card', [['Visa Gift Card', '10.50']]],
+    ["a gift card's number", [[`Gift Card ${MASKED_CARD}`, '10.50']]],
     ["a card's points", [['Amex Points', '120.00']]],
     ['a refund to a card', [['Visa Refund', '10.50']]],
     ['savings', [['You Saved', '3.00']]],
+    ['what was saved on a purchase', [['Saved on this purchase', '3.00']]],
+    ['cash taken out with a card', [['EFTPOS Cash Out', '50.00']]],
     ['money given back to a card', [['Visa', '-10.50']]],
     [
       'a card slip whose tip is still to be written in',
@@ -2340,6 +2715,25 @@ describe('the total', () => {
       read([...BOUGHT, ['Total', '10.50'], ['Visa', '1.50'], said]);
     expect(paid('DECLINED')).toEqual(WHOLE);
     expect(paid('APPROVED')).toEqual(NO_TOTAL);
+  });
+
+  test('[LEDGER-507.1] takes no total from a card that was declined right below the items', () => {
+    const slip = (said: string) =>
+      read([['Lunch', '50.00'], said, ['Visa', '50.00']]);
+    expect(slip('DECLINED')).toEqual(LUNCH_NO_TOTAL);
+    expect(slip('APPROVED')).toEqual(LUNCH_READ);
+  });
+
+  test('[LEDGER-507.1] tells a payment from cash taken out and from what was saved', () => {
+    const total: Row = ['Total', '10.50'];
+    const cashOut: Row = ['EFTPOS Cash Out', '50.00'];
+    expect(read([...BOUGHT, total, cashOut, ['EFTPOS', '60.50']])).toEqual(
+      WHOLE,
+    );
+    const saved: Row = ['You saved on this purchase', '4.00'];
+    expect(read([...BOUGHT, total, saved])).toEqual(WHOLE);
+    // Savings is an account, too.
+    expect(read([...UNREAD_TOTAL, ['EFTPOS Savings', '10.50']])).toEqual(WHOLE);
   });
 
   test('[LEDGER-507.1] takes no total from a card payment that the items come to more than', () => {
@@ -2533,6 +2927,7 @@ describe('the total', () => {
     'Cash Back',
     'Deposit',
     'Less Deposit',
+    'Less Paid',
     'Deposit Paid',
     'Already Paid',
     'Previous Balance',
@@ -2721,6 +3116,9 @@ describe('the date', () => {
     '14.5.2026',
     '14-05-2026',
     'Date: 14/05/2026 12:31',
+    '12:31 May 14, 2026',
+    'Table 12 May 14, 2026',
+    '14 May 26 0926',
   ])('[LEDGER-508.1] reads %s', (text) => {
     expect(read(dated(text))).toEqual({ ...WHOLE, date: '2026-05-14' });
   });
@@ -2743,6 +3141,9 @@ describe('the date', () => {
     ['2026-02-30', '2026-02-20', '2026-02-20'],
     ['14 May 12:31', '14 May 2026 12:31', '2026-05-14'],
     ['14/05 12:31', '14/05/2026 12:31', '2026-05-14'],
+    ['14 May 9.26 am', '14 May 2026 9.26 am', '2026-05-14'],
+    ['14 May 12.31 pm', '14 May 2026 12.31 pm', '2026-05-14'],
+    ['14 May - 20 May', '14 May 2026', '2026-05-14'],
     ['12 Marks 2026', '12 Mar 2026', '2026-03-12'],
     ['Marsh 14, 2026', 'March 14, 2026', '2026-03-14'],
   ])(
@@ -2868,6 +3269,13 @@ describe('the date', () => {
     'Reprinted 14/06/2026',
     'Delivery 14/06/2026',
     'Booking 14/06/2026',
+    'Points expire 14/06/2026',
+    'Member since 14/06/2026',
+    'Warranty to 14/06/2026',
+    'Use by 14/06/2026',
+    'Pay by 14/06/2026',
+    'Collect by 14/06/2026',
+    'Payment Due 14/06/2026',
   ])('[LEDGER-510.1] does not take the date of "%s"', (text) => {
     const [, words, other] = /^(.*) (\S+)$/.exec(text)!;
     const reading = { ...WHOLE, date: '2026-05-14' };
@@ -2877,6 +3285,41 @@ describe('the date', () => {
     }
     // Its own row has a date, so the row below it is about something else.
     expect(read(dated(text, '14/05/2026'))).toEqual(reading);
+  });
+
+  test.each<[string, Row[]]>([
+    ['Amount Due', [['Amount Due', '10.50']]],
+    ['Total Due (incl. GST)', [['Total Due (incl. GST)', '10.50']]],
+    [
+      'Change Due',
+      [
+        ['Total', '10.50'],
+        ['Cash', '20.00'],
+        ['Change Due', '9.50'],
+      ],
+    ],
+    ['Pay by card', [['Total', '10.50'], 'Pay by card']],
+    [
+      'Family owned since 1985',
+      [['Total', '10.50'], 'Family owned since 1985'],
+    ],
+  ])('[LEDGER-510.1] takes the date right below %s', (_, rows) => {
+    const date = '14/05/2026';
+    expect(read([...BOUGHT, ...rows, date])).toEqual({
+      ...WHOLE,
+      date: '2026-05-14',
+    });
+    expect(read([...BOUGHT, ...rows, 'Payment Due', date])).toEqual(WHOLE);
+  });
+
+  test('[LEDGER-510.1] does not take a date on the row of what is due', () => {
+    const rows = (label: string): Row[] => [
+      `${label} 14/06/2026`,
+      ...BOUGHT,
+      ['Total', '10.50'],
+    ];
+    expect(read(rows('Amount Due'))).toEqual(WHOLE);
+    expect(read(rows('Amount'))).toEqual({ ...WHOLE, date: '2026-06-14' });
   });
 
   test('[LEDGER-510.1] reads no date when two different ones could be it, and one that is printed twice', () => {
@@ -3033,6 +3476,26 @@ describe('the store', () => {
     ['Approved', ['Approved'], ['Approved']],
     ['Prices include GST', ['Prices include GST'], ['Prices include GST']],
     ['Open 7 days', ['Open 7 days'], ['Open 7 days']],
+    ...[
+      'Cardholder Copy',
+      'Copy',
+      'Duplicate',
+      'Reprint',
+      'Declined',
+      'Thanks',
+      'No signature required',
+      'HST',
+      'Cash Tendered',
+      'Change Due',
+      'Payment',
+      'Debit',
+      'Credit',
+      'Phone',
+      'Tel',
+      'Time',
+      'GST Summary',
+    ].map((line): [string, Row[], Row[]] => [line, [line], [line]]),
+    ['Service Charge', ['Service Charge', 'Service Charge'], []],
     ['a kind of card', ['Visa Debit'], ['Visa Debit']],
     ['EFTPOS', ['EFTPOS'], ['EFTPOS']],
     ['Mastercard', ['Mastercard'], ['MASTERCARD']],
@@ -3229,6 +3692,11 @@ describe('the items', () => {
     '2 Mars 50g',
     '10 Aprons 2 ply',
     'Tyre 205/55/16',
+    'Reduced Fat Milk',
+    'Ball Point Pen',
+    'Energy Saving Lamp',
+    '1/2 Chicken',
+    'Total 400g',
   ])('[LEDGER-512.1] returns an item named %s', (name) => {
     const rows: Row[] = [
       ['Soup', '6.50'],
@@ -3238,6 +3706,32 @@ describe('the items', () => {
     const reading = { ...WHOLE, items: [soup, { name, amountMinor: 400 }] };
     expect(read(rows)).toEqual(reading);
     expect(readReceipt([pdf(rows)], 'AUD')).toEqual(reading);
+  });
+
+  test('[LEDGER-512.1] leaves the count out of a name that begins with a number', () => {
+    const rows: Row[] = [
+      ['Soup', '6.50'],
+      ['2 x 7UP', '4.00'],
+      ['Total', '10.50'],
+    ];
+    const items = [soup, { name: '7UP', amountMinor: 400 }];
+    expect(read(rows)).toEqual({ ...WHOLE, items });
+    expect(readReceipt([pdf(rows)], 'AUD')).toEqual({ ...WHOLE, items });
+  });
+
+  test('[LEDGER-512.1] returns the name above a row with an amount only once', () => {
+    const rows = (total: string): Row[] => [
+      ['Soup', '6.50'],
+      'Rye Bread',
+      ['2 @ 2.00', '4.00'],
+      ['Total', total],
+    ];
+    expect(read(rows('10.50'))).toEqual(WHOLE);
+    expect(read(rows('11.50'))).toEqual({
+      ...WHOLE,
+      totalMinor: 1150,
+      differenceMinor: -100,
+    });
   });
 
   test('[LEDGER-512.1] takes the name from the row above when the row with the amount prints none', () => {
@@ -3285,6 +3779,8 @@ describe('the items', () => {
     ['says Change', ['Change', '9.50'], {}],
     ['says Void, without a minus sign', ['Void', '3.00'], {}],
     ['says how much tax is included', ['GST included', '0.95'], {}],
+    ['is the title of a tax invoice', ['Tax Invoice', '3.00'], {}],
+    ['says that a card was declined', 'Declined', {}],
     ['tells the time', ['Time', '12.31'], {}],
     ['prints a time after a name', ['Candle', '12.31 pm'], {}],
     ['prints a time alone', '12:31 pm', {}],
@@ -3451,6 +3947,10 @@ describe('the items', () => {
       ['Honey', ['1234567', at(0.45, '2x'), at(0.65, '1.35'), '2.70']],
     ],
     [
+      'in columns below the name',
+      ['Honey', [at(0.45, '2'), at(0.65, 'EACH'), '2.70']],
+    ],
+    [
       'as a weight on the row below',
       [['Honey', '2.70'], '0.500 kg @ $5.40/kg'],
     ],
@@ -3519,6 +4019,10 @@ describe('the items', () => {
 
   test.each<[string, Row[]]>([
     ['in columns', [['Honey', at(0.6, '2'), at(0.75, '1.35'), '']]],
+    [
+      'in columns beside a part of it',
+      [['Honey', at(0.6, '2'), at(0.75, '1.35'), '2.7O']],
+    ],
     ['on a row of their own', ['Honey', '2 @ $1.35 EACH']],
   ])(
     '[LEDGER-513.1] does not return the price of one, printed %s, for an amount that was not read',
@@ -3543,6 +4047,56 @@ describe('the items', () => {
         totalMinor: 1185,
         differenceMinor: -135,
       });
+    },
+  );
+
+  test.each<[string, string[]]>([
+    ['was not read whole', ['Honey 2 1.35 2.7O']],
+    ['is in another currency', ['Honey 2 1.35 €2.70']],
+    ['is missing', ['Honey', '1.35 X 2']],
+  ])(
+    "[LEDGER-513.1] returns no amount from a PDF's own text when the last one of a row %s",
+    (_, honey) => {
+      const amounts = (...rows: string[]) => {
+        const { items, ...others } = readReceipt(
+          [pdf(['Soup $6.50', ...rows, 'Rye Bread $4.00', 'Total $13.20'])],
+          'AUD',
+        );
+        return [
+          items.map(({ amountMinor }) => amountMinor),
+          others.differenceMinor,
+        ];
+      };
+      expect(amounts(...honey)).toEqual([[650, undefined, 400], -270]);
+      expect(amounts('Honey 2 x 1.35 2.70')).toEqual([[650, 270, 400], 0]);
+    },
+  );
+
+  test("[LEDGER-513.1] leaves the count and the price of one out of a name in a PDF's own text", () => {
+    const rows = ['Soup 6.50', 'Honey 2 x 1.35 2.70', 'Total 9.20'];
+    expect(readReceipt([pdf(rows)], 'AUD').items).toEqual([
+      soup,
+      { name: 'Honey', amountMinor: 270 },
+    ]);
+  });
+
+  test.each([0.4, -0.4])(
+    '[LEDGER-513.1] does not return the price of one when the amounts of paper bent by %s of a row were not read',
+    (off) => {
+      const rows = (bread: string): Row[] => [
+        'Harbour Deli',
+        ['Honey', at(0.5, '2'), at(0.7, '1.35'), '2.70'],
+        ['Rye Bread', at(0.5, '2'), at(0.7, '4.10'), bread],
+        ['Candle', at(0.5, '3'), at(0.7, '2.20'), '6.60'],
+        ['Total', '17.50'],
+      ];
+      const bent = (bread: string) =>
+        readReceipt([photo(rows(bread), { lean: 0, bend: off * 0.03 })], 'AUD');
+      expect(bent('8.20')).toMatchObject({
+        totalMinor: 1750,
+        differenceMinor: 0,
+      });
+      expect(bent('')).toEqual(NOTHING);
     },
   );
 
@@ -3996,6 +4550,62 @@ describe('the items', () => {
     },
   );
 
+  test('[LEDGER-515.1] takes a fee below a payment for a charge, unless what was bought stands there', () => {
+    const fee: Row = ['Card Fee', '0.16'];
+    const paid: Row = ['EFTPOS', '10.50'];
+    expect(read([...BOUGHT, paid, fee])).toEqual(NO_TOTAL);
+    expect(read([...BOUGHT, paid])).toEqual(WHOLE);
+    // A card's slip that is printed first.
+    const parking = bought('Parking Fee', 400);
+    const rows: Row[] = [
+      ['Soup', '6.50'],
+      ['Parking Fee', '4.00'],
+    ];
+    const total: Row = ['Total', '10.50'];
+    expect(read([['Purchase', '10.50'], ...rows, total])).toEqual({
+      ...WHOLE,
+      items: [soup, parking],
+    });
+    expect(read([['Purchase', '10.50'], rows[1], rows[0], total])).toEqual({
+      ...WHOLE,
+      items: [parking, soup],
+    });
+  });
+
+  test('[LEDGER-515.1] takes the title of a tax invoice for no tax', () => {
+    const rows = (label: string): Row[] => [
+      ...BOUGHT,
+      [label, '0.84'],
+      ['Total', '11.34'],
+    ];
+    expect(read(rows('Tax Invoice'))).toEqual({
+      ...WHOLE,
+      totalMinor: 1134,
+      differenceMinor: -84,
+    });
+    expect(read(rows('Tax'))).toMatchObject({ differenceMinor: 0 });
+    // On bent paper a refund's amount stands nearer to the title than to its own name.
+    const bent = (heading: string) =>
+      readReceipt(
+        [
+          photo(
+            [
+              'Harbour Deli',
+              heading,
+              ['Olive Oil', '-76.25'],
+              ['Total', '76.25'],
+              ['Refund to Visa', '76.25'],
+              'Thank You',
+            ],
+            { lean: 0, bend: -0.018 },
+          ),
+        ],
+        'AUD',
+      );
+    expect(bent('Tax Invoice')).toEqual(NOTHING);
+    expect(bent('Open every day')).toEqual(NOTHING);
+  });
+
   test.each(['Tax', 'GST', 'VAT', 'HST', 'PST', 'QST'])(
     '[LEDGER-515.1] returns %s above a total only when the items come to it with the tax',
     (tax) => {
@@ -4139,6 +4749,20 @@ describe('names', () => {
   });
 
   test.each([
+    'Account XXXX XXXX XXXX 0000,',
+    'Account 0000-000000-00000',
+    'Account **** 0000, Approved',
+  ])('[LEDGER-518.1] returns no item named %s', (card) => {
+    const rows = (name: string): Row[] => [
+      ['Soup', '6.50'],
+      [name, '4.00'],
+      ['Total', '10.50'],
+    ];
+    expect(read(rows(card))).toEqual({ items: [soup], adjustments: [] });
+    expect(read(rows('Rye Bread'))).toEqual(WHOLE);
+  });
+
+  test.each([
     ['XXXX XXXX', 'XXXX 0000'],
     ['XXXX XXXX XXXX', '0000'],
     ['0000 0000', '0000 0000'],
@@ -4163,6 +4787,7 @@ describe('names', () => {
     ['T0TAL', 'a digit in a label'],
     ['BAIANCE DUE', 'a capital I in a label'],
     ['Tota1', 'a 1 in a label'],
+    ['T0TAL F0R 2 ITEMS', 'digits in a label and in its count of items'],
     ['\u0422\u041e\u0422\u0410L', 'Cyrillic letters in a label'],
   ])('[LEDGER-519.1] knows the label %s in spite of %s', (label) => {
     expect(read([...BOUGHT, [label, '10.50']])).toEqual(WHOLE);
