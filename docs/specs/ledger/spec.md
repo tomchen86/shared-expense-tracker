@@ -10168,13 +10168,13 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for a catego
 
 #### Scenario: the last expense
 
-- **WHEN** "Acme Cafe" dated `2026-10-30` in Food & Dining, then "Acme Cafe" dated `2026-10-01` in Shopping, then 60 expenses at other stores in Travel are added in the personal space, and "ACME CAFE" is looked up for it
+- **WHEN** two expenses "Acme Cafe" dated `2026-10-30` in Food & Dining, then "Acme Cafe" dated `2026-10-01` in Shopping, then 60 expenses at other stores in Travel are added in the personal space, and "ACME CAFE" is looked up for it
 - **THEN** the answer is the personal space's Shopping
 
 #### Scenario: another category given later
 
-- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, then the first is changed to Entertainment, and "ACME CAFE" is looked up for the personal space
-- **THEN** the answer is the personal space's Entertainment
+- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, and "ACME CAFE" is looked up for the personal space, then again once the first is changed to Entertainment
+- **THEN** the answers are the personal space's Shopping, then its Entertainment
 
 #### Scenario: the space's own expenses first
 
@@ -10186,6 +10186,11 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for a catego
 - **WHEN** "Acme Cafe" is added in Brisbane in Shopping, then in Tokyo in Travel, "Joe's Diner" is added in Tokyo in Shopping, then in Brisbane in Travel, and "ACME CAFE" and "JOE'S DINER" are looked up for the personal space
 - **THEN** both answers are the personal space's Travel
 
+#### Scenario: the personal space as one of the other spaces
+
+- **WHEN** "Acme Cafe" is added in the personal space in Shopping, then in Brisbane in Travel, "Joe's Diner" is added in Brisbane in Shopping, then in the personal space in Travel, and "ACME CAFE" and "JOE'S DINER" are looked up for Tokyo
+- **THEN** both answers are Tokyo's Travel
+
 #### Scenario: a category renamed since
 
 - **WHEN** "Acme Cafe" is added in the personal space in Shopping, then Shopping is renamed "Groceries" and Travel is renamed "Shopping", and "ACME CAFE" is looked up for the personal space
@@ -10193,12 +10198,12 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for a catego
 
 #### Scenario: an expense in the trash
 
-- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, then the second is moved to the trash, and "ACME CAFE" is looked up for the personal space
-- **THEN** the answer is the personal space's Food & Dining
+- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, and "Joe's Diner" in Travel in Brisbane, then the last two are moved to the trash, and "ACME CAFE" and "JOE'S DINER" are looked up for the personal space and for Brisbane
+- **THEN** the answers for "ACME CAFE" are the personal space's Food & Dining and Brisbane's Food & Dining, and both for "JOE'S DINER" are none (LEDGER-525.1)
 
 #### Scenario: an archived group and a read-only copy
 
-- **WHEN** the only expense at Acme Cafe is one of Brisbane's, in Travel, Brisbane is archived or is a read-only copy, and "ACME CAFE" is looked up for the personal space
+- **WHEN** "Acme Cafe" is added in Tokyo in Shopping, then in Brisbane in Travel, Brisbane is archived or becomes a read-only copy, and "ACME CAFE" is looked up for the personal space
 - **THEN** the answer is the personal space's Travel (LEDGER-522.1)
 
 #### Scenario: a category another member gave
@@ -10208,7 +10213,7 @@ WHEN a store's name, as a receipt or a bank prints it, is looked up for a catego
 
 #### Scenario: an expense you have no part in
 
-- **WHEN** Brisbane's only expense, "Acme Cafe" in Travel, is paid by Casey for Casey alone, and "ACME CAFE" is looked up for Brisbane
+- **WHEN** Brisbane has "Acme Cafe" in Shopping, which you pay, then "Acme Cafe" in Travel, which Casey pays for Casey alone, and "ACME CAFE" is looked up for Brisbane
 - **THEN** the answer is Brisbane's Travel
 
 #### Scenario: a category that shares its name
@@ -10232,33 +10237,38 @@ WHEN a store's name is looked up for a category (LEDGER-520.1), the mobile app S
 
 #### Scenario: the same name written in another way
 
-- **WHEN** the personal space has "Acme Cafe" in Shopping, "Joe's Diner" in Travel and "阿明麵店" in Health, and "ACME CAFE", "ＡＣＭＥ　ＣＡＦＥ", "AcmeCafe", " Acme Cafe ", "JOE’S DINER" and "阿明 麵店" are looked up for it
-- **THEN** the answers are Shopping four times, Travel and Health
+- **WHEN** the personal space has "Acme Cafe" in Shopping, "Joe's Diner" in Travel, "阿明麵店" in Health and "Acme Café" in Entertainment, and "ACME CAFE", "ＡＣＭＥ　ＣＡＦＥ", "AcmeCafe", " Acme Cafe ", "JOE’S DINER", "阿明 麵店" and "ACME CAFÉ" are looked up for it
+- **THEN** the answers are Shopping four times, Travel, Health and Entertainment
 
 #### Scenario: the expense's own name written in another way
 
-- **WHEN** the personal space has "ＡＣＭＥ　ＣＡＦＥ" in Shopping, "Lunch" with the store "Joe’s  Diner", with two spaces between the words, in Travel, and "ＵＢＥＲ　ＥＡＴＳ" in Health, and "Acme Cafe", "JOE'S DINER" and "UBER EATS SYDNEY" are looked up for it
-- **THEN** the answers are Shopping, Travel and Health
+- **WHEN** the personal space has "ＡＣＭＥ　ＣＡＦＥ" in Shopping, "Lunch" with the store "Joe’s  Diner", with two spaces between the words, in Travel, "ＵＢＥＲ　ＥＡＴＳ" in Health, "Dinner" with the store "Ｎｉｇｈｔ　Ｍａｒｋｅｔ　Ｓｔａｌｌ" in Entertainment, and "Coffee" with the store "Ｓｔａｒｂｕｃｋｓ　信義門市" in Travel, and "Acme Cafe", "JOE'S DINER", "UBER EATS SYDNEY", "NIGHT MARKET STALL" and "星巴克 忠孝門市" are looked up for it
+- **THEN** the answers are Shopping, Travel, Health, Entertainment and Travel
 
-#### Scenario: only part of the name
+#### Scenario: only part of the name, or no apostrophe
 
-- **WHEN** the personal space has "Acme Cafe" in Shopping and "阿明麵店" in Travel, and "Acme", "Acme Cafe 2", "The Acme Cafe", "阿明麵" and "阿明麵店 二店" are looked up for it
+- **WHEN** the personal space has "Acme Cafe" in Shopping, "阿明麵店" in Travel, and "Lunch" with the store Joe's Diner in Health, and "Acme", "Acme Cafe 2", "The Acme Cafe", "阿明麵", "阿明麵店 二店", "Joe's", "Joe's Diner 2" and "Joes Diner" are looked up for it
 - **THEN** each answer is none (LEDGER-525.1)
+
+#### Scenario: a merchant's name in the store name of another store
+
+- **WHEN** the personal space has "Dinner" with the store Uber Eats and "Snack" with the store Steamed Buns House, both in Health, and "UBER TRIP" and "STEAM PURCHASE" are looked up for it
+- **THEN** neither expense is at these stores: the answers are Transportation and Entertainment (LEDGER-524.1)
 
 #### Scenario: the store name or the title
 
-- **WHEN** the personal space has "Lunch" with the store Acme Cafe in Shopping, and "Joe's Diner" with the store Night market stall in Travel, and "ACME CAFE", "JOE'S DINER" and "NIGHT MARKET STALL" are looked up for it
-- **THEN** the answers are Shopping, Travel and Travel
+- **WHEN** the personal space has "Lunch" with the store Acme Cafe in Shopping, "Joe's Diner" with the store Night market stall in Travel, "Dinner" with the store "McDonald’s Queen St" in Health, and "Starbucks" with the store Zara Taipei in Entertainment, and "ACME CAFE", "JOE'S DINER", "NIGHT MARKET STALL", "MCDONALDS 0123", "STARBUCKS 45678" and "ZARA 0456" are looked up for it
+- **THEN** the answers are Shopping, Travel, Travel, Health, Entertainment and Entertainment
 
 #### Scenario: the names of one merchant
 
-- **WHEN** the personal space has "麥當勞" in Shopping, "Dunkin’" in Travel, "Uniqlo 台北店" in Health, and "Coffee" with the store "星巴克 信義門市" in Entertainment, and "MCDONALDS 0123", "DUNKIN DONUTS", "UNIQLO 台北店" and "STARBUCKS 45678" are looked up for it
-- **THEN** the answers are Shopping, Travel, Health and Entertainment
+- **WHEN** the personal space has "麥當勞" in Shopping, "Dunkin’" in Travel, "Uniqlo 台北店" in Health, "Coffee" with the store "星巴克 信義門市" in Entertainment, "Burger King" in Travel, "7Eleven" in Health, "Disney+" in Shopping, and "Lunch" with the store KFC Pizza Hut, which names Pizza Hut (CATEGORIES-62.3), in Entertainment, and "MCDONALD’S 0123", "DUNKIN DONUTS", "UNIQLO 台北店", "ＳＴＡＲＢＵＣＫＳ 45678", "BURGER KING 1234", "7-ELEVEN 2241", "DISNEY PLUS" and "PIZZA HUT 0456" are looked up for it
+- **THEN** the answers are Shopping, Travel, Health, Entertainment, Travel, Health, Shopping and Entertainment
 
 #### Scenario: a merchant's name in a longer title, and other merchants
 
-- **WHEN** the personal space has "Dinner with Zara" in Entertainment, "Uber" in Travel, and "KFC" and "Lunch" with the store KFC, both in Health, and "ZARA TAIPEI", "UBER EATS" and "MCDONALDS 0123" are looked up for it
-- **THEN** none of the four expenses is at these stores: the answers are Shopping, Food & Dining and Food & Dining (LEDGER-524.1)
+- **WHEN** the personal space has "Dinner with Zara" and "Zara jeans", both in Entertainment, "Uber" and "Ride" with the store Uber, both in Travel, and "KFC" and "Lunch" with the store KFC, both in Health, and "ZARA TAIPEI", "UBER EATS" and "MCDONALDS 0123" are looked up for it
+- **THEN** none of the six expenses is at these stores: the answers are Shopping, Food & Dining and Food & Dining (LEDGER-524.1)
 
 #### Scenario: the last one, whichever way it is at the store
 
@@ -10295,7 +10305,7 @@ IF an expense at a store is in Uncategorized or in an archived category of the s
 
 #### Scenario: an expense of the space looked up
 
-- **WHEN** "Acme Cafe" in Food & Dining, then "Acme Cafe" in Uncategorized, or in Travel, which is then archived, are added in the personal space, and "ACME CAFE" is looked up for it
+- **WHEN** "Acme Cafe" in Food & Dining, then "Acme Cafe" in Uncategorized, or in Travel, which is then archived, are added in the personal space, then "Acme Cafe" in Shopping in Brisbane, and "ACME CAFE" is looked up for the personal space
 - **THEN** the answer is the personal space's Food & Dining
 
 #### Scenario: expenses of another space
@@ -10352,7 +10362,7 @@ IF the store's name looked up for a category (LEDGER-520.1) is empty or only spa
 
 #### Scenario: an empty name
 
-- **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.2), and an empty name, one of one space and one of three spaces are looked up for Brisbane
+- **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.2), and an empty name, one of one space, one of three spaces, and one of a tab and a line break (CATEGORIES-86.1) are looked up for Brisbane
 - **THEN** each answer is none
 
 ### Requirement: LEDGER-252.2 On iOS, the expense form's Store row

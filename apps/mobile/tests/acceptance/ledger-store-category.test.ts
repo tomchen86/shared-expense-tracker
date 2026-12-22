@@ -219,17 +219,18 @@ async function answer(storeName: string, space: Space = 'personal') {
   return `${owner}: ${category.name}`;
 }
 
-/** What the app answers for each store's name in the personal space, as [name, answer]. */
-async function answers(storeNames: string[]) {
+/** What the app answers for each store's name in the space, as [name, answer]. */
+async function answers(storeNames: string[], space: Space = 'personal') {
   const given: [string, string | undefined][] = [];
   for (const storeName of storeNames)
-    given.push([storeName, await answer(storeName)]);
+    given.push([storeName, await answer(storeName, space)]);
   return given;
 }
 
 // The last expense at a store
 
-test('[LEDGER-520.1] answers with the category of the last expense at the store, whatever its date and however many came later at other stores', async () => {
+test('[LEDGER-520.1] answers with the category of the last expense at the store, whatever its date, how many before it have another, and how many came later at other stores', async () => {
+  await add('personal', 'Acme Cafe', 'Food & Dining', { date: '2026-10-30' });
   await add('personal', 'Acme Cafe', 'Food & Dining', { date: '2026-10-30' });
   await add('personal', 'Acme Cafe', 'Shopping', { date: '2026-10-01' });
   for (let other = 1; other <= 60; other += 1)
@@ -238,14 +239,19 @@ test('[LEDGER-520.1] answers with the category of the last expense at the store,
   expect(await answer('ACME CAFE')).toBe('personal: Shopping');
 });
 
-test('[LEDGER-520.1] counts an expense given another category later as the last one', async () => {
+test('[LEDGER-520.1] counts an expense given another category later as the last one, also when the store was looked up before', async () => {
   await add('personal', 'Acme Cafe', 'Food & Dining');
   await add('personal', 'ACME CAFE', 'Shopping');
+
+  const before = await answer('ACME CAFE');
   await edit('Acme Cafe', {
     categoryId: (await categoryNamed('personal', 'Entertainment')).id,
   });
 
-  expect(await answer('ACME CAFE')).toBe('personal: Entertainment');
+  expect([before, await answer('ACME CAFE')]).toEqual([
+    'personal: Shopping',
+    'personal: Entertainment',
+  ]);
 });
 
 test("[LEDGER-520.1] takes the space's own expenses before later ones of other spaces", async () => {
@@ -264,17 +270,23 @@ test("[LEDGER-520.1] takes the space's own expenses before later ones of other s
   ]);
 });
 
-test('[LEDGER-520.1] takes the last expense of all the other spaces together, whichever space has it', async () => {
-  await add('Brisbane', 'Acme Cafe', 'Shopping');
-  await add('Tokyo', 'Acme Cafe', 'Travel');
-  await add('Tokyo', "Joe's Diner", 'Shopping');
-  await add('Brisbane', "Joe's Diner", 'Travel');
+test.each<[Space, Space, Space]>([
+  ['personal', 'Brisbane', 'Tokyo'],
+  ['Tokyo', 'personal', 'Brisbane'],
+])(
+  '[LEDGER-520.1] takes the last expense of all the other spaces together for the space %s, whether %s or %s has it',
+  async (space, one, other) => {
+    await add(one, 'Acme Cafe', 'Shopping');
+    await add(other, 'Acme Cafe', 'Travel');
+    await add(other, "Joe's Diner", 'Shopping');
+    await add(one, "Joe's Diner", 'Travel');
 
-  expect(await answers(['ACME CAFE', "JOE'S DINER"])).toEqual([
-    ['ACME CAFE', 'personal: Travel'],
-    ["JOE'S DINER", 'personal: Travel'],
-  ]);
-});
+    expect(await answers(['ACME CAFE', "JOE'S DINER"], space)).toEqual([
+      ['ACME CAFE', `${space}: Travel`],
+      ["JOE'S DINER", `${space}: Travel`],
+    ]);
+  },
+);
 
 test('[LEDGER-520.1] answers with the same category after it is renamed and another takes its old name', async () => {
   await add('personal', 'Acme Cafe', 'Shopping');
@@ -284,13 +296,33 @@ test('[LEDGER-520.1] answers with the same category after it is renamed and anot
   expect(await answer('ACME CAFE')).toBe('personal: Groceries');
 });
 
-test('[LEDGER-520.1] leaves out an expense in the trash', async () => {
+test("[LEDGER-520.1] leaves out an expense in the trash, the space's own and another space's", async () => {
   await add('personal', 'Acme Cafe', 'Food & Dining');
   await add('personal', 'ACME CAFE', 'Shopping');
-  const { id } = await expenseTitled('ACME CAFE');
-  await moveExpenseToTrash(database, spaces.personal, id);
+  await add('Brisbane', "Joe's Diner", 'Travel');
+  for (const [space, title] of [
+    ['personal', 'ACME CAFE'],
+    ['Brisbane', "Joe's Diner"],
+  ] as const)
+    await moveExpenseToTrash(
+      database,
+      spaces[space],
+      (await expenseTitled(title)).id,
+    );
 
-  expect(await answer('ACME CAFE')).toBe('personal: Food & Dining');
+  expect([
+    await answers(['ACME CAFE', "JOE'S DINER"], 'personal'),
+    await answers(['ACME CAFE', "JOE'S DINER"], 'Brisbane'),
+  ]).toEqual([
+    [
+      ['ACME CAFE', 'personal: Food & Dining'],
+      ["JOE'S DINER", undefined],
+    ],
+    [
+      ['ACME CAFE', 'Brisbane: Food & Dining'],
+      ["JOE'S DINER", undefined],
+    ],
+  ]);
 });
 
 test.each<[string, () => Promise<unknown>]>([
@@ -306,6 +338,7 @@ test.each<[string, () => Promise<unknown>]>([
     },
   ],
 ])('[LEDGER-520.1] counts the expenses of %s', async (_group, change) => {
+  await add('Tokyo', 'Acme Cafe', 'Shopping');
   await add('Brisbane', 'Acme Cafe', 'Travel');
   await change();
 
@@ -327,6 +360,7 @@ test("[LEDGER-520.1] counts the category another member's phone gave an expense"
 
 test("[LEDGER-520.1] counts a group's expense that you neither pay nor share", async () => {
   await addGroupMember(database, spaces.Brisbane, 'Casey');
+  await add('Brisbane', 'Acme Cafe', 'Shopping');
   await add('Brisbane', 'Acme Cafe', 'Travel', { member: 'Casey' });
 
   expect(await answer('ACME CAFE', 'Brisbane')).toBe('Brisbane: Travel');
@@ -364,10 +398,11 @@ test('[LEDGER-520.1] counts expenses with no last modified time, after those tha
 
 // Which expenses are at a store
 
-test('[LEDGER-521.1] takes a name that differs only in case, width, spaces or the form of its apostrophe as the same', async () => {
+test('[LEDGER-521.1] takes a name that differs only in case, width, spaces or the form of its apostrophe as the same, and one with an accent as another', async () => {
   await add('personal', 'Acme Cafe', 'Shopping');
   await add('personal', "Joe's Diner", 'Travel');
   await add('personal', '阿明麵店', 'Health');
+  await add('personal', 'Acme Café', 'Entertainment');
 
   const expected = [
     ['ACME CAFE', 'personal: Shopping'],
@@ -376,6 +411,7 @@ test('[LEDGER-521.1] takes a name that differs only in case, width, spaces or th
     [' Acme Cafe ', 'personal: Shopping'],
     ['JOE’S DINER', 'personal: Travel'],
     ['阿明 麵店', 'personal: Health'],
+    ['ACME CAFÉ', 'personal: Entertainment'],
   ];
   expect(await answers(expected.map(([name]) => name))).toEqual(expected);
 });
@@ -384,19 +420,36 @@ test("[LEDGER-521.1] takes an expense's title or store name that differs only in
   await add('personal', 'ＡＣＭＥ　ＣＡＦＥ', 'Shopping');
   await add('personal', 'Lunch', 'Travel', { store: 'Joe’s  Diner' });
   await add('personal', 'ＵＢＥＲ　ＥＡＴＳ', 'Health');
+  await add('personal', 'Dinner', 'Entertainment', {
+    store: 'Ｎｉｇｈｔ　Ｍａｒｋｅｔ　Ｓｔａｌｌ',
+  });
+  await add('personal', 'Coffee', 'Travel', {
+    store: 'Ｓｔａｒｂｕｃｋｓ　信義門市',
+  });
 
   expect(
-    await answers(['Acme Cafe', "JOE'S DINER", 'UBER EATS SYDNEY']),
+    await answers([
+      'Acme Cafe',
+      "JOE'S DINER",
+      'UBER EATS SYDNEY',
+      'NIGHT MARKET STALL',
+      '星巴克 忠孝門市',
+    ]),
   ).toEqual([
     ['Acme Cafe', 'personal: Shopping'],
     ["JOE'S DINER", 'personal: Travel'],
     ['UBER EATS SYDNEY', 'personal: Health'],
+    ['NIGHT MARKET STALL', 'personal: Entertainment'],
+    ['星巴克 忠孝門市', 'personal: Travel'],
   ]);
 });
 
-test('[LEDGER-521.1] takes a name that is only part of the other as another store', async () => {
+test("[LEDGER-521.1] takes a name that is only part of the other, or lacks its apostrophe, as another store, also when the part is a merchant's name", async () => {
   await add('personal', 'Acme Cafe', 'Shopping');
   await add('personal', '阿明麵店', 'Travel');
+  await add('personal', 'Lunch', 'Health', { store: "Joe's Diner" });
+  await add('personal', 'Dinner', 'Health', { store: 'Uber Eats' });
+  await add('personal', 'Snack', 'Health', { store: 'Steamed Buns House' });
 
   expect(
     await answers([
@@ -405,6 +458,11 @@ test('[LEDGER-521.1] takes a name that is only part of the other as another stor
       'The Acme Cafe',
       '阿明麵',
       '阿明麵店 二店',
+      "Joe's",
+      "Joe's Diner 2",
+      'Joes Diner',
+      'UBER TRIP',
+      'STEAM PURCHASE',
     ]),
   ).toEqual([
     ['Acme', undefined],
@@ -412,6 +470,12 @@ test('[LEDGER-521.1] takes a name that is only part of the other as another stor
     ['The Acme Cafe', undefined],
     ['阿明麵', undefined],
     ['阿明麵店 二店', undefined],
+    ["Joe's", undefined],
+    ["Joe's Diner 2", undefined],
+    ['Joes Diner', undefined],
+    // The merchant list's own (LEDGER-524.1).
+    ['UBER TRIP', 'personal: Transportation'],
+    ['STEAM PURCHASE', 'personal: Entertainment'],
   ]);
 });
 
@@ -420,13 +484,25 @@ test('[LEDGER-521.1] finds an expense by its store name, and by its title when i
   await add('personal', "Joe's Diner", 'Travel', {
     store: 'Night market stall',
   });
+  await add('personal', 'Dinner', 'Health', { store: 'McDonald’s Queen St' });
+  await add('personal', 'Starbucks', 'Entertainment', { store: 'Zara Taipei' });
 
   expect(
-    await answers(['ACME CAFE', "JOE'S DINER", 'NIGHT MARKET STALL']),
+    await answers([
+      'ACME CAFE',
+      "JOE'S DINER",
+      'NIGHT MARKET STALL',
+      'MCDONALDS 0123',
+      'STARBUCKS 45678',
+      'ZARA 0456',
+    ]),
   ).toEqual([
     ['ACME CAFE', 'personal: Shopping'],
     ["JOE'S DINER", 'personal: Travel'],
     ['NIGHT MARKET STALL', 'personal: Travel'],
+    ['MCDONALDS 0123', 'personal: Health'],
+    ['STARBUCKS 45678', 'personal: Entertainment'],
+    ['ZARA 0456', 'personal: Entertainment'],
   ]);
 });
 
@@ -438,25 +514,40 @@ test("[LEDGER-521.1] takes a listed merchant's names as one store: an alias, its
   await add('personal', 'Coffee', 'Entertainment', {
     store: '星巴克 信義門市',
   });
+  await add('personal', 'Burger King', 'Travel');
+  await add('personal', '7Eleven', 'Health');
+  await add('personal', 'Disney+', 'Shopping');
+  // Of the two merchants in it, it names the one with the longer name (CATEGORIES-62.3).
+  await add('personal', 'Lunch', 'Entertainment', { store: 'KFC Pizza Hut' });
 
   expect(
     await answers([
-      'MCDONALDS 0123',
+      'MCDONALD’S 0123',
       'DUNKIN DONUTS',
       'UNIQLO 台北店',
-      'STARBUCKS 45678',
+      'ＳＴＡＲＢＵＣＫＳ 45678',
+      'BURGER KING 1234',
+      '7-ELEVEN 2241',
+      'DISNEY PLUS',
+      'PIZZA HUT 0456',
     ]),
   ).toEqual([
-    ['MCDONALDS 0123', 'personal: Shopping'],
+    ['MCDONALD’S 0123', 'personal: Shopping'],
     ['DUNKIN DONUTS', 'personal: Travel'],
     ['UNIQLO 台北店', 'personal: Health'],
-    ['STARBUCKS 45678', 'personal: Entertainment'],
+    ['ＳＴＡＲＢＵＣＫＳ 45678', 'personal: Entertainment'],
+    ['BURGER KING 1234', 'personal: Travel'],
+    ['7-ELEVEN 2241', 'personal: Health'],
+    ['DISNEY PLUS', 'personal: Shopping'],
+    ['PIZZA HUT 0456', 'personal: Entertainment'],
   ]);
 });
 
-test("[LEDGER-521.1] takes neither a longer title with the merchant's name nor another merchant of the same default category as the store", async () => {
+test("[LEDGER-521.1] takes neither a longer title with the merchant's name nor another merchant as the store, one of the same default category included", async () => {
   await add('personal', 'Dinner with Zara', 'Entertainment');
+  await add('personal', 'Zara jeans', 'Entertainment');
   await add('personal', 'Uber', 'Travel');
+  await add('personal', 'Ride', 'Travel', { store: 'Uber' });
   await add('personal', 'KFC', 'Health');
   await add('personal', 'Lunch', 'Health', { store: 'KFC' });
 
@@ -556,6 +647,7 @@ test.each<[string, string, () => Promise<unknown>]>([
   async (_case, category, change) => {
     await add('personal', 'Acme Cafe', 'Food & Dining');
     await add('personal', 'Acme Cafe', category);
+    await add('Brisbane', 'Acme Cafe', 'Shopping');
     await change();
 
     expect(await answer('ACME CAFE')).toBe('personal: Food & Dining');
@@ -645,7 +737,7 @@ test.each<[string, () => Promise<unknown>]>([
   },
 );
 
-test('[LEDGER-532.1] answers none for an empty name and for one of only spaces, also when an expense has such a store or title', async () => {
+test('[LEDGER-532.1] answers none for an empty name and for one of only spaces, tabs and line breaks, also when an expense has such a store or title', async () => {
   await add('Brisbane', 'Lunch', 'Shopping');
   await add('Brisbane', 'Dinner', 'Travel', { store: ' ' });
   await add('Brisbane', 'Coffee', 'Health');
@@ -656,11 +748,12 @@ test('[LEDGER-532.1] answers none for an empty name and for one of only spaces, 
     units: { title: { value: ' ' } },
   });
 
-  expect([
-    await answer('', 'Brisbane'),
-    await answer(' ', 'Brisbane'),
-    await answer('   ', 'Brisbane'),
-  ]).toEqual([undefined, undefined, undefined]);
+  expect(await answers(['', ' ', '   ', '\t\n'], 'Brisbane')).toEqual([
+    ['', undefined],
+    [' ', undefined],
+    ['   ', undefined],
+    ['\t\n', undefined],
+  ]);
 });
 
 // A store's name with a tab or a line break
@@ -668,10 +761,20 @@ test('[LEDGER-532.1] answers none for an empty name and for one of only spaces, 
 test("[CATEGORIES-86.1] takes a tab or a line break in the store's name as a space", async () => {
   await add('personal', 'Acme Cafe', 'Travel');
 
-  expect(await answers(['ACME\nCAFE', 'ACME\tCAFE', 'UBER\nEATS'])).toEqual([
+  expect(
+    await answers([
+      'ACME\nCAFE',
+      'ACME\tCAFE',
+      'UBER\nEATS',
+      'BURGER\nKING',
+      'PIZZA\tHUT',
+    ]),
+  ).toEqual([
     ['ACME\nCAFE', 'personal: Travel'],
     ['ACME\tCAFE', 'personal: Travel'],
     // Uber Eats's, not Uber's (LEDGER-524.1).
     ['UBER\nEATS', 'personal: Food & Dining'],
+    ['BURGER\nKING', 'personal: Food & Dining'],
+    ['PIZZA\tHUT', 'personal: Food & Dining'],
   ]);
 });

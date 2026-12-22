@@ -598,6 +598,7 @@ test.each([
     [
       ['MCDONALDS 0123', "McDonald's"],
       ['DUNKIN DONUTS', "Dunkin'"],
+      ['DOMINO’S PIZZA', "Domino's"],
       ['NETFLIX.COM', 'Netflix'],
       ['DISNEY PLUS', 'Disney+'],
       ['UberEats', 'Uber Eats'],
@@ -655,8 +656,10 @@ test.each([
 test("[CATEGORIES-86.1] takes a tab or a line break in a store's name as a space", () => {
   const expected = [
     ['BURGER\nKING', 'Burger King'],
+    ['PIZZA\tHUT', 'Pizza Hut'],
     ['ACME\nCAFE', 'ACME CAFE'],
     ['ACME\tCAFE', 'ACME CAFE'],
+    ['ACME\t\nCAFE', 'ACME  CAFE'],
     ['\tAcme Cafe\n', 'Acme Cafe'],
   ];
   expect(

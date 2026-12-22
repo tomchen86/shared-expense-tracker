@@ -1157,12 +1157,12 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 
 ### Requirement: CATEGORIES-85.1 The name to show for a store
 
-WHEN a store's name, as a receipt or a bank prints it, is looked up for the name to show, the domain package SHALL give the name of the merchant it names as a title does (CATEGORIES-62.3), or, when it names no merchant, the store's name as it came, without the spaces around it. A merchant's name is its alias in Han characters when the store's name has that alias where it counts by CATEGORIES-62.3, and otherwise its name on the list (CATEGORIES-61.1). No name is cut, however long.
+WHEN a store's name, as a receipt or a bank prints it, is looked up for the name to show, the domain package SHALL give the name of the merchant it names as a title does (CATEGORIES-62.3), or, when it names no merchant, the store's name as it came apart from tabs and line breaks (CATEGORIES-86.1), without the spaces around it. A merchant's name is its alias in Han characters when the store's name has that alias where it counts by CATEGORIES-62.3, and otherwise its name on the list (CATEGORIES-61.1). No name is cut, however long.
 
 #### Scenario: a merchant on the list
 
-- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店", "KFC STARBUCKS", "NIKE ZARA"
-- **THEN** the name to show is "McDonald's", "Dunkin'", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA", "Starbucks", "Nike" respectively
+- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "DOMINO’S PIZZA", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店", "KFC STARBUCKS", "NIKE ZARA"
+- **THEN** the name to show is "McDonald's", "Dunkin'", "Domino's", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA", "Starbucks", "Nike" respectively
 
 #### Scenario: a merchant's name in Chinese
 
@@ -1190,13 +1190,13 @@ WHEN a store's name looked up for the name to show (CATEGORIES-85.1) or for a ca
 
 #### Scenario: the name to show
 
-- **WHEN** the store's name is "BURGER" and "KING" with a line break between them, "ACME" and "CAFE" with a line break between them, the same two with a tab between them, "Acme Cafe" with a tab before it and a line break after it
-- **THEN** the name to show is "Burger King", "ACME CAFE", "ACME CAFE", "Acme Cafe" respectively
+- **WHEN** the store's name is "BURGER" and "KING" with a line break between them, "PIZZA" and "HUT" with a tab between them, "ACME" and "CAFE" with a line break between them, the same two with a tab between them, the same two with a tab and a line break between them, "Acme Cafe" with a tab before it and a line break after it
+- **THEN** the name to show is "Burger King", "Pizza Hut", "ACME CAFE", "ACME CAFE", "ACME  CAFE" with two spaces, "Acme Cafe" respectively
 
 #### Scenario: the category
 
-- **WHEN** the personal space has "Acme Cafe" in Travel, and "ACME" and "CAFE" with a line break between them, the same two with a tab between them, and "UBER" and "EATS" with a line break between them are looked up for it
-- **THEN** the answers are Travel, Travel and Food & Dining
+- **WHEN** the personal space has "Acme Cafe" in Travel, and "ACME" and "CAFE" with a line break between them, the same two with a tab between them, "UBER" and "EATS" with a line break between them, "BURGER" and "KING" with a line break between them, and "PIZZA" and "HUT" with a tab between them are looked up for it
+- **THEN** the answers are Travel twice and Food & Dining three times
 
 ### Requirement: CATEGORIES-63.4 A category's emoji
 
