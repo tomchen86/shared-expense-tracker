@@ -1190,6 +1190,7 @@ test.each([true, false])(
   async (groupCurrent) => {
     await startWithGroups(BRISBANE);
     await comeBackOn('2026-12-30');
+    await brisbaneSpends('Dinner', '2026-12-26');
     await tapTab('Settings');
     await setShortcut('Quarter', true);
     await tapTab('Expenses');
