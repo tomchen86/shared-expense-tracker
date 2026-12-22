@@ -18,6 +18,13 @@ export const UNCHANGED: Settings = {
   repayments: true,
 };
 
+/** Every setting the other way round: a phone that has these has kept none of what it starts with. */
+export const OPPOSITE: Settings = {
+  joinRequests: false,
+  newExpenses: true,
+  repayments: false,
+};
+
 export const notificationsPath = (groupId: string, query = '') =>
   `/groups/${groupId}/notifications${query}`;
 

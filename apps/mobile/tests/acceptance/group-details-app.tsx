@@ -376,7 +376,7 @@ const OUTSIDE_THE_LIST = [
 /**
  * The buttons of the member list in Members, top to bottom, and the row marked (You)
  * when it is not a button, so the other tests still find it. Invite with Link sits
- * above the list and is no row of it (GROUPS-106.1).
+ * above the list and is no row of it (GROUPS-106.3).
  */
 function memberRows() {
   const members = screenOf('Members');

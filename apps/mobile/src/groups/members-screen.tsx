@@ -147,7 +147,7 @@ export function MembersScreen({
   const base = inSettings ? '/settings/archived-groups' : '/groups';
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  // The member whose phones are being removed, or you while you leave (GROUPS-151.1).
+  // The member whose phones are being removed, or you while you leave (GROUPS-151.2).
   const [working, setWorking] = useState<{
     memberId: string;
     line: 'groups.removing' | 'groups.leaving';
@@ -512,7 +512,7 @@ export function MembersScreen({
               ? t('groups.youSuffix', { name: member.name })
               : member.name;
             // Someone else whose own phone is in the shared ledger (GROUPS-24.5), unless
-            // the row says what is being done about him or you (GROUPS-151.1).
+            // the row says what is being done about him or you (GROUPS-151.2).
             const second =
               working?.memberId === member.id
                 ? t(working.line)

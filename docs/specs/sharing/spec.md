@@ -42,7 +42,7 @@ The approval API (SHARING-170.1 to 188.1) is four signed requests, which pass th
 
 The approval API's scenarios follow the request API's scenarios and the snapshot scenarios of sync's API. Unless stated otherwise: Brisbane has a valid invite with code A and no events; Casey's phone has sent request P under code A, and it is not a member phone; S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0. K is 32 random bytes and B 200 random bytes, and E is a 200-byte event. "Approving Casey" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`, with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; "rejecting Casey" is it sending `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P's SHA-256>`, with no body.
 
-The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. Its screens are in groups: the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.2) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
+The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. Its screens are in groups: the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.3) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
 
 The mobile app learning the result and joining (SHARING-210.2 to 229.1): asking for the result is the requesting phone sending `GET /invites/<code>/request` for a request in the local data. A request on the phone has four more states, six in all with the original two: not sent, waiting for approval, must choose again (SHARING-212.2), approved but not yet fully joined (SHARING-221.1), rejected (SHARING-213.1) and invite no longer valid (SHARING-214.1); the last two keep only the group name, and are deleted once the user has seen them. The handover salt is 32 bytes derived from the link's secret (SHARING-198.1). Joining is the requesting phone, once it learns of the approval, opening the box, storing the group key and importing the snapshot, making that group a shared ledger on this phone. The scenarios here follow those of the mobile app requesting to join (SHARING-123.1): this phone is Dana's phone, and after "sending the request" the local data stores Brisbane's request, waiting for approval.
 
@@ -2060,7 +2060,7 @@ The mobile app SHALL make no network request for a group that is not a shared le
 
 ### Requirement: SHARING-91.1 Tapping Invite with Link opens Invite
 
-WHEN the user taps "Invite with Link" on Members (GROUPS-106.1), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the title "Invite" and only the close action "Close" in the header (SHELL-47.2, SHELL-48.3), and start preparing the invite; while preparing the invite has no result yet, Invite's content is only "Creating link…". Tapping Close, swiping Invite down or pressing Android's back button SHALL close Invite and go back to Members, also while preparing the invite has no result yet. A group prepares its invite only once at a time: when "Invite with Link" is tapped again while preparing the invite has no result yet, it waits for the result of the same preparation, and sends no other request.
+WHEN the user taps "Invite with Link" on Members (GROUPS-106.3), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the title "Invite" and only the close action "Close" in the header (SHELL-47.2, SHELL-48.3), and start preparing the invite; while preparing the invite has no result yet, Invite's content is only "Creating link…". Tapping Close, swiping Invite down or pressing Android's back button SHALL close Invite and go back to Members, also while preparing the invite has no result yet. A group prepares its invite only once at a time: when "Invite with Link" is tapped again while preparing the invite has no result yet, it waits for the result of the same preparation, and sends no other request.
 
 #### Scenario: opening
 
@@ -3898,7 +3898,7 @@ WHEN listing requests, the mobile app SHALL decrypt each request with the secret
 #### Scenario: as a new member
 
 - **WHEN** Dana requests to be a new member, followed by listing requests
-- **THEN** there is one received request: the name is "Dana", to be a new member; its row on Members is "Dana" and "Wants to join as a new member" (GROUPS-131.2)
+- **THEN** there is one received request: the name is "Dana", to be a new member; its row on Members is "Dana" and "Wants to join as a new member" (GROUPS-131.3)
 
 #### Scenario: a member chosen
 
@@ -3913,7 +3913,7 @@ WHEN listing requests, the mobile app SHALL decrypt each request with the secret
 #### Scenario: taking over
 
 - **WHEN** Dana's phone has joined Brisbane as the new member Dana, and the new phone requests to take over Dana, the plaintext of its request having the `name` "Dana K.", Dana's member ID as `memberId` and `takeover` `true`; followed by listing requests
-- **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.2)
+- **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.3)
 
 #### Scenario: a malformed takeover
 
@@ -3975,7 +3975,7 @@ The mobile app SHALL not write received requests to the local data: the request'
 
 ### Requirement: SHARING-194.2 Requests that cannot be approved
 
-WHILE a received request is any of the kinds below, the mobile app SHALL not let it be approved: its menu has no "Approve", and its message is the sentence for that reason (GROUPS-132.2), judged by the local data as it is now, the first kind that matches in order. The chosen member is not a member of this shared ledger, for example because they were removed: "The member this request chose is no longer in this group. This request can't be approved.". The chosen member is you, takeover requests included: "You're already in this group as <member name>. This request can't be approved.". A request that is not a takeover request, whose chosen member already has a phone, that is, stores a user ID, or is represented by another phone's entry in the roster, whatever that entry's user ID is (SYNC-251.2, the same definition as the card's `hasDevice`, SHARING-95.2): "<member name> has already joined from another phone. This request can't be approved.". A takeover request, when no other phone's entry in the roster represents the chosen member (SYNC-251.2, whatever that entry's user ID is): "<member name> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.". A request to be a new member, when the shared ledger already has 20 or more members (GROUPS-105.1): "A shared group can have up to 20 members. This request can't be approved.". A request to be a new member, when the request's name and a member's are the same name (groups), members with and without a phone alike: "This group already has a member named <member name>. This request can't be approved.". The request's invite is one this phone is to revoke and has not managed to revoke yet, that is, its creation stamp is earlier than the stamp of the "representation" of some entry in the roster that represents no one (SHARING-284.1): "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the phone that left knows that link, and the requests sent before it left no longer count either, takeover requests or not. A takeover request can be approved only when the chosen member is a member another phone represents and is not you, and the invite is not one to be revoked; approving it is a takeover (SHARING-322.1). Your own member stores your user ID from when you created the group or joined, even while the roster has no entry for this phone yet, so a request that chose a member with a phone but is not a takeover request cannot be approved on any member phone; a request to take over you can be approved only by another member's phone. The approver cannot change the choice for it, nor make it a takeover or not a takeover: the requesting phone finds out when it asks for the result, and asks the user to choose again (SHARING-212.2).
+WHILE a received request is any of the kinds below, the mobile app SHALL not let it be approved: its menu has no "Approve", and its message is the sentence for that reason (GROUPS-132.2), judged by the local data as it is now, the first kind that matches in order. The chosen member is not a member of this shared ledger, for example because they were removed: "The member this request chose is no longer in this group. This request can't be approved.". The chosen member is you, takeover requests included: "You're already in this group as <member name>. This request can't be approved.". A request that is not a takeover request, whose chosen member already has a phone, that is, stores a user ID, or is represented by another phone's entry in the roster, whatever that entry's user ID is (SYNC-251.2, the same definition as the card's `hasDevice`, SHARING-95.2): "<member name> has already joined from another phone. This request can't be approved.". A takeover request, when no other phone's entry in the roster represents the chosen member (SYNC-251.2, whatever that entry's user ID is): "<member name> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.". A request to be a new member, when the shared ledger already has 20 or more members (GROUPS-105.2): "A shared group can have up to 20 members. This request can't be approved.". A request to be a new member, when the request's name and a member's are the same name (groups), members with and without a phone alike: "This group already has a member named <member name>. This request can't be approved.". The request's invite is one this phone is to revoke and has not managed to revoke yet, that is, its creation stamp is earlier than the stamp of the "representation" of some entry in the roster that represents no one (SHARING-284.1): "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the phone that left knows that link, and the requests sent before it left no longer count either, takeover requests or not. A takeover request can be approved only when the chosen member is a member another phone represents and is not you, and the invite is not one to be revoked; approving it is a takeover (SHARING-322.1). Your own member stores your user ID from when you created the group or joined, even while the roster has no entry for this phone yet, so a request that chose a member with a phone but is not a takeover request cannot be approved on any member phone; a request to take over you can be approved only by another member's phone. The approver cannot change the choice for it, nor make it a takeover or not a takeover: the requesting phone finds out when it asks for the result, and asks the user to choose again (SHARING-212.2).
 
 #### Scenario: the chosen member already has a phone
 
@@ -5646,7 +5646,7 @@ IF a request sent when rotating the key, leaving or getting keys has not finishe
 #### Scenario: removing never gets a response
 
 - **WHEN** "Remove" is tapped in Dana's confirmation, and the API accepts the key rotation request but never answers; 50 seconds pass; another 15 seconds pass; only afterwards does the API answer
-- **THEN** at 50 seconds, Dana's row is "Dana" and "Removing…" (GROUPS-151.1); after another 15 seconds, "Unable to Remove Member" shows, with the message "Connect to the internet and try again."; after the answer arrives, no other alert shows
+- **THEN** at 50 seconds, Dana's row is "Dana" and "Removing…" (GROUPS-151.2); after another 15 seconds, "Unable to Remove Member" shows, with the message "Connect to the internet and try again."; after the answer arrives, no other alert shows
 
 #### Scenario: leaving never gets a response
 
@@ -6365,7 +6365,7 @@ WHEN a member on a real phone approves another real phone taking over the member
 #### Scenario: iPhone and Android each as the new phone and the old phone
 
 - **WHEN** on three phones with builds installed that connect to the same environment, the first two are already in the same shared ledger with a few expenses: the first creates a new invite on Members and shares the link; the third opens the link, chooses the row of the second's member ("Already joined"), and sends the request; the first opens Members, taps that request, and taps "Approve"; the third switches the app to the background and back; the first and the third each add an expense, and each opens the app again; the second switches the app to the background and back, then tries to add an expense to this group. Afterwards, this is done again with the second and the third swapped
-- **THEN** on the first, the request's row has "Wants to take over" followed by that member's current name, and the menu's message is "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away." (groups' GROUPS-131.2, GROUPS-132.2); after the approval, its Members still has only the original members, and the row of the member taken over still has its second line, "Joined", "Last synced today" or "Last synced " followed by a date (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
+- **THEN** on the first, the request's row has "Wants to take over" followed by that member's current name, and the menu's message is "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away." (groups' GROUPS-131.3, GROUPS-132.2); after the approval, its Members still has only the original members, and the row of the member taken over still has its second line, "Joined", "Last synced today" or "Last synced " followed by a date (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
 
 ### Requirement: SHARING-330.1 After a takeover, the new phone is the original member
 
@@ -8424,7 +8424,7 @@ WHEN a request of a group is stored or has its content replaced (SHARING-112.1, 
 
 ### Requirement: SHARING-392.1 A member's phone lists requests when it receives a request notification
 
-WHEN a shared ledger's doorbell connection (sync's SYNC-370.2) receives a request notification, the mobile app SHALL list its requests once as SHARING-190.2 says, without syncing or sending requests of the event API; when SHARING-190.2 does not list—an archived shared ledger, this phone storing no invite of it that has not yet expired, or it having a request being handled (SHARING-202.1)—no request is sent here either. Once the list is done, the received requests replace those of the time before as SHARING-190.2 says, and the group's screen and Members change with them, with no need to close them and open them again (groups' GROUPS-130.2, GROUPS-131.2); when listing does not succeed, the received requests do not change, as SHARING-190.2 says, and no message is shown. Listings of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start lists only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one. This waiting listing is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there; when the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), this one is not listed, as in sync's SYNC-372.1: the sync on the connection being established after the app comes back to the foreground lists as SHARING-190.2 says. IF, when it is time to list, this shared ledger already has a request that lists requests and has not yet ended, THEN the mobile app SHALL list this one after waiting for that request to end: the notification is about something that happened only after that request was sent.
+WHEN a shared ledger's doorbell connection (sync's SYNC-370.2) receives a request notification, the mobile app SHALL list its requests once as SHARING-190.2 says, without syncing or sending requests of the event API; when SHARING-190.2 does not list—an archived shared ledger, this phone storing no invite of it that has not yet expired, or it having a request being handled (SHARING-202.1)—no request is sent here either. Once the list is done, the received requests replace those of the time before as SHARING-190.2 says, and the group's screen and Members change with them, with no need to close them and open them again (groups' GROUPS-130.2, GROUPS-131.3); when listing does not succeed, the received requests do not change, as SHARING-190.2 says, and no message is shown. Listings of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start lists only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one. This waiting listing is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there; when the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), this one is not listed, as in sync's SYNC-372.1: the sync on the connection being established after the app comes back to the foreground lists as SHARING-190.2 says. IF, when it is time to list, this shared ledger already has a request that lists requests and has not yet ended, THEN the mobile app SHALL list this one after waiting for that request to end: the notification is about something that happened only after that request was sent.
 
 #### Scenario: receiving a notification
 
@@ -8998,7 +8998,7 @@ WHEN the API sends a push of SHARING-450.1, the API SHALL give it the title and 
 
 ### Requirement: SHARING-452.1 A phone is sent at most one push a minute for one kind in one group
 
-IF an upload would send a device a message of one of SHARING-450.1's kinds less than 60,000 milliseconds of the API's time after another upload to the same group sent it one of the same kind, THEN the API SHALL not send that message, then or later. At 59,999 milliseconds it is not sent; at 60,000 it is. The time runs from the upload that sent the last one, whether or not Expo took the message (SHARING-404.1); a message that was not sent starts no new minute. Of two uploads that arrive together, each of which would send a device the same kind, exactly one sends it. The minute is that phone's own, for that kind and that group: a phone that was sent nothing, because it uploaded itself, had the kind off or had no push token, is sent the next one. What a phone was not told this way it learns as it does without a push, when the app opens (sync's SYNC-89.4) and through the doorbell (SHARING-391.1). A request to join is never held back (SHARING-401.3).
+IF an upload would send a device a message of one of SHARING-450.1's kinds less than 60,000 milliseconds of the API's time after another upload to the same group sent it one of the same kind, THEN the API SHALL not send that message, then or later. At 59,999 milliseconds it is not sent; at 60,000 it is. The time runs from the upload that sent the last one, whether or not Expo took the message (SHARING-404.1); a message that was not sent starts no new minute. Of two uploads that arrive together, each of which would send a device the same kind, exactly one sends it. The minute is that phone's own, for that kind and that group: a phone that was sent nothing, because it uploaded itself, had the kind off or had no push token, is sent the next one. What a phone was not told this way it learns as it does without a push, when the app opens (sync's SYNC-89.4) and through the doorbell (sync's SYNC-361.1 and SYNC-372.1). A request to join is never held back (SHARING-401.3).
 
 #### Scenario: a second upload within the minute
 
@@ -9070,8 +9070,8 @@ WHEN a member phone sends `GET /groups/<group ID>/notifications`, the API SHALL 
 
 #### Scenario: read
 
-- **WHEN** Taylor's phone has changed nothing in Brisbane, Casey's phone has turned all three settings off there, and Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/notifications`
-- **THEN** the answer is 200 with `{"joinRequests":true,"newExpenses":false,"repayments":true}` and `Cache-Control: no-store`; the database is as it was
+- **WHEN** Taylor's phone has changed nothing in Brisbane, Casey's phone has turned new expenses on and the other two off there, and Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/notifications`
+- **THEN** the answer is 200 with `{"joinRequests":true,"newExpenses":false,"repayments":true}` and `Cache-Control: no-store`; apart from the record of this request, the database is unchanged
 
 #### Scenario: while a key rotation is needed
 
@@ -9097,19 +9097,14 @@ WHEN a member phone sends `PUT /groups/<group ID>/notifications` with the body `
 - **WHEN** Casey's phone has left Brisbane, which needs a key rotation, and Taylor's phone turns repayments off
 - **THEN** the answer is 200, and the setting is stored
 
-### Requirement: SHARING-456.1 A request for the notification settings that is malformed, or not from a member phone
+### Requirement: SHARING-456.1 A malformed request for the notification settings
 
-IF a request of SHARING-454.1 or SHARING-455.1 is malformed, THEN the API SHALL refuse it with the reason invalid body (400, `{"error":"request"}`); IF the phone that sends it is not a member phone of that group, or there is no such group, THEN the API SHALL refuse it with the reason not a member (403, `{"error":"not-a-member"}`), without the header `x-replaced` (SHARING-305.1). It is malformed when the group ID is not a lowercase version 4 UUID, when the URL has a query, or when a `PUT`'s body is not JSON in UTF-8 that is an object with exactly `joinRequests`, `newExpenses` and `repayments`, each `true` or `false`. When several problems are there, the reason is the earliest in this order: the checks on signed requests, invalid body, not a member (sync's SYNC-60.4). A refused request changes no setting and says none.
+IF a request of SHARING-454.1 or SHARING-455.1 is malformed, THEN the API SHALL refuse it with the reason invalid body (400, `{"error":"request"}`), and change no setting. It is malformed when the group ID is not a lowercase version 4 UUID, when the URL has a query, or when a `PUT`'s body is not JSON in UTF-8 that is an object with exactly `joinRequests`, `newExpenses` and `repayments`, each `true` or `false`. The checks on signed requests come before this one, and whether the phone is a member phone (SHARING-459.1) after it, as in sync's SYNC-60.4.
 
 #### Scenario: malformed
 
 - **WHEN** Taylor's phone reads and changes its settings with the group ID in uppercase or `brisbane`, or with `?x=1` after the URL; or changes them with an empty body, `hello`, `null`, `[]`, `{}`, a body that lacks one of the three, has a fourth field, or in which one is `1`, `"true"` or `null`
 - **THEN** each is refused with 400 and `{"error":"request"}`, and the settings are as they were
-
-#### Scenario: not a member phone
-
-- **WHEN** Blake's phone, registered and not a member phone of Brisbane, reads Brisbane's settings and changes them; Casey's phone, whose place another phone has taken over, does the same; Taylor's phone does the same for a group nobody has created
-- **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; nothing in the database has changed
 
 #### Scenario: the form before whether it is a member
 
@@ -9120,6 +9115,15 @@ IF a request of SHARING-454.1 or SHARING-455.1 is malformed, THEN the API SHALL 
 
 - **WHEN** a request that reads or changes Brisbane's settings carries none of the four fields of a signed request
 - **THEN** it is refused with the reason signature
+
+### Requirement: SHARING-459.1 A request for the notification settings from a phone that is not a member phone
+
+IF the phone that sends a request of SHARING-454.1 or SHARING-455.1 is not a member phone of that group, or there is no such group, THEN the API SHALL refuse it with the reason not a member (403, `{"error":"not-a-member"}`), without the header `x-replaced` (SHARING-305.1), and change no setting.
+
+#### Scenario: not a member phone
+
+- **WHEN** Blake's phone, registered and not a member phone of Brisbane, reads Brisbane's settings and changes them; Casey's phone, whose place another phone has taken over, does the same; Taylor's phone does the same for a group nobody has created
+- **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; apart from the records of these requests, the database is unchanged
 
 ### Requirement: SHARING-457.1 The same path with another method does not touch the notification settings
 
@@ -9136,8 +9140,8 @@ WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transac
 
 #### Scenario: after a move
 
-- **WHEN** Dana's phone, a member phone of Brisbane and of Tokyo, turned new expenses on and requests to join off in Brisbane, and changed nothing in Tokyo; the new phone finishes the move of both groups that Dana's phone approved
-- **THEN** the new phone's settings are, in Brisbane, requests to join off, new expenses on and repayments on, and in Tokyo requests to join on, new expenses off and repayments on
+- **WHEN** Dana's phone, a member phone of Brisbane and of Tokyo, turned new expenses on and requests to join and repayments off in Brisbane, and changed nothing in Tokyo; the new phone finishes the move of both groups that Dana's phone approved
+- **THEN** the new phone's settings are, in Brisbane, requests to join off, new expenses on and repayments off, and in Tokyo requests to join on, new expenses off and repayments on
 
 #### Scenario: the finish request again
 
@@ -9146,7 +9150,7 @@ WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transac
 
 #### Scenario: a refused finish
 
-- **WHEN** Dana's phone turned new expenses on in Brisbane and approved the move; the new phone sends the finish request with an extra group in `groups`, and is refused
+- **WHEN** Dana's phone turned new expenses on in Brisbane and approved the move; the new phone sends the finish request without Tokyo, which is in the move, in `groups`, and is refused
 - **THEN** Dana's phone's settings in Brisbane are as they were
 
 ### Requirement: SHARING-409.1 Finishing a move deletes the old phone's push token
@@ -9383,7 +9387,7 @@ WHILE the app is in the foreground, the mobile app SHALL have the system show no
 
 ### Requirement: SHARING-416.2 Tapping a notification of a request to join opens that group's Members
 
-WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.2). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. Taps on several notifications of one group each do the same, and Members is open once. When Join Group is open, the tap closes it, then opens that group's screen with its Members, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
+WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.3). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. Taps on several notifications of one group each do the same, and Members is open once. When Join Group is open, the tap closes it, then opens that group's screen with its Members, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
 
 #### Scenario: from the background
 
@@ -9460,7 +9464,7 @@ IF the user taps a notification whose data is none of those of SHARING-416.2, SH
 
 ### Requirement: SHARING-460.1 The notification switches show what the API answers
 
-WHEN Members begins to show the notification section (groups' GROUPS-215.1), the mobile app SHALL ask the API for this phone's settings in that group (SHARING-454.1), and once it has the answer show in each of the three rows a switch, on or off as that setting is. Until then the rows show their names and no switch: no switch shows a setting the API has not said. Members begins to show the section when it opens on a shared ledger, and when the group becomes one while Members is open (SHARING-92.1). The settings are not kept in the local data, so every opening asks. While a change is still being saved (SHARING-462.1), it asks once that has ended. The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining.
+WHEN Members begins to show the notification section (groups' GROUPS-215.1), the mobile app SHALL ask the API for this phone's settings in that group (SHARING-454.1), and once it has the answer show in each of the three rows a switch, on or off as that setting is. Until then the rows show their names and no switch: no switch shows a setting the API has not said. Members begins to show the section when it opens on a shared ledger, and when the group becomes one while Members is open (SHARING-92.1). The settings are not kept in the local data, so every opening asks. While a change in that group is still being saved (SHARING-462.1), it asks once that has ended. The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining.
 
 #### Scenario: the settings arrive
 
@@ -9517,7 +9521,7 @@ WHEN the user turns one of the three switches, the mobile app SHALL send the API
 
 ### Requirement: SHARING-463.1 A notification setting that cannot be saved
 
-IF the request of SHARING-462.1 gets no response, or any answer other than 200 with the three settings, THEN the mobile app SHALL show an alert titled "Unable to Save Settings", with the message "Connect to the internet and try again." when there was no response and "Something went wrong. Try again later." otherwise, and only the button "OK", and ask the API for the settings again as SHARING-460.1 says: a change whose answer was lost may have been stored. When Members was closed meanwhile, it shows no alert. It does not send the change again by itself.
+IF the request of SHARING-462.1 gets no response, or any answer other than 200 with the three settings, THEN the mobile app SHALL show an alert titled "Unable to Save Settings", with the message "Connect to the internet and try again." when there was no response and "Something went wrong. Try again later." otherwise, and only the button "OK", and ask the API for the settings again as SHARING-460.1 says: a change whose answer was lost may have been stored. When Members was closed meanwhile, whether or not it is open again, it shows no alert. It does not send the change again by itself.
 
 #### Scenario: no response, and the change was stored
 
@@ -9531,7 +9535,7 @@ IF the request of SHARING-462.1 gets no response, or any answer other than 200 w
 
 #### Scenario: Members closed
 
-- **WHEN** the user turns "New Expenses" on, closes Members, and the network is lost before the API answers
+- **WHEN** the user turns "New Expenses" on, closes Members, opens it again or not, and the network is lost before the API answers
 - **THEN** no alert shows
 
 ### Requirement: SHARING-464.1 Notifications are off in the system's settings
@@ -9578,7 +9582,7 @@ WHILE the system says the user has not yet been asked whether this app may send 
 
 ### Requirement: SHARING-467.1 Tapping a notification of a new expense or repayment opens that group
 
-WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with neither Join Group nor Members open over it. A tap that launches the app or brings it back, and a group this phone cannot open, go as SHARING-416.2 says: opening the app syncs, the tap itself starts no sync, and for such a group no screen opens and no alert shows. When that group's screen is the one showing, or shows once Join Group or Members is closed, no second one opens over it. A form that was open, with what was typed in it, is still there when the user goes back from the group's screen.
+WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`, and this phone has that group as a shared ledger, archived or not, that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen, for an archived group the one on the Settings tab (SHARING-130.2), with neither Join Group nor Members open over it. A tap that launches the app or brings it back goes as SHARING-416.2 says: opening the app syncs, and the tap itself starts no sync. For a group this phone does not have, or has as a read-only copy or as a group that is not a shared ledger, no screen opens and no alert shows. When that group's screen is the one showing, or shows once Join Group or Members is closed, no second one opens over it. A form that was open, with what was typed in it, is still there when the user goes back from the group's screen.
 
 #### Scenario: from the background
 
@@ -9610,9 +9614,14 @@ WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId"
 - **WHEN** Taylor's phone shows Join Group, which says that a link cannot be used (SHARING-123.1), and the user taps the notification
 - **THEN** Join Group is closed, and Brisbane's screen shows
 
+#### Scenario: an archived group
+
+- **WHEN** Brisbane is archived, and the user taps the notification on the Expenses root screen
+- **THEN** the tab bar has Settings selected, and Brisbane's screen shows, with "Restore Group" on it and no Members over it
+
 #### Scenario: a group this phone cannot open
 
-- **WHEN** the notification's `groupId` is of a group this phone does not have; or of Brisbane after it was archived; or of Brisbane as a read-only copy; or of Tokyo, not a shared ledger
+- **WHEN** the notification's `groupId` is of a group this phone does not have; or of Brisbane as a read-only copy; or of Tokyo, not a shared ledger
 - **THEN** the screen the app shows is the one it showed before the tap, and no alert shows
 
 ### Requirement: SHARING-468.1 Android has a notification category for each of the three kinds
@@ -9640,15 +9649,16 @@ WHERE the interface is in Traditional Chinese, the mobile app SHALL show the tex
 | New Expenses | 新支出 |
 | Repayments | 還款 |
 | Saving… | 正在儲存… |
+| Unable to Save Settings | 無法儲存設定 |
 | Notifications are turned off in system settings. | 通知已在系統設定中關閉。 |
-| Open System Settings | 打開系統設定 |
+| Open System Settings | 前往系統設定 |
 | Notifications aren't turned on yet. | 尚未開啟通知。 |
 | Turn On Notifications | 開啟通知 |
 
 #### Scenario: never asked, then turned off
 
 - **WHEN** Taylor's phone, in Traditional Chinese and never asked, opens Members of Brisbane; the user taps "開啟通知" and answers the prompt "Don't Allow"
-- **THEN** at first the section is, from top to bottom, "通知", "尚未開啟通知。", "開啟通知", "加入申請", "新支出" and "還款"; then "通知已在系統設定中關閉。" and "打開系統設定" take the place of "尚未開啟通知。" and "開啟通知"
+- **THEN** at first the section is, from top to bottom, "通知", "尚未開啟通知。", "開啟通知", "加入申請", "新支出" and "還款"; then "通知已在系統設定中關閉。" and "前往系統設定" take the place of "尚未開啟通知。" and "開啟通知"
 
 ### Requirement: SHARING-419.3 (manual) On real phones: the prompt, the notification and the tap
 
@@ -9686,7 +9696,7 @@ WHEN a member's phone and a requesting phone, each a real iPhone or Android phon
 
 ### Requirement: SHARING-469.1 (manual) On real phones: a push for a new expense or repayment, and the system's settings
 
-WHEN one member's phone adds an expense or records a repayment, and another member's phone, a real iPhone or Android phone with the app from a build that can receive pushes, has that kind on, the mobile app and the system SHALL show on the other phone what SHARING-450.1, SHARING-451.1, SHARING-464.1, SHARING-465.1, SHARING-467.1 and SHARING-468.1 say: with the app in the background or closed, a notification with that kind's title and body and the default sound, stacked on iOS with the group's other notifications, and on Android in that kind's category, popping on screen; a tap that opens the group's screen with the new record on it; the three categories, in the app's language, on Android's page of the app's notification settings; and "Open System Settings" opening the app's notification settings, on both. The user turning the app's notifications or one category off there stops those notifications, and Members then says so. At the system's largest text size, Members' notification section shows whole, and a screen reader hears each switch's name, whether it is on, and the line under it.
+WHEN one member's phone adds an expense or records a repayment, and another member's phone, a real iPhone or Android phone with the app from a build that can receive pushes, has that kind on, the mobile app and the system SHALL show on the other phone what groups' GROUPS-215.1 and SHARING-450.1, SHARING-451.1, SHARING-464.1 to SHARING-468.1 say: with the app in the background or closed, a notification with that kind's title and body and the default sound, stacked on iOS with the group's other notifications, and on Android in that kind's category, popping on screen; a tap that opens the group's screen with the new record on it; the three categories, in the app's language, on Android's page of the app's notification settings; and "Open System Settings" opening the app's notification settings, on both. The user turning the app's notifications or one category off there stops those notifications, and Members then says so. On a phone never asked, "Turn On Notifications" in Members brings up the system's prompt. While a name is typed in Members' name field in a shared ledger, the field stays in sight above the keyboard. At the system's largest text size, Members' notification section shows whole, and a screen reader hears each switch's name, whether it is on, and the line under it.
 
 #### Scenario: a repayment, on an iPhone
 

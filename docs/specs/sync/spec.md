@@ -2138,7 +2138,7 @@ WHEN the user saves a shared ledger's new name (GROUPS-41.1), the mobile app SHA
 
 ### Requirement: SYNC-34.1 Member changes are written as member events
 
-WHEN the user adds a new member to a shared ledger (GROUPS-31.3), adds a former member back (GROUPS-34.4), changes a member's name (GROUPS-38.1) or removes a member from the group (GROUPS-26.2), the mobile app SHALL write an event for this member, with the record's kind member and the ID the member ID: adding a new member is an event carrying two units, the name and "not removed from the group", and not carrying the version it is based on; adding back changes only "whether it is removed from the group" to no; renaming changes only the name; removing changes only "whether it is removed from the group" to yes; the last three each carry the version they are based on.
+WHEN the user adds a new member to a shared ledger (GROUPS-31.4), adds a former member back (GROUPS-34.4), changes a member's name (GROUPS-38.1) or removes a member from the group (GROUPS-26.2), the mobile app SHALL write an event for this member, with the record's kind member and the ID the member ID: adding a new member is an event carrying two units, the name and "not removed from the group", and not carrying the version it is based on; adding back changes only "whether it is removed from the group" to no; renaming changes only the name; removing changes only "whether it is removed from the group" to yes; the last three each carry the version they are based on.
 
 #### Scenario: adding Dana
 
@@ -4926,7 +4926,7 @@ IF a request of the event API has more than one problem that would make it refus
 
 ### Requirement: SYNC-61.6 About a group, the API stores only peripheral information
 
-The API SHALL store only these about a group's sync (invites, requests, handovers, key boxes, moves, push tokens and notification settings are covered separately by sharing: SHARING-186.2, SHARING-263.1, SHARING-306.2, SHARING-329.3, SHARING-400.3): the group ID; the member phones' device IDs; the device IDs of the phones taken over and of those replaced by moving to a new phone, and which kind each one is (sharing's SHARING-306.2, SHARING-317.1); the current key epoch and whether the group needs a key rotation; the group's latest sequence number; the size of the events the group stores; each member phone's progress, whether it is waiting for a snapshot and the last time it was recorded as waiting (SYNC-162.1); each event's event ID, content, uploader's device ID, key epoch, size, sequence number and received time; and, for each snapshot it stores, the snapshot ID, the uploader's device ID, the recipient device ID, the key epoch, the sequence number it covers, the chunk count, the start time, and each chunk's number, content and size. The requests' other headers, the body a refused upload carries, the different content an event the group already has brings when uploaded again, the content a refused chunk carries, and the different content a chunk the snapshot already has brings when uploaded again are not stored. A deleted snapshot's content does not stay in the database.
+The API SHALL store only these about a group's sync (invites, requests, handovers, key boxes, moves, push tokens, notification settings and the times of the last pushes are covered separately by sharing: SHARING-186.2, SHARING-263.1, SHARING-306.2, SHARING-329.3, SHARING-400.3): the group ID; the member phones' device IDs; the device IDs of the phones taken over and of those replaced by moving to a new phone, and which kind each one is (sharing's SHARING-306.2, SHARING-317.1); the current key epoch and whether the group needs a key rotation; the group's latest sequence number; the size of the events the group stores; each member phone's progress, whether it is waiting for a snapshot and the last time it was recorded as waiting (SYNC-162.1); each event's event ID, content, uploader's device ID, key epoch, size, sequence number and received time; and, for each snapshot it stores, the snapshot ID, the uploader's device ID, the recipient device ID, the key epoch, the sequence number it covers, the chunk count, the start time, and each chunk's number, content and size. The requests' other headers, the body a refused upload carries, the different content an event the group already has brings when uploaded again, the content a refused chunk carries, and the different content a chunk the snapshot already has brings when uploaded again are not stored. A deleted snapshot's content does not stay in the database.
 
 #### Scenario: the database after creating, uploading and downloading
 
@@ -6245,7 +6245,7 @@ WHEN the mobile app uploads a shared ledger's events waiting to upload, the mobi
 
 ### Requirement: SYNC-520.1 An upload says whether it adds expenses or repayments
 
-WHEN the mobile app uploads events, the mobile app SHALL say in the request's `added` (SYNC-53.2) which kinds of record these events add to the group: `expense`, `repayment` or both. It leaves `added` out when they add neither. An event adds a record when it is that record's first event: for an expense the one of SYNC-22.3, for a repayment the one of SYNC-421.1, or the one SYNC-427.3 writes for a repayment recorded only on this phone. It does not count when this phone, as it makes the request, has that expense or repayment in the trash or no longer has it, nor when the API has confirmed that event before (SYNC-161.1). No other event counts. Each request speaks of its own events alone, one sent again included (SYNC-78.2, SYNC-79.1, sharing's SHARING-27.2), and says neither how many they are nor which.
+WHEN the mobile app uploads events, the mobile app SHALL say in the request's `added` (SYNC-53.2) which kinds of record these events add to the group: `expense`, `repayment` or both. It leaves `added` out when they add neither. An event adds a record when it is that record's first event: for an expense the one of SYNC-22.3, with a store or without, for a repayment the one of SYNC-421.1, or the one SYNC-427.3 writes for a repayment recorded only on this phone. It does not count when this phone, as it makes the request, has that expense or repayment in the trash. Nor does it count when the phone knows that the API has the event already: the API has confirmed it before (SYNC-161.1), or a page the phone has stored (SYNC-70.1) carried it as uploaded by this phone, as after an upload whose answer was lost. The phone remembers that a page carried it until the event is confirmed, also over a relaunch and when the sync that stored the page ends without its upload. That an upload of the event got no answer does not count against it: it may never have arrived. No other event counts. Each request speaks of its own events alone, one sent again included (SYNC-78.2, SYNC-79.1, sharing's SHARING-27.2), and says neither how many they are nor which.
 
 #### Scenario: a new expense
 
@@ -6256,6 +6256,11 @@ WHEN the mobile app uploads events, the mobile app SHALL say in the request's `a
 
 - **WHEN** Taylor's phone records Taylor repaying Casey 50.00 USD, then syncs
 - **THEN** the upload's `added` is `["repayment"]`
+
+#### Scenario: a new expense with a store
+
+- **WHEN** Taylor's phone adds Dinner with the store Noodle House, then syncs
+- **THEN** the upload's `added` is `["expense"]`
 
 #### Scenario: several of both kinds
 
@@ -6297,10 +6302,20 @@ WHEN the mobile app uploads events, the mobile app SHALL say in the request's `a
 - **WHEN** the events of eight new expenses would make a body of exactly 1,048,576 bytes without `added`, and Taylor's phone syncs
 - **THEN** two uploads are sent, of seven events and of one, each within 1,048,576 bytes (SYNC-76.2) and each with `["expense"]` as its `added`
 
-#### Scenario: sent again
+#### Scenario: sent again, and the first had arrived
 
-- **WHEN** Taylor's phone adds Dinner and syncs, and the API stores Dinner's event but the response is lost on the way; it renames Brisbane and syncs again
+- **WHEN** Taylor's phone adds Dinner, records a repayment and syncs, and the API stores both events but the response is lost on the way; it changes Dinner's title and syncs again
+- **THEN** the first upload's `added` has both kinds; the second upload carries the three events, and has no `added`
+
+#### Scenario: sent again, and the first had never arrived
+
+- **WHEN** Taylor's phone adds Dinner and syncs, and the upload never reaches the API; it changes Dinner's title and syncs again
 - **THEN** the second upload carries both events, and its `added` is `["expense"]`
+
+#### Scenario: brought back by a sync that could not upload
+
+- **WHEN** the API stores Dinner's event but the response is lost on the way; the next sync's download brings Dinner's event back, and its upload never reaches the API; the app is started again, Taylor records a repayment, and the phone syncs
+- **THEN** this last upload carries both events, and its `added` is `["repayment"]`
 
 #### Scenario: sent again under another key epoch, or with the corrected time
 

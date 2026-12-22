@@ -17,6 +17,7 @@ import {
   renameGroup,
   repay,
   repaymentsOf,
+  restart,
   restoreFromTrash,
   restoreRepayment,
   saveKey,
@@ -101,6 +102,27 @@ describe('SYNC-520.1', () => {
     await sync(a);
 
     expect(await said(a, from)).toEqual([[1, REPAYMENT, 200]]);
+  });
+
+  test('[SYNC-520.1] [SYNC-22.3] an upload of an expense with a store says so', async () => {
+    const { a } = await twoPhones();
+    await addExpense(a, {
+      store: {
+        name: 'Noodle House',
+        address: '12 River Street, Brisbane',
+        latitude: -27.47,
+        longitude: 153.02,
+      },
+    });
+    const [dinner] = await unsent(a);
+    expect(
+      Object.keys((dinner.content as { units: object }).units),
+    ).toHaveLength(7);
+    const from = mark();
+
+    await sync(a);
+
+    expect(await said(a, from)).toEqual([[1, EXPENSE, 200]]);
   });
 
   test('[SYNC-520.1] an upload of several of both names each kind once', async () => {
@@ -241,18 +263,54 @@ describe('SYNC-520.1', () => {
     ]);
   });
 
-  test('[SYNC-520.1] [SYNC-78.2] an upload sent again because its answer was lost says it again', async () => {
+  test('[SYNC-520.1] [SYNC-78.2] an upload that had arrived is sent again without what it added', async () => {
     const { a } = await twoPhones();
     await addExpense(a);
+    await repay(a, 'Taylor', 'Casey', 5000);
     loseAnswerTo('POST');
     const from = mark();
     await sync(a);
-    await renameGroup(a, 'Brisbane Trip');
+    await editExpense(a, 'Dinner', { title: 'Supper' });
+    await sync(a);
+
+    expect(await said(a, from)).toEqual([
+      [2, BOTH, undefined],
+      [3, NOTHING, 200],
+    ]);
+  });
+
+  test('[SYNC-520.1] [SYNC-78.2] an upload that had never arrived is sent again with what it adds', async () => {
+    const { a } = await twoPhones();
+    await addExpense(a);
+    noAnswerTo('POST');
+    const from = mark();
+    await sync(a);
+    await editExpense(a, 'Dinner', { title: 'Supper' });
     await sync(a);
 
     expect(await said(a, from)).toEqual([
       [1, EXPENSE, undefined],
       [2, EXPENSE, 200],
+    ]);
+  });
+
+  test('[SYNC-520.1] an expense a download brought back is not one it adds, also after a sync that could not upload and a relaunch', async () => {
+    const { a } = await twoPhones();
+    await addExpense(a);
+    loseAnswerTo('POST');
+    const from = mark();
+    await sync(a);
+    // This sync's download brings Dinner back; the one after it has nothing more to bring.
+    noAnswerTo('POST');
+    await sync(a);
+    const again = await restart(a);
+    await repay(again, 'Taylor', 'Casey', 5000);
+    await sync(again);
+
+    expect(await said(again, from)).toEqual([
+      [1, EXPENSE, undefined],
+      [1, NOTHING, undefined],
+      [2, REPAYMENT, 200],
     ]);
   });
 

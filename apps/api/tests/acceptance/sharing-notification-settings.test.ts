@@ -26,6 +26,7 @@ import {
 } from './sharing-decisions-api';
 import { bothInBrisbane } from './sharing-invites-api';
 import {
+  OPPOSITE,
   UNCHANGED,
   changingSettings,
   expectSettings,
@@ -111,12 +112,9 @@ describe('SHARING-453.1', () => {
     expectCreated(await createGroup(taylor, TOKYO), TOKYO);
     await addMember(TOKYO, casey);
 
-    await turn(taylor, BRISBANE, { newExpenses: true, repayments: false });
+    await turn(taylor, BRISBANE, OPPOSITE);
 
-    await expectSettings(taylor, BRISBANE, {
-      newExpenses: true,
-      repayments: false,
-    });
+    await expectSettings(taylor, BRISBANE, OPPOSITE);
     await expectSettings(taylor, TOKYO);
     await expectSettings(casey, BRISBANE);
     await expectSettings(casey, TOKYO);
@@ -181,7 +179,7 @@ describe('SHARING-453.1', () => {
     '[SHARING-453.1] [SHARING-400.3] a phone that %s and is a member phone again has the settings of one that changed none',
     async (_how, goes) => {
       const [taylor, casey] = await caseyApproved();
-      await turn(casey, BRISBANE, { joinRequests: false, newExpenses: true });
+      await turn(casey, BRISBANE, OPPOSITE);
 
       await goes(taylor, casey);
       expectGroupRefused(
@@ -197,7 +195,7 @@ describe('SHARING-453.1', () => {
   test("[SHARING-453.1] a phone that takes over another's place has the settings of one that changed none, not the other's", async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
-    await turn(dana, BRISBANE, { newExpenses: true, repayments: false });
+    await turn(dana, BRISBANE, OPPOSITE);
     const takeover = caseyForDana(world);
 
     expectTakenOver(
@@ -214,8 +212,7 @@ describe('SHARING-453.1', () => {
 describe('SHARING-454.1', () => {
   test("[SHARING-454.1] answers with the asking phone's own settings and Cache-Control: no-store, and changes nothing", async () => {
     const [taylor, casey] = await bothInBrisbane();
-    const allOff = { joinRequests: false, repayments: false };
-    await turn(casey, BRISBANE, allOff);
+    await turn(casey, BRISBANE, OPPOSITE);
 
     const answer = await leavingGroupsAsTheyWere(() =>
       callForHeaders(taylor, readingSettings(BRISBANE)),
@@ -228,7 +225,7 @@ describe('SHARING-454.1', () => {
       repayments: true,
     });
     expect(answer.headers.get('cache-control')).toBe('no-store');
-    await expectSettings(casey, BRISBANE, allOff);
+    await expectSettings(casey, BRISBANE, OPPOSITE);
   });
 });
 
@@ -281,11 +278,7 @@ describe('SHARING-456.1', () => {
     },
   );
 
-  const { joinRequests, newExpenses, repayments } = {
-    joinRequests: false,
-    newExpenses: true,
-    repayments: false,
-  };
+  const { joinRequests, newExpenses, repayments } = OPPOSITE;
   test.each([
     ['empty', ''],
     ['text that is not JSON', 'hello'],
@@ -324,7 +317,43 @@ describe('SHARING-456.1', () => {
     },
   );
 
-  test('[SHARING-456.1] refuses a phone that is no member phone of the group, one another phone took the place of, and any phone for a group nobody created, without x-replaced', async () => {
+  test('[SHARING-456.1] says the request is wrong before it says who is no member', async () => {
+    await bothInBrisbane();
+    const blake = await registered(BLAKE);
+
+    expectRefused(
+      await call(blake, { path: notificationsPath(BRISBANE, '?x=1') }),
+      REQUEST,
+    );
+    expectRefused(await call(blake, changingSettings(BRISBANE, {})), REQUEST);
+  });
+
+  test('[SHARING-456.1] refuses a request that is not signed, or signed by a phone that never registered, for its signature', async () => {
+    const [taylor] = await bothInBrisbane();
+    const change = changingSettings(BRISBANE, {
+      ...UNCHANGED,
+      newExpenses: true,
+    });
+
+    const answers = await leavingGroupsAsTheyWere(async () => [
+      await send({
+        ...signedBy(taylor, readingSettings(BRISBANE)),
+        headers: {},
+      }),
+      await send({ ...signedBy(taylor, change), headers: {} }),
+      await call(newPhone(), readingSettings(BRISBANE)),
+      await call(newPhone(), change),
+    ]);
+
+    for (const answer of answers) {
+      expectRefused(answer, { error: 'signature' });
+    }
+    await expectSettings(taylor, BRISBANE);
+  });
+});
+
+describe('SHARING-459.1', () => {
+  test('[SHARING-459.1] refuses a phone that is no member phone of the group, one another phone took the place of, and any phone for a group nobody created, without x-replaced', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     const takeover = caseyForDana(world);
@@ -359,40 +388,6 @@ describe('SHARING-456.1', () => {
       expectGroupRefused({ status, body }, NOT_A_MEMBER);
       expect(headers.get(REPLACED)).toBeNull();
     }
-  });
-
-  test('[SHARING-456.1] says the request is wrong before it says who is no member', async () => {
-    await bothInBrisbane();
-    const blake = await registered(BLAKE);
-
-    expectRefused(
-      await call(blake, { path: notificationsPath(BRISBANE, '?x=1') }),
-      REQUEST,
-    );
-    expectRefused(await call(blake, changingSettings(BRISBANE, {})), REQUEST);
-  });
-
-  test('[SHARING-456.1] refuses a request that is not signed, or signed by a phone that never registered, for its signature', async () => {
-    const [taylor] = await bothInBrisbane();
-    const change = changingSettings(BRISBANE, {
-      ...UNCHANGED,
-      newExpenses: true,
-    });
-
-    const answers = await leavingGroupsAsTheyWere(async () => [
-      await send({
-        ...signedBy(taylor, readingSettings(BRISBANE)),
-        headers: {},
-      }),
-      await send({ ...signedBy(taylor, change), headers: {} }),
-      await call(newPhone(), readingSettings(BRISBANE)),
-      await call(newPhone(), change),
-    ]);
-
-    for (const answer of answers) {
-      expectRefused(answer, { error: 'signature' });
-    }
-    await expectSettings(taylor, BRISBANE);
   });
 });
 
@@ -437,20 +432,19 @@ describe('SHARING-458.1', () => {
 
   test("[SHARING-458.1] a finished move gives the new phone the old phone's settings in each group, as they are when it finishes", async () => {
     const { taylor, dana, fresh, X } = await danaApprovedTheMove();
-    const danas = { joinRequests: false, newExpenses: true };
-    await turn(dana, BRISBANE, danas);
+    await turn(dana, BRISBANE, OPPOSITE);
     const sent = finishOf(BRISBANE, TOKYO);
 
     expectFinished(await finish(fresh, X, sent), sent, [[1], [1]]);
 
-    await expectSettings(fresh, BRISBANE, danas);
+    await expectSettings(fresh, BRISBANE, OPPOSITE);
     await expectSettings(fresh, TOKYO);
     await expectSettings(taylor, BRISBANE);
   });
 
   test('[SHARING-458.1] the same finish sent again leaves what the new phone has changed since', async () => {
     const { dana, fresh, X } = await danaApprovedTheMove();
-    await turn(dana, BRISBANE, { joinRequests: false, newExpenses: true });
+    await turn(dana, BRISBANE, OPPOSITE);
     const sent = finishOf(BRISBANE, TOKYO);
     expectFinished(await finish(fresh, X, sent), sent, [[1], [1]]);
     // Neither what Dana's phone had nor what a phone starts with.
@@ -464,7 +458,7 @@ describe('SHARING-458.1', () => {
 
   test("[SHARING-458.1] a refused finish leaves the old phone's settings as they were", async () => {
     const { dana, fresh, X } = await danaApprovedTheMove();
-    await turn(dana, BRISBANE, { newExpenses: true });
+    await turn(dana, BRISBANE, OPPOSITE);
 
     // Tokyo is in the move, and the request leaves it out.
     const refused = await leavingGroupsAsTheyWere(() =>
@@ -472,6 +466,6 @@ describe('SHARING-458.1', () => {
     );
 
     expect(refused.status).toBe(400);
-    await expectSettings(dana, BRISBANE, { newExpenses: true });
+    await expectSettings(dana, BRISBANE, OPPOSITE);
   });
 });

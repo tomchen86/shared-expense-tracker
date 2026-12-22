@@ -604,30 +604,38 @@ describe('SHARING-400.3', () => {
 
   test('[SHARING-400.3] stores nothing of what an upload says it adds: with nobody to push to, it leaves what an upload that says nothing leaves', async () => {
     const [, casey] = await threeInBrisbane();
-    /** The rows `action` adds or changes, without the values that differ from upload to upload. */
-    const leaves = async (sent: UploadedEvent, added?: Kind[]) => {
-      const before = new Set(rowsOf(await databaseContents()));
-      await add(casey, BRISBANE, added, [sent]);
-      return rowsOf(await databaseContents())
-        .filter((row) => !before.has(row))
-        .map((row) =>
-          JSON.stringify(
-            Object.entries(JSON.parse(row) as Record<string, unknown>).map(
-              ([column, value]) => [
-                column,
-                typeof value === 'boolean' || value === null
-                  ? value
-                  : typeof value,
-              ],
-            ),
-          ),
-        )
-        .sort();
+    /** The rows an upload of one event adds or changes, each with the table it is in. */
+    const leaves = async (added?: Kind[]) => {
+      const before = await databaseContents();
+      await add(casey, BRISBANE, added);
+      return Object.entries(await databaseContents()).flatMap(([table, rows]) =>
+        rows
+          .filter((row) => !before[table]!.includes(row))
+          .map((row): Record<string, unknown> => ({
+            table,
+            ...(JSON.parse(row) as Record<string, unknown>),
+          })),
+      );
     };
+    const silent = await leaves();
+    const next = await leaves();
+    /** A value both silent uploads left is as it is; of one that differs, such as an ID, only its type counts. */
+    const seen = (rows: Record<string, unknown>[]) =>
+      rows.map((row, index) =>
+        Object.fromEntries(
+          Object.entries(row).map(([column, value]) => [
+            column,
+            JSON.stringify(silent[index]?.[column]) ===
+            JSON.stringify(next[index]?.[column])
+              ? value
+              : typeof value,
+          ]),
+        ),
+      );
+    expect(seen(next)).toEqual(seen(silent));
 
-    const silent = await leaves(event());
-    const saying = await leaves(event(), ['expense', 'repayment']);
+    const saying = await leaves(['expense', 'repayment']);
 
-    expect(saying).toEqual(silent);
+    expect(seen(saying)).toEqual(seen(next));
   });
 });

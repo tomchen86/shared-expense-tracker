@@ -1,5 +1,6 @@
 import { act, waitFor } from '@testing-library/react-native';
 import { makeReadOnlyCopy } from '../../src/sync';
+import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import {
   alertsShown,
   expectClosed,
@@ -632,15 +633,44 @@ describe('SHARING-467.1', () => {
     await expectBrisbanesScreen();
   });
 
+  test('[SHARING-467.1] a tap for an archived group opens its screen on the Settings tab', async () => {
+    const { brisbane } = await startWithInvite();
+    await archiveGroup('Brisbane');
+    await tapTab('Expenses');
+
+    await tapsNotification(repaymentTap(brisbane));
+
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Settings')).at(-1)).toBe('Brisbane'),
+    );
+    expect(selectedTab()).toBe('Settings');
+    expect(linesIn(screenOf('Brisbane'))).toContain('Restore Group');
+    expect(isOpen('Members')).toBe(false);
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test("[SHARING-467.1] with an archived group's Members open over its screen, a tap leaves one screen of the group: one step back is Archived Groups", async () => {
+    const { brisbane } = await startWithInvite();
+    await archiveGroup('Brisbane');
+    await openArchivedGroups();
+    await openArchivedGroup('Brisbane');
+    await openMembers('Brisbane');
+
+    await tapsNotification(expenseTap(brisbane));
+
+    await waitFor(() => expect(isOpen('Members')).toBe(false));
+    await settle();
+    expect(selectedTab()).toBe('Settings');
+    expect(navigationBarTitles(tab('Settings'))).toEqual([
+      'Settings',
+      'Archived Groups',
+      'Brisbane',
+    ]);
+    expect(alertsShown()).toEqual([]);
+  });
+
   test.each<[string, (brisbane: string) => Promise<string>]>([
     ['a group this phone does not have', async () => NO_SUCH_GROUP],
-    [
-      'a group that is archived on this phone',
-      async (brisbane) => {
-        await archiveGroup('Brisbane');
-        return brisbane;
-      },
-    ],
     [
       'a group of which this phone holds a read-only copy',
       async (brisbane) => {

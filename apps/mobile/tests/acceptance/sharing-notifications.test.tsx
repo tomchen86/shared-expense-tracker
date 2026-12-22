@@ -1,12 +1,19 @@
 import { StyleSheet } from 'react-native';
 import { act, waitFor, within } from '@testing-library/react-native';
 import { readOnlyCopyOf } from '../../src/sync';
-import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
+import {
+  contentButtons,
+  openArchivedGroup,
+  openArchivedGroups,
+} from './group-archive-app';
 import {
   alertsShown,
   lastAlertButtons,
+  membersShown,
   openMembers,
+  pressAlertButton,
   screenOf,
+  tapMember,
   textsOn,
 } from './group-details-app';
 import { setAppLanguage } from './ledger-expense-app';
@@ -73,6 +80,15 @@ import {
   userWillAnswer,
 } from './sharing-push-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
+import {
+  REMOVE,
+  REMOVE_FROM_GROUP,
+  REMOVING,
+  danaJoined,
+  holdRemovals,
+  releaseRemovals,
+  startRemovalApi,
+} from './sharing-removal-app';
 import { settle } from './shell-appearance-app';
 import {
   YOU,
@@ -266,18 +282,48 @@ describe('GROUPS-215.1', () => {
     await expectNoSection(from);
   });
 
-  test('[GROUPS-215.1] [SHARING-460.1] a shared ledger that was archived has no such section, and its settings are not asked for', async () => {
-    await inMembers();
-    await expectSection(UNCHANGED);
+  test('[GROUPS-215.1] [GROUPS-56.2] [SHARING-462.1] a shared ledger that was archived has the section below its members, which are no buttons, and a switch saves its setting', async () => {
+    const brisbane = await inMembers();
     await leaveMembers('Brisbane');
     await archiveGroup('Brisbane');
     await openArchivedGroups();
     await openArchivedGroup('Brisbane');
-    const from = mark();
 
     await openMembers('Brisbane');
 
-    await expectNoSection(from);
+    await expectSection(UNCHANGED);
+    expect(textsOn('Members')).toEqual([
+      YOU,
+      'Casey',
+      'Blake',
+      TITLE,
+      ...NAMES,
+    ]);
+    expect(contentButtons('Members')).toEqual([]);
+    await turn('Repayments', false);
+    await expectSection(showing(settings(true, false, false)));
+    expect(notificationsOn(brisbane)).toEqual(settings(true, false, false));
+  });
+
+  test("[GROUPS-215.1] [GROUPS-27.3] [GROUPS-151.2] [SHARING-462.1] a switch saves its setting while the removal of a member's phone waits for its answer and the member list is locked", async () => {
+    startRemovalApi();
+    await startSynced();
+    const brisbane = await danaJoined();
+    await showMembers('Brisbane');
+    await expectSection(UNCHANGED);
+    const menu = await tapMember('Dana, Joined');
+    await menu!.choose(REMOVE_FROM_GROUP);
+    holdRemovals('rotation');
+    await pressAlertButton(REMOVE);
+    await waitFor(() => expect(membersShown()).toContain(`Dana, ${REMOVING}`));
+
+    await turn('Repayments', false);
+
+    await expectSection(showing(settings(true, false, false)));
+    expect(notificationsOn(brisbane)).toEqual(settings(true, false, false));
+    expect(membersShown()).toContain(`Dana, ${REMOVING}`);
+    expect(await tapMember('Casey')).toBeUndefined();
+    await releaseRemovals();
   });
 
   test('[GROUPS-215.1] [SHARING-460.1] a read-only copy has no such section, and its settings are not asked for', async () => {
@@ -688,7 +734,10 @@ describe('SHARING-463.1', () => {
       expect(lastAlertButtons()).toEqual(['OK']);
       await expectSection(UNCHANGED);
       await millisecondsPass(60_000);
-      expect(changes(from)).toHaveLength(1);
+      expect(settingsRequests(from).map(([method]) => method)).toEqual([
+        'PUT',
+        'GET',
+      ]);
       expect(section()).toEqual(UNCHANGED);
     },
   );
@@ -710,24 +759,28 @@ describe('SHARING-463.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[SHARING-463.1] shows no alert when Members was closed before the change failed', async () => {
-    await inMembers();
-    await expectSection(UNCHANGED);
-    keepAnswersBack(changing);
-    const from = mark();
-    await turn('New Expenses', true);
-    await waitFor(() => expect(changes(from)).toHaveLength(1));
-    await leaveMembers('Brisbane');
+  test.each(['after', 'before'])(
+    '[SHARING-463.1] shows no alert when Members was closed before the change failed, and opened again %s that',
+    async (reopened) => {
+      await inMembers();
+      await expectSection(UNCHANGED);
+      keepAnswersBack(changing);
+      const from = mark();
+      await turn('New Expenses', true);
+      await waitFor(() => expect(changes(from)).toHaveLength(1));
+      await leaveMembers('Brisbane');
+      if (reopened === 'before') await showMembers('Brisbane');
 
-    await passSince(changing, 60_000);
-    await settle();
+      await passSince(changing, 60_000);
+      await settle();
 
-    expect(alertsShown()).toEqual([]);
-    // The change has ended by now: Members asks, and shows what the API stored.
-    await showMembers('Brisbane');
-    await expectSection(showing(settings(true, true, true)));
-    expect(alertsShown()).toEqual([]);
-  });
+      expect(alertsShown()).toEqual([]);
+      // The change has ended by now: Members asks, and shows what the API stored.
+      if (reopened === 'after') await showMembers('Brisbane');
+      await expectSection(showing(settings(true, true, true)));
+      expect(alertsShown()).toEqual([]);
+    },
+  );
 });
 
 describe('SHARING-464.1', () => {
@@ -873,7 +926,7 @@ describe('SHARING-411.3', () => {
 });
 
 describe('SHARING-470.1', () => {
-  test('[SHARING-470.1] the section in Traditional Chinese: never asked, asked and refused, and a change being saved', async () => {
+  test('[SHARING-470.1] the section in Traditional Chinese: never asked, asked and refused, and a change being saved and one that cannot be', async () => {
     resetPush();
     userWillAnswer("Don't Allow");
     await inMembers();
@@ -886,7 +939,7 @@ describe('SHARING-470.1', () => {
     const rows = ['加入申請: on', '新支出: off', '還款: on'];
     await expectSection(['通知', '尚未開啟通知。', '[開啟通知]', ...rows]);
     await pressInSection('開啟通知');
-    const off = ['通知', '通知已在系統設定中關閉。', '[打開系統設定]'];
+    const off = ['通知', '通知已在系統設定中關閉。', '[前往系統設定]'];
     await expectSection([...off, ...rows]);
     const release = keepAnswersBack(changing);
     await turn('新支出', true);
@@ -899,5 +952,9 @@ describe('SHARING-470.1', () => {
     ]);
     await release();
     await expectSection([...off, '加入申請: on', '新支出: on', '還款: on']);
+    apiAnswersNext(changing, 500, '');
+    await turn('新支出', false);
+    await waitFor(() => expect(alertsShown()).toHaveLength(1));
+    expect(alertsShown()[0]![0]).toBe('無法儲存設定');
   });
 });
