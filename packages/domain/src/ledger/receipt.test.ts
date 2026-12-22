@@ -424,6 +424,32 @@ describe('what was paid', () => {
     expect(read([...BOUGHT, ['Visa Declined', '10.50']])).toEqual(NO_TOTAL);
   });
 
+  test('an amount without a name right above what is due may be an old balance', () => {
+    const items = [soup, { amountMinor: 400 }];
+    const bought = [
+      ['Soup', '6.50'],
+      ['', '4.00'],
+    ];
+    for (const due of ['Amount Due', 'BALANCE DUE:', 'Total to Pay']) {
+      expect(read([...bought, [due, '10.50']])).toEqual({
+        items,
+        adjustments: [],
+      });
+      expect(read([...bought, '2 Items', [due, '10.50']])).toEqual({
+        ...WHOLE,
+        items,
+      });
+    }
+    expect(read([...bought, ['Total', '10.50']])).toEqual({ ...WHOLE, items });
+    expect(
+      read([
+        ['', '6.50'],
+        ['Rye Bread', '4.00'],
+        ['Amount Due', '10.50'],
+      ]),
+    ).toMatchObject({ totalMinor: 1050, differenceMinor: 0 });
+  });
+
   test('a fee for the card without its amount leaves the total open', () => {
     const rows = (below: string): Row[] => [
       ...BOUGHT,

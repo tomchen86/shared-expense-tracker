@@ -35,6 +35,8 @@ const saysOnly = (words: string, list: readonly string[]) =>
 const TOTAL = phrases(
   'total|grand total|order total|total due|total amount|total to pay|total payable|amount due|amount payable|balance due|to pay',
 );
+/** Those that say what is to be paid, which an old balance is a part of. */
+const DUE = / (?:due|pay|payable) $/;
 const SUBTOTAL = phrases('subtotal|sub total');
 const PAYMENT = phrases('eftpos|eft|visa|mastercard|amex|purchase');
 const ONLY_PAYMENT = phrases(
@@ -138,6 +140,8 @@ const FIRST_WORDS: ReadonlySet<string> = new Set(
 export interface Label {
   /** A total or a subtotal, whatever its currency. */
   total?: boolean;
+  /** A total of what is to be paid, such as `Amount Due`. */
+  due?: boolean;
   subtotal?: boolean;
   /** The code of a currency behind the label of a total, a payment or cash. */
   code?: string;
@@ -217,7 +221,8 @@ function totalOf(words: string): Label | undefined {
     .replace(/ (?:lnc|lncl|lncludlng) (?:gst|vat|tax)(?= )/, '')
     // The count of items may stand before a subtotal, without a word for it.
     .replace(/^ [\dol]+(?= sub ?total $)/, '');
-  if (saysOnly(label, TOTAL)) return { total: true, code };
+  if (saysOnly(label, TOTAL))
+    return { total: true, due: DUE.test(label), code };
   if (saysOnly(label, SUBTOTAL)) return { subtotal: true, code };
   return undefined;
 }

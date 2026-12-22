@@ -281,7 +281,13 @@ function hasUnnamed(
       return false;
     // Below the items the line above it is not its name: it may say `Member price`.
     if (at > end ? name : namedBy(rows, roles, at).name) return false;
-    return minor < 0 || (at > end && (at < lastTotal || at === nextBelow));
+    if (minor < 0) return true;
+    if (at > end) return at < lastTotal || at === nextBelow;
+    // Right above what is due it may be an old balance as well as an item.
+    return (
+      rows[end].label.due === true &&
+      rows.slice(at + 1, end).every((row) => row.minor === undefined)
+    );
   });
 }
 
