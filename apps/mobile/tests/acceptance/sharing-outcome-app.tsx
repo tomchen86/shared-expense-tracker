@@ -111,12 +111,13 @@ export const memberRejects = (code = CODE_A) =>
 export const memberRemovesThePhone = () =>
   removedOnApi(BRISBANE_ID, phoneDevice());
 
-/** A member's phone uploads a new card for Brisbane's invite: the card of the scenarios with these changes. */
+/** A member's phone uploads a new card for Brisbane's invite: the card of the scenarios with these changes, and fields of `more` besides. */
 export function cardBecomes(
   members: typeof BRISBANE_CARD.members,
   name = BRISBANE_CARD.name,
+  more: Record<string, unknown> = {},
 ) {
-  cardOnApi(CODE_A, sealedCard(CODE_A, S, { name, members }));
+  cardOnApi(CODE_A, sealedCard(CODE_A, S, { name, members, ...more }));
 }
 
 const stamp = (counter: number) => ({ ms: T, counter, device: TAYLORS_PHONE });

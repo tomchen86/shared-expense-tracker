@@ -37,6 +37,7 @@ import {
   secureStoreEntry,
   setApiTime,
   setClock,
+  storedContents,
   storedEvents,
   sync,
   titles,
@@ -438,6 +439,11 @@ describe('SHARING-490.1', () => {
     expect(await invitesHeld(newer)).toEqual([]);
     // The event that deletes it has gone up.
     expect(await unsent(newer)).toEqual([]);
+    expect(
+      await storedContents(brisbane, keyOf(newer, brisbane, 2)),
+    ).toContainEqual(
+      expect.objectContaining({ type: 'invite', id: code, deleted: true }),
+    );
     // The old phone still knows the link, which opens nothing now.
     expect(await sendAs(taylor, 'GET', `/invites/${code}`)).toEqual({
       status: 404,
@@ -472,7 +478,37 @@ describe('SHARING-490.1', () => {
     expect(await invitesHeld(again)).toEqual([]);
   });
 
-  test('[SHARING-490.1] approves no request under that invite while it is not revoked', async () => {
+  test('[SHARING-490.1] revokes an invite the old phone makes after it has sent its data', async () => {
+    const invite = await taylorAlone();
+    const { taylor, brisbane } = invite;
+    // The link is turned off, so that the next one has a code of its own.
+    await on(taylor, () =>
+      // The phone started last is Taylor's, so these are its modules.
+      jest
+        .requireActual<typeof import('../../src/sharing/invites')>(
+          '../../src/sharing/invites',
+        )
+        .revokeInvite(taylor.database, brisbane, invite.code),
+    );
+    await sync(taylor);
+    let late = '';
+
+    const { newer } = await movesTo(taylor, invite, async (fresh) => {
+      // The old phone's clock is a minute on, so the invite is stamped later than the
+      // entry the new phone writes for itself next.
+      setClock(taylor, LATER + MINUTE);
+      late = await invites(taylor, brisbane);
+      await sync(taylor);
+      setClock(fresh, LATER);
+    });
+    await sync(newer);
+    await sync(newer);
+
+    expect(await revocationsOf(late, newer)).toEqual([200]);
+    expect(await invitesHeld(newer)).toEqual([]);
+  });
+
+  test('[SHARING-490.1] offers and gives no approval of a request under that invite while it is not revoked', async () => {
     const invite = await taylorAlone();
     const { taylor, brisbane } = invite;
     const evan = await phoneOf('Evan', invite);
@@ -487,6 +523,17 @@ describe('SHARING-490.1', () => {
       )
     ).find(({ deviceId: by }) => by === E)!;
 
+    // What the request's menu asks before it shows Approve.
+    expect(
+      await on(newer, () =>
+        // The phone started last is the new one, so these are its modules.
+        jest
+          .requireActual<typeof import('../../src/sharing/join-decisions')>(
+            '../../src/sharing/join-decisions',
+          )
+          .joinRequestDecision(newer.database, brisbane, request),
+      ),
+    ).toMatchObject({ reason: 'revoking' });
     expect(
       await on(newer, () =>
         newer.sharing.approveJoinRequest(newer.database, brisbane, request),
@@ -497,12 +544,15 @@ describe('SHARING-490.1', () => {
     expect(await isMemberDevice(brisbane, E)).toBe(false);
   });
 
-  test('[SHARING-490.1] keeps the invite another member’s phone, which the roster names, makes after a move', async () => {
+  test('[SHARING-490.1] [SHARING-284.1] revokes the invite another member’s phone, which the roster names, made before a move, and keeps the one it makes after it', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
     const { newer } = await movesTo(dana, invite);
     await sync(newer);
+    // Dana's old phone, which has left, knew that link.
+    expect(await revocationsOf(invite.code, newer)).toEqual([200]);
     await sync(taylor);
     const next = await invites(taylor, brisbane);
+    expect(next).not.toBe(invite.code);
     await sync(taylor);
 
     await sync(newer);

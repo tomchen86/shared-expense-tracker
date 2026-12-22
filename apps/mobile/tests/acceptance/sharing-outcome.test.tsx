@@ -517,6 +517,7 @@ describe('SHARING-132.2', () => {
   test('[SHARING-132.2] [SHARING-211.1] leaves a request waiting when the card read again has a group name that holds a control character, though the member they picked has a phone by now', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID), 'Bris\u0000bane');
+    const stored = rowsWith(S);
     const readBefore = reads().length;
 
     await comesBack();
@@ -524,6 +525,18 @@ describe('SHARING-132.2', () => {
     await aMomentPasses();
 
     expect(await shownCard()).toEqual(['Brisbane', WAITING_CARD]);
+    expect(stored).toHaveLength(1);
+    expect(rowsWith(S)).toEqual(stored);
+  });
+
+  test('[SHARING-132.2] [SHARING-212.2] asks the person to choose again from a card with a field it does not know', async () => {
+    await waiting('Casey');
+    // The app's own word for a card it could not read.
+    cardBecomes(taken(CASEY_ID), BRISBANE_CARD.name, { kind: 'notice' });
+
+    await comesBack();
+
+    await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
   test('[SHARING-132.2] [SHARING-212.2] draws no form to choose again from a card whose group name holds an unpaired surrogate, and draws it once the card is right', async () => {

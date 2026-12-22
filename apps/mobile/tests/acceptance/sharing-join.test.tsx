@@ -1515,11 +1515,13 @@ describe('SHARING-132.2', () => {
     // What no group's name holds (SYNC-468.1), so no request may store it.
     ...[
       ['NUL in it', 'Bris\u0000bane'],
+      ['an unpaired high surrogate in it', 'Bris\ud800bane'],
       ['a line feed at its end', 'Brisbane\n'],
       ['a tab at its start', '\tBrisbane'],
       ['a carriage return at its end', 'Brisbane\r'],
       ['U+001F at its end', 'Brisbane\u001f'],
       ['DEL at its end', 'Brisbane\u007f'],
+      ['U+0080 at its end', 'Brisbane\u0080'],
       ['U+009F at its end', 'Brisbane\u009f'],
       ['an unpaired high surrogate at its end', 'Brisbane\ud800'],
       ['an unpaired low surrogate at its start', '\udc00Brisbane'],
@@ -1556,13 +1558,32 @@ describe('SHARING-132.2', () => {
     await requested();
 
     expect(joinLines()[0]).toBe(WAITING);
-    expect(rowsWith(CODE_A, name)).toHaveLength(1);
+    expect(rowsWith(CODE_A, json(name))).toHaveLength(1);
+  });
+
+  test('[SHARING-132.2] shows the form for a card with a member whose name has a tab in it', async () => {
+    invites(CODE_A, S, {
+      ...BRISBANE_CARD,
+      members: BRISBANE_CARD.members.map((member) =>
+        member.id === CASEY_ID ? { ...member, name: 'Cas\tey' } : member,
+      ),
+    });
+    await startAs();
+
+    await openLink(BRISBANE_LINK);
+
+    // `joinLines` gives a tab as a space.
+    expect(joinLines()).toEqual(
+      FORM.map((line) => (line === 'Casey' ? 'Cas ey' : line)),
+    );
   });
 
   test('[SHARING-132.2] shows the form for a card with fields it does not know', async () => {
     invites(CODE_A, S, {
       ...BRISBANE_CARD,
       note: 'hi',
+      // The app's own word for a card it could not read.
+      kind: 'notice',
       members: BRISBANE_CARD.members.map((member) => ({
         ...member,
         color: '#D81B60',
