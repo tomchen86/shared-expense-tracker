@@ -14,10 +14,12 @@ import {
   isSnapshotNeededResponse,
   isUploadEventsResponse,
   readSnapshotNeededBy,
+  type AddedKind,
   type EventsPageResponse,
   type GroupRefusal,
   type RelayedEvent,
   type UploadEventsRequest,
+  type UploadedEvent,
 } from '@shared-expense/domain/api';
 import { decrypt } from '@shared-expense/domain/crypto';
 import { notifyExpensesChanged } from '../ledger/expenses';
@@ -32,6 +34,7 @@ import {
   showTransferRefusal,
 } from '../sharing/transfer-finish';
 import type { Database, SqlExecutor } from '../storage';
+import { withAddedKinds } from './added-kinds';
 import {
   applyReceivedEvents,
   notifyApplied,
@@ -386,16 +389,23 @@ async function storePage(
         return settledRecords(tx, groupId, revised);
       },
     );
-    // A refused event also advances the cursor. Forget our uploads in the stored prefix (SYNC-161.1).
+    // A refused event also advances the cursor. Forget our uploads in the stored prefix
+    // (SYNC-161.1). What of it was never confirmed stays unsent, and the API has it: no
+    // later page carries it again, so it is marked with the cursor (SYNC-520.1).
     const ownIds = events
       .filter(({ device }) => device === ledger.device)
       .map(({ id }) => id);
-    if (ownIds.length > 0)
+    if (ownIds.length > 0) {
+      const ours = `groupId = ? AND id IN (${ownIds.map(() => '?').join(', ')})`;
       await tx.run(
-        `DELETE FROM sync_outbox WHERE groupId = ? AND id IN (${CONFIRMED_EVENT_IDS})
-         AND id IN (${ownIds.map(() => '?').join(', ')})`,
+        `DELETE FROM sync_outbox WHERE ${ours} AND id IN (${CONFIRMED_EVENT_IDS})`,
         [groupId, ...ownIds],
       );
+      await tx.run(`UPDATE sync_outbox SET returned = 1 WHERE ${ours}`, [
+        groupId,
+        ...ownIds,
+      ]);
+    }
     const cursor = ledger.cursor + events.length;
     // The notice goes once a sync has downloaded to the end without stopping (SYNC-75.2).
     const waitsForUpdate =
@@ -541,43 +551,52 @@ async function download(
 interface UnsentRow {
   id: string;
   content: string;
+  /** The kind of record the event adds to the group, if it adds one (withAddedKinds). */
+  adds?: AddedKind;
 }
 
-/** The body of an upload of `events`. */
-function uploadBody(
+/** An upload of `events`, which are `rows` encrypted: it says what those add (SYNC-520.1). */
+function uploadOf(
+  epoch: number,
+  events: UploadedEvent[],
+  rows: readonly UnsentRow[],
+): UploadEventsRequest {
+  const added = [...new Set(rows.flatMap(({ adds }) => adds ?? []))];
+  return { epoch, events, ...(added.length > 0 && { added }) };
+}
+
+/** The body of an upload of `rows`. */
+const uploadBody = (
   groupId: string,
   deviceId: string,
   epoch: number,
   key: Uint8Array,
-  events: readonly UnsentRow[],
-): string {
-  const request: UploadEventsRequest = {
-    epoch,
-    events: encryptEvents(groupId, deviceId, epoch, key, events),
-  };
-  return JSON.stringify(request);
-}
+  rows: readonly UnsentRow[],
+): string =>
+  JSON.stringify(
+    uploadOf(epoch, encryptEvents(groupId, deviceId, epoch, key, rows), rows),
+  );
 
 /**
  * The first of `rows` that one upload takes (SYNC-76.2): as many as fit a body of
- * 1,048,576 bytes. The body is ASCII, and a ciphertext is 41 bytes longer than its
- * plaintext, written in hexadecimal. Exported for its tests.
+ * 1,048,576 bytes, with what it says they add. The body is ASCII, and a ciphertext is 41
+ * bytes longer than its plaintext, written in hexadecimal. Exported for its tests.
  */
 export function firstUploadOf(
   rows: readonly UnsentRow[],
   epoch: number,
 ): UnsentRow[] {
-  let bytes = JSON.stringify({ epoch, events: [] }).length;
+  let bytes = 0;
   let count = 0;
   for (const { id, content } of rows) {
-    const more =
+    const around = uploadOf(epoch, [], rows.slice(0, count + 1));
+    bytes +=
       JSON.stringify({ id, content: '' }).length +
       2 * (eventPlaintext(content).length + EVENT_CONTENT_MINIMUM) +
       // A comma before every event but the first.
       Math.min(count, 1);
     // Never none: an event that fits no request alone is the API's to refuse.
-    if (count > 0 && bytes + more > BODY_LIMIT) break;
-    bytes += more;
+    if (count > 0 && JSON.stringify(around).length + bytes > BODY_LIMIT) break;
     count += 1;
   }
   return rows.slice(0, count);
@@ -617,11 +636,14 @@ async function upload(
       round.check();
       return {
         moved: await checkUnsentStamps(tx),
-        rows: await tx.all<UnsentRow & { epoch: number; sendPosition: number }>(
-          `SELECT o.id, o.content, g.epoch, o.sendPosition FROM ${UNSENT_EVENTS} o
-           JOIN sync_groups g ON g.groupId = o.groupId
-           WHERE o.groupId = ? ORDER BY o.sendPosition, o.position LIMIT ?`,
-          [groupId, UPLOAD_EVENT_LIMIT],
+        rows: await withAddedKinds(
+          tx,
+          await tx.all<UnsentRow & { epoch: number; sendPosition: number }>(
+            `SELECT o.id, o.content, g.epoch, o.sendPosition FROM ${UNSENT_EVENTS} o
+             JOIN sync_groups g ON g.groupId = o.groupId
+             WHERE o.groupId = ? ORDER BY o.sendPosition, o.position LIMIT ?`,
+            [groupId, UPLOAD_EVENT_LIMIT],
+          ),
         ),
       };
     });
@@ -649,9 +671,10 @@ async function upload(
       unsent.rows = unsent.rows.filter((row) => row.sendPosition < first);
       if (!unsent.rows.length) break;
     }
+    // What the request takes. One sent again takes it anew, from the same events: what it
+    // says they add is as of then (SYNC-520.1) and counts in its size, so it may take fewer.
     let events = firstUploadOf(unsent.rows, epoch);
     let fresh: string[] = [];
-    const ids = events.map(({ id }) => id);
     const send = (underEpoch: number, underKey: Uint8Array) =>
       sendApiRequest(database, {
         apiUrl,
@@ -663,24 +686,33 @@ async function upload(
         beforeSend: async () => {
           fresh = await database.transaction((tx) => {
             round.check();
-            return beginUpload(tx, ids);
+            return beginUpload(
+              tx,
+              events.map(({ id }) => id),
+            );
           });
         },
         // The stamps were checked against a clock the API has just corrected (SYNC-87.2).
         bodyAfterClockCorrection: async () => {
-          const checked = await database.transaction(async (tx) => {
+          const again = await database.transaction(async (tx) => {
             round.check();
-            return {
-              moved: await recheckStamps(tx, fresh),
-              rows: await tx.all<UnsentRow>(
-                `SELECT o.id, o.content FROM json_each(?) sent
-                 JOIN ${UNSENT_EVENTS} o ON o.id = sent.value ORDER BY sent.key`,
-                [JSON.stringify(ids)],
-              ),
-            };
+            const moved = await recheckStamps(tx, fresh);
+            const rows = await tx.all<UnsentRow>(
+              `SELECT o.id, o.content FROM json_each(?) sent
+               JOIN ${UNSENT_EVENTS} o ON o.id = sent.value ORDER BY sent.key`,
+              [JSON.stringify(events.map(({ id }) => id))],
+            );
+            const taken = firstUploadOf(
+              await withAddedKinds(tx, rows),
+              underEpoch,
+            );
+            // The API stored nothing of the request it refused.
+            await refusedUpload(tx, fresh);
+            const ids = taken.map(({ id }) => id);
+            return { moved, events: taken, fresh: await beginUpload(tx, ids) };
           });
-          notify(database, checked.moved);
-          events = checked.rows;
+          notify(database, again.moved);
+          ({ events, fresh } = again);
           return uploadBody(groupId, deviceId, underEpoch, underKey, events);
         },
       });
@@ -704,6 +736,10 @@ async function upload(
         follow.keyMissing ??= {};
         break;
       }
+      events = firstUploadOf(
+        await withAddedKinds(database, events),
+        refusal.epoch,
+      );
       ({ answer, refusal } = await attempt(refusal.epoch, named));
     }
     end.noAnswer = answer.outcome === 'no-answer';

@@ -27,10 +27,28 @@ const settings = (sql: ISql) => sql`
   notify_repayments AS "repayments"`;
 
 /**
+ * Stores all three settings, and resolves with them, or with nothing when the phone is no
+ * member phone. It takes no lock but its row's: a move that finishes meanwhile hands over
+ * what this stored, or has deleted the row (SHARING-458.1).
+ */
+export async function saveNotificationSettings(
+  sql: ISql,
+  groupId: string,
+  deviceId: string,
+  { joinRequests, newExpenses, repayments }: NotificationSettings,
+): Promise<NotificationSettings | undefined> {
+  const [stored] = await sql<NotificationSettings[]>`
+    UPDATE group_members SET notify_join_requests = ${joinRequests},
+      notify_expenses = ${newExpenses}, notify_repayments = ${repayments}
+    WHERE group_id = ${groupId} AND device_id = ${deviceId}
+    RETURNING ${settings(sql)}`;
+  return stored;
+}
+
+/**
  * A member phone's own notification settings in a group (ADR-0077). The routes run after
  * signature verification, and each checks how its request is written before it looks up
- * the phone's membership (SHARING-456.1). Neither takes the group's lock: each is one
- * statement on one row, which is gone when the phone is no member phone any more.
+ * the phone's membership (SHARING-456.1).
  */
 export const notificationRoutes = new Hono<AppEnv>()
   .get('/groups/:groupId/notifications', async (c, next) => {
@@ -58,11 +76,11 @@ export const notificationRoutes = new Hono<AppEnv>()
     ) {
       return refuse('request');
     }
-    const { sql } = c.env;
-    const [stored] = await sql<NotificationSettings[]>`
-      UPDATE group_members SET notify_join_requests = ${change.joinRequests},
-        notify_expenses = ${change.newExpenses}, notify_repayments = ${change.repayments}
-      WHERE group_id = ${groupId} AND device_id = ${c.var.deviceId}
-      RETURNING ${settings(sql)}`;
+    const stored = await saveNotificationSettings(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      change,
+    );
     return stored ? c.json(stored) : refuse('not-a-member');
   });
