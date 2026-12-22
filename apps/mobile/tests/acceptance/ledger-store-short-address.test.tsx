@@ -46,6 +46,7 @@ import {
   storeMenuRows,
   storeSheet,
   typeInSearch,
+  wait,
 } from './ledger-store-app';
 import type { MapPlace } from '../../src/ledger/map-search';
 import type { Database } from '../../src/storage';
@@ -433,6 +434,20 @@ test('[LEDGER-483.1] keeps no short address of a place that has no address, or n
   expect(await storeOf('Sunset')).toEqual(ELEPHANT_MOUNTAIN);
 });
 
+test('[LEDGER-483.1] keeps the short address the map gives for a place that is on the form already without one, chosen among the stores used recently', async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Coffee', amount: '6.00' });
+  await chooseStoreOption(0);
+
+  await chooseStore(XINYI);
+  await press('Add');
+  await expectFormClosed();
+
+  expect(await storeOf('Coffee')).toEqual(XINYI);
+});
+
 // LEDGER-484.1: the short address built before iOS 26
 
 test('[LEDGER-484.1] builds the short address of a place in Taiwan in the order its road is written in, Chinese or English', async () => {
@@ -465,6 +480,22 @@ test('[LEDGER-484.1] takes the order from the road when the locality is in anoth
       { number: '28號', road: '新站路', locality: 'Banqiao District' },
     ]),
   ).toEqual(['406 Bourke St, 墨爾本', 'Banqiao District 新站路28號']);
+});
+
+test('[LEDGER-484.1] takes the order from a Chinese character anywhere in the road, not from an accent in it, nor from the number', async () => {
+  await startExpenses();
+
+  expect(
+    await shortAddressesBuilt([
+      { number: '8', road: 'Rue Saint-Honoré', locality: 'Paris' },
+      { number: '28號', road: '101大道', locality: '信義區' },
+      { number: '28', road: '新站路', locality: '板橋區' },
+    ]),
+  ).toEqual([
+    '8 Rue Saint-Honoré, Paris',
+    '信義區 101大道28號',
+    '板橋區 新站路28',
+  ]);
 });
 
 test('[LEDGER-484.1] leaves out a number that is missing or empty', async () => {
@@ -616,6 +647,7 @@ test('[LEDGER-486.1] lists a store once whatever short address it has, with the 
   await alerts.choose('Discard');
   await expectFormClosed();
 
+  await wait(60_000);
   await editExpense(await idOf('Coffee'), { title: 'Flat white' });
   await openNewExpense();
 
@@ -647,6 +679,53 @@ test("[LEDGER-486.1] marks the form's store when the menu lists it with a short 
   await expectFormClosed();
   expect((await expenseTitled('Tea')).amountMinor).toBe(600);
   expect(await storeOf('Tea')).toEqual(STARBUCKS_XINYI);
+});
+
+test("[LEDGER-486.1] keeps the short address of the form's store on New Expense when the option marked as selected, listed without one, is chosen", async () => {
+  await startExpenses();
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Tea' });
+  await openNewExpense();
+  await fillForm({ title: 'Coffee', amount: '6.00' });
+  await chooseStore(XINYI);
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', null, true],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(0);
+  await press('Add');
+  await expectFormClosed();
+
+  expect(await storeOf('Coffee')).toEqual(XINYI);
+});
+
+test('[LEDGER-486.1] lists a branch that has two different short addresses once, marks it, and has no changes when it is chosen in the Store menu or on the map', async () => {
+  // As iOS 26 gave it, and as an earlier iOS built it: without the floor.
+  const withFloor = { ...XINYI, shortAddress: `1/F, ${XINYI_SHORT}` };
+  await startExpenses();
+  await addExpenseAt(NANJING, { title: 'Latte' });
+  await addExpenseAt(withFloor, { title: 'Tea' });
+  await addExpenseAt(XINYI, { title: 'Coffee' });
+  expect(await storeOf('Tea')).toEqual(withFloor);
+  await openEditExpense(await idOf('Tea'));
+  expect(storeMenuRows()).toEqual([
+    ['Starbucks', XINYI_SHORT, true],
+    ['Starbucks', NANJING_SHORT, false],
+    [NO_STORE, null, false],
+    [SEARCH_STORES, null, false],
+  ]);
+
+  await chooseStoreOption(0);
+  expect(formButton('Save').disabled).toBe(true);
+  await chooseStore(XINYI);
+  expect(formButton('Save').disabled).toBe(true);
+  await fillForm({ amount: '6.00' });
+  await press('Save');
+  await expectFormClosed();
+
+  expect((await expenseTitled('Tea')).amountMinor).toBe(600);
+  expect(await storeOf('Tea')).toEqual(withFloor);
 });
 
 test('[LEDGER-486.1] has no changes, and saves no short address, when the same place is chosen on the map again with one', async () => {

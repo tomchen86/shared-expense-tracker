@@ -505,6 +505,12 @@ test.each(BROKEN_SHORT_ADDRESSES)(
 test.each<[string, unknown, unknown]>([
   ['the same store with no short address', STARBUCKS_SHORT, STARBUCKS],
   ['the same store with a short address', STARBUCKS, STARBUCKS_SHORT],
+  [
+    // The earlier text is the greater one, which SYNC-542.1 keeps at one stamp.
+    'the same store with another short address',
+    cafe('1 Queen St, Spring Hill'),
+    cafe('1 Queen St, Brisbane'),
+  ],
   ['a store with only a name', STARBUCKS_SHORT, STALL],
   ['a store with an address and no short one', STARBUCKS_SHORT, QUEEN],
 ])(

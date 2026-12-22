@@ -13,7 +13,7 @@ What exists:
 - Format version 1 changes only by a new ADR until a release tag holds it (ADR-0058, ADR-0061, ADR-0066, ADR-0067). No release tag exists. Before the first release nothing is kept for the data of older builds (the owner).
 - The app keeps a store's address as the one line Apple Maps gives. Only the search has the place's parts, and only while it holds the map's answer.
 - Android has no map search (ADR-0059), so the stores with an address that it shows come from an event, a snapshot or an export file.
-- Measured on 2026-12-21 with `MKLocalSearch` on macOS 27.3, on a system in Traditional Chinese and on one in English: the short address has the road, the number and the district or city, as "板橋區 新站路28號", "No. 28 Xinzhan Rd, Banqiao District" and "60 Elizabeth St, Melbourne". It usually leaves out the floor, so two branches in one building can have the same one. Every place measured had one; the API says it can be missing.
+- Measured on 2026-12-22 with `MKLocalSearch` in Traditional Chinese and in English, on macOS 27.3 and in a simulator with iOS 27.2, which gave the same values for all 53 places searched on both: the short address has the road, the number when the place has one, and the district or city, as "板橋區 新站路28號", "No. 28 Xinzhan Rd, Banqiao District" and "60 Elizabeth St, Melbourne". It usually leaves out the floor, so two branches in one building can have the same one. Every place measured had one; the API says it can be missing.
 
 Also considered:
 

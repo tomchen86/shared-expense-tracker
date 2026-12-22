@@ -667,7 +667,7 @@ test.each([
   },
 );
 
-test('[SYNC-435.1] [SYNC-22.3] writes the items in the form’s order, each with its people in the order of the shares, a named item of 0 too and no item left empty, and the rest in proportion', async () => {
+test('[SYNC-435.1] [SYNC-22.4] writes the items in the form’s order, each with its people in the order of the shares, a named item of 0 too and no item left empty, and the rest in proportion', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -698,7 +698,7 @@ test('[SYNC-435.1] [SYNC-22.3] writes the items in the form’s order, each with
   });
 });
 
-test('[SYNC-435.1] [SYNC-22.3] writes a row for each amount typed, none for a sharer with no amount, and the people who share the rest; a percentage of 0 is written too', async () => {
+test('[SYNC-435.1] [SYNC-22.4] writes a row for each amount typed, none for a sharer with no amount, and the people who share the rest; a percentage of 0 is written too', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -736,7 +736,7 @@ test('[SYNC-435.1] [SYNC-22.3] writes a row for each amount typed, none for a sh
   });
 });
 
-test('[SYNC-22.3] [SYNC-435.1] a personal expense that becomes the shared ledger’s By item is written with its item and its shares', async () => {
+test('[SYNC-22.4] [SYNC-435.1] a personal expense that becomes the shared ledger’s By item is written with its item and its shares', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addExpense({ amount: '10.00' });

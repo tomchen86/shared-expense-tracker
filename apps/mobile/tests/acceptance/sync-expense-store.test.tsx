@@ -191,9 +191,9 @@ const NO_STORE_STORED = {
   longitude: null,
 };
 
-// SYNC-22.3: the first event
+// SYNC-22.4: the first event
 
-test('[SYNC-22.3] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
+test('[SYNC-22.4] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt(STARBUCKS_101));
@@ -205,7 +205,7 @@ test('[SYNC-22.3] [LEDGER-265.2] writes a first event with seven units when a sh
   expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
 });
 
-test('[SYNC-22.3] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
+test('[SYNC-22.4] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt('Night market stall'));
@@ -214,7 +214,7 @@ test('[SYNC-22.3] [LEDGER-265.2] writes a store that is only a name with a null 
   expect(unitsIn(events[0]).store).toEqual({ value: STALL });
 });
 
-test('[LEDGER-230.5] [SYNC-22.3] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
+test('[LEDGER-230.5] [SYNC-22.4] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinnerAt('Night market stall');
@@ -243,7 +243,7 @@ test('[LEDGER-230.5] [SYNC-22.3] lists the store of a new expense that was not a
   );
 });
 
-test("[SYNC-22.3] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
+test("[SYNC-22.4] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
   await startShared();
   const added = await eventsOf(() => addExpenseAt(STARBUCKS_101));
   const coffee = await expenseTitled('Coffee run');
@@ -419,7 +419,7 @@ test('[SYNC-23.5] writes the store when a save changes only its address and loca
   expect(await storedStoreOf(dinner.id)).toEqual(moved);
 });
 
-// SYNC-23.5 and SYNC-411.3: a save of an expense that keeps a stamp for its store
+// SYNC-23.5 and SYNC-411.4: a save of an expense that keeps a stamp for its store
 
 /**
  * The expense's row holds `store` and keeps the stamp `kept` for it, while its record stays
@@ -453,7 +453,7 @@ async function keptStampOf(id: string) {
   return row.storeStamp;
 }
 
-test('[SYNC-23.5] [SYNC-411.3] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
+test('[SYNC-23.5] [SYNC-411.4] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -488,9 +488,9 @@ test('[SYNC-23.5] [SYNC-411.3] judges whether a save changed the store of an exp
   expect(await keptStampOf(dinner.id)).toBeNull();
 });
 
-// SYNC-410.1: the stores a group has when it becomes a shared ledger
+// SYNC-410.2: the stores a group has when it becomes a shared ledger
 
-test('[SYNC-410.1] [LEDGER-265.2] gives the store an expense had before its group was shared a unit of its own, at the stamp the expense got, and none to an expense without a store', async () => {
+test('[SYNC-410.2] [LEDGER-265.2] gives the store an expense had before its group was shared a unit of its own, at the stamp the expense got, and none to an expense without a store', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   await addDinnerAt(undefined, 'Lunch');
@@ -508,7 +508,7 @@ test('[SYNC-410.1] [LEDGER-265.2] gives the store an expense had before its grou
   expect(Object.keys(lunch).sort()).toEqual(SIX_UNITS);
 });
 
-test('[SYNC-410.1] gives the store of an expense in the trash its unit too, with a null address and location when it is only a name', async () => {
+test('[SYNC-410.2] gives the store of an expense in the trash its unit too, with a null address and location when it is only a name', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');

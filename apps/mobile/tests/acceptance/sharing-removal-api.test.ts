@@ -2082,7 +2082,7 @@ describe('SHARING-289.6', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
-  test('[SHARING-289.6] [SYNC-411.3] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
+  test('[SHARING-289.6] [SYNC-411.4] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
     const world = await danaIn();
     const { taylor, dana, D, brisbane, ids } = world;
     await addExpense(taylor, { title: 'Dinner' });

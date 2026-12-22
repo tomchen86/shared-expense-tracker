@@ -312,13 +312,22 @@ const titleOf = (title: string, where = '1'): TextEdit => ({
       FROM expenses WHERE hex(title) = '${hex}' AND ${where}`,
 });
 
-/** One column of Coffee run, a personal expense, as an edit; `set` is what else the edit sets, and `and` what else must then be so. */
-const ofCoffeeRun = (column: string, set = '', and = '1'): TextEdit => ({
+/** One column of the expense titled `title`, as an edit; `set` is what else the edit sets, and `and` what else must then be so. */
+const ofExpense = (
+  title: string,
+  column: string,
+  set = '',
+  and = '1',
+): TextEdit => ({
   sql: (text) =>
-    `UPDATE expenses SET ${set}${column} = ${sqlText(text)} WHERE title = 'Coffee run'`,
+    `UPDATE expenses SET ${set}${column} = ${sqlText(text)} WHERE title = '${title}'`,
   holds: (hex) =>
-    `SELECT hex(${column}) = '${hex}' AND ${and} AS edited FROM expenses WHERE title = 'Coffee run'`,
+    `SELECT hex(${column}) = '${hex}' AND ${and} AS edited FROM expenses WHERE title = '${title}'`,
 });
+
+/** One column of Coffee run, a personal expense, as an edit. */
+const ofCoffeeRun = (column: string, set?: string, and?: string) =>
+  ofExpense('Coffee run', column, set, and);
 
 /** Gives Coffee run the note `text`. */
 const NOTE_OF_COFFEE_RUN = ofCoffeeRun('note');
@@ -1345,13 +1354,21 @@ const TAIPEI_101 =
   'No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110';
 const SHORT = 'No. 7 Xinyi Rd Sec 5, Xinyi District';
 
-/** Gives Coffee run the store Starbucks at `address`, or at none, with no position and the short address `text`. */
-const shortAddressOfCoffeeRun = (address: string | null = TAIPEI_101) => {
+/**
+ * Gives the expense titled `title`, of which `where` is true, the store Starbucks at
+ * `address`, or at none, with no position and the short address `text`.
+ */
+const shortAddressOf = (
+  title: string,
+  where = '1',
+  address: string | null = TAIPEI_101,
+) => {
   const at = address === null ? 'NULL' : `'${address}'`;
-  return ofCoffeeRun(
+  return ofExpense(
+    title,
     'storeShortAddress',
     `storeName = 'Starbucks', storeAddress = ${at}, `,
-    `storeName = 'Starbucks' AND storeAddress IS ${at} AND storeLatitude IS NULL AND storeLongitude IS NULL`,
+    `storeName = 'Starbucks' AND storeAddress IS ${at} AND storeLatitude IS NULL AND storeLongitude IS NULL AND ${where}`,
   );
 };
 
@@ -1377,14 +1394,40 @@ describe('BACKUP-105.1', () => {
     "[BACKUP-105.1] writes nothing and says the file cannot be used when the short address of a personal expense's store %s",
     async (_what, text) => {
       const file = withShortAddresses(await taylorsFile());
-      await expectCannotUse(withText(file, shortAddressOfCoffeeRun(), text));
+      await expectCannotUse(withText(file, shortAddressOf('Coffee run'), text));
     },
   );
 
   test("[BACKUP-105.1] writes nothing and says the file cannot be used when a personal expense's store has a short address and no address", async () => {
     const file = withShortAddresses(await taylorsFile());
-    await expectCannotUse(withText(file, shortAddressOfCoffeeRun(null), SHORT));
+    await expectCannotUse(
+      withText(file, shortAddressOf('Coffee run', '1', null), SHORT),
+    );
   });
+
+  // Not NUL, which BACKUP-64.1 refuses in every column.
+  test.each<[string, () => Promise<string>, TextEdit]>([
+    [
+      'an expense in the Trash',
+      taylorsFile,
+      shortAddressOf('Lunch', 'trashOrder IS NOT NULL'),
+    ],
+    [
+      "a shared ledger's expense whose record has no store",
+      ledgerFile,
+      shortAddressOf(
+        'Dinner',
+        `(SELECT json_type(record, '$.units.store') IS NULL FROM sync_records
+          WHERE type = 'expense' AND id = expenses.id)`,
+      ),
+    ],
+  ])(
+    '[BACKUP-105.1] writes nothing and says the file cannot be used when the short address of the store of %s ends with a line feed',
+    async (_what, make, edit) => {
+      const file = withShortAddresses(await make());
+      await expectCannotUse(withText(file, edit, `No. 7${LINE_FEED}`));
+    },
+  );
 
   test.each<[string, string]>([
     ['in English', SHORT],
@@ -1393,7 +1436,7 @@ describe('BACKUP-105.1', () => {
     "[BACKUP-105.1] asks to replace for a file in which a personal expense's store has a short address %s",
     async (_what, text) => {
       const file = withShortAddresses(await taylorsFile());
-      await expectReplace(withText(file, shortAddressOfCoffeeRun(), text));
+      await expectReplace(withText(file, shortAddressOf('Coffee run'), text));
     },
   );
 
