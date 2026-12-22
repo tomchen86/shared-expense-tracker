@@ -77,15 +77,16 @@ export function cleanLine(text: string): string {
 const SIGN = '[$\u00a2-\u00a5\u0e3f\u20a0-\u20cf]';
 /** A minus sign or a dash. */
 const MINUS = '[-\u2212\u2013\u2014]';
-const CURRENCY = `[A-Z]{0,3}${SIGN}|[A-Z]{3}`;
+const CURRENCY = `[A-Z]{0,3}${SIGN}|[A-Z]{3}(?: ${SIGN})?`;
 const NUMBER =
   '\\d{1,3}(?:,\\d{3})+\\.\\d\\d|\\d{1,3}(?:\\.\\d{3})+,\\d\\d|\\d+[.,]\\d\\d';
 /**
- * A whole amount and all that may touch it: brackets, a minus sign, its currency, and a mark for
- * tax behind it. That mark is never an `L`, because `12.50L` is a measure.
+ * A whole amount and all that may touch it or stand a space apart: brackets, a minus sign, its
+ * currency; and a mark for tax right behind it. That mark is never an `L`, because `12.50L` is a
+ * measure.
  */
 const AMOUNT = new RegExp(
-  `^(\\()?(${MINUS})?(${CURRENCY})?(${MINUS})?(${NUMBER})(${MINUS})?(${CURRENCY})?(${MINUS})?(\\))?[A-KM-Z*&]?$`,
+  `^(\\()? ?(${MINUS})? ?(${CURRENCY})? ?(${MINUS})? ?(${NUMBER}) ?(${MINUS})? ?(${CURRENCY})? ?(${MINUS})? ?(\\))?[A-KM-Z*&]?$`,
 );
 /** What of it may also stand apart, in front of the number and behind it: `-$`, `(`, `AUD`. */
 const IN_FRONT = new RegExp(
@@ -128,7 +129,7 @@ const NAMED: Partial<Record<string, string>> = {
 function isOwn(mark: string, currency: string): boolean | undefined {
   if (/^[A-Z]{3}$/.test(mark))
     return isCurrencyCode(mark) ? mark === currency : undefined;
-  const letters = mark.slice(0, -1);
+  const letters = mark.slice(0, -1).trim();
   return letters
     ? (NAMED[letters] ?? letters) === currency
     : (SIGN_OF[mark]?.includes(currency) ?? false);
@@ -141,7 +142,7 @@ function isMark(word: string | undefined, form: RegExp): boolean {
   return match !== null && (!mark || isOwn(mark, '') !== undefined);
 }
 
-/** Reads a word that is an amount (LEDGER-502.1), and nothing from any other. */
+/** Reads a word that is an amount (LEDGER-502.1), with its marks, and nothing from any other. */
 function figureOf(word: string, currency: string) {
   const match = /\d/.test(word) ? AMOUNT.exec(word) : null;
   if (!match) return undefined;
@@ -254,7 +255,7 @@ function amountAt(words: readonly string[], at: number, currency: string) {
     );
     if (dash > at && dash < to) to = dash;
   }
-  const figure = figureOf(words.slice(from, to).join(''), currency);
+  const figure = figureOf(words.slice(from, to).join(' '), currency);
   if (!figure) return undefined;
   if (isTaxed(to)) to += 1;
 
@@ -384,9 +385,21 @@ function isWhen(text: string): boolean {
   return (dates.length > 0 || isTime(text)) && !/[a-z]{3}/i.test(rest);
 }
 
-/** A card's number: whole, with spaces or without, or with marks for all but its last numbers. */
-const CARD =
-  /(?:[x*#.\u2022\u00b7][ -]?){4,}[\doil]{4}(?![a-z\d]|[.,]\d)|(?:^|\D)\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?!\d)|(?:^|\D)\d{4}([ -])\d{6}\2\d{5}(?!\d)/i;
+/** A digit, or a letter that is read for one. */
+const DIGIT = '[\\doil]';
+const MASK = 'x*#\u2022\u00b7\u2219\u25cf';
+/** A card's number: whole, in one piece or in groups, or with marks for all but its last digits. */
+const CARD = new RegExp(
+  [
+    `(?:[${MASK}][ -]?){4,}(?=\\w*\\d)${DIGIT}{4}(?![a-z]{2}|\\d|[.,]\\d)`,
+    // Dots lead to an amount or a measure too: `Flour....1000g`.
+    `(?:\u2026 ?|(?:[.${MASK}][ -]?){3,})\\d{4}(?![a-z\\d]|[.,]\\d)`,
+    `(?:^|\\D)${DIGIT}{16}(?!\\d)`,
+    `(?:^|\\D)${DIGIT}{4}([^a-z\\d])(?:${DIGIT}{4}\\1){2}${DIGIT}{3,4}(?!\\d)`,
+    `(?:^|\\D)${DIGIT}{4}([^a-z\\d])${DIGIT}{6}\\2${DIGIT}{5}(?!\\d)`,
+  ].join('|'),
+  'i',
+);
 
 /** Whether a text prints a card's number (LEDGER-518.1). */
 export const isCard = (text: string) => /\d/.test(text) && CARD.test(text);

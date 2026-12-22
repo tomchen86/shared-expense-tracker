@@ -409,6 +409,19 @@ describe('a sign and a currency', () => {
     ).toEqual(WHOLE);
   });
 
+  test('a code and a sign beside each other name one currency', () => {
+    expect(read([...BOUGHT, ['Total', 'AUD $10.50']])).toEqual(WHOLE);
+    expect(read([...BOUGHT, ['Total', 'USD $10.50']])).toEqual(NOTHING);
+  });
+
+  test('a measure in front of a sign is no amount in another currency', () => {
+    const drink: Row = ['Lemonade 1.25L $', '4.00'];
+    expect(read([BOUGHT[0], drink, ['Total', '10.50']])).toEqual({
+      ...WHOLE,
+      items: [soup, { name: 'Lemonade 1.25L', amountMinor: 400 }],
+    });
+  });
+
   test('a bracket without its other one, and two signs, make no amount', () => {
     for (const total of ['( 10.50', '10.50 )', '- 10.50 -'])
       expect(read([...ENDED, ['Total', total]])).toEqual(NO_TOTAL);
@@ -485,8 +498,26 @@ describe('the words of a row', () => {
     expect(named('1 x 100 Plus').items[2].name).toBe('100 Plus');
   });
 
-  test("a card's number is no name, though a digit of it was misread or more stands behind it", () => {
-    expect(named('Account XXXX XXXX 00O0')).toEqual(NO_TOTAL);
+  // With a digit misread, a letter right behind it, points between its groups, or a short mask.
+  test.each([
+    'Account XXXX XXXX 00O0',
+    'Account 0000 0000 O000 0000',
+    'Account XXXXXXXXXXXX0000C',
+    'Account 0000.0000.0000.0000',
+    'Account ***0000',
+    'Account \u20260000',
+  ])("%p prints a card's number and is no name", (name) => {
+    expect(named(name)).toEqual(NO_TOTAL);
+  });
+
+  test.each(['Maxxx 1000g', 'Water .... 1500ml', 'Loyalty 0000 0000 0000'])(
+    "%p prints no card's number",
+    (name) => {
+      expect(named(name)).toMatchObject({ items: [soup, bread, { name }] });
+    },
+  );
+
+  test('a long number is no part of a name', () => {
     expect(named('Account 0000000000/01').items[2].name).toBe('Account');
   });
 
