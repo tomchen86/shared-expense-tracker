@@ -20,6 +20,13 @@ tags:
     element: Quarter
     direction: DOWN
 - assertVisible: Payday.*
+# Payday pushes Quarter under iOS's floating tab bar, which Maestro still counts as visible.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
 - tapOn: Quarter
 - tapOn: Expenses
 - waitForAnimationToEnd
