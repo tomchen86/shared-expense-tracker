@@ -27,18 +27,24 @@ const isStoredAmount = (value: unknown) =>
   typeof value === 'string' && filterAmount(value) === value;
 
 /**
- * Only the seven conditions count. Those the screen does not offer must be off
- * (LEDGER-416.2, LEDGER-421.1).
+ * Only the filter conditions count. Those the screen does not offer must be off
+ * (LEDGER-416.3, LEDGER-421.1).
  */
 function isListFilter(
   value: unknown,
   expenseList: boolean,
 ): value is ListFilter {
   if (typeof value !== 'object' || value === null) return false;
-  const { categories, ledgers, payers, paidByMe, min, max, currency } =
+  const { categories, stores, ledgers, payers, paidByMe, min, max, currency } =
     value as Record<string, unknown>;
   return (
     isSelection(categories) &&
+    (stores === undefined ||
+      (Array.isArray(stores) &&
+        stores.every(
+          (store) => store === null || (isConditionText(store) && store !== ''),
+        ) &&
+        new Set(stores).size === stores.length)) &&
     isSelection(ledgers) &&
     isSelection(payers) &&
     typeof paidByMe === 'boolean' &&
@@ -97,7 +103,7 @@ async function pruneCategories(
  * Read in a transaction: a category name that no longer exists is forgotten for good, unless
  * `writeDrop` is false, which drops it only from what is returned (LEDGER-141.2). A stored
  * filter in a form the app does not write is no filter, and stays as it is stored
- * (LEDGER-416.2).
+ * (LEDGER-416.3).
  */
 export async function readListFilter(
   tx: SqlExecutor,
@@ -121,6 +127,13 @@ export async function readListFilter(
   return pruned;
 }
 
+/** The empty selection can be read, but is never written (LEDGER-444.1). */
+function forStorage(filter: ListFilter) {
+  return filter.stores?.length === 0
+    ? { ...filter, stores: undefined }
+    : filter;
+}
+
 export async function writeListFilter(
   tx: SqlExecutor,
   spaceId: string,
@@ -133,7 +146,7 @@ export async function writeListFilter(
   await tx.run(
     `INSERT INTO expense_list_orders (spaceId, sortOrder, currentFilter) VALUES (?, 'newest', ?)
      ON CONFLICT (spaceId) DO UPDATE SET currentFilter = excluded.currentFilter`,
-    [spaceId, JSON.stringify(filter)],
+    [spaceId, JSON.stringify(forStorage(filter))],
   );
 }
 
@@ -170,7 +183,7 @@ export async function readSavedFilters(
   return next;
 }
 
-/** Saving requires a current filter, so the list already has a row (LEDGER-143.4). */
+/** Saving requires a current filter, so the list already has a row (LEDGER-143.5). */
 export function writeSavedFilters(
   tx: SqlExecutor,
   spaceId: string,
@@ -178,7 +191,12 @@ export function writeSavedFilters(
 ) {
   return tx.run(
     'UPDATE expense_list_orders SET savedFilters = ? WHERE spaceId = ?',
-    [JSON.stringify(saved), spaceId],
+    [
+      JSON.stringify(
+        saved.map((item) => ({ ...item, filter: forStorage(item.filter) })),
+      ),
+      spaceId,
+    ],
   );
 }
 

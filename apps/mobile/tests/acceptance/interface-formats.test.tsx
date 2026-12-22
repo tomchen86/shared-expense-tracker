@@ -152,7 +152,7 @@ test.each([
   },
 );
 
-test('[SHELL-84.1] [INSIGHTS-23.4] the percentage and spoken number use Traditional Chinese even without a compatible number formatter', async () => {
+test('[SHELL-84.1] [INSIGHTS-23.5] the percentage and spoken number use Traditional Chinese even without a compatible number formatter', async () => {
   await startExpenses();
   await addExpense({ title: 'Taxi' });
   await openInsights();
@@ -170,7 +170,7 @@ test('[SHELL-84.1] [INSIGHTS-23.4] the percentage and spoken number use Traditio
   });
 });
 
-test('[SHELL-84.1] [INSIGHTS-23.4] a share too small for a tenth of a percent reads 0.0% without a Traditional Chinese number format', async () => {
+test('[SHELL-84.1] [INSIGHTS-23.5] a share too small for a tenth of a percent reads 0.0% without a Traditional Chinese number format', async () => {
   await startExpenses();
   await addExpense({ title: 'Mints', amount: '0.01', category: 'Shopping' });
   await addExpense({ title: 'Rent', amount: '1234.56' });

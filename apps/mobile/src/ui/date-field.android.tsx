@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { toLocalDate } from '@shared-expense/domain';
 import type { DateFieldProps } from './date-field';
@@ -16,6 +16,7 @@ export function DateField({
   bare = false,
   onChange,
 }: DateFieldProps) {
+  const { fontScale } = useWindowDimensions();
   const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const date = new Date(`${value}T12:00:00`);
@@ -39,7 +40,7 @@ export function DateField({
             : {
                 minHeight: 54,
                 padding: 16,
-                flexDirection: 'row',
+                flexDirection: fontScale > 1.3 ? 'column' : 'row',
                 justifyContent: 'space-between',
               }
         }

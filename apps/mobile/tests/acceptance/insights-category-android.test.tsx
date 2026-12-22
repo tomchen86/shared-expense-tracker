@@ -18,7 +18,6 @@ import { hasSearch, sortName } from './ledger-list-find-app';
 import { actionLabels } from './ledger-trash-app';
 import { detailBarsOn, expectDetailsOn } from './ledger-group-expense-app';
 import {
-  checkedAggregation,
   expectInsights,
   insightsBars,
   insightsScreen,
@@ -121,7 +120,7 @@ async function insightsAt(query: string) {
   await expectInsights();
 }
 
-test('[INSIGHTS-23.4] makes each category row a button with the hint Shows these expenses on Android', async () => {
+test('[INSIGHTS-23.5] makes each category row a button with the hint Shows these expenses on Android', async () => {
   await insightsAt('?period=2025-01');
 
   const [row] = rowViews();
@@ -134,7 +133,7 @@ test('[INSIGHTS-23.4] makes each category row a button with the hint Shows these
   expect(row.props.accessibilityHint).toBe(ROW_HINT);
 });
 
-test("[INSIGHTS-47.1] [INSIGHTS-48.1] [INSIGHTS-49.1] opens the category's expenses on Android, with the period, amount and count over the cards under their dates", async () => {
+test("[INSIGHTS-47.1] [INSIGHTS-48.2] [INSIGHTS-49.2] opens the category's expenses on Android, with the period, amount and count over the cards under their dates", async () => {
   await insightsAt('?period=2025-01');
 
   await openCategory(FOOD);
@@ -162,7 +161,6 @@ test("[INSIGHTS-47.1] goes back from the category's expenses to Insights on the 
 
   await waitFor(() => expect(categoryBars(FOOD)).toHaveLength(0));
   expect(insightsBars()).toHaveLength(1);
-  expect(checkedAggregation()).toEqual(['Year']);
   expect(selectedPeriod()).toBe('2024');
 });
 

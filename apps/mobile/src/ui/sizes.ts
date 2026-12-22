@@ -24,7 +24,7 @@ export const fontSizes = {
   addButtonGlyph: 32,
   cardTitle: 18,
   cardDetail: 14,
-  // A card's category emoji, grown by the system with the text (LEDGER-33.5).
+  // A card's category emoji, grown by the system with the text (LEDGER-33.6).
   cardEmoji: 24,
   rowDetail: 14,
   filterCapsule: 14,

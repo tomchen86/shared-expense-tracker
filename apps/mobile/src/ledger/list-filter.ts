@@ -1,8 +1,10 @@
 import type { Expense } from './expenses';
 
-/** The conditions remembered for a list (LEDGER-129.1). Limits keep the digits the user entered. */
+/** The conditions remembered for a list (LEDGER-129.2). Limits keep the digits the user entered. */
 export interface ListFilter {
   categories: string[];
+  /** Store names; null is an expense without one. Absent when stored before there was a Store. */
+  stores?: (string | null)[];
   ledgers: string[];
   payers: string[];
   paidByMe: boolean;
@@ -28,6 +30,7 @@ export const NO_FILTER: ListFilter = {
 
 export function hasFilter(filter: ListFilter) {
   return Boolean(
+    filter.stores?.length ||
     filter.categories.length ||
     filter.ledgers.length ||
     filter.payers.length ||
@@ -45,15 +48,16 @@ function decimalValue(text: string) {
   return `${whole.replace(/^0+/, '')}.${fraction.replace(/0+$/, '')}`;
 }
 
-function sameChoices(left: string[], right: string[]) {
+function sameChoices<T>(left: T[], right: T[]) {
   return left.length === right.length && left.every((id) => right.includes(id));
 }
 
-/** Selection order and equivalent spellings of a bound do not distinguish saved filters (LEDGER-143.4). */
+/** Selection order and equivalent spellings of a bound do not distinguish saved filters (LEDGER-143.5). */
 export function sameFilter(left: ListFilter, right: ListFilter) {
   return (
     left.paidByMe === right.paidByMe &&
     left.currency === right.currency &&
+    sameChoices(left.stores ?? [], right.stores ?? []) &&
     sameChoices(left.categories, right.categories) &&
     sameChoices(left.ledgers, right.ledgers) &&
     sameChoices(left.payers, right.payers) &&

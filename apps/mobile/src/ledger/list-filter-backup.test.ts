@@ -56,6 +56,7 @@ test.each(['current', 'before filters'] as const)(
       const conditions = {
         ...NO_FILTER,
         categories: ['Shopping'],
+        stores: ['Elm', null],
         min: '5.00',
         currency: 'USD',
       };

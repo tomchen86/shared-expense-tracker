@@ -46,7 +46,6 @@ export const ledger = {
   'ledger.splitHeading': label('SPLIT', '分攤額'),
   'ledger.archived': label('Archived · Read-only', '已封存 · 唯讀'),
   'ledger.noteHeading': label('NOTE', '備註'),
-  'ledger.viewInsights': label('View expense insights.', '查看支出統計。'),
   'ledger.empty': label(
     'No expenses to display. Add a personal expense or get involved in a group expense.',
     '沒有可顯示的支出。請新增個人支出或參與群組支出。',
@@ -166,8 +165,8 @@ export const ledger = {
   ),
   'ledger.nothing': phrase(
     { period: 'text' },
-    ({ period }) => `Nothing spent in ${period}`,
-    ({ period }) => `${period} 沒有支出`,
+    ({ period }) => `Nothing spent in ${period}.`,
+    ({ period }) => `${period} 沒有支出。`,
   ),
   'ledger.viewSummary': phrase(
     { summary: 'text' },

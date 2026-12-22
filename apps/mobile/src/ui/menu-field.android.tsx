@@ -17,7 +17,7 @@ import { fontSizes, circle } from './sizes';
 
 export function MenuField(props: MenuFieldProps) {
   const t = useMessages();
-  if (!props.trigger) return <SheetField {...props} />;
+  if (!props.trigger || props.sheet) return <SheetField {...props} />;
   return (
     <MaterialMenu {...props}>
       {(open) => (
@@ -40,6 +40,7 @@ function SheetField({
   label,
   value,
   title,
+  trigger,
   disabled = false,
   dot,
   options,
@@ -70,15 +71,21 @@ function SheetField({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={[styles.row, fontScale > 1.3 && styles.stacked]}
+        style={
+          trigger ? undefined : [styles.row, fontScale > 1.3 && styles.stacked]
+        }
       >
-        <Text style={[styles.text, { color: colors.text }]}>{label}</Text>
-        <View style={styles.value}>
-          {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
-          <Text style={[styles.valueText, { color: colors.textMuted }]}>
-            {value}
-          </Text>
-        </View>
+        {trigger ?? (
+          <>
+            <Text style={[styles.text, { color: colors.text }]}>{label}</Text>
+            <View style={styles.value}>
+              {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
+              <Text style={[styles.valueText, { color: colors.textMuted }]}>
+                {value}
+              </Text>
+            </View>
+          </>
+        )}
       </Pressable>
       <Sheet
         visible={open}

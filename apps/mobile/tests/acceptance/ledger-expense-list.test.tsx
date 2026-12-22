@@ -64,6 +64,7 @@ import {
   isUnread,
   linesIn,
   listTotal,
+  expectPlainTotal,
   listTotalButton,
   opacityIn,
   openDetails,
@@ -86,7 +87,6 @@ import {
   rangeDates,
 } from './ledger-list-period-app';
 import {
-  currentAggregation,
   expectInsights,
   expectTotals,
   goBackFromInsights,
@@ -255,14 +255,14 @@ test('[LEDGER-31.5] keeps the cards after the app restarts', async () => {
   await waitFor(() => expect(cardTitles()).toEqual(['Lunch', 'Coffee run']));
 });
 
-test('[LEDGER-32.2] shows the empty list text and no cards on the first start', async () => {
+test('[LEDGER-32.3] shows the empty list text and no cards on the first start', async () => {
   await startExpenses();
 
   await waitFor(() => expect(linesIn(expensesRoot())).toContain(EMPTY_LIST));
   expect(cards()).toEqual([]);
 });
 
-test('[LEDGER-32.2] replaces the empty list text with the first card', async () => {
+test('[LEDGER-32.3] replaces the empty list text with the first card', async () => {
   await startExpenses();
 
   await addExpense();
@@ -291,7 +291,7 @@ test('[LEDGER-43.3] never shows the empty list, an empty period or a dash for th
 
 // Cards
 
-test('[LEDGER-33.5] shows the title, amount and category on the card, without the date, note or payer', async () => {
+test('[LEDGER-33.6] shows the title, amount and category on the card, without the date, note or payer', async () => {
   await startExpenses();
   await saveName('Tom');
   await tapTab('Expenses');
@@ -308,7 +308,7 @@ test('[LEDGER-33.5] shows the title, amount and category on the card, without th
   ).toBe(true);
 });
 
-test('[LEDGER-33.5] reads each card as one button with its title, amount, category and date', async () => {
+test('[LEDGER-33.6] reads each card as one button with its title, amount, category and date', async () => {
   await startExpenses();
 
   await addExpense();
@@ -319,7 +319,7 @@ test('[LEDGER-33.5] reads each card as one button with its title, amount, catego
   expect(shownInOrder([readOut(shown)], expected)).toEqual(expected);
 });
 
-test('[LEDGER-33.5] shows the current name of a renamed category on the card', async () => {
+test('[LEDGER-33.6] shows the current name of a renamed category on the card', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -331,7 +331,7 @@ test('[LEDGER-33.5] shows the current name of a renamed category on the card', a
   expect(linesIn(card('Coffee run'))).not.toContain('Shopping');
 });
 
-test("[LEDGER-33.5] draws the category's emoji before the title with no fill, and its color as a round 12-pt dot before its name, without reading either out", async () => {
+test("[LEDGER-33.6] draws the category's emoji before the title with no fill, and its color as a round 12-pt dot before its name, without reading either out", async () => {
   await startExpenses();
 
   await addExpense();
@@ -362,7 +362,7 @@ test("[LEDGER-33.5] draws the category's emoji before the title with no fill, an
   expect(unread).toMatch(/^[\s,.;·–-]*$/);
 });
 
-test('[LEDGER-33.5] keeps the dot in its color and the emoji without a fill in the dark appearance', async () => {
+test('[LEDGER-33.6] keeps the dot in its color and the emoji without a fill in the dark appearance', async () => {
   fakePhoneAppearance('light');
   await startExpenses();
   await addExpense();
@@ -382,7 +382,7 @@ test.each([
   [2, 48],
   [3, 48],
 ])(
-  '[LEDGER-33.5] draws the emoji at 24 pt times the text size, at most 48 pt, and keeps the dot at 12 pt: at %s, %s pt',
+  '[LEDGER-33.6] draws the emoji at 24 pt times the text size, at most 48 pt, and keeps the dot at 12 pt: at %s, %s pt',
   async (textSize, emojiSize) => {
     await startExpenses();
     await addExpense();
@@ -398,7 +398,7 @@ test.each([
   },
 );
 
-test('[LEDGER-33.5] draws the dot in the current color of a recolored category', async () => {
+test('[LEDGER-33.6] draws the dot in the current color of a recolored category', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -409,7 +409,7 @@ test('[LEDGER-33.5] draws the dot in the current color of a recolored category',
   );
 });
 
-test('[LEDGER-33.5] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
+test('[LEDGER-33.6] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ title: 'Coffee run', category: 'Shopping' });
@@ -432,7 +432,7 @@ test('[LEDGER-33.5] shows an archived category as <name> (Archived) on the card 
   expect(readOut(card('Lunch'))).not.toContain('(Archived)');
 });
 
-test('[LEDGER-33.5] shows the current name, color and emoji of a renamed and recolored category once it is archived', async () => {
+test('[LEDGER-33.6] shows the current name, color and emoji of a renamed and recolored category once it is archived', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -447,7 +447,7 @@ test('[LEDGER-33.5] shows the current name, color and emoji of a renamed and rec
   expect(emojiIn(card('Coffee run'))).toEqual(['🛒']);
 });
 
-test('[LEDGER-33.5] drops (Archived) from the card once the category is restored', async () => {
+test('[LEDGER-33.6] drops (Archived) from the card once the category is restored', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -516,7 +516,7 @@ test('[LEDGER-102.1] puts the date above each run of cards of that day, once, as
 
 // The total above the cards
 
-test('[LEDGER-35.6] sums the cards of one currency under the period row, in a button that reads the total', async () => {
+test('[LEDGER-35.7] sums the cards of one currency under the period row, in a button that reads the total', async () => {
   await startExpenses();
   await addExpense({ amount: '8.75' });
   await addExpense({ title: 'Lunch', amount: '12.50' });
@@ -532,7 +532,7 @@ test('[LEDGER-35.6] sums the cards of one currency under the period row, in a bu
   expect(shownInOrder(linesIn(expensesRoot()), expected)).toEqual(expected);
 });
 
-test('[LEDGER-35.6] joins the currencies on one line above the cards, by currency code', async () => {
+test('[LEDGER-35.7] joins the currencies on one line above the cards, by currency code', async () => {
   setPhoneLanguage('en-US');
   await startExpenses();
 
@@ -554,7 +554,7 @@ test('[LEDGER-35.6] joins the currencies on one line above the cards, by currenc
   );
 });
 
-test('[LEDGER-35.6] sums only the cards of the period shown', async () => {
+test('[LEDGER-35.7] sums only the cards of the period shown', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', amount: '8.75', date: '2026-10-01' });
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2026-09-30' });
@@ -571,7 +571,7 @@ test('[LEDGER-35.6] sums only the cards of the period shown', async () => {
   expect(listTotal()).toEqual(['$21.25']);
 });
 
-test('[LEDGER-35.6] shows a dash and reads Nothing spent when the period has no card', async () => {
+test('[LEDGER-35.7] shows a dash and reads Nothing spent when the period has no card', async () => {
   await startExpenses();
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2026-09-30' });
 
@@ -579,12 +579,10 @@ test('[LEDGER-35.6] shows a dash and reads Nothing spent when the period has no 
 
   expect(cardTitles()).toEqual([]);
   expect(listTotal()).toEqual(['—']);
-  expect(readOut(listTotalButton())).toBe(
-    'View expense insights. Nothing spent in October 2026.',
-  );
+  await expectPlainTotal('—', 'Nothing spent in October 2026.');
 });
 
-test("[LEDGER-35.6] takes this month from the phone's time zone at the start of a month", async () => {
+test("[LEDGER-35.7] takes this month from the phone's time zone at the start of a month", async () => {
   // 00:30 on November 1 in Taipei is still October 31 in UTC.
   await startExpenses('Asia/Taipei', '2026-10-31T16:30:00Z');
 
@@ -599,34 +597,34 @@ test("[LEDGER-35.6] takes this month from the phone's time zone at the start of 
   expect(listTotal()).toEqual(['$3.00']);
 });
 
-test('[LEDGER-35.6] shows 0 items, not a dash, on All Time when there is no expense', async () => {
+test('[LEDGER-35.7] shows 0 items, not a dash, on All Time when there is no expense', async () => {
   await startExpenses();
 
   await choosePeriod('Expenses', 'All Time');
 
   expect(listTotal()).toEqual(['0 items']);
-  expect(readOut(listTotalButton())).toBe('View expense insights. 0 items.');
+  await expectPlainTotal('0 items');
 });
 
-test('[LEDGER-35.6] shows how many cards there are in place of a total on All Time', async () => {
+test('[LEDGER-35.7] shows how many cards there are in place of a total on All Time', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', date: '2026-10-01' });
 
   await choosePeriod('Expenses', 'All Time');
 
   expect(listTotal()).toEqual(['1 item']);
-  expect(readOut(listTotalButton())).toBe('View expense insights. 1 item.');
+  await expectPlainTotal('1 item');
 
   await addExpense({ title: 'Lunch', date: '2026-09-30' });
   await addExpense({ title: 'Dinner', date: '2025-10-15' });
 
   expect(cardTitles()).toEqual(['Coffee run', 'Lunch', 'Dinner']);
   expect(listTotal()).toEqual(['3 items']);
-  expect(readOut(listTotalButton())).toBe('View expense insights. 3 items.');
+  await expectPlainTotal('3 items');
   expect(linesIn(expensesRoot()).join('\n')).not.toContain('$26.25');
 });
 
-test('[LEDGER-35.6] pushes Insights onto the Expenses tab at /insights, on the month the list shows, when the total is pressed', async () => {
+test('[LEDGER-35.7] pushes Insights onto the Expenses tab at /insights, on the month the list shows, when the total is pressed', async () => {
   const app = await startExpenses();
   await addExpense();
 
@@ -639,10 +637,11 @@ test('[LEDGER-35.6] pushes Insights onto the Expenses tab at /insights, on the m
     'Insights',
   ]);
   expect(app.getPathname()).toBe('/insights');
+  expect(app.getSearchParams()).toMatchObject({ period: '2026-10' });
   expect(selectedPeriod()).toBe('October 2026');
 });
 
-test('[LEDGER-35.6] opens Insights on an earlier month the list shows, not on the latest one', async () => {
+test('[LEDGER-35.7] opens Insights on an earlier month the list shows, not on the latest one', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', amount: '8.75', date: '2026-10-01' });
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2026-09-30' });
@@ -651,12 +650,11 @@ test('[LEDGER-35.6] opens Insights on an earlier month the list shows, not on th
   await fireEvent.press(listTotalButton());
   await expectInsights();
 
-  expect(currentAggregation()).toBe('Month');
   expect(selectedPeriod()).toBe('September 2026');
   await expectTotals(['$12.50']);
 });
 
-test('[LEDGER-35.6] opens Insights on the year the list shows', async () => {
+test('[LEDGER-35.7] opens Insights on the year the list shows', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', amount: '8.75', date: '2026-10-01' });
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2025-09-30' });
@@ -665,12 +663,11 @@ test('[LEDGER-35.6] opens Insights on the year the list shows', async () => {
   await fireEvent.press(listTotalButton());
   await expectInsights();
 
-  expect(currentAggregation()).toBe('Year');
   expect(selectedPeriod()).toBe('2026');
   await expectTotals(['$8.75']);
 });
 
-test('[LEDGER-35.6] opens Insights on the dates of Last 3 Months and of a custom range', async () => {
+test('[LEDGER-35.7] opens Insights on the dates of Last 3 Months and of a custom range', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', amount: '8.75', date: '2026-10-01' });
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2026-09-12' });
@@ -680,11 +677,8 @@ test('[LEDGER-35.6] opens Insights on the dates of Last 3 Months and of a custom
   await fireEvent.press(listTotalButton());
   await expectInsights();
 
-  expect(currentAggregation()).toBe('Custom');
-  expect(rangeDates(insightsScreen())).toMatchObject({
-    from: '2026-08-01',
-    to: '2026-10-30',
-  });
+  expect(selectedPeriod()).toBe('Aug – Oct 2026');
+  expect(rangeDates(insightsScreen())).toBeUndefined();
   await expectTotals(['$21.25']);
   await goBackFromInsights();
 
@@ -694,7 +688,7 @@ test('[LEDGER-35.6] opens Insights on the dates of Last 3 Months and of a custom
   await fireEvent.press(listTotalButton());
   await expectInsights();
 
-  expect(currentAggregation()).toBe('Custom');
+  expect(selectedPeriod()).toBe('Custom Range');
   expect(rangeDates(insightsScreen())).toMatchObject({
     from: '2026-09-10',
     to: '2026-10-05',
@@ -702,20 +696,16 @@ test('[LEDGER-35.6] opens Insights on the dates of Last 3 Months and of a custom
   await expectTotals(['$21.25']);
 });
 
-test('[LEDGER-35.6] opens Insights on this month when the list is on All Time', async () => {
+test('[LEDGER-35.7] leaves the count on All Time as text across periods', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee run', amount: '8.75', date: '2026-10-01' });
   await addExpense({ title: 'Lunch', amount: '12.50', date: '2026-09-30' });
   await choosePeriod('Expenses', 'All Time');
-
-  await fireEvent.press(listTotalButton());
-  await expectInsights();
-
-  expect(currentAggregation()).toBe('Month');
-  expect(selectedPeriod()).toBe('October 2026');
+  await expectPlainTotal('2 items');
+  expect(navigationBarTitles(tab('Expenses'))).toEqual(['Expenses']);
 });
 
-test('[LEDGER-35.6] pushes one Insights when the total is pressed twice', async () => {
+test('[LEDGER-35.7] pushes one Insights when the total is pressed twice', async () => {
   await startExpenses();
   await addExpense();
 
@@ -735,19 +725,15 @@ test('[LEDGER-35.6] pushes one Insights when the total is pressed twice', async 
   );
 });
 
-test('[LEDGER-35.6] shows a dash before there are expenses and still opens Insights', async () => {
+test('[LEDGER-35.7] shows a dash without a link before there are expenses', async () => {
   await startExpenses();
 
   await waitFor(() => expect(listTotal()).toEqual(['—']));
   expect(periodName(expensesRoot())).toBe('October 2026');
-  expect(readOut(listTotalButton())).toBe(
-    'View expense insights. Nothing spent in October 2026.',
-  );
-  await fireEvent.press(listTotalButton());
-  await expectInsights();
+  await expectPlainTotal('—', 'Nothing spent in October 2026.');
 });
 
-test('[LEDGER-35.6] follows a changed amount', async () => {
+test('[LEDGER-35.7] follows a changed amount', async () => {
   await startExpenses();
   await addExpense({ amount: '8.75' });
   const expense = await onlyExpense();
@@ -758,7 +744,7 @@ test('[LEDGER-35.6] follows a changed amount', async () => {
   expect(listTotal()).toEqual(['$12.50']);
 });
 
-test('[LEDGER-35.6] sums past the largest amount of a single expense', async () => {
+test('[LEDGER-35.7] sums past the largest amount of a single expense', async () => {
   await startExpenses();
   await addExpense({ amount: '9999999999.99' });
   await addExpense({ title: 'Lunch', amount: '9999999999.99' });
@@ -1195,14 +1181,14 @@ test('[SHELL-13.1] shows only a back arrow named Back on the details', async () 
   );
 });
 
-test('[SHELL-25.1] [LEDGER-108.3] puts the period row, the total and the cards in the scroll view the Expenses large title follows', async () => {
+test('[SHELL-25.1] [LEDGER-108.4] puts the period row, the total and the cards in the scroll view the Expenses large title follows', async () => {
   await startExpenses();
   await addExpense();
 
   const scrollView = scrollViewTheTitleFollows();
 
   expect(scrollView?.props.contentInsetAdjustmentBehavior).toBe('automatic');
-  // The period row, the total above the cards (LEDGER-35.6) and a card.
+  // The period row, the total above the cards (LEDGER-35.7) and a card.
   const lines = linesIn(scrollView!);
   const expected = ['October 2026', '$8.75', 'Coffee run'];
   expect(shownInOrder(lines, expected)).toEqual(expected);

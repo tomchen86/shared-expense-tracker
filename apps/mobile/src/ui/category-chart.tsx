@@ -9,7 +9,7 @@ export type CategoryChartProps = InsightCurrency['chart'];
 const RING = 120;
 const RADIUS = 64;
 
-/** Draws a currency's chart, hidden from screen readers (INSIGHTS-24.1, INSIGHTS-25.1). */
+/** Draws a currency's chart, hidden from screen readers (INSIGHTS-24.2, INSIGHTS-25.1). */
 export function CategoryChart({ kind, categories }: CategoryChartProps) {
   const colors = useThemeColors();
   const largest = Math.max(...categories.map((item) => item.amountMinor));
