@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-135.1] [LEDGER-150.1] [LEDGER-133.2] [LEDGER-138.1] [LEDGER-114.2] Opens the small window of the Amount capsule, a popover on iOS and a sheet on Android, types the lowest and the highest amount there, sees the list follow, swipes the words of a filter that leaves nothing to last month and back, clears it, and closes the sheet with Android's back button"
+name: "[LEDGER-135.1] [LEDGER-150.1] [LEDGER-133.3] [LEDGER-138.1] [LEDGER-114.3] Opens the small window of the Amount capsule, a popover on iOS and a sheet on Android, types the lowest and the highest amount there, sees the list follow, swipes the words of a filter that leaves nothing to last month and back, clears it, and closes the sheet with Android's back button"
 tags:
   - android
 ---
@@ -86,7 +86,7 @@ tags:
 - assertVisible: Your expenses are still here\. No expense matches the filters that are on\.
 - assertNotVisible: Large, .*
 - assertNotVisible: Sort By, .*
-# LEDGER-114.2: these words take a sideways swipe as the words of a period with no expense do.
+# LEDGER-114.3: these words take a sideways swipe as the words of a period with no expense do.
 # Right goes to last month, where Next period can be pressed and the filter still leaves
 # nothing; left comes back to this month, where Next period is disabled.
 - swipe:

@@ -15,6 +15,13 @@ export const ORDER_OPTIONS = Object.entries(ORDER_NAMES).map(([id, name]) => ({
   name,
 }));
 
+/**
+ * The Recently Edited order (LEDGER-121.1) of a query's expenses `e`. An expense the phone has
+ * not written has no change time, and SQLite puts it last.
+ */
+export const RECENTLY_EDITED =
+  '(SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC, e.rowid DESC';
+
 export async function readListOrders(database: SqlExecutor) {
   const rows = await database.all<{ spaceId: string; sortOrder: ListOrder }>(
     'SELECT spaceId, sortOrder FROM expense_list_orders',

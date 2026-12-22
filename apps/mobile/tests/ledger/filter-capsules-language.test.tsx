@@ -36,7 +36,7 @@ jest.mock('../../src/ui/filter-capsules', () => {
   return { CapsuleMenu: shown, CapsuleButton: shown, AmountCapsule: shown };
 });
 
-const menu = (field: 'categories' | 'payers', value: string) => ({
+const menu = (field: 'categories' | 'payers' | 'stores', value: string) => ({
   label: field,
   field,
   placeholder: '',
@@ -53,6 +53,7 @@ test('the capsules follow a language change in the same render that delivers it'
     change: jest.fn(),
     category: menu('categories', ''),
     scope: menu('payers', 'Alex'),
+    store: menu('stores', ''),
   } as unknown as ListFilterState;
   await render(
     <LanguageProvider>
@@ -61,10 +62,10 @@ test('the capsules follow a language change in the same render that delivers it'
   );
   const capsules = () =>
     screen.getAllByTestId('capsule').map((v) => v.props.children);
-  expect(capsules()).toEqual(['', 'Paid by Alex', '1 or more']);
+  expect(capsules()).toEqual(['', 'Paid by Alex', '1 or more', '']);
   await act(() => {
     mockLanguage = 'zh-Hant-US';
     for (const listener of mockListeners) listener();
   });
-  expect(capsules()).toEqual(['', '由Alex付款', '1 以上']);
+  expect(capsules()).toEqual(['', '由Alex付款', '1 以上', '']);
 });

@@ -6614,12 +6614,12 @@ WHEN an invite's events of a shared ledger are applied, the mobile app SHALL mak
 #### Scenario: an invite another phone created
 
 - **WHEN** Brisbane is a shared ledger, and this phone stores no invite for it; another phone's event creating an invite is applied, with the code `AAECAwQFBgcICQoLDA0ODw`, the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time T+604,800,000; then "Invite with Link" is tapped on Brisbane's Members
-- **THEN** Invite shows `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and "Expires Nov 25, 2026"; the API receives no request that creates an invite; when Invite is opened again after the app is relaunched, it is still this link
+- **THEN** Invite shows the QR code for `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and "Expires Nov 25, 2026"; the API receives no request that creates an invite; when Invite is opened again after the app is relaunched, it is still this link
 
 #### Scenario: another phone revokes
 
 - **WHEN** Brisbane stores an invite this phone created, and Invite is already closed; another phone's event permanently deleting this invite is applied, and then "Invite with Link" is tapped
-- **THEN** the API receives a request that creates an invite, with a new code; Invite shows the new link
+- **THEN** the API receives a request that creates an invite, with a new code; Invite shows the QR code for the new link
 
 #### Scenario: revoked while Invite is open
 
@@ -6629,12 +6629,12 @@ WHEN an invite's events of a shared ledger are applied, the mobile app SHALL mak
 #### Scenario: the same event received again
 
 - **WHEN** another phone's event creating an invite is applied two times, or the event this phone itself wrote when creating an invite is applied
-- **THEN** the stored invite does not change, and the link Invite shows does not change
+- **THEN** the stored invite does not change, and the link in Invite's QR code does not change
 
 #### Scenario: another shared ledger's code
 
 - **WHEN** Brisbane and Tokyo are both shared ledgers, Tokyo stores an invite this phone created, and Brisbane has no invite; in Brisbane, an event creating an invite with the same code as Tokyo's invite and a different secret is applied, and then an event permanently deleting this code is applied
-- **THEN** Tokyo's Invite still shows its original link; when "Invite with Link" is tapped for Brisbane, the API receives a request that creates an invite, with a new code
+- **THEN** Tokyo's Invite still shows the QR code for its original link; when "Invite with Link" is tapped for Brisbane, the API receives a request that creates an invite, with a new code
 
 ### Requirement: SYNC-82.1 Keeps the events waiting to upload when the group is full
 

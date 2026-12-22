@@ -43,7 +43,7 @@ export interface ExpenseView extends Expense {
   categorySnapshot: Expense['category'];
   category: Expense['category'] &
     Partial<Pick<Category, 'isArchived' | 'isUncategorized' | 'nameTemplate'>>;
-  /** The emoji of the category as it is now (LEDGER-33.5, CATEGORIES-64.1). */
+  /** The emoji of the category as it is now (LEDGER-33.6, CATEGORIES-64.1). */
   categoryEmoji: string;
   group?: Group;
   members: GroupMember[];
@@ -187,20 +187,22 @@ export function useExpenseRead<T>(
     function refresh(_leftTrash?: ReadonlySet<string>, placedId?: string) {
       if (placedId !== undefined) waiting.current.push(placedId);
       const request = ++version;
-      const isCurrent = () => active && request === version;
+      const ifCurrent = (show: () => void) => {
+        if (active && request === version) show();
+      };
       const placed = waiting.current;
       void latest.current.read(database, latest.current.identity, placed).then(
-        (data) => {
-          if (!isCurrent()) return;
-          setError(undefined);
-          waiting.current = [];
-          setState({ data, key, placed });
-        },
-        (failure: unknown) => {
-          if (!isCurrent()) return;
-          setState(undefined);
-          setError(failure);
-        },
+        (data) =>
+          ifCurrent(() => {
+            setError(undefined);
+            waiting.current = [];
+            setState({ data, key, placed });
+          }),
+        (failure: unknown) =>
+          ifCurrent(() => {
+            setState(undefined);
+            setError(failure);
+          }),
       );
     }
     readAgain.current = () => refresh();
@@ -229,25 +231,6 @@ export function useExpenseRead<T>(
 
   if (error && throwOnError) throw error;
   return { data: state?.data, key: state?.key, placed: state?.placed ?? NONE };
-}
-
-/**
- * Every expense out of the trash, with the categories and groups they were read with and
- * `placed` (useExpenseRead).
- */
-export function useReadExpenses() {
-  const { data, placed } = useExpenseRead('expenses', (database, identity) =>
-    readExpenseViews(database, identity, {
-      where: 'WHERE e.trashOrder IS NULL',
-      parameters: [],
-    }),
-  );
-  return {
-    expenses: data?.expenses,
-    categories: data?.context.categories ?? [],
-    groups: data?.context.groups ?? [],
-    placed,
-  };
 }
 
 /**

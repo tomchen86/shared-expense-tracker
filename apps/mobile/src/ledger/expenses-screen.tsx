@@ -23,7 +23,7 @@ export function ExpensesScreen() {
   const periods = useListPeriod(undefined);
   const { summary } = periods;
   // The total includes every matching card in the period, including those outside the viewport
-  // (LEDGER-35.6, LEDGER-118.2).
+  // (LEDGER-35.7, LEDGER-118.2).
   const amounts = (summary?.totals ?? [])
     .map(({ currency, total }) => formatCurrency(total, currency, locale))
     .join(t('common.listSeparator'));
@@ -47,18 +47,27 @@ export function ExpensesScreen() {
           periods.cards && {
             value: summary ? (allTime ? count : amounts || '—') : '',
             plain: allTime,
-            accessibilityLabel: summary
-              ? t('ledger.viewSummary', { summary: allTime ? count : spent })
-              : t('ledger.viewInsights'),
-            onPress: () =>
-              router.navigate({
-                pathname: '/insights',
-                params: periods.insights,
-              }),
+            accessibilityLabel: !summary
+              ? periods.name
+              : allTime
+                ? count
+                : amounts
+                  ? t('ledger.viewSummary', { summary: spent })
+                  : spent,
+            // A count and a dash open nothing (LEDGER-35.7).
+            onPress:
+              !allTime && amounts
+                ? () =>
+                    router.navigate({
+                      pathname: '/insights',
+                      params: periods.insights(),
+                    })
+                : undefined,
           }
         }
         message={
-          summary?.any === false && (
+          summary?.any === false &&
+          periods.groupMatches.length === 0 && (
             <Text style={[styles.empty, { color: colors.textMuted }]}>
               {t('ledger.empty')}
             </Text>
@@ -67,6 +76,7 @@ export function ExpensesScreen() {
         card={(expense) => (
           <ExpenseCard
             expense={expense}
+            search={periods.searched}
             amountMinor={expense.yourShare}
             onPress={() => router.navigate(`/expenses/${expense.id}`)}
             onDelete={

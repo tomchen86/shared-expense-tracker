@@ -15,6 +15,7 @@ tags:
 - evalScript: '${output.lastMonth = output.months[(new Date().getMonth() + 11) % 12]}'
 - evalScript: '${output.lastMonthsYear = String(new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear())}'
 - evalScript: '${output.twoBack = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1)}'
+- evalScript: "${output.lastThree = output.months[output.twoBack.getMonth()].slice(0, 3) + (String(output.twoBack.getFullYear()) === output.thisYear ? '' : ' ' + output.twoBack.getFullYear()) + ' – ' + output.thisMonth.slice(0, 3) + ' ' + output.thisYear}"
 - evalScript: "${output.twoBackName = output.months[output.twoBack.getMonth()] + ' ' + output.twoBack.getFullYear()}"
 # The 15th of last month and of the month before it.
 - evalScript: '${output.lastMonth15 = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15)}'
@@ -68,11 +69,11 @@ tags:
 - tapOn: Filters
 - waitForAnimationToEnd
 - tapOn: Date, .*
-- tapOn: Last Month
+- tapOn: Last 3 Months
 - waitForAnimationToEnd
 - tapOn: Done
 - waitForAnimationToEnd
-- assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
+- assertVisible: Choose period\. ${output.lastThree}
 - assertVisible: View expense insights\..*
 # The same on a group's screen, which opens on Group Total. Android reads the group's row as one
 # name, Open Brisbane and what the row says.

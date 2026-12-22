@@ -15,7 +15,6 @@ import {
 } from './ledger-expense-list-app';
 import {
   TOO_LARGE,
-  aggregationNames,
   chartMenu,
   expectInsights,
   headings,
@@ -34,7 +33,12 @@ import {
 } from './insights-category-app';
 import { expectDetailsOn } from './ledger-group-expense-app';
 import { chooseExpenseAction } from './ledger-trash-app';
-import { chooseRangeDate, rangeDates } from './ledger-list-period-app';
+import {
+  periodChoices,
+  defaultPeriods,
+  chooseRangeDate,
+  rangeDates,
+} from './ledger-list-period-app';
 import { allowWrites } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
@@ -118,7 +122,7 @@ test('[INSIGHTS-20.1] shows only Totals Too Large and its hint when the domain p
   expect(within(insightsScreen()).queryAllByRole('button')).toEqual([]);
 });
 
-test('[INSIGHTS-46.1] [INSIGHTS-20.1] shows only Totals Too Large, without From and To, when the domain package refuses the months and years, whatever dates the URL names', async () => {
+test('[INSIGHTS-46.2] [INSIGHTS-20.1] shows only Totals Too Large, without From and To, when the domain package refuses the months and years, whatever dates the URL names', async () => {
   await startExpensesAt('/');
   await addExpense({ amount: '8.75', date: '2025-01-20' });
   jest.mocked(buildInsights).mockReturnValue(undefined);
@@ -135,7 +139,7 @@ test('[INSIGHTS-46.1] [INSIGHTS-20.1] shows only Totals Too Large, without From 
   expect(within(insightsScreen()).queryAllByRole('button')).toEqual([]);
 });
 
-test('[INSIGHTS-46.1] shows Totals Too Large under From and To when the domain package refuses the range, and the totals again for dates it does not refuse', async () => {
+test('[INSIGHTS-46.2] shows Totals Too Large under From and To when the domain package refuses the range, and the totals again for dates it does not refuse', async () => {
   await startExpensesAt('/');
   await addExpense({ amount: '8.75', date: '2025-01-20' });
   // Refused while the range ends on March 31, as a range whose total is too large is.
@@ -163,7 +167,9 @@ test('[INSIGHTS-46.1] shows Totals Too Large under From and To when the domain p
   expect(chartMenu()).toBeUndefined();
   expect(totals()).toEqual([]);
   // What changes the dates stays.
-  expect(aggregationNames()).toEqual(['Month', 'Year', 'Custom']);
+  expect(periodChoices(insightsScreen())?.options.map((o) => o.name)).toEqual(
+    defaultPeriods,
+  );
   expect(rangeDates(insightsScreen())).toMatchObject({
     from: '2025-01-01',
     to: '2025-03-31',
@@ -207,4 +213,20 @@ test("[INSIGHTS-57.1] shows only Totals Too Large on a category's expenses, unde
   expect(jest.mocked(buildCategoryExpenses)).toHaveBeenCalled();
   expect(categoryBars('Food & Dining')).toHaveLength(1);
   expect(categoryCards('Food & Dining')).toEqual([]);
+});
+
+test('[INSIGHTS-71.1] a refused all-time range leaves the period menu and hides totals and chart actions', async () => {
+  await startExpensesAt('/');
+  await addExpense({ amount: '8.75', date: '2025-01-20' });
+  jest.mocked(buildRangeInsights).mockReturnValue(undefined);
+  await push('/insights?period=all');
+  await expectInsights();
+  expect(insightsLines()).toEqual(
+    expect.arrayContaining(['All Time', ...TOO_LARGE]),
+  );
+  expect(totals()).toEqual([]);
+  expect(chartMenu()).toBeUndefined();
+  expect(periodChoices(insightsScreen())?.options.map((o) => o.name)).toEqual(
+    defaultPeriods,
+  );
 });
