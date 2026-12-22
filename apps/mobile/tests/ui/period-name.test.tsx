@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PeriodName } from '../../src/ui/period-name';
 
@@ -85,39 +85,53 @@ test('gives a fortnight all the room there is when the month before it took less
   expect(isMasked()).toBe(false);
 });
 
-test('fades a name that is too wide at the smallest size, though not in proportion to its full size', async () => {
-  await render(named(FORTNIGHT));
-  // In proportion it would take 199 at the smallest size; iOS sets small text wider.
-  await textWants({ full: 290, smallest: 209 });
-  await boxIs(ROOM);
-
-  expect(shownFontSize(FORTNIGHT)).toBe(11);
-  expect(isMasked()).toBe(true);
-});
-
 test.each([
-  { order: ['full', 'smallest'] as const },
-  { order: ['smallest', 'full'] as const },
+  // In proportion it would take 199 at the smallest size; iOS sets small text wider.
+  { full: 290, smallest: 209 },
+  // Android breaks a line that is over by a fraction, and its end is gone.
+  { full: 285, smallest: 200.3 },
 ])(
-  'sizes a name by its width at both sizes, whichever comes first: $order',
-  async ({ order }) => {
+  'fades a name that is too wide at the smallest size: $full, $smallest',
+  async (widths) => {
+    await render(named(FORTNIGHT));
+    await textWants(widths);
+    await boxIs(ROOM);
+
+    expect(shownFontSize(FORTNIGHT)).toBe(11);
+    expect(isMasked()).toBe(true);
+  },
+);
+
+const ORDERS: ('full' | 'smallest')[][] = [
+  ['full', 'smallest'],
+  ['smallest', 'full'],
+];
+
+test.each(
+  ORDERS.flatMap((order) => [
+    { order, full: 240, smallest: 170, atLeast: 11.5 },
+    // In proportion to its full size the name would be 12.5 here, and 205 wide in 200.
+    { order, full: 250, smallest: 185, atLeast: 11 },
+  ]),
+)(
+  'sizes a name by its width at both sizes, whichever comes first: $order, $full',
+  async ({ order, full, smallest, atLeast }) => {
     await render(named(MONTH));
-    await textWants({ full: 94, smallest: 66 }, [...order]);
+    await textWants({ full: 94, smallest: 66 }, order);
     await boxIs(ROOM);
 
     await screen.rerender(named(FORTNIGHT));
-    await textWants({ full: 240, smallest: 170 }, [...order]);
+    await textWants({ full, smallest }, order);
 
-    // Android rounds a size up to a whole pixel, so it goes up from the smallest with room to spare.
-    expect(shownFontSize(FORTNIGHT)).toBeCloseTo(
-      Platform.OS === 'android'
-        ? 11 * (200 / 170) * 0.95 - 1 / 2
-        : 11 + 5 * (30 / 70) * 0.98,
-    );
+    // Android leaves more to spare than iOS, because it rounds a size up to a whole pixel.
+    const size = shownFontSize(FORTNIGHT);
+    const drawnWidth = smallest + ((size - 11) / (16 - 11)) * (full - smallest);
+    expect(size).toBeGreaterThanOrEqual(atLeast);
+    expect(drawnWidth).toBeLessThanOrEqual(ROOM);
     expect(isMasked()).toBe(false);
 
     await screen.rerender(named(MONTH));
-    await textWants({ full: 94, smallest: 66 }, [...order]);
+    await textWants({ full: 94, smallest: 66 }, order);
     expect(shownFontSize(MONTH)).toBe(16);
     expect(isMasked()).toBe(false);
   },

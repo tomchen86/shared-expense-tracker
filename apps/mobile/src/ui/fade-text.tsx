@@ -104,10 +104,12 @@ export function FadeText({
         toFit(boxWidth.current - fade, keptWidth.current),
       );
     }
-    const narrowest = smallestSize
-      ? smallestWidth.current
-      : textWidth.current * scale;
-    const fades = tooWide && narrowest > boxWidth.current + 0.5;
+    // Nothing to spare at the smallest size: a line over by a fraction loses its end on Android.
+    const fades =
+      tooWide &&
+      (smallestSize
+        ? smallestWidth.current > boxWidth.current
+        : textWidth.current * scale > boxWidth.current + 0.5);
     const width = widthOfText && scale < 1 ? textWidth.current : undefined;
     setFit((current) =>
       current.scale === scale &&
