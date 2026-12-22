@@ -27,6 +27,6 @@ There is one choice to understand and none to reconcile. Two separate choices, o
 
 `AppleLanguages` is the key the system's own setting uses, but Apple documents no way for an app to write it. App Review may object to it; we found no rejection for it. If it does, or if a later iOS stops honoring the key, the way back is a choice the app keeps itself on iOS too, as on Android 12, and SHELL-78.2 then no longer holds there.
 
-What iOS takes from the app's resources, such as the reason for a permission request and the names of its own controls in the app, follows the language the app was launched in, so after a choice it can keep the earlier one until the next launch (SHELL-83.3). The app does not restart itself to change that.
+What iOS takes from the app's resources, such as the reason for a permission request and the names of its own controls in the app, follows the language the app was launched in, so after a choice it can keep the earlier one until the next launch (SHELL-83.4). The app does not restart itself to change that.
 
 A phone upgraded from Android 12 to 13 starts at System: the choice the app kept there is not handed to the system and is not used again.

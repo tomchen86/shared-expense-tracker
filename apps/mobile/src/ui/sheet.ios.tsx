@@ -147,6 +147,7 @@ export function Sheet({
   title,
   cancel,
   confirm,
+  menu,
   onClose,
   dismissible = true,
   measureDetent,
@@ -182,6 +183,25 @@ export function Sheet({
       : [];
 
   if (!visible && !presented) return null;
+
+  const right = button(confirm, 'prominent');
+  if (menu) {
+    right.unshift({
+      type: 'menu',
+      accessibilityLabel: menu.label,
+      icon: { type: 'sfSymbol', name: 'ellipsis.circle' },
+      menu: {
+        items: menu.actions.map((action) => ({
+          type: 'action',
+          title: action.label,
+          subtitle: action.detail,
+          disabled: action.disabled,
+          destructive: action.destructive,
+          onPress: action.onPress,
+        })),
+      },
+    });
+  }
 
   return (
     <ScreenStack
@@ -222,7 +242,7 @@ export function Sheet({
             title,
             hideBackButton: true,
             headerLeftBarButtonItems: button(cancel, 'plain'),
-            headerRightBarButtonItems: button(confirm, 'prominent'),
+            headerRightBarButtonItems: right,
           }}
           style={StyleSheet.absoluteFill}
         >
