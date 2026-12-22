@@ -4,8 +4,12 @@ import {
   goBackFrom,
   membersShown,
   pressAlertButton,
+  screenOf,
   tapMember,
+  textsOn,
 } from '../acceptance/group-details-app';
+import { addGroupExpense } from '../acceptance/ledger-group-expense-app';
+import { noResultsTitle, typeSearch } from '../acceptance/ledger-list-find-app';
 import {
   mistakes,
   notificationsOn,
@@ -40,6 +44,7 @@ import {
   LEAVE,
   LEAVE_GROUP,
   LEAVING,
+  LEFT_BANNER,
   danaJoined,
   holdRemovals,
   releaseRemovals,
@@ -149,25 +154,43 @@ const EXPENSES_ON = [
   'Repayments: on',
 ];
 
-test('a leave that is answered closes Members, and not the screen that opened over it meanwhile', async () => {
+test('a leave that is answered under another screen leaves that screen as it is, and Members closes once the user is back on it', async () => {
   startRemovalApi();
-  await startSynced();
-  const brisbane = await danaJoined();
+  await startSynced({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] }, [
+    'Brisbane',
+    'Tokyo',
+  ]);
+  await addGroupExpense({
+    group: 'Tokyo',
+    payer: 'Casey',
+    sharers: ['Casey'],
+    title: 'Sushi',
+    amount: '9',
+  });
+  const tokyo = await groupId('Tokyo');
+  await danaJoined();
   await showMembers('Brisbane');
   const menu = await tapMember(YOU);
   await menu!.choose(LEAVE_GROUP);
   holdRemovals('leave');
   await pressAlertButton(LEAVE);
   await waitFor(() => expect(membersShown()).toContain(`${YOU}, ${LEAVING}`));
-  await act(async () => router.push(`/groups/${brisbane}`));
+  await act(async () => router.push(`/groups/${tokyo}`));
   await settle();
-  expect(titles()).toEqual(['Groups', 'Brisbane', 'Members', 'Brisbane']);
+  await typeSearch('Tokyo', 'taxi');
+  const covered = ['Groups', 'Brisbane', 'Members', 'Tokyo'];
+  expect(titles()).toEqual(covered);
+  const noResults = noResultsTitle(screenOf('Tokyo'));
+  expect(noResults).toMatch(/taxi/);
 
   await releaseRemovals();
+  await settle();
 
-  await waitFor(() =>
-    expect(titles()).toEqual(['Groups', 'Brisbane', 'Brisbane']),
-  );
+  expect(titles()).toEqual(covered);
+  expect(noResultsTitle(screenOf('Tokyo'))).toBe(noResults);
+  await goBackFrom('Tokyo');
+  await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+  await waitFor(() => expect(textsOn('Brisbane')).toContain(LEFT_BANNER));
 });
 
 /** Opens Rename Member over Brisbane's Members, which has shown its switches. */

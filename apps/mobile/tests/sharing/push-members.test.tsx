@@ -1,7 +1,18 @@
-import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
+  alertsShown,
   expectClosed,
+  goBackFrom,
   memberField,
   membersShown,
   openGroup,
@@ -41,6 +52,8 @@ import {
   REMOVE,
   REMOVE_FROM_GROUP,
   REMOVING,
+  UNABLE_TO_LEAVE,
+  UNABLE_TO_REMOVE,
   danaJoined,
   holdRemovals,
   releaseRemovals,
@@ -61,6 +74,7 @@ import {
   showMembers,
 } from '../acceptance/sync-app';
 import { startEventApi, startSynced } from '../acceptance/sync-screens-app';
+import { openNodeDatabase } from '../../src/storage/node';
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -120,9 +134,35 @@ jest.mock('../../src/sharing/api-address', () => ({
       .builtApiUrl(),
 }));
 
+// The phone's files for the import below: the share sheet keeps a copy of the export, and
+// the picker hands that copy over.
+const mockFiles = {
+  root: '',
+  exported: '',
+  directory: () => fs.mkdtempSync(path.join(mockFiles.root, 'files-')),
+  copyOf(file: string) {
+    const copy = path.join(mockFiles.directory(), 'export.sqlite');
+    fs.copyFileSync(file, copy);
+    return copy;
+  },
+  open: (file: string) => openNodeDatabase(file),
+};
+jest.mock('../../src/storage/expo-files', () => ({
+  createTemporaryDirectory: async () => mockFiles.directory(),
+  removeTemporaryFiles: async () => undefined,
+  removePath: async () => undefined,
+  openDatabaseFile: async (file: string) => mockFiles.open(file),
+  shareFile: async (file: string) => {
+    mockFiles.exported = mockFiles.copyOf(file);
+  },
+  pickFile: async () => mockFiles.copyOf(mockFiles.exported),
+}));
+
 eachTestGetsAPhone('push-group-screen-');
 
 beforeEach(() => {
+  mockFiles.root = fs.mkdtempSync(path.join(os.tmpdir(), 'push-files-'));
+  mockFiles.exported = '';
   resetWorld();
   startEventApi();
   startDecisionApi();
@@ -133,6 +173,7 @@ beforeEach(() => {
 afterEach(async () => {
   const wrong = mistakes();
   await removeWorld();
+  fs.rmSync(mockFiles.root, { recursive: true, force: true });
   expect(wrong).toEqual([]);
 });
 
@@ -279,6 +320,23 @@ describe('a tap for a group that waits while Members cannot be closed', () => {
     expect(titles()).toEqual(['Groups', 'Brisbane', 'Tokyo']);
   });
 
+  test('a request to join another group opens over Members, and stays as it is when the leave ends under it', async () => {
+    const { tokyo } = await inMembers();
+    await leaves();
+
+    await tapsNotification({ kind: 'join-request', groupId: tokyo });
+
+    const shown = ['Groups', 'Brisbane', 'Members', 'Tokyo', 'Members'];
+    await waitFor(() => expect(titles()).toEqual(shown));
+    await releaseRemovals();
+    await settle();
+    expect(titles()).toEqual(shown);
+    await pressOnBar('Members', 'Close');
+    await waitFor(() => expect(titles()).toEqual(shown.slice(0, -1)));
+    await goBackFrom('Tokyo');
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+  });
+
   test('a Members on a tab that does not show is waited for and closed too', async () => {
     const { brisbane } = await inMembers();
     await removesDana();
@@ -289,6 +347,96 @@ describe('a tap for a group that waits while Members cannot be closed', () => {
     expect(selectedTab()).toBe('Expenses');
     expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
     await releaseRemovals();
+    await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+    expect(selectedTab()).toBe('Groups');
+  });
+
+  test('goes on when a leave ends under a screen that a link has opened over Members', async () => {
+    const { brisbane, tokyo } = await inMembers();
+    await leaves();
+    await tapsNotification(expenseTap(tokyo));
+    await act(async () => router.push(`/groups/${brisbane}`));
+    await settle();
+
+    await releaseRemovals();
+
+    await waitFor(() =>
+      expect(titles()).toEqual([
+        'Groups',
+        'Brisbane',
+        'Members',
+        'Brisbane',
+        'Tokyo',
+      ]),
+    );
+  });
+
+  test('acts too when the user has gone to another tab meanwhile', async () => {
+    const { brisbane } = await inMembers();
+    await removesDana();
+    await tapsNotification(expenseTap(brisbane));
+    await tapTab('Expenses');
+    expect(selectedTab()).toBe('Expenses');
+
+    await releaseRemovals();
+
+    await waitFor(() => expect(selectedTab()).toBe('Groups'));
+    expect(titles()).toEqual(['Groups', 'Brisbane']);
+  });
+
+  test.each([
+    ['removal', removesDana, UNABLE_TO_REMOVE],
+    ['leave', leaves, UNABLE_TO_LEAVE],
+  ])(
+    'acts once a %s has had no answer for 60 seconds',
+    async (_, lock, title) => {
+      const { brisbane } = await inMembers();
+      await lock();
+      await tapsNotification(expenseTap(brisbane));
+      const secondsPass = (seconds: number) =>
+        act(async () => {
+          await jest.advanceTimersByTimeAsync(seconds * 1_000);
+        });
+      const alerts = alertsShown().length;
+      await secondsPass(55);
+      expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+
+      await secondsPass(10);
+      await settle();
+
+      await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+      expect(alertsShown().slice(alerts)).toEqual([
+        [title, 'Connect to the internet and try again.'],
+      ]);
+    },
+  );
+
+  test('is forgotten once an import has replaced the data, and a later tap acts', async () => {
+    const { brisbane } = await inMembers();
+    await tapTab('Settings');
+    const press = async (name: string) => {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      await settle();
+    };
+    await press('Export Data');
+    await waitFor(() => expect(mockFiles.exported).not.toBe(''));
+    await tapTab('Groups');
+    await removesDana();
+    await tapsNotification(expenseTap(brisbane));
+    await tapTab('Settings');
+
+    await press('Import Data');
+    await waitFor(() =>
+      expect(alertsShown().at(-1)?.[0]).toBe('Replace All Data?'),
+    );
+    await pressAlertButton('Replace');
+    await waitFor(() => expect(selectedTab()).toBe('Expenses'));
+    await releaseRemovals();
+    await settle();
+
+    expect(selectedTab()).toBe('Expenses');
+    expect(titles()).toEqual(['Groups']);
+    await tapsNotification(expenseTap(brisbane));
     await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
     expect(selectedTab()).toBe('Groups');
   });

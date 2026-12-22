@@ -24,7 +24,12 @@ import {
   useLocalSearchParams,
   useNavigation,
 } from 'expo-router';
-import { CommonActions, usePreventRemove } from 'expo-router/react-navigation';
+import {
+  CommonActions,
+  useNavigationState,
+  usePreventRemove,
+  useRoute,
+} from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
   cleanSyncText,
@@ -157,20 +162,27 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
     memberId: string;
     line: 'groups.removing' | 'groups.leaving';
   }>();
-  // Members closes once you have left, when nothing keeps it from closing any more: itself,
-  // and not a screen that a tap on a notification has opened over it (SHARING-276.3).
+  // Members closes once you have left, when nothing keeps it from closing any more
+  // (SHARING-276.3). Under a screen that a notification or a link has opened over it, it
+  // waits until you are back on it: iOS cannot take a sheet from under another one, and
+  // would build the screens above it anew.
   const navigation = useNavigation();
+  const route = useRoute();
+  const onTop = useNavigationState(
+    (state) => state.routes[state.index].key === route.key,
+  );
   const [left, setLeft] = useState(false);
+  const closing = left && onTop;
   useEffect(() => {
-    if (left && !busy)
+    if (closing && !busy)
       // With the stack as its target, the action closes the screen it comes from.
       navigation.dispatch({
         ...CommonActions.goBack(),
         target: navigation.getState()?.key,
       });
-  }, [left, busy, navigation]);
+  }, [closing, busy, navigation]);
   // Until there is a result, and until Members has closed itself after a leave.
-  useHoldPushTaps(busy || left);
+  useHoldPushTaps(busy || closing);
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const closeInvite = useCallback(() => setInviteOpen(false), []);
