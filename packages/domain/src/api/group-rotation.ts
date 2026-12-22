@@ -134,7 +134,7 @@ export function isRotateKeyRequest(value: unknown): value is RotateKeyRequest {
     return false;
   }
   const { epoch, senderKey, events } = value;
-  // As an upload's events (SYNC-53.1), except that there may be none.
+  // As an upload's events (SYNC-53.2), except that there may be none.
   return (
     isWhole(epoch, 2) &&
     isKey(senderKey) &&

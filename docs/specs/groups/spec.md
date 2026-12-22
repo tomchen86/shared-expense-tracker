@@ -2426,6 +2426,30 @@ WHEN the user taps a request's row on Members, the mobile app SHALL pop up a men
 - **WHEN** a received request wants to take over your own member Taylor; that row is tapped
 - **THEN** the menu's message is "You're already in this group as Taylor. This request can't be approved.", with "Decline" and "Cancel", in that order, and no "Approve"
 
+### Requirement: GROUPS-215.1 A shared ledger's Members has a notification section
+
+WHILE a group is a shared ledger that is neither archived nor a read-only copy, and the app was built with the API's URL, the mobile app SHALL show in its Members, below everything else, a section titled "Notifications" with three rows, from top to bottom "Join Requests", "New Expenses" and "Repayments". Each row has at its end a switch with the role switch and the row's name as its accessibility label. What the switches show and do, and the sentences and buttons the section can have, are in sharing (SHARING-460.1 to SHARING-466.1). At the largest text size of the system each name, sentence and button shows whole, wrapping as it needs. What another requirement says is last on Members, that Members consists of, or that is locked there (GROUPS-27.2, GROUPS-151.1), leaves this section out.
+
+#### Scenario: a shared ledger
+
+- **WHEN** Members of the shared ledger Brisbane, with you, Casey and Blake, is opened, and the API answers with its settings
+- **THEN** from top to bottom are "Invite with Link", the three members, "Add Member", and then "Notifications", "Join Requests", "New Expenses" and "Repayments", the last three each with a switch that has its name as the accessibility label
+
+#### Scenario: 20 members
+
+- **WHEN** Members of the shared ledger Brisbane, with you and 19 other members, is opened
+- **THEN** "Notifications" is below "A shared group can have up to 20 members."
+
+#### Scenario: a group without the section
+
+- **WHEN** Members is opened of Tokyo, a group that is not a shared ledger; of the shared ledger Brisbane after it was archived; of Brisbane as a read-only copy; or of the shared ledger Brisbane in an app built without the API's URL
+- **THEN** none of them has "Notifications", "Join Requests", "New Expenses", "Repayments" or a switch, and no request for the settings is sent (sharing's SHARING-460.1)
+
+#### Scenario: it stops being one while Members is open
+
+- **WHEN** Members of Brisbane is open with its three switches, and the API answers a sync that this phone is not a member phone, so Brisbane becomes a read-only copy
+- **THEN** the section is gone
+
 ### Requirement: GROUPS-133.1 After a request's row is tapped, its menu pops up once, by the local data at that moment
 
 WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed before the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).

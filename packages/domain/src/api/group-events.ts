@@ -191,7 +191,7 @@ function everyItem(
   return true;
 }
 
-/** Whether `value` is exactly the body of an upload (SYNC-53.1). */
+/** Whether `value` is exactly the body of an upload (SYNC-53.2). */
 export function isUploadEventsRequest(
   value: unknown,
 ): value is UploadEventsRequest {

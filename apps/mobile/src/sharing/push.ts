@@ -8,7 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 // ADR-0068): the permission, this installation's Expo push token, a push that arrives
 // while the app is open, and a tap on a notification. Tests stand in for this file.
 
-/** What the system says about notifications for this app (SHARING-410.1). */
+/** What the system says about notifications for this app (SHARING-410.2). */
 export type PushPermission =
   /** The user has not been asked yet. */
   'undetermined' | 'allowed' | 'denied';
@@ -63,7 +63,7 @@ export async function readPushPermission(): Promise<PushPermission> {
 
 /**
  * Shows the system's prompt, and resolves with the user's answer. On Android the
- * notification category of SHARING-419.2 exists before the prompt shows, when this is called before `readPushToken`.
+ * notification category of SHARING-419.3 exists before the prompt shows, when this is called before `readPushToken`.
  */
 export async function askPushPermission(): Promise<PushPermission> {
   if (!notifications) return 'denied';
@@ -77,9 +77,9 @@ export async function askPushPermission(): Promise<PushPermission> {
 
 /**
  * This installation's Expo push token. Rejects when it cannot be read. On Android the
- * notification category of SHARING-419.2 exists before the token is read: Android before
+ * notification category of SHARING-419.3 exists before the token is read: Android before
  * version 13 allows notifications without a prompt, so the app hands its token there
- * without ever asking (SHARING-410.1, SHARING-411.2).
+ * without ever asking (SHARING-410.2, SHARING-411.3).
  */
 export async function readPushToken(): Promise<string> {
   if (!notifications) throw new Error('Notifications unavailable');

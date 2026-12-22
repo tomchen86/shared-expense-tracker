@@ -729,7 +729,7 @@ export interface Envelope {
   epoch: number;
 }
 
-/** The associated data of an event (SYNC-67.1): five lines of ASCII joined by line feeds. */
+/** The associated data of an event (SYNC-67.2): five lines of ASCII joined by line feeds. */
 export const associatedData = (envelope: Envelope) =>
   utf8(
     [
@@ -938,6 +938,8 @@ export async function downloads(
 export interface Upload {
   epoch: number;
   events: { id: string; content: string }[];
+  /** The kinds of record it says it adds, if it says any (SYNC-520.1). */
+  added?: string[];
   /** How many bytes the request's body is. */
   bytes: number;
   /** The request time it is signed with. */
@@ -960,7 +962,7 @@ export async function uploads(
     .map((request) => ({
       ...(JSON.parse(Buffer.from(request.body).toString('utf8')) as Pick<
         Upload,
-        'epoch' | 'events'
+        'epoch' | 'events' | 'added'
       >),
       bytes: request.body.length,
       timestamp: request.timestamp,
@@ -1933,4 +1935,37 @@ export async function addPersonalExpense(phone: Phone, title: string) {
     date: '2026-10-30',
     categoryId: category.id,
   });
+}
+
+/**
+ * Turns on "Split with others" for the personal expense titled `title` and saves it as
+ * Brisbane's, paid by Casey and shared with Taylor (LEDGER-57.2).
+ */
+export async function splitInBrisbane(phone: Phone, title: string) {
+  turnTo(phone);
+  const original = (
+    await phone.expenses.listExpenses(
+      phone.database,
+      phone.identity.personalSpaceId,
+    )
+  ).find((expense) => expense.title === title);
+  if (!original) throw new Error(`No personal expense titled ${title}`);
+  const ids = await memberIds(phone);
+  await phone.expenses.saveExpense(
+    phone.database,
+    phone.identity,
+    {
+      title,
+      amountMinor: original.amountMinor,
+      currency: 'USD',
+      date: original.date,
+      categoryId: (await categoryOf(phone, 'Food & Dining')).id,
+    },
+    original,
+    {
+      groupId: phone.brisbane,
+      payerId: ids.Casey,
+      participants: [ids.Casey, ids.Taylor],
+    },
+  );
 }

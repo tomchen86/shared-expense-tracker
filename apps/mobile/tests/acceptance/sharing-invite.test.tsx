@@ -256,7 +256,9 @@ test('[GROUPS-106.1] keeps Invite with Link on top in a shared ledger that has 2
 
   const lines = linesIn(screenOf('Members')).filter((line) => line !== '›');
 
-  expect(lines).toEqual([
+  // Below them is the notification section of a shared ledger (GROUPS-215.1).
+  const section = lines.indexOf('Notifications');
+  expect(lines.slice(0, section < 0 ? undefined : section)).toEqual([
     'Invite with Link',
     'Taylor (You)',
     ...others,

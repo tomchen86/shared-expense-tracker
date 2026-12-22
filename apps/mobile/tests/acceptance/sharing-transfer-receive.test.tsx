@@ -66,6 +66,7 @@ import {
   T,
   addSecureStoreEntry,
   apiAnswersNext,
+  apiLosesNextAnswer,
   emptySecureStore,
   failSecureStoreDeletes,
   failSecureStoreWrites,
@@ -216,11 +217,13 @@ import {
   apiTakesPushTokens,
   handOverOf,
   handOvers,
+  handingTheToken,
   promptIsShowing,
   promptsShown,
   expectReports,
   handOversAtRest,
   resetPush,
+  systemSays,
   tokensHanded,
   userAnswers,
   userWillAnswer,
@@ -3277,10 +3280,10 @@ describe('SHARING-210.2', () => {
   });
 });
 
-describe('SHARING-410.1 after a move', () => {
+describe('SHARING-410.2 after a move', () => {
   const NEW_TOKEN = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
 
-  test('[SHARING-411.2] [SHARING-423.1] after a move the new phone hands its own token in its current app language', async () => {
+  test('[SHARING-411.3] [SHARING-423.1] after a move the new phone hands its own token in its current app language', async () => {
     resetPush({ token: NEW_TOKEN });
     userWillAnswer('later');
     const { dana, phone } = await ready();
@@ -3296,7 +3299,7 @@ describe('SHARING-410.1 after a move', () => {
     expect(handOvers()[0].deviceId).toBe(await deviceOn(phone));
   });
 
-  test('[SHARING-410.1] [SHARING-411.2] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {
+  test('[SHARING-410.2] [SHARING-411.3] asks once when the API answers that the move is done, over the app as it is after loading, and hands the new phone’s token once the user allows', async () => {
     resetPush({ token: NEW_TOKEN });
     userWillAnswer('later');
     const { dana, phone } = await ready();
@@ -3321,7 +3324,7 @@ describe('SHARING-410.1 after a move', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask when finishing the move is refused', async () => {
+  test('[SHARING-410.2] does not ask when finishing the move is refused', async () => {
     resetPush({ token: NEW_TOKEN });
     const { dana } = await ready();
     await toConfirmation(dana);
@@ -3336,7 +3339,7 @@ describe('SHARING-410.1 after a move', () => {
     expect(handOvers()).toEqual([]);
   });
 
-  test('[SHARING-410.1] does not ask while the move is not done, and asks when a later sync finishes it', async () => {
+  test('[SHARING-410.2] does not ask while the move is not done, and asks when a later sync finishes it', async () => {
     resetPush({ token: NEW_TOKEN });
     const { dana } = await ready();
     const restore = noNetworkFor(isFinish);
@@ -3354,4 +3357,39 @@ describe('SHARING-410.1 after a move', () => {
     await waitFor(() => expect(handOvers()).toHaveLength(1));
     expect(tokensHanded()).toEqual([handOverOf(NEW_TOKEN)]);
   });
+});
+
+describe('SHARING-413.2 after a move', () => {
+  test.each([
+    [
+      'is answered with 500',
+      () => apiAnswersNext(handingTheToken, 500, 'Internal Server Error'),
+    ],
+    ['has no answer', () => apiLosesNextAnswer(handingTheToken)],
+  ])(
+    '[SHARING-412.2] [SHARING-413.2] a hand-over at the end of a move that %s is not sent again by the app going back to how it is after loading, only at the next opening',
+    async (_, fails) => {
+      const NEW_TOKEN = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
+      resetPush({ permission: 'denied', token: NEW_TOKEN });
+      const { dana, phone } = await ready();
+      // Allowed only now: Dana's phone, which this test also ran, hands none.
+      systemSays('allowed');
+      await toConfirmation(dana);
+      fails();
+
+      await replace();
+      await comesToRest();
+      const afterTheMove = await handOversAtRest();
+      await leaveAndComeBack();
+      await handOversAtRest();
+
+      expect(finishes()).toHaveLength(1);
+      expect(afterTheMove).toBe(1);
+      expect(tokensHanded()).toEqual([
+        handOverOf(NEW_TOKEN),
+        handOverOf(NEW_TOKEN),
+      ]);
+      expect(handOvers()[1].deviceId).toBe(await deviceOn(phone));
+    },
+  );
 });

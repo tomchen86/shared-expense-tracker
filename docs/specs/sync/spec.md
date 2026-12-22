@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.3 to SYNC-64.1, SYNC-378.1), how it tells the owner and refuses new groups when the database's usage reaches a threshold (SYNC-461.1 to SYNC-466.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.2). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.2 to SYNC-27.3, SYNC-33.1 to SYNC-35.1, SYNC-38.4, SYNC-410.1, SYNC-411.3), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.4 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.2 to SYNC-44.1).
+Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.3 to SYNC-64.1, SYNC-378.1), how it tells the owner and refuses new groups when the database's usage reaches a threshold (SYNC-461.1 to SYNC-466.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1, SYNC-520.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.2). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.2 to SYNC-27.3, SYNC-33.1 to SYNC-35.1, SYNC-38.4, SYNC-410.1, SYNC-411.3), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.4 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.2 to SYNC-44.1).
 
 A record is one piece of synced data in a shared ledger, of eight kinds: expense, category, group, member, invite, "not a duplicate", roster and repayment, identified by its kind and ID. Each record is divided into units (SYNC-5.2, SYNC-6.3, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1), and a merge replaces a unit as a whole. An event is one change: it changes one unit or several units of one record, or permanently deletes that record; a record's first event carries every one of its units, with only an expense's store and a category's icon as exceptions: for an expense with no store, the first event does not carry that unit (SYNC-5.2); a category's icon may be absent from the first event, and a category for which no icon has been chosen or received does not have that unit (SYNC-469.1); this app writes it in an event of its own (SYNC-472.3), records it, when a group becomes a shared ledger, for the categories with a chosen icon (SYNC-473.1), and stores a received icon in the category (SYNC-474.2). Which fields an event has, and their types, are defined in the code of `packages/domain`. Every event carries a format version, and the rules written here are those of format version 1. Moving an expense to the trash or restoring it (ledger) changes the unit "whether it is in the trash"; it is not a permanent deletion.
 
@@ -30,7 +30,7 @@ The possible duplicate mark (SYNC-200.1 to SYNC-204.1, ADR-0035): two expenses a
 
 Changes not applied (SYNC-350.1 to SYNC-352.1, ADR-0043): the events this phone uploaded are those received events whose uploader's device ID is this phone's device ID in this shared ledger; only the uploader's device ID is looked at, not which device the event's stamp names, nor whether this phone still remembers writing it. A record's received result is the result of merging only these: the units and stamps given to it when the group became a shared ledger (SYNC-20.2), the received events that can be applied that this phone has applied (SYNC-28.4), those this phone uploaded included, and this record's content in the snapshots it has imported (SYNC-99.1). A change this phone writes counts in the received result only once its event is downloaded back and judged to be one that can be applied; until then, the merged result of that record is the received result with these events not yet received merged into it. Phones that receive the same events all have the same received result. A change not applied is one of the events this phone uploaded that was judged not applied (SYNC-31.2), which the user has not dismissed yet: the mobile app records it in the local data (SYNC-350.1) and rolls back what it changed to the received result (SYNC-351.1), so that record is the same as on the other phones, and tells the user on the group's screen (groups, ledger), until the user dismisses it (SYNC-352.1). It is kept only on this phone and is not written into events; the mobile app does not send that change again for the user. A change not uploaded yet has no envelope, and judging it never makes it not applied because of the clock or the device (SYNC-9.1, SYNC-65.1), so an event becomes a change not applied only once it is downloaded back; a snapshot carries only the merged result, not the events not applied, and importing a snapshot produces no change not applied. The events sent when a join request is approved, that is, the events of the new member and of the roster record, and the events sent when the group's key is rotated, that is, the events of the member leaving and of the roster record, are all stored in the local data only once they are downloaded back (sharing's SHARING-196.2, SHARING-199.1, SHARING-271.1, SHARING-273.1), so when one of them is not applied, this phone has nothing it changed to roll back, and only records it as a change not applied. When this phone's local data goes back to an earlier state (SYNC-92.3), the changes not applied and the received results go back with it. These scenarios follow the mobile app's scenarios. "there is Lunch" is the first event of `phone-b` adding Lunch having been applied; in these scenarios, its stamp is `T+10000/0/phone-b`, so every unit of Lunch is in the received result. "its own event is not applied" is one event waiting to upload of this phone, with its event ID and content, being given to be applied as a received event, with `phone-a` as the uploader's device ID and a received time an hour earlier than the milliseconds of its stamp, so it is not applied because of the clock; unless stated otherwise, it is the last event this phone wrote. "its own event is received" is the same event given to be applied in the same way, with the milliseconds of its stamp as its received time, so it can be applied.
 
-The event API is the API's three requests that store and relay a shared ledger's events for the phones (ADR-0003, ADR-0016, ADR-0024): creating a group is `PUT /groups/<group ID>`, with no body; uploading is `POST /groups/<group ID>/events`, with a JSON body; downloading is `GET /groups/<group ID>/events?after=<cursor>`. All three are signed requests, which pass sharing's checks on signed requests before the rules here come in. Which fields the upload's body and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-53.1, SYNC-62.4); the API answering that a group is created, answering with the uploaded events' sequence numbers, and returning a page all mean status code 200 and a response that passes SYNC-62.4's judging. A group on the API is what the API records for a shared ledger: the group ID, the member phones, the current key epoch, and the events it stores; the group ID is the ID of that group on the phone, a lowercase version 4 UUID. Member phones are the devices the API records in this group; the phone that created the group is its first member phone, other phones become member phones when a member approves their join request (sharing's SHARING-173.2), and stop being member phones once removed by another member phone or after leaving themselves (SHARING-250.1, SHARING-254.1). The key epoch is the number of the group key the phones encrypt events with (ADR-0015), and the API knows only the number; a new group's is 1, and it moves to the next when a member phone rotates the key (SHARING-250.1). A group needs a key rotation during the time after a member phone has left or been replaced by moving to a new phone, until a member phone that stays rotates the key for it (SHARING-254.1, SHARING-256.1, SHARING-314.2).
+The event API is the API's three requests that store and relay a shared ledger's events for the phones (ADR-0003, ADR-0016, ADR-0024): creating a group is `PUT /groups/<group ID>`, with no body; uploading is `POST /groups/<group ID>/events`, with a JSON body; downloading is `GET /groups/<group ID>/events?after=<cursor>`. All three are signed requests, which pass sharing's checks on signed requests before the rules here come in. Which fields the upload's body and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-53.2, SYNC-62.4); the API answering that a group is created, answering with the uploaded events' sequence numbers, and returning a page all mean status code 200 and a response that passes SYNC-62.4's judging. A group on the API is what the API records for a shared ledger: the group ID, the member phones, the current key epoch, and the events it stores; the group ID is the ID of that group on the phone, a lowercase version 4 UUID. Member phones are the devices the API records in this group; the phone that created the group is its first member phone, other phones become member phones when a member approves their join request (sharing's SHARING-173.2), and stop being member phones once removed by another member phone or after leaving themselves (SHARING-250.1, SHARING-254.1). The key epoch is the number of the group key the phones encrypt events with (ADR-0015), and the API knows only the number; a new group's is 1, and it moves to the next when a member phone rotates the key (SHARING-250.1). A group needs a key rotation during the time after a member phone has left or been replaced by moving to a new phone, until a member phone that stays rotates the key for it (SHARING-254.1, SHARING-256.1, SHARING-314.2).
 
 To the API, an event is an event ID and a content a phone uploads: the event ID is a lowercase version 4 UUID the phone gives (SYNC-21.1); the content is 41 to 65,536 bytes, that is, the event after the phone encrypts it (ADR-0021), which the API does not interpret, written in lowercase hexadecimal in requests and responses; the 41 bytes are the format version, nonce and authentication tag encryption adds beyond any content (SHARING-1.1), so anything shorter cannot be an encrypted event. When the API stores an event, it also records: the uploader's device ID, that is, the device ID of the phone that sent that upload request; the key epoch that request names; the size, that is, the number of bytes of the content; the sequence number, that is, the event's place in this group's order, from 1, one after another; and the received time, that is, the API's time at that upload (sharing). A group's latest sequence number is the greatest of the sequence numbers it has given to events, and 0 while it has given none. The size of the events a group stores is their sizes added up. A cursor is a sequence number, meaning the phone has stored the events up to and including that sequence number, and 0 while it has none yet; a download asks for the events after the cursor. A page is the events one download returns, and whether this group has more events after this page. A phone's progress in a group is the cursor carried by its latest download that got a page, the answer that a snapshot is needed (SYNC-136.2) or the answer to continue from here (SYNC-171.1), and the API's time then.
 
@@ -4236,7 +4236,7 @@ WHEN the mobile app starts syncing a shared ledger, the mobile app SHALL, before
 
 ### Requirement: SYNC-428.1 After the members' phones sync, the repayments and the nets are the same on each
 
-WHEN the members' phones of a shared ledger each record, edit, delete or restore repayments, and then all sync with the API until there are no new events, the mobile app SHALL make the repayments this shared ledger stores exactly the same on every phone: the same IDs, and each one's date, amount, currency, payer, receiver and whether it is in the trash all the same; so the net each phone calculates for each member in each currency is also the same (groups' GROUPS-71.3), and when everyone's net is 0, every phone shows "Settled up" (GROUPS-69.6). The same holds when two phones each changed the same repayment while they had no network, after they sync: each unit keeps the one with the later stamp (SYNC-382.1), and on the phone whose own money change was overwritten, this repayment needs review (SYNC-424.2). A repayment's events, like other events, are uploaded only once encrypted (SYNC-67.1): what the API receives and stores has neither the payer's nor the receiver's member ID, and no amount.
+WHEN the members' phones of a shared ledger each record, edit, delete or restore repayments, and then all sync with the API until there are no new events, the mobile app SHALL make the repayments this shared ledger stores exactly the same on every phone: the same IDs, and each one's date, amount, currency, payer, receiver and whether it is in the trash all the same; so the net each phone calculates for each member in each currency is also the same (groups' GROUPS-71.3), and when everyone's net is 0, every phone shows "Settled up" (GROUPS-69.6). The same holds when two phones each changed the same repayment while they had no network, after they sync: each unit keeps the one with the later stamp (SYNC-382.1), and on the phone whose own money change was overwritten, this repayment needs review (SYNC-424.2). A repayment's events, like other events, are uploaded only once encrypted (SYNC-67.2): what the API receives and stores has neither the payer's nor the receiver's member ID, and no amount.
 
 #### Scenario: a recorded repayment reaches another phone
 
@@ -4637,13 +4637,18 @@ The API SHALL make the sequence numbers a group gives events run from 1, one aft
 - **WHEN** Taylor's phone, Casey's phone and two other phones are member phones of Brisbane; each phone's requests go to an API of its own, the four APIs connected to the same real PostgreSQL, each with its own connection, as each request on Workers has; Taylor's phone and Casey's phone each have 45 upload requests, each carrying 3 new events, sent in three batches, each batch being 15 requests from each of the two phones sent at the same time; meanwhile the two other phones keep downloading from their own cursors, moving the cursor to the sequence number of the last event of each page as they get it
 - **THEN** the 3 events of each upload request get consecutive sequence numbers, in the order in the request; the sequence numbers of the 270 events are 1 to 270, each appearing once; every page the two downloading phones get starts from the sequence number after the cursor, with no gap, and in the end each of them gets these 270 events in order, each once, each carrying the device ID of the phone that uploaded it
 
-### Requirement: SYNC-53.1 Judging an upload's body
+### Requirement: SYNC-53.2 Judging an upload's body
 
-The domain package SHALL judge whether a value is an upload's body, and the API checks each upload request with this judging (SYNC-54.1): a value is one only when it has exactly one key epoch and one list of events, and nothing else; the key epoch is an integer between 1 and 9,007,199,254,740,991; there are 1 to 100 events, each with exactly one event ID and one content, the event IDs being lowercase version 4 UUIDs, all different from each other, and the content being 41 to 65,536 bytes written in lowercase hexadecimal.
+The domain package SHALL judge whether a value is an upload's body, and the API checks each upload request with this judging (SYNC-54.1): a value is one only when it has exactly one key epoch and one list of events, may also have one list, `added`, of the kinds of record the upload adds (SYNC-520.1), and has nothing else; the key epoch is an integer between 1 and 9,007,199,254,740,991; there are 1 to 100 events, each with exactly one event ID and one content, the event IDs being lowercase version 4 UUIDs, all different from each other, and the content being 41 to 65,536 bytes written in lowercase hexadecimal; `added`, when it is there, is `expense`, `repayment` or both, in either order, each once.
 
 #### Scenario: is an upload's body
 
 - **WHEN** the value is key epoch 1 and one event; key epoch 1 and 100 events whose event IDs all differ; events whose content is 41 bytes (41 `00` bytes, 41 `ff` bytes), `0123456789abcdef` repeated six times, or 65,536 bytes; key epoch 2, 1000 or 9007199254740991; the two fields in the reverse order; or two events with different event IDs and the same content
+- **THEN** each is one
+
+#### Scenario: the kinds added
+
+- **WHEN** the value is key epoch 1 and one event, and `added` is `["expense"]`, `["repayment"]`, `["expense","repayment"]` or `["repayment","expense"]`
 - **THEN** each is one
 
 #### Scenario: not an object
@@ -4654,6 +4659,11 @@ The domain package SHALL judge whether a value is an upload's body, and the API 
 #### Scenario: fields
 
 - **WHEN** the value is an empty object, lacks the key epoch or the events, or carries an extra name, group ID or any other field
+- **THEN** none is one
+
+#### Scenario: `added` is something else
+
+- **WHEN** `added` is an empty array, `["expense","expense"]`, `["expense","repayment","expense"]`, `["member"]`, `["expense","member"]`, `["Expense"]`, `["expense "]`, `["expense",null]`, the text `expense`, `{"expense":true}`, `true`, 1 or null, the key epoch and the events being valid
 - **THEN** none is one
 
 #### Scenario: the key epoch
@@ -4688,7 +4698,7 @@ The domain package SHALL judge whether a value is an upload's body, and the API 
 
 ### Requirement: SYNC-54.1 An upload's body is invalid
 
-IF an upload request's body is not JSON in UTF-8, or the value it writes is not an upload's body (SYNC-53.1), THEN the API SHALL refuse it with the reason invalid body, and store none of the events in the request. So an event of more than 65,536 bytes, an event of fewer than 41 bytes, a request with more than 100 events and a request carrying an extra name: none of these can be stored.
+IF an upload request's body is not JSON in UTF-8, or the value it writes is not an upload's body (SYNC-53.2), THEN the API SHALL refuse it with the reason invalid body, and store none of the events in the request. So an event of more than 65,536 bytes, an event of fewer than 41 bytes, a request with more than 100 events and a request carrying an extra name: none of these can be stored.
 
 #### Scenario: an event too large
 
@@ -4916,7 +4926,7 @@ IF a request of the event API has more than one problem that would make it refus
 
 ### Requirement: SYNC-61.6 About a group, the API stores only peripheral information
 
-The API SHALL store only these about a group's sync (invites, requests, handovers, key boxes, moves and push tokens are covered separately by sharing: SHARING-186.2, SHARING-263.1, SHARING-306.2, SHARING-329.3, SHARING-400.2): the group ID; the member phones' device IDs; the device IDs of the phones taken over and of those replaced by moving to a new phone, and which kind each one is (sharing's SHARING-306.2, SHARING-317.1); the current key epoch and whether the group needs a key rotation; the group's latest sequence number; the size of the events the group stores; each member phone's progress, whether it is waiting for a snapshot and the last time it was recorded as waiting (SYNC-162.1); each event's event ID, content, uploader's device ID, key epoch, size, sequence number and received time; and, for each snapshot it stores, the snapshot ID, the uploader's device ID, the recipient device ID, the key epoch, the sequence number it covers, the chunk count, the start time, and each chunk's number, content and size. The requests' other headers, the body a refused upload carries, the different content an event the group already has brings when uploaded again, the content a refused chunk carries, and the different content a chunk the snapshot already has brings when uploaded again are not stored. A deleted snapshot's content does not stay in the database.
+The API SHALL store only these about a group's sync (invites, requests, handovers, key boxes, moves, push tokens and notification settings are covered separately by sharing: SHARING-186.2, SHARING-263.1, SHARING-306.2, SHARING-329.3, SHARING-400.3): the group ID; the member phones' device IDs; the device IDs of the phones taken over and of those replaced by moving to a new phone, and which kind each one is (sharing's SHARING-306.2, SHARING-317.1); the current key epoch and whether the group needs a key rotation; the group's latest sequence number; the size of the events the group stores; each member phone's progress, whether it is waiting for a snapshot and the last time it was recorded as waiting (SYNC-162.1); each event's event ID, content, uploader's device ID, key epoch, size, sequence number and received time; and, for each snapshot it stores, the snapshot ID, the uploader's device ID, the recipient device ID, the key epoch, the sequence number it covers, the chunk count, the start time, and each chunk's number, content and size. The requests' other headers, the body a refused upload carries, the different content an event the group already has brings when uploaded again, the content a refused chunk carries, and the different content a chunk the snapshot already has brings when uploaded again are not stored. A deleted snapshot's content does not stay in the database.
 
 #### Scenario: the database after creating, uploading and downloading
 
@@ -5916,7 +5926,7 @@ The mobile app SHALL treat the entry in the secure store named `group-key.<group
 #### Scenario: the key is there
 
 - **WHEN** Taylor's phone's secure store has `group-key.<Brisbane's group ID>.1`, whose value is 64 lowercase hexadecimal characters; Taylor's phone adds Dinner, then syncs
-- **THEN** the uploaded content can be decrypted with these 32 bytes (SYNC-67.1)
+- **THEN** the uploaded content can be decrypted with these 32 bytes (SYNC-67.2)
 
 #### Scenario: a malformed value
 
@@ -5928,9 +5938,9 @@ The mobile app SHALL treat the entry in the secure store named `group-key.<group
 - **WHEN** the secure store has only `group-key.<Tokyo's group ID>.1`, and Taylor's phone adds Dinner in Brisbane, then syncs
 - **THEN** it does not upload, and Dinner's event is still waiting to upload
 
-### Requirement: SYNC-67.1 Events are uploaded only after being encrypted with the group key
+### Requirement: SYNC-67.2 Events are uploaded only after being encrypted with the group key
 
-WHEN the mobile app uploads events, the mobile app SHALL make each event's content in the request this event's ciphertext (SHARING-1.1), and the request's key epoch this phone's key epoch in this shared ledger (SYNC-94.1): the key is the group key of that epoch of this shared ledger; the plaintext is the UTF-8 encoding of the event's content written as JSON (`JSON.stringify`, with no extra spaces); the nonce is 24 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, a new one for each encryption, also when the same event is uploaded again; the associated data is the bytes of five lines of ASCII text joined by newlines (`0x0a`), with no newline after the last line, which are, in order, `shared-expense/event/v1`, the group ID, the event ID, the device ID that uploads this request, that is, the device ID of this phone's device identity (sharing), and the key epoch written in decimal. An event's content leaves the phone only as ciphertext.
+WHEN the mobile app uploads events, the mobile app SHALL make each event's content in the request this event's ciphertext (SHARING-1.1), and the request's key epoch this phone's key epoch in this shared ledger (SYNC-94.1): the key is the group key of that epoch of this shared ledger; the plaintext is the UTF-8 encoding of the event's content written as JSON (`JSON.stringify`, with no extra spaces); the nonce is 24 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, a new one for each encryption, also when the same event is uploaded again; the associated data is the bytes of five lines of ASCII text joined by newlines (`0x0a`), with no newline after the last line, which are, in order, `shared-expense/event/v1`, the group ID, the event ID, the device ID that uploads this request, that is, the device ID of this phone's device identity (sharing), and the key epoch written in decimal. An event's content leaves the phone only as ciphertext; of what it says, the request tells the API only the kinds of SYNC-520.1.
 
 #### Scenario: another phone can decrypt it
 
@@ -5965,7 +5975,7 @@ WHEN the mobile app uploads events, the mobile app SHALL make each event's conte
 #### Scenario: content leaves the phone only as ciphertext
 
 - **WHEN** Taylor's phone adds an expense titled "Zanzibar ferry" with the note "Stone Town pier", then syncs
-- **THEN** "Zanzibar" and "Stone Town" cannot be found in the URL, headers or body of any request the phone sends, nor in the API's database, whether as the original text, hexadecimal or Base64
+- **THEN** "Zanzibar" and "Stone Town" cannot be found in the URL, headers or body of any request the phone sends, nor in the API's database, whether as the original text, hexadecimal or Base64; the upload's body has only the key epoch, the event's ID and ciphertext, and `added`, which is `["expense"]`
 
 ### Requirement: SYNC-68.4 Syncing a shared ledger downloads first, then uploads, and downloads again after the upload
 
@@ -6100,7 +6110,7 @@ IF the download request gets no response, the API's response is not a page (stat
 
 ### Requirement: SYNC-72.1 An event that cannot be decrypted is judged as having empty content
 
-IF this phone has the group key of a downloaded event's key epoch but cannot decrypt its content (SHARING-3.1), or the decrypted plaintext is not UTF-8 JSON, THEN the mobile app SHALL give it to be applied as an event whose content is null, so it is not applied, the reason is the structure, and the record it leaves has null content (SYNC-31.2); the cursor moves forward all the same, and the events after it are applied as usual. Decrypting an event uses the group key of its key epoch and SYNC-67.1's associated data, in which the event ID, device ID and key epoch are the event ID, the uploader's device ID and the key epoch the API gives for this event.
+IF this phone has the group key of a downloaded event's key epoch but cannot decrypt its content (SHARING-3.1), or the decrypted plaintext is not UTF-8 JSON, THEN the mobile app SHALL give it to be applied as an event whose content is null, so it is not applied, the reason is the structure, and the record it leaves has null content (SYNC-31.2); the cursor moves forward all the same, and the events after it are applied as usual. Decrypting an event uses the group key of its key epoch and SYNC-67.2's associated data, in which the event ID, device ID and key epoch are the event ID, the uploader's device ID and the key epoch the API gives for this event.
 
 #### Scenario: cannot be decrypted
 
@@ -6232,6 +6242,75 @@ WHEN the mobile app uploads a shared ledger's events waiting to upload, the mobi
 
 - **WHEN** Taylor's phone has 8 events waiting to upload, each 65,518 bytes in size, the largest it saves with a stamp such as `T/0/A` (SYNC-27.3), and syncs
 - **THEN** two upload requests are sent in order, carrying the first 7 events and the 8th event respectively, and the bodies of the two requests are each no more than 1,048,576 bytes; the API has these 8 events
+
+### Requirement: SYNC-520.1 An upload says whether it adds expenses or repayments
+
+WHEN the mobile app uploads events, the mobile app SHALL say in the request's `added` (SYNC-53.2) which kinds of record these events add to the group: `expense`, `repayment` or both. It leaves `added` out when they add neither. An event adds a record when it is that record's first event: for an expense the one of SYNC-22.3, for a repayment the one of SYNC-421.1, or the one SYNC-427.3 writes for a repayment recorded only on this phone. It does not count when this phone, as it makes the request, has that expense or repayment in the trash or no longer has it, nor when the API has confirmed that event before (SYNC-161.1). No other event counts. Each request speaks of its own events alone, one sent again included (SYNC-78.2, SYNC-79.1, sharing's SHARING-27.2), and says neither how many they are nor which.
+
+#### Scenario: a new expense
+
+- **WHEN** Taylor's phone adds Dinner, then syncs
+- **THEN** the upload's `added` is `["expense"]`
+
+#### Scenario: a new repayment
+
+- **WHEN** Taylor's phone records Taylor repaying Casey 50.00 USD, then syncs
+- **THEN** the upload's `added` is `["repayment"]`
+
+#### Scenario: several of both kinds
+
+- **WHEN** Taylor's phone, with no network, adds Dinner and Lunch and records two repayments; the network comes back, and it syncs
+- **THEN** one upload carries the four events, and its `added` has `expense` once and `repayment` once, and nothing else
+
+#### Scenario: a personal expense changed to Brisbane's
+
+- **WHEN** Taylor's phone changes the personal expense Coffee into Brisbane's (LEDGER-57.2), then syncs
+- **THEN** the upload's `added` is `["expense"]`
+
+#### Scenario: nothing is added
+
+- **WHEN** Dinner and a repayment are on the API already; Taylor's phone changes Dinner's title, amount, date, note and category in one save, moves it to the trash and restores it; changes the repayment's amount and date, deletes it and restores it; renames Brisbane, adds a member and adds a category; then syncs
+- **THEN** the upload has no `added`
+
+#### Scenario: deleted before it is uploaded
+
+- **WHEN** Taylor's phone adds Dinner and moves it to the trash, then syncs; then it restores Dinner and syncs again
+- **THEN** neither of the two uploads has `added`
+
+#### Scenario: deleted and restored before it is uploaded
+
+- **WHEN** Taylor's phone adds Dinner, moves it to the trash and restores it, then syncs
+- **THEN** the upload's `added` is `["expense"]`
+
+#### Scenario: repayments only this phone had
+
+- **WHEN** the repayment recorded only on Taylor's phone (SYNC-427.3) is outside the trash, or is in the trash, and the phone syncs
+- **THEN** the upload's `added` is `["repayment"]` for the former; the upload has no `added` for the latter
+
+#### Scenario: two requests
+
+- **WHEN** Taylor's phone renames Brisbane 100 times, then adds Dinner, then syncs
+- **THEN** the first upload carries the 100 renames and has no `added`; the second carries Dinner's event, and its `added` is `["expense"]`
+
+#### Scenario: the size of the request
+
+- **WHEN** the events of eight new expenses would make a body of exactly 1,048,576 bytes without `added`, and Taylor's phone syncs
+- **THEN** two uploads are sent, of seven events and of one, each within 1,048,576 bytes (SYNC-76.2) and each with `["expense"]` as its `added`
+
+#### Scenario: sent again
+
+- **WHEN** Taylor's phone adds Dinner and syncs, and the API stores Dinner's event but the response is lost on the way; it renames Brisbane and syncs again
+- **THEN** the second upload carries both events, and its `added` is `["expense"]`
+
+#### Scenario: sent again under another key epoch, or with the corrected time
+
+- **WHEN** Taylor's phone adds Dinner and syncs, and the API refuses the upload with the reason key epoch, naming one whose key the phone has; or with the reason clock
+- **THEN** the upload sent again has the same `added` as the one refused, `["expense"]`
+
+#### Scenario: confirmed before
+
+- **WHEN** the API has confirmed Dinner's event, and importing a snapshot turned it back into an event waiting to upload (SYNC-161.1); Taylor's phone syncs
+- **THEN** the upload carries Dinner's event, and has no `added`
 
 ### Requirement: SYNC-77.1 Deletes events waiting to upload only after the API confirms
 
@@ -8356,7 +8435,7 @@ WHILE a shared ledger is waiting for a snapshot, and the snapshot found when it 
 
 ### Requirement: SYNC-170.2 Keeps waiting while it has no group key of the snapshot's key epoch, and uploads with it once it has one
 
-WHEN a phone that has fallen behind finds a snapshot, the mobile app SHALL use only the key for its epoch to resume from that snapshot. Without that key it keeps waiting under SYNC-164.2 with every waiting event intact and no upload. With the key (SYNC-94.1) the next sync imports under SYNC-127.4 and encrypts the events due for upload with that key (SYNC-67.1, SYNC-124.2). Import preserves their content, IDs and order. Subsequent checks and reconciliation follow SYNC-84.2, SYNC-96.3, SYNC-479.1 to SYNC-481.1 and SYNC-485.1.
+WHEN a phone that has fallen behind finds a snapshot, the mobile app SHALL use only the key for its epoch to resume from that snapshot. Without that key it keeps waiting under SYNC-164.2 with every waiting event intact and no upload. With the key (SYNC-94.1) the next sync imports under SYNC-127.4 and encrypts the events due for upload with that key (SYNC-67.2, SYNC-124.2). Import preserves their content, IDs and order. Subsequent checks and reconciliation follow SYNC-84.2, SYNC-96.3, SYNC-479.1 to SYNC-481.1 and SYNC-485.1.
 
 #### Scenario: the key was rotated while it was offline
 

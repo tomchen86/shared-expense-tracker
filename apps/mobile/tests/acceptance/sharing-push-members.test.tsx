@@ -6,10 +6,18 @@ import {
   goBackFrom,
   isOpen,
   membersShown,
+  openGroup,
+  openMembers,
   pressOnBar,
   screenOf,
 } from './group-details-app';
-import { setAppLanguage, startExpenses } from './ledger-expense-app';
+import {
+  fillForm,
+  openNewExpense,
+  setAppLanguage,
+  startExpenses,
+  titleField,
+} from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { archiveGroup } from './ledger-group-expense-app';
 import {
@@ -56,8 +64,18 @@ import {
   tab,
   tapTab,
 } from './shell-tabs-app';
-import { YOU, appDatabase, eachTestGetsAPhone, groupId } from './sync-app';
-import { startEventApi } from './sync-screens-app';
+import {
+  YOU,
+  appDatabase,
+  eachTestGetsAPhone,
+  groupId,
+  showMembers,
+} from './sync-app';
+import {
+  lunchCreated,
+  otherPhoneUploads,
+  startEventApi,
+} from './sync-screens-app';
 
 // Runs on iOS. Each test starts the whole app on Taylor's phone as
 // sharing-decision.test.tsx does: Brisbane is a shared ledger that syncs and holds an
@@ -141,6 +159,8 @@ const MEMBERS = [YOU, 'Casey', 'Blake', 'Add Member'];
 const NO_SUCH_GROUP = 'c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e';
 
 const joinRequestTap = (groupId: string) => ({ kind: 'join-request', groupId });
+const expenseTap = (groupId: string) => ({ kind: 'new-expense', groupId });
+const repaymentTap = (groupId: string) => ({ kind: 'new-repayment', groupId });
 
 /** How many times the app has downloaded the group's events since `from`. */
 const downloads = (groupId: string, from: number) =>
@@ -160,6 +180,14 @@ async function expectBrisbanesMembers() {
   await waitFor(() =>
     expect(membersShown().slice(-MEMBERS.length)).toEqual(MEMBERS),
   );
+}
+
+/** Waits until Brisbane's screen shows on the Groups tab, over the Groups root, with nothing over it. */
+async function expectBrisbanesScreen() {
+  await waitFor(() => {
+    expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
+    expect(selectedTab()).toBe('Groups');
+  });
 }
 
 /**
@@ -259,7 +287,7 @@ describe('SHARING-412.2', () => {
 });
 
 describe('SHARING-415.1', () => {
-  test('[SHARING-415.1] has the system show nothing for a push that arrives on a member phone that went through none of the three moments since it launched', async () => {
+  test('[SHARING-415.1] has the system show nothing for a push that arrives on a member phone that went through none of the moments that ask since it launched', async () => {
     const { brisbane } = await startWithInvite();
     await settle();
 
@@ -312,6 +340,20 @@ describe('SHARING-416.2', () => {
     await expectBrisbanesMembers();
     await waitFor(() => expect(membersShown()[0]).toBe(DANA_ROW));
     expect(downloads(brisbane, from)).toBe(0);
+  });
+
+  test("[SHARING-416.2] a tap while the group's screen shows opens Members over it, and no second screen of the group", async () => {
+    const { brisbane } = await startWithInvite();
+    await asks();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+
+    await tapsNotification(joinRequestTap(brisbane));
+
+    await expectBrisbanesMembers();
+    await pressOnBar('Members', 'Close');
+    await expectClosed('Members');
+    await expectBrisbanesScreen();
   });
 
   test("[SHARING-416.2] a tap that launches the app opens the group's Members once the app has loaded", async () => {
@@ -445,16 +487,190 @@ describe('SHARING-416.2', () => {
   });
 });
 
-describe('SHARING-418.1', () => {
-  test('[SHARING-418.1] a tap on a notification of another kind opens no screen, though it names a group whose Members a request to join opens', async () => {
+describe('SHARING-418.2', () => {
+  test('[SHARING-418.2] a tap on a notification of another kind opens no screen, though it names a group whose Members a request to join opens', async () => {
     const { brisbane } = await startWithInvite();
     await heardThenBackOnExpenses(brisbane);
 
-    await tapsNotification({ kind: 'new-expense', groupId: brisbane });
+    await tapsNotification({ kind: 'new-comment', groupId: brisbane });
     await settle();
 
     expect(isOpen('Members')).toBe(false);
     expect(selectedTab()).toBe('Expenses');
     expect(alertsShown()).toEqual([]);
+  });
+});
+
+describe('SHARING-467.1', () => {
+  /** A tap that opens Brisbane's screen, then back on the Expenses root: the taps are heard. */
+  async function heardThenBack(brisbane: string) {
+    await tapTab('Expenses');
+    await tapsNotification(expenseTap(brisbane));
+    await expectBrisbanesScreen();
+    await goBackFrom('Brisbane');
+    await tapTab('Expenses');
+  }
+
+  test("[SHARING-467.1] a tap that brings the app back from the background opens the group's screen with the new expense, and the ledger syncs as on any opening, no more", async () => {
+    const { brisbane } = await startWithInvite();
+    await tapTab('Expenses');
+    // What an opening without a tap does.
+    let from = received().length;
+    await goesToBackground();
+    await comesToForeground();
+    await settle();
+    const usual = downloads(brisbane, from);
+    otherPhoneUploads(brisbane, await lunchCreated());
+    from = received().length;
+
+    await goesToBackground();
+    await tapsNotification(expenseTap(brisbane));
+    await comesToForeground();
+
+    await expectBrisbanesScreen();
+    await waitFor(() =>
+      expect(linesIn(screenOf('Brisbane'))).toContain('Lunch'),
+    );
+    await settle();
+    expect(usual).toBeGreaterThan(0);
+    expect(downloads(brisbane, from)).toBe(usual);
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test("[SHARING-467.1] a tap with the app open opens the group's screen and starts no sync", async () => {
+    const { brisbane } = await startWithInvite();
+    await tapTab('Expenses');
+    const from = received().length;
+
+    await tapsNotification(repaymentTap(brisbane));
+
+    await expectBrisbanesScreen();
+    await settle();
+    expect(downloads(brisbane, from)).toBe(0);
+  });
+
+  test("[SHARING-467.1] a tap that launches the app opens the group's screen once the app has loaded", async () => {
+    const { app, brisbane } = await startWithInvite();
+    await app.unmount();
+    await settle();
+
+    await tapsNotification(repaymentTap(brisbane));
+    await startExpenses();
+
+    await expectBrisbanesScreen();
+  });
+
+  test.each([
+    ["the group's screen shows", expenseTap, () => openGroup('Brisbane')],
+    [
+      "the group's Members is open over its screen",
+      repaymentTap,
+      async () => {
+        await openGroup('Brisbane');
+        await openMembers('Brisbane');
+      },
+    ],
+  ])(
+    '[SHARING-467.1] when %s, a tap leaves one screen of the group, with no Members over it: one step back is the Groups root',
+    async (_, tapped, open) => {
+      const { brisbane } = await startWithInvite();
+      await heardThenBack(brisbane);
+      await tapTab('Groups');
+      await open();
+
+      await tapsNotification(tapped(brisbane));
+
+      await expectBrisbanesScreen();
+      await goBackFrom('Brisbane');
+      expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups']);
+    },
+  );
+
+  test("[SHARING-467.1] with another group's Members open, a tap closes it and opens the group's screen", async () => {
+    const { brisbane } = await startWithInvite({
+      Brisbane: ['Casey', 'Blake'],
+      Tokyo: ['Casey'],
+    });
+    await showMembers('Tokyo');
+
+    await tapsNotification(expenseTap(brisbane));
+
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Groups')).at(-1)).toBe('Brisbane'),
+    );
+    expect(isOpen('Members')).toBe(false);
+    expect(selectedTab()).toBe('Groups');
+  });
+
+  test("[SHARING-467.1] a form with something typed is still there after going back from the group's screen, and nothing asks to discard it", async () => {
+    const { brisbane } = await startWithInvite();
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillForm({ title: 'Taxi' });
+
+    await tapsNotification(expenseTap(brisbane));
+
+    await waitFor(() => expect(isOpen('Brisbane')).toBe(true));
+    expect(alertsShown()).toEqual([]);
+    await goBackFrom('Brisbane');
+    await waitFor(() => expect(titleField().props.value).toBe('Taxi'));
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test("[SHARING-467.1] with Join Group open, a tap closes it and opens the group's screen, and a tap for a group this phone does not have leaves it open", async () => {
+    const { brisbane } = await startWithInvite();
+    await tapTab('Expenses');
+    await receiveLink(HALF_LINK);
+    await waitFor(() => expect(linesIn(screenOf(JOIN))).toEqual(CANNOT_USE));
+
+    await tapsNotification(expenseTap(NO_SUCH_GROUP));
+    await settle();
+    expect(isOpen(JOIN)).toBe(true);
+    await tapsNotification(expenseTap(brisbane));
+
+    await expectClosed(JOIN);
+    await expectBrisbanesScreen();
+  });
+
+  test.each<[string, (brisbane: string) => Promise<string>]>([
+    ['a group this phone does not have', async () => NO_SUCH_GROUP],
+    [
+      'a group that is archived on this phone',
+      async (brisbane) => {
+        await archiveGroup('Brisbane');
+        return brisbane;
+      },
+    ],
+    [
+      'a group of which this phone holds a read-only copy',
+      async (brisbane) => {
+        await act(async () => {
+          await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
+        });
+        await settle();
+        return brisbane;
+      },
+    ],
+    [
+      'a group of this phone that is not a shared ledger',
+      () => groupId('Tokyo'),
+    ],
+  ])('[SHARING-467.1] opens no screen for %s', async (_, prepare) => {
+    const { brisbane } = await startWithInvite({
+      Brisbane: ['Casey', 'Blake'],
+      Tokyo: [],
+    });
+    await heardThenBack(brisbane);
+    const group = await prepare(brisbane);
+    await tapTab('Expenses');
+
+    for (const tapped of [expenseTap, repaymentTap]) {
+      await tapsNotification(tapped(group));
+      await settle();
+
+      expect(selectedTab()).toBe('Expenses');
+      expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups']);
+      expect(alertsShown()).toEqual([]);
+    }
   });
 });
