@@ -30,6 +30,7 @@ import {
   type SavedFilter,
 } from './list-filter';
 import type {
+  CapsuleFilterState,
   ChangeFilter,
   FilterMenu,
   ListFilterState,
@@ -232,6 +233,7 @@ export function FilterRows({
           {amountField('max', t('filters.highest'), t('filters.max'))}
         </View>
         {state.currency && row(state.currency)}
+        {row(state.store)}
       </GroupedSection>
       <GroupedSection style={styles.section}>
         <Pressable
@@ -246,6 +248,7 @@ export function FilterRows({
               filter.paidByMe && t('filters.paidByMe'),
               amountText(filter, t),
               filter.currency,
+              menuText(state.store, t),
             ]
               .filter(Boolean)
               .join(t('common.listSeparator'));
@@ -292,7 +295,7 @@ export function FilterCapsules({
   state,
   onAmountPresented,
 }: {
-  state: ListFilterState;
+  state: CapsuleFilterState;
   onAmountPresented: (open: boolean) => void;
 }) {
   const t = useMessages();
@@ -332,6 +335,7 @@ export function FilterCapsules({
         onPresented={onAmountPresented}
       />
       {state.currency && capsule(state.currency)}
+      {capsule(state.store)}
     </ScrollView>
   );
 }

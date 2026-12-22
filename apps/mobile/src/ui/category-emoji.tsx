@@ -226,7 +226,7 @@ export function categoryEmoji(category: {
 }
 
 // The system grows the emoji with the text, up to twice its size: on iOS by the text size, on
-// Android as it grows the card's other text, large text less than small (LEDGER-33.5).
+// Android as it grows the card's other text, large text less than small (LEDGER-33.6).
 const LARGEST_SCALE = 2;
 
 /**

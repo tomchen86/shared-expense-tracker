@@ -160,7 +160,7 @@ export type RememberedFilter = ReturnType<typeof useRememberedFilter>;
 
 export interface FilterMenu {
   label: string;
-  field: 'categories' | 'ledgers' | 'payers' | 'currency';
+  field: 'stores' | 'categories' | 'ledgers' | 'payers' | 'currency';
   /** The row value when off, and the value shared by the row and capsule when on. */
   placeholder: string;
   value: string;
@@ -174,7 +174,7 @@ function choices(
   label: FilterMenu['label'],
   placeholder: string,
   plural: string,
-  key: 'categories' | 'ledgers' | 'payers',
+  key: 'categories' | 'ledgers' | 'payers' | 'stores',
   selected: string[],
   options: MenuFieldOption[],
 ): FilterMenu {
@@ -190,16 +190,23 @@ function choices(
     selected,
     options,
     multiple: true,
-    select: (id) => (current) => ({
-      ...current,
-      [key]: current[key].includes(id)
-        ? current[key].filter((item) => item !== id)
-        : [...current[key], id],
-    }),
+    select: (id) => (current) => {
+      const value = key === 'stores' && id === NO_STORE ? null : id;
+      const chosen: (string | null)[] = current[key] ?? [];
+      return {
+        ...current,
+        [key]: chosen.includes(value)
+          ? chosen.filter((item) => item !== value)
+          : [...chosen, value],
+      };
+    },
   };
 }
 
 const named = (id: string) => ({ id, name: id });
+
+/** The ID of No Store among the options: no store has an empty name (LEDGER-443.1). */
+const NO_STORE = '';
 
 /**
  * Options use every eligible expense on every date, plus choices still selected (LEDGER-130.2):
@@ -213,12 +220,15 @@ export function useListFilter(
   groups: GroupWithFormerMembers[],
   allCategories: readonly Category[],
 ) {
-  const t = useMessages();
-
-  const { personalSpaceId, userId } = useLocalIdentity();
-  const locale = useLocale();
-  const { filter, change, savedFilters, editSaved } = remembered;
-  const active = hasFilter(filter);
+  const { filter, savedFilters, editSaved } = remembered;
+  const capsules = useCapsuleFilter(
+    groupId,
+    remembered,
+    options,
+    groups,
+    allCategories,
+  );
+  const { active } = capsules;
   const selectedNames = useMemo(
     () =>
       new Set(
@@ -228,6 +238,25 @@ export function useListFilter(
       ),
     [active, filter, savedFilters],
   );
+  return { ...capsules, selectedNames, savedFilters, editSaved };
+}
+
+/**
+ * The conditions of a filter that is not a list's remembered one, such as the filter of a visit to
+ * Insights (INSIGHTS-61.1), as its capsules show them.
+ */
+export function useCapsuleFilter(
+  groupId: string | undefined,
+  { filter, change }: Pick<RememberedFilter, 'filter' | 'change'>,
+  options: ListOptions | undefined,
+  groups: GroupWithFormerMembers[],
+  allCategories: readonly Category[],
+) {
+  const t = useMessages();
+
+  const { personalSpaceId, userId } = useLocalIdentity();
+  const locale = useLocale();
+  const active = hasFilter(filter);
   const menus = useMemo(() => {
     const categories = new Set([
       ...filter.categories,
@@ -333,7 +362,26 @@ export function useListFilter(
           current.currency === id ? current : { ...current, currency: id },
       };
     }
-    return { category, scope, currency };
+    const stores = new Set([
+      ...(options?.stores ?? []),
+      ...(filter.stores ?? []),
+    ]);
+    const store = choices(
+      t('ledger.store'),
+      t('filters.all'),
+      t('filters.storesCount', { count: filter.stores?.length ?? 0 }),
+      'stores',
+      (filter.stores ?? []).map((name) => name ?? NO_STORE),
+      Array.from(stores, (name) => ({
+        id: name ?? NO_STORE,
+        name: name ?? t('filters.noStore'),
+      })).sort(
+        (a, b) =>
+          compare(a.name, b.name) ||
+          Number(b.id === NO_STORE) - Number(a.id === NO_STORE),
+      ),
+    );
+    return { category, scope, currency, store };
   }, [
     options,
     groups,
@@ -349,11 +397,9 @@ export function useListFilter(
     filter,
     active,
     change,
-    savedFilters,
-    selectedNames,
-    editSaved,
     ...menus,
   };
 }
 
+export type CapsuleFilterState = ReturnType<typeof useCapsuleFilter>;
 export type ListFilterState = ReturnType<typeof useListFilter>;

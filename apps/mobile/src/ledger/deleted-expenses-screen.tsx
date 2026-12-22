@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import type { GroupBase } from '../groups/group-base';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { useThemeColors } from '../ui/theme';
 import { DatedCards } from './dated-cards';
@@ -20,9 +21,9 @@ import { fontSizes } from '../ui/sizes';
  * opens (LEDGER-244.3).
  */
 export function DeletedExpensesScreen({
-  inSettings = false,
+  base = '/groups',
 }: {
-  inSettings?: boolean;
+  base?: GroupBase;
 }) {
   const t = useMessages();
 
@@ -31,7 +32,6 @@ export function DeletedExpensesScreen({
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
   const read = useDeletedExpenses(id);
-  const base = inSettings ? '/settings/archived-groups' : '/groups';
   // Not remembered: a new screen starts folded, and new data keeps the state (LEDGER-244.3).
   const [olderOpen, setOlderOpen] = useState(false);
 
