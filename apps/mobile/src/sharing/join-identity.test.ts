@@ -270,6 +270,26 @@ test('of two requests handed over together by a phone with no identity, the seco
   expect(await db.all('SELECT deviceId FROM device_identity')).toEqual([]);
 });
 
+test('a request that waits for its turn while the import of a file with the same identity commits sends nothing', async () => {
+  await db.run(
+    "UPDATE device_identity SET deviceId = 'phone-a', registered = 1",
+  );
+  addSecureStoreEntry('device-seed.phone-a', 'a1'.repeat(32));
+  const exchange = jest.spyOn(globalThis, 'fetch');
+
+  const waiting = sendApiRequest(db, {
+    apiUrl: 'https://api.example.test',
+    method: 'POST',
+    path: '/groups/active/events',
+    body: 'made on the data before the import',
+    deviceId: 'phone-a',
+  });
+  countLocalDataReplacement(db);
+
+  await expect(waiting).resolves.toEqual({ outcome: 'identity-changed' });
+  expect(exchange).not.toHaveBeenCalled();
+});
+
 describe('a request made from local data read before the identity changed', () => {
   const API_URL = 'https://api.example.test';
   let exchange: jest.SpyInstance;

@@ -74,7 +74,8 @@ export type ApiResult =
   | { outcome: 'authorization-lost' }
   /**
    * Not sent: the phone holds another device identity than the one the request was made
-   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.1).
+   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.1), or its local
+   * data was replaced while the request waited for its turn (BACKUP-86.1).
    */
   | { outcome: 'identity-changed' };
 
@@ -374,15 +375,14 @@ export async function sendApiRequest(
     request.deviceId ?? (await readStoredDevice(database))?.deviceId;
   const device = await inDeviceTurn(
     async (): Promise<SigningDevice | ApiResult> => {
-      // A new identity is no stand-in for the request's own, lost or not, and none is made
-      // for data that was replaced meanwhile: an import of a file with no identity leaves
-      // the phone with none (BACKUP-86.1).
-      const ready =
-        owner !== undefined
-          ? await readSigningDevice(database, owner, request.onSeedReadError)
-          : localDataReplacements(database) === replacements
-            ? await ensureDevice(database, request.onSeedReadError)
-            : undefined;
+      // Made on data that an import or a move has replaced by now, whoever's identity the
+      // phone holds: one left with none makes none for it (BACKUP-86.1).
+      if (localDataReplacements(database) !== replacements)
+        return { outcome: 'identity-changed' };
+      // A new identity is no stand-in for the request's own, lost or not.
+      const ready = await (owner === undefined
+        ? ensureDevice(database, request.onSeedReadError)
+        : readSigningDevice(database, owner, request.onSeedReadError));
       if (!ready) return { outcome: 'identity-changed' };
       if (ready === 'lost') return { outcome: 'authorization-lost' };
       if (ready.registered) return ready;
