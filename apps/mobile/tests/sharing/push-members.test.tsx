@@ -13,7 +13,11 @@ import {
   tapMember,
 } from '../acceptance/group-details-app';
 import { startExpenses } from '../acceptance/ledger-expense-app';
-import { expensesRoot, holdReads } from '../acceptance/ledger-expense-list-app';
+import {
+  expensesRoot,
+  holdReads,
+  holdTransactions,
+} from '../acceptance/ledger-expense-list-app';
 import { addGroupExpense } from '../acceptance/ledger-group-expense-app';
 import { typeSearch } from '../acceptance/ledger-list-find-app';
 import { mistakes, removeWorld, resetWorld } from '../acceptance/sharing-app';
@@ -42,7 +46,7 @@ import {
   releaseRemovals,
   startRemovalApi,
 } from '../acceptance/sharing-removal-app';
-import { holdWrites, settle } from '../acceptance/shell-appearance-app';
+import { settle } from '../acceptance/shell-appearance-app';
 import {
   navigationBarTitles,
   selectedTab,
@@ -293,13 +297,14 @@ describe('a tap for a group that waits while Members cannot be closed', () => {
     const { brisbane } = await inMembers();
     await openMemberField();
     await fireEvent.changeText(memberField()!, 'Erin');
-    const writes = holdWrites();
+    // Held before it starts: the tap can still read the group, and so does not wait for that.
+    const save = holdTransactions();
     await pressReturn(memberField()!);
 
     await tapsNotification(expenseTap(brisbane));
 
     expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
-    await writes.release();
+    await save.release();
     await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
     const { members } = await groupNamed('Brisbane');
     expect(members.map(({ name }) => name)).toContain('Erin');
