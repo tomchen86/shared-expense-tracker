@@ -3,7 +3,7 @@
 import { cleanSyncText } from '../sync/text';
 import { parseAmount } from './money';
 import { datesIn } from './receipt-dates';
-import { isCurrencyCode, labelOf, plain } from './receipt-labels';
+import { isCurrencyCode, plain, UNIT } from './receipt-labels';
 
 /** An amount in a line. */
 export interface Amount {
@@ -12,8 +12,8 @@ export interface Amount {
   /** Whether the currency printed with it is the expense's; missing when none is. */
   isOwn?: boolean;
   /**
-   * The code of another currency that its line starts with. Beside other words it is the amount's
-   * currency; alone on its row it is a name, such as `PEN`.
+   * The code of another currency in front of it, with no words in front of that on its line. Beside
+   * other words it is the amount's currency; alone on its row it is a name, such as `PEN`.
    */
   code?: string;
   /** Whether a number stands before it: an item's count, or a part of the amount itself. */
@@ -75,7 +75,8 @@ export function cleanLine(text: string): string {
 }
 
 const SIGN = '[$\u00a2-\u00a5\u0e3f\u20a0-\u20cf]';
-const MINUS = '[-\u2212\u2013]';
+/** A minus sign or a dash. */
+const MINUS = '[-\u2212\u2013\u2014]';
 const CURRENCY = `[A-Z]{0,3}${SIGN}|[A-Z]{3}`;
 const NUMBER =
   '\\d{1,3}(?:,\\d{3})+\\.\\d\\d|\\d{1,3}(?:\\.\\d{3})+,\\d\\d|\\d+[.,]\\d\\d';
@@ -84,10 +85,17 @@ const NUMBER =
  * tax behind it. That mark is never an `L`, because `12.50L` is a measure.
  */
 const AMOUNT = new RegExp(
-  `^(\\()?(${MINUS})?(${CURRENCY})?(${MINUS})?(${NUMBER})(${MINUS})?(${CURRENCY})?(\\))?[A-KM-Z*&]?$`,
+  `^(\\()?(${MINUS})?(${CURRENCY})?(${MINUS})?(${NUMBER})(${MINUS})?(${CURRENCY})?(${MINUS})?(\\))?[A-KM-Z*&]?$`,
 );
+/** What of it may also stand apart, in front of the number and behind it: `-$`, `(`, `AUD`. */
+const IN_FRONT = new RegExp(
+  `^\\(?(?:${MINUS}?(${CURRENCY})?|(${CURRENCY})${MINUS})$`,
+);
+const BEHIND = new RegExp(
+  `^(?:${MINUS}?(${CURRENCY})?|(${CURRENCY})${MINUS})\\)?$`,
+);
+const HAS_MINUS = new RegExp(MINUS);
 const SIGN_ALONE = new RegExp(`^[A-Z]{0,3}${SIGN}$`);
-const MINUS_ALONE = new RegExp(`^${MINUS}$`);
 const TAX_MARK = /^[A-KM-Z*&%]$/;
 
 /** Every currency that is called a dollar or a peso. */
@@ -126,16 +134,25 @@ function isOwn(mark: string, currency: string): boolean | undefined {
     : (SIGN_OF[mark]?.includes(currency) ?? false);
 }
 
+/** Whether a word is a mark that stands apart from its amount, as `form` has it. */
+function isMark(word: string | undefined, form: RegExp): boolean {
+  const match = word ? form.exec(word) : null;
+  const mark = match?.[1] ?? match?.[2];
+  return match !== null && (!mark || isOwn(mark, '') !== undefined);
+}
+
 /** Reads a word that is an amount (LEDGER-502.1), and nothing from any other. */
 function figureOf(word: string, currency: string) {
   const match = /\d/.test(word) ? AMOUNT.exec(word) : null;
   if (!match) return undefined;
-  const [, open, before, front, inside, number, after, behind, close] = match;
-  const signs = [open, before, inside, after].filter(Boolean).length;
-  if (signs > 1 || !open !== !close || (front && behind)) return undefined;
-  const mark = front ?? behind;
-  const own = mark ? isOwn(mark, currency) : undefined;
-  if (mark && own === undefined) return undefined;
+  const [, open, first, front, second, number, third, behind, last, close] =
+    match;
+  const signs = [open, first, second, third, last].filter(Boolean).length;
+  const owns = [front, behind]
+    .filter(Boolean)
+    .map((mark) => isOwn(mark, currency));
+  if (signs > 1 || !open !== !close || owns.includes(undefined))
+    return undefined;
   const whole = number.slice(0, -3).replace(/[.,]/g, '');
   const cents = number.slice(-2);
   const minor = /[1-9]/.test(whole + cents)
@@ -143,78 +160,115 @@ function figureOf(word: string, currency: string) {
     : 0;
   return minor === undefined
     ? undefined
-    : { minor, isTakenOff: signs > 0, isOwn: own, whole };
+    : {
+        minor: signs && minor ? -minor : minor,
+        // In the expense's currency only when all that is printed says so.
+        isOwn: owns.length ? owns.every(Boolean) : undefined,
+        whole,
+      };
 }
 
-const UNIT =
-  /^(?:kgs?|gms?|g|grams?|mg|l|lt|ltrs?|litres?|liters?|ml|cl|oz|lbs?|m|mm|cm|km)$/i;
+const UNIT_ALONE = new RegExp(`^(?:${UNIT})$`, 'i');
 /** Whether a word is a unit. `G` and `M` alone are marks for tax, but `L` is a litre. */
-const isUnit = (word: string) => UNIT.test(word) && !/^[A-KM-Z]$/.test(word);
+const isUnit = (word: string) =>
+  UNIT_ALONE.test(word) && !/^[A-KM-Z]$/.test(word);
+/** Behind a number they make it a time. */
+const HALF_DAY = /^[ap]\.?m\.?$/i;
+/** Behind an amount they say that it was not charged. */
+const CREDIT = /^(?:cr|dr)$/i;
+/** Whether a word makes the number before it no amount. */
+const isNoCharge = (word: string) =>
+  isUnit(word) || HALF_DAY.test(word) || CREDIT.test(word);
 
-/** Behind a number they make it a time or a credit. */
-const NOT_CHARGED = /^(?:[ap]\.?m\.?|cr|dr)$/i;
 /** Behind an amount they make it the price of one: `each`, `/kg`, `x 2`. */
 const FOR_ONE = /^(?:each|ea\.?|per|@|\/.+|[x\u00d7]\d*)$/i;
-/** `2x` or `2@` before the price of one, in one word. */
-const TIMES = /^\d+[x\u00d7@]$/i;
-/** The price of a unit in one word: `$5.40/kg`, `4.99ea`. */
-const UNIT_PRICE = /^\D{0,4}\d[\d.,]*(?:\/[a-z\d]+|ea|each)$/i;
-/** What stands beside the price of one: numbers with a unit or without, `NET`, `Qty`. */
+/** `2x` before the price of one, in one word. */
+const TIMES = /^\d+[x\u00d7]$/i;
+/** The price of one or of a unit, in one word: `$5.40/kg`, `4.99ea`, `2x1.35`, `@1.35`. */
+const UNIT_PRICE =
+  /^(?:\D{0,4}\d[\d.,]*(?:\/\d*[a-z]+|ea|each)|\d*[x\u00d7@]\D{0,4}\d+[.,]\d\d)$/i;
+/** What stands beside the price of one: a number with a unit or without, `Qty`. */
 const DETAIL =
-  /^(?:\D?\d+(?:[.,]\d+)?(?:kgs?|gm?|lt?|ml|ea|each|[x\u00d7@])?|net|qty:?|gross|tare)$/i;
+  /^(?:\D?\d+(?:[.,]\d+)?(?:kgs?|gm?|lt?|ml|ea|each|[x\u00d7@])?|units?|quantity|qty:?)$/i;
+/** What stands beside a weight. */
+const WEIGHED = /^(?:net|gross|tare)$/i;
+/** Whether a word says a count, a weight or a measure, or the price of one. */
+const isDetail = (word: string) =>
+  DETAIL.test(word) ||
+  FOR_ONE.test(word) ||
+  UNIT_PRICE.test(word) ||
+  WEIGHED.test(word) ||
+  isUnit(word);
+/**
+ * Whether a row's words, as `plain` gives them, say nothing else. In a row whose only numbers are
+ * its amounts, `Net` and `Km` measure nothing: they are the label.
+ */
+export const isQuantity = (words: string, hasNumber: boolean) =>
+  words !== '' &&
+  words
+    .trim()
+    .split(' ')
+    .every(
+      (word) =>
+        isDetail(word) && (hasNumber || !(WEIGHED.test(word) || isUnit(word))),
+    );
+
 const COUNT = /^\d{1,3}$/;
 /** The start of a longer number, whose next three digits stand apart: `1`, `$1,`, `1.234`. */
 const NUMBER_START = /^[^a-z\d]*\d{1,3}(?:[.,]\d{3})*[.,]?$/;
-/** An item's number or its barcode. */
-const ITEM_NUMBER = /^[^\w\s]*\d{5,}[^\w\s]*$/;
+/** An item's number or its barcode, such as `9300000000017` or `12345/01`. */
+const ITEM_NUMBER = /^[^\w\s]*\d{5,}[^a-z\s]*$/i;
+
+/** Whether a line is only a mark for an amount right of it on its row, such as `-` or `EUR`. */
+export const isMarkInFront = (text: string) =>
+  text.split(' ').every((word) => isMark(word, IN_FRONT));
+
+/** Whether a line is only a mark for an amount left of it: `-`, `EUR`, `A`, `CR` or `kg`. */
+export const isMarkBehind = (text: string) =>
+  text
+    .split(' ')
+    .every(
+      (word) => isMark(word, BEHIND) || TAX_MARK.test(word) || isNoCharge(word),
+    );
 
 /** What a word of a line is a part of. */
 type Use = 'word' | 'amount' | 'detail';
 
-/** Reads the amount that the word at `at` is, with its currency, its sign and its mark for tax. */
+/** Reads the amount that the word at `at` is, with the marks for it that stand apart. */
 function amountAt(words: readonly string[], at: number, currency: string) {
-  const figure = figureOf(words[at], currency);
-  if (!figure) return undefined;
-  let { isOwn: own, isTakenOff } = figure;
-  let code: string | undefined;
+  if (!/\d/.test(words[at])) return undefined;
+  const isOther = (word = '') => word !== currency && isCurrencyCode(word);
   let from = at;
+  while (isMark(words[from - 1], IN_FRONT) && !isOther(words[from - 1]))
+    from -= 1;
   let to = at + 1;
+  while (isMark(words[to], BEHIND)) to += 1;
+  const isTaxed = (place: number) =>
+    TAX_MARK.test(words[place] ?? '') &&
+    // `1.35 X 2` is the price of one.
+    !(words[place] === 'X' && /^\d/.test(words[place + 1] ?? ''));
+  if (to + (isTaxed(to) ? 1 : 0) < words.length) {
+    // A dash leads to what stands behind it: `5.00 - 20% off`.
+    const dash = words.findIndex(
+      (word, place) => place > at && HAS_MINUS.test(word),
+    );
+    if (dash > at && dash < to) to = dash;
+  }
+  const figure = figureOf(words.slice(from, to).join(''), currency);
+  if (!figure) return undefined;
+  if (isTaxed(to)) to += 1;
 
-  const mark = words[from - 1] ?? '';
-  if (own === undefined && (SIGN_ALONE.test(mark) || mark === currency)) {
-    own = isOwn(mark, currency);
-    from -= 1;
-  } else if (own === undefined && isCurrencyCode(mark)) {
-    if (from === 1) {
-      code = mark;
-      from = 0;
-    } else if (labelOf(plain(words.slice(0, from).join(' '))).code) {
-      // `Total EUR 10.50`. Behind other words the code is one of them, such as `HAIR GEL 4.00`.
-      own = false;
-      from -= 1;
-    }
-  }
-  if (!isTakenOff && MINUS_ALONE.test(words[from - 1] ?? '')) {
-    isTakenOff = true;
-    from -= 1;
-  }
-  const behind = words[to] ?? '';
-  if (
-    own === undefined &&
-    !code &&
-    (SIGN_ALONE.test(behind) || isCurrencyCode(behind))
-  ) {
-    own = isOwn(behind, currency);
-    to += 1;
-  }
-  if (!isTakenOff && to === words.length - 1 && MINUS_ALONE.test(words[to])) {
-    isTakenOff = true;
-    to += 1;
-  }
-  if (TAX_MARK.test(words[to] ?? '')) to += 1;
+  // Another currency's code is a word of the name behind other words: `HAIR GEL 4.00`.
+  const before = words[from - 2] ?? '-';
+  const code =
+    isOther(words[from - 1]) &&
+    (isMark(before, IN_FRONT) || figureOf(before, currency))
+      ? words[from - 1]
+      : undefined;
+  if (code) from -= 1;
 
   const next = words[to] ?? '';
-  if (isUnit(next) || NOT_CHARGED.test(next)) return undefined;
+  if (isNoCharge(next)) return undefined;
   const previous = words[from - 1] ?? '';
   // `1 234,50` is one number, and its last part no amount.
   if (from === at && figure.whole.length === 3 && NUMBER_START.test(previous))
@@ -222,8 +276,8 @@ function amountAt(words: readonly string[], at: number, currency: string) {
   return {
     from,
     to,
-    minor: isTakenOff && figure.minor ? -figure.minor : figure.minor,
-    isOwn: own,
+    minor: figure.minor,
+    isOwn: figure.isOwn,
     code,
     isCounted: COUNT.test(previous),
     isForOne:
@@ -250,19 +304,14 @@ function readWords(words: readonly string[], currency: string) {
   });
 
   // The count, the weight and the unit beside the price of one are no part of the name.
-  const isDetail = (at: number) =>
-    uses[at] === 'detail' ||
-    (uses[at] === 'word' &&
-      (DETAIL.test(words[at]) ||
-        FOR_ONE.test(words[at]) ||
-        UNIT_PRICE.test(words[at]) ||
-        isUnit(words[at])));
+  const isBeside = (at: number) =>
+    uses[at] === 'detail' || (uses[at] === 'word' && isDetail(words[at]));
   words.forEach((word, start) => {
     if (uses[start] === 'amount') return;
     if (uses[start] !== 'detail' && word !== '@' && !UNIT_PRICE.test(word))
       return;
-    for (let at = start; at >= 0 && isDetail(at); at -= 1) uses[at] = 'detail';
-    for (let at = start; at < words.length && isDetail(at); at += 1)
+    for (let at = start; at >= 0 && isBeside(at); at -= 1) uses[at] = 'detail';
+    for (let at = start; at < words.length && isBeside(at); at += 1)
       uses[at] = 'detail';
   });
   // Nor are they before the amount in `Honey 2 1.35 2.70`, or in `Chair 2 135.00 270.00`.
@@ -288,7 +337,10 @@ const LETTER = /[a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u1fff\u3040-\uffef]/gi;
 function nameOf(text: string): string {
   const bare = (name: string) =>
     name.replace(/^(?:[\s*^#~|_,:;=-]|\.(?!\d))+|[\s*^#~|_,:;=-]+$/g, '');
-  const name = bare(bare(text).replace(/^\d+ ?[x\u00d7] +(?=\D)/i, ''));
+  const name = bare(
+    // `2 x 7UP` has a name behind its count, and `2 x 500` has none.
+    bare(text).replace(/^\d+ ?[x\u00d7] +(?=\D|.*[a-z]{2})/i, ''),
+  );
   const letters = name.match(LETTER)?.join('') ?? '';
   // One letter of these is no name, but one of another script may be a word.
   return name.includes('%') || letters.length > 1 || /[^a-z]/i.test(letters)
@@ -298,8 +350,7 @@ function nameOf(text: string): string {
 
 /** Whether a word is a number that was not read whole, such as `1O.50` and `l2x`, or a unit. */
 const isFigure = (word: string) =>
-  isUnit(word) ||
-  NOT_CHARGED.test(word) ||
+  isNoCharge(word) ||
   FOR_ONE.test(word) ||
   (/\d/.test(word) &&
     !word.endsWith('%') &&
@@ -307,15 +358,16 @@ const isFigure = (word: string) =>
       word.replace(/[^a-z]/gi, '').length < 2));
 
 /**
- * Whether the word at `at` may be an amount that was not read whole, such as `1O.50` and `12.5`: a
- * number with decimal places, but no percentage, measure or credit.
+ * Whether the word at `at` may be an amount that was not read whole, such as `1O.50` and `12.5`, or
+ * one that was not charged: a number with decimal places, but no percentage, measure or time.
  */
 const isBroken = (words: readonly string[], at: number) =>
-  /\d[.,]\d/.test(words[at]) &&
+  /\d/.test(words[at]) &&
+  /[\doil][.,][\do]/i.test(words[at]) &&
   !words[at].endsWith('%') &&
-  !UNIT.test(words[at].replace(/^\D?[\d.,]+/, '')) &&
+  !UNIT_ALONE.test(words[at].replace(/^\D?[\d.,]+/, '')) &&
   !isUnit(words[at + 1] ?? '') &&
-  !NOT_CHARGED.test(words[at + 1] ?? '');
+  !HALF_DAY.test(words[at + 1] ?? '');
 
 /** `12:31`, `12:31 pm` and `12.31 pm`. */
 const TIME =
@@ -332,8 +384,12 @@ function isWhen(text: string): boolean {
   return (dates.length > 0 || isTime(text)) && !/[a-z]{3}/i.test(rest);
 }
 
-/** Marks for the numbers of a card that are not printed. */
-const MASK = /[x*#\u2022]{3}/i;
+/** A card's number: whole, with spaces or without, or with marks for all but its last numbers. */
+const CARD =
+  /(?:[x*#.\u2022\u00b7][ -]?){4,}[\doil]{4}(?![a-z\d]|[.,]\d)|(?:^|\D)\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?!\d)|(?:^|\D)\d{4}([ -])\d{6}\2\d{5}(?!\d)/i;
+
+/** Whether a text prints a card's number (LEDGER-518.1). */
+export const isCard = (text: string) => /\d/.test(text) && CARD.test(text);
 
 /** What a line is on its page. */
 function kindOf(
@@ -345,7 +401,7 @@ function kindOf(
   if (isWhen(text)) return 'date';
   if (
     isNamed ||
-    MASK.test(text) ||
+    isCard(text) ||
     // `0.500 kg NET @ $5.40/kg` has a row of its own.
     uses.filter((use) => use === 'detail').length > 2 ||
     // So has a phone number, or another one that is no amount.
@@ -376,6 +432,8 @@ export function readCell(text: string, currency: string): Cell {
     /\d/.test(others[0] ?? '') &&
     others.every(isFigure);
   const name = isNumber ? '' : nameOf(named.join(' '));
+  // A number's unit or credit is a word of its row: `Total` beside `10.50 CR` states no total.
+  const said = isNumber ? others.filter(isNoCharge) : others;
   const kind = kindOf(
     text,
     uses,
@@ -387,7 +445,7 @@ export function readCell(text: string, currency: string): Cell {
     text,
     amounts,
     name,
-    words: isNumber ? '' : plain(others.join(' ')),
+    words: plain(said.join(' ')),
     kind,
     isBare: amounts.length > 0 && uses.every((use) => use === 'amount'),
     hasBroken:

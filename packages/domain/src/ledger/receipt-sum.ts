@@ -98,20 +98,31 @@ export function sumUp(rows: readonly Row[], isDoubtful = false): Sum {
   };
 }
 
+const PAID: readonly Role[] = ['payment', 'cash', 'part'];
+
 /** Whether the rows are no expense in its currency, but a refund or another currency's receipt. */
-export function isNoExpense({ rows, roles, first }: Sum): boolean {
+export function isNoExpense({ rows, roles, first, settled }: Sum): boolean {
   const totals = rows.filter((_, at) => roles[at] === 'total');
   const total = totals.find(({ minor }) => minor)?.minor;
   const currencies = rows.flatMap((row) => row.currencies);
+  const paid = roles.findIndex((role) => PAID.includes(role));
+  // Below what was paid, a total below 0 is the change.
+  const isRefunded = rows
+    .slice(0, paid < 0 ? rows.length : paid)
+    .some(({ minor }, at) => roles[at] === 'total' && (minor ?? 0) < 0);
   return (
     (total ?? 0) < 0 ||
+    isRefunded ||
     (total === undefined &&
       totals.some((row) => row.currencies.includes(false))) ||
     (currencies.length > 0 && !currencies.includes(true)) ||
     rows.some(
       ({ label, minor }, at) =>
-        label.refund ||
-        (label.startsWithRefund && minor !== undefined) ||
+        label.onlyRefund ||
+        (minor === undefined
+          ? label.refundHeading
+          : label.startsWithRefund ||
+            (label.refund && [total, settled?.minor].includes(minor))) ||
         // Money is taken off, and nothing was bought.
         (first < 0 && roles[at] === 'words' && (minor ?? 0) < 0),
     )

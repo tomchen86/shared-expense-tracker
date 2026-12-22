@@ -1,7 +1,7 @@
 // One printed row of a receipt: what the lines on it say together.
 import { datesIn, type PrintedDate } from './receipt-dates';
 import { labelOf, type Label } from './receipt-labels';
-import { isTime, type Cell } from './receipt-text';
+import { isCard, isQuantity, isTime, type Cell } from './receipt-text';
 
 /** A line in its place on a page whose text is level: places are fractions of the page. */
 export interface Line extends Cell {
@@ -34,7 +34,7 @@ export interface Row {
   amounts: readonly RowAmount[];
   /**
    * The last of its amounts, below 0 when it is taken off; missing when one behind it was not read
-   * whole.
+   * whole or is in another currency.
    */
   minor?: number;
   dates: readonly PrintedDate[];
@@ -45,13 +45,7 @@ export interface Row {
   currencies: readonly boolean[];
 }
 
-/** Whole, with spaces or without, or with marks for all but its last numbers. */
-const CARD =
-  /(?:[x*#.\u2022\u00b7][ -]?){4,}\d{4}(?![\d.,])|(?:^|\D)\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?!\d)|(?:^|\D)\d{4} \d{6} \d{5}(?!\d)/i;
-
-/** All that a row says of a count, a weight or the price of one, each a line of its own. */
-const QUANTITY =
-  /^(?: (?:\d+|qty|quantity|each|ea|net|gross|tare|per|unit|units|kg|x))+ $/;
+const ITEMS = /^ [i1l]tems? /;
 
 /** Reads the row that `lines`, from left to right, print together. */
 export function rowOf(
@@ -67,13 +61,20 @@ export function rowOf(
   );
   const text = lines.map((line) => line.text).join(' ');
   const words = said
-    .map((line) => line.words)
+    .map((line, at) =>
+      // A number in a line of its own is a word only as the count of `Items`.
+      /^\d+$/.test(line.text) && ITEMS.test(said[at + 1]?.words ?? '')
+        ? ` ${line.text} `
+        : line.words,
+    )
     .join('')
     .replace(/ {2,}/g, ' ');
-  const isQuantity = QUANTITY.test(words);
-  const label: Label = isQuantity ? {} : labelOf(words);
+  const numbers = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  const priced = lines.flatMap((line) => line.amounts);
+  const hasName = !isQuantity(words, numbers.length > priced.length);
+  const label: Label = hasName ? labelOf(words) : {};
   const names = said.map((line) => line.name).filter(Boolean);
-  let name = isQuantity ? '' : names.join(' ');
+  let name = hasName ? names.join(' ') : '';
   const isItem = !(
     label.total ||
     label.subtotal ||
@@ -86,25 +87,26 @@ export function rowOf(
 
   const currencies: boolean[] = [];
   const amounts: RowAmount[] = [];
-  let isBroken = false;
+  /** Whether the last amount so far was read. */
+  let isRead = true;
   let before: Line | undefined;
   for (const line of lines) {
-    if (line.amounts.length || line.hasBroken) isBroken = line.hasBroken;
     line.amounts.forEach((amount, index) => {
       const printed = index ? undefined : before;
-      let isOwn =
-        amount.isOwn ??
-        printed?.isOwn ??
-        (label.code ? label.code === currency : undefined);
-      if (amount.code) {
-        if (words) isOwn = false;
-        else name = amount.code;
-      }
-      if (isOwn !== undefined) currencies.push(isOwn);
-      const isForOne = amount.isForOne || printed?.text.endsWith('@');
+      if (!words && amount.code) name = amount.code;
+      // It is in the expense's currency only when all that names one says so.
+      const marks = [
+        label.code && label.code === currency,
+        printed?.isOwn,
+        amount.isOwn,
+        words && amount.code ? false : undefined,
+      ].filter((mark) => mark !== undefined);
+      const isOwn = marks.every(Boolean);
+      if (marks.length) currencies.push(isOwn);
+      if (amount.isForOne || printed?.text.endsWith('@')) return;
       // Only an item has a count: a number before another amount is a part of it.
-      const isPart = amount.isCounted && !isItem;
-      if (isOwn === false || isForOne || isPart) return;
+      isRead = isOwn && !(amount.isCounted && !isItem);
+      if (!isRead) return;
       const right = line.left + (line.right - line.left) * amount.end;
       amounts.push({
         minor: amount.minor,
@@ -112,10 +114,11 @@ export function rowOf(
         isApart: line.kind === 'amount',
       });
     });
+    if (line.hasBroken) isRead = false;
     before = line.code && said.includes(line) ? undefined : line;
   }
-  const last = isBroken ? undefined : amounts.at(-1)?.minor;
-  const hasCard = /\d{4}/.test(text) && CARD.test(text);
+  const last = isRead ? amounts.at(-1)?.minor : undefined;
+  const hasCard = isCard(text);
   return {
     page,
     lines,

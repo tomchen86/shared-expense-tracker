@@ -20,6 +20,8 @@ interface Step {
 interface Printed {
   rows: readonly Row[];
   roles: readonly Role[];
+  /** Whether it says below its items that a card was not charged (LEDGER-507.1). */
+  isDeclined: boolean;
   /** From top to bottom. */
   figures: readonly Figure[];
 }
@@ -61,23 +63,23 @@ function differInOne(one: number, two: number): boolean {
 const areTwoKinds = (one: { card?: string }, two: { card?: string }) =>
   one.card !== undefined && two.card !== undefined && one.card !== two.card;
 
-/** Whether the receipt says below its items that a card was not charged (LEDGER-507.1). */
-const isDeclined = (rows: readonly Row[], end: number) =>
-  rows.some(({ label }, at) => at >= end && label.declined);
-
-function figuresOf(
+function printedOn(
   rows: readonly Row[],
   roles: readonly Role[],
   end: number,
-): Figure[] {
-  const declined = isDeclined(rows, end);
-  return rows.flatMap(({ minor, label }, at): Figure[] => {
+): Printed {
+  // The items end right below the last amount above their end.
+  let below = Math.max(end, 0);
+  while (below > 0 && rows[below - 1].minor === undefined) below -= 1;
+  const isDeclined = rows.slice(below).some(({ label }) => label.declined);
+  const figures = rows.flatMap(({ minor, label }, at): Figure[] => {
     const isTotal = roles[at] === 'total';
-    const isPayment = roles[at] === 'payment' && !declined;
+    const isPayment = roles[at] === 'payment' && !isDeclined;
     return (isTotal || isPayment) && minor && minor > 0
       ? [{ at, minor, isTotal, card: label.card }]
       : [];
   });
+  return { rows, roles, isDeclined, figures };
 }
 
 /** Whether a row charges something, or is a discount, below a figure (LEDGER-505.1). */
@@ -113,16 +115,6 @@ function stepsOf(printed: Printed): Map<Figure, Step> {
 }
 
 /**
- * Whether the words of a charge are only its label, not a sentence about it: one or two words, of
- * which `Credit Card` is one.
- */
-const isLabelOf = (words: string) =>
-  words
-    .replace(/ (?:credit|debit) card /, ' card ')
-    .trim()
-    .split(' ').length < 3;
-
-/**
  * Whether something was charged of which nothing shows that the total has it: a charge that leads
  * to no later figure, or an amount above a later total that was not read (LEDGER-505.1).
  */
@@ -137,7 +129,7 @@ function isLeftOpen(
   let since: number[] = [];
   let next = 0;
   for (let at = 0; at < rows.length; at += 1) {
-    const { minor, label, words } = rows[at];
+    const { minor, label } = rows[at];
     if (figures[next]?.at === at) {
       above = figures[next];
       isUnread = false;
@@ -153,9 +145,16 @@ function isLeftOpen(
       isCharge(printed, at) &&
       isFirm(rows[at])
     ) {
+      // `Weekend surcharge 10%` is a mere notice when the total above it is what was paid below.
+      const isNotice =
+        label.percentage === true &&
+        !isUnread &&
+        figures
+          .slice(next)
+          .some((one) => !one.isTotal && one.minor === above!.minor);
       const isOpen =
         minor === undefined
-          ? roles[at] === 'charge' && isLabelOf(words)
+          ? roles[at] === 'charge' && label.short === true && !isNotice
           : isUnread || !led.has(at);
       if (isOpen) return true;
     }
@@ -204,12 +203,10 @@ function firstPart(printed: Printed, payments: readonly Figure[]): number {
  * any at all when something else was charged above them (LEDGER-506.1).
  */
 function isPaidOtherwise(
-  printed: Printed,
+  { rows, roles, isDeclined }: Printed,
   total: Figure,
   payments: readonly Figure[],
-  declined: boolean,
 ): boolean {
-  const { rows, roles } = printed;
   const cash: number[] = [];
   const change: number[] = [];
   const parts: number[] = [];
@@ -232,7 +229,7 @@ function isPaidOtherwise(
         label.cashOut || label.oldBalance ? -Math.abs(minor) : Math.abs(minor),
       );
     else if (
-      (role === 'part' && !declined) ||
+      (role === 'part' && !isDeclined) ||
       payments.some((payment) => payment.at === at)
     ) {
       const one = { minor: Math.abs(minor), card: label.card };
@@ -291,14 +288,38 @@ function hasUnnamed(
   });
 }
 
+/**
+ * Whether the total comes with what stands below it to a later amount under a name that no list
+ * has, or under none that was read: that one may be what was charged in the end (LEDGER-506.1).
+ */
+function isPartOfMore({ rows, roles }: Printed, total: Figure): boolean {
+  /** All of it, without the tax, without what need not lead to a later amount, and without both. */
+  let sums = [0, 0, 0, 0];
+  for (let at = total.at + 1; at < rows.length; at += 1) {
+    const { minor, label } = rows[at];
+    const isOther = roles[at] === 'words' || label.figure === true;
+    const isTax = roles[at] === 'tax';
+    // `Sale` with the total's amount is the total printed again.
+    if (!minor || (label.figure && minor === total.minor)) continue;
+    if (isOther && sums.some((sum) => sum && total.minor + sum === minor))
+      return true;
+    if (label.included || !(isOther || isTax || roles[at] === 'charge'))
+      continue;
+    const isLoose = !isFirm(rows[at]);
+    const counts = [true, !isTax, !isLoose, !isTax && !isLoose];
+    sums = sums.map((sum, which) => (counts[which] ? sum + minor : sum));
+  }
+  return false;
+}
+
 /** Reads the total, or undefined when nothing states it for certain. */
 export function settle(
   rows: readonly Row[],
   roles: readonly Role[],
   end: number,
 ): Settled | undefined {
-  const figures = figuresOf(rows, roles, end);
-  const printed: Printed = { rows, roles, figures };
+  const printed = printedOn(rows, roles, end);
+  const { figures } = printed;
   const steps = stepsOf(printed);
   if (isLeftOpen(printed, steps)) return undefined;
 
@@ -361,7 +382,7 @@ export function settle(
       : undefined;
   if (kept !== undefined && !hasPart && Math.abs(kept - minor) > 5)
     return undefined;
-  if (isPaidOtherwise(printed, total, payments, isDeclined(rows, end)))
+  if (isPaidOtherwise(printed, total, payments) || isPartOfMore(printed, total))
     return undefined;
   const lastTotal = Math.max(
     roles.lastIndexOf('total'),

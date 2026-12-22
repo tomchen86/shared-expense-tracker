@@ -1,6 +1,6 @@
 // What the words of a receipt's row say it is: a total, a payment, a charge and so on
-// (LEDGER-504.1, 505.1, 507.1, 512.1, 514.1, 515.1 and 540.1). What the amount beside the words and
-// the place of the row change is judged where the rows are put together.
+// (LEDGER-501.1, 504.1, 505.1, 507.1, 512.1, 514.1, 515.1 and 540.1). What the amount beside the
+// words and the place of the row change is judged where the rows are put together.
 import { currencyCodes } from './money';
 
 const CODES: ReadonlySet<string> = new Set(currencyCodes());
@@ -38,13 +38,11 @@ const TOTAL = phrases(
 /** Those that say what is to be paid, which an old balance is a part of. */
 const DUE = / (?:due|pay|payable) $/;
 const SUBTOTAL = phrases('subtotal|sub total');
-const PAYMENT = phrases('eftpos|eft|visa|mastercard|amex|purchase');
+const CARDS = phrases('visa|mastercard|amex');
+const PAYMENT = [...CARDS, ...phrases('eftpos|eft')];
+const PURCHASE = phrases('purchase');
 const ONLY_PAYMENT = phrases(
   'card|credit card|debit card|card payment|total paid|amount paid',
-);
-const CARDS = phrases('visa|mastercard|amex');
-const NO_PAYMENT = phrases(
-  'surcharge|surcharges|service charge|fee|fees|tip|tips|gratuity|balance|gift card|gift cards|giftcard|giftcards|egift|gift certificate|gift voucher|points|refund|refunds',
 );
 const CASH = phrases('cash|cash tendered|cash given|cash received');
 const CHANGE = phrases(
@@ -84,20 +82,44 @@ const CHARGE_BELOW = phrases(
 );
 const ONLY_TIP = /^ (?:[\d ]+% )?tips?(?: [\d ]+%)? $/;
 const TIP = phrases('tip|tips');
+/** A row about one of these is no payment, whatever card it names. */
+const NO_PAYMENT = [
+  ...CHARGE,
+  ...CHARGE_BELOW,
+  ...GIFT,
+  ...CASH_OUT,
+  ...OLD_BALANCE,
+  ...phrases('balance|points|refund|refunds'),
+];
+
 const TAX = phrases('tax|taxes|gst|vat|hst|pst|qst');
+/** The title of a receipt, which is none for its tax. */
+const TITLE = / tax (?:invoice|receipt)(?= )/g;
 const INCLUDED = phrases(
   'included|includes|include|including|inclusive|incl|inc',
 );
+/** That an amount includes its tax, as the label of a total or of a charge may say. */
+const WITH_TAX = / [i1l]nc(?:[l1]|[l1]ud[i1l]ng)? (?:gst|vat|tax)(?= )/;
+const PERCENTAGE = /(?: \d+)+ ?%(?= )/;
+
 const OFF_LAST_ITEM = phrases('discount|deal|special|promo|promotion|void');
 const OFF_NO_ITEM = phrases('staff|member|members');
 const INFORMATION = phrases(
-  'saved|saving|savings|you save|reduced|points|point',
+  'saved|savings|you save|total saving|reduced by|points',
 );
-const NO_ITEM = phrases('amount|sale|cash|change|void|time');
+const FIGURE = phrases('amount|sale');
+const NO_ITEM = [
+  ...FIGURE,
+  ...phrases('void|declined|time|tax invoice|tax receipt'),
+];
 const DECLINED = phrases(
   'declined|cancelled|canceled|void|voided|reversal|reversed',
 );
 const REFUND = phrases('refund|refund total|total refund');
+/** What stands beside `Refund` in the heading of a receipt for one, besides a kind of payment. */
+const REFUND_PAPER = phrases(
+  'refund|receipt|docket|slip|invoice|order|transaction|type|status|approved|issued|processed|completed|successful|customer|merchant|store|copy|sale|sales|amount|cash|return|payment|card|credit|debit',
+);
 
 const HEADINGS = phrases(
   'item|items|description|product|qty|quantity|price|unit|each|amount|total|gst|tax',
@@ -113,28 +135,31 @@ const COUNTS = [
   /^ [i1l]tem count(?: \d+)? $/,
 ];
 
-/** The first word of every phrase above: a row with none of them, as most items, says nothing. */
+const LABELS: ReadonlySet<string> = new Set([
+  ...PAYMENT,
+  ...PURCHASE,
+  ...ONLY_PAYMENT,
+  ...NO_PAYMENT,
+  ...CASH,
+  ...CHANGE,
+  ...PARTS,
+  ...TAX,
+  ...INCLUDED,
+  ...OFF_LAST_ITEM,
+  ...OFF_NO_ITEM,
+  ...INFORMATION,
+  ...NO_ITEM,
+  ...DECLINED,
+  ...REFUND,
+  ...phrases('refunded|suggested|pre'),
+]);
+/** The first word of each of them: a row with none of these, as most items, says nothing. */
 const FIRST_WORDS: ReadonlySet<string> = new Set(
-  [
-    PAYMENT,
-    ONLY_PAYMENT,
-    NO_PAYMENT,
-    CASH,
-    CHANGE,
-    PARTS,
-    CHARGE,
-    CHARGE_BELOW,
-    TAX,
-    INCLUDED,
-    OFF_LAST_ITEM,
-    OFF_NO_ITEM,
-    INFORMATION,
-    NO_ITEM,
-    DECLINED,
-    REFUND,
-    phrases('suggested|pre'),
-  ].flatMap((list) => list.map((phrase) => phrase.trim().split(' ')[0])),
+  [...LABELS].map((phrase) => phrase.trim().split(' ')[0]),
 );
+
+/** Whether a text's words are one of these phrases alone: the label of an amount, but no total. */
+export const isLabel = (words: string) => LABELS.has(words);
 
 /** What a row's words say. */
 export interface Label {
@@ -174,9 +199,16 @@ export interface Label {
   charge?: boolean;
   /** A charge only where the items have ended. */
   chargeBelow?: boolean;
+  /**
+   * Only one or two words, as the label of a charge has and a sentence about it has not
+   * (LEDGER-505.1).
+   */
+  short?: boolean;
   rounding?: boolean;
   /** Something that need not lead to a later amount (LEDGER-505.1). */
   loose?: boolean;
+  /** That it says one, such as `Surcharge 1.5%`. */
+  percentage?: boolean;
   tax?: boolean;
   /** That the prices include it. */
   included?: boolean;
@@ -187,11 +219,18 @@ export interface Label {
   offNoItem?: boolean;
   /** What was saved, what a price was reduced by, or points. */
   information?: boolean;
-  /** Only a word that no item has for a name, such as `Sale`. */
+  /** Only a word that no item has for a name, such as `Void`. */
   noItem?: boolean;
+  /** Only `Amount` or `Sale`, which may be any amount's label. */
+  figure?: boolean;
   declined?: boolean;
+  /** `Refund` or `Refunded`, among other words or alone. */
   refund?: boolean;
+  /** Only `Refund`, or that and `Total`. */
+  onlyRefund?: boolean;
   startsWithRefund?: boolean;
+  /** The heading of a refund, when the row has no amount: `Refund Receipt No. 1042`. */
+  refundHeading?: boolean;
 }
 
 /** `0` read for `O`, and `1`, `I` and `l` for each other (LEDGER-519.1). */
@@ -208,17 +247,25 @@ function lastCode(words: string): string | undefined {
 const withoutLast = (words: string, code: string | undefined) =>
   code ? words.slice(0, -code.length - 1) : words;
 
-/** The words without the numbers behind them, such as an amount that was not read whole. */
-const withoutNumbers = (words: string) =>
-  words.replace(/(?: (?=\S*\d)(?!\S*[a-z]{3})[^\s%]+)+ $/, ' ');
+/** A weight or a measure. */
+export const UNIT =
+  'kgs?|gms?|g|grams?|mg|l|lt|ltrs?|litres?|liters?|ml|cl|oz|lbs?|m|mm|cm|km';
+const NUMBERS_BEHIND = new RegExp(
+  `(?: (?=\\S*\\d)(?!\\S*[a-z]{3})(?!\\d+(?:${UNIT}|[a-z]{2}\\d+) )[^\\s%]+)+ $`,
+);
+/**
+ * The words without the numbers behind them, such as an amount that was not read whole. `Total 400g`
+ * and `Total 2in1` are products.
+ */
+const withoutNumbers = (words: string) => words.replace(NUMBERS_BEHIND, ' ');
 
 /** The label of a total or a subtotal, with what it may say besides (LEDGER-504.1). */
 function totalOf(words: string): Label | undefined {
-  const code = lastCode(words);
-  const label = alike(
-    withoutLast(words, code).replace(/ (?:for )?\d+ [i1l]tems?(?= )/, ''),
-  )
-    .replace(/ (?:lnc|lncl|lncludlng) (?:gst|vat|tax)(?= )/, '')
+  const short = words
+    .replace(/ (?:f[o0]r )?\d+ [i1l]tems?(?= )/, '')
+    .replace(WITH_TAX, '');
+  const code = lastCode(short);
+  const label = alike(withoutLast(short, code))
     // The count of items may stand before a subtotal, without a word for it.
     .replace(/^ [\dol]+(?= sub ?total $)/, '');
   if (saysOnly(label, TOTAL))
@@ -226,6 +273,21 @@ function totalOf(words: string): Label | undefined {
   if (saysOnly(label, SUBTOTAL)) return { subtotal: true, code };
   return undefined;
 }
+
+/** Whether the words are the heading of a refund (LEDGER-501.1). */
+const isRefundHeading = (words: string) =>
+  words.includes(' refund ') &&
+  words
+    .replace(' tax invoice ', ' invoice ')
+    .replace(/ (?:no|id) $/, ' ')
+    .trim()
+    .split(' ')
+    .every((word) => {
+      const phrase = ` ${word} `;
+      return [REFUND_PAPER, PAYMENT, PURCHASE].some((list) =>
+        list.includes(phrase),
+      );
+    });
 
 /** What `words`, as `plain` gives them, say. */
 export function labelOf(words: string): Label {
@@ -243,19 +305,33 @@ export function labelOf(words: string): Label {
 
   const code = lastCode(said);
   const alone = withoutLast(said, code);
+  // `Purchase Savings` is an account and `Saved Card` a card, but both say that this is a payment.
+  const isSaved = says(
+    said.replace(/ (?:purchase savings|saved card)(?= )/g, ''),
+    INFORMATION,
+  );
   const noPayment = says(said, NO_PAYMENT);
   const payment =
-    !noPayment && (says(said, PAYMENT) || saysOnly(alone, ONLY_PAYMENT));
+    !noPayment &&
+    (says(said, PAYMENT) ||
+      (says(said, PURCHASE) && !isSaved) ||
+      saysOnly(alone, ONLY_PAYMENT));
   const cash = saysOnly(alone, CASH);
   const gift = says(said, GIFT);
   const less = said.replace(/^ less(?= )/, '');
-  const others = PARTS.reduce(
-    (rest, phrase) => rest.split(phrase).join('  '),
-    said,
-  ).replace(/ (?:less|already|balance|cards?)(?= )/g, '');
-  const included = says(said, INCLUDED);
+  const parts = PARTS.filter((phrase) => said.includes(phrase));
+  const others = parts
+    .reduce((rest, phrase) => rest.split(phrase).join('  '), said)
+    .replace(/ (?:less|already|balance|cards?)(?= )/g, '');
+  const charge = says(said, CHARGE) || ONLY_TIP.test(said);
+  const chargeBelow = says(said, CHARGE_BELOW);
+  // A charge that includes its tax is charged all the same.
+  const included = says(
+    charge || chargeBelow ? said.replace(WITH_TAX, '') : said,
+    INCLUDED,
+  );
   const rounding = says(said, [' rounding ']);
-  const percentage = words.includes('% ');
+  const percentage = PERCENTAGE.test(words);
   return {
     code: payment || cash ? code : undefined,
     heading,
@@ -274,11 +350,19 @@ export function labelOf(words: string): Label {
     onlyPart:
       !payment &&
       !others.trim() &&
-      says(said, PARTS) &&
+      parts.length > 0 &&
       !saysOnly(said, NO_PART_ALONE),
-    paidAlone: saysOnly(said, PAID_ALONE),
-    charge: says(said, CHARGE) || ONLY_TIP.test(words),
-    chargeBelow: says(said, CHARGE_BELOW),
+    paidAlone:
+      parts.length > 0 && parts.every((one) => PAID_ALONE.includes(one)),
+    charge,
+    chargeBelow,
+    short:
+      said
+        .replace(WITH_TAX, '')
+        .replace(PERCENTAGE, '')
+        .replace(/ (?:credit|debit)(?= card )/, '')
+        .trim()
+        .split(' ').length < 3,
     rounding,
     loose:
       rounding ||
@@ -286,15 +370,19 @@ export function labelOf(words: string): Label {
       said.startsWith(' total ') ||
       said.includes(' suggested ') ||
       (percentage && says(words, TIP)),
-    tax: says(said, TAX),
+    percentage,
+    tax: says(said.replace(TITLE, ''), TAX),
     included,
     discount: said.includes(' discount '),
     offLastItem: says(said, OFF_LAST_ITEM),
     offNoItem: percentage || says(said, OFF_NO_ITEM),
     information: says(said, INFORMATION),
     noItem: saysOnly(said, NO_ITEM),
+    figure: saysOnly(said, FIGURE),
     declined: says(said, DECLINED) || / pre ?auth/.test(said),
-    refund: saysOnly(said, REFUND),
+    refund: says(said, [' refund ', ' refunded ']),
+    onlyRefund: saysOnly(said, REFUND),
     startsWithRefund: said.startsWith(' refund '),
+    refundHeading: isRefundHeading(said),
   };
 }

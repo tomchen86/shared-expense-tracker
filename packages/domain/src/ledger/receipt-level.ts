@@ -105,16 +105,26 @@ function leanAt(
   return level;
 }
 
+/** In whatever order they come, the same lines are read the same way. */
+const inOrder = (a: ReceiptLine, b: ReceiptLine) =>
+  a.y - b.y ||
+  a.x - b.x ||
+  a.width - b.width ||
+  Number(a.text > b.text) - Number(a.text < b.text);
+
 /** The lines of a page in their places, from top to bottom, without those that run up or down it. */
 export function levelled(page: readonly ReceiptLine[]): Placed[] {
   const lines = page
-    .filter(({ text, width, height }) => height < 2 * width || text.length < 4)
-    // In whatever order they come, the same lines are read the same way.
-    .sort((a, b) => a.y - b.y || a.x - b.x || (a.text < b.text ? -1 : 1));
+    .map((line) => ({ ...line, text: cleanLine(line.text) }))
+    .filter(
+      ({ text, width, height }) =>
+        text && (height < 2 * width || text.length < 4),
+    )
+    .sort(inOrder);
   const lean = leanOf(lines);
   return lines
     .map((line) => ({
-      text: cleanLine(line.text),
+      text: line.text,
       left: line.x,
       right: line.x + line.width,
       place: placeOf(line, lean),
@@ -124,6 +134,5 @@ export function levelled(page: readonly ReceiptLine[]): Placed[] {
         line.height * 0.4,
       ),
     }))
-    .filter(({ text }) => text)
     .sort((a, b) => a.place - b.place);
 }

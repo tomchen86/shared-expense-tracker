@@ -1,17 +1,17 @@
 // The store of a receipt: a name that it prints twice (LEDGER-511.1).
 import { datesIn } from './receipt-dates';
-import { labelOf, phrases, plain, says } from './receipt-labels';
+import { isLabel, labelOf, phrases, plain, says } from './receipt-labels';
 import type { Sum } from './receipt-sum';
 import { isTime } from './receipt-text';
 
 /** What a line about the receipt or the visit says. */
 const VISIT = phrases(
-  'invoice|receipt|welcome|thank you|customer copy|merchant copy|order|table|served by|dine in|eat in|take away|takeaway|take out|takeout|pick up|pickup|approved|prices include gst|abn',
+  'invoice|receipt|duplicate|reprint|welcome|thank you|thanks|order|table|served by|dine in|eat in|take away|takeaway|take out|takeout|pick up|pickup|approved|declined|no signature required|prices include gst|abn',
 );
 const OPEN = / open (?:\d|daily|every|from|till|until|late)/;
-/** The label of an amount alone, besides those that `labelOf` knows. */
+/** Labels of an amount alone that no other requirement names. */
 const LABELS = phrases(
-  'gst|tax|vat|sale|sales|amount|cash|change|delivery|points|balance|discount|savings|you saved|tip|surcharge|rounding',
+  'sales|delivery|balance|you saved|debit|credit|phone|tel|gst summary',
 );
 
 /** `12 Quay St` and all behind it, from the number of the house on. */
@@ -41,7 +41,13 @@ const hostsIn = (text: string) =>
 function canName(text: string, words: string): boolean {
   // `Operator 5`, `Staff: Ana`, a price, or a phone number with words around it.
   if (/\d\W*$|:|\d[.,]\d\d(?!\d)|(?:\d\D*){8}/.test(text)) return false;
-  if (says(words, VISIT) || OPEN.test(words) || LABELS.includes(words))
+  if (
+    says(words, VISIT) ||
+    OPEN.test(words) ||
+    words.endsWith(' copy ') ||
+    LABELS.includes(words) ||
+    isLabel(words)
+  )
     return false;
   const label = labelOf(words);
   return !(

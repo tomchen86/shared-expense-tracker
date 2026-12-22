@@ -1,6 +1,6 @@
 // What was bought: what each row of a receipt is for, its items, and what is taken off them
 // (LEDGER-512.1 to LEDGER-514.1).
-import { labelOf, plain, type Label } from './receipt-labels';
+import { plain, type Label } from './receipt-labels';
 import { middle } from './receipt-level';
 import type { Row } from './receipt-row';
 
@@ -18,46 +18,103 @@ export type Role =
   | 'other'
   | 'words';
 
+/** What stands above a row, because of which some words mean another thing. */
+interface Above {
+  /** A total, a subtotal or a count of items. */
+  end: boolean;
+  total: boolean;
+  /** A payment, but not that of a slip which is printed before the items. */
+  payment: boolean;
+}
+
 /** Whether a row is a part paid in another way, or money for something else (LEDGER-540.1). */
 function isPart(
   { label, minor }: Row,
   isPayment: boolean,
   isCharge: boolean,
-  below: { items: boolean; total: boolean },
+  above: Above,
 ): boolean {
   if (minor === undefined) return label.onlyPart ?? false;
   if (minor === 0 || (isCharge && minor > 0)) return false;
   if (isPayment) return minor < 0;
   if (label.part) return !(label.partBalance && minor > 0);
   if (label.cashOut || label.oldBalance) return true;
-  if (label.deposit) return label.onlyDeposit || minor < 0 || below.items;
-  return (label.coupon && (below.total || minor > 0)) ?? false;
+  if (label.deposit) return label.onlyDeposit || minor < 0 || above.end;
+  return (label.coupon && (above.total || minor > 0)) ?? false;
 }
 
-/** What each row is for. Some words mean another thing where the items have ended. */
+function roleOf(row: Row, above: Above): Role {
+  const { label, minor, hasCard, dates, hasTime } = row;
+  if (label.total) return 'total';
+  if (label.subtotal) return 'subtotal';
+  if (label.count) return 'count';
+  const isPayment = label.payment || (hasCard && !label.noPayment);
+  const isCharge =
+    label.charge || (label.chargeBelow && (above.end || above.payment));
+  if (isPart(row, isPayment, isCharge ?? false, above)) return 'part';
+  if (isPayment) return 'payment';
+  if (label.cash) return 'cash';
+  if (label.change) return 'change';
+  if (isCharge) return 'charge';
+  if (label.tax) return 'tax';
+  if (label.heading || dates.length || hasTime || hasCard) return 'other';
+  // Taken off, what was saved is money off everything.
+  if ((label.information || label.noItem) && !(minor && minor < 0))
+    return 'other';
+  return 'words';
+}
+
+/**
+ * Whether a row that says `Paid` is a card's payment printed again, not a part paid besides it:
+ * that payment has its amount and stands above it, or below it under the same total, and this is
+ * not half the total (LEDGER-540.1).
+ */
+function isPaidAgain(
+  rows: readonly Row[],
+  roles: readonly Role[],
+  at: number,
+): boolean {
+  const { label, minor } = rows[at];
+  if (roles[at] !== 'part' || !label.paidAlone || minor === undefined)
+    return false;
+  const paid = Math.abs(minor);
+  const totals = rows.flatMap((row, one) =>
+    roles[one] === 'total' && row.minor && row.minor > 0 ? [one] : [],
+  );
+  const isUnder = totals.some((one) => one < at);
+  const next = totals.find((one) => one > at) ?? rows.length;
+  return (
+    !totals.some((one) => rows[one].minor === 2 * paid) &&
+    rows.some(
+      (row, one) =>
+        roles[one] === 'payment' &&
+        row.minor === paid &&
+        (one < at || (isUnder && one < next)),
+    )
+  );
+}
+
+/** What each row is for. */
 export function rolesOf(rows: readonly Row[]): Role[] {
-  const below = { items: false, total: false };
-  return rows.map((row): Role => {
-    const { label, minor, hasCard, dates, hasTime } = row;
-    if (label.total || label.subtotal || label.count) {
-      below.items = true;
-      below.total ||= label.total ?? false;
-      return label.total ? 'total' : label.subtotal ? 'subtotal' : 'count';
-    }
-    const isPayment = label.payment || (hasCard && !label.noPayment);
-    const isCharge = label.charge || (label.chargeBelow && below.items);
-    if (isPart(row, isPayment, isCharge ?? false, below)) return 'part';
-    if (isPayment) return 'payment';
-    if (label.cash) return 'cash';
-    if (label.change) return 'change';
-    if (isCharge) return 'charge';
-    if (label.tax) return 'tax';
-    if (label.heading || dates.length || hasTime || hasCard) return 'other';
-    // Taken off, what was saved is money off everything.
-    if ((label.information || label.noItem) && !(minor && minor < 0))
-      return 'other';
-    return 'words';
+  const above: Above = { end: false, total: false, payment: false };
+  // `Parking Fee` may be bought too, but it does not show where the items start.
+  const first = rows.findIndex(
+    (row) =>
+      row.minor &&
+      row.minor > 0 &&
+      !row.label.chargeBelow &&
+      roleOf(row, above) === 'words',
+  );
+  const roles = rows.map((row, at) => {
+    const role = roleOf(row, above);
+    above.end ||= ['total', 'subtotal', 'count'].includes(role);
+    above.total ||= role === 'total';
+    above.payment ||= role === 'payment' && !!row.minor && at > first;
+    return role;
   });
+  return roles.map((role, at) =>
+    isPaidAgain(rows, roles, at) ? 'other' : role,
+  );
 }
 
 /** So many of the nearest rows say where the amounts stand. */
@@ -172,28 +229,30 @@ export function boughtOn(rows: readonly Row[], roles: readonly Role[]): Bought {
     const role = roles[at];
     if (role !== 'words' && role !== 'charge') continue;
     const row = rows[at];
-    const minor = role === 'charge' ? row.minor : charges[at];
-    if (minor === undefined) {
+    const charge = role === 'charge' ? row.minor : charges[at];
+    if (charge === undefined) {
       if (role === 'words' && at > first && row.name)
         items.push({ at, name: row.name });
       continue;
     }
-    if (minor === 0) continue;
+    if (charge === 0) continue;
 
     // The line above the first item may be anything: it is a name only when the row prints more
     // than the amount.
     const isAlone = at <= first && row.lines.every(({ isBare }) => isBare);
     const named = isAlone ? { at, name: row.name } : namedBy(rows, roles, at);
+    const { words, label } = rows[named.at];
+    // `Discount` above its amount takes it off as beside it.
+    const minor = label.discount ? -Math.abs(charge) : charge;
     // Its name alone was an item without an amount so far.
     if (named.at < at && items.at(-1)?.at === named.at) items.pop();
     if (role === 'words' && minor > 0) {
       items.push({ ...named, minor });
       continue;
     }
-    const words = named.at < at ? rows[named.at].words : row.words;
     const item =
       role === 'words' && at > first
-        ? itemOff(items, words, labelOf(words), minor)
+        ? itemOff(items, words, label, minor)
         : undefined;
     if (!item) adjustments.push({ ...named, minor });
     else if (item.minor! + minor > 0) item.minor! += minor;

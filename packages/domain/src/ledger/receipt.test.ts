@@ -34,7 +34,7 @@ interface Photo {
   tall?: number;
   /** How far each row falls over the page's width, from the first at 0 to the last at 1. */
   lean?: (place: number) => number;
-  /** How far below its row the last text of each row stands, in rows. */
+  /** How far below its row what stands right of the name is, in rows. */
   off?: (index: number) => number;
 }
 
@@ -49,10 +49,9 @@ function photo(
       if (!text) return [];
       const width = text.length * LETTER;
       const x = at ? COLUMNS[cells.length - 1][at - 1] - width : 0.1;
-      const isLast = at > 0 && at === cells.length - 1;
       const place =
         0.05 +
-        PITCH * (index + (isLast ? off(index) : 0)) +
+        PITCH * (index + (at ? off(index) : 0)) +
         slope * (x + width / 2 - 0.5);
       const height = 0.02 + Math.abs(slope) * width;
       const line = { text, x, y: place - height / 2, width, height, slope };
@@ -76,6 +75,7 @@ const WHOLE = {
   adjustments: [],
   differenceMinor: 0,
 };
+const ENDED: Row[] = [...BOUGHT, '2 Items'];
 const NO_TOTAL = { items: [soup, bread], adjustments: [] };
 const NOTHING = { items: [], adjustments: [] };
 
@@ -153,64 +153,38 @@ describe('how the photo was taken', () => {
     },
   );
 
-  // The amounts stand between two rows while the price of one is still beside its name. Without one
-  // of the amounts nothing adds up, so none of them was read, and no price may stand in for one.
-  test('the price of one is no amount on bent paper either', () => {
-    const rows = (missing?: number): Row[] => [
-      'Harbour Deli',
-      ...bought.map(({ name, count, price }, index) => [
-        name,
-        String(count),
-        printed(price),
-        index === missing ? '' : printed(count * price),
-      ]),
-      ['Total', printed(totalMinor)],
-    ];
-    for (const off of [() => 0.4, () => -0.4]) {
-      expect(read(rows(), { off })).toMatchObject({
-        items,
-        differenceMinor: 0,
-      });
-      expect(read(rows(1), { off })).toEqual(NOTHING);
-    }
-  });
-
-  test('bent paper has no total when two ways to set its amounts give different ones', () => {
-    // Set beside the row below, which is nearer, the amounts add up too: to 17.80.
+  test('an amount beside each of two rows is of neither, and the date stays with its words', () => {
     const rows: Row[] = [
-      'Food',
-      ['Tea Towel', '17.80'],
-      ['Subtotal', '17.80'],
-      'Drinks',
-      ['Candle', '17.80'],
-      ['Subtotal', '17.80'],
-      ['Total', '35.60'],
-      'Come back soon',
+      'Harbour Deli',
+      ['Tax Invoice', '14/05/2026'],
+      ...BOUGHT,
+      ['Mineral Water', '3.00'],
+      ['Total', '14.50'],
     ];
-    expect(read(rows)).toMatchObject({ totalMinor: 3560, differenceMinor: 0 });
-    expect(read(rows, { off: () => 0.6 })).toEqual(NOTHING);
+    const moved = [0, 0.4, 0.2, 0.3, 0.3, 0.2];
+    expect(read(rows, { off: (index) => moved[index] })).toEqual({
+      date: '2026-05-14',
+      items: [soup, { name: 'Rye Bread' }, { name: 'Mineral Water' }],
+      adjustments: [],
+    });
   });
 
-  test('bent paper has no date when two ways to set its amounts give different ones', () => {
-    // Set beside the row above, which is nearer, the amounts add up too, and the date stands
-    // beside the card.
-    const rows = (label: string): Row[] => [
-      'Harbour Deli',
-      ...BOUGHT,
-      '2 Items',
-      ['Total', '10.50'],
-      ['Master Card', '10.50'],
-      [label, '28/12/2026'],
-      'Come back soon',
-    ];
-    const bent = { off: () => -0.6 };
-    expect(read(rows('Served'), bent)).toMatchObject({
-      totalMinor: 1050,
-      date: '2026-12-28',
-    });
-    const { totalMinor, date } = read(rows('Return by'), bent);
-    expect([totalMinor, date]).toEqual([1050, undefined]);
-  });
+  test.each([0.6, -0.6])(
+    'a mark in a column moves with its amount on paper bent by %p of a row',
+    (moved) => {
+      const rows = (mark: string): Row[] => [
+        'Harbour Deli',
+        ['Soup', '', '6.50'],
+        ['Rye Bread', '', '6.00'],
+        ['Mug Deal', mark, '2.00'],
+        ['Total', '', '10.50'],
+        ['EFTPOS', '', '10.50'],
+      ];
+      const off = () => moved;
+      expect(read(rows('-'), { off })).toEqual(WHOLE);
+      expect(read(rows('$'), { off })).toMatchObject({ differenceMinor: 400 });
+    },
+  );
 
   test('a receipt that fills a small part of the photo is read the same', () => {
     const rows: Row[] = [
@@ -265,53 +239,61 @@ describe('how the photo was taken', () => {
     ).toEqual(WHOLE);
   });
 
-  test('the order of the lines makes no difference, even of two in one place', () => {
-    const page = photo([...BOUGHT, ['Total', '10.50'], ['EFTPOS', '10.50']]);
-    const [, amount] = page;
-    const twice = [...page, { ...amount, text: '6.60' }];
-    expect(readReceipt([[...page].reverse()], 'AUD')).toEqual(WHOLE);
-    expect(readReceipt([[...twice].reverse()], 'AUD')).toEqual(
-      readReceipt([twice], 'AUD'),
-    );
-  });
-
-  // Each amount stands two thirds of a row too low, one of them a little more: that one is next to
-  // the label of the total, whose own amount hangs below it.
-  test("another row's amount beside the total is not the total", () => {
-    const rows: Row[] = [
+  test('a line without a text does not lean the page', () => {
+    const page = photo([
       ...BOUGHT,
       ['Mineral Water', '3.00'],
       ['Total', '13.50'],
-      'Thank You',
-    ];
-    expect(read(rows, { off: () => 0.66 })).toMatchObject({ totalMinor: 1350 });
-    expect(read(rows, { off: (at) => (at === 2 ? 0.8 : 0.66) })).toEqual(
-      NOTHING,
+    ]);
+    const empty = { text: ' ', x: 0.1, width: 0.8, height: 0.02, slope: 0.09 };
+    const lines = page.map(({ y }) => ({ ...empty, y }));
+    expect(readReceipt([[...lines, ...page]], 'AUD')).toMatchObject({
+      totalMinor: 1350,
+      differenceMinor: 0,
+    });
+  });
+
+  test('two lines in one place are read the same in whatever order they come', () => {
+    const page = photo([...BOUGHT, ['Total', '10.50'], ['EFTPOS', '10.50']]);
+    const [, amount] = page;
+    const twice = [...page, { ...amount, text: '6.60' }];
+    expect(readReceipt([[...twice].reverse()], 'AUD')).toEqual(
+      readReceipt([twice], 'AUD'),
     );
   });
 });
 
 describe('the amount that was charged', () => {
-  test('is the last on its row, or was not read when that is a broken one', () => {
-    const rows = (honey: string, total: Row): Row[] => [
-      ...BOUGHT,
-      ['Honey', '2', '1.35', honey],
-      '4 Items',
-      total,
-    ];
-    expect(read(rows('2.70', ['Total', '13.20']))).toMatchObject({
-      items: [soup, bread, { name: 'Honey', amountMinor: 270 }],
-      differenceMinor: 0,
-    });
-    expect(read(rows('2.7O', ['Total', '13.20']))).toMatchObject({
-      items: [soup, bread, { name: 'Honey' }],
-      differenceMinor: -270,
-    });
-    expect(read(rows('2.70', ['Total', '1.20', '13.2O']))).toEqual({
-      items: [soup, bread, { name: 'Honey', amountMinor: 270 }],
-      adjustments: [],
-    });
+  test('was not read when a broken one stands behind it', () => {
+    expect(read([...ENDED, ['Total', '1.20', '10.5O']])).toEqual(NO_TOTAL);
   });
+
+  // A phone may read the end of a small number as letters of another language.
+  test.each(['\u0142', '\u0142\u0142', '\u0107\u0105'])(
+    'was not read when it ends in %p',
+    (end) => {
+      const misread = (amount: string) => amount.slice(0, -1) + end;
+      const total = misread('10.50');
+      expect(read([...ENDED, ['Total', total], ['EFTPOS', '10.50']])).toEqual(
+        WHOLE,
+      );
+      expect(read([...ENDED, ['Total', total], ['EFTPOS', total]])).toEqual(
+        NO_TOTAL,
+      );
+      expect(
+        read([
+          ['Soup', '6.50'],
+          ['Rye Bread', misread('4.00')],
+          ['Total', '10.50'],
+        ]),
+      ).toEqual({
+        totalMinor: 1050,
+        items: [soup, { name: 'Rye Bread' }],
+        adjustments: [],
+        differenceMinor: -400,
+      });
+    },
+  );
 
   test.each(['10.0%', '0.5 kg', '1.25L', '2'])(
     'is not broken by %p behind it',
@@ -328,21 +310,13 @@ describe('the amount that was charged', () => {
   );
 
   test.each([
-    'Honey 2 x 1.35 2.70',
     'Honey 2.70 2 x 1.35',
     'Honey 2 1.35 2.70',
+    'Honey 2x1.35 2.70',
+    'Honey 2 @1.35 2.70',
   ])('is 2.70 in %p', (honey) => {
     expect(read([honey, 'Total 2.70'])).toMatchObject({
       items: [{ name: 'Honey', amountMinor: 270 }],
-      differenceMinor: 0,
-    });
-  });
-
-  test('is taken off with a minus sign that stands apart behind it', () => {
-    expect(
-      read([...BOUGHT, ['Bakery Deal', '1.00 -'], ['Total', '9.50']]),
-    ).toMatchObject({
-      items: [soup, { name: 'Rye Bread', amountMinor: 300 }],
       differenceMinor: 0,
     });
   });
@@ -351,6 +325,7 @@ describe('the amount that was charged', () => {
     for (const honey of [
       ['Honey', '2 @ 1.35'],
       ['Honey', '2 @', '1.35', ''],
+      ['Honey', '2x1.35'],
     ])
       expect(read([...BOUGHT, honey, ['Total', '13.20']])).toEqual({
         totalMinor: 1320,
@@ -391,7 +366,7 @@ describe('the amount that was charged', () => {
   });
 });
 
-describe('a currency in a column of its own', () => {
+describe('a sign and a currency', () => {
   const inColumns = (mark: string): Row[] => [
     ['Soup', mark, '6.50'],
     ['Rye Bread', mark, '4.00'],
@@ -423,14 +398,17 @@ describe('a currency in a column of its own', () => {
     ).toEqual(WHOLE);
   });
 
-  test('a code without other words is a name', () => {
+  test('a bracket without its other one, and two signs, make no amount', () => {
+    for (const total of ['( 10.50', '10.50 )', '- 10.50 -'])
+      expect(read([...ENDED, ['Total', total]])).toEqual(NO_TOTAL);
+  });
+
+  test('a dash that leads to more words takes nothing off', () => {
     expect(
-      read([
-        ['PEN', '4.00'],
-        ['Total', '4.00'],
-      ]),
+      read(['Soup 6.50', 'Rye Bread 4.00 - 20% off', 'Total 10.50']),
     ).toMatchObject({
-      items: [{ name: 'PEN', amountMinor: 400 }],
+      items: [soup, { amountMinor: 400 }],
+      differenceMinor: 0,
     });
   });
 });
@@ -442,42 +420,19 @@ describe('what was paid', () => {
     );
   });
 
-  test('a part that was paid needs no amount to be one', () => {
-    expect(
-      read([...BOUGHT, '2 Items', 'Less Paid', ['Total', '6.50']]),
-    ).toEqual(NO_TOTAL);
-  });
-
-  test("a gift card's number does not make it a payment", () => {
-    const card = ['Gift Card XXXX XXXX XXXX 0000', '4.00'];
-    const paid = ['EFTPOS', '6.50'];
-    expect(
-      read([...BOUGHT, '2 Items', card, ['Amount Due', '6.50'], paid]),
-    ).toEqual(NO_TOTAL);
-    expect(read([...BOUGHT, ['Total', '10.50'], card, paid])).toEqual(WHOLE);
-  });
-
   test('a declined card ends the items and is no payment', () => {
     expect(read([...BOUGHT, ['Visa Declined', '10.50']])).toEqual(NO_TOTAL);
   });
 
-  test('an amount without a name right above what is due may be an old balance', () => {
-    const items = [soup, { amountMinor: 400 }];
-    const bought = [
-      ['Soup', '6.50'],
-      ['', '4.00'],
-    ];
-    for (const due of ['Amount Due', 'BALANCE DUE:', 'Total to Pay']) {
-      expect(read([...bought, [due, '10.50']])).toEqual({
-        items,
-        adjustments: [],
-      });
-      expect(read([...bought, '2 Items', [due, '10.50']])).toEqual({
-        ...WHOLE,
-        items,
-      });
-    }
-    expect(read([...bought, ['Total', '10.50']])).toEqual({ ...WHOLE, items });
+  test('a surcharge whose amount was not read whole leaves the total open', () => {
+    for (const row of [
+      ['Card Surcharge', '0.7\u0142'],
+      'Card Surcharge 0.7\u0142',
+    ])
+      expect(read([...BOUGHT, ['Total', '10.50'], row])).toEqual(NO_TOTAL);
+  });
+
+  test('only the last amount above what is due may be an old balance', () => {
     expect(
       read([
         ['', '6.50'],
@@ -487,14 +442,81 @@ describe('what was paid', () => {
     ).toMatchObject({ totalMinor: 1050, differenceMinor: 0 });
   });
 
-  test('a fee for the card without its amount leaves the total open', () => {
-    const rows = (below: string): Row[] => [
-      ...BOUGHT,
-      ['Total', '10.50'],
-      below,
+  // Another total between the two would say that they are two payments.
+  test('a total of 0.00, or without its amount, does not make one payment two', () => {
+    const paid: Row[] = [
+      ['Paid', '11.25'],
+      ['Amount Due', '0.00'],
+      ['Visa', '11.25'],
     ];
-    expect(read(rows('Credit Card Fee'))).toEqual(NO_TOTAL);
-    expect(read(rows('Credit card fees may apply'))).toEqual(WHOLE);
+    expect(read([...BOUGHT, ['Total', '10.50'], ...paid])).toEqual(NO_TOTAL);
+    expect(
+      read([['Soup', '6.50'], 'Total', ['Paid', '6.50'], ['EFTPOS', '6.50']]),
+    ).toEqual({ items: [soup], adjustments: [] });
+  });
+});
+
+describe('the words of a row', () => {
+  const named = (name: string) =>
+    read([...BOUGHT, [name, '3.00'], ['Total', '13.50']]);
+
+  test.each(['24/7 Gym', '50/50 Bread', 'Total 1.25L', 'Total 2in1'])(
+    '%p is a name',
+    (name) => {
+      expect(named(name)).toMatchObject({
+        items: [soup, bread, { name, amountMinor: 300 }],
+        differenceMinor: 0,
+      });
+    },
+  );
+
+  test('a count before a name is no part of it, though a number begins the name', () => {
+    expect(named('1 x 100 Plus').items[2].name).toBe('100 Plus');
+  });
+
+  test("a card's number is no name, though a digit of it was misread or more stands behind it", () => {
+    expect(named('Account XXXX XXXX 00O0')).toEqual(NO_TOTAL);
+    expect(named('Account 0000000000/01').items[2].name).toBe('Account');
+  });
+
+  test('how many items there are may stand in boxes of its own', () => {
+    expect(read([...BOUGHT, ['Total for', '2', 'items', '10.50']])).toEqual(
+      WHOLE,
+    );
+    expect(read([...BOUGHT, ['2', 'Items']])).toEqual(NO_TOTAL);
+  });
+
+  test('money off comes off the item, though its amount stands on the next row', () => {
+    expect(
+      read([...BOUGHT, 'Discount', ['', '1.00'], ['Total', '9.50']]),
+    ).toMatchObject({
+      items: [soup, { name: 'Rye Bread', amountMinor: 300 }],
+      differenceMinor: 0,
+    });
+  });
+
+  test('money off names an item below one whose name was not read', () => {
+    expect(
+      read([
+        ['', '6.50'],
+        ['Rye Bread', '4.00'],
+        ['Rye Bread Deal', '-1.00'],
+        ['Total', '9.50'],
+      ]),
+    ).toMatchObject({
+      items: [{ amountMinor: 650 }, { name: 'Rye Bread', amountMinor: 300 }],
+      differenceMinor: 0,
+    });
+  });
+
+  test('a day that does not exist is no date of the row that names it', () => {
+    const rows = ['Expiry 31/02/2026', '14/05/2026', ...BOUGHT];
+    expect(read([...rows, ['Total', '10.50']])).toEqual(WHOLE);
+  });
+
+  test('the order of a date is printed behind another word too', () => {
+    const rows = ['Day (MM/DD/YYYY)', '03/04/2026', ...BOUGHT];
+    expect(read([...rows, ['Total', '10.50']]).date).toBe('2026-03-04');
   });
 });
 

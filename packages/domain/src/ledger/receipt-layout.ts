@@ -1,10 +1,9 @@
 // The printed rows of a page, from the places of its lines, and the amounts and dates that stand
 // between two rows (LEDGER-503.1).
 import type { ReceiptLine } from './receipt';
-import { isCurrencyCode } from './receipt-labels';
 import { levelled, middle, type Placed } from './receipt-level';
 import type { Line } from './receipt-row';
-import { readCell } from './receipt-text';
+import { isMarkBehind, isMarkInFront, readCell } from './receipt-text';
 
 /** An amount or a date alone in its line, which bent paper moves away from its row. */
 export interface Loose {
@@ -32,12 +31,16 @@ const ON_ROW = 0.25;
 const OFF_ROW = 0.75;
 
 const NUMBER = /^[^a-z]{0,3}\d[^a-z]*$/i;
-/** What belongs to a number beside it: a mark, a sign, a letter for tax, or a unit. */
-const BESIDE_NUMBER =
-  /^(?:[^a-z\d\s]|[a-z]{0,3}[$\u00a2-\u00a5\u0e3f\u20a0-\u20cf]|[a-z]|x\d+|cr|dr|am|pm|kg|ml|ea|each)$/i;
+/** Whether a line may be a piece of a number, or belongs to the one right beside it. */
 const isPiece = (text: string) =>
   text.length < 16 &&
-  (NUMBER.test(text) || BESIDE_NUMBER.test(text) || isCurrencyCode(text));
+  (text.length === 1 ||
+    NUMBER.test(text) ||
+    isMarkInFront(text) ||
+    isMarkBehind(text) ||
+    /^(?:x\d+|ea|each)$/i.test(text));
+
+const wide = ({ left, right }: Placed) => right - left;
 
 /** Two lines side by side as one, when they are `apart` by so many of their letters. */
 function joined(one: Placed, two: Placed, apart: number): Placed {
@@ -47,11 +50,13 @@ function joined(one: Placed, two: Placed, apart: number): Placed {
   // Anywhere else a number was cut, what is left of it is no amount: the mark keeps it from being one.
   const isCut = /[\d.,]$/.test(one.text) && /^[\d.,]/.test(two.text);
   const between = apart > 0.75 ? ' ' : isCut && !isDecimal ? '\u00a6' : '';
+  // The longer one says more of the place: a mark stands where its amount does.
+  const [first, second] = [one.text.length, two.text.length];
   return {
     text: one.text + between + two.text,
     left: Math.min(one.left, two.left),
     right: Math.max(one.right, two.right),
-    place: (one.place + two.place) / 2,
+    place: (one.place * first + two.place * second) / (first + second),
     tall: Math.max(one.tall, two.tall),
   };
 }
@@ -66,8 +71,7 @@ function join(lines: readonly Placed[]): Placed[] {
     let least = 1.6;
     whole.forEach((one, index) => {
       const letters = one.text.length + piece.text.length;
-      const letter =
-        (one.right - one.left + piece.right - piece.left) / letters;
+      const letter = (wide(one) + wide(piece)) / letters;
       const apart = (piece.left - one.right) / letter;
       if (
         Math.abs(one.place - piece.place) >
@@ -86,6 +90,51 @@ function join(lines: readonly Placed[]): Placed[] {
   return [...lines.filter(({ text }) => !isPiece(text)), ...whole].sort(
     (a, b) => a.place - b.place,
   );
+}
+
+/** From top to bottom, a row's lines are no further apart than this many. */
+const NEAR = 9;
+/** Whether two lines are printed at one height. */
+const isLevel = (one: Placed, two: Placed) =>
+  Math.abs(one.place - two.place) <= 0.5 * Math.max(one.tall, two.tall);
+
+/**
+ * The lines, with each mark that has a column of its own right beside its amount, where it says the
+ * same (LEDGER-502.1): `-` `12.00`, or `12.00` `CR`. So it stays with the amount on bent paper too.
+ */
+function withMarks(lines: readonly Line[], currency: string): Line[] {
+  const used = new Set<Line>();
+  const marked = lines.map((line, at) => {
+    if (!line.amounts.length) return line;
+    const row = lines
+      .slice(Math.max(0, at - NEAR), at + NEAR + 1)
+      .filter((other) => isLevel(line, other))
+      .sort((a, b) => a.left - b.left);
+    const place = row.indexOf(line);
+    let from = place;
+    while (from > 0 && isMarkInFront(row[from - 1].text)) from -= 1;
+    let to = place + 1;
+    while (to < row.length && isMarkBehind(row[to].text)) to += 1;
+    // Only at the end of a row does a mark belong to the amount in front of it.
+    const front = row.slice(from, place);
+    const behind = to < row.length ? [] : row.slice(place + 1);
+    if (!front.length && !behind.length) return line;
+    for (const mark of [...front, ...behind]) used.add(mark);
+    const letter = wide(line) / line.text.length;
+    const text = (marks: readonly Line[]) => marks.map((mark) => mark.text);
+    const width = (marks: readonly Line[]) =>
+      text(marks).join(' ').length * letter + marks.length * letter;
+    return {
+      ...line,
+      ...readCell(
+        [...text(front), line.text, ...text(behind)].join(' '),
+        currency,
+      ),
+      left: line.left - width(front),
+      right: line.right + width(behind),
+    };
+  });
+  return marked.filter((line) => !used.has(line));
 }
 
 /** So many amounts, from all over the page, say how far their column leans. */
@@ -134,7 +183,7 @@ function upright(lines: readonly Line[]): Line[] {
 /** Whether two lines stand above each other, so that they are not on one row. */
 export const overlap = (one: Placed, two: Placed) =>
   Math.min(one.right, two.right) - Math.max(one.left, two.left) >
-  0.3 * Math.min(one.right - one.left, two.right - two.left);
+  0.3 * Math.min(wide(one), wide(two));
 
 interface PlacedRow {
   place: number;
@@ -165,11 +214,8 @@ function gather(lines: readonly Line[]): PlacedRow[] {
   return rows
     .filter((row) => row.length)
     .map((row) => {
-      const width = row.reduce((sum, one) => sum + one.right - one.left, 0);
-      const heights = row.reduce(
-        (sum, one) => sum + one.place * (one.right - one.left),
-        0,
-      );
+      const width = row.reduce((sum, one) => sum + wide(one), 0);
+      const heights = row.reduce((sum, one) => sum + one.place * wide(one), 0);
       return { place: width ? heights / width : row[0].place, lines: row };
     });
 }
@@ -193,10 +239,13 @@ function usual(lines: readonly Line[], least: number): number {
 /** Puts the lines of a page on its rows. */
 export function layOut(page: readonly ReceiptLine[], currency: string): Layout {
   const lines = upright(
-    join(levelled(page)).map((line): Line => ({
-      ...line,
-      ...readCell(line.text, currency),
-    })),
+    withMarks(
+      join(levelled(page)).map((line) => ({
+        ...line,
+        ...readCell(line.text, currency),
+      })),
+      currency,
+    ),
   );
   const words = lines.filter(({ kind }) => kind === 'words');
   const worded = gather(words);

@@ -32,10 +32,11 @@ const goesOn = (one: Moved, two: Moved, pitch: number) =>
   Math.abs(one.off - two.off) <=
   0.15 + (0.2 * Math.abs(one.line.place - two.line.place)) / pitch;
 
-/** A way up to one of the amounts. */
-interface Step extends Moved {
+/** A way up to one of the amounts, or the start of them all. */
+interface Step {
   before?: Step;
-  row?: number;
+  /** The amount that it sets, and its row unless it has none. */
+  set?: Moved & { row?: number };
   /** The last row with an amount. */
   last: number;
   /** So many amounts without a row, and so many labels that lack their amount. */
@@ -43,6 +44,8 @@ interface Step extends Moved {
   lacking: number;
   distance: number;
 }
+
+const START: Step = { last: -1, lost: 0, lacking: 0, distance: 0 };
 
 const byWorth = (a: Step, b: Step) =>
   a.lost - b.lost || a.lacking - b.lacking || a.distance - b.distance;
@@ -54,18 +57,19 @@ const FAR = 7;
 
 /** Whether an amount may stand on `row` after the ones before it, in the order of their words. */
 function follows(
-  before: Step | undefined,
-  next: Step,
+  before: Step,
+  next: Moved,
   row: number,
   pitch: number,
 ): boolean {
-  for (let one = before; one; one = one.before) {
-    if (one.row === undefined) continue;
-    if (next.line.place - one.line.place > FAR * pitch) return true;
-    if (one.row > row) return false;
+  for (let one: Step | undefined = before; one; one = one.before) {
+    const { set } = one;
+    if (set?.row === undefined) continue;
+    if (next.line.place - set.line.place > FAR * pitch) return true;
+    if (set.row > row) return false;
     // Another column may be moved in another way.
-    if (overlap(one.line, next.line))
-      return one.row < row && goesOn(one, next, pitch);
+    if (overlap(set.line, next.line))
+      return set.row < row && goesOn(set, next, pitch);
   }
   return true;
 }
@@ -83,42 +87,35 @@ function waysOf(
   const wanting = [0];
   for (const want of wants) wanting.push(wanting.at(-1)! + (want ? 1 : 0));
 
-  let ways: (Step | undefined)[][] = [[undefined]];
+  let ways = [START];
   for (const { line, choices, isFixed } of amounts) {
-    const after = (before: Step | undefined): Step => ({
-      before,
-      line,
-      off: 0,
-      last: before?.last ?? -1,
-      lost: before?.lost ?? 0,
-      lacking: before?.lacking ?? 0,
-      distance: before?.distance ?? 0,
-    });
     const extended = choices.map(({ row, off }) =>
-      ways.flat().flatMap((before) => {
-        const step: Step = { ...after(before), row, off };
-        if (!follows(before, step, row, pitch)) return [];
-        if (row > step.last) {
-          step.lacking += wanting[row] - wanting[step.last + 1];
-          step.last = row;
-        }
-        step.distance += Math.abs(off);
-        return [step];
-      }),
+      ways
+        .filter((before) => follows(before, { line, off }, row, pitch))
+        .map((before): Step => ({
+          before,
+          set: { line, off, row },
+          last: Math.max(before.last, row),
+          lost: before.lost,
+          lacking:
+            before.lacking +
+            Math.max(0, wanting[row] - wanting[before.last + 1]),
+          distance: before.distance + Math.abs(off),
+        })),
     );
     if (!isFixed || !extended[0].length)
       extended.push(
-        ways.flat().map((before) => {
-          const step = after(before);
-          return { ...step, lost: step.lost + 1 };
-        }),
+        ways.map((before) => ({
+          ...before,
+          before,
+          set: { line, off: 0 },
+          lost: before.lost + 1,
+        })),
       );
-    ways = extended.map((some) => some.sort(byWorth).slice(0, KEPT));
+    ways = extended.flatMap((some) => some.sort(byWorth).slice(0, KEPT));
   }
 
   const whole = ways
-    .flat()
-    .flatMap((step) => step ?? [])
     .map((step) => ({
       ...step,
       lacking: step.lacking + wanting[rows.length] - wanting[step.last + 1],
@@ -131,8 +128,8 @@ function waysOf(
     )
     .map((last) => {
       const on: (number | undefined)[] = [];
-      for (let step: Step | undefined = last; step; step = step.before)
-        on.push(step.row);
+      for (let step: Step = last; step.before; step = step.before)
+        on.push(step.set?.row);
       return { on: on.reverse(), distance: last.distance };
     });
 }
@@ -258,9 +255,10 @@ export function datedRowsOf(
     const [nearest, other] = rowsFor(date, sheet, way);
     return { row: isOther ? (other ?? nearest) : nearest, date };
   });
-  return sheet.read.map(({ page, words, dates }, at) => ({
+  return sheet.read.map(({ page, words, label, dates }, at) => ({
     page,
     words,
+    label,
     dates: [
       ...dates,
       ...loose
