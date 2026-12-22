@@ -116,7 +116,7 @@ export const CAMERA_NEEDED = [
 export const CAMERA_PURPOSE =
   'The camera scans your receipts, and the QR code on your new phone when you move your data to it.';
 export const CAMERA_PURPOSE_IN_CHINESE =
-  '相機會掃描收據；移轉資料時，也會掃描新手機上的 QR 碼。';
+  '相機用來掃描收據，移轉資料時也用來掃描新手機上的 QR 碼。';
 export const ENTER_CODE = 'Enter the code shown on your new phone.';
 export const CODE_FIELD = 'Verification Code';
 export const MOVE = 'Move to New Phone';

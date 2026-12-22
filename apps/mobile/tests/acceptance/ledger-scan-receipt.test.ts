@@ -6,10 +6,13 @@ import type {
 import { scanReceipt, type ReceiptScan } from '../../src/ledger/scan-receipt';
 import {
   failAt,
+  failStep,
   hold,
   holdsACopy,
+  letAllGo,
   resetScanner,
   scanner,
+  STRAY_MARK,
   userChooses,
   type StandInPage,
 } from './receipt-scanner-stand-in';
@@ -17,13 +20,29 @@ import {
 // Scanning a receipt (LEDGER-541.1 to LEDGER-552.1), asked of the entry the expense form will
 // call, with the system's camera, pickers and text recognition stood in for. Every receipt is
 // made up. "Cancelled" and "not read" are never expected alone: the same test, or its table,
-// has a receipt that differs in one thing and gives its text.
+// has a receipt that differs in one thing and gives its text. No test may leave a word in the log
+// (LEDGER-552.1).
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
 );
 
-beforeEach(resetScanner);
+const SOURCES = ['camera', 'photos', 'files'] as const;
+
+let log: jest.SpyInstance[] = [];
+beforeEach(() => {
+  resetScanner();
+  log = (['debug', 'info', 'log', 'warn', 'error'] as const).map((level) =>
+    jest.spyOn(console, level).mockImplementation(() => undefined),
+  );
+});
+afterEach(async () => {
+  letAllGo();
+  await moments();
+  const logged = log.flatMap((level) => level.mock.calls);
+  for (const level of log) level.mockRestore();
+  expect(logged).toEqual([]);
+});
 
 type Corner = readonly [x: number, y: number];
 
@@ -108,11 +127,15 @@ const UNREADABLE = { outcome: 'notRead', reason: 'unreadable' };
 const CANCELLED = { outcome: 'cancelled' };
 
 const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
+/** What the system read near the edge of a part, without the mark it may add there. */
+const withoutMark = (text: string) =>
+  text.endsWith(STRAY_MARK) ? text.slice(0, -STRAY_MARK.length) : text;
 /** The lines of a page come in no order: by text here, and from the top for the same text. */
 const inOrder = (lines: readonly ReceiptLine[]) =>
   [...lines]
     .map((line) => ({
       ...line,
+      text: withoutMark(line.text),
       x: round(line.x),
       y: round(line.y),
       width: round(line.width),
@@ -146,9 +169,9 @@ async function reaches(step: string, from = 0) {
   expect(taken()).toContain(step);
 }
 
-/** What `scan` came to, or that it came to nothing within half a second. */
-const soon = (scan: Promise<ReceiptScan>) =>
-  Promise.race([scan, moments(500).then(() => 'nothing yet' as const)]);
+/** What `scan` came to, or that it came to nothing within that time, half a second by default. */
+const soon = (scan: Promise<ReceiptScan>, within = 500) =>
+  Promise.race([scan, moments(within).then(() => 'nothing yet' as const)]);
 
 /** Scans what the user chooses from `source`. */
 function scan(pages: StandInPage[] | null, source: ReceiptSource = 'photos') {
@@ -156,11 +179,39 @@ function scan(pages: StandInPage[] | null, source: ReceiptSource = 'photos') {
   return scanReceipt(source);
 }
 
+/**
+ * Scans these pages, with the step `failing` failing if one is given, until their deletion has
+ * begun, which goes on once `gone` is called. A deletion before the choice is no part of this.
+ */
+async function untilTheDeletion(
+  pages: StandInPage[],
+  source: ReceiptSource,
+  failing?: string,
+) {
+  const choose = hold('choose');
+  const scanned = scan(pages, source);
+  await reaches(`choose ${source} 10`);
+  const chosen = scanner.calls.length;
+  if (failing && failing !== 'choose') failAt(failing);
+  const gone = hold('give back');
+  choose(failing === 'choose' ? new Error('It cannot be opened') : undefined);
+  await reaches('give back', chosen);
+  return { scanned, gone };
+}
+
 const steps = (name: string) =>
   scanner.calls.filter((call) => call.startsWith(name));
 
+/** The same places once a page has been given a number of quarter turns to the right. */
+const turnedRight = (corners: readonly Corner[], turns: number): Corner[] =>
+  corners.map((corner) => {
+    let [x, y] = corner;
+    for (let turn = 0; turn < turns; turn += 1) [x, y] = [y, 1 - x];
+    return [x, y];
+  });
+
 describe('what a scan gives', () => {
-  test.each(['camera', 'photos', 'files'] as const)(
+  test.each(SOURCES)(
     '[LEDGER-541.1] gives the text of every page chosen from %s, in the order chosen, whichever is read first',
     async (source) => {
       expectText(
@@ -176,7 +227,9 @@ describe('what a scan gives', () => {
 
   test('[LEDGER-541.1] recognizes the text as English', async () => {
     expectText(await scan([page('Soup 6.50')]), [[lineOf('Soup 6.50')]]);
-    expect(scanner.languages).toEqual([['en-US']]);
+    expect(scanner.languages).not.toEqual([]);
+    for (const languages of scanner.languages)
+      expect(languages).toEqual(['en-US']);
   });
 
   test('[LEDGER-542.1] says that it reads once something was chosen, before it loads a page, and once only', async () => {
@@ -336,67 +389,198 @@ describe('where a line stands', () => {
       ],
     );
   });
+
+  test('[LEDGER-544.1] turns a page by the direction that more characters read in than in any other, also when they are fewer than half', async () => {
+    const box = (left: number): Corner[] => [
+      [left, 0.51],
+      [left + 0.1, 0.51],
+      [left + 0.1, 0.49],
+      [left, 0.49],
+    ];
+    const result = await scan([
+      {
+        print: [
+          seen('Upwards 10', [
+            [0.2, 0.47],
+            [0.2, 0.53],
+            [0.23, 0.53],
+            [0.23, 0.47],
+          ]),
+          seen('Level 08', box(0.4)),
+          seen('Down 07', [...box(0.7).slice(2), ...box(0.7).slice(0, 2)]),
+        ],
+      },
+    ]);
+    // The page is 1250 wide and 1000 high once its left edge is up.
+    expect(result.outcome === 'text' && inOrder(result.pages[0])).toEqual([
+      { text: 'Down 07', x: 0.49, y: 0.7, width: 0.02, height: 0.1, slope: 0 },
+      { text: 'Level 08', x: 0.49, y: 0.4, width: 0.02, height: 0.1, slope: 0 },
+      {
+        text: 'Upwards 10',
+        x: 0.47,
+        y: 0.2,
+        width: 0.06,
+        height: 0.03,
+        slope: 0,
+      },
+    ]);
+  });
 });
 
-describe('a long page', () => {
-  // 40 rows, 0.0235 of the page apart: an item at the left and half a row lower an amount at the
-  // right, so that every cut across the page goes through a line. Two in five amounts are the
-  // same text. Every line falls by 0.0015 of the page's height over 0.3 of its width.
-  const rows = Array.from({ length: 40 }, (_, row) => row);
-  const amountIn = (row: number) => (row % 5 < 2 ? '6.50' : `${row}.25`);
-  const lines = rows.flatMap((row) => [
-    { text: `Item ${row}`, left: 0.1, top: 0.02 + row * 0.0235 },
-    { text: amountIn(row), left: 0.6, top: 0.03175 + row * 0.0235 },
-  ]);
-  const cornersOf = ({
-    left,
-    top,
-  }: {
-    left: number;
-    top: number;
-  }): Corner[] => [
-    [left, 1 - top],
-    [left + 0.3, 1 - top - 0.0015],
-    [left + 0.3, 1 - top - 0.0135],
-    [left, 1 - top - 0.012],
-  ];
-  const expected = lines.map(({ text, left, top }) => ({
-    text,
-    x: left,
-    y: top,
-    width: 0.3,
-    height: 0.0135,
-    slope: 0.005,
-  }));
-
-  test.each<[string, StandInPage]>([
-    [
-      'upright',
+describe('a page read in parts', () => {
+  // Rows an equal pitch apart, all in fractions of the page: an item at the left and half a row
+  // lower an amount at the right, so that every cut across the page goes through a line. Two in
+  // five amounts are the same text. `slope` is LEDGER-543.1's, the same for the whole paper.
+  function receiptOf(
+    rows: number,
+    {
+      first,
+      pitch,
+      type,
+      slope,
+    }: Record<'first' | 'pitch' | 'type' | 'slope', number>,
+  ) {
+    const lines = Array.from({ length: rows }, (_, row) => [
+      { text: `Item ${row}`, left: 0.1, top: first + row * pitch },
       {
-        width: 1000,
-        height: 6000,
-        print: lines.map((line) => seen(line.text, cornersOf(line))),
+        text: row % 5 < 2 ? '6.50' : `${row}.25`,
+        left: 0.6,
+        top: first + (row + 0.5) * pitch + slope / 2,
       },
-    ],
-    [
-      'on its side',
-      {
-        width: 6000,
-        height: 1000,
-        print: lines.map((line) =>
+    ]).flat();
+    const fall = slope * 0.3;
+    return {
+      /** What is printed, on a page that has been given a number of quarter turns to the right. */
+      print: (turns: number) =>
+        lines.map(({ text, left, top }) =>
           seen(
-            line.text,
-            cornersOf(line).map(([x, y]): Corner => [y, 1 - x]),
+            text,
+            turnedRight(
+              [
+                [left, 1 - top],
+                [left + 0.3, 1 - top - fall],
+                [left + 0.3, 1 - top - fall - type],
+                [left, 1 - top - type],
+              ],
+              turns,
+            ),
           ),
         ),
-      },
-    ],
+      lines: lines.map(({ text, left, top }) => ({
+        text,
+        x: left,
+        y: top,
+        width: 0.3,
+        height: type + fall,
+        slope,
+      })),
+    };
+  }
+  const long = receiptOf(40, {
+    first: 0.02,
+    pitch: 0.0235,
+    type: 0.012,
+    slope: 0.005,
+  });
+  // 22 high on a page 4000 high: the print of a receipt 40 cm long that fills the photo.
+  const print = { first: 0.01, pitch: 0.0108, type: 0.0055 };
+  const small = receiptOf(90, { ...print, slope: 0 });
+  // The same with the phone held 8 degrees askew: the level box of a line lies over the next rows.
+  const askew = receiptOf(80, { ...print, slope: 0.105 });
+
+  test.each([
+    ['upright', 0],
+    ['on its side', 1],
   ])(
     '[LEDGER-545.1] gives every line of a page six times as long as wide once, %s',
-    async (_, long) => {
-      expectText(await scan([long], 'camera'), [expected]);
+    async (_, turns) => {
+      const [width, height] = turns ? [6000, 1000] : [1000, 6000];
+      expectText(
+        await scan([{ width, height, print: long.print(turns) }], 'camera'),
+        [long.lines],
+      );
     },
   );
+
+  test.each([
+    ['upright', small, 0],
+    ['with its top to the right', small, 1],
+    ['upside down', small, 2],
+    ['with its top to the left', small, 3],
+    ['held askew', askew, 0],
+    ['held askew with its top to the right', askew, 1],
+  ])(
+    '[LEDGER-545.1] gives every line of small print in a photo of ordinary shape once, %s',
+    async (_, receipt, turns) => {
+      const [width, height] = turns % 2 ? [4000, 3000] : [3000, 4000];
+      expectText(await scan([{ width, height, print: receipt.print(turns) }]), [
+        receipt.lines,
+      ]);
+    },
+  );
+
+  test('[LEDGER-545.1] gives a piece at least of a line that no part holds whole, and the other lines as before', async () => {
+    const edge = seen('Harbour Deli', [
+      [0.94, 0.05],
+      [0.94, 0.95],
+      [0.97, 0.95],
+      [0.97, 0.05],
+    ]);
+    const result = await scan([
+      { width: 1000, height: 6000, print: [edge, ...long.print(0)] },
+    ]);
+    const lines = result.outcome === 'text' ? result.pages.flat() : [];
+    const alongTheEdge = lines.filter(({ x }) => x > 0.93);
+    expect(alongTheEdge).not.toEqual([]);
+    for (const { text, x, width, y, height } of alongTheEdge) {
+      expect(text).toMatch(/arbour Deli/);
+      expect([round(x), round(width)]).toEqual([0.94, 0.03]);
+      expect(y).toBeGreaterThan(0.049);
+      expect(y + height).toBeLessThan(0.951);
+    }
+    expect(inOrder(lines.filter(({ x }) => x <= 0.93))).toEqual(
+      inOrder(long.lines),
+    );
+  });
+
+  test('[LEDGER-548.1] gives no text when any one step of a scan fails, for whatever part of a page', async () => {
+    const pages: StandInPage[] = [
+      { width: 1000, height: 3000, print: [SOUP, TOTAL] },
+      {
+        width: 1250,
+        height: 1000,
+        print: [
+          seen(
+            'Bread 4.00',
+            turnedRight(
+              [
+                [0.1, 0.9],
+                [0.4, 0.9],
+                [0.4, 0.87],
+                [0.1, 0.87],
+              ],
+              1,
+            ),
+          ),
+        ],
+      },
+    ];
+    for (const source of SOURCES) {
+      resetScanner();
+      expect((await scan(pages, source)).outcome).toBe('text');
+      const taken = scanner.calls.filter((call) => call !== 'give back');
+      expect(taken.length).toBeGreaterThan(5);
+      for (let step = 1; step <= taken.length; step += 1) {
+        resetScanner();
+        failStep(step);
+        const result = await scan(pages, source);
+        expect({ failed: taken[step - 1], result }).toEqual({
+          failed: taken[step - 1],
+          result: UNREADABLE,
+        });
+      }
+    }
+  });
 });
 
 describe("a PDF's own text", () => {
@@ -405,45 +589,59 @@ describe("a PDF's own text", () => {
     print: page('misread').print,
   });
 
-  test('[LEDGER-546.1] uses the text of each page that has an amount, and recognizes the page that has none', async () => {
-    const price = seen('6.50', [
-      [0.7, 0.8],
-      [0.8, 0.8],
-      [0.8, 0.76],
-      [0.7, 0.76],
-    ]);
+  test('[LEDGER-546.1] uses the text of each page that has two amounts, and recognizes the page that has none', async () => {
+    const amount = (text: string, top: number) =>
+      seen(text, [
+        [0.7, top],
+        [0.8, top],
+        [0.8, top - 0.04],
+        [0.7, top - 0.04],
+      ]);
     expectText(
       await scan(
         [
           {
-            ownText: [...page('Harbour Deli').print!, price],
+            ownText: [
+              ...page('Harbour Deli').print!,
+              amount('2 x 3.25', 0.8),
+              amount('6.50', 0.7),
+            ],
             print: page('misread').print,
           },
           page('Bread 4.00'),
-          own('Total 10,50'),
+          own('Rent 1,234.50 10,50'),
         ],
         'files',
       ),
       [
         [
           lineOf('Harbour Deli'),
-          { text: '6.50', x: 0.7, y: 0.2, width: 0.1, height: 0.04, slope: 0 },
+          {
+            text: '2 x 3.25',
+            x: 0.7,
+            y: 0.2,
+            width: 0.1,
+            height: 0.04,
+            slope: 0,
+          },
+          { text: '6.50', x: 0.7, y: 0.3, width: 0.1, height: 0.04, slope: 0 },
         ],
         [lineOf('Bread 4.00')],
-        [lineOf('Total 10,50')],
+        [lineOf('Rent 1,234.50 10,50')],
       ],
     );
-    expect(steps('recognize')).toEqual(['recognize 1']);
+    expect([...new Set(steps('recognize'))]).toEqual(['recognize 1']);
   });
 
   test.each([
     'Made with a scanning app',
     'Page 1 of 2',
-    'Scanned 14.05.26',
+    'Scanned 14.05.26 12.31',
     'Scanned 14.05.2026',
-    'Version 3.501',
+    'Version 3.50',
+    'Version 3.501 5.12',
   ])(
-    '[LEDGER-546.1] recognizes a page whose own text is only %s, and leaves that text out',
+    '[LEDGER-546.1] recognizes a page whose own text is only %s, and does not use that text',
     async (text) => {
       expectText(
         await scan(
@@ -455,22 +653,31 @@ describe("a PDF's own text", () => {
     },
   );
 
-  test('[LEDGER-546.1] recognizes a page whose own text runs up or down it', async () => {
-    const upwards = seen('Total 10.50', [
-      [0.1, 0.8],
-      [0.13, 0.8],
-      [0.13, 0.4],
-      [0.1, 0.4],
-    ]);
-    expectText(
-      await scan([{ ownText: [upwards], print: [SOUP, TOTAL] }], 'files'),
-      [[SOUP_LINE, TOTAL_LINE]],
-    );
-  });
+  test.each([
+    ['runs up or down it', []],
+    ['mostly runs up or down it', page('3.25 3.25').print!],
+  ])(
+    '[LEDGER-546.1] recognizes a page whose own text %s',
+    async (_, upright) => {
+      const upwards = seen('Soup 6.50 Total 10.50', [
+        [0.1, 0.8],
+        [0.13, 0.8],
+        [0.13, 0.4],
+        [0.1, 0.4],
+      ]);
+      expectText(
+        await scan(
+          [{ ownText: [upwards, ...upright], print: [SOUP, TOTAL] }],
+          'files',
+        ),
+        [[SOUP_LINE, TOTAL_LINE]],
+      );
+    },
+  );
 });
 
 describe('a scan without text', () => {
-  test.each(['camera', 'photos', 'files'] as const)(
+  test.each(SOURCES)(
     '[LEDGER-547.1] says that a scan from %s was cancelled when the user closes it, and nothing more',
     async (source) => {
       expect(await scan(null, source)).toEqual(CANCELLED);
@@ -529,21 +736,24 @@ describe('a scan without text', () => {
     ]);
   });
 
-  test('[LEDGER-549.1] reads 10 pages, and says of 11 that they are too many without reading one', async () => {
-    const pages = Array.from({ length: 11 }, (_, index) =>
-      page(`Item ${index}`),
-    );
-    expect(await scan(pages, 'files')).toEqual({
-      outcome: 'notRead',
-      reason: 'tooLong',
-    });
-    expect(steps('open')).toEqual([]);
+  test.each(SOURCES)(
+    '[LEDGER-549.1] reads 10 pages from %s, and says of 11 that they are too many without reading one',
+    async (source) => {
+      const pages = Array.from({ length: 11 }, (_, index) =>
+        page(`Item ${index}`),
+      );
+      expect(await scan(pages, source)).toEqual({
+        outcome: 'notRead',
+        reason: 'tooLong',
+      });
+      expect(steps('open')).toEqual([]);
 
-    expectText(
-      await scan(pages.slice(0, 10), 'files'),
-      Array.from({ length: 10 }, (_, index) => [lineOf(`Item ${index}`)]),
-    );
-  });
+      expectText(
+        await scan(pages.slice(0, 10), source),
+        Array.from({ length: 10 }, (_, index) => [lineOf(`Item ${index}`)]),
+      );
+    },
+  );
 
   test('[LEDGER-550.1] asks before the camera opens, and says so when the app may not use it', async () => {
     scanner.camera = false;
@@ -559,7 +769,9 @@ describe('a scan without text', () => {
     expectText(await scan([page('Soup 6.50')], 'camera'), [
       [lineOf('Soup 6.50')],
     ]);
-    expect(scanner.calls.slice(0, 2)).toEqual(['ask', 'choose camera 10']);
+    expect(
+      scanner.calls.filter((call) => call !== 'give back').slice(0, 2),
+    ).toEqual(['ask', 'choose camera 10']);
   });
 
   test.each(['photos', 'files'] as const)(
@@ -593,16 +805,18 @@ describe('one scan at a time', () => {
     },
   );
 
-  test.each([
-    ['gives its text after all', undefined],
-    ['then fails', new Error('There is no such page')],
-  ])(
-    '[LEDGER-551.1] ends the scan that is being read when another starts, and reads the other whole when the step of the first %s',
-    async (_, late) => {
-      const firstPage = hold('recognize 0');
+  test.each(
+    ['open 0', 'recognize 0'].flatMap((step) => [
+      { step, how: 'goes on after all', late: undefined },
+      { step, how: 'then fails', late: new Error('There is no such page') },
+    ]),
+  )(
+    '[LEDGER-551.1] ends the scan that is being read when another starts, and reads the other whole when $step of the first $how',
+    async ({ step, late }) => {
+      const firstPage = hold(step);
       userChooses([page('Soup 6.50'), page('Bread 4.00')]);
       const first = scanReceipt('photos');
-      await reaches('recognize 0');
+      await reaches(step);
 
       const choose = hold('choose');
       userChooses([page('Mug 12.00'), page('Total 12.00')]);
@@ -630,6 +844,47 @@ describe('one scan at a time', () => {
       expect(holdsACopy()).toBe(false);
     },
   );
+
+  /** Starts another scan while the copies of `first` are held, and then a third. */
+  async function takeThePlaceOf(first: Promise<ReceiptScan>, gone: () => void) {
+    const second = scan([page('Mug 12.00')], 'files');
+    expect(await soon(first, 50)).toBe('nothing yet');
+    expect(scanner.calls).not.toContain('choose files 10');
+    // Nothing was chosen for the second yet, so a third opens nothing (LEDGER-551.1).
+    expect(await soon(scanReceipt('camera'))).toEqual(CANCELLED);
+
+    gone();
+    expect(await soon(first)).toEqual(CANCELLED);
+    expectText(await second, [[lineOf('Mug 12.00')]]);
+  }
+
+  test('[LEDGER-552.1] ends the scan that is being read when another starts, and opens the picker of the other, only once the copies are gone', async () => {
+    const step = hold('recognize 0');
+    const first = scan([page('Soup 6.50')]);
+    await reaches('recognize 0');
+    await takeThePlaceOf(first, hold('give back'));
+    step();
+  });
+
+  test('[LEDGER-552.1] does the same when the first has been read and its copies are being deleted', async () => {
+    const { scanned, gone } = await untilTheDeletion(
+      [page('Soup 6.50')],
+      'photos',
+    );
+    await takeThePlaceOf(scanned, gone);
+  });
+
+  test('[LEDGER-552.1] goes on with the other scan also when the copies of the first cannot be deleted', async () => {
+    const step = hold('recognize 0');
+    const first = scan([page('Soup 6.50')]);
+    await reaches('recognize 0');
+    failAt('give back');
+    const second = scan([page('Mug 12.00')], 'files');
+    expect(await soon(first)).toEqual(CANCELLED);
+    expectText(await second, [[lineOf('Mug 12.00')]]);
+    expect(holdsACopy()).toBe(false);
+    step();
+  });
 
   test.each<[string, () => Promise<ReceiptScan>]>([
     ['its text was given', () => scan([page('Bread 4.00')])],
@@ -668,43 +923,65 @@ describe('what is left of a scan', () => {
     const scanned = scanReceipt('camera');
     await reaches('recognize 1');
     await moments();
-    expect(steps('give back')).toEqual([]);
+    expect(holdsACopy()).toBe(true);
 
     lastPage();
     expectText(await scanned, [[lineOf('Soup 6.50')], [lineOf('Bread 4.00')]]);
     expect(holdsACopy()).toBe(false);
   });
 
-  test.each<[string, StandInPage[], string | undefined]>([
-    ['the last page cannot be read', [page('Soup 6.50'), {}], 'recognize 1'],
-    ['nothing is on it', [{}], undefined],
-    [
-      'it has too many pages',
-      Array.from({ length: 11 }, () => ({})),
-      undefined,
-    ],
-  ])('[LEDGER-552.1] keeps no copy when %s', async (_, pages, failing) => {
-    if (failing) failAt(failing);
-    expect((await scan(pages, 'files')).outcome).toBe('notRead');
-    expect(holdsACopy()).toBe(false);
-  });
+  const eleven = Array.from({ length: 11 }, () => page('Soup 6.50'));
+  const two = [page('Soup 6.50'), page('Bread 4.00')];
+  const endings: [string, StandInPage[], string | undefined, string][] = [
+    ['its text was read', two, undefined, 'text'],
+    ['what was chosen cannot be opened', two, 'choose', 'notRead'],
+    ['the last page cannot be loaded', two, 'open 1', 'notRead'],
+    ['the last page cannot be recognized', two, 'recognize 1', 'notRead'],
+    ['nothing is on it', [{}], undefined, 'notRead'],
+    ['it has too many pages', eleven, undefined, 'notRead'],
+  ];
 
-  test('[LEDGER-552.1] gives the text also when the copies cannot be deleted', async () => {
-    failAt('give back');
-    expectText(await scan([page('Soup 6.50')]), [[lineOf('Soup 6.50')]]);
-  });
+  test.each(
+    endings.flatMap(([when, ...rest]) =>
+      SOURCES.map((source) => [source, when, ...rest] as const),
+    ),
+  )(
+    '[LEDGER-552.1] keeps no copy of a receipt from %s when %s',
+    async (source, _, pages, failing, outcome) => {
+      if (failing) failAt(failing);
+      expect((await scan(pages, source)).outcome).toBe(outcome);
+      expect(holdsACopy()).toBe(false);
+    },
+  );
 
-  test('[LEDGER-552.1] writes nothing of a receipt to the log, nor of an error that says some of it', async () => {
-    const log = (['debug', 'info', 'log', 'warn', 'error'] as const).map(
-      (level) => jest.spyOn(console, level).mockImplementation(() => undefined),
-    );
-    try {
-      expectText(await scan([page('Soup 6.50')]), [[lineOf('Soup 6.50')]]);
-      failAt('recognize 0', 'Could not read Soup 6.50');
-      expect(await scan([page('Soup 6.50')])).toEqual(UNREADABLE);
+  test.each(endings)(
+    '[LEDGER-552.1] says how the scan ended only once the copies are gone, when %s',
+    async (_, pages, failing, outcome) => {
+      const { scanned, gone } = await untilTheDeletion(pages, 'files', failing);
+      expect(await soon(scanned, 50)).toBe('nothing yet');
+
+      gone();
+      expect((await scanned).outcome).toBe(outcome);
+    },
+  );
+
+  test.each(endings)(
+    '[LEDGER-552.1] ends in the same way when the copies cannot be deleted, when %s',
+    async (_, pages, failing, outcome) => {
+      if (failing) failAt(failing);
+      failAt('give back');
+      expect((await scan(pages, 'files')).outcome).toBe(outcome);
+    },
+  );
+
+  test.each(['choose', 'open 0', 'recognize 0', 'give back'])(
+    '[LEDGER-552.1] writes nothing to the log, and says nothing, of an error of %s that quotes the receipt',
+    async (step) => {
+      failAt(step, 'Could not read Soup 6.50.pdf');
+      const result = await scan([page('Soup 6.50')], 'files');
+      if (step === 'give back') expectText(result, [[lineOf('Soup 6.50')]]);
+      else expect(result).toEqual(UNREADABLE);
       expect(log.flatMap((level) => level.mock.calls)).toEqual([]);
-    } finally {
-      for (const level of log) level.mockRestore();
-    }
-  });
+    },
+  );
 });

@@ -1544,7 +1544,7 @@ The mobile app SHALL supply its own native strings in the interface language, in
 #### Scenario: scanning a code for the first time
 
 - **WHEN** the app in Traditional Chinese first asks for camera access to scan the new phone's code on iOS
-- **THEN** the explanation reads "相機會掃描收據；移轉資料時，也會掃描新手機上的 QR 碼。"
+- **THEN** the explanation reads "相機用來掃描收據，移轉資料時也用來掃描新手機上的 QR 碼。"
 
 ### Requirement: SHELL-84.1 Language and region for display
 

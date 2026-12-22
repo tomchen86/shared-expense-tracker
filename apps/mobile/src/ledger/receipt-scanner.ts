@@ -17,7 +17,7 @@ export interface ScanPoint {
 
 /**
  * A line of text where the system found it, by its corners. They are named as someone reading
- * the text sees them: on a page that lies on its side, `topRight` is above or below `topLeft`.
+ * the text sees them: for print that runs up or down, `topRight` is above or below `topLeft`.
  */
 export interface ScannedLine {
   text: string;
@@ -44,6 +44,9 @@ export interface PagePart extends ScanPoint {
   height: number;
 }
 
+/** How many quarter turns to the right a page is given before its text is recognized. */
+export type QuarterTurns = 0 | 1 | 2 | 3;
+
 const notBuiltIn = (): Promise<never> =>
   Promise.reject(new Error('This phone cannot scan a receipt'));
 
@@ -56,10 +59,12 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
  * is loaded, with the number of pages: each page scanned, each photo in the order chosen, each
- * page of a PDF, or each picture in a file. Resolves with null when the user closes it, in any
- * way, without choosing. The photo picker lets the user choose at most `limit`. Rejects when it
- * cannot open, when the camera fails, and when the file cannot be opened: one that is damaged,
- * empty or locked with a password, or neither a PDF nor a picture.
+ * page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it, in
+ * any way, a swipe included, without choosing. The photo picker lets the user choose at most
+ * `limit`. Rejects when it cannot open, when the camera fails, and when the file cannot be
+ * opened: one that is damaged, empty or locked with a password, is neither a PDF nor a picture,
+ * or holds several pictures. Only when the system marks those as views of the same scene does
+ * the file count as one picture, its main one.
  */
 export const chooseReceipt: (
   source: ReceiptSource,
@@ -73,18 +78,22 @@ export const chooseReceipt: (
 export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
 
 /**
- * The text the system recognizes in a part of an opened page, in no order, each line's corners
- * in fractions of that part. A line that the part's edge cuts through comes back wrong or not at
- * all. Rejects when recognition fails.
+ * The text the system recognizes in a part of an opened page, in no order, once the page has been
+ * given `turns`. The part counts on the page so turned, and each line's corners are fractions of
+ * the part. A line that the part's edge cuts through comes back wrong or not at all, and small
+ * print in a long part may not come back. Rejects when recognition fails.
  */
 export const recognizeText: (
   page: number,
   part: PagePart,
+  turns: QuarterTurns,
   languages: readonly string[],
 ) => Promise<ScannedLine[]> = notBuiltIn;
 
 /**
- * Deletes every copy the module holds of what was chosen, in memory and in files, those that an
- * earlier run of the app left included. A step still at work on one may then reject.
+ * Deletes every copy the module holds when this is called, in memory and in files, those that an
+ * earlier run of the app left included, and resolves once they are gone. The user's own photo or
+ * file stays where it is, and so does what is chosen after the call. A step still at work on a
+ * copy may then reject.
  */
 export const giveBack: () => Promise<void> = notBuiltIn;

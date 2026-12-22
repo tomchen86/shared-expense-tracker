@@ -110,7 +110,7 @@ test('[LEDGER-552.1] sends nothing, and leaves the phone with the data and the f
   expect(holdsACopy()).toBe(false);
 });
 
-test('[LEDGER-553.1] deletes at launch what a scan left when the app ended in the middle of it', async () => {
+test('[LEDGER-553.1] deletes at launch what an earlier scan left', async () => {
   leaveACopy();
 
   await startOn(phone);
@@ -119,12 +119,18 @@ test('[LEDGER-553.1] deletes at launch what a scan left when the app ended in th
 });
 
 test('[LEDGER-553.1] opens as usual when what a scan left cannot be deleted', async () => {
+  const log = (['debug', 'info', 'log', 'warn', 'error'] as const).map(
+    (level) => jest.spyOn(console, level),
+  );
   leaveACopy();
-  failAt('give back');
+  failAt('give back', 'Could not delete Soup 6.50.pdf');
 
   await startOn(phone, { url: '/' });
 
-  await waitFor(() => expect(scanner.calls).toEqual(['give back']));
+  await waitFor(() => expect(scanner.calls).toContain('give back'));
   expect(selectedTab()).toBe('Expenses');
   expect(alertsShown()).toEqual([]);
+  // Nor does it say in the log what it could not delete (LEDGER-552.1).
+  const logged = log.flatMap((level) => level.mock.calls).map(String);
+  expect(logged.filter((line) => line.includes('Soup'))).toEqual([]);
 });
