@@ -231,7 +231,8 @@ private final class Picking: NSObject, UIAdaptivePresentationControllerDelegate,
   VNDocumentCameraViewControllerDelegate, PHPickerViewControllerDelegate, UIDocumentPickerDelegate
 {
   typealias Chosen = Result<Receipt?, Error>
-  private var chosen = Chosen.success(nil)
+  /// What to answer when the picker goes now: that it could not open, until it does.
+  private var chosen = Chosen.failure(ReceiptError.cannotOpen)
   private var answer: ((Chosen) -> Void)?
   private static var held = 0
 
@@ -280,15 +281,20 @@ private final class Picking: NSObject, UIAdaptivePresentationControllerDelegate,
   }
 
   func present(_ source: ReceiptSource, limit: Int, over presenter: UIViewController) {
-    guard let picker = picker(for: source, limit: limit) else {
-      chosen = .failure(ReceiptError.cannotOpen)
-      return finish()
-    }
+    guard let picker = picker(for: source, limit: limit) else { return finish() }
     objc_setAssociatedObject(picker, &Picking.held, self, .OBJC_ASSOCIATION_RETAIN)
     picker.presentationController?.delegate = self
     presenter.present(picker, animated: true)
-    // UIKit refuses, without a word to the app, while another screen is coming or going.
-    if picker.presentingViewController == nil { chosen = .failure(ReceiptError.cannotOpen) }
+  }
+
+  /// Comes late while another screen is coming or going, and never when UIKit refuses the picker,
+  /// which it does without a word to the app.
+  func presentationController(
+    _ presentationController: UIPresentationController,
+    willPresentWithAdaptiveStyle style: UIModalPresentationStyle,
+    transitionCoordinator: UIViewControllerTransitionCoordinator?
+  ) {
+    chosen = .success(nil)
   }
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
