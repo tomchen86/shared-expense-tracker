@@ -12,11 +12,7 @@ import {
 } from 'react';
 import { Alert, AppState } from 'react-native';
 import { router } from 'expo-router';
-import {
-  useLocalDatabase,
-  useLocalIdentity,
-  useStartedOnImport,
-} from '../shell';
+import { useLocalDatabase, useLocalIdentity, useStartedOn } from '../shell';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
 import { askJoinResult, type JoinResult } from './join-decisions';
@@ -100,7 +96,7 @@ function navigateToGroup(group: { id: string; archived: number }) {
 
 export function useJoinGroup() {
   const db = useLocalDatabase();
-  const imported = useStartedOnImport();
+  const startedOn = useStartedOn();
   const { userId } = useLocalIdentity();
   const [page, setPage] = useState<Page | null>(null);
   const [revision, changed] = useReducer((n: number) => n + 1, 0);
@@ -377,12 +373,15 @@ export function useJoinGroup() {
   // When the app opens, which is when it starts and when it comes back from the
   // background, it asks about every request it holds that has not ended (SHARING-210.2).
   // Coming back to the loaded app after an import is no opening: an import connects to no
-  // server (BACKUP-11.4), so what it brought is asked about at the next opening.
+  // server (BACKUP-11.4), so what it brought is asked about at the next opening. After a
+  // move it asks, but the push token waits for the next opening: the move has handed it
+  // (SHARING-412.2, SHARING-413.2).
   useEffect(() => {
-    const askAll = () => {
+    const askAll = (opened = true) => {
       const requests = listJoinRequests(db);
-      // On resume the root may not have rendered the new settings yet.
-      refreshPushToken(db, { requests, language: phoneSettings().language });
+      if (opened)
+        // On resume the root may not have rendered the new settings yet.
+        refreshPushToken(db, { requests, language: phoneSettings().language });
       void requests.then(
         (all) => {
           all.forEach((request) => {
@@ -392,7 +391,7 @@ export function useJoinGroup() {
         () => undefined,
       );
     };
-    if (!imported) askAll();
+    if (startedOn !== 'import') askAll(startedOn === 'launch');
     let away = false;
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'background') away = true;
@@ -402,7 +401,7 @@ export function useJoinGroup() {
       }
     });
     return () => appState.remove();
-  }, [db, askAbout, imported]);
+  }, [db, askAbout, startedOn]);
 
   function send(
     from: Extract<Page, { kind: 'form' | 'request' }>,

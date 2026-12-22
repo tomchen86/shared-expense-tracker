@@ -14,9 +14,11 @@ import {
 } from '@shared-expense/domain/api';
 import { getRandomValues } from 'expo-crypto';
 import type { Database } from '../storage';
+import { localDataReplacements } from '../sync/replacements';
 import {
   ensureDevice,
   readCorrectedTime,
+  readSigningDevice,
   readStoredDevice,
   saveClockOffsetMs,
   saveRegistered,
@@ -367,15 +369,22 @@ export async function sendApiRequest(
   }
 
   // Read before waiting for the turn, which may be the one that replaces the identity.
+  const replacements = localDataReplacements(database);
   const owner =
     request.deviceId ?? (await readStoredDevice(database))?.deviceId;
   const device = await inDeviceTurn(
     async (): Promise<SigningDevice | ApiResult> => {
-      const ready = await ensureDevice(database, request.onSeedReadError);
+      // A new identity is no stand-in for the request's own, lost or not, and none is made
+      // for data that was replaced meanwhile: an import of a file with no identity leaves
+      // the phone with none (BACKUP-86.1).
+      const ready =
+        owner !== undefined
+          ? await readSigningDevice(database, owner, request.onSeedReadError)
+          : localDataReplacements(database) === replacements
+            ? await ensureDevice(database, request.onSeedReadError)
+            : undefined;
+      if (!ready) return { outcome: 'identity-changed' };
       if (ready === 'lost') return { outcome: 'authorization-lost' };
-      // A new identity is no stand-in for the request's own, lost or not.
-      if (owner !== undefined && ready.deviceId !== owner)
-        return { outcome: 'identity-changed' };
       if (ready.registered) return ready;
       return (await register(database, ready, request)) ?? ready;
     },
