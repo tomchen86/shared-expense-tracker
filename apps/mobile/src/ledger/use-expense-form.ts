@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { phoneSettings } from '../ui/use-display-locale';
 import {
-  categoryNamed,
+  categoryNameKey,
   currencyCodes,
   formatAmount,
   isLocalDate,
@@ -981,9 +981,10 @@ export function useExpenseForm({
     const merchant = merchantCategory(draft.title);
     return (
       (merchant !== undefined &&
-        categoryNamed(
-          inSpace.filter((item) => !item.isArchived),
-          merchant,
+        inSpace.find(
+          (item) =>
+            !item.isArchived &&
+            categoryNameKey(item.name) === categoryNameKey(merchant),
         )) ||
       fallbackCategory(draft, inSpace)
     );
@@ -1023,9 +1024,10 @@ export function useExpenseForm({
       ? fallbackCategory(before, derive(before).spaceCategories)
       : derive(before).category;
     const matching =
-      categoryNamed(
-        target.filter((item) => !item.isArchived),
-        switched.name,
+      target.find(
+        (item) =>
+          !item.isArchived &&
+          categoryNameKey(item.name) === categoryNameKey(switched.name),
       ) ?? target.find(isUncategorizedCategory)!;
     const next: Draft = {
       ...before,

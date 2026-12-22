@@ -1,5 +1,5 @@
 import {
-  categoryNamed,
+  categoryNameKey,
   isStamp,
   sameSyncUnitValue,
   storeMerchant,
@@ -557,6 +557,10 @@ export async function categoryForStore(
      WHERE spaceId = ? AND isArchived = 0 AND isUncategorized = 0 ORDER BY position`,
     [spaceId],
   );
+  const named = (name: string) =>
+    categories.find(
+      (category) => categoryNameKey(category.name) === categoryNameKey(name),
+    );
   for (const { title, store, ...expense } of expenses) {
     const atStore =
       titles.includes(storeNameKey(title)) ||
@@ -567,10 +571,10 @@ export async function categoryForStore(
     const category =
       expense.spaceId === spaceId
         ? categories.find(({ id }) => id === expense.categoryId)
-        : categoryNamed(categories, expense.categoryName);
+        : named(expense.categoryName);
     if (category) return category.id;
   }
-  return merchant && categoryNamed(categories, merchant.category)?.id;
+  return merchant && named(merchant.category)?.id;
 }
 
 type ExpenseInput = Pick<
