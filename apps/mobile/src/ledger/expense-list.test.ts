@@ -6,11 +6,15 @@ import { initializeDatabase, type Database } from '../storage';
 import { openNodeDatabase } from '../storage/node';
 import {
   filterHides,
+  insightsSelection,
   listPage,
+  readListCount,
   readListDates,
   readListOptions,
   readListSummary,
   readListTexts,
+  readListYears,
+  readTextsOutsideList,
   type ListSelection,
 } from './expense-list';
 import { listExpensesForCards } from './expenses';
@@ -33,7 +37,7 @@ import {
 // data with the cases the rules turn on. The filter, the order and the group amounts below are
 // as the app applied them in JavaScript.
 
-/** The conditions of a list's filter (LEDGER-129.1) as the list applied them to each card. */
+/** The conditions of a list's filter (LEDGER-129.2) as the list applied them to each card. */
 function passesFilter(
   filter: ListFilter,
   expense: ExpenseView,
@@ -42,6 +46,11 @@ function passesFilter(
   if (
     filter.categories.length &&
     !filter.categories.includes(expense.category.name)
+  )
+    return false;
+  if (
+    filter.stores?.length &&
+    !filter.stores.includes(expense.store?.name ?? null)
   )
     return false;
   if (filter.ledgers.length && !filter.ledgers.includes(expense.spaceId))
@@ -176,6 +185,17 @@ const TITLES = [
 ];
 const NOTES = [null, null, 'Paid in cash', 'ÉTÉ', 'σ notes'];
 const CURRENCIES = ['USD', 'USD', 'USD', 'JPY', 'BHD'];
+/** None, what No Store is called, and names that differ in case or hold a character SQL ends at. */
+const STORES = [
+  null,
+  null,
+  'No Store',
+  'null',
+  'Elm',
+  'elm',
+  'Oak "2"',
+  'a\u0000b',
+];
 
 beforeEach(async () => {
   random = randomFrom(206);
@@ -266,7 +286,8 @@ beforeEach(async () => {
     const date = `202${Math.floor(random() * 3)}-0${1 + Math.floor(random() * 3)}-1${Math.floor(random() * 2)}`;
     await database.run(
       `INSERT INTO expenses (id, title, amountMinor, currency, date, categoryId, categoryName,
-       categoryColor, note, spaceId, trashOrder) VALUES (?, ?, ?, ?, ?, ?, ?, '#888888', ?, ?, ?)`,
+       categoryColor, note, storeName, spaceId, trashOrder)
+       VALUES (?, ?, ?, ?, ?, ?, ?, '#888888', ?, ?, ?, ?)`,
       [
         expenseId,
         pick(TITLES),
@@ -276,6 +297,7 @@ beforeEach(async () => {
         category.id,
         random() < 0.2 ? `${category.name} before` : category.name,
         pick(NOTES),
+        pick(STORES),
         space.id,
         random() < 0.05 ? index + 1 : null,
       ],
@@ -352,6 +374,7 @@ function randomFilter(
     random() < 0.6 ? '' : pick(['0.5', '1', '12.345', '20', '.07', '3000']);
   return {
     categories: some([...options.categories, 'Food']),
+    ...(random() < 0.4 && { stores: some(options.stores) }),
     ledgers: some(options.ledgers),
     payers: some(options.payers),
     paidByMe: random() < 0.3,
@@ -381,6 +404,12 @@ test('picks, orders, counts and totals the cards as the list did', async () => {
     const order = pick(ORDERS);
     const list = await asTheListDid(selection, order);
 
+    // Insights takes the same expenses, newest first.
+    const counted = await listExpensesForCards(
+      database,
+      insightsSelection(identity, selection),
+    );
+    expect(counted.map(({ id }) => id)).toEqual(list.shown.map(({ id }) => id));
     const page = await listExpensesForCards(
       database,
       listPage(identity, selection, order, 1000),
@@ -457,7 +486,9 @@ test('offers the options the list offered, in the order it met them', async () =
     const currencies = new Set<string>();
     const ledgers = new Set<string>();
     const payers = new Set<string>();
+    const stores = new Set<string | null>();
     for (const expense of expenses) {
+      stores.add(expense.store?.name ?? null);
       categories.add(expense.category.name);
       currencies.add(expense.currency);
       if (groupId === undefined) ledgers.add(expense.spaceId);
@@ -469,7 +500,13 @@ test('offers the options the list offered, in the order it met them', async () =
       currencies: [...currencies],
       ledgers: [...ledgers],
       payers: [...payers],
+      stores: [...stores],
     });
+    expect(await readListYears(database, identity, groupId)).toEqual(
+      [...new Set(expenses.map(({ date }) => date.slice(0, 4)))]
+        .sort()
+        .reverse(),
+    );
     const ids = expenses.slice(0, 3).map(({ id }) => id);
     expect(
       (await readListDates(database, identity, groupId, [...ids, 'none']))
@@ -482,6 +519,39 @@ test('offers the options the list offered, in the order it met them', async () =
         .sort(),
     );
   }
+});
+
+test('counts the expense list, and finds the words of the expenses it leaves out', async () => {
+  const { every, expenses } = await asTheListDid(
+    { groupId: undefined, filter: NO_FILTER },
+    'newest',
+  );
+  expect(await readListCount(database, identity)).toEqual({
+    count: expenses.length,
+    any: true,
+    totals: [],
+  });
+  const outside = await readTextsOutsideList(database, identity);
+  expect(outside.length).toBeGreaterThan(0);
+  expect(outside.map(({ id }) => id).sort()).toEqual(
+    every
+      .filter(
+        (expense) => expense.trashOrder === undefined && !expense.involved,
+      )
+      .map(({ id }) => id)
+      .sort(),
+  );
+  const names = new Map(every.map((expense) => [expense.id, expense.group]));
+  for (const { id, spaceId, groupName } of outside)
+    expect({ id: spaceId, name: groupName }).toMatchObject({
+      id: names.get(id)!.id,
+      name: names.get(id)!.name,
+    });
+  await database.run('DELETE FROM expenses');
+  expect(await readListCount(database, identity)).toMatchObject({
+    count: 0,
+    any: false,
+  });
 });
 
 test("works out each group's amounts as the app did from every expense", async () => {

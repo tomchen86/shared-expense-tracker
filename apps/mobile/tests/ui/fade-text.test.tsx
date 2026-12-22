@@ -72,3 +72,59 @@ test('wraps expanded text at the size its line uses, with no fade', async () => 
   expect(shownLine().props.numberOfLines).toBeUndefined();
   expect(isMasked()).toBe(false);
 });
+
+/** A line that starts with `kept`, wide enough to need `text`, of which the kept part takes `start`. */
+async function showKept({
+  box,
+  text,
+  start,
+}: {
+  box: number;
+  text: number;
+  start: number;
+}) {
+  await render(
+    <FadeText style={{ fontSize: FONT_SIZE }} keepInSight="Bris">
+      Brisbane
+    </FadeText>,
+  );
+  const measuring = screen.container.queryAll(
+    (node) => typeof node.props.onTextLayout === 'function',
+  );
+  for (const [index, width] of [text, start].entries())
+    await fireEvent(measuring[index], 'textLayout', {
+      nativeEvent: { lines: [{ width }] },
+    });
+  const [container] = screen.container.queryAll(
+    (node) => typeof node.props.onLayout === 'function',
+  );
+  await fireEvent(container, 'layout', {
+    nativeEvent: { layout: { width: box } },
+  });
+}
+
+test('shrinks a line that does not fit until the part to keep in sight is clear of the fade', async () => {
+  await showKept({ box: 200, text: 400, start: 160 });
+
+  expect(shownFontSize()).toBeCloseTo(FONT_SIZE * (150 / 160) * 0.98);
+  expect(isMasked()).toBe(true);
+});
+
+test('keeps the size of a line whose part to keep in sight is clear of the fade already', async () => {
+  await showKept({ box: 200, text: 400, start: 100 });
+  expect(shownFontSize()).toBe(FONT_SIZE);
+  expect(isMasked()).toBe(true);
+});
+
+test('leaves a line that fits as it is, whatever is to be kept in sight', async () => {
+  await showKept({ box: 200, text: 190, start: 190 });
+  expect(shownFontSize()).toBe(FONT_SIZE);
+  expect(isMasked()).toBe(false);
+});
+
+test('needs no room for a fade when nothing follows the part to keep in sight', async () => {
+  await showKept({ box: 200, text: 400, start: 400 });
+
+  expect(shownFontSize()).toBeCloseTo(FONT_SIZE * 0.5 * 0.98);
+  expect(isMasked()).toBe(false);
+});

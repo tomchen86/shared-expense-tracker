@@ -1,10 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-110.1] [LEDGER-111.2] [LEDGER-109.2] Chooses Last Month, All Time and Custom Range in the menu on the period's name, the system's on iOS and Material's on Android, also after an arrow slid a month in, finds each on the Date row of Filters, and closes the menu on Android's back button"
+name: "[LEDGER-110.2] [LEDGER-111.3] [LEDGER-109.3] [LEDGER-434.1] [LEDGER-35.7] Chooses Last 3 Months, All Time and Custom Range in the menu on the period's name, the system's on iOS and Material's on Android, also after an arrow slid a month in, finds each on the Date row of Filters, and closes the menu on Android's back button"
 tags:
   - android
 ---
 # Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014), where the name opens
-# a Material menu (LEDGER-111.2) instead of Filters.
+# a Material menu (LEDGER-111.3) instead of Filters.
 # The names of this month and last month, by the simulator's clock.
 - evalScript: "${output.months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}"
 - evalScript: '${output.thisMonth = output.months[new Date().getMonth()]}'
@@ -24,8 +24,9 @@ tags:
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
 - assertNotVisible: Last month, .*
-# LEDGER-110.1 and LEDGER-111.2: the name is a menu of the six periods; Last Month shows last
-# month's card.
+- evalScript: '${output.twoBack = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1)}'
+- evalScript: "${output.lastThree = output.months[output.twoBack.getMonth()].slice(0, 3) + (String(output.twoBack.getFullYear()) === output.thisYear ? '' : ' ' + output.twoBack.getFullYear()) + ' – ' + output.thisMonth.slice(0, 3) + ' ' + output.thisYear}"
+# Direct periods and picker commands share the same menu.
 - tapOn: Choose period\..*
 - runFlow:
     when:
@@ -38,20 +39,22 @@ tags:
           text: This Month
           checked: true
 - assertVisible: This Month
-- assertVisible: Last Month
+- assertNotVisible: Last Month
 - assertVisible: Last 3 Months
 - assertVisible: This Year
 - assertVisible: All Time
-- assertVisible: Custom Range
-- tapOn: Last Month
+- assertVisible: Select Month…
+- assertVisible: Select Year…
+- assertVisible: Custom Range…
+- tapOn: Last 3 Months
 - waitForAnimationToEnd
-- assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
+- assertVisible: Choose period\. ${output.lastThree}
 - assertVisible: Last month, .*
-- assertNotVisible: Today, .*
-# LEDGER-109.2: the Date row of Filters is the same setting.
+- assertVisible: Today, .*
+# LEDGER-109.3: the Date row of Filters is the same setting.
 - tapOn: Filters
 - waitForAnimationToEnd
-- assertVisible: Date, Last Month
+- assertVisible: Date, Last 3 Months
 - tapOn: Done
 - waitForAnimationToEnd
 # All Time shows both cards and how many there are.
@@ -61,11 +64,14 @@ tags:
 - assertVisible: Choose period\. All Time
 - assertVisible: Today, .*
 - assertVisible: Last month, .*
-- assertVisible: View expense insights\. 2 items\.
+- assertVisible: 2 items
+- assertNotVisible: View expense insights\..*
+- tapOn: 2 items
+- assertNotVisible: Total spent.*
 - assertNotVisible: Previous period
 # Custom Range starts on this month up to today, without arrows; Filters shows its two dates.
 - tapOn: Choose period\..*
-- tapOn: Custom Range
+- tapOn: Custom Range…
 - waitForAnimationToEnd
 - assertVisible: Choose period\. Custom Range
 - assertVisible: Today, .*
@@ -84,7 +90,7 @@ tags:
 - tapOn: Done
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
-# LEDGER-110.1: once an arrow has slid another month in, the menu is still where the name
+# LEDGER-110.2: once an arrow has slid another month in, the menu is still where the name
 # shows: a press on the name opens it.
 - tapOn: Previous period
 - waitForAnimationToEnd
@@ -95,7 +101,7 @@ tags:
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
-# LEDGER-110.1: and once a swipe has slid one in.
+# LEDGER-110.2: and once a swipe has slid one in.
 - swipe:
     from:
       text: Choose period\..*
@@ -108,7 +114,7 @@ tags:
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
-# LEDGER-111.2: on Android a press outside the menu, and the back button, close it and leave the
+# LEDGER-111.3: on Android a press outside the menu, and the back button, close it and leave the
 # period as it was.
 - runFlow:
     when:

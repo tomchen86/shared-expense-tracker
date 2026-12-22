@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-128.1] [LEDGER-125.2] [LEDGER-126.2] [LEDGER-127.2] [SHELL-73.2] Types into the system search field of the expense list and of a group's screen, sees the matches of every date with their count, then No Results, closes the search back to this month, keeps a search when the keyboard's search key closes the keyboard, and on Android ends a search with one press of the back button once the keyboard is closed"
+name: "[LEDGER-128.1] [LEDGER-125.3] [LEDGER-126.2] [LEDGER-127.3] [SHELL-73.2] Types into the system search field of the expense list and of a group's screen, sees the matches of every date with their count, then No Results, closes the search back to this month, keeps a search when the keyboard's search key closes the keyboard, and on Android ends a search with one press of the back button once the keyboard is closed"
 tags:
   - android
 ---
@@ -27,7 +27,7 @@ tags:
 - tapOn: Search
 - waitForAnimationToEnd
 - inputText: lunch
-# LEDGER-125.2 and LEDGER-126.2: the matches of every date and their count; the period row and
+# LEDGER-125.3 and LEDGER-126.2: the matches of every date and their count; the period row and
 # the total give way.
 - assertVisible: 2 items
 - assertVisible: Lunch, .*
@@ -36,7 +36,7 @@ tags:
 - assertNotVisible: Choose period\..*
 - assertNotVisible: View expense insights\..*
 - assertVisible: Sort By, Newest First
-# LEDGER-127.2: one more letter leaves no match.
+# LEDGER-127.3: one more letter leaves no match.
 - inputText: x
 - assertVisible: No Results for “lunchx”
 - assertVisible: Check the spelling or try a new search\.

@@ -1,9 +1,12 @@
+import { pickerButtons, pressInPicker } from './insights-app';
+import { tapTab } from './shell-tabs-app';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
-import { waitFor, within } from '@testing-library/react-native';
+import { screen, waitFor, within } from '@testing-library/react-native';
 import {
+  addExpense,
   nameOf,
   phoneDatabase,
   resetPhone,
@@ -11,6 +14,10 @@ import {
 } from './ledger-expense-app';
 import { expensesRoot } from './ledger-expense-list-app';
 import {
+  periodChoices,
+  defaultPeriods,
+  setShortcut,
+  pickPeriod,
   PERIOD_OPTIONS,
   chooseDateOption,
   choosePeriod,
@@ -34,7 +41,7 @@ import type { Database } from '../../src/storage';
 // Runs on Android only (apps/mobile/jest.config.cjs). Both platforms share the rules of a list's
 // period, so ledger-list-period.test.tsx checks them on iOS; this file checks what Android shows
 // differently: the Date list is a sheet, the dates of a custom range are drawn by the app, and
-// Filters is a header button. The name on the period row is a Material menu (LEDGER-111.2), a
+// Filters is a header button. The name on the period row is a Material menu (LEDGER-111.3), a
 // native view that only the E2E flows tagged android open.
 
 let mockOpen: () => Promise<Database>;
@@ -84,7 +91,7 @@ afterEach(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('[LEDGER-108.3] steps to the month before with Previous period on Android', async () => {
+test('[LEDGER-108.4] steps to the month before with Previous period on Android', async () => {
   await startExpenses();
 
   await pressPreviousPeriod(expensesRoot());
@@ -92,7 +99,7 @@ test('[LEDGER-108.3] steps to the month before with Previous period on Android',
   await expectPeriod(expensesRoot, 'September 2026');
 });
 
-test('[LEDGER-109.2] opens Filters from its header button on Android, with only Done, and lists the six periods in a sheet titled Date', async () => {
+test('[LEDGER-109.3] opens Filters from its header button on Android, with only Done, and lists the five default periods in a sheet titled Date', async () => {
   await startExpenses();
 
   await openFilters('Expenses');
@@ -104,7 +111,7 @@ test('[LEDGER-109.2] opens Filters from its header button on Android, with only 
   );
 });
 
-test('[LEDGER-109.2] closes Filters on the back button, with the period chosen in it', async () => {
+test('[LEDGER-109.3] closes Filters on the back button, with the period chosen in it', async () => {
   await startExpenses();
   await openFilters('Expenses');
   await chooseDateOption('This Year');
@@ -156,4 +163,50 @@ test("[SHELL-72.2] puts a screen's menu to the right of Filters on Android", asy
       'Group actions',
     ]),
   );
+});
+
+test('[LEDGER-434.1] [LEDGER-435.1] [SHELL-88.1] Android offers the same optional periods and no arbitrary year when empty', async () => {
+  await startExpenses();
+  expect(periodChoices(expensesRoot())?.options.map((o) => o.name)).toEqual(
+    defaultPeriods,
+  );
+  await pickPeriod(expensesRoot(), 'Select Year…');
+  expect(pickerButtons().filter((n) => /^\d{4}$/.test(n))).toEqual(['2026']);
+  await pressInPicker('2026');
+  expect(periodName(expensesRoot())).toBe('2026');
+  await tapTab('Settings');
+  await setShortcut('Quarter', true);
+  await setShortcut('Fortnight', true);
+  expect(
+    screen.getByRole('button', { name: 'Payday' }).props.accessibilityValue
+      ?.text,
+  ).toBe('Oct 1, 2026');
+  await tapTab('Expenses');
+  await openFilters('Expenses');
+  expect(await dateOptions()).toEqual(
+    [
+      'This Month',
+      'Last 3 Months',
+      'This Fortnight',
+      'This Quarter',
+      'This Year',
+      'All Time',
+      'Custom Range',
+    ].map((name) => [name, name === 'This Year']),
+  );
+  await chooseDateOption('This Quarter');
+  await pressBackOnFilters();
+  expect(periodName(expensesRoot())).toBe('2026 Q4');
+});
+
+test('[LEDGER-436.1] [LEDGER-437.1] Android jumps directly by year, with twelve months and no application until a month is tapped', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Old', date: '2022-11-10' });
+  await addExpense({ title: 'New', date: '2026-09-04' });
+  await pickPeriod(expensesRoot(), 'Select Month…');
+  await pressInPicker('Select Year, 2026');
+  await pressInPicker('2022');
+  expect(pickerButtons()).toContain('November 2022');
+  await pressInPicker('November 2022');
+  expect(periodName(expensesRoot())).toBe('November 2022');
 });

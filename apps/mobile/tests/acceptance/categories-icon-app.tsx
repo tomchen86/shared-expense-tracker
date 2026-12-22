@@ -240,5 +240,5 @@ export async function selectedFor(name: string, groupId?: string) {
 
 // An expense's card
 
-/** The emoji on the card titled `title` on the expense list (LEDGER-33.5). */
+/** The emoji on the card titled `title` on the expense list (LEDGER-33.6). */
 export const emojiOn = (title: string) => emojiIn(card(title));

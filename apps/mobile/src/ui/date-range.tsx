@@ -1,10 +1,18 @@
 import { useMessages } from './i18n/provider';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { DateField } from './date-field';
 import { useThemeColors } from './theme';
 import { fontSizes } from './sizes';
 
-/** The first and last day of a range side by side, each a date that opens the system's calendar. */
+/** The width two dates and the dash take at the ordinary text size, on the wider platform. */
+const SIDE_BY_SIDE = 290;
+/** What the lists leave at each side of the screen. */
+const MARGIN = 20;
+
+/**
+ * The first and last day of a range side by side, each a date that opens the system's calendar.
+ * They stand one above the other where the screen is too narrow for the size of the text.
+ */
 export function DateRange({
   from,
   to,
@@ -19,9 +27,15 @@ export function DateRange({
 }) {
   const t = useMessages();
 
+  const { width, fontScale } = useWindowDimensions();
   const colors = useThemeColors();
   return (
-    <View style={styles.range}>
+    <View
+      style={[
+        styles.range,
+        width - 2 * MARGIN < SIDE_BY_SIDE * fontScale && styles.stacked,
+      ]}
+    >
       <DateField
         bare
         label={t('period.from')}
@@ -49,5 +63,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  stacked: { flexDirection: 'column' },
   dash: { fontSize: fontSizes.body },
 });

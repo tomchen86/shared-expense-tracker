@@ -66,7 +66,7 @@ import type { Database } from '../../src/storage';
 // iOS. Here the lists are sheets, the Filters action is a header icon and Save Filter uses a
 // Material dialog. The capsules and their Material menus (LEDGER-136.2), the
 // sheet of the Amount capsule (LEDGER-150.1) and the keyboard of the dialog that names a filter
-// (LEDGER-143.4) are checked by E2E flows tagged android. Here we can edit its Compose field.
+// (LEDGER-143.5) are checked by E2E flows tagged android. Here we can edit its Compose field.
 
 let mockOpen: () => Promise<Database>;
 
@@ -131,7 +131,7 @@ async function startWithThree() {
 
 // The lists of Filters
 
-test('[LEDGER-131.1] opens the categories in a sheet titled Category with Done on Android, keeps it open at a press, and marks what is chosen', async () => {
+test('[LEDGER-131.2] opens the categories in a sheet titled Category with Done on Android, keeps it open at a press, and marks what is chosen', async () => {
   await startWithThree();
   await openFilters('Expenses');
   expect(conditionRow('Category')).toBe('Category, Any');
@@ -163,7 +163,7 @@ test('[LEDGER-131.1] opens the categories in a sheet titled Category with Done o
   expect(cardTitles()).toEqual(['Train', 'Shoes']);
 });
 
-test('[LEDGER-131.1] opens the currencies in a sheet titled Currency with Cancel on Android, which closes once a currency is chosen', async () => {
+test('[LEDGER-131.2] opens the currencies in a sheet titled Currency with Cancel on Android, which closes once a currency is chosen', async () => {
   await startExpenses();
   await spend('Coffee run');
   setRegionCurrency('JPY');
@@ -186,7 +186,7 @@ test('[LEDGER-131.1] opens the currencies in a sheet titled Currency with Cancel
   expect(cardTitles()).toEqual(['Ramen']);
 });
 
-test("[LEDGER-131.1] [GROUPS-61.7] opens the payers in a sheet titled Paid by on Android, and lists what the ones chosen paid on the group's screen", async () => {
+test("[LEDGER-131.2] [GROUPS-61.7] opens the payers in a sheet titled Paid by on Android, and lists what the ones chosen paid on the group's screen", async () => {
   await startWithGroups({ Brisbane: ['Casey'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -350,7 +350,7 @@ test.each(['reported', 'pending'])(
 );
 
 test.each(['reported', 'pending'])(
-  '[LEDGER-429.1] [LEDGER-143.4] [LEDGER-144.1] Android replaces only the exact match without confirmation on a group with the last edit %s',
+  '[LEDGER-429.1] [LEDGER-143.5] [LEDGER-144.1] Android replaces only the exact match without confirmation on a group with the last edit %s',
   async (timing) => {
     const app = await startWithGroups({ Brisbane: ['Casey'] });
     await showGroup('Brisbane');

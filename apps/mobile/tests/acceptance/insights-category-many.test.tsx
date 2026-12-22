@@ -68,7 +68,7 @@ afterEach(async () => {
 const COUNT = 300;
 const FOOD = 'Food & Dining';
 
-test("[INSIGHTS-49.1] draws only the first cards of a category's 300 expenses, and counts them all in its amount and count", async () => {
+test("[INSIGHTS-49.2] draws only the first cards of a category's 300 expenses, and counts them all in its amount and count", async () => {
   const phone = newPhone();
   await writeData(phone, {
     expenses: Array.from({ length: COUNT }, (_, index) => ({

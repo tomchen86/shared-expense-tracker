@@ -12,6 +12,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -22,6 +23,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { cleanSyncText } from '@shared-expense/domain';
 import type { AppearanceOption } from '../ui/appearance';
 import { AppearancePicker } from '../ui/appearance-picker';
+import { DateField } from '../ui/date-field';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardInset } from '../ui/use-keyboard-inset';
@@ -29,13 +31,16 @@ import { useTabRootBack } from '../ui/use-tab-root-back';
 import { useBackup } from '../backup';
 import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
+import { firstRange, today } from '../ledger/list-period';
 import { usePersonalTrashCount } from '../ledger/use-deleted-expenses';
+import { useToday } from '../ledger/use-today';
 import {
   useAppearanceOption,
   useLocalIdentity,
   useSaveAppearanceOption,
   useSaveLocalName,
 } from './local-data-gate';
+import { usePeriodPreferences } from './period-preferences';
 import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'shell.nameHint';
@@ -60,6 +65,8 @@ export function SettingsScreen() {
   const archivedCount = groups?.filter((group) => group.archived).length;
   const trashCount = usePersonalTrashCount();
   const saveName = useSaveLocalName();
+  const { preferences, change } = usePeriodPreferences();
+  const day = useToday();
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
   const backup = useBackup();
@@ -326,6 +333,53 @@ export function SettingsScreen() {
             { color: colors.textMuted },
           ]}
         >
+          {t('period.menu')}
+        </Text>
+        <GroupedSection>
+          <SwitchRow
+            label={t('period.fortnight')}
+            value={preferences.fortnight}
+            onChange={(fortnight) =>
+              change({
+                fortnight,
+                payday: preferences.payday ?? firstRange(today()).from,
+              })
+            }
+          />
+          {preferences.fortnight && preferences.payday && (
+            <>
+              <View
+                style={[
+                  styles.separator,
+                  { backgroundColor: colors.separator },
+                ]}
+              />
+              <DateField
+                label={t('period.payday')}
+                value={preferences.payday}
+                maximumDate={day}
+                onChange={(payday) => change({ payday })}
+              />
+            </>
+          )}
+          <View
+            style={[styles.separator, { backgroundColor: colors.separator }]}
+          />
+          <SwitchRow
+            label={t('period.quarter')}
+            value={preferences.quarter}
+            onChange={(quarter) => change({ quarter })}
+          />
+        </GroupedSection>
+
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.sectionLabel,
+            styles.nextSection,
+            { color: colors.textMuted },
+          ]}
+        >
           {t('shell.data')}
         </Text>
         <GroupedSection>
@@ -377,6 +431,38 @@ export function SettingsScreen() {
         </Text>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** A switch whose name is read with it, and also turns it when pressed. */
+function SwitchRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={styles.row}>
+      <Text
+        accessible={false}
+        importantForAccessibility="no"
+        onPress={() => onChange(!value)}
+        style={[styles.rowLabel, { color: colors.text }]}
+      >
+        {label}
+      </Text>
+      <Switch
+        accessible
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+      />
+    </View>
   );
 }
 
