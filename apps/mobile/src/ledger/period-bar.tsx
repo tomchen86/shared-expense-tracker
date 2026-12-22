@@ -29,12 +29,15 @@ import {
 export function usePeriodBar({
   list,
   setList,
+  day,
   groupId,
   allName,
   customStart,
 }: {
   list: ListPeriod;
   setList: Dispatch<SetStateAction<ListPeriod>>;
+  /** Today, as the screen has it from useToday. */
+  day: string;
   groupId: string | undefined;
   /** What all dates are called here. */
   allName: string;
@@ -43,7 +46,6 @@ export function usePeriodBar({
 }) {
   const t = useMessages();
   const locale = useLocale();
-  const day = today();
   const { preferences } = usePeriodPreferences();
   const [picker, setPicker] = useState<'month' | 'year'>();
   const { period } = list;

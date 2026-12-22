@@ -220,7 +220,7 @@ export function afterComingBack(list: ListPeriod, day: string): ListPeriod {
     return { ...list, period: { kind: period.kind, through: day } };
   return list.wasCurrent && 'key' in period
     ? { ...list, period: currentOf(period, day) }
-    : { ...list };
+    : list;
 }
 
 /** The first and last day of the list's period; undefined for all dates. */

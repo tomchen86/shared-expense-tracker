@@ -3,7 +3,6 @@ import {
   startTransition,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useOptimistic,
@@ -14,7 +13,6 @@ import {
 } from 'react';
 import {
   Alert,
-  AppState,
   FlatList,
   Pressable,
   StyleSheet,
@@ -71,6 +69,7 @@ import {
 } from './list-period';
 import { formatItemCount } from './list-search';
 import { PeriodBar, usePeriodBar } from './period-bar';
+import { useToday } from './use-today';
 import type { ExpenseView, GroupWithFormerMembers } from './use-expenses';
 import {
   PAGE,
@@ -113,21 +112,13 @@ export function useListPeriod(
   });
   // A list left on the period with today in it is on the new one when the user comes back to the
   // app after the calendar has moved on (LEDGER-146.3). Not while the app stays in front.
-  useEffect(() => {
-    let away = false;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') away = true;
-      else if (state === 'active' && away) {
-        away = false;
-        setList((current) => afterComingBack(current, today()));
-      }
-    });
-    return () => subscription.remove();
-  }, []);
+  const day = useToday((on) =>
+    setList((current) => afterComingBack(current, on)),
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [amountPopoverOpen, setAmountPopoverOpen] = useState(false);
   const { period } = list;
-  const dates = datesOf(list, today());
+  const dates = datesOf(list, day);
 
   const { order: savedOrder, save } = useListOrder(groupId);
   const [order, showOrder] = useOptimistic(savedOrder);
@@ -185,12 +176,13 @@ export function useListPeriod(
   const bar = usePeriodBar({
     list,
     setList,
+    day,
     groupId,
     allName:
       inGroup && !filter.active ? t('filters.groupTotal') : t('period.all'),
     customStart: list.range,
   });
-  const { day, range, setPeriod } = bar;
+  const { range, setPeriod } = bar;
 
   // An expense the user just added or put back stays in sight: one dated outside the period
   // moves the list to its month (LEDGER-117.2). The last one decides.

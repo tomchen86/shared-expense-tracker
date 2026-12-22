@@ -43,11 +43,11 @@ import {
   calendarLabel,
   type ListPeriod,
   datesOf,
-  today,
   type Dates,
 } from '../ledger/list-period';
 import { PeriodBar, usePeriodBar } from '../ledger/period-bar';
 import { useListOptions } from '../ledger/use-expense-list';
+import { useToday } from '../ledger/use-today';
 import type { ExpenseView } from '../ledger/use-expenses';
 import { useCapsuleFilter } from '../ledger/use-list-filter';
 import { useChartType, useSaveChartType, useLocalIdentity } from '../shell';
@@ -296,7 +296,8 @@ function InsightsOverview({
     useState<InsightChartPreference>();
   const saving = useRef(false);
   const chartType = chosenChartType ?? savedChartType;
-  const day = today();
+  // On another day the period stays: only the lists follow the calendar (LEDGER-146.3).
+  const day = useToday();
   const [start] = useState(() => startOf(params, day));
   const [list, setList] = useState<ListPeriod>(() => {
     if (visit) return visit.list;
@@ -315,6 +316,7 @@ function InsightsOverview({
   const bar = usePeriodBar({
     list,
     setList,
+    day,
     groupId,
     allName: t('period.all'),
     // The dates shown, no later than today (INSIGHTS-46.2). Chosen again, a custom range stays.
