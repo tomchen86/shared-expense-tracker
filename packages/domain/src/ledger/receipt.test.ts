@@ -34,8 +34,8 @@ interface Photo {
   tall?: number;
   /** How far each row falls over the page's width, from the first at 0 to the last at 1. */
   lean?: (place: number) => number;
-  /** How far below its row what stands right of the name is, in rows. */
-  off?: (index: number) => number;
+  /** How far below its row what stands right of the name is, in rows, by where it ends. */
+  off?: (index: number, end: number) => number;
 }
 
 function photo(
@@ -51,7 +51,7 @@ function photo(
       const x = at ? COLUMNS[cells.length - 1][at - 1] - width : 0.1;
       const place =
         0.05 +
-        PITCH * (index + (at ? off(index) : 0)) +
+        PITCH * (index + (at ? off(index, x + width) : 0)) +
         slope * (x + width / 2 - 0.5);
       const height = 0.02 + Math.abs(slope) * width;
       const line = { text, x, y: place - height / 2, width, height, slope };
@@ -169,10 +169,17 @@ describe('how the photo was taken', () => {
     });
   });
 
-  test.each([0.6, -0.6])(
-    'a mark in a column moves with its amount on paper bent by %p of a row',
-    (moved) => {
-      const rows = (mark: string): Row[] => [
+  // Bent paper moves a column by less when it stands further left.
+  test.each([
+    [0.6, 0.6],
+    [0.6, 0.2],
+    [-0.6, -0.6],
+    [-0.6, -0.2],
+  ])(
+    'a mark in a column goes with its amount when that moved by %p of a row and it by %p',
+    (moved, less) => {
+      const off = (_: number, end: number) => (end > 0.8 ? moved : less);
+      const deal = (mark: string): Row[] => [
         'Harbour Deli',
         ['Soup', '', '6.50'],
         ['Rye Bread', '', '6.00'],
@@ -180,9 +187,13 @@ describe('how the photo was taken', () => {
         ['Total', '', '10.50'],
         ['EFTPOS', '', '10.50'],
       ];
-      const off = () => moved;
-      expect(read(rows('-'), { off })).toEqual(WHOLE);
-      expect(read(rows('$'), { off })).toMatchObject({ differenceMinor: 400 });
+      expect(read(deal('-'), { off })).toEqual(WHOLE);
+      expect(read(deal('$'), { off })).toMatchObject({ differenceMinor: 400 });
+      const returned: Row[] = [
+        ['Returned Mug', '-', '12.00'],
+        ['Total', '-', '12.00'],
+      ];
+      expect(read(returned, { off })).toEqual(NOTHING);
     },
   );
 
@@ -477,6 +488,10 @@ describe('the words of a row', () => {
   test("a card's number is no name, though a digit of it was misread or more stands behind it", () => {
     expect(named('Account XXXX XXXX 00O0')).toEqual(NO_TOTAL);
     expect(named('Account 0000000000/01').items[2].name).toBe('Account');
+  });
+
+  test('a mark for tax in a column of its own is no word', () => {
+    expect(read([...BOUGHT, ['Total', 'A', '10.50']])).toEqual(WHOLE);
   });
 
   test('how many items there are may stand in boxes of its own', () => {

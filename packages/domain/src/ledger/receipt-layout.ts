@@ -92,23 +92,42 @@ function join(lines: readonly Placed[]): Placed[] {
   );
 }
 
-/** From top to bottom, a row's lines are no further apart than this many. */
-const NEAR = 9;
-/** Whether two lines are printed at one height. */
-const isLevel = (one: Placed, two: Placed) =>
-  Math.abs(one.place - two.place) <= 0.5 * Math.max(one.tall, two.tall);
+/** Whether two lines stand above each other, so that they are not on one row. */
+export const overlap = (one: Placed, two: Placed) =>
+  Math.min(one.right, two.right) - Math.max(one.left, two.left) >
+  0.3 * Math.min(wide(one), wide(two));
+
+/** From top to bottom, the lines of two rows are no further apart than this many. */
+const NEAR = 12;
 
 /**
  * The lines, with each mark that has a column of its own right beside its amount, where it says the
- * same (LEDGER-502.1): `-` `12.00`, or `12.00` `CR`. So it stays with the amount on bent paper too.
+ * same (LEDGER-502.1): `-` `12.00`, or `12.00` `CR`. So it stays with the amount on bent paper too,
+ * though that moves the one further left by less.
  */
 function withMarks(lines: readonly Line[], currency: string): Line[] {
   const used = new Set<Line>();
+  const off = (one: Line, two: Line) => Math.abs(one.place - two.place);
   const marked = lines.map((line, at) => {
     if (!line.amounts.length) return line;
-    const row = lines
-      .slice(Math.max(0, at - NEAR), at + NEAR + 1)
-      .filter((other) => isLevel(line, other))
+    const around = lines.slice(Math.max(0, at - NEAR), at + NEAR + 1);
+    // What is nearer to the amount above or below it is on the row of that one.
+    const others = around.filter(
+      (other) => other.amounts.length > 0 && overlap(line, other),
+    );
+    const near = around.filter(
+      (other) =>
+        off(line, other) <= Math.max(line.tall, other.tall) &&
+        others.every((one) => off(line, other) <= off(one, other)),
+    );
+    // Of what stands in one column only the nearest is on its row.
+    const row = near
+      .filter(
+        (other) =>
+          !near.some(
+            (one) => off(line, one) < off(line, other) && overlap(one, other),
+          ),
+      )
       .sort((a, b) => a.left - b.left);
     const place = row.indexOf(line);
     let from = place;
@@ -179,11 +198,6 @@ function upright(lines: readonly Line[]): Line[] {
     return { ...line, left: line.left - aside, right: line.right - aside };
   });
 }
-
-/** Whether two lines stand above each other, so that they are not on one row. */
-export const overlap = (one: Placed, two: Placed) =>
-  Math.min(one.right, two.right) - Math.max(one.left, two.left) >
-  0.3 * Math.min(wide(one), wide(two));
 
 interface PlacedRow {
   place: number;

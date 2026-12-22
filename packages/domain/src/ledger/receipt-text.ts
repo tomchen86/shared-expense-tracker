@@ -432,8 +432,13 @@ export function readCell(text: string, currency: string): Cell {
     /\d/.test(others[0] ?? '') &&
     others.every(isFigure);
   const name = isNumber ? '' : nameOf(named.join(' '));
-  // A number's unit or credit is a word of its row: `Total` beside `10.50 CR` states no total.
-  const said = isNumber ? others.filter(isNoCharge) : others;
+  // A number's unit or credit is a word of its row: `Total` beside `10.50 CR` states no total. A
+  // mark for tax alone in its line is none.
+  const said = isNumber
+    ? others.filter(isNoCharge)
+    : TAX_MARK.test(text)
+      ? []
+      : others;
   const kind = kindOf(
     text,
     uses,
