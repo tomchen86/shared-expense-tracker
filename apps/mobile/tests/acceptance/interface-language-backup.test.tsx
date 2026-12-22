@@ -13,7 +13,6 @@ import {
   removePhones,
   resetPhones,
   startOn,
-  withoutAnExportTime,
   writeSamsData,
   writeTaylorsData,
   type Phone,
@@ -95,16 +94,19 @@ test('[SHELL-94.1] exports the same data whichever language is chosen', async ()
   await writeTaylorsData(phone);
   const app = await startOn(phone);
 
-  const files = [(await exportData()).copy];
+  // All three at one time, so that the files are the same down to the export's own tables.
+  const time = Date.now();
+  const exportedIn = async (row: 'Export Data' | '匯出資料') => {
+    jest.setSystemTime(time);
+    return dataIn((await exportData(row)).copy);
+  };
+  const system = await exportedIn('Export Data');
   await chooseLanguage('繁體中文');
-  files.push((await exportData('匯出資料')).copy);
+  const chinese = await exportedIn('匯出資料');
   await chooseLanguage('English');
-  files.push((await exportData()).copy);
+  const english = await exportedIn('Export Data');
   await close(app);
 
-  const [system, chinese, english] = await Promise.all(
-    files.map(async (file) => dataIn(await withoutAnExportTime(file))),
-  );
   // Guards the comparison: the files hold Taylor's data.
   expect(JSON.stringify(system)).toContain('Taylor');
   expect(chinese).toEqual(system);

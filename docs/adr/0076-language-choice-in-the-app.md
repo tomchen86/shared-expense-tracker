@@ -9,11 +9,11 @@ ADR-0073 left the choice of the app's language to the system: "The system owns t
 
 ## Decision
 
-Put the choice in the app's Settings, and make it the same choice as the system's. Choosing a language writes the per-app language the system's settings show, and choosing System removes it. The row shows what is stored there, wherever it was chosen. This supersedes ADR-0073's sentences "The system owns the preference" and "There is no language choice in app settings" only to that extent. The rest of ADR-0073 stands: the same two languages, the same matching in TypeScript, one reading for the whole app, and no language in a ledger, an export or an account.
+Put the choice in the app's Settings, and make it the same choice as the system's. Choosing a language writes the per-app language the system's settings show, and choosing System removes it. The row shows what is stored there, wherever it was chosen. To that extent this supersedes four sentences of ADR-0073: "The system owns the preference", "There is no language choice in app settings", "Earlier Android follows the phone" and "An in-app preference would duplicate system state". The rest of ADR-0073 stands: the same two languages, the same matching in TypeScript, one reading for the whole app, and no language in a ledger, an export or an account.
 
-- On iOS the choice is the app's own `AppleLanguages` preference, which `Locale.preferredLanguages` puts first.
+- On iOS the choice is the app's own `AppleLanguages` preference. While it is there, `Locale.preferredLanguages` is the choice alone, in the running app too; once it is removed, the phone's list is back. The region does not change with it, and the system tells the app of neither (measured on iOS 27.2).
 - On Android 13 and later it is `LocaleManager.applicationLocales`.
-- On Android 12 and earlier, which have no per-app language, the app keeps the choice itself, outside the local database. When such a phone is upgraded to Android 13, the choice should become the system's.
+- On Android 12 and earlier, which have no per-app language, the app keeps the choice itself, outside the local database.
 
 Keep the choice out of the SQLite database, because the first screen needs it before the database is open and also when it cannot be opened. That also keeps it out of an export file, which holds the database's data, and a replace leaves it alone.
 
@@ -25,6 +25,8 @@ Report the new language with the push token right after the choice, under the co
 
 There is one choice to understand and none to reconcile. Two separate choices, one in the app and one in the system's settings, would need a rule for which one wins, and one of the two places would show a language the app is not using.
 
-`AppleLanguages` is the key the system's own setting uses, but Apple documents no way for an app to write it. If a later iOS stops honoring it, the app has to keep its own choice there, as it does on Android 12.
+`AppleLanguages` is the key the system's own setting uses, but Apple documents no way for an app to write it. App Review may object to it; we found no rejection for it. If it does, or if a later iOS stops honoring the key, the way back is a choice the app keeps itself on iOS too, as on Android 12, and SHELL-78.2 then no longer holds there.
 
-What the system draws from the app's resources, such as the reason for a permission request, can keep the earlier language until the next launch (SHELL-83.2). The app does not restart itself to change that.
+What iOS takes from the app's resources, such as the reason for a permission request and the names of its own controls in the app, follows the language the app was launched in, so after a choice it can keep the earlier one until the next launch (SHELL-83.2). The app does not restart itself to change that.
+
+A phone upgraded from Android 12 to 13 starts at System: the choice the app kept there is not handed to the system and is not used again.

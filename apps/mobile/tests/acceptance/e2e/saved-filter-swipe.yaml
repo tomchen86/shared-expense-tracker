@@ -1,56 +1,11 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-447.1] Swipes the row of a saved filter on Filters a little to the left, which only reveals Delete, closes it with a swipe to the right and scrolls from it, neither of which applies the filter, then deletes one filter with Delete and another with a swipe all the way left, with no alert'
+name: '[LEDGER-447.1] Swipes the row of a saved filter on Filters a little to the left, which only reveals Delete, closes it with a swipe to the right and scrolls Filters from it, neither of which applies the filter, then deletes one filter with a single swipe all the way left and another with Delete, with no alert'
 tags:
   - android
 ---
-# Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014), where Filters
-# scrolls, so what a step needs is scrolled to first. Two expenses of today, which every filter
-# here leaves in the list.
-- runFlow:
-    file: common/launch-with-seed.yaml
-    env:
-      SEED: '{"name":"Taylor","expenses":[{"title":"Coffee","amount":"4.00"},{"title":"Lunch","amount":"9.00"}]}'
-# Saves two filters of the expense list: Mine, a lowest amount of 1, and Small, with Paid by Me too.
-- tapOn: Filters
-- waitForAnimationToEnd
-- tapOn: Lowest amount
-- inputText: '1'
-- runFlow: common/done-after-typing.yaml
-- waitForAnimationToEnd
-- tapOn: Filters.*
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: Save Current Filter…
-- tapOn: Save Current Filter…
-- waitForAnimationToEnd
-- eraseText
-- inputText: Mine
-- tapOn: Save
-- waitForAnimationToEnd
-- tapOn: Done
-- waitForAnimationToEnd
-- tapOn: Paid by Me
-- waitForAnimationToEnd
-- tapOn: Filters.*
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: Save Current Filter…
-- tapOn: Save Current Filter…
-- waitForAnimationToEnd
-- eraseText
-- inputText: Small
-- tapOn: Save
-- waitForAnimationToEnd
-# No filter is on from here, so a press that applies one shows on the Filters button.
-- scrollUntilVisible:
-    element: Remove Filters
-- tapOn: Remove Filters
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: Apply saved filter Mine.*
-    direction: UP
-- waitForAnimationToEnd
-- assertVisible: Apply saved filter Small.*
+# The filters 1 or more, 11 or more and 111 or more are saved, the last one is on, and Filters is
+# open and longer than the screen.
+- runFlow: common/launch-with-saved-filters.yaml
 # A closed row can keep a Delete that no one can press, so only an enabled one counts.
 - assertNotVisible:
     text: Delete
@@ -58,75 +13,81 @@ tags:
 # A little to the left: Delete shows, and nothing is deleted or applied, which would close Filters.
 - swipe:
     from:
-      text: Apply saved filter Mine.*
+      text: Apply saved filter 1 or more.*
     direction: LEFT
 - waitForAnimationToEnd
 - assertVisible:
     text: Delete
     enabled: true
-- assertVisible: Apply saved filter Mine.*
-- assertVisible: Apply saved filter Small.*
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible: Apply saved filter 11 or more.*
 - assertVisible: Done
 # To the right: the row only closes.
 - swipe:
     from:
-      text: Apply saved filter Mine.*
+      text: Apply saved filter 1 or more.*
     direction: RIGHT
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Delete
     enabled: true
-- assertVisible: Apply saved filter Mine.*
+- assertVisible: Apply saved filter 1 or more.*
 - assertVisible: Done
-# Up from the row scrolls Filters, or bounces it where everything fits.
+# Up from the row scrolls Filters. iOS keeps some offscreen nodes, so a heading that has gone is one
+# no longer below the fixed bar, as in category-row-closes.yaml.
 - swipe:
     from:
-      text: Apply saved filter Mine.*
+      text: Apply saved filter 1 or more.*
     direction: UP
 - waitForAnimationToEnd
+- assertNotVisible:
+    text: SAVED FILTERS
+    below: Done
 - assertNotVisible:
     text: Delete
     enabled: true
 - assertVisible: Done
 - tapOn: Done
 - waitForAnimationToEnd
-# Filters, not Filters, on: none of the swipes applied a filter.
-- assertVisible: Filters
-- assertNotVisible: Amount, .*
-- tapOn: Filters
+- tapOn: Filters.*
 - waitForAnimationToEnd
-# Pressing Delete deletes the filter at once.
+# None of the swipes applied the filter.
+- assertVisible:
+    text: Apply saved filter 111 or more.*
+    selected: true
+# All the way left in one gesture. A swipe that starts from an element starts in its middle and
+# stops short of SHELL-69.1's 60% of the row, so this one goes by the screen: 30% down is on one of
+# the three rows, which are at the top of Filters. Whichever it is, two are left.
+- assertVisible:
+    text: Apply saved filter .*
+    index: 2
+- swipe:
+    start: 90%, 30%
+    end: 3%, 30%
+    duration: 500
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Apply saved filter .*
+    index: 2
+- assertVisible:
+    text: Apply saved filter .*
+    index: 1
+- assertNotVisible: Undo.*
+- assertVisible: Done
+# Pressing Delete deletes the filter at once too.
 - swipe:
     from:
-      text: Apply saved filter Mine.*
+      text: Apply saved filter .*
+      index: 0
     direction: LEFT
 - waitForAnimationToEnd
 - tapOn:
     text: Delete
     enabled: true
 - waitForAnimationToEnd
-- assertNotVisible: Apply saved filter Mine.*
-- assertVisible: Apply saved filter Small.*
+- assertNotVisible:
+    text: Apply saved filter .*
+    index: 1
+- assertVisible: Apply saved filter .*
 - assertNotVisible: Undo.*
 - assertVisible: Done
-# All the way left. A swipe from the middle of a row stops short of SHELL-69.1's 60% of it, so
-# this one goes on from the Delete it reveals, which is at the row's right end.
-- swipe:
-    from:
-      text: Apply saved filter Small.*
-    direction: LEFT
-- waitForAnimationToEnd
-- assertVisible: Apply saved filter Small.*
-- swipe:
-    from:
-      text: Delete
-      enabled: true
-    direction: LEFT
-- waitForAnimationToEnd
-- assertNotVisible: Apply saved filter Small.*
-- assertNotVisible: SAVED FILTERS
-- assertVisible: Done
-- tapOn: Done
-- waitForAnimationToEnd
-- assertVisible: Filters
-- assertNotVisible: Amount, .*

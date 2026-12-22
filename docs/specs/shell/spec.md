@@ -1442,7 +1442,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 #### Scenario: selected in the app on an iPhone
 
-- **WHEN** on an English-first iPhone with nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app's language in iOS Settings, returns to the app and chooses "依照系統"
+- **WHEN** on an iPhone with English then Traditional Chinese in its preferred languages and nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app's language in iOS Settings, returns to the app and chooses "依照系統"
 - **THEN** iOS Settings shows Traditional Chinese as the app's language, and after "依照系統" the app reads "Expenses", also after it is closed and launched again
 
 #### Scenario: iOS without the override
@@ -1482,12 +1482,12 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 #### Scenario: no supported preference
 
-- **WHEN** on iOS with no app override, on Android 13 or later using the system default, or on Android 12, the user makes Japanese the only phone language and opens the app
+- **WHEN** on iOS with no app override, on Android 13 or later using the system default, or on Android 12 with nothing selected for the app, the user makes Japanese the only phone language and opens the app
 - **THEN** the selected tab reads "Expenses" and the action reads "Add expense"
 
 ### Requirement: SHELL-79.2 The whole interface in each language
 
-The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.2), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1 and SHELL-81.1. Both layouts are left to right.
+The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.2), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1, SHELL-81.1, the two language names of SHELL-92.1, which are the same in both languages, and what SHELL-83.2 leaves to the operating system. Both layouts are left to right.
 
 #### Scenario: first announcement
 
@@ -1524,6 +1524,11 @@ The mobile app SHALL provide every message it displays or speaks in both interfa
 - **WHEN** the user opens the add action from "支出" with Traditional Chinese selected
 - **THEN** the action is named "新增支出", the form is titled "新增支出" and the date field is named "日期"
 
+#### Scenario: who repaid whom
+
+- **WHEN** in Traditional Chinese, Brisbane has three repayments: one you paid Casey, one Casey paid you and one Casey paid Blake
+- **THEN** their rows on Brisbane's screen, as shown and as read aloud, say "你已還款給 Casey", "Casey 已還款給你" and "Casey 已還款給 Blake"
+
 ### Requirement: SHELL-80.1 One missing translation
 
 IF the selected language has no usable translation for a message, THEN the mobile app SHALL show or speak that message in English with the same arguments. Missing, empty and whitespace-only text count as missing, including the result for just one count. Only this message changes language. Its formatted values keep their display formats.
@@ -1553,11 +1558,16 @@ WHEN the app returns to the foreground, the mobile app SHALL reread the settings
 
 ### Requirement: SHELL-83.2 (manual) Text supplied to the operating system
 
-The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.1), dialog actions and native menu items. After a language is chosen in the app (SHELL-93.1), the camera permission explanation can stay in the earlier language until the app is next launched. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+The mobile app SHALL supply its own native strings in the interface language, including the iOS camera permission explanation (SHARING-376.1), dialog actions and native menu items. After a language is chosen in the app (SHELL-93.1), that explanation and what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
 
 #### Scenario: scanning a code for the first time
 
-- **WHEN** the app in Traditional Chinese first asks for camera access to scan the new phone's code on iOS
+- **WHEN** the app, launched in Traditional Chinese, first asks for camera access to scan the new phone's code on iOS
+- **THEN** the explanation reads "移轉資料時，相機會掃描新手機上的 QR 碼。"
+
+#### Scenario: chosen in the app, then launched again
+
+- **WHEN** the app is launched in English on an iPhone, "繁體中文" is chosen in Settings, and the app is closed and launched again before it first asks for camera access
 - **THEN** the explanation reads "移轉資料時，相機會掃描新手機上的 QR 碼。"
 
 ### Requirement: SHELL-84.1 Language and region for display
@@ -1604,14 +1614,19 @@ The mobile app SHALL use the interface language with the phone's region for date
 - **WHEN** the phone is in Hong Kong, the interface is Traditional Chinese, the platform substitutes Simplified Chinese sorting, and the ledgers "Straße", "Café", "Lǜdǎo", "Phở", "#1 Fund", "Cafe", "❤️ Gifts", "Çay", "$ Savings", 丁 and 一 each have an expense
 - **THEN** the Ledger choices list "#1 Fund", "❤️ Gifts", "$ Savings", 一, 丁, "Café", "Cafe", "Çay", "Lǜdǎo", "Phở" and "Straße" in that order
 
-### Requirement: SHELL-85.1 (manual) Reading the phone's region separately
+### Requirement: SHELL-85.2 (manual) Reading the phone's region separately
 
-WHEN the system language selection for the app differs from the phone's, the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
+WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
 
 #### Scenario: an app language without a country
 
 - **WHEN** an Android 13 phone is set to English (Australia), Traditional Chinese is selected for the app without a country and New Expense opens
 - **THEN** the form shows AUD and its amount field is named "金額（AUD）"
+
+#### Scenario: chosen in the app
+
+- **WHEN** an iPhone, an Android 13 phone and an Android 12 phone are each set to English (Australia), "繁體中文" is chosen in the app's Settings and New Expense opens
+- **THEN** on each the amount field is named "金額（AUD）"
 
 #### Scenario: a different iPhone region
 
@@ -1664,9 +1679,9 @@ The mobile app SHALL remember both switches and the last Payday on this phone ac
 - **WHEN** the user sets Payday to `2026-09-25`, enables Quarter, disables Fortnight and relaunches
 - **THEN** only Quarter is on and turning Fortnight on shows "Sep 25, 2026"
 
-### Requirement: SHELL-90.1 (manual) Each header button has its own glass circle
+### Requirement: SHELL-90.1 (manual) Beside the filter action, each header button has its own glass circle
 
-WHERE iOS 26 or later, the mobile app SHALL show the filter action (SHELL-72.3), the search button (SHELL-73.2) and the menu on the right of a header each in a glass circle of its own, with a gap between one circle and the next, never two of them in one capsule.
+WHERE iOS 26 or later, the mobile app SHALL show, in a header that has the filter action (SHELL-72.3), that action, the search button (SHELL-73.2) and the screen's menu each in a glass circle of its own, with a gap between one circle and the next, never two of them in one capsule.
 
 #### Scenario: Expenses
 
@@ -1694,7 +1709,7 @@ WHERE iOS, WHILE the filter action is on (SHELL-72.3), the mobile app SHALL show
 
 ### Requirement: SHELL-92.1 The Language row
 
-The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the selection, whether it was made in this row or in the phone's settings (SHELL-78.2). Tapping the row opens a list titled "Language" with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "依照系統".
+The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the last selection made, in this row or in the phone's settings (SHELL-78.2). Tapping the row opens a list with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet titled "Language" with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "依照系統".
 
 #### Scenario: nothing selected
 
@@ -1706,6 +1721,11 @@ The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the l
 - **WHEN** while the app is in the background, `zh-Hant-TW` is selected for it in the settings of a phone in English, and the user returns to Settings in the app; later `en-AU` is selected there instead, and the user returns again
 - **THEN** the row is "語言，繁體中文" the first time and "Language, English" the second time
 
+#### Scenario: chosen in the app, then changed in the phone's settings
+
+- **WHEN** on a phone in English "繁體中文" is chosen in the row; then `en-AU` is selected for the app in the phone's settings, and the user returns to the app; later the selection is removed there, and the user returns again
+- **THEN** the first time the interface is in English, the row is "Language, English" and only "English" is marked; the second time the row is "Language, System" and only "System" is marked; each is still so after a relaunch
+
 #### Scenario: Android
 
 - **WHEN** on an Android phone in English with nothing selected for the app, "Language, System" is tapped, and then "Cancel"
@@ -1713,7 +1733,7 @@ The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the l
 
 ### Requirement: SHELL-93.1 Choosing a language in Settings applies at once
 
-WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
+WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface, apart from what SHELL-83.2 leaves until the next launch, in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
 
 #### Scenario: choosing Traditional Chinese
 
@@ -1737,7 +1757,7 @@ WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app
 
 ### Requirement: SHELL-94.1 The selected language stays on this phone
 
-The mobile app SHALL keep the language selected in the Language row (SHELL-93.1) on this phone after the app is relaunched, and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file and a sync event do not contain it, and importing leaves it unchanged.
+The mobile app SHALL keep the language selected in the Language row (SHELL-93.1) on this phone after the app is relaunched, and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file, what Move to a New Phone sends (SHARING-334.1) and a sync event do not contain it, and importing or receiving a move leaves it unchanged.
 
 #### Scenario: the local data cannot be opened
 
@@ -1748,6 +1768,11 @@ The mobile app SHALL keep the language selected in the Language row (SHELL-93.1)
 
 - **WHEN** a phone in English on which "繁體中文" was chosen imports an export file from another phone, whose app was in English because "English" was chosen there, and "Replace" is tapped
 - **THEN** once the import finishes, the interface is still in Traditional Chinese, and the row is "語言，繁體中文"
+
+#### Scenario: moving to a new phone
+
+- **WHEN** "繁體中文" is chosen on Dana's phone, and its data is moved to a new phone in English on which nothing is selected for the app
+- **THEN** the new phone's app is in English once the move is done, and its row is "Language, System"
 
 #### Scenario: exporting
 

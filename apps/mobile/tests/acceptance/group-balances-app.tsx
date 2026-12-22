@@ -136,7 +136,8 @@ const NET_ITEM = /^(Paid|Share|Repaid|Received) /;
 /**
  * The lines of the blocks of Balances, top to bottom: what it shows without Everyone is settled
  * up (GROUPS-181.1) and its Record Repayment row (GROUPS-178.1). What makes up a person's net is
- * one entry, its items separated by " · ", whether the row draws them as one text or as several.
+ * one entry, whether the row draws it as one text or as several, as long as it draws the "·"
+ * between two items: items with none between them stay entries of their own.
  */
 export function balancesLines() {
   const lines = allBalancesLines().filter((line) => line !== EVERYONE_SETTLED);
@@ -144,11 +145,10 @@ export function balancesLines() {
   if (row >= 0) lines.splice(row, lines[row + 1] === '›' ? 2 : 1);
   const read: string[] = [];
   for (const line of lines) {
-    const item = line.replace(/^·\s*|\s*·$/g, '');
-    const last = read.at(-1);
-    if (NET_ITEM.test(item) && last !== undefined && NET_ITEM.test(last))
-      read[read.length - 1] = `${last} · ${item}`;
-    else if (item !== '') read.push(item);
+    const last = read.at(-1) ?? '';
+    if (NET_ITEM.test(last) && (last.endsWith('·') || line.startsWith('·')))
+      read[read.length - 1] = `${last} ${line}`;
+    else read.push(line);
   }
   return read;
 }

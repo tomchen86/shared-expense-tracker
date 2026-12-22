@@ -224,7 +224,7 @@ describe('SHARING-412.2', () => {
     });
   });
 
-  test('[SHARING-412.2] [SHARING-413.2] reports English again after losing the answer for Chinese and switching back', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] reports English again after losing the answer for Chinese and switching back', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startWithInvite();
     await expectReports(english);
@@ -318,10 +318,38 @@ describe('SHARING-436.1', () => {
 
     await chooseLanguage('English');
     await expectReports(english, chinese, english);
+
+    // System, which changes the language back to the phone's.
+    await chooseLanguage('System');
+    expect(tabTitles()).toEqual(CHINESE);
+    await expectReports(english, chinese, english, chinese);
     expect(promptsShown()).toBe(0);
   });
 
-  test('[SHARING-436.1] [SHARING-413.2] changes the language offline without an alert and hands the token at the next opening, not when the network is back', async () => {
+  test('[SHARING-436.1] [SHARING-412.2] hands a token the system has replaced at a choice that keeps the language', async () => {
+    await reportedInEnglish();
+    tokenBecomes(TAYLOR_TOKEN_2);
+
+    await chooseLanguage('English');
+
+    expect(tabTitles()).toEqual(ENGLISH);
+    await expectReports(english, { token: TAYLOR_TOKEN_2 });
+  });
+
+  test('[SHARING-436.1] [SHARING-412.2] [SHARING-413.3] hands English again at a choice after the answer to the one in Chinese was lost', async () => {
+    await reportedInEnglish();
+    apiLosesNextAnswer(handingTheToken);
+    await chooseLanguage('繁體中文');
+    await expectReports(english, chinese);
+
+    await chooseLanguage('English');
+
+    await expectReports(english, chinese, english);
+    await leaveAndReturn();
+    await expectReports(english, chinese, english);
+  });
+
+  test('[SHARING-436.1] [SHARING-413.3] changes the language offline without an alert and hands the token at the next opening, not when the network is back', async () => {
     await reportedInEnglish();
     goOffline();
 
@@ -358,17 +386,24 @@ describe('SHARING-436.1', () => {
     await expectReports(english, chinese, english);
   });
 
-  test('[SHARING-436.1] reads no token and shows no prompt while notifications are not allowed', async () => {
-    await startWithInvite();
-    await tapTab('Settings');
+  test.each([
+    ['are not allowed', 'denied'],
+    ['have not been asked about yet', 'undetermined'],
+  ] as const)(
+    '[SHARING-436.1] reads no token and shows no prompt while notifications %s',
+    async (_, permission) => {
+      resetPush({ permission });
+      await startWithInvite();
+      await tapTab('Settings');
 
-    await chooseLanguage('繁體中文');
+      await chooseLanguage('繁體中文');
 
-    expect(tabTitles()).toEqual(CHINESE);
-    await expectReports();
-    expect(tokenReads()).toBe(0);
-    expect(promptsShown()).toBe(0);
-  });
+      expect(tabTitles()).toEqual(CHINESE);
+      await expectReports();
+      expect(tokenReads()).toBe(0);
+      expect(promptsShown()).toBe(0);
+    },
+  );
 
   test('[SHARING-436.1] reads no token on a phone with no shared ledger and no request', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });

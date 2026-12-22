@@ -1524,7 +1524,7 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 
 ### Requirement: GROUPS-69.7 Your net on a group's screen
 
-WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show your net in this group on the group's screen, below the total above the list (GROUPS-68.10) and above the expense cards, calculated from all of this group's expenses that are not in the trash and all of its repayments that are not in the trash, repayments in the trash not counting (GROUPS-75.3), and following neither the period nor the filter. It is one card: at the top, "Balances" in the secondary text color, with a "›" on the right; below that, one line for each currency whose net is not 0, with the absolute value of the net large in the text color and, after it, in the secondary text color, "You owe" when the net is less than 0 or "You're owed" when it is greater than 0. The currencies you owe come before those you are owed, each sorted by currency code. When the net in every currency is 0, there is only the one line "Settled up" below "Balances". The whole card is one button, with the accessibility hint "Opens Balances": the screen reader reads "Balances", then "You owe <amount>" or "You're owed <amount>" for each line, or "Settled up", separated by ", ", and not the "›"; tapping it opens Balances (GROUPS-70.1). When the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show this card.
+WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show your net in this group on the group's screen, below the total above the list (GROUPS-68.10) and above the expense cards, calculated from all of this group's expenses that are not in the trash and all of its repayments that are not in the trash, repayments in the trash not counting (GROUPS-75.3), and following neither the period nor the filter. It is one card: at the top, "Balances" in the secondary text color, with a "›" on the right; below that, one line for each currency whose net is not 0, with the absolute value of the net large in the text color and, after it where they fit on one line (GROUPS-207.1), in the secondary text color, "You owe" when the net is less than 0 or "You're owed" when it is greater than 0. The currencies you owe come before those you are owed, each sorted by currency code. When the net in every currency is 0, there is only the one line "Settled up" below "Balances". The whole card is one button, with the accessibility hint "Opens Balances": the screen reader reads "Balances", then "You owe <amount>" or "You're owed <amount>" for each line, or "Settled up", separated by ", ", and not the "›"; tapping it opens Balances (GROUPS-70.1). When the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show this card.
 
 #### Scenario: others owe you
 
@@ -1632,7 +1632,7 @@ WHEN the user taps your net on a group's screen (GROUPS-69.7), the mobile app SH
 
 #### Scenario: opening
 
-- **WHEN** "You're owed $40.00" is tapped on Brisbane's screen
+- **WHEN** the card of your net, which shows "$40.00" and "You're owed", is tapped on Brisbane's screen
 - **THEN** Balances rises from the bottom and covers Brisbane's screen, with the title "Balances" and only "Close" in the header; the Groups tab is still selected
 
 #### Scenario: tapping Close
@@ -1652,7 +1652,7 @@ WHEN the user taps your net on a group's screen (GROUPS-69.7), the mobile app SH
 
 ### Requirement: GROUPS-71.4 Balances lists each person's paid, share, repayments and net
 
-The mobile app SHALL put on Balances, sorted by currency code, one section for each currency the group's expenses that are not in the trash and its repayments that are not in the trash use, each section titled with the currency code when two or more currencies are used, and with no title when there is only one currency; in a section, from top to bottom, first each member of the group in the order of GROUPS-24.5, then, in the order they were removed, the former members in the payments or shares of this currency's expenses that are not in the trash, or in this currency's repayments that are not in the trash; one row for each person, showing, on one line, their name (for your member, your member's name followed by " (You)", and for a former member, the name stored for them) and "Is Owed <net>" when the net is greater than 0, "Owes <absolute value of the net>" when it is less than 0, or "Settled up" when it is equal to 0, and, below them in the secondary text color, what makes up the net: "Paid <paid>", "Share <share>", "Repaid <repaid>" and "Received <received>", in this order, separated by " · ", leaving out each amount that is 0, and with nothing below the name and the net when all four are 0; each row's net is paid minus share, plus repaid, minus received, repaid and received counting no repayments in the trash (GROUPS-75.3), so everyone's nets in each currency add up to 0.
+The mobile app SHALL put on Balances, sorted by currency code, one section for each currency the group's expenses that are not in the trash and its repayments that are not in the trash use, each section titled with the currency code when two or more currencies are used, and with no title when there is only one currency; in a section, from top to bottom, first each member of the group in the order of GROUPS-24.5, then, in the order they were removed, the former members in the payments or shares of this currency's expenses that are not in the trash, or in this currency's repayments that are not in the trash; one row for each person, showing, on one line where they fit (GROUPS-207.1), their name (for your member, your member's name followed by " (You)", and for a former member, the name stored for them) and "Is Owed <net>" when the net is greater than 0, "Owes <absolute value of the net>" when it is less than 0, or "Settled up" when it is equal to 0, and, below them in the secondary text color, what makes up the net: "Paid <paid>", "Share <share>", "Repaid <repaid>" and "Received <received>", in this order, separated by " · ", leaving out each amount that is 0, and with nothing below the name and the net when all four are 0; each row's net is paid minus share, plus repaid, minus received, repaid and received counting no repayments in the trash (GROUPS-75.3), so everyone's nets in each currency add up to 0.
 
 #### Scenario: two people paying together
 
@@ -1746,7 +1746,7 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 
 ### Requirement: GROUPS-206.1 A person's row in Balances is read as one item
 
-The mobile app SHALL make the screen reader read each row of Balances (GROUPS-71.4) as one item: the name, the net and then each amount shown below them, separated by ", ".
+The mobile app SHALL make the screen reader read each row of Balances (GROUPS-71.4) as one item: the name, the net and then each amount shown below them, separated by ", ", or by "，" in Traditional Chinese.
 
 #### Scenario: a person who paid and received
 
@@ -1758,9 +1758,14 @@ The mobile app SHALL make the screen reader read each row of Balances (GROUPS-71
 - **WHEN** Riley, whom no expense or repayment involves, is a member of that Brisbane
 - **THEN** Riley's row reads "Riley, Settled up"
 
+#### Scenario: in Traditional Chinese
+
+- **WHEN** the interface is Traditional Chinese, and the first scenario's Balances is opened
+- **THEN** Taylor's row reads "Taylor（你），應收 US$35.00，已付 US$60.00，分攤額 US$20.00，已收還款 US$5.00"
+
 ### Requirement: GROUPS-207.1 (manual) Your net and Balances at every text size
 
-The mobile app SHALL show the whole of every name, amount and word on the card of your net (GROUPS-69.7) and in the rows of Balances (GROUPS-71.4) at every one of the phone's text sizes, neither cut off nor faded out. What does not fit beside what is before it goes below it: the words after an amount on the card, and the net after a name in Balances. An amount below a name in Balances, such as "Received $10.00", moves to the next line as a whole, breaking between its word and its amount only when it is wider than the row by itself, and never inside a word or an amount.
+The mobile app SHALL show the whole of every name, amount and word on the card of your net (GROUPS-69.7) and in the rows of Balances (GROUPS-71.4) at every one of the phone's text sizes, neither cut off nor faded out. What does not fit beside what is before it goes below it: the words after an amount on the card, and the net after a name in Balances. An amount below a name in Balances, such as "Received $10.00", moves to the next line as a whole, breaking between its word and its amount only when it is wider than the row by itself, and never inside a word or an amount. An amount that is wider than the row or the card by itself is drawn smaller, just enough to fit on one line.
 
 #### Scenario: four amounts on a narrow phone
 
@@ -1770,7 +1775,7 @@ The mobile app SHALL show the whole of every name, amount and word on the card o
 #### Scenario: the largest text size
 
 - **WHEN** next, the phone's text size is set to the largest, and Brisbane's screen and Balances are opened again
-- **THEN** the card's amount and words, the names, the nets and the four amounts can all be read in full, the words below the amount and the net below the name where they do not fit beside them
+- **THEN** the card's amount and words, the names, the nets and the four amounts can all be read in full, the words below the amount and the net below the name where they do not fit beside them; an amount too wide for its line at that size, such as "$1,234,567.89", is smaller than the others and on one line
 
 #### Scenario: Traditional Chinese
 
@@ -3082,7 +3087,7 @@ The mobile app SHALL put the messages on a group's screen in one place, arranged
 #### Scenario: a group with expenses
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and Brisbane's screen is opened
-- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe $30.00", "1 expense needs review" and "Oct 30, 2026"; between the large title and the period row there is nothing else
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", the card of your net with "Balances" and below it "$30.00" and "You owe", "1 expense needs review" and "Oct 30, 2026"; between the large title and the period row there is nothing else
 
 #### Scenario: with a filter
 
@@ -3097,7 +3102,7 @@ The mobile app SHALL put the messages on a group's screen in one place, arranged
 #### Scenario: an archived group
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync); Brisbane is archived, and its screen is opened from Archived Groups
-- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe $30.00", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", the card of your net with "Balances" and below it "$30.00" and "You owe", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
 
 #### Scenario: while searching
 

@@ -599,7 +599,7 @@ test("[LEDGER-446.1] keeps another screen's saved filter of the same name", asyn
   expect(savedFilters()).toEqual([['Mine', true]]);
 });
 
-test('[LEDGER-446.1] [LEDGER-140.3] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
+test('[LEDGER-448.1] [LEDGER-140.3] says the settings could not be saved when a saved filter cannot be deleted, and keeps it', async () => {
   await startWithShopping();
   await saveBigShopping();
   failWrites();

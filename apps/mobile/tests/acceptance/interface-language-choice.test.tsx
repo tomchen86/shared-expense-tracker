@@ -1,10 +1,11 @@
 import { Linking } from 'react-native';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import {
   appLanguage,
   restart,
   setAppLanguage,
   setPhoneLanguage,
+  setRegionCurrency,
   startExpenses,
 } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
@@ -17,6 +18,7 @@ import {
 } from './language-row-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { startWithGroups } from './ledger-group-expense-app';
+import { settle } from './shell-appearance-app';
 import {
   navigationBarTitles,
   selectedTab,
@@ -117,6 +119,42 @@ test("[SHELL-92.1] [SHELL-77.2] shows what is selected for the app in the phone'
   ]);
 });
 
+test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its removal there, also after a relaunch", async () => {
+  const app = await startOnSettings();
+  await chooseLanguage('繁體中文');
+  expect(tabTitles()).toEqual(CHINESE);
+
+  await leaveAndComeBack(() => setAppLanguage('en-AU'));
+  const selectedThere = async () => {
+    expect(tabTitles()).toEqual(ENGLISH);
+    expect(languageRow()).toBe('Language, English');
+    expect(await languageOptions()).toEqual([
+      ['System', false],
+      ['English', true],
+      ['繁體中文', false],
+    ]);
+  };
+  await selectedThere();
+  const again = await restart(app);
+  await tapTab('Settings');
+  await selectedThere();
+
+  await leaveAndComeBack(() => setAppLanguage(null));
+  const removedThere = async () => {
+    expect(tabTitles()).toEqual(ENGLISH);
+    expect(languageRow()).toBe('Language, System');
+    expect(await languageOptions()).toEqual([
+      ['System', true],
+      ['English', false],
+      ['繁體中文', false],
+    ]);
+  };
+  await removedThere();
+  await restart(again);
+  await tapTab('Settings');
+  await removedThere();
+});
+
 // Choosing
 
 test("[SHELL-93.1] [SHELL-77.2] shows the whole open app in the language chosen, at once, without leaving Settings or opening the phone's settings", async () => {
@@ -186,6 +224,21 @@ test("[SHELL-93.1] keeps English chosen on a phone in English after the phone's 
   await leaveAndComeBack(() => setPhoneLanguage('zh-Hant-TW'));
   expect(tabTitles()).toEqual(ENGLISH);
   expect(languageRow()).toBe('Language, English');
+});
+
+test("[SHELL-85.2] keeps the currency of the phone's region on New Expense after 繁體中文 is chosen", async () => {
+  setPhoneLanguage('en-AU');
+  setRegionCurrency('AUD');
+  await startOnSettings();
+
+  await chooseLanguage('繁體中文');
+  await tapTab('支出');
+  await fireEvent.press(screen.getByRole('button', { name: '新增支出' }));
+  await settle();
+
+  expect(screen.getByLabelText(/^(Amount in |金額（)/).props).toMatchObject({
+    accessibilityLabel: '金額（AUD）',
+  });
 });
 
 // Where the selection stays

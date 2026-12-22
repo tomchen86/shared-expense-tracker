@@ -2075,11 +2075,10 @@ test('[GROUPS-71.4] [GROUPS-206.1] names what makes up each net in Balances in T
   await switchToChinese();
 
   // However many texts a row draws its amounts in, they read on from each other.
-  const shown = linesIn(front()).join(' ').replace(/ ?· ?/g, ' ');
-  expect(shown).toContain(
-    'Taylor（你） 應收 US$35.00 已付 US$60.00 分攤額 US$20.00 已收還款 US$5.00 Casey 應付 US$15.00 分攤額 US$20.00 已還 US$5.00 Blake 應付 US$20.00 分攤額 US$20.00',
+  expect(linesIn(tabScreen()).join(' ')).toContain(
+    'Taylor（你） 應收 US$35.00 已付 US$60.00 · 分攤額 US$20.00 · 已收還款 US$5.00 Casey 應付 US$15.00 分攤額 US$20.00 · 已還 US$5.00 Blake 應付 US$20.00 分攤額 US$20.00',
   );
-  expect(readInBalances(front())).toEqual([
+  expect(readInBalances(tabScreen())).toEqual([
     'Taylor（你），應收 US$35.00，已付 US$60.00，分攤額 US$20.00，已收還款 US$5.00',
     'Casey，應付 US$15.00，分攤額 US$20.00，已還 US$5.00',
     'Blake，應付 US$20.00，分攤額 US$20.00',

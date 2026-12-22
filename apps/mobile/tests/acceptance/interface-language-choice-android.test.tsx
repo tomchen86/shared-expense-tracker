@@ -1,9 +1,10 @@
 import { BackHandler, Linking } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import {
   nameOf,
   restart,
   setPhoneLanguage,
+  setRegionCurrency,
   startExpenses,
 } from './ledger-expense-app';
 import {
@@ -16,6 +17,7 @@ import {
   tabTitles,
 } from './language-row-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
+import { settle } from './shell-appearance-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import { eachTestGetsAPhone } from './sync-app';
 import type { androidLocaleSettings } from '../../src/ui/i18n/system-locales';
@@ -196,3 +198,76 @@ test("[SHELL-92.1] shows what is selected for the app in the phone's settings on
     ['繁體中文', true],
   ]);
 });
+
+test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its reset there, also after a relaunch, on Android 13", async () => {
+  phoneOf('Android 13', 'en-US');
+  const app = await startOnSettings();
+  await chooseLanguage('繁體中文');
+  expect(tabTitles()).toEqual(CHINESE);
+
+  await leaveAndComeBack(() => {
+    mockAndroid!.appLanguage = 'en-AU';
+  });
+  const selectedThere = async () => {
+    expect(tabTitles()).toEqual(ENGLISH);
+    expect(languageRow()).toBe('Language, English');
+    expect(await languageOptions()).toEqual([
+      ['System', false],
+      ['English', true],
+      ['繁體中文', false],
+    ]);
+  };
+  await selectedThere();
+  const again = await restart(app);
+  await tapTab('Settings');
+  await selectedThere();
+
+  await leaveAndComeBack(() => {
+    mockAndroid!.appLanguage = null;
+  });
+  const resetThere = async () => {
+    expect(tabTitles()).toEqual(ENGLISH);
+    expect(languageRow()).toBe('Language, System');
+    expect(await languageOptions()).toEqual([
+      ['System', true],
+      ['English', false],
+      ['繁體中文', false],
+    ]);
+  };
+  await resetThere();
+  await restart(again);
+  await tapTab('Settings');
+  await resetThere();
+});
+
+test.each<[Version, string, string, string]>([
+  ['Android 13', '繁體中文', '金額（AUD）', '2026年10月30日'],
+  ['Android 12', '繁體中文', '金額（AUD）', '2026年10月30日'],
+  ['Android 13', 'English', 'Amount in AUD', '30 Oct 2026'],
+  ['Android 12', 'English', 'Amount in AUD', '30 Oct 2026'],
+])(
+  "[SHELL-85.2] keeps the currency and the date format of the phone's region on New Expense on %s after %s is chosen",
+  async (version, choice, amount, date) => {
+    phoneOf(version, 'en-AU');
+    setRegionCurrency('AUD');
+    if (mockAndroid) {
+      mockAndroid.region = 'AU';
+      mockAndroid.currency = 'AUD';
+    }
+    await startOnSettings();
+
+    await chooseLanguage(choice);
+    await tapTab(tabTitles()[1]);
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^(Add expense|新增支出)$/ }),
+    );
+    await settle();
+
+    expect({
+      amount:
+        screen.getByLabelText(/^(Amount in |金額（)/).props.accessibilityLabel,
+      date: screen.getByLabelText(/^(Date|日期)$/).props.accessibilityValue
+        ?.text,
+    }).toEqual({ amount, date });
+  },
+);
