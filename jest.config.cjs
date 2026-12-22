@@ -28,6 +28,21 @@ module.exports = {
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
     './packages/domain/src/insights/insights.ts': { branches: 99.1 },
+    // What is read of a receipt's text (LEDGER-500.1 to LEDGER-519.1 and LEDGER-540.1). Left are
+    // guards, and forms that no acceptance test has, such as `2 x 1.35` and a minus sign apart
+    // behind an amount; the reader's own tests have most of them.
+    './packages/domain/src/ledger/receipt-dates.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-items.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-labels.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-layout.ts': { branches: 95 },
+    './packages/domain/src/ledger/receipt-level.ts': { branches: 68.42 },
+    './packages/domain/src/ledger/receipt-row.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-store.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-sum.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-text.ts': { branches: 95.69 },
+    './packages/domain/src/ledger/receipt-total.ts': { branches: 98.59 },
+    './packages/domain/src/ledger/receipt-ways.ts': { branches: 88.23 },
+    './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
