@@ -18,14 +18,14 @@ import {
   type Phone,
 } from './backup-app';
 import { resetPhone, setAppLanguage } from './ledger-expense-app';
-import { cardTitles } from './ledger-expense-list-app';
+import { linesIn } from './ledger-expense-list-app';
 import { chooseLanguage, languageRow, tabTitles } from './language-row-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
-import { selectedTab, tapTab } from './shell-tabs-app';
+import { selectedTab, tab, tapTab } from './shell-tabs-app';
 
 // Runs on iOS, as backup-import.test.tsx does, each test on phones of its own (backup-app). The
 // language selected for the app is the phone's, as in interface-language-choice.test.tsx.
@@ -131,8 +131,9 @@ test('[SHELL-94.1] keeps the language chosen on this phone when the data of a ph
 
   expect(alertsShown()).toHaveLength(1);
   // The data is Taylor's now, and no longer Sam's.
-  expect(cardTitles()).not.toContain('Bus');
-  expect(cardTitles().length).toBeGreaterThan(0);
+  const shown = linesIn(tab('支出'));
+  expect(shown).toContain('Coffee run');
+  expect(shown).not.toContain('Bus');
   expect(tabTitles()).toEqual(['群組', '支出', '設定']);
   await tapTab('設定');
   expect(languageRow()).toBe('語言，繁體中文');

@@ -75,7 +75,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 元件 | iOS 上誰畫 | 對照的原廠畫面（iOS 版本） | 需求 |
 | --- | --- | --- | --- |
 | 分頁列（`app/(tabs)/_layout.tsx`） | 系統 | 未定 | SHELL-6.1 |
-| `HeaderActions` | 系統 | 篩選鈕照 Photos：自己一個玻璃圓，不和搜尋鈕或選單鈕連成一個膠囊；有篩選條件時，玻璃圓裡是系統藍的圓底和白色的線，是系統畫的雙色符號，不是圖片，所以跟著深色外觀和「增加對比」變。沒有截過對照的圖。其他按鈕未定 | SHELL-47.2、SHELL-72.3、SHELL-90.1、SHELL-91.1 |
+| `HeaderActions` | 系統 | 篩選鈕照 Photos：自己一個玻璃圓，不和旁邊的搜尋鈕或選單鈕連成一個膠囊，那兩個也各自一個圓；有篩選條件時，玻璃圓裡是系統藍的圓底和白色的線，是系統畫的雙色符號，不是圖片，所以跟著深色外觀和「增加對比」變。沒有截過對照的圖。沒有篩選鈕的導覽列照系統的樣子，其他按鈕未定 | SHELL-47.2、SHELL-72.3、SHELL-90.1、SHELL-91.1 |
 | `HeaderSearch` | 系統，隨著導覽列展開或收起 | 搜尋鈕照 Photos，自己一個玻璃圓。沒有截過對照的圖 | SHELL-73.2、SHELL-90.1、LEDGER-128.1、LEDGER-441.1 |
 | `PeriodBar`、`PeriodName` | `GlassSurface` 上自己畫名稱和箭頭，名稱上疊系統選單 | 未定 | LEDGER-108.4、LEDGER-110.2、LEDGER-114.3、LEDGER-434.1、INSIGHTS-28.3、INSIGHTS-33.3 |
 | `PeriodArrow` | 自己畫，期間列和選月份的年份兩邊用同一種 | 未定 | LEDGER-108.4、LEDGER-436.1 |

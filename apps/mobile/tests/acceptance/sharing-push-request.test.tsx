@@ -491,7 +491,6 @@ describe('SHARING-423.1', () => {
     setPhoneLanguage('en-AU');
     await waiting();
     await expectReports(english);
-    await closeJoin();
     await tapTab('Settings');
 
     await chooseLanguage('繁體中文');
