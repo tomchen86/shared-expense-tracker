@@ -1,7 +1,7 @@
 # ADR-0044: A spec author session publishes its own spec while the owner has delegated mode on
 
 - Date: 2026-11-24
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0079
 
 ## Context
 
