@@ -6,6 +6,9 @@ import { storedJson } from './stored-json';
 // Which kinds of record the events of an upload add to the group: all the phone tells the
 // API of what they hold (ADR-0077, SYNC-520.1). It is decided here and nowhere else.
 
+/** The kinds, in the order an upload names them. */
+const KINDS = ['expense', 'repayment'] as const;
+
 const TABLES: Record<AddedKind, string> = {
   expense: 'expenses',
   repayment: 'repayments',
@@ -45,7 +48,7 @@ export async function withAddedKinds<T extends { id: string; content: string }>(
   events: readonly T[],
 ): Promise<(T & { adds?: AddedKind })[]> {
   const adds = new Map<string, AddedKind>();
-  for (const kind of ['expense', 'repayment'] as const) {
+  for (const kind of KINDS) {
     const first = events.flatMap(({ id, content }) => {
       const record = firstOf(kind, content);
       return record === undefined ? [] : [[id, record]];
@@ -62,3 +65,10 @@ export async function withAddedKinds<T extends { id: string; content: string }>(
   }
   return events.map((event) => ({ ...event, adds: adds.get(event.id) }));
 }
+
+/**
+ * What an upload of `events` says it adds: each kind once, always in the same order. The
+ * order of the events would tell the API which of them is which (SYNC-520.1).
+ */
+export const addedBy = (events: readonly { adds?: AddedKind }[]): AddedKind[] =>
+  KINDS.filter((kind) => events.some(({ adds }) => adds === kind));

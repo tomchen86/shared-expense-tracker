@@ -34,7 +34,7 @@ import {
   showTransferRefusal,
 } from '../sharing/transfer-finish';
 import type { Database, SqlExecutor } from '../storage';
-import { withAddedKinds } from './added-kinds';
+import { addedBy, withAddedKinds } from './added-kinds';
 import {
   applyReceivedEvents,
   notifyApplied,
@@ -561,7 +561,7 @@ function uploadOf(
   events: UploadedEvent[],
   rows: readonly UnsentRow[],
 ): UploadEventsRequest {
-  const added = [...new Set(rows.flatMap(({ adds }) => adds ?? []))];
+  const added = addedBy(rows);
   return { epoch, events, ...(added.length > 0 && { added }) };
 }
 

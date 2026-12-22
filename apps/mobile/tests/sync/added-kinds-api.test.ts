@@ -11,6 +11,7 @@ import {
   noAnswerTo,
   plaintextOf,
   randomKey,
+  repay,
   restart,
   restoreFromTrash,
   saveKey,
@@ -98,6 +99,21 @@ test('an event a page brought back is known as the page is stored: the next page
     [1, ['expense'], undefined],
     [1, undefined, 200],
   ]);
+});
+
+test.each([
+  'an expense and then a repayment',
+  'a repayment and then an expense',
+])('an upload of %s names the two in the same order', async (order) => {
+  const { a } = await twoPhones();
+  const steps = [() => addExpense(a), () => repay(a, 'Taylor', 'Casey', 5_000)];
+  if (order.startsWith('a repayment')) steps.reverse();
+  for (const step of steps) await step();
+  const from = mark();
+
+  await sync(a);
+
+  expect(await said(a, from)).toEqual([[2, ['expense', 'repayment'], 200]]);
 });
 
 test('an upload sent again under another key epoch says what its events add by then', async () => {
