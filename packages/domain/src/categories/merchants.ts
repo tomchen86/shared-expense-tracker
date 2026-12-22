@@ -116,9 +116,14 @@ const WORDS_OF_OTHER_STORES = {
 const normalized = (text: string) =>
   text.normalize('NFKC').normalize('NFC').toLowerCase().replace(/’/g, "'");
 
-/** A title or a store's name as merchants are looked for in it: normalized, each asterisk with the spaces around it as one space (CATEGORIES-90.1). */
+/**
+ * A title or a store's name as merchants are looked for in it: normalized, each asterisk with the
+ * spaces around it as one space (CATEGORIES-90.1). The pattern takes each whole run and then looks
+ * for an asterisk in it: a pattern with the asterisk in it starts again at every space
+ * of a run that has none, which takes seconds on a long name from sync.
+ */
 const searchable = (text: string) =>
-  normalized(text).replace(/ *\*[ *]*/g, ' ');
+  normalized(text).replace(/[ *]+/g, (run) => (run.includes('*') ? ' ' : run));
 
 const isAsciiAlphanumeric = (character: string | undefined) =>
   character !== undefined && /^[a-z0-9]$/i.test(character);

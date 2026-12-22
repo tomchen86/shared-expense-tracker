@@ -38,6 +38,11 @@ test.each([
   'STEAM BARBECUE BAR',
   // Two names that are not the merchant's, one after the other.
   "ZARA'S CAFE AMAZON",
+  // The same name that is not the merchant's, twice.
+  '便宜家具 便宜家電',
+  // A Chinese name right after a digit, and one right before a letter.
+  'B1便宜家具',
+  '嬌滴滴SPA',
 ])('finds no merchant in %j', (storeName) => {
   expect(storeMerchant(storeName)).toBeUndefined();
   expect(tidyStoreName(storeName)).toBe(storeName);
