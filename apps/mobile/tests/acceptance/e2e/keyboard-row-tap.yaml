@@ -20,6 +20,14 @@ name: '[SHELL-24.1] Opens a Settings row with one tap while the keyboard is open
 # field's placeholder, not what was typed.
 - eraseText: 20
 - inputText: Taylor
+# On an iPhone 17 the keyboard's top, at y=539, crosses Archived Groups. This slow drag starts
+# between the appearance picker and the APP heading, where nothing takes the touch, and brings the
+# row about 110 pt up. The keyboard stays open, as a drag that scrolls leaves it.
+- swipe:
+    start: 50%, 44%
+    end: 50%, 30%
+    duration: 2000
+- waitForAnimationToEnd
 # The row's accessible name goes on with the number of archived groups (GROUPS-51.1).
 - tapOn: Archived Groups.*
 - assertVisible: Back
