@@ -10162,6 +10162,150 @@ WHEN the category on the form changes to another category because the title chan
 - **WHEN** "Netflix" is typed after Shopping is chosen from the list
 - **THEN** the screen reader reads nothing starting with "Category set to"
 
+### Requirement: LEDGER-520.1 A store's category is that of the last expense there
+
+WHEN a store's name, as a receipt or a bank prints it, is looked up for a category of a space, the mobile app SHALL answer with the category of the last expense at that store (LEDGER-521.1), except as LEDGER-522.1 and LEDGER-523.1 say. Every stored expense that is not in the trash counts, those of an archived group and of a read-only copy too, whoever added or changed it; the last one is the first in Recently Edited order (LEDGER-121.1), with the expenses of the space looked up before those of the other spaces.
+
+#### Scenario: the last expense
+
+- **WHEN** "Acme Cafe" dated `2026-10-30` in Food & Dining, then "Acme Cafe" dated `2026-10-01` in Shopping, then 60 expenses at other stores in Travel are added in the personal space, and "ACME CAFE" is looked up for it
+- **THEN** the answer is the personal space's Shopping
+
+#### Scenario: another category given later
+
+- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, then the first is changed to Entertainment, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Entertainment
+
+#### Scenario: the space's own expenses first
+
+- **WHEN** "Acme Cafe" is added in Brisbane in Entertainment, then in the personal space in Shopping, then in Tokyo in Travel, and "ACME CAFE" is looked up for each of the three
+- **THEN** the answers are Brisbane's Entertainment, the personal space's Shopping and Tokyo's Travel
+
+#### Scenario: the last one of several other spaces
+
+- **WHEN** "Acme Cafe" is added in Brisbane in Shopping, then in Tokyo in Travel, "Joe's Diner" is added in Tokyo in Shopping, then in Brisbane in Travel, and "ACME CAFE" and "JOE'S DINER" are looked up for the personal space
+- **THEN** both answers are the personal space's Travel
+
+#### Scenario: a category renamed since
+
+- **WHEN** "Acme Cafe" is added in the personal space in Shopping, then Shopping is renamed "Groceries" and Travel is renamed "Shopping", and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the category now named "Groceries"
+
+#### Scenario: an expense in the trash
+
+- **WHEN** "Acme Cafe" in Food & Dining, then "ACME CAFE" in Shopping are added in the personal space, then the second is moved to the trash, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Food & Dining
+
+#### Scenario: an archived group and a read-only copy
+
+- **WHEN** the only expense at Acme Cafe is one of Brisbane's, in Travel, Brisbane is archived or is a read-only copy, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Travel (LEDGER-522.1)
+
+#### Scenario: a category another member gave
+
+- **WHEN** Brisbane is a shared ledger whose "Acme Cafe" is in Food & Dining, an event from another phone changing it to Shopping is applied, and "ACME CAFE" is looked up for Brisbane
+- **THEN** the answer is Brisbane's Shopping
+
+#### Scenario: expenses with no last modified time
+
+- **WHEN** "Acme Cafe" in Food & Dining, "ACME CAFE" in Shopping and "Joe's Diner" in Travel were added in the personal space, in that order, before expenses had a last modified time (LEDGER-120.1), then the first one's note is changed, and "ACME CAFE" and "JOE'S DINER" are looked up for the personal space
+- **THEN** the answers are the personal space's Food & Dining and Travel
+
+### Requirement: LEDGER-521.1 Which expenses are at a store
+
+WHEN a store's name is looked up for a category (LEDGER-520.1), the mobile app SHALL take an expense as one at that store when its store name or its title is the same name, or, when the name looked up names a merchant (CATEGORIES-62.3), when its store name names the same merchant or its title is the same name as the merchant's on the list or as one of its aliases (CATEGORIES-61.1). Two names are the same when they do not differ once normalized as CATEGORIES-62.3 normalizes a title and with all spaces taken out; a name that is only part of the other is not the same.
+
+#### Scenario: the same name written in another way
+
+- **WHEN** the personal space has "Acme Cafe" in Shopping, "Joe's Diner" in Travel and "阿明麵店" in Health, and "ACME CAFE", "ＡＣＭＥ　ＣＡＦＥ", "AcmeCafe", " Acme Cafe ", "JOE’S DINER" and "阿明 麵店" are looked up for it
+- **THEN** the answers are Shopping four times, Travel and Health
+
+#### Scenario: only part of the name
+
+- **WHEN** the personal space has "Acme Cafe" in Shopping and "阿明麵店" in Travel, and "Acme", "Acme Cafe 2", "The Acme Cafe", "阿明麵" and "阿明麵店 二店" are looked up for it
+- **THEN** each answer is none (LEDGER-525.1)
+
+#### Scenario: the store name or the title
+
+- **WHEN** the personal space has "Lunch" with the store Acme Cafe in Shopping, and "Joe's Diner" with the store Night market stall in Travel, and "ACME CAFE", "JOE'S DINER" and "NIGHT MARKET STALL" are looked up for it
+- **THEN** the answers are Shopping, Travel and Travel
+
+#### Scenario: the names of one merchant
+
+- **WHEN** the personal space has "麥當勞" in Shopping, "Dunkin’" in Travel, "Uniqlo 台北店" in Health, and "Coffee" with the store "星巴克 信義門市" in Entertainment, and "MCDONALDS 0123", "DUNKIN DONUTS", "UNIQLO 台北店" and "STARBUCKS 45678" are looked up for it
+- **THEN** the answers are Shopping, Travel, Health and Entertainment
+
+#### Scenario: a merchant's name in a longer title, and other merchants
+
+- **WHEN** the personal space has "Dinner with Zara" in Entertainment, "Uber" in Travel and "KFC" in Health, and "ZARA TAIPEI", "UBER EATS" and "MCDONALDS 0123" are looked up for it
+- **THEN** none of the three expenses is at these stores: the answers are Shopping, Food & Dining and Food & Dining (LEDGER-524.1)
+
+### Requirement: LEDGER-522.1 An expense of another space gives the category of the same name
+
+WHEN the answer comes from an expense of another space than the one looked up (LEDGER-520.1), the mobile app SHALL answer with the category of the space looked up that has the name the expense's category has now, compared as in CATEGORIES-4.1, also when the expense's own category is archived.
+
+#### Scenario: a category of the same name
+
+- **WHEN** the only expense at Acme Cafe is one of Brisbane's, in Shopping, which is then archived, Tokyo's Shopping is renamed "SHOPPING", and "ACME CAFE" is looked up for the personal space and for Tokyo
+- **THEN** the answers are the personal space's Shopping and Tokyo's SHOPPING
+
+#### Scenario: the other space's category renamed since
+
+- **WHEN** the only expense at Acme Cafe is one of Brisbane's, in Shopping, which is then renamed "Groceries", the personal space has both Shopping and Groceries, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Groceries
+
+### Requirement: LEDGER-523.1 An expense whose category cannot be given is passed over
+
+IF the category an expense at a store gives (LEDGER-520.1, LEDGER-522.1) is archived or is Uncategorized, or the space looked up has none of that name, THEN the mobile app SHALL pass that expense over and answer with the category of the next one at the store, in the order of LEDGER-520.1.
+
+#### Scenario: an expense of the space looked up
+
+- **WHEN** "Acme Cafe" in Food & Dining, then "Acme Cafe" in Uncategorized, or in Travel, which is then archived, are added in the personal space, and "ACME CAFE" is looked up for it
+- **THEN** the answer is the personal space's Food & Dining
+
+#### Scenario: expenses of another space
+
+- **WHEN** four expenses "Acme Cafe" are added in Brisbane, in Food & Dining, Shopping, Travel and Uncategorized in that order, the personal space's Shopping is deleted and its Travel archived, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Food & Dining
+
+#### Scenario: on to the other spaces
+
+- **WHEN** "Acme Cafe" is added in Brisbane in Travel, then in the personal space in Uncategorized, and "ACME CAFE" is looked up for the personal space
+- **THEN** the answer is the personal space's Travel
+
+### Requirement: LEDGER-524.1 A listed merchant's category when no expense gives one
+
+WHEN a store's name that names a merchant (CATEGORIES-62.3) is looked up for a category and no expense at that store gives one (LEDGER-520.1, LEDGER-523.1), the mobile app SHALL answer with the space's unarchived category that has the same name as that merchant's default category (CATEGORIES-61.1), compared as in CATEGORIES-4.1.
+
+#### Scenario: no expense at the store
+
+- **WHEN** Brisbane's Entertainment is renamed "ENTERTAINMENT", and "NETFLIX.COM" is looked up for the personal space and for Brisbane
+- **THEN** the answers are the personal space's Entertainment and Brisbane's ENTERTAINMENT
+
+#### Scenario: only when no expense gives a category
+
+- **WHEN** the only expense at Netflix is one of the personal space, in Uncategorized, the only one at Spotify is one of Brisbane's, in Bills & Utilities, and "NETFLIX.COM" and "SPOTIFY AB" are looked up for the personal space
+- **THEN** the answers are the personal space's Entertainment and Bills & Utilities
+
+### Requirement: LEDGER-525.1 No category when nothing gives one
+
+IF neither an expense (LEDGER-520.1) nor the merchant list (LEDGER-524.1) gives a category for a store's name, THEN the mobile app SHALL answer that there is none, and not with Uncategorized or any other category. An empty name, or one of only spaces, is no store's name and gives none.
+
+#### Scenario: a store nothing tells
+
+- **WHEN** the personal space has "Acme Cafe" in Shopping and "Joe's Diner" in Uncategorized, and "阿明麵店" and "JOE'S DINER" are looked up for it
+- **THEN** both answers are none
+
+#### Scenario: the merchant's category renamed, archived or deleted
+
+- **WHEN** no expense is at Netflix, the personal space's Entertainment is renamed "Fun", archived, or deleted, and "NETFLIX.COM" is looked up for the personal space
+- **THEN** the answer is none
+
+#### Scenario: an empty name
+
+- **WHEN** the personal space has "Lunch" in Shopping, with no store, and an empty name and one of only spaces are looked up for it
+- **THEN** both answers are none
+
 ### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
 
 A store is where an expense was spent: a store name, and optionally an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store. For the Store row on Android, see LEDGER-273.1.

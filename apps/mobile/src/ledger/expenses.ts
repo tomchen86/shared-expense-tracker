@@ -515,6 +515,17 @@ export async function listRecentStores(database: SqlExecutor) {
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
+/**
+ * The ID of the category of the space `spaceId` that the expenses on this phone, or else the
+ * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
+ * gives one (LEDGER-520.1 to LEDGER-525.1).
+ */
+export const categoryForStore: (
+  database: SqlExecutor,
+  storeName: string,
+  spaceId: string,
+) => Promise<string | undefined> = async () => 'Not implemented: issue 494';
+
 type ExpenseInput = Pick<
   Expense,
   'title' | 'amountMinor' | 'currency' | 'date' | 'note'

@@ -1155,6 +1155,35 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 - **WHEN** the title is empty, only spaces, "Coffee run", "Booking", "Burger"
 - **THEN** each gives none
 
+### Requirement: CATEGORIES-85.1 The name to show for a store
+
+WHEN a store's name, as a receipt or a bank prints it, is looked up for the name to show, the domain package SHALL give the name of the merchant it names as a title does (CATEGORIES-62.3), or, when it names no merchant, the store's name as it came, without the spaces around it. A merchant's name is its alias in Han characters when the store's name has that alias where it counts by CATEGORIES-62.3, and otherwise its name on the list (CATEGORIES-61.1). No name is cut, however long.
+
+#### Scenario: a merchant on the list
+
+- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店"
+- **THEN** the name to show is "McDonald's", "Dunkin'", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA" respectively
+
+#### Scenario: a merchant's name in Chinese
+
+- **WHEN** the store's name is "麥當勞 忠孝店", "星巴克咖啡 信義門市", "STARBUCKS 星巴克 信義門市", "好市多 COSTCO 中和店"
+- **THEN** the name to show is "麥當勞", "星巴克", "星巴克", "好市多" respectively
+
+#### Scenario: Han characters that are not the merchant's name
+
+- **WHEN** the store's name is "NETFLIX 宜家", "DiDi 點點滴滴"
+- **THEN** the name to show is "Netflix", "DiDi" respectively
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** the store's name is " Acme Cafe ", "ＡＣＭＥ  CAFE" with two spaces between the words, "阿明麵店", "Uberx", 300 letters "a"
+- **THEN** the name to show is "Acme Cafe", "ＡＣＭＥ  CAFE" with both spaces, "阿明麵店", "Uberx", the same 300 letters respectively
+
+#### Scenario: an empty name
+
+- **WHEN** the store's name is empty, or only spaces
+- **THEN** the name to show is empty
+
 ### Requirement: CATEGORIES-63.4 A category's emoji
 
 The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android, except for a category whose emoji is its chosen icon (CATEGORIES-64.1): ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
