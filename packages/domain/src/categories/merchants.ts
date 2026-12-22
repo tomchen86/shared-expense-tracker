@@ -50,9 +50,14 @@ export const MERCHANTS: readonly Merchant[] = Object.freeze([
   merchant('Expedia', 'Travel', ['Expedia']),
 ]);
 
-/** NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.3). */
+/**
+ * NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.3). NFC runs after
+ * NFKC because on iPhones Hermes's NFKC leaves half-width kana with a voicing mark in two pieces:
+ * "ｶﾞ" becomes "カ" and a combining mark, not "ガ". Node's NFKC is complete, so NFC changes
+ * nothing there and no test can show it.
+ */
 const normalized = (text: string) =>
-  text.normalize('NFKC').toLowerCase().replace(/’/g, "'");
+  text.normalize('NFKC').normalize('NFC').toLowerCase().replace(/’/g, "'");
 
 const isAsciiAlphanumeric = (character: string | undefined) =>
   character !== undefined && /^[a-z0-9]$/i.test(character);
