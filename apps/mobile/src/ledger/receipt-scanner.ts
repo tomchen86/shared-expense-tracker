@@ -1,9 +1,8 @@
 /**
  * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.1 to
- * LEDGER-553.1, is in scan-receipt. This is the only file that names
- * the app's own module, modules/receipt-scanner (ADR-0059, ADR-0084), and the acceptance tests
- * stand in for it (receipt-scanner-stand-in). Where the module is not built in, as on Android
- * and in Jest, every step rejects.
+ * LEDGER-562.1, is in scan-receipt. This is the only file that names the app's own module,
+ * modules/receipt-scanner (ADR-0059, ADR-0084, ADR-0085), and the acceptance tests stand in for
+ * it (receipt-scanner-stand-in). Where the module is not built in, as in Jest, every step rejects.
  */
 
 /** The system's document camera, its photo picker, or its file picker for a PDF or a picture. */
@@ -51,6 +50,37 @@ const notBuiltIn = (): Promise<never> =>
   Promise.reject(new Error('This phone cannot scan a receipt'));
 
 /**
+ * Whether this phone can scan a receipt at all, from any source: false on an Android older than 9,
+ * whose reader of pictures ignores which way up a photo is and takes damaged ones. True where the
+ * module does not have this step, as on iOS.
+ */
+export const canScan: () => Promise<boolean> = notBuiltIn;
+
+/**
+ * How the system's document camera stands:
+ * - `ready`: it can open. So it is where the module does not have this step, as on iOS.
+ * - `notDownloaded`: Google Play services do not have Google's scanner yet. `chooseReceipt` would
+ *   open a screen of Google's that waits for it, and that Back may not leave without a network.
+ * - `none`: this phone cannot have it. Google Play services are missing or turned off, or the phone
+ *   has less memory than Google's scanner needs, 1.7 GB.
+ */
+export type DocumentCamera = 'ready' | 'notDownloaded' | 'none';
+
+/**
+ * Finds out how the document camera stands, and opens and downloads nothing. It asks Google Play
+ * services, which photos and files do without. Rejects when it cannot tell.
+ */
+export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
+
+/**
+ * Asks the system to download the document camera now, over mobile data too, because the user is
+ * waiting for it: the other request that Google Play services take may wait for Wi-Fi and an idle
+ * phone. Resolves once they have taken the request, not once the document camera is there, and
+ * rejects when they do not take it.
+ */
+export const downloadDocumentCamera: () => Promise<void> = notBuiltIn;
+
+/**
  * Whether the app may use the camera. The system asks the user when nobody has decided yet, and
  * only then, as for Move to a New Phone (SHARING-376.2). True without asking where the system's
  * document camera needs no permission of the app's.
@@ -61,11 +91,13 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
  * is loaded, with the number of pages: each page scanned, each photo in the order chosen, each
  * page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it, in
- * any way, a swipe included, without choosing. The photo picker, and a document camera that can,
- * lets the user choose at most `limit`. Rejects when it cannot open, when the camera fails, and
- * when the file cannot be opened: one that is damaged, empty or locked with a password, is
- * neither a PDF nor a picture, or is a TIFF of several pages. Any other file with several
- * pictures counts as one page.
+ * any way, a swipe included, without choosing, and when it went without an answer, as on Android
+ * when the user goes to the home screen and comes back by the app's icon: a step that never ended
+ * would stand in the way of every later scan (LEDGER-551.1). The photo picker, and a document
+ * camera that can, lets the user choose at most `limit`. Rejects when it cannot open, when the
+ * camera fails, and when the file cannot be opened: one that is damaged, empty or locked with a
+ * password, is neither a PDF nor a picture, or is a TIFF of several pages, or on Android any TIFF.
+ * Any other file with several pictures counts as one page.
  */
 export const chooseReceipt: (
   source: ReceiptSource,
@@ -76,7 +108,7 @@ export const chooseReceipt: (
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
  * page's own mark says, and cut to what a PDF shows of it. Of a photo or a file with several
  * pictures, it loads the one that the file names as its main one, which need not be the first.
- * Rejects when the page cannot be loaded, and for a photo that is a TIFF of several pages.
+ * Rejects when the page cannot be loaded, and for a photo that is such a TIFF.
  */
 export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
 

@@ -1,6 +1,20 @@
 import type { ReceiptLine } from '@shared-expense/domain';
 import type { ReceiptSource } from './receipt-scanner';
 
+/**
+ * Whether receipts can be scanned on this phone, for a screen that is to offer it (LEDGER-560.1).
+ * Never rejects.
+ */
+export const canScanReceipts: () => Promise<boolean> = () =>
+  Promise.reject(new Error('Not built yet'));
+
+/**
+ * Has the system download the document camera ahead of the first scan with it, where it is not
+ * downloaded yet (LEDGER-562.1). Never rejects, and does not say whether the system will.
+ */
+export const downloadScanner: () => Promise<void> = () =>
+  Promise.reject(new Error('Not built yet'));
+
 /** How a scan ended. */
 export type ReceiptScan =
   /** Every page's text, for `readReceipt`: a page with none on it is an empty one. */
@@ -12,8 +26,11 @@ export type ReceiptScan =
       /**
        * `camera`: the app may not use it. `tooLong`: more pages than a receipt has.
        * `unreadable`: it could not be opened, a part of it could not be read, or it has no text.
+       * `notDownloaded`: the document camera is not on the phone yet, and the system was asked to
+       * download it. `noScanner`: this phone cannot have it, or cannot scan at all.
        */
-      reason: 'camera' | 'tooLong' | 'unreadable';
+      reason:
+        'camera' | 'tooLong' | 'unreadable' | 'notDownloaded' | 'noScanner';
     };
 
 /**

@@ -1,4 +1,5 @@
 import type {
+  DocumentCamera,
   OpenedPage,
   PagePart,
   QuarterTurns,
@@ -22,6 +23,9 @@ import type {
 // comes back wrong, or not at all when little of it is left, and one near an edge may read a
 // little differently. A step can be slow, be held until the test lets it go on, or fail.
 // Every step the app takes is in `scanner.calls`, in order.
+//
+// How the document camera stands, and whether the phone can scan at all, are answered as Android
+// does (tried with Google's scanner on Android 15 and 17), and as iOS does unless a test sets them.
 
 export interface StandInPage {
   /** The page's size as it is shown: 1000 by 1250 unless given. */
@@ -43,6 +47,8 @@ interface Gate {
 /** What a user does with the pickers, in turn: chooses these pages, or closes one with null. */
 let choices: (StandInPage[] | null)[] = [];
 let held: StandInPage[] | undefined;
+/** Copies from before what was chosen last. */
+let leftBehind = false;
 let opened = new Set<StandInPage>();
 let gates: Gate[] = [];
 const letGo: (() => void)[] = [];
@@ -52,6 +58,9 @@ let untilFailure = 0;
 export const scanner = {
   /** Whether the app may use the camera, once the system has asked or before. */
   camera: true,
+  /** Whether the phone can scan at all: not on an Android older than 9. */
+  canScan: true,
+  documentCamera: 'ready' as DocumentCamera,
   calls: [] as string[],
   /** The languages of each recognition. */
   languages: [] as (readonly string[])[],
@@ -60,10 +69,13 @@ export const scanner = {
 export function resetScanner() {
   choices = [];
   held = undefined;
+  leftBehind = false;
   opened = new Set();
   gates = [];
   untilFailure = 0;
   scanner.camera = true;
+  scanner.canScan = true;
+  scanner.documentCamera = 'ready';
   scanner.calls = [];
   scanner.languages = [];
 }
@@ -81,13 +93,22 @@ export const userChooses = (pages: StandInPage[] | null) => {
   choices.push(pages);
 };
 
-/** An earlier run of the app ended before it gave back what the user had chosen. */
+/**
+ * An earlier run of the app ended before it gave back what the user had chosen, or the system
+ * handed the pages over once that run had ended.
+ */
 export function leaveACopy() {
-  held = [{}];
+  leftBehind = true;
 }
 
 /** Whether the module still has a copy of anything the user chose. */
-export const holdsACopy = () => held !== undefined;
+export const holdsACopy = () => leftBehind || held !== undefined;
+
+/** The module has copies of these pages now, beside any that were not deleted before. */
+function keep(pages: StandInPage[]) {
+  leftBehind ||= held !== undefined;
+  held = pages;
+}
 
 /**
  * Holds the next step of this name, such as `choose` or `recognize 0`, until the returned
@@ -129,6 +150,20 @@ const sizeOf = ({ width = 1000, height = 1250 }: StandInPage) => ({
   height,
 });
 
+export async function canScan(): Promise<boolean> {
+  await take('can scan');
+  return scanner.canScan;
+}
+
+export async function findDocumentCamera(): Promise<DocumentCamera> {
+  await take('find camera');
+  return scanner.documentCamera;
+}
+
+export async function downloadDocumentCamera(): Promise<void> {
+  await take('download camera');
+}
+
 export async function askForCamera(): Promise<boolean> {
   await take('ask');
   return scanner.camera;
@@ -142,13 +177,17 @@ export async function chooseReceipt(
     await take('choose', ` ${source} ${limit}`);
   } catch (error) {
     // What the user chose had been copied to the app before it turned out not to open.
-    held = choices.shift() ?? held;
+    const pages = choices.shift();
+    if (pages) keep(pages);
     throw error;
   }
+  // One that is not downloaded yet opens: Google's own screen downloads it and then scans.
+  if (source === 'camera' && scanner.documentCamera === 'none')
+    throw new Error('There is no document camera');
   const pages = choices.shift();
   if (pages === undefined) throw new Error('The test expected no picker');
   if (pages === null) return null;
-  held = pages;
+  keep(pages);
   return pages.length;
 }
 
@@ -288,7 +327,8 @@ function seenIn(
 }
 
 export async function giveBack(): Promise<void> {
-  const copies = held;
+  const [copies, earlier] = [held, leftBehind];
   await take('give back');
   if (held === copies) held = undefined;
+  if (earlier) leftBehind = false;
 }
