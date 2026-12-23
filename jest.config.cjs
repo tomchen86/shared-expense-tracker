@@ -163,7 +163,7 @@ module.exports = {
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
-    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 86.48 },
+    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 88.05 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
