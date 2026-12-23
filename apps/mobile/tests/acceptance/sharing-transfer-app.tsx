@@ -559,7 +559,7 @@ function route(request: Received) {
           (each) => each.groupId === groupId,
         )!;
         const sequences = apiStores(groupId, device, epoch, events);
-        // The group needs a new key from now on (SHARING-314.2).
+        // The group needs a new key from now on (SHARING-314.3).
         groupNeedsRotation(groupId, [device, OTHER_DEVICE]);
         return {
           groupId,

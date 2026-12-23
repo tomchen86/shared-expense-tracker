@@ -15,7 +15,10 @@ import {
   MINUTE,
   Prepared,
   answerNext,
+  goOffline,
+  goOnline,
   noAnswerTo,
+  refusals,
   restart,
   sentBy,
   editExpense,
@@ -144,6 +147,23 @@ interface Joined {
   brisbane: string;
 }
 
+/** `member` approves the request of the device `applicant` as Requests does. */
+async function approves(member: Phone, brisbane: string, applicant: string) {
+  // Nothing unsent, and the cursor at the group's last number: an approval needs both.
+  await sync(member);
+  await sync(member);
+  const request = (
+    await on(member, () =>
+      member.sharing.listReceivedJoinRequests(member.database, brisbane),
+    )
+  ).find(({ deviceId: by }) => by === applicant)!;
+  expect(
+    await on(member, () =>
+      member.sharing.approveJoinRequest(member.database, brisbane, request),
+    ),
+  ).toEqual({ outcome: 'approved' });
+}
+
 /** Taylor's phone with Brisbane, and Dana's phone, which joined it as a new member. Every clock is at LATER. */
 async function danaIn(): Promise<Joined> {
   const invite = await taylorInvites();
@@ -152,19 +172,7 @@ async function danaIn(): Promise<Joined> {
   setClock(taylor, LATER);
   const dana = await phoneOf('Dana', invite);
   const D = await asks(dana, invite, { memberId: null });
-  // Nothing unsent, and the cursor at the group's last number: an approval needs both.
-  await sync(taylor);
-  await sync(taylor);
-  const request = (
-    await on(taylor, () =>
-      taylor.sharing.listReceivedJoinRequests(taylor.database, brisbane),
-    )
-  ).find(({ deviceId: by }) => by === D)!;
-  expect(
-    await on(taylor, () =>
-      taylor.sharing.approveJoinRequest(taylor.database, brisbane, request),
-    ),
-  ).toEqual({ outcome: 'approved' });
+  await approves(taylor, brisbane, D);
   expect(
     await on(dana, () =>
       dana.sharing.askJoinResult(dana.database, invite.code),
@@ -185,13 +193,56 @@ function shown<V>() {
   return { show, seen };
 }
 
+/** What a test has happen while the data is on its way to the new phone. */
+interface Meanwhile {
+  /** Once the data has arrived, before Replace is tapped. */
+  beforeReplace?: () => Promise<void>;
+  /** Once Replace is tapped, before the data is replaced. */
+  beforeWrite?: () => Promise<void>;
+}
+
 /**
- * The old phone moves to a phone that has the app and nothing else, as the two sides of
- * Move to a New Phone do it: the new phone shows its pairing code and then its digits,
- * the old phone is given the one as its scanner reads it and the other as its user types
- * them, and the new phone's user agrees to replace its data, after `beforeReplace` if a
- * test has something happen first. Resolves with the new phone as it is afterwards: its
- * local identity is the old phone's.
+ * The old phone moves to `fresh`, as the two sides of Move to a New Phone do it: the new
+ * phone shows its pairing code and then its digits, the old phone is given the one as its
+ * scanner reads it and the other as its user types them, and the new phone's user agrees
+ * to replace its data. Resolves with how it ended on each side, and with the new phone as
+ * it is once its data is replaced: its local identity is the old phone's.
+ */
+async function transfers(
+  old: Phone,
+  fresh: Phone,
+  { beforeReplace, beforeWrite }: Meanwhile = {},
+) {
+  const pairing = shown<string>();
+  const code = shown<string>();
+  const receiving = on(fresh, () =>
+    fresh.sharing.receiveMove(fresh.database, {
+      showPairing: pairing.show,
+      showCode: code.show,
+      confirm: async () => {
+        await beforeReplace?.();
+        return true;
+      },
+      replaceLocalData: async (replace) => {
+        await beforeWrite?.();
+        await fresh.database.transaction(replace);
+      },
+    }),
+  );
+  const sending = pairing.seen.then((read) =>
+    on(old, () =>
+      old.sharing.sendMove(old.database, read, { askCode: () => code.seen }),
+    ),
+  );
+  const received = await receiving;
+  const sent = await sending;
+  const newer: Phone = { ...fresh, identity: { ...old.identity } };
+  return { received, sent, newer, N: await deviceId(newer) };
+}
+
+/**
+ * The old phone moves to a phone that has the app and nothing else, after `beforeReplace`
+ * if a test has something happen first.
  */
 async function movesTo(
   old: Phone,
@@ -200,28 +251,12 @@ async function movesTo(
 ): Promise<{ newer: Phone; N: string }> {
   const fresh = await phoneOf('Newer', invite);
   setClock(fresh, LATER);
-  const pairing = shown<string>();
-  const code = shown<string>();
-  const receiving = on(fresh, () =>
-    fresh.sharing.receiveMove(fresh.database, {
-      showPairing: pairing.show,
-      showCode: code.show,
-      confirm: async () => {
-        await beforeReplace(fresh);
-        return true;
-      },
-      replaceLocalData: (replace) => fresh.database.transaction(replace),
-    }),
-  );
-  const sending = pairing.seen.then((read) =>
-    on(old, () =>
-      old.sharing.sendMove(old.database, read, { askCode: () => code.seen }),
-    ),
-  );
-  expect(await receiving).toEqual({ outcome: 'moved' });
-  expect(await sending).toEqual({ outcome: 'moved' });
-  const newer = { ...fresh, identity: { ...old.identity } };
-  return { newer, N: await deviceId(newer) };
+  const { received, sent, newer, N } = await transfers(old, fresh, {
+    beforeReplace: () => beforeReplace(fresh),
+  });
+  expect(received).toEqual({ outcome: 'moved' });
+  expect(sent).toEqual({ outcome: 'moved' });
+  return { newer, N };
 }
 
 const epochOf = async (group: string) =>
@@ -387,6 +422,172 @@ describe('SHARING-360.2', () => {
     await sync(newer);
     const last = (await storedEvents(brisbane)).at(-1)!;
     expect(last).toMatchObject({ deviceId: N, epoch: 2 });
+  });
+});
+
+/**
+ * Brisbane with Taylor's and Dana's phones, and the new phone, which has asked to join it
+ * as a new member. It has the invite link, and nobody has answered yet.
+ */
+async function danaKAsked() {
+  const world = await danaIn();
+  const fresh = await phoneOf('Dana K.', world.invite);
+  setClock(fresh, LATER);
+  const N = await asks(fresh, world.invite, { memberId: null });
+  return { ...world, fresh, N };
+}
+
+describe('SHARING-501.1', () => {
+  /** Whom each of the group's members on `phone` has a phone as, by name: the user ID, or null. */
+  const usersOn = async (phone: Phone) =>
+    Object.fromEntries(
+      (await membersOn(phone)).map(({ name, userId }) => [name, userId]),
+    );
+  /** Each phone has synced all there is, the rotation that the move calls for included. */
+  async function settled(newer: Phone, taylor: Phone) {
+    for (const phone of [newer, newer, taylor, taylor, newer, newer, taylor])
+      await sync(phone);
+  }
+  /**
+   * The new phone is Dana on both phones, and the member its request became is there with
+   * no phone.
+   */
+  async function expectStillDana(
+    { taylor, dana, D, brisbane, N }: Awaited<ReturnType<typeof danaKAsked>>,
+    newer: Phone,
+  ) {
+    for (const phone of [newer, taylor]) {
+      expect(await usersOn(phone)).toEqual({
+        Taylor: taylor.identity.userId,
+        Casey: null,
+        Blake: null,
+        Dana: dana.identity.userId,
+        'Dana K.': null,
+      });
+      expect((await ledgerOf(phone)).formerMembers).toEqual([]);
+      expect(await refusals(phone)).toEqual([]);
+      expect(await copyOn(phone, brisbane)).toBeUndefined();
+    }
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+  }
+  /** The events of the new phone's own roster entry that it has uploaded. */
+  const ownEntries = async (newer: Phone, brisbane: string, N: string) => {
+    const uploaded = await storedEvents(brisbane);
+    const contents = [
+      await storedContents(brisbane, keyOf(newer, brisbane, 1)),
+      await storedContents(brisbane, keyOf(newer, brisbane, 2)),
+    ];
+    return uploaded.filter(({ deviceId: by }, index) => {
+      const event = contents[0][index] ?? contents[1][index];
+      return by === N && event?.type === 'device' && event.id === N;
+    });
+  };
+
+  test('[SHARING-501.1] [SHARING-502.1] finishes the move of a phone whose request to join was approved before the old phone packed its data, as the old phone’s member, and writes its entry once', async () => {
+    const world = await danaKAsked();
+    const { taylor, dana, fresh, brisbane, N } = world;
+    await approves(taylor, brisbane, N);
+
+    const { received, sent, newer } = await transfers(dana, fresh);
+
+    expect([received, sent]).toEqual([
+      { outcome: 'moved' },
+      { outcome: 'moved' },
+    ]);
+    await settled(newer, taylor);
+    await expectStillDana(world, newer);
+    expect(await ownEntries(newer, brisbane, N)).toHaveLength(1);
+  });
+
+  test('[SHARING-501.1] finishes the move of a phone whose request to join is approved once its data has arrived, and tells it nothing', async () => {
+    const world = await danaKAsked();
+    const { taylor, dana, fresh, brisbane, N } = world;
+
+    const { received, sent, newer } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        await approves(taylor, brisbane, N);
+        setClock(fresh, LATER + 1_000);
+      },
+    });
+
+    expect([received, sent]).toEqual([
+      { outcome: 'moved' },
+      { outcome: 'moved' },
+    ]);
+    await settled(newer, taylor);
+    await expectStillDana(world, newer);
+  });
+
+  test('[SHARING-502.1] goes back to the old phone’s member on every phone when the request is approved after Replace, while the finish cannot be sent', async () => {
+    const world = await danaKAsked();
+    const { taylor, dana, fresh, brisbane, N } = world;
+
+    const { received, newer } = await transfers(dana, fresh, {
+      beforeWrite: async () => goOffline(),
+    });
+    expect(received).toEqual({ outcome: 'waiting' });
+    goOnline();
+    setApiTime(LATER + 2 * MINUTE);
+    setClock(taylor, LATER + 2 * MINUTE);
+    await approves(taylor, brisbane, N);
+    setApiTime(LATER + 3 * MINUTE);
+    setClock(newer, LATER + 3 * MINUTE);
+
+    await settled(newer, taylor);
+
+    await expectStillDana(world, newer);
+  });
+
+  test('[SHARING-502.1] goes back to the old phone’s member on every phone when the phone that approves is 2 minutes ahead', async () => {
+    const world = await danaKAsked();
+    const { taylor, dana, fresh, brisbane, N } = world;
+
+    const { received, newer } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        setClock(taylor, LATER + 2 * MINUTE);
+        await approves(taylor, brisbane, N);
+        setClock(fresh, LATER + 1_000);
+      },
+    });
+
+    expect(received).toEqual({ outcome: 'moved' });
+    await settled(newer, taylor);
+    await expectStillDana(world, newer);
+  });
+});
+
+describe('SHARING-503.1', () => {
+  test('[SHARING-503.1] replaces nothing when the new phone finishes joining the group after Replace is tapped, and the ledger it joined goes on syncing', async () => {
+    const { invite, taylor, dana, fresh, D, brisbane, N } = await danaKAsked();
+    await addPersonalExpense(dana, 'Coffee');
+
+    const { received, sent } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        await approves(taylor, brisbane, N);
+        setClock(fresh, LATER);
+      },
+      beforeWrite: async () => {
+        expect(
+          await on(fresh, () =>
+            fresh.sharing.askJoinResult(fresh.database, invite.code),
+          ),
+        ).toMatchObject({ outcome: 'joined' });
+      },
+    });
+
+    expect(received).toEqual({ outcome: 'member', groups: ['Brisbane'] });
+    expect(sent).toEqual({ outcome: 'failed', reason: 'stopped' });
+    expect(
+      (await sentBy(fresh)).filter(({ path }) => path.endsWith('/finish')),
+    ).toEqual([]);
+    expect(await personalTitles(fresh)).toEqual([]);
+    expect(await copyOn(fresh, brisbane)).toBeUndefined();
+    expect(await isMemberDevice(brisbane, D)).toBe(true);
+    await addExpense(fresh, { title: 'Lunch' });
+    await sync(fresh);
+    await sync(taylor);
+    expect(await titles(taylor)).toContain('Lunch');
   });
 });
 

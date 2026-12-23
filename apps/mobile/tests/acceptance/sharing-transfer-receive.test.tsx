@@ -73,6 +73,7 @@ import {
   failSecureStoreWritesExcept,
   goOffline,
   goOnline,
+  holdSecureStoreWrites,
   mistakes,
   nextFourBytesAre,
   received,
@@ -3235,6 +3236,47 @@ describe('SHARING-394.1', () => {
     expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
     expect(finishes()).toEqual([]);
     expect(typesSent().at(-1)).toBe('stop');
+  });
+
+  test('[SHARING-503.1] replaces nothing, and says to leave first, when the phone joins a shared ledger after Replace is pressed, while the group keys are being saved', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    // The join has saved its keys and waits for Brisbane's snapshot.
+    const isSnapshot = ({
+      method,
+      path: asked,
+    }: {
+      method: string;
+      path: string;
+    }) =>
+      method === 'GET' && asked.startsWith(`/groups/${INVITED_ID}/snapshot`);
+    const snapshotComes = keepAnswersBack(isSnapshot);
+    memberApproves();
+    await roomTells(CODE_A, REQUESTS);
+    await until(() => received().some(isSnapshot), 'the snapshot’s request');
+    const keysAreSaved = holdSecureStoreWrites();
+    await pressAlertButton('Replace');
+    expect(alertsShown()).toHaveLength(before + 1);
+
+    await snapshotComes();
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    keysAreSaved();
+
+    expect(await alertNumber(before + 2)).toEqual([
+      LEAVE_FIRST,
+      leaveFirst('Brisbane'),
+    ]);
+    await settle();
+    expect(heldOn(phone)).toEqual({ expenses: [], groups: ['Brisbane'] });
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+    expect(keyEntry(INVITED_ID)).toBeDefined();
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+    expect(theConnection().state).toBe('closed by the app');
+    expect(temporaryFiles(phone)).toEqual([]);
   });
 
   test('[SHARING-394.1] names every shared ledger the phone is in, in the order they were made on it, when it is in more than one', async () => {

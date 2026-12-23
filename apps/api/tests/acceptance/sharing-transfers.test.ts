@@ -21,7 +21,9 @@ import {
   MOST_MEMBER_DEVICES,
   approvalOf,
   approve as approveJoin,
+  askResult,
   expectApproved as expectJoinApproved,
+  expectHandover,
   expectRequests,
   isMemberDevice,
   listRequests,
@@ -40,6 +42,7 @@ import {
   joinRequest,
   putInvite,
   readInvite,
+  revokeInvite,
   sendRequest,
 } from './sharing-invites-api';
 import {
@@ -218,6 +221,30 @@ async function danaInTwoGroups(): Promise<TransferWorld> {
   const world = await transferWorld();
   expectCreated(await createGroup(world.dana, TOKYO), TOKYO);
   return world;
+}
+
+/**
+ * The new phone asks to join `groupId`, which has `last` events, under an invite of its
+ * own with `code`, and Taylor's phone approves it with one event. Resolves with the
+ * approval and the snapshot that went with it.
+ */
+async function approvedToJoin(
+  { taylor, fresh }: TransferWorld,
+  { groupId = BRISBANE, code = CODE_A, last = 0 } = {},
+) {
+  expect((await putInvite(taylor, groupId, code, card())).status).toBe(200);
+  const P = joinRequest();
+  expectRequestAnswered(await sendRequest(fresh, code, P), code);
+  const snapshot = snapshotOf(taylor, fresh, { sequence: last });
+  await uploadSnapshot(groupId, snapshot);
+  const approval = approvalOf(P, snapshot, { cursor: last });
+  expectJoinApproved(
+    await approveJoin(taylor, groupId, fresh, approval),
+    fresh,
+    approval,
+    [last + 1],
+  );
+  return { approval, snapshot };
 }
 
 /** The refusal of a request over a device's limit, as SHARING-37.1 words it. */
@@ -1054,8 +1081,8 @@ describe('SHARING-371.1', () => {
   });
 });
 
-describe('SHARING-314.2', () => {
-  test('[SHARING-314.2] puts the new phone in the place of the old one in one request: the group keeps key epoch 1 and needs a rotation', async () => {
+describe('SHARING-314.3', () => {
+  test('[SHARING-314.3] puts the new phone in the place of the old one in one request: the group keeps key epoch 1 and needs a rotation', async () => {
     const world = await danaApproved();
     const { taylor, casey, fresh, X } = world;
     const sent = finishOf();
@@ -1068,7 +1095,7 @@ describe('SHARING-314.2', () => {
     await expectRotationNeeded(taylor, BRISBANE, taylor, casey, fresh);
   });
 
-  test('[SHARING-314.2] gives the new phone the events it sent, under the key epoch the group has, and takes no upload from it before the rotation', async () => {
+  test('[SHARING-314.3] gives the new phone the events it sent, under the key epoch the group has, and takes no upload from it before the rotation', async () => {
     const { taylor, casey, fresh, sent } = await freshFinished();
 
     expectPage(await download(fresh, BRISBANE, 0), {
@@ -1085,7 +1112,7 @@ describe('SHARING-314.2', () => {
     await expectRotationNeeded(fresh, BRISBANE, taylor, casey, fresh);
   });
 
-  test('[SHARING-314.2] refuses the old phone from the same moment: it can neither upload nor download', async () => {
+  test('[SHARING-314.3] refuses the old phone from the same moment: it can neither upload nor download', async () => {
     const { taylor, dana, sent } = await freshFinished();
 
     expectGroupRefused(await upload(dana, BRISBANE, [event()]), NOT_A_MEMBER);
@@ -1095,7 +1122,7 @@ describe('SHARING-314.2', () => {
     ]);
   });
 
-  test('[SHARING-314.2] lets the new phone rotate the key, with a box for itself, and takes its uploads under the new epoch', async () => {
+  test('[SHARING-314.3] lets the new phone rotate the key, with a box for itself, and takes its uploads under the new epoch', async () => {
     const world = await freshFinished();
 
     await freshRotated(world);
@@ -1104,7 +1131,7 @@ describe('SHARING-314.2', () => {
     expectUploaded(await upload(world.fresh, BRISBANE, next, 2), next, [2]);
   });
 
-  test("[SHARING-314.2] records the new phone's progress at the cursor of the approval, and keeps none of the old phone's", async () => {
+  test("[SHARING-314.3] records the new phone's progress at the cursor of the approval, and keeps none of the old phone's", async () => {
     const world = await transferWorld();
     const { taylor, dana } = world;
     const three = [event(), event(), event()];
@@ -1118,7 +1145,7 @@ describe('SHARING-314.2', () => {
     expect(await rowsHolding(BRISBANE, DANA, 3)).toBe(0);
   });
 
-  test('[SHARING-314.2] moves every group of the approval, and answers the groups in the order of the request', async () => {
+  test('[SHARING-314.3] moves every group of the approval, and answers the groups in the order of the request', async () => {
     const world = await danaApproved(
       [brisbane(), tokyo()],
       await danaInTwoGroups(),
@@ -1137,7 +1164,7 @@ describe('SHARING-314.2', () => {
     expect(await stateOf(fresh)).toEqual(rotationNeeded(taylor, casey, fresh));
   });
 
-  test('[SHARING-314.2] keeps nothing of the old phone: its snapshot and its boxes go', async () => {
+  test('[SHARING-314.3] keeps nothing of the old phone: its snapshot and its boxes go', async () => {
     const world = await transferWorld();
     const { taylor, casey } = world;
     const other = await registered();
@@ -1158,7 +1185,7 @@ describe('SHARING-314.2', () => {
     expect(await timesStored(boxOf(taylor.deviceId))).toBe(1);
   });
 
-  test('[SHARING-314.2] names an old phone that waited for a snapshot on no later page', async () => {
+  test('[SHARING-314.3] names an old phone that waited for a snapshot on no later page', async () => {
     const neededBy = async (phone: Phone, cursor: number) =>
       (await answerHeaders(phone, downloadOf(BRISBANE, cursor))).get(
         SNAPSHOT_NEEDED_BY_HEADER,
@@ -1177,7 +1204,7 @@ describe('SHARING-314.2', () => {
     expect(await neededBy(taylor, 0)).toBeNull();
   });
 
-  test('[SHARING-314.2] finishes in a group that has its 20 member devices', async () => {
+  test('[SHARING-314.3] finishes in a group that has its 20 member devices', async () => {
     const world = await transferWorld();
     const others: Phone[] = [];
     for (let have = 3; have < MOST_MEMBER_DEVICES; have += 1) {
@@ -1194,7 +1221,7 @@ describe('SHARING-314.2', () => {
     expect(await isMemberDevice(BRISBANE, others[16])).toBe(true);
   });
 
-  test("[SHARING-314.2] leaves the group's invite and its requests as they were", async () => {
+  test("[SHARING-314.3] leaves the group's invite and its requests as they were", async () => {
     const world = await transferWorld();
     const { taylor } = world;
     const shown = card();
@@ -1211,7 +1238,7 @@ describe('SHARING-314.2', () => {
     ]);
   });
 
-  test('[SHARING-314.2] leaves the old phone its identity: it creates a group and uploads to it as before', async () => {
+  test('[SHARING-314.3] leaves the old phone its identity: it creates a group and uploads to it as before', async () => {
     const { dana } = await freshFinished();
 
     expectCreated(await createGroup(dana, TOKYO), TOKYO);
@@ -1220,8 +1247,8 @@ describe('SHARING-314.2', () => {
   });
 });
 
-describe('SHARING-315.2', () => {
-  test('[SHARING-315.2] refuses a finish that names fewer groups than the approval, or one more, and then takes the right one', async () => {
+describe('SHARING-315.3', () => {
+  test('[SHARING-315.3] refuses a finish that names fewer groups than the approval, or one more, and then takes the right one', async () => {
     const world = await danaApproved(
       [brisbane(), tokyo()],
       await danaInTwoGroups(),
@@ -1248,7 +1275,7 @@ describe('SHARING-315.2', () => {
     expectFinished(await finish(fresh, X, right), right, [[1], [1]]);
   });
 
-  test('[SHARING-315.2] refuses a finish from a phone that opened the transfer and is a member device already, and stores none of its events', async () => {
+  test('[SHARING-315.3] refuses a finish from a phone that opened the transfer and is a member device already, and stores none of its events', async () => {
     const world = await transferWorld();
     const { casey, dana, X } = world;
     expectOpened(await open(casey, X), T);
@@ -1265,7 +1292,49 @@ describe('SHARING-315.2', () => {
     );
   });
 
-  test('[SHARING-315.2] refuses a finish whose events the group has no room for, and takes one that fits', async () => {
+  test.each([
+    { joined: 'first', other: 'second', groups: [BRISBANE, TOKYO] },
+    { joined: 'second', other: 'first', groups: [TOKYO, BRISBANE] },
+  ])(
+    '[SHARING-315.3] refuses a finish from a phone that has finished joining the $joined of its two groups, though it is only approved into the $other, and leaves that approval as it was',
+    async ({ groups: [joinedGroup, otherGroup] }) => {
+      const world = await danaInTwoGroups();
+      const { taylor, dana, fresh, X } = world;
+      await addMember(TOKYO, taylor);
+      const code = (groupId: string) =>
+        groupId === BRISBANE ? CODE_A : CODE_B;
+      await approvedToJoin(world, {
+        groupId: joinedGroup,
+        code: code(joinedGroup),
+      });
+      const { approval } = await approvedToJoin(world, {
+        groupId: otherGroup,
+        code: code(otherGroup),
+      });
+      // A page ends the joining (SHARING-185.1).
+      expectPage(await download(fresh, joinedGroup, 1), EMPTY_PAGE);
+      await danaApproved([brisbane(1, 1), tokyo(1, 1)], world);
+      const sent = finishOf(BRISBANE, TOKYO);
+
+      const answer = await leavingGroupsAsTheyWere(() =>
+        finish(fresh, X, sent),
+      );
+
+      expectTransferRefused(answer, ALREADY_A_MEMBER);
+      for (const { groupId, events } of sent.groups) {
+        expect(await isMemberDevice(groupId, dana)).toBe(true);
+        expect(await timesStored(bytesOf(events[0].content))).toBe(0);
+      }
+      expectHandover(
+        await askResult(fresh, code(otherGroup)),
+        otherGroup,
+        taylor,
+        approval,
+      );
+    },
+  );
+
+  test('[SHARING-315.3] refuses a finish whose events the group has no room for, and takes one that fits', async () => {
     const world = await transferWorld();
     const { taylor, dana, fresh, X } = world;
     const last = await fillGroup(taylor, BRISBANE, 100);
@@ -1283,7 +1352,7 @@ describe('SHARING-315.2', () => {
     expectFinished(await finish(fresh, X, fits), fits, [[last + 1]]);
   });
 
-  test('[SHARING-315.2] moves no group when one of them is full: the other stores no event either', async () => {
+  test('[SHARING-315.3] moves no group when one of them is full: the other stores no event either', async () => {
     const world = await danaInTwoGroups();
     const { dana, fresh, X } = world;
     const last = await fillGroup(dana, TOKYO, 100);
@@ -1309,6 +1378,80 @@ describe('SHARING-315.2', () => {
     for (const groupId of [BRISBANE, TOKYO]) {
       expect(await isMemberDevice(groupId, dana)).toBe(true);
       expect(await isMemberDevice(groupId, fresh)).toBe(false);
+    }
+  });
+});
+
+describe('SHARING-501.1', () => {
+  const REFUSED = { status: 409, body: ALREADY_A_MEMBER };
+
+  test.each([
+    { order: 'before', first: true },
+    { order: 'after', first: false },
+  ])(
+    '[SHARING-501.1] [SHARING-314.3] [SHARING-315.3] puts the move in the place of an approval to join that came $order the old phone approved the move, and keeps nothing of that approval',
+    async ({ first }) => {
+      const world = await transferWorld();
+      const { taylor, casey, fresh, X } = world;
+      const three = [event(), event(), event()];
+      expectUploaded(await upload(taylor, BRISBANE, three), three, [1, 2, 3]);
+      const early = first
+        ? await approvedToJoin(world, { last: 3 })
+        : undefined;
+      await danaApproved([brisbane(1, 2)], world);
+      const { approval, snapshot } =
+        early ?? (await approvedToJoin(world, { last: 3 }));
+      const sent = finishOf();
+      setTime(T + 1_000);
+
+      expectFinished(await finish(fresh, X, sent), sent, [[5]]);
+
+      expect(await rowsHolding(BRISBANE, fresh.deviceId, 2, T + 1_000)).toBe(1);
+      await expectMembers(world, taylor, casey, fresh);
+      await expectRotationNeeded(taylor, BRISBANE, taylor, casey, fresh);
+      expect(await snapshotChunksStored(snapshot)).toBe(0);
+      expect(await timesStored(bytesOf(approval.box))).toBe(0);
+      expect(await askResult(fresh, CODE_A)).toEqual(REFUSED);
+    },
+  );
+
+  test('[SHARING-501.1] does so too once the invite is revoked and the key has been rotated, and keeps no box of that rotation for the new phone', async () => {
+    const world = await transferWorld();
+    const { taylor, casey, fresh } = world;
+    const { approval } = await approvedToJoin(world);
+    expect((await revokeInvite(taylor, BRISBANE, CODE_A)).status).toBe(200);
+    const rotation = rotationOf([taylor, DANA, fresh], {
+      remove: [casey.deviceId],
+      events: [],
+    });
+    expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, []);
+
+    await freshFinished([brisbane(2, 1)], world, [[2]]);
+
+    await expectMembers(world, taylor, fresh);
+    const boxFor = ({ deviceId }: Phone) =>
+      bytesOf(rotation.boxes.find((each) => each.deviceId === deviceId)!.box);
+    expect(await timesStored(bytesOf(approval.box))).toBe(0);
+    expect(await timesStored(boxFor(fresh))).toBe(0);
+    expect(await timesStored(boxFor(taylor))).toBe(1);
+  });
+
+  test('[SHARING-501.1] does so in every group of the move', async () => {
+    const world = await danaInTwoGroups();
+    const { taylor, dana, fresh } = world;
+    await addMember(TOKYO, taylor);
+    await approvedToJoin(world);
+    await approvedToJoin(world, { groupId: TOKYO, code: CODE_B });
+
+    await freshFinished([brisbane(1, 1), tokyo(1, 1)], world, [[2], [2]]);
+
+    for (const [groupId, code] of [
+      [BRISBANE, CODE_A],
+      [TOKYO, CODE_B],
+    ]) {
+      expect(await isMemberDevice(groupId, fresh)).toBe(true);
+      expect(await isMemberDevice(groupId, dana)).toBe(false);
+      expect(await askResult(fresh, code)).toEqual(REFUSED);
     }
   });
 });
