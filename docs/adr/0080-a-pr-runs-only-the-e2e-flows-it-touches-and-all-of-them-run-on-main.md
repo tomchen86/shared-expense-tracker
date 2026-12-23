@@ -1,7 +1,7 @@
 # ADR-0080: A PR runs only the E2E flows it touches, and all of them run on main
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0088
 
 ## Context
 

@@ -21,7 +21,7 @@ import {
   type EventApiRefusal,
 } from '../sync/groups';
 import type { RoomNews } from '../sync/room-news';
-import type { JoinPush } from './push';
+import type { PushNews } from './push';
 import { checkRotation, storeRotation } from './removal';
 
 // Answering join requests (ADR-0039): a member device lists its group's requests, rejects
@@ -94,7 +94,7 @@ export function rejectJoinRequest(
   now: () => number,
   /** Gets the notices of a rejected request (SHARING-391.1). */
   news: RoomNews,
-  push: JoinPush,
+  push: PushNews,
 ): Promise<RejectJoinRequestResponse | DecisionRefusal> {
   return sql.begin<RejectJoinRequestResponse | DecisionRefusal>(
     'isolation level read committed',
@@ -140,7 +140,7 @@ export function approveJoinRequest(
   now: () => number,
   /** Gets the notices of an approval (SYNC-361.1, SYNC-362.1, SHARING-391.1). */
   news: RoomNews,
-  push: JoinPush,
+  push: PushNews,
 ): Promise<ApprovalResult> {
   const { request, cursor, snapshotId, senderKey, epoch, box, events } =
     approval;

@@ -1,11 +1,12 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import {
   addExpenseButton,
   expectForm,
   expectFormClosed,
+  formCount,
   press,
   resetPhone,
   startExpenses,
@@ -41,6 +42,7 @@ import {
   userChooses,
 } from '../acceptance/receipt-scanner-stand-in';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
+import { push } from '../acceptance/shell-tabs-app';
 import { tapAddButton } from '../acceptance/swift-menu-app';
 import type { Database } from '../../src/storage';
 
@@ -181,5 +183,23 @@ test('a form that has not finished opening cannot scan after Try Again', async (
   await settle();
   expect(scanButton().disabled).toBe(true);
   await formComesToRest();
+  expect(scanButton().disabled).toBe(false);
+});
+
+// As after the notification of a request to join, whose group has an Add expense of its own. iOS
+// does not say again that the first form has opened when the second one closes.
+test('a form can scan again once a second one over it has closed', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  await push('/expenses/new?groupId=another');
+  await settle();
+  expect(formCount()).toBe(2);
+  expect(scanButton().disabled).toBe(true);
+  await formComesToRest();
+  expect(scanButton().disabled).toBe(false);
+
+  await press('Cancel');
+  await waitFor(() => expect(formCount()).toBe(1));
   expect(scanButton().disabled).toBe(false);
 });

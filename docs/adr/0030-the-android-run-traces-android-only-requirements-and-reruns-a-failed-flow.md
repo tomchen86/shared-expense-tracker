@@ -1,7 +1,7 @@
 # ADR-0030: The Android run traces the requirements that hold only on Android, and runs a failed flow once more
 
 - Date: 2026-11-22
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0088
 
 ## Context
 
