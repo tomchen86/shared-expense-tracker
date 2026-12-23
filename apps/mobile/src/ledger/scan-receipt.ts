@@ -52,7 +52,7 @@ export type ReceiptScan =
   | { outcome: 'text'; pages: ReceiptLine[][] }
   /** What the QR codes of a Taiwan e-invoice say, in TWD: no page was recognized (LEDGER-599.1). */
   | { outcome: 'invoice'; reading: ReceiptReading }
-  /** Nothing was chosen, or a later scan took this one's place: nothing to do or to say. */
+  /** Nothing was chosen, or the scan was ended before its text was there: nothing to do or to say. */
   | { outcome: 'cancelled' }
   | {
       outcome: 'notRead';
@@ -93,9 +93,11 @@ const notRead = (reason: NotRead['reason']): NotRead => ({
 interface Scan {
   /** The system's question, camera or picker is still to come, or open: nothing was chosen yet. */
   choosing: boolean;
-  /** Another scan took this one's place (LEDGER-551.1). */
-  replaced: boolean;
-  /** Ends the reading at once, whatever step it is in. */
+  /** One of the three is open, and the user's to close (LEDGER-588.1). */
+  open: boolean;
+  /** Its screen ended it (LEDGER-588.1), or another scan took its place (LEDGER-551.1). */
+  over: boolean;
+  /** Has it say so at once, whatever step it is in. */
   stop?: () => void;
   /** Settles once the copies are gone, and never rejects. */
   ended?: Promise<ReceiptScan>;
@@ -107,21 +109,23 @@ let latest: Scan | undefined;
 /**
  * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
- * Ends as cancelled, and goes no further, once `ended` is aborted (LEDGER-588.1). Looks for a Taiwan
+ * Ends as cancelled, and goes no further, once `signal` is aborted (LEDGER-588.1). Looks for a Taiwan
  * e-invoice's codes first when the expense's `currency` is TWD (LEDGER-599.1). Never rejects.
  */
 export async function scanReceipt(
   source: ReceiptSource,
   onReading: () => void = () => undefined,
-  ended?: AbortSignal,
+  signal?: AbortSignal,
   currency?: string,
 ): Promise<ReceiptScan> {
   // A stub: no code is looked for yet.
   void currency;
   const before = latest;
-  if (before?.choosing) return CANCELLED;
-  const scan: Scan = { choosing: true, replaced: false };
+  if (before && (before.open || (before.choosing && !before.over)))
+    return CANCELLED;
+  const scan: Scan = { choosing: true, open: false, over: false };
   latest = scan;
+  signal?.addEventListener('abort', () => end(scan));
   scan.ended = takeThePlaceOf(before).then(() =>
     untilItEnds(scan, source, onReading),
   );
@@ -130,9 +134,14 @@ export async function scanReceipt(
 
 async function takeThePlaceOf(before: Scan | undefined) {
   if (!before) return;
-  before.replaced = true;
-  before.stop?.();
+  end(before);
   await before.ended;
+}
+
+/** Ends it at once, or as soon as the user has closed what is open. */
+function end(scan: Scan) {
+  scan.over = true;
+  if (!scan.open) scan.stop?.();
 }
 
 async function untilItEnds(
@@ -149,7 +158,7 @@ async function untilItEnds(
   ]);
   await giveBack().catch(() => undefined);
   if (latest === scan) latest = undefined;
-  return scan.replaced ? CANCELLED : result;
+  return scan.over ? CANCELLED : result;
 }
 
 async function read(
@@ -157,10 +166,14 @@ async function read(
   source: ReceiptSource,
   onReading: () => void,
 ): Promise<ReceiptScan> {
+  // It may have been ended while it waited for the one before.
+  goOn(scan);
   if (!isNewEnough(await androidLevel())) return notRead('noScanner');
-  const missing = source === 'camera' && (await whyNoCamera());
+  const missing = source === 'camera' && (await whyNoCamera(scan));
   if (missing) return notRead(missing);
-  const count = await chooseReceipt(source, MOST_PAGES);
+  const count = await untilClosed(scan, () =>
+    chooseReceipt(source, MOST_PAGES),
+  );
   scan.choosing = false;
   if (count === null) return CANCELLED;
   if (count > MOST_PAGES) return notRead('tooLong');
@@ -175,15 +188,27 @@ async function read(
 }
 
 /** Why the document camera is not to be opened, if it is not (LEDGER-550.1, LEDGER-561.1). */
-async function whyNoCamera(): Promise<NotRead['reason'] | undefined> {
+async function whyNoCamera(scan: Scan): Promise<NotRead['reason'] | undefined> {
   const camera = await howTheCameraStands();
+  goOn(scan);
   if (camera === 'none') return 'noScanner';
   if (camera === 'notDownloaded') {
     // The scan does not wait for the answer (LEDGER-562.1).
     downloadDocumentCamera().catch(() => undefined);
     return 'notDownloaded';
   }
-  return (await askForCamera()) ? undefined : 'camera';
+  return (await untilClosed(scan, askForCamera)) ? undefined : 'camera';
+}
+
+/** Opens the system's question, camera or picker. A scan that was ended goes on neither to it nor from it. */
+async function untilClosed<T>(scan: Scan, open: () => Promise<T>): Promise<T> {
+  goOn(scan);
+  scan.open = true;
+  const answer = await open().finally(() => {
+    scan.open = false;
+  });
+  goOn(scan);
+  return answer;
 }
 
 /**
@@ -222,9 +247,9 @@ async function forEach(
   }
 }
 
-/** A step of a scan whose place was taken must not reach the receipt of the one that took it. */
+/** A step of a scan that was ended must not reach the receipt of a later one. */
 function goOn(scan: Scan) {
-  if (scan.replaced) throw new Error('Another scan took its place');
+  if (scan.over) throw new Error('The scan was ended');
 }
 
 async function readPage(scan: Scan, page: number): Promise<ReceiptLine[]> {

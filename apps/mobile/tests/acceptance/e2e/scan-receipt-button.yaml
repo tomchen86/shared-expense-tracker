@@ -6,9 +6,9 @@ tags:
 # On Android, run this on an emulator image without the Play Store: one with it downloads Google's
 # scanner, whose own screen may then open, and the flow does not drive that.
 #
-# Only a device tells a tap from a long press, and shows the menu that iOS draws. A simulator has no
-# document camera, and such an emulator cannot download Google's, so the flow ends where the scan
-# with it begins: with the system's question or with a message of LEDGER-583.2.
+# Only a device tells a tap from a long press, and shows the menu that iOS draws. The flow ends where
+# the scan with the camera begins. On such an emulator, which cannot download Google's scanner, that
+# is a message of LEDGER-583.2. On a simulator it is any of the three that LEDGER-585.1 names.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
@@ -61,14 +61,17 @@ tags:
 - waitForAnimationToEnd
 - assertNotVisible: Choose Photo
 - assertVisible: Expense title
-# Tapped, it goes straight to the camera.
+# Tapped, it goes straight to the camera. On iOS 27.2 the document camera opens on a simulator too,
+# since Maestro allows the app everything, and the system's alert "Unable to capture media" stands
+# over it. The other texts are the camera's own, without that alert, the system's question, as
+# iOS 27 and earlier versions word it, and the app's message where there is no document camera.
 - tapOn: Scan Receipt
 - runFlow:
     when:
       platform: iOS
     commands:
       - extendedWaitUntil:
-          visible: .*Would Like to Access the Camera|Unable to Read Receipt
+          visible: Unable to capture media|Position the document in view.*|Allow .* to access your camera\?|.*Would Like to Access the Camera|Unable to Read Receipt
           timeout: 10000
 - runFlow:
     when:

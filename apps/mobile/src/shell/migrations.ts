@@ -75,4 +75,7 @@ export const appMigrations: readonly string[] = [
   categoryIconMigration,
   syncMoneyComparisonsMigration,
   categoryNameMigration,
+  `ALTER TABLE local_identity
+    ADD COLUMN scansReceipts INTEGER NOT NULL DEFAULT 0
+    CHECK (scansReceipts IN (0, 1))`,
 ];

@@ -176,13 +176,20 @@ test('[LEDGER-588.1] opens no camera when it is ended while the system asks for 
   expect(steps('choose')).toEqual([]);
 });
 
+// The app cannot tell a picker that is open from one that is closed while another app is still
+// handing over what was chosen there, so `choose` stands for both.
 test.each([
-  ['chooses two photos', PAGES],
-  ['chooses eleven', Array.from({ length: 11 }, () => PAGES[0])],
-  ['closes it', null],
+  ['chooses two photos', PAGES, undefined],
+  ['chooses eleven', Array.from({ length: 11 }, () => PAGES[0]), undefined],
+  ['closes it', null, undefined],
+  [
+    'chooses one that is not handed over',
+    [PAGES[0]],
+    new Error('The other app does not answer'),
+  ],
 ])(
-  '[LEDGER-588.1] leaves an open picker to the user, and reads nothing when the user then %s',
-  async (_, chosen) => {
+  '[LEDGER-588.1] leaves an open picker to the user, reads nothing when the user then %s, and only after that opens one for another scan',
+  async (_, chosen, failure) => {
     userChooses(chosen);
     const picker = hold('choose');
     const { scan, end, reading } = start('photos');
@@ -190,15 +197,17 @@ test.each([
 
     end();
     expect(await soon(scan, 50)).toBe('nothing yet');
-    // The picker is still open, so another scan opens nothing (LEDGER-551.1).
     expect(await soon(scanReceipt('files'))).toEqual(CANCELLED);
 
-    picker();
+    picker(failure);
     expect(await soon(scan)).toEqual(CANCELLED);
     expect(steps('open')).toEqual([]);
     expect(steps('choose')).toEqual(['choose photos 10']);
     expect(reading).not.toHaveBeenCalled();
     expect(holdsACopy()).toBe(false);
+
+    userChooses([PAGES[0]]);
+    expect(await soon(scanReceipt('photos'))).toEqual(SOUP);
   },
 );
 
