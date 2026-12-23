@@ -122,7 +122,7 @@ test("[LEDGER-118.2] draws only the first cards of a group's 300 expenses, and c
 
   expectOnlyTheFirstCards(groupCardTitles('Brisbane'));
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $300.00']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $150.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $150.00"]);
 });
 
 // The number of cards on All Time

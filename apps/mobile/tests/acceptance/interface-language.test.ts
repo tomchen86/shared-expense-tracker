@@ -36,7 +36,7 @@ test.each<[string[], string | undefined, string]>([
   [['bad_tag', 'zh-TW'], undefined, traditional],
   [[], undefined, 'en'],
 ])(
-  '[SHELL-77.1] preferences %j with app choice %s use %s',
+  '[SHELL-77.2] preferences %j with app choice %s use %s',
   (list, choice, expected) => {
     expect(
       interfaceLanguage(
@@ -57,7 +57,7 @@ test.each([
   ['zh-Hans-TW', 'Hant', 'TW', 'en'],
   ['fr', 'Hant', 'TW', 'en'],
 ])(
-  '[SHELL-77.1] tag %s with reported script %s and language region %s',
+  '[SHELL-77.2] tag %s with reported script %s and language region %s',
   (languageTag, languageScriptCode, languageRegionCode, expected) => {
     expect(
       interfaceLanguage([
@@ -124,6 +124,10 @@ function expectTraditional(key: string, text: string) {
   });
 }
 
+// How each interface language is written in both of them (SHELL-92.1): the only two messages that
+// read the same in both.
+const LANGUAGE_NAMES = ['English', '繁體中文'];
+
 // Enumerate the shipping pair on every run, even for features added after these tests.
 test('[SHELL-79.2] every shipped message has both forms', () => {
   const en = messages.en;
@@ -136,7 +140,9 @@ test('[SHELL-79.2] every shipped message has both forms', () => {
     const source = en[key];
     const translated = zh[key];
     expect(typeof translated).toBe(typeof source);
-    if (typeof source === 'string') {
+    if (typeof source === 'string' && LANGUAGE_NAMES.includes(source)) {
+      expect({ key, translated }).toEqual({ key, translated: source });
+    } else if (typeof source === 'string') {
       expect(source.trim()).not.toBe('');
       expect(translated).toEqual(expect.stringMatching(/\S/u));
       expect(translated).not.toBe(source);

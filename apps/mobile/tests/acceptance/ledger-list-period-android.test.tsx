@@ -135,7 +135,7 @@ test("[LEDGER-112.2] shows From and To under the period row as dates in the phon
   expect(dates).toEqual(['Oct 1, 2026', 'Oct 30, 2026']);
 });
 
-test('[SHELL-72.2] puts Filters at the right of the header as a filter_list icon button of at least 48 dp on Android', async () => {
+test('[SHELL-72.3] puts Filters at the right of the header as a filter_list icon button of at least 48 dp on Android', async () => {
   await startExpenses();
 
   const filters = await waitFor(() => {
@@ -152,7 +152,7 @@ test('[SHELL-72.2] puts Filters at the right of the header as a filter_list icon
   expect(touchSize(filters).height).toBeGreaterThanOrEqual(48);
 });
 
-test("[SHELL-72.2] puts a screen's menu to the right of Filters on Android", async () => {
+test("[SHELL-72.3] puts a screen's menu to the right of Filters on Android", async () => {
   await startWithGroups({ Brisbane: [] });
 
   await showGroup('Brisbane');

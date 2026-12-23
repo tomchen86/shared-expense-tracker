@@ -185,11 +185,10 @@ test('[LEDGER-389.1] [GROUPS-196.1] shows the name instead once the member’s o
 
   await waitFor(() => expect(balancesLines()).toContain('Dana'));
   expect(balancesLines()).not.toContain(STRANGER);
-  expect(balancesLines().slice(-4)).toEqual([
+  expect(balancesLines().slice(-3)).toEqual([
     'Dana',
     'Is Owed $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $50.00 · Received $0.00',
+    'Repaid $50.00',
   ]);
   await closeBalances();
   expect(repaymentRowTitles('Brisbane')).toEqual(['Dana paid Casey']);
@@ -203,25 +202,23 @@ test('[GROUPS-196.1] lists that ID in Balances after the members, with its net a
     expect(repaymentRowTitles('Brisbane')).toEqual([STRANGER_ROW]),
   );
   // Your own net counts what you paid and received alone.
-  expect(balanceLines('Brisbane')).toEqual(['You owe: $33.34']);
+  expect(balanceLines('Brisbane')).toEqual(['You owe $33.34']);
 
   await openBalances('Brisbane');
 
   expect(balancesLines()).toEqual([
     'Taylor (You)',
     'Owes $33.34',
-    'Paid $0.00 · Share $33.34',
+    'Share $33.34',
     'Casey',
     'Is Owed $16.68',
-    'Paid $100.01 · Share $33.33',
-    'Repaid $0.00 · Received $50.00',
+    'Paid $100.01 · Share $33.33 · Received $50.00',
     'Blake',
     'Owes $33.34',
-    'Paid $0.00 · Share $33.34',
+    'Share $33.34',
     STRANGER,
     'Is Owed $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $50.00 · Received $0.00',
+    'Repaid $50.00',
   ]);
 });
 
@@ -249,11 +246,10 @@ test('[GROUPS-196.1] [GROUPS-181.1] does not say Everyone is settled up while th
   await openBalances('Brisbane');
 
   expect(allBalancesLines()).not.toContain(EVERYONE_SETTLED);
-  expect(balancesLines().slice(-4)).toEqual([
+  expect(balancesLines().slice(-3)).toEqual([
     STRANGER,
     'Is Owed $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $50.00 · Received $0.00',
+    'Repaid $50.00',
   ]);
 });
 
@@ -288,24 +284,19 @@ test('[GROUPS-196.1] [GROUPS-181.1] lists two IDs that are no members and owe ea
   expect(balancesLines()).toEqual([
     'Taylor (You)',
     'Settled up',
-    'Paid $0.00 · Share $33.34',
-    'Repaid $33.34 · Received $0.00',
+    'Share $33.34 · Repaid $33.34',
     'Casey',
     'Settled up',
-    'Paid $100.01 · Share $33.33',
-    'Repaid $0.00 · Received $66.68',
+    'Paid $100.01 · Share $33.33 · Received $66.68',
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $33.34',
-    'Repaid $33.34 · Received $0.00',
+    'Share $33.34 · Repaid $33.34',
     receiver,
     'Owes $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $0.00 · Received $50.00',
+    'Received $50.00',
     STRANGER,
     'Is Owed $50.00',
-    'Paid $0.00 · Share $0.00',
-    'Repaid $50.00 · Received $0.00',
+    'Repaid $50.00',
   ]);
 });
 

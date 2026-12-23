@@ -40,7 +40,7 @@ module.exports = {
     './apps/mobile/src/backup/category-names.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 98 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 98.03 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
     // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
@@ -48,16 +48,17 @@ module.exports = {
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
     // Android's list dialog of a more_vert menu (SHELL-48.3).
     './apps/mobile/src/ui/list-dialog.android.tsx': { branches: 100 },
-    './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
+    './apps/mobile/src/groups/group-summary.tsx': { branches: 90 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.73 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
-    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.21 },
+    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1), and its
+    // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.55 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -109,7 +110,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.29 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.82 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -124,7 +125,7 @@ module.exports = {
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
-    // Stores the app before #314 left unsent (SYNC-411.2). The ledger a test loses mid-sync is one
+    // Stores the app before #314 left unsent (SYNC-411.4). The ledger a test loses mid-sync is one
     // that becomes a read-only copy.
     './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.2), written in the same transaction.
@@ -162,7 +163,7 @@ module.exports = {
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
-    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 86.48 },
+    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 88.05 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
@@ -233,7 +234,7 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.9 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 93.75 },
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },

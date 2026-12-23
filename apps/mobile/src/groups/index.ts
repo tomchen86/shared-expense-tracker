@@ -179,7 +179,7 @@ export type ListedMember = GroupMember & { groupId: string; removed: number };
  * Every group's members and former members, in the order of their positions: adding, adding
  * back and removing a member each give them `MAX(position) + 1` over every row of the group, so
  * the members keep the order of Members (GROUPS-24.5) and the former members the order they were
- * removed in (GROUPS-71.3), and a member added or added back after a removal is listed after the
+ * removed in (GROUPS-71.4), and a member added or added back after a removal is listed after the
  * former members already removed.
  */
 export function listEveryMember(database: SqlExecutor) {

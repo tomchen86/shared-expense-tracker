@@ -23,14 +23,20 @@ import { cardTitles, expensesRoot, linesIn } from './ledger-expense-list-app';
 import {
   NO_MATCHES_HINT,
   NO_MATCHES_TITLE,
+  REMOVE_FILTERS,
   SAVE_FILTER,
   amountTexts,
   applySaved,
   clearFiltersButton,
   closeList,
   conditionRow,
+  deletableFilters,
+  deleteSaved,
   filtersAction,
-  isColor,
+  filtersButton,
+  filtersButtonEnabled,
+  filtersIcon,
+  hasSavedSection,
   listButtons,
   listOpen,
   noMatchesTitle,
@@ -55,7 +61,8 @@ import {
   groupCardTitles,
   startWithGroups,
 } from './ledger-group-expense-app';
-import { showGroup } from './group-balances-app';
+import { drawnIn, showGroup } from './group-balances-app';
+import { iconsIn } from './shell-actions-app';
 import { allowWrites, settle } from './shell-appearance-app';
 import { componentsIn } from './shell-tabs-app';
 import { useThemeColors } from '../../src/ui/theme';
@@ -66,7 +73,7 @@ import type { Database } from '../../src/storage';
 // iOS. Here the lists are sheets, the Filters action is a header icon and Save Filter uses a
 // Material dialog. The capsules and their Material menus (LEDGER-136.2), the
 // sheet of the Amount capsule (LEDGER-150.1) and the keyboard of the dialog that names a filter
-// (LEDGER-143.5) are checked by E2E flows tagged android. Here we can edit its Compose field.
+// (LEDGER-143.6) are checked by E2E flows tagged android. Here we can edit its Compose field.
 
 let mockOpen: () => Promise<Database>;
 
@@ -350,7 +357,7 @@ test.each(['reported', 'pending'])(
 );
 
 test.each(['reported', 'pending'])(
-  '[LEDGER-429.1] [LEDGER-143.5] [LEDGER-144.1] Android replaces only the exact match without confirmation on a group with the last edit %s',
+  '[LEDGER-429.1] [LEDGER-143.6] [LEDGER-144.2] Android replaces only the exact match without confirmation on a group with the last edit %s',
   async (timing) => {
     const app = await startWithGroups({ Brisbane: ['Casey'] });
     await showGroup('Brisbane');
@@ -407,21 +414,81 @@ test.each(['reported', 'pending'])(
   },
 );
 
+// Deleting a saved filter
+
+test('[LEDGER-446.1] [LEDGER-144.2] deletes a saved filter at once with the Delete action of its row on Android, with no question', async () => {
+  const asked = jest.mocked(Alert.alert);
+  await startExpenses();
+  await setAmounts('Expenses', '7');
+  await openFilters('Expenses');
+  await pressInFilters(SAVE_FILTER);
+  await enterName('Mine');
+  await tapSave();
+  expect(savedFilters()).toEqual([['Mine', true]]);
+  expect(deletableFilters()).toEqual(['Mine']);
+
+  await deleteSaved('Mine');
+
+  expect(asked).not.toHaveBeenCalled();
+  expect(hasSavedSection()).toBe(false);
+  expect(filtersOpen()).toBe(true);
+  expect(amountTexts()).toEqual(['7', '']);
+  expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+});
+
+// Remove Filters
+
+test('[LEDGER-139.2] draws Remove Filters with do_not_disturb_on on Android, gray and disabled while the list has no filter', async () => {
+  const { accent, textMuted } = (await renderHook(() => useThemeColors()))
+    .result.current;
+  await startWithThree();
+  await openFilters('Expenses');
+  const shown = () => {
+    const button = filtersButton(REMOVE_FILTERS)!;
+    const icons = iconsIn(button, 'android');
+    return {
+      icons: icons.map(({ name }) => name),
+      colors: [
+        ...icons.map(({ color }) => color),
+        ...drawnIn(button, REMOVE_FILTERS).map(({ color }) => color),
+      ],
+    };
+  };
+
+  expect(filtersButton(REMOVE_FILTERS)).toBeDefined();
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(false);
+  expect(shown()).toEqual({
+    icons: ['do_not_disturb_on'],
+    colors: [textMuted, textMuted],
+  });
+
+  await typeAmount('Lowest amount', '10');
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(true);
+  expect(shown()).toEqual({
+    icons: ['do_not_disturb_on'],
+    colors: [accent, accent],
+  });
+
+  await pressInFilters(REMOVE_FILTERS);
+  expect(amountTexts()).toEqual(['', '']);
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(false);
+});
+
 // The Filters action in the header
 
-test('[LEDGER-132.1] [SHELL-72.2] draws the Filters icon in the accent color and reads it as Filters, on while the list has a filter on Android', async () => {
+test('[LEDGER-132.2] [SHELL-72.3] draws the Filters icon in the accent color and reads it as Filters, on while the list has a filter on Android', async () => {
   const { accent } = (await renderHook(() => useThemeColors())).result.current;
   await startWithThree();
   expect(filtersAction('Expenses').name).toBe('Filters');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(false);
+  expect(filtersIcon('Expenses', accent)).toBe('off');
 
   await turnPaidByMe(true);
   expect(filtersAction('Expenses').name).toBe('Filters, on');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(true);
+  expect(filtersIcon('Expenses', accent)).toBe('on');
 
   await turnPaidByMe(false);
   expect(filtersAction('Expenses').name).toBe('Filters');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(false);
+  expect(filtersIcon('Expenses', accent)).toBe('off');
 });
 
 // A filter that leaves no expense

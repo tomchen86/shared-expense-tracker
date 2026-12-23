@@ -499,7 +499,7 @@ test('[LEDGER-373.1] [LEDGER-374.2] lets Save raise a repayment above what was o
   await expectRepaymentFormClosed();
   await goBackFrom(REPAYMENT);
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $5.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $5.00']),
   );
   await openBalances('Brisbane');
   expect(allBalancesLines()).not.toContain(EVERYONE_SETTLED);
@@ -554,7 +554,7 @@ test('[LEDGER-373.1] disables Save when the amount is not legal in the currency 
 test('[LEDGER-374.2] saves a changed amount under the same ID, goes back to the details, and moves the nets', async () => {
   await startWithCaseysRepayment();
   const before = await theRepayment();
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 
   await editRepayment('Brisbane', ROW, { amount: '15' });
 
@@ -573,7 +573,7 @@ test('[LEDGER-374.2] saves a changed amount under the same ID, goes back to the 
       'Repayment',
     ]),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $25.00"]);
 });
 
 test('[LEDGER-374.2] saves another payer under his member ID, and moves the repayment between their rows of Balances', async () => {
@@ -594,15 +594,13 @@ test('[LEDGER-374.2] saves another payer under his member ID, and moves the repa
   expect(balancesLines()).toEqual([
     YOU,
     'Is Owed $20.00',
-    'Paid $60.00 · Share $20.00',
-    'Repaid $0.00 · Received $20.00',
+    'Paid $60.00 · Share $20.00 · Received $20.00',
     'Casey',
     'Owes $20.00',
-    'Paid $0.00 · Share $20.00',
+    'Share $20.00',
     'Blake',
     'Settled up',
-    'Paid $0.00 · Share $20.00',
-    'Repaid $20.00 · Received $0.00',
+    'Share $20.00 · Repaid $20.00',
   ]);
 });
 
@@ -623,7 +621,7 @@ test('[LEDGER-374.2] turns a repayment the other way round when From and To are 
   await waitFor(() =>
     expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Casey']),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $60.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $60.00"]);
 });
 
 test('[LEDGER-374.2] moves a repayment under its new date', async () => {
@@ -707,7 +705,7 @@ test('[LEDGER-374.2] saves a changed currency with the amount in its units, and 
     currency: 'JPY',
   });
   await repay({ to: 'Casey', currency: 'JPY', amount: '1500' });
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 
   await editRepayment('Brisbane', 'You paid Casey', {
     currency: 'USD',
@@ -721,8 +719,8 @@ test('[LEDGER-374.2] saves a changed currency with the amount in its units, and 
   });
   await waitFor(() =>
     expect(balanceLines('Brisbane')).toEqual([
-      'You owe: ¥1,500',
-      "You're owed: $52.34",
+      'You owe ¥1,500',
+      "You're owed $52.34",
     ]),
   );
 });
@@ -737,7 +735,7 @@ test("[LEDGER-374.2] keeps the group screen's period when a repayment is moved t
 
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
   expect(periodName(brisbane())).toBe('October 2026');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   expect((await theRepayment()).date).toBe('2026-09-30');
 });
 
@@ -772,7 +770,7 @@ test('[LEDGER-374.2] keeps the changed repayment and the nets after the app star
       'Repayment',
     ]),
   );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $25.00"]);
 });
 
 // Cancelling, saving, and when saving fails

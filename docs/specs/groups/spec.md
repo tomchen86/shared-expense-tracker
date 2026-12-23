@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Groups: the group list on the Groups root screen, New Group, which creates a group, each group's screen, and Members, Rename Member and Rename Group, opened from the group's screen; archiving and restoring groups, and Archived Groups on the Settings tab, which lists archived groups; and the groups and members stored in the local data (ADR-0006). Each group has a group ID, a name and members; each member has a member ID and a name, your member in a group also has a user ID, and members added from Members have no user ID. You are this phone's local identity: your user ID, personal space ID, personal participant ID and name are all in the local identity (shell). A name has been saved when the name is not the empty string. Your member in a group is the member whose user ID equals your user ID; the group's other members are others. A former member is someone who was removed from a group and has not been added back; a group's members count only its current members, not former members. A shared ledger is a group that has become a shared ledger on this phone (sync). Two member names are the same name when they are the same after being trimmed and converted to lowercase (JavaScript's `toLowerCase()`, not depending on the device's language setting). New Group is the form that creates a group. A group is being created from when New Group starts writing the group to the local data until it is saved or cannot be saved. Rename Member and Rename Group are the name forms; Members' name field is the field for adding a member that appears after "Add Member" is tapped on Members (GROUPS-29.2); Members' member list is the member rows, plus the "Add Member" or name field at the end, and the sentence below the list about the limit on the number of people (GROUPS-105.1); "Invite with Link" is above the member list, in a section of its own, not a row of the list (GROUPS-106.1), and for the Invite it opens, see sharing; a request on the phone is a request this phone made with an invite link to join someone else's group, in any of the six states (sharing), and the request's card is the card the Groups root screen shows for it (GROUPS-108.2); a received request is a request that this phone can read, from another phone to join a shared ledger on this phone (sharing's SHARING-190.2, SHARING-191.3), and among them a takeover request is one to take over a member who already has a phone (sharing's SHARING-191.3); they show in the button on the group's screen (GROUPS-130.2) and in the requests section of Members (GROUPS-131.2), and tapping one pops up the request's menu (GROUPS-132.2); a member with a phone is a member for whom the shared ledger stores a user ID, or a member that another phone's entry in the roster represents, whatever that entry's user ID (sync's SYNC-251.2, sharing's SHARING-95.2): your member always is, and so is a member another phone represents with your user ID, though no user ID is stored for that member; saving is in progress from when a name form or Members' name field starts writing to the local data until it is saved or cannot be saved, so while the name is blank or is the same name as a member's, or while the app is still asking whether to add a former member back, saving is not in progress; removing is in progress from when Remove from Group is chosen until it is saved or cannot be saved; when a member another phone represents is removed, it is from when "Remove" is tapped in the confirmation until the removal has a result (GROUPS-151.1); leaving is in progress from when "Leave" is tapped in the confirmation until leaving has a result. A member another phone represents is a member that another phone's entry in the shared ledger's roster represents, whatever that entry's user ID (sync's SYNC-251.2). A read-only copy is a shared ledger that no longer syncs on this phone and can only be viewed (sync's SYNC-300.1 to SYNC-302.1): this phone was removed, was taken over by another phone (sync's SYNC-330.2), left, or its authorization lapsed. Of what this spec says unarchived groups and shared ledgers can do—renaming, adding and removing members, inviting, approving requests, adding expenses—a read-only copy can do none, and its screen shows as an archived group's does (GROUPS-155.5, GROUPS-156.2); its card stays where it was (GROUPS-153.1). The user can delete it from this phone (GROUPS-157.2 to GROUPS-159.1); the app deletes no other group. An archived group is a group marked as archived in the local data, and its group ID, name and members all stay; the other groups are unarchived groups; restoring is removing the archived mark. Archiving is in progress from when the archiving starts being written to the local data until it is saved or cannot be saved; restoring is in progress in the same way. A group's card is its card on the Groups root screen, and an archived group's card is its card on Archived Groups. A group's screen is on the Groups tab, and on the Settings tab when opened from an archived group's card; Members and the name forms opened from the group's screen are in the same tab as it. A group's screen also lists the group's expenses that are not in the trash, whose date is in the period of the group's screen, and that pass this screen's filter (GROUPS-61.7); for expense cards, details screens, the trash, the period, the period row, filters and the capsule row, see ledger. Balances is the screen opened from the group's screen that lists the paid, share and net of each person in the group, and it is in the same tab as the group's screen. A person's paid in a group in a currency is the total of the amounts recorded under their member ID in the payments of the group's expenses in that currency that are not in the trash; their share is the total of the amounts recorded under their member ID in the shares of these expenses; their repaid is the total of the amounts of the group's repayments (ledger) in that currency of which they are the payer, and their received the total of those of which they are the receiver; repayments in the trash (ledger's LEDGER-377.1) do not count, and every other repayment ledger speaks of counts, that is, those this phone recorded and those an import brought in, while those a shared ledger received from other phones do not count; net is paid minus share, plus repaid, minus received. A group has repayments when the local data has repayments that belong to it and are not in the trash. Your paid, share and net are those of your member in the group. A group's amounts are the total above the list on the group's screen (GROUPS-68.10) and your net, Balances, and the share and net on the group's card; they are all kept apart by currency, and amounts in different currencies are not added up or converted.
+Groups: the group list on the Groups root screen, New Group, which creates a group, each group's screen, and Members, Rename Member and Rename Group, opened from the group's screen; archiving and restoring groups, and Archived Groups on the Settings tab, which lists archived groups; and the groups and members stored in the local data (ADR-0006). Each group has a group ID, a name and members; each member has a member ID and a name, your member in a group also has a user ID, and members added from Members have no user ID. You are this phone's local identity: your user ID, personal space ID, personal participant ID and name are all in the local identity (shell). A name has been saved when the name is not the empty string. Your member in a group is the member whose user ID equals your user ID; the group's other members are others. A former member is someone who was removed from a group and has not been added back; a group's members count only its current members, not former members. A shared ledger is a group that has become a shared ledger on this phone (sync). Two member names are the same name when they are the same after being trimmed and converted to lowercase (JavaScript's `toLowerCase()`, not depending on the device's language setting). New Group is the form that creates a group. A group is being created from when New Group starts writing the group to the local data until it is saved or cannot be saved. Rename Member and Rename Group are the name forms; Members' name field is the field for adding a member that appears after "Add Member" is tapped on Members (GROUPS-29.2); Members' member list is the member rows, plus the "Add Member" or name field at the end, and the sentence below the list about the limit on the number of people (GROUPS-105.1); "Invite with Link" is above the member list, in a section of its own, not a row of the list (GROUPS-106.2), and for the Invite it opens, see sharing; a request on the phone is a request this phone made with an invite link to join someone else's group, in any of the six states (sharing), and the request's card is the card the Groups root screen shows for it (GROUPS-108.2); a received request is a request that this phone can read, from another phone to join a shared ledger on this phone (sharing's SHARING-190.2, SHARING-191.3), and among them a takeover request is one to take over a member who already has a phone (sharing's SHARING-191.3); they show in the button on the group's screen (GROUPS-130.2) and in the requests section of Members (GROUPS-131.2), and tapping one pops up the request's menu (GROUPS-132.2); a member with a phone is a member for whom the shared ledger stores a user ID, or a member that another phone's entry in the roster represents, whatever that entry's user ID (sync's SYNC-251.2, sharing's SHARING-95.2): your member always is, and so is a member another phone represents with your user ID, though no user ID is stored for that member; saving is in progress from when a name form or Members' name field starts writing to the local data until it is saved or cannot be saved, so while the name is blank or is the same name as a member's, or while the app is still asking whether to add a former member back, saving is not in progress; removing is in progress from when Remove from Group is chosen until it is saved or cannot be saved; when a member another phone represents is removed, it is from when "Remove" is tapped in the confirmation until the removal has a result (GROUPS-151.1); leaving is in progress from when "Leave" is tapped in the confirmation until leaving has a result. A member another phone represents is a member that another phone's entry in the shared ledger's roster represents, whatever that entry's user ID (sync's SYNC-251.2). A read-only copy is a shared ledger that no longer syncs on this phone and can only be viewed (sync's SYNC-300.1 to SYNC-302.1): this phone was removed, was taken over by another phone (sync's SYNC-330.2), left, or its authorization lapsed. Of what this spec says unarchived groups and shared ledgers can do—renaming, adding and removing members, inviting, approving requests, adding expenses—a read-only copy can do none, and its screen shows as an archived group's does (GROUPS-155.5, GROUPS-156.2); its card stays where it was (GROUPS-153.1). The user can delete it from this phone (GROUPS-157.2 to GROUPS-159.1); the app deletes no other group. An archived group is a group marked as archived in the local data, and its group ID, name and members all stay; the other groups are unarchived groups; restoring is removing the archived mark. Archiving is in progress from when the archiving starts being written to the local data until it is saved or cannot be saved; restoring is in progress in the same way. A group's card is its card on the Groups root screen, and an archived group's card is its card on Archived Groups. A group's screen is on the Groups tab, and on the Settings tab when opened from an archived group's card; Members and the name forms opened from the group's screen are in the same tab as it. A group's screen also lists the group's expenses that are not in the trash, whose date is in the period of the group's screen, and that pass this screen's filter (GROUPS-61.7); for expense cards, details screens, the trash, the period, the period row, filters and the capsule row, see ledger. Balances is the screen opened from the group's screen that lists the paid, share and net of each person in the group, and it is in the same tab as the group's screen. A person's paid in a group in a currency is the total of the amounts recorded under their member ID in the payments of the group's expenses in that currency that are not in the trash; their share is the total of the amounts recorded under their member ID in the shares of these expenses; their repaid is the total of the amounts of the group's repayments (ledger) in that currency of which they are the payer, and their received the total of those of which they are the receiver; repayments in the trash (ledger's LEDGER-377.1) do not count, and every other repayment ledger speaks of counts, that is, those this phone recorded and those an import brought in, while those a shared ledger received from other phones do not count; net is paid minus share, plus repaid, minus received. A group has repayments when the local data has repayments that belong to it and are not in the trash. Your paid, share and net are those of your member in the group. A group's amounts are the total above the list on the group's screen (GROUPS-68.10) and your net, Balances, and the share and net on the group's card; they are all kept apart by currency, and amounts in different currencies are not added up or converted.
 
 ## Requirements
 
@@ -1417,12 +1417,12 @@ WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL 
 
 ### Requirement: GROUPS-179.1 Removing a member does not change repayments
 
-WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL not change this group's repayments: each repayment they repaid or received keeps its amount and member IDs, and still counts toward each person's net (GROUPS-71.3), and the repayment's row uses the name stored for them (ledger's LEDGER-350.3); after they are added back (GROUPS-34.4), these repayments are still recorded under their original member ID.
+WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL not change this group's repayments: each repayment they repaid or received keeps its amount and member IDs, and still counts toward each person's net (GROUPS-71.4), and the repayment's row uses the name stored for them (ledger's LEDGER-350.3); after they are added back (GROUPS-34.4), these repayments are still recorded under their original member ID.
 
 #### Scenario: removing the payer
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Blake repaying Taylor 20.00 USD is recorded, and then Blake is removed from Brisbane
-- **THEN** the stored repayment is the same as before the removal; your net is still "You're owed: $20.00"; on Balances, Blake is "Settled up" and "Repaid $20.00 · Received $0.00"; that row on Brisbane's screen is still "Blake paid you"
+- **THEN** the stored repayment is the same as before the removal; your net is still "You're owed $20.00"; on Balances, Blake is "Settled up" and "Repaid $20.00"; that row on Brisbane's screen is still "Blake paid you"
 
 #### Scenario: adding back
 
@@ -1522,69 +1522,74 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 - **WHEN** Brisbane's only expense Dinner is in the trash, and its only repayment has been deleted too (ledger's LEDGER-377.1)
 - **THEN** Brisbane's screen has no period row and no total, and shows "No expenses in this group yet."; after that repayment is restored, there are the period row "Group Total" and the total "—"
 
-### Requirement: GROUPS-69.6 Your net on a group's screen
+### Requirement: GROUPS-69.7 Your net on a group's screen
 
-WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show your net in this group on the group's screen, below the total above the list (GROUPS-68.10) and above the expense cards, calculated from all of this group's expenses that are not in the trash and all of its repayments that are not in the trash, repayments in the trash not counting (GROUPS-75.3), and following neither the period nor the filter; at most two lines, first "You owe: <the absolute value of the net in each currency whose net is less than 0>", then "You're owed: <the net in each currency whose net is greater than 0>", each sorted by currency code and separated by ", ", its end fading out with a gradient when it does not fit (SHELL-68.1), and with no such line when no currency is in that direction; when the net in every currency is 0, only one line "Settled up"; these lines together are one button with a "›" on the right, which the screen reader reads as one button, reading these lines but not the "›", and then the accessibility hint "Opens Balances", and tapping it opens Balances (GROUPS-70.1); when the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show these lines.
+WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show your net in this group on the group's screen, below the total above the list (GROUPS-68.10) and above the expense cards, calculated from all of this group's expenses that are not in the trash and all of its repayments that are not in the trash, repayments in the trash not counting (GROUPS-75.3), and following neither the period nor the filter. It is one card: at the top, "Balances" in the secondary text color, with a "›" on the right; below that, one line for each currency whose net is not 0, with the absolute value of the net large in the text color and, after it where they fit on one line (GROUPS-207.1), in the secondary text color, "You owe" when the net is less than 0 or "You're owed" when it is greater than 0. The currencies you owe come before those you are owed, each sorted by currency code. When the net in every currency is 0, there is only the one line "Settled up" below "Balances". The whole card is one button, with the accessibility hint "Opens Balances": the screen reader reads "Balances", then "You owe <amount>" or "You're owed <amount>" for each line, or "Settled up", separated by ", ", and not the "›"; tapping it opens Balances (GROUPS-70.1). When the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show this card.
 
 #### Scenario: others owe you
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taxi 25.00 USD, paid by Casey and shared only by Blake
-- **THEN** below the total "$85.00" is "You're owed: $40.00", and below that are the cards; it is a button with a "›" on the right, and the screen reader reads "You're owed: $40.00" and the hint "Opens Balances"
+- **THEN** below the total "$85.00" is a card with "Balances" and a "›" at the top and, below them, "$40.00" with "You're owed" after it; below the card are the expense cards; the card is a button, which the screen reader reads as "Balances, You're owed $40.00" with the hint "Opens Balances"
 
 #### Scenario: you owe others
 
 - **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
-- **THEN** below the total is "You owe: $20.00"
+- **THEN** the card has only the line "$20.00" with "You owe" after it, the amount without a minus sign
 
 #### Scenario: even
 
 - **WHEN** the name is "Taylor", and Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, or only expenses that do not involve you
-- **THEN** below the total is "Settled up"
+- **THEN** the card has "Balances" and "Settled up", with no amount, and the screen reader reads "Balances, Settled up"
 
 #### Scenario: two directions
 
-- **WHEN** the name is "Taylor", and Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
-- **THEN** from top to bottom are "You owe: ¥1,500" and "You're owed: $40.00", the two lines in the same button, which has only one "›" on the right
+- **WHEN** the name is "Taylor", and Brisbane has Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey
+- **THEN** from top to bottom the card has "¥1,500" with "You owe" and "A$30.00" with "You're owed", although AUD comes before JPY, and only one "›"; it is one button, which the screen reader reads as "Balances, You owe ¥1,500, You're owed A$30.00"
 
 #### Scenario: several currencies in the same direction
 
-- **WHEN** the name is "Taylor", and Brisbane has Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
-- **THEN** there is only one line "You're owed: A$30.00, $40.00"
+- **WHEN** the name is "Taylor", and Brisbane has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey
+- **THEN** there are two lines, from top to bottom "A$30.00" with "You're owed" and "$40.00" with "You're owed"
 
 #### Scenario: one currency even
 
 - **WHEN** the name is "Taylor", and Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Coffee 20.00 USD, paid by Taylor and split only with Taylor
-- **THEN** there is only "You owe: ¥1,500", and no "Settled up"
+- **THEN** the only line is "¥1,500" with "You owe", with no "Settled up" and no USD
+
+#### Scenario: in Traditional Chinese
+
+- **WHEN** the name is "Taylor", the interface is Traditional Chinese, and Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **THEN** the card has "分帳餘額" and "US$20.00" with "你應付" after it, and the screen reader reads "分帳餘額，你應付 US$20.00"
 
 #### Scenario: no expenses
 
 - **WHEN** the screen of Brisbane, which has no expenses yet, is opened
-- **THEN** there is no "You're owed", "You owe" or "Settled up"
+- **THEN** there is no "Balances", "You're owed", "You owe" or "Settled up"
 
 #### Scenario: tapping it
 
-- **WHEN** "You're owed: $40.00" is tapped
+- **WHEN** the card with "You're owed $40.00" is tapped
 - **THEN** Brisbane's Balances opens
 
 #### Scenario: not following the period
 
 - **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only Dinner 60.00 USD on `2026-09-30`, paid by Taylor and split between Taylor, Casey and Blake, and the period is changed to this month
-- **THEN** the total is "—", and below it is still "You're owed: $40.00"
+- **THEN** the total is "—", and your net is still "You're owed $40.00"
 
 #### Scenario: while searching
 
 - **WHEN** the name is "Taylor", Brisbane has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taxi 25.00 USD, paid by Casey and shared only by Blake, "dinner" is searched for on Brisbane's screen, and then the search ends
-- **THEN** while searching, there is no "You're owed: $40.00" and no button that opens Balances; after it ends, it is below the total again
+- **THEN** while searching, there is no "Balances", no "You're owed" and no button that opens Balances; after it ends, the card is below the total again
 
 #### Scenario: not following the filter
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and the Min of Amount is changed to "100" in Filters
-- **THEN** the total is "—", below it is still "You're owed: $40.00", and below that is the capsule row
+- **THEN** the total is "—", your net below it is still "You're owed $40.00", and below that is the capsule row
 
 #### Scenario: part repaid
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 5.00 USD is recorded
-- **THEN** your net changes from "You owe: $20.00" to "You owe: $15.00"
+- **THEN** your net changes from "You owe $20.00" to "You owe $15.00"
 
 #### Scenario: repaid in full
 
@@ -1594,22 +1599,22 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 #### Scenario: repaid too much
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 25.00 USD is recorded
-- **THEN** your net is "You're owed: $5.00"
+- **THEN** your net is "You're owed $5.00"
 
 #### Scenario: a repayment between others
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Blake repaying Casey 20.00 USD is recorded
-- **THEN** your net is still "You owe: $20.00"
+- **THEN** your net is still "You owe $20.00"
 
 #### Scenario: each currency kept apart
 
 - **WHEN** the name is "Taylor", Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taylor repaying Casey 1500 JPY is recorded
-- **THEN** your net is only "You're owed: $40.00": the JPY repayment did not touch the USD net
+- **THEN** your net is only "You're owed $40.00": the JPY repayment did not touch the USD net
 
 #### Scenario: only a repayment left
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and then Dinner is moved to the trash
-- **THEN** below the total "—" is "You're owed: $20.00"
+- **THEN** the total is "—", and your net below it is "You're owed $20.00"
 
 #### Scenario: a repayment outside the period
 
@@ -1619,15 +1624,15 @@ WHILE a group has expenses that are not in the trash or repayments that are not 
 #### Scenario: a deleted repayment
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and after Taylor repaying Casey 5.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
-- **THEN** your net goes from "You owe: $15.00" back to "You owe: $20.00"; after it is restored, it is "You owe: $15.00" again
+- **THEN** your net goes from "You owe $15.00" back to "You owe $20.00"; after it is restored, it is "You owe $15.00" again
 
 ### Requirement: GROUPS-70.1 Opening and closing Balances
 
-WHEN the user taps your net on a group's screen (GROUPS-69.6), the mobile app SHALL open Balances, which rises from the bottom of the screen and covers the group's screen, with the title "Balances" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping Balances down or pressing Android's back button SHALL close Balances and go back to the group's screen.
+WHEN the user taps your net on a group's screen (GROUPS-69.7), the mobile app SHALL open Balances, which rises from the bottom of the screen and covers the group's screen, with the title "Balances" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping Balances down or pressing Android's back button SHALL close Balances and go back to the group's screen.
 
 #### Scenario: opening
 
-- **WHEN** "You're owed: $40.00" is tapped on Brisbane's screen
+- **WHEN** the card of your net, which shows "$40.00" and "You're owed", is tapped on Brisbane's screen
 - **THEN** Balances rises from the bottom and covers Brisbane's screen, with the title "Balances" and only "Close" in the header; the Groups tab is still selected
 
 #### Scenario: tapping Close
@@ -1645,34 +1650,34 @@ WHEN the user taps your net on a group's screen (GROUPS-69.6), the mobile app SH
 - **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and your net is tapped
 - **THEN** Balances covers Brisbane's screen, and the tab bar still has Settings selected
 
-### Requirement: GROUPS-71.3 Balances lists each person's paid, share, repayments and net
+### Requirement: GROUPS-71.4 Balances lists each person's paid, share, repayments and net
 
-The mobile app SHALL put on Balances, sorted by currency code, one section for each currency the group's expenses that are not in the trash and its repayments that are not in the trash use, each section titled with the currency code when two or more currencies are used, and with no title when there is only one currency; in a section, from top to bottom, first each member of the group in the order of GROUPS-24.5, then, in the order they were removed, the former members in the payments or shares of this currency's expenses that are not in the trash, or in this currency's repayments that are not in the trash; one row for each person, showing, in order, their name (for your member, your member's name followed by " (You)", and for a former member, the name stored for them), "Is Owed <net>" when the net is greater than 0, "Owes <absolute value of the net>" when it is less than 0, or "Settled up" when it is equal to 0, "Paid <paid> · Share <share>", and, when they have repaid or received in this currency, an extra line "Repaid <repaid> · Received <received>", which shows the two amounts, even when one of them is 0, and which someone who has neither repaid nor received does not have; each row's net is paid minus share, plus repaid, minus received, repaid and received counting no repayments in the trash (GROUPS-75.3), so everyone's nets in each currency add up to 0.
+The mobile app SHALL put on Balances, sorted by currency code, one section for each currency the group's expenses that are not in the trash and its repayments that are not in the trash use, each section titled with the currency code when two or more currencies are used, and with no title when there is only one currency; in a section, from top to bottom, first each member of the group in the order of GROUPS-24.5, then, in the order they were removed, the former members in the payments or shares of this currency's expenses that are not in the trash, or in this currency's repayments that are not in the trash; one row for each person, showing, on one line where they fit (GROUPS-207.1), their name (for your member, your member's name followed by " (You)", and for a former member, the name stored for them) and "Is Owed <net>" when the net is greater than 0, "Owes <absolute value of the net>" when it is less than 0, or "Settled up" when it is equal to 0, and, below them in the secondary text color, what makes up the net: "Paid <paid>", "Share <share>", "Repaid <repaid>" and "Received <received>", in this order, separated by " · ", leaving out each amount that is 0, and with nothing below the name and the net when all four are 0; each row's net is paid minus share, plus repaid, minus received, repaid and received counting no repayments in the trash (GROUPS-75.3), so everyone's nets in each currency add up to 0.
 
 #### Scenario: two people paying together
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; there is only Dinner 100.01 USD, with the payments Taylor's 40.01 and Casey's 60.00, in that order, split between Taylor, Casey and Blake
-- **THEN** in order are "Taylor (You)", "Is Owed $6.67", "Paid $40.01 · Share $33.34"; "Casey", "Is Owed $26.66", "Paid $60.00 · Share $33.34"; "Blake", "Owes $33.33", "Paid $0.00 · Share $33.33"
+- **THEN** in order are "Taylor (You)", "Is Owed $6.67", "Paid $40.01 · Share $33.34"; "Casey", "Is Owed $26.66", "Paid $60.00 · Share $33.34"; "Blake", "Owes $33.33", "Share $33.33"
 
 #### Scenario: an expense split by percentage
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; there is only Dinner 100.01 USD, paid by Casey, with the people sharing Taylor and Casey, in that order, and the split By percentage, Taylor 70 and Casey 30
-- **THEN** in order are "Taylor (You)", "Owes $70.01", "Paid $0.00 · Share $70.01"; "Casey", "Is Owed $70.01", "Paid $100.01 · Share $30.00"; "Blake", "Settled up", "Paid $0.00 · Share $0.00"
+- **THEN** in order are "Taylor (You)", "Owes $70.01", "Share $70.01"; "Casey", "Is Owed $70.01", "Paid $100.01 · Share $30.00"; "Blake", "Settled up"
 
 #### Scenario: one person paid for everything
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake
-- **THEN** Balances has no title, and from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Paid $0.00 · Share $30.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00"; the nets +8000, −3000 and −5000 add up to 0
+- **THEN** Balances has no title, and from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Share $30.00", "Blake" "Owes $50.00" "Share $50.00"; the nets +8000, −3000 and −5000 add up to 0
 
 #### Scenario: several currencies
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake; there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey
-- **THEN** there are the two sections "JPY" and "USD", the "JPY" section on top, which, from top to bottom, is "Taylor (You)" "Owes ¥1,500" "Paid ¥0 · Share ¥1,500", "Casey" "Is Owed ¥1,500" "Paid ¥3,000 · Share ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
+- **THEN** there are the two sections "JPY" and "USD", the "JPY" section on top, which, from top to bottom, is "Taylor (You)" "Owes ¥1,500" "Share ¥1,500", "Casey" "Is Owed ¥1,500" "Paid ¥3,000 · Share ¥1,500", "Blake" "Settled up"
 
 #### Scenario: a former member
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; while there are these four expenses, Blake is removed from Brisbane
-- **THEN** the "USD" section still has Blake, below Casey, as "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00"; the "JPY" section has no Blake
+- **THEN** the "USD" section still has Blake, below Casey, as "Blake" "Owes $50.00" "Share $50.00"; the "JPY" section has no Blake
 
 #### Scenario: in the order they were removed
 
@@ -1682,7 +1687,7 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 #### Scenario: a member added later
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and there are no other expenses; Riley is added
-- **THEN** Riley is below Blake, as "Riley" "Settled up" "Paid $0.00 · Share $0.00"; after Riley is removed from Brisbane, Balances has no Riley
+- **THEN** Riley is below Blake, as "Riley" "Settled up"; after Riley is removed from Brisbane, Balances has no Riley
 
 #### Scenario: a renamed member
 
@@ -1697,37 +1702,85 @@ The mobile app SHALL put on Balances, sorted by currency code, one section for e
 #### Scenario: part repaid
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 10.00 USD is recorded
-- **THEN** from top to bottom are "Taylor (You)" "Is Owed $70.00" "Paid $100.00 · Share $20.00" "Repaid $0.00 · Received $10.00", "Casey" "Owes $20.00" "Paid $0.00 · Share $30.00" "Repaid $10.00 · Received $0.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and Blake's row has no "Repaid" line; the nets +7000, −2000 and −5000 add up to 0
+- **THEN** from top to bottom are "Taylor (You)" "Is Owed $70.00" "Paid $100.00 · Share $20.00 · Received $10.00", "Casey" "Owes $20.00" "Share $30.00 · Repaid $10.00", "Blake" "Owes $50.00" "Share $50.00", and Blake's row has no "Repaid" and no "Received"; the nets +7000, −2000 and −5000 add up to 0
 
 #### Scenario: repaid in full
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 30.00 USD and Blake repaying Taylor 50.00 USD are recorded
-- **THEN** the three rows are all "Settled up", and Taylor's row has "Repaid $0.00 · Received $80.00"
+- **THEN** from top to bottom are "Taylor (You)" "Settled up" "Paid $100.00 · Share $20.00 · Received $80.00", "Casey" "Settled up" "Share $30.00 · Repaid $30.00", "Blake" "Settled up" "Share $50.00 · Repaid $50.00"
 
 #### Scenario: repaid too much
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and only Casey repaying Taylor 40.00 USD is recorded
-- **THEN** Taylor is "Is Owed $40.00", Casey is "Is Owed $10.00" and "Repaid $40.00 · Received $0.00", and Blake is "Owes $50.00"
+- **THEN** Taylor is "Is Owed $40.00", Casey is "Is Owed $10.00" and "Share $30.00 · Repaid $40.00", and Blake is "Owes $50.00"
 
 #### Scenario: the same person both repaid and received
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and Casey repaying Taylor 10.00 USD and Taylor repaying Casey 4.00 USD are recorded
-- **THEN** Taylor is "Is Owed $74.00" and "Repaid $4.00 · Received $10.00", and Casey is "Owes $24.00" and "Repaid $10.00 · Received $4.00"
+- **THEN** Taylor is "Is Owed $74.00" and "Paid $100.00 · Share $20.00 · Repaid $4.00 · Received $10.00", and Casey is "Owes $24.00" and "Share $30.00 · Repaid $10.00 · Received $4.00"
 
 #### Scenario: a currency only a repayment uses
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Dinner 60.00 USD, paid by Taylor and split equally between the three, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, and then Sushi is moved to the trash
-- **THEN** there are still the two sections "JPY" and "USD"; the "JPY" section is "Taylor (You)" "Is Owed ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥1,500 · Received ¥0", "Casey" "Owes ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥0 · Received ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
+- **THEN** there are still the two sections "JPY" and "USD"; the "JPY" section is "Taylor (You)" "Is Owed ¥1,500" "Repaid ¥1,500", "Casey" "Owes ¥1,500" "Received ¥1,500", "Blake" "Settled up"
 
 #### Scenario: a former member who appears only in a repayment
 
 - **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, Blake repaying Casey 5.00 USD is recorded, and then Blake is removed from Brisbane
-- **THEN** Balances still has Blake, below Casey: "Blake" "Is Owed $5.00" "Paid $0.00 · Share $0.00" "Repaid $5.00 · Received $0.00"; Casey is "Owes $5.00"
+- **THEN** Balances still has Blake, below Casey: "Blake" "Is Owed $5.00" "Repaid $5.00"; Casey is "Owes $5.00"
 
 #### Scenario: a deleted repayment
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake, and after Casey repaying Taylor 10.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
-- **THEN** from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Paid $0.00 · Share $30.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and no row has the "Repaid" line; the nets +8000, −3000 and −5000 add up to 0
+- **THEN** from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Share $30.00", "Blake" "Owes $50.00" "Share $50.00", and no row has "Repaid" or "Received"; the nets +8000, −3000 and −5000 add up to 0
+
+#### Scenario: nothing but the net
+
+- **WHEN** Brisbane has Taylor, Casey and Blake, and its only expense is Coffee 20.00 USD, paid by Taylor and split only with Taylor
+- **THEN** from top to bottom are "Taylor (You)" "Settled up" "Paid $20.00 · Share $20.00", "Casey" "Settled up", "Blake" "Settled up", with nothing below Casey's and Blake's names
+
+#### Scenario: in Traditional Chinese
+
+- **WHEN** the name is "Taylor", the interface is Traditional Chinese, and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake; Casey repaying Taylor 5.00 USD is recorded
+- **THEN** Taylor's row has "已付 US$60.00 · 分攤額 US$20.00 · 已收還款 US$5.00", Casey's "分攤額 US$20.00 · 已還 US$5.00" and Blake's "分攤額 US$20.00"
+
+### Requirement: GROUPS-206.1 A person's row in Balances is read as one item
+
+The mobile app SHALL make the screen reader read each row of Balances (GROUPS-71.4) as one item: the name, the net and then each amount shown below them, separated by ", ", or by "，" in Traditional Chinese.
+
+#### Scenario: a person who paid and received
+
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 5.00 USD is recorded; Balances is opened
+- **THEN** the three rows read "Taylor (You), Is Owed $35.00, Paid $60.00, Share $20.00, Received $5.00", "Casey, Owes $15.00, Share $20.00, Repaid $5.00" and "Blake, Owes $20.00, Share $20.00"
+
+#### Scenario: a person with nothing below the name
+
+- **WHEN** Riley, whom no expense or repayment involves, is a member of that Brisbane
+- **THEN** Riley's row reads "Riley, Settled up"
+
+#### Scenario: in Traditional Chinese
+
+- **WHEN** the interface is Traditional Chinese, and the first scenario's Balances is opened
+- **THEN** Taylor's row reads "Taylor（你），應收 US$35.00，已付 US$60.00，分攤額 US$20.00，已收還款 US$5.00"
+
+### Requirement: GROUPS-207.1 (manual) Your net and Balances at every text size
+
+The mobile app SHALL show the whole of every name, amount and word on the card of your net (GROUPS-69.7) and in the rows of Balances (GROUPS-71.4) at every one of the phone's text sizes, neither cut off nor faded out. What does not fit beside what is before it goes below it: the words after an amount on the card, and the net after a name in Balances. An amount below a name in Balances, such as "Received $10.00", moves to the next line as a whole, breaking between its word and its amount only when it is wider than the row by itself, and never inside a word or an amount. An amount that is wider than the row or the card by itself is drawn smaller, just enough to fit on one line.
+
+#### Scenario: four amounts on a narrow phone
+
+- **WHEN** Casey has "Paid $1,234.56", "Share $2,345.67", "Repaid $345.67" and "Received $45.67" in Brisbane, and Balances is opened on a 375 pt wide iPhone and on a 360 dp wide Android phone at the default text size
+- **THEN** they take two lines or more, and each line starts with one of the four words
+
+#### Scenario: the largest text size
+
+- **WHEN** next, the phone's text size is set to the largest, and Brisbane's screen and Balances are opened again
+- **THEN** the card's amount and words, the names, the nets and the four amounts can all be read in full, the words below the amount and the net below the name where they do not fit beside them; an amount too wide for its line at that size, such as "$1,234,567.89", is smaller than the others and on one line
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** next, the interface is changed to Traditional Chinese
+- **THEN** no line of a row begins or ends in the middle of "已付", "分攤額", "已還", "已收還款" or an amount
 
 ### Requirement: GROUPS-178.1 An unarchived group's Balances has Record Repayment
 
@@ -1779,7 +1832,7 @@ The mobile app SHALL show the group's number of members on the group's card, to 
 
 ### Requirement: GROUPS-181.1 Balances says Everyone is settled up when everyone is settled
 
-WHILE a group's Balances has at least one currency section (GROUPS-71.3), and the net of every row in every section is 0, the former members listed included, the mobile app SHALL show one line "Everyone is settled up" in the secondary text color at the very top of Balances, above the "Record Repayment" section (GROUPS-178.1) and the currency sections: it is text, not a button, and takes only one line. When anyone's net in any currency is not 0, there SHALL be no such line, even when your own net is 0; nets in different currencies are not added up or converted, so amounts in two currencies that would cancel out exactly after conversion do not count as settled. The Balances of an archived group or a read-only copy shows it by this requirement too. This line follows the stored data: on a Balances still open, once a repayment is saved (ledger's LEDGER-344.1), it shows or takes it away by the new nets without being reopened. "Settled up" on the group's screen and card still speaks only of your own net (GROUPS-69.6, GROUPS-73.4).
+WHILE a group's Balances has at least one currency section (GROUPS-71.4), and the net of every row in every section is 0, the former members listed included, the mobile app SHALL show one line "Everyone is settled up" in the secondary text color at the very top of Balances, above the "Record Repayment" section (GROUPS-178.1) and the currency sections: it is text, not a button, and takes only one line. When anyone's net in any currency is not 0, there SHALL be no such line, even when your own net is 0; nets in different currencies are not added up or converted, so amounts in two currencies that would cancel out exactly after conversion do not count as settled. The Balances of an archived group or a read-only copy shows it by this requirement too. This line follows the stored data: on a Balances still open, once a repayment is saved (ledger's LEDGER-344.1), it shows or takes it away by the new nets without being reopened. "Settled up" on the group's screen and card still speaks only of your own net (GROUPS-69.7, GROUPS-73.4).
 
 #### Scenario: all repaid
 
@@ -1881,17 +1934,17 @@ WHILE the Groups root screen has not yet finished reading the stored expenses, t
 
 ### Requirement: GROUPS-75.3 A group's amounts do not count expenses and repayments in the trash
 
-The mobile app SHALL make a group's amounts count neither this group's expenses in the trash nor its repayments in the trash (ledger's LEDGER-377.1): a repayment in the trash is not counted in anyone's repaid, received or net (GROUPS-69.6, GROUPS-71.3, GROUPS-73.4, GROUPS-152.2, GROUPS-181.1); when no other expense or repayment uses its currency, Balances has no section for that currency, and the card's "Your share" does not have that currency either; former members who appear only in it are not listed on Balances, and the group does not count as having repayments because of it (GROUPS-68.10). Once a group's expense or repayment is moved to the trash or restored from the trash, or an edit of a repayment (ledger's LEDGER-374.2) is saved, the group's screen, Balances and the group's card, when they appear again, all show amounts calculated from the new state; after a repayment is deleted, its deletion is undone, or it is restored, the group's screen has the new amounts without being reopened. Repayments do not go into the trash along with expenses, and when a group's expenses are all in the trash, its repayments that are not in the trash still count toward the nets.
+The mobile app SHALL make a group's amounts count neither this group's expenses in the trash nor its repayments in the trash (ledger's LEDGER-377.1): a repayment in the trash is not counted in anyone's repaid, received or net (GROUPS-69.7, GROUPS-71.4, GROUPS-73.4, GROUPS-152.2, GROUPS-181.1); when no other expense or repayment uses its currency, Balances has no section for that currency, and the card's "Your share" does not have that currency either; former members who appear only in it are not listed on Balances, and the group does not count as having repayments because of it (GROUPS-68.10). Once a group's expense or repayment is moved to the trash or restored from the trash, or an edit of a repayment (ledger's LEDGER-374.2) is saved, the group's screen, Balances and the group's card, when they appear again, all show amounts calculated from the new state; after a repayment is deleted, its deletion is undone, or it is restored, the group's screen has the new amounts without being reopened. Repayments do not go into the trash along with expenses, and when a group's expenses are all in the trash, its repayments that are not in the trash still count toward the nets.
 
 #### Scenario: moving to the trash
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake, and then Dinner is moved to the trash
-- **THEN** the total on Brisbane's screen is "$30.00", and your net is "You owe: $10.00"; Balances is "Taylor (You)" "Owes $10.00" "Paid $0.00 · Share $10.00", "Casey" "Is Owed $20.00" "Paid $30.00 · Share $10.00", "Blake" "Owes $10.00" "Paid $0.00 · Share $10.00"; the card has "Your share: $10.00" and "You owe: $10.00"
+- **THEN** the total on Brisbane's screen is "$30.00", and your net is "You owe $10.00"; Balances is "Taylor (You)" "Owes $10.00" "Share $10.00", "Casey" "Is Owed $20.00" "Paid $30.00 · Share $10.00", "Blake" "Owes $10.00" "Share $10.00"; the card has "Your share: $10.00" and "You owe: $10.00"
 
 #### Scenario: restoring
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake; after Dinner is moved to the trash, "Undo" is tapped in the Undo message, or Dinner is restored on Brisbane's Deleted Expenses
-- **THEN** the total is "$90.00" again, your net is "You're owed: $30.00", and the card has "Your share: $30.00" and "You're owed: $30.00"
+- **THEN** the total is "$90.00" again, your net is "You're owed $30.00", and the card has "Your share: $30.00" and "You're owed: $30.00"
 
 #### Scenario: all in the trash
 
@@ -1901,22 +1954,22 @@ The mobile app SHALL make a group's amounts count neither this group's expenses 
 #### Scenario: all in the trash, but with a repayment
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake, and after Casey repaying Taylor 10.00 USD is recorded, Dinner and Taxi are both moved to the trash
-- **THEN** Brisbane's screen has the period row "Group Total", the total "—" and your net "You owe: $10.00", and still shows "No expenses in this group yet."; Balances is "Taylor (You)" "Owes $10.00" "Paid $0.00 · Share $0.00" "Repaid $0.00 · Received $10.00", "Casey" "Is Owed $10.00" "Paid $0.00 · Share $0.00" "Repaid $10.00 · Received $0.00", "Blake" "Settled up" "Paid $0.00 · Share $0.00"
+- **THEN** Brisbane's screen has the period row "Group Total", the total "—" and your net "You owe $10.00", and still shows "No expenses in this group yet."; Balances is "Taylor (You)" "Owes $10.00" "Received $10.00", "Casey" "Is Owed $10.00" "Repaid $10.00", "Blake" "Settled up"
 
 #### Scenario: deleting a repayment
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD is recorded, and then this repayment is deleted
-- **THEN** your net on Brisbane's screen changes from "You're owed: $20.00" to "You're owed: $40.00"; Balances is "Taylor (You)" "Is Owed $40.00" "Paid $60.00 · Share $20.00", "Casey" "Owes $20.00" "Paid $0.00 · Share $20.00", "Blake" "Owes $20.00" "Paid $0.00 · Share $20.00", and no row has the "Repaid" line; the card has "Your share: $20.00" and "You're owed: $40.00"
+- **THEN** your net on Brisbane's screen changes from "You're owed $20.00" to "You're owed $40.00"; Balances is "Taylor (You)" "Is Owed $40.00" "Paid $60.00 · Share $20.00", "Casey" "Owes $20.00" "Share $20.00", "Blake" "Owes $20.00" "Share $20.00", and no row has "Repaid" or "Received"; the card has "Your share: $20.00" and "You're owed: $40.00"
 
 #### Scenario: restoring a repayment
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD is recorded and then deleted, and "Undo" is tapped in the Undo message, or this repayment is restored on Brisbane's Deleted Expenses
-- **THEN** your net is "You're owed: $20.00" again; on Balances, Taylor is "Is Owed $20.00" and "Repaid $0.00 · Received $20.00", Casey is "Settled up" and "Repaid $20.00 · Received $0.00", and Blake is "Owes $20.00"
+- **THEN** your net is "You're owed $20.00" again; on Balances, Taylor is "Is Owed $20.00" and "Received $20.00", Casey is "Settled up" and "Repaid $20.00", and Blake is "Owes $20.00"
 
 #### Scenario: deleting one and keeping another
 
 - **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD and Blake repaying Taylor 5.00 USD are recorded, and only Casey's is deleted
-- **THEN** your net is "You're owed: $35.00"; on Balances, Taylor is "Is Owed $35.00" and "Repaid $0.00 · Received $5.00", Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Owes $15.00" and "Repaid $5.00 · Received $0.00"; the nets +3500, −2000 and −1500 add up to 0
+- **THEN** your net is "You're owed $35.00"; on Balances, Taylor is "Is Owed $35.00" and "Received $5.00", Casey is "Owes $20.00", with no "Repaid", and Blake is "Owes $15.00" and "Repaid $5.00"; the nets +3500, −2000 and −1500 add up to 0
 
 #### Scenario: deleting after everyone is settled
 
@@ -1931,7 +1984,7 @@ The mobile app SHALL make a group's amounts count neither this group's expenses 
 #### Scenario: a former member who appears only in a repayment in the trash
 
 - **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, Blake repaying Casey 5.00 USD is recorded, Blake is removed from Brisbane, and then this repayment is deleted
-- **THEN** Balances has no Blake; Casey is "Settled up" and "Paid $0.00 · Share $0.00", with no "Repaid" line
+- **THEN** Balances has no Blake; Casey is "Settled up", with nothing below it
 
 #### Scenario: the expense and the repayment both in the trash
 
@@ -1964,7 +2017,7 @@ The mobile app SHALL show amounts on the Groups root screen, a group's screen an
 #### Scenario: the phone's language is not English
 
 - **WHEN** the phone's first preferred language and region is French (Australia), Brisbane has Taylor, Casey and Blake, and Taylor paid 60.00 AUD, split equally between the three
-- **THEN** Brisbane on the Groups root screen has "Your share: $20.00" and "You're owed: $40.00"; the total on Brisbane's screen is "$60.00", and your net is "You're owed: $40.00"; on Balances, Taylor is "Is Owed $40.00" and "Paid $60.00 · Share $20.00", none of them in a format like "20,00 $AU"
+- **THEN** Brisbane on the Groups root screen has "Your share: $20.00" and "You're owed: $40.00"; the total on Brisbane's screen is "$60.00", and your net is "You're owed $40.00"; on Balances, Taylor is "Is Owed $40.00" and "Paid $60.00 · Share $20.00", none of them in a format like "20,00 $AU"
 
 ### Requirement: GROUPS-78.1 (e2e) Dragging diagonally right or scrolling the list closes a revealed Archive
 
@@ -2261,14 +2314,14 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 - **WHEN** a group that is not yet a shared ledger has 31 members
 - **THEN** Members still ends with "Add Member" (GROUPS-31.3)
 
-### Requirement: GROUPS-106.1 An unarchived group's Members has Invite with Link
+### Requirement: GROUPS-106.2 An unarchived group's Members has Invite with Link
 
-WHILE a group is not archived, the mobile app SHALL show on its Members another section above the member list, with only one row in it: a button with the role button and the accessibility label "Invite with Link", with a "›" on the right, which, when tapped, opens Invite (SHARING-91.1). An archived group's Members has no such row.
+WHILE a group is not archived, the mobile app SHALL show on its Members another section above the member list, with only one row in it: a button with the role button and the accessibility label "Invite with Link", with no disclosure chevron, which, when tapped, opens Invite (SHARING-91.2). An archived group's Members has no such row.
 
 #### Scenario: an unarchived group
 
 - **WHEN** the name is "Taylor", and after "Brisbane" is created, its Members is opened
-- **THEN** from top to bottom are "Invite with Link", "Taylor (You)" and "Add Member"; "Invite with Link" is a button with the accessibility label "Invite with Link", with a "›" on the right, outside the member list's section
+- **THEN** from top to bottom are "Invite with Link", "Taylor (You)" and "Add Member"; "Invite with Link" is a button with the accessibility label "Invite with Link", with no disclosure chevron, outside the member list's section
 
 #### Scenario: a shared ledger with 20 members
 
@@ -2490,7 +2543,7 @@ WHILE removing a member another phone represents is in progress, that is, after 
 
 ### Requirement: GROUPS-152.2 Confirms before leaving, and writes out the amounts you have not yet settled
 
-WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile app SHALL show an alert: the title "Leave <group name>?"; the message is these paragraphs, in order, with a blank line between paragraphs: "This phone keeps a read-only copy. You won't see new expenses or be able to change this group."; when your net in this group has a currency that is not 0, the one or two lines of GROUPS-69.6, with a newline between them, the net counting the repayments on this phone; when the roster has no other phone's entry representing any member, "No other phone has joined this group, so nobody else will have its expenses.". The buttons are "Cancel" and a destructive "Leave". Only when "Leave" is tapped does it leave as sharing's SHARING-276.3 says, which needs to be online; tapping "Cancel" closes the alert and does nothing, and so does pressing the back button or tapping outside the alert on Android. Leaving does not need settling first, nor the approval of the other members.
+WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile app SHALL show an alert: the title "Leave <group name>?"; the message is these paragraphs, in order, with a blank line between paragraphs: "This phone keeps a read-only copy. You won't see new expenses or be able to change this group."; when your net in this group has a currency that is not 0, the line "You owe: <…>", the line "You're owed: <…>" or both, written as on a group's card (GROUPS-73.4) with a newline between them, the net counting the repayments on this phone; when the roster has no other phone's entry representing any member, "No other phone has joined this group, so nobody else will have its expenses.". The buttons are "Cancel" and a destructive "Leave". Only when "Leave" is tapped does it leave as sharing's SHARING-276.3 says, which needs to be online; tapping "Cancel" closes the alert and does nothing, and so does pressing the back button or tapping outside the alert on Android. Leaving does not need settling first, nor the approval of the other members.
 
 #### Scenario: you owe others
 
@@ -2859,7 +2912,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 ### Requirement: GROUPS-205.1 A change not applied whose content is not an event the domain package accepts shows as one whose reason is the structure
 
-IF the content of a change not applied (sync's SYNC-350.1) whose reason is not the structure is content that the domain package, judging it by itself as an event this phone has not sent, finds not applied with the reason the structure (sync's SYNC-4.5, and every rule that gives that reason, such as SYNC-5.2's rules for an expense's units), or of a format version it does not support (SYNC-3.1), THEN the mobile app SHALL show its block on Changes Not Applied (GROUPS-171.1) as GROUPS-172.4 shows that of a change whose reason is the structure: the block's title is "Change not applied", and there is no content line. The content is read as `JSON.parse` reads it, a key written twice holding the last value written (backup's BACKUP-60.1). This requirement applies in place of GROUPS-172.4, ledger's LEDGER-230.5 and ledger's LEDGER-387.1 for such content, whatever record the content names. The explanation still follows the reason recorded (GROUPS-171.1), and the change counts on the group's screen (GROUPS-170.3) and is dismissed (SYNC-352.1) as any other. Such content is, for example, `null`, `{}`, an event of an expense that writes no stamp, and one whose date is `not-a-date`. The mobile app records as a change not applied only an event it uploaded, with its content as it uploaded it (SYNC-350.1), and an event it uploaded is one the domain package accepts unless its reason is the structure; an export file can still bring such content, which its import does not judge (backup's BACKUP-59.1, BACKUP-76.1), so a phone shows it after an import of an altered file, and Changes Not Applied then still opens and shows every block.
+IF the content of a change not applied (sync's SYNC-350.1) whose reason is not the structure is content that the domain package, judging it by itself as an event this phone has not sent, finds not applied with the reason the structure (sync's SYNC-4.5, and every rule that gives that reason, such as SYNC-5.3's rules for an expense's units), or of a format version it does not support (SYNC-3.1), THEN the mobile app SHALL show its block on Changes Not Applied (GROUPS-171.1) as GROUPS-172.4 shows that of a change whose reason is the structure: the block's title is "Change not applied", and there is no content line. The content is read as `JSON.parse` reads it, a key written twice holding the last value written (backup's BACKUP-60.1). This requirement applies in place of GROUPS-172.4, ledger's LEDGER-230.5 and ledger's LEDGER-387.1 for such content, whatever record the content names. The explanation still follows the reason recorded (GROUPS-171.1), and the change counts on the group's screen (GROUPS-170.3) and is dismissed (SYNC-352.1) as any other. Such content is, for example, `null`, `{}`, an event of an expense that writes no stamp, and one whose date is `not-a-date`. The mobile app records as a change not applied only an event it uploaded, with its content as it uploaded it (SYNC-350.1), and an event it uploaded is one the domain package accepts unless its reason is the structure; an export file can still bring such content, which its import does not judge (backup's BACKUP-59.1, BACKUP-76.1), so a phone shows it after an import of an altered file, and Changes Not Applied then still opens and shows every block.
 
 #### Scenario: content that is not an event, after an import
 
@@ -3029,27 +3082,27 @@ WHERE an iPhone or an Android phone, WHILE a group has expenses deleted by anoth
 
 ### Requirement: GROUPS-177.1 The messages on a group's screen are below your net
 
-The mobile app SHALL put the messages on a group's screen in one place, arranged from top to bottom in their own order: the two sentences of SYNC-75.2 and SYNC-83.2, the sentence of SYNC-317.2 (sync), the buttons of GROUPS-107.3, GROUPS-170.3 and GROUPS-130.2, the read-only copy's banner and "Delete Copy" (GROUPS-155.5, GROUPS-157.2), and the archived group's message and "Restore Group" (GROUPS-55.3). When the screen has your net (GROUPS-69.6), the messages are below it; when it does not, that is, when the group has no expenses that are not in the trash and no repayments, or the screen is searching (LEDGER-126.2), the messages are below the large title (GROUPS-100.1). The messages are all above the capsule row (LEDGER-133.3), the first date line (LEDGER-122.5) and the cards; when there are no cards, they are also above the explanation in the cards' place, that is, LEDGER-116.3's "No Expenses in <period>", the messages of LEDGER-138.1 and LEDGER-127.3, and GROUPS-20.2's "No expenses in this group yet."; the repayment rows (ledger's LEDGER-350.3) are below the messages too. The messages scroll together with the cards. Between the large title and the period row (GROUPS-68.10) there SHALL be nothing else.
+The mobile app SHALL put the messages on a group's screen in one place, arranged from top to bottom in their own order: the two sentences of SYNC-75.2 and SYNC-83.2, the sentence of SYNC-317.2 (sync), the buttons of GROUPS-107.3, GROUPS-170.3 and GROUPS-130.2, the read-only copy's banner and "Delete Copy" (GROUPS-155.5, GROUPS-157.2), and the archived group's message and "Restore Group" (GROUPS-55.3). When the screen has your net (GROUPS-69.7), the messages are below it; when it does not, that is, when the group has no expenses that are not in the trash and no repayments, or the screen is searching (LEDGER-126.2), the messages are below the large title (GROUPS-100.1). The messages are all above the capsule row (LEDGER-133.3), the first date line (LEDGER-122.5) and the cards; when there are no cards, they are also above the explanation in the cards' place, that is, LEDGER-116.3's "No Expenses in <period>", the messages of LEDGER-138.1 and LEDGER-127.3, and GROUPS-20.2's "No expenses in this group yet."; the repayment rows (ledger's LEDGER-350.3) are below the messages too. The messages scroll together with the cards. Between the large title and the period row (GROUPS-68.10) there SHALL be nothing else.
 
 #### Scenario: a group with expenses
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and Brisbane's screen is opened
-- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe: $30.00", "1 expense needs review" and "Oct 30, 2026"; between the large title and the period row there is nothing else
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", the card of your net with "Balances" and below it "$30.00" and "You owe", "1 expense needs review" and "Oct 30, 2026"; between the large title and the period row there is nothing else
 
 #### Scenario: with a filter
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and a filter with the Min of Amount "50" is turned on on Brisbane's screen
-- **THEN** below "You owe: $30.00" is "1 expense needs review", below that the capsule row, and then "Oct 30, 2026"
+- **THEN** below "You owe $30.00" is "1 expense needs review", below that the capsule row, and then "Oct 30, 2026"
 
 #### Scenario: a month with no expenses
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and on Brisbane's screen the period is changed to September 2026
-- **THEN** below "You owe: $30.00" is "1 expense needs review", and below that "No Expenses in September 2026"
+- **THEN** below "You owe $30.00" is "1 expense needs review", and below that "No Expenses in September 2026"
 
 #### Scenario: an archived group
 
 - **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync); Brisbane is archived, and its screen is opened from Archived Groups
-- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe: $30.00", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", the card of your net with "Balances" and below it "$30.00" and "You owe", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
 
 #### Scenario: while searching
 
@@ -3063,12 +3116,12 @@ The mobile app SHALL put the messages on a group's screen in one place, arranged
 
 ### Requirement: GROUPS-196.1 Balances also lists IDs in repayments that are not members
 
-WHILE, among a group's repayments in one currency that are not in the trash, the payer or the receiver is neither a member nor a former member of this group (repayments a shared ledger receives can be like this, sync's SYNC-389.3), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, after the former members (GROUPS-71.3), in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting: the name's place shows that ID (ledger's LEDGER-389.1), and the other lines are calculated and written the same as in the other rows, so the nets of all rows in each currency still add up to 0. These rows also count for GROUPS-181.1. Such an ID that appears only in repayments in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.3 says, with their name, without Balances being reopened. Your net (GROUPS-69.6) and the group's card (GROUPS-73.4) do not change because of this: they count only yourself.
+WHILE, among a group's repayments in one currency that are not in the trash, the payer or the receiver is neither a member nor a former member of this group (repayments a shared ledger receives can be like this, sync's SYNC-389.3), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, after the former members (GROUPS-71.4), in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting: the name's place shows that ID (ledger's LEDGER-389.1), and the other lines are calculated and written the same as in the other rows, so the nets of all rows in each currency still add up to 0. These rows also count for GROUPS-181.1. Such an ID that appears only in repayments in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.4 says, with their name, without Balances being reopened. Your net (GROUPS-69.7) and the group's card (GROUPS-73.4) do not change because of this: they count only yourself.
 
 #### Scenario: the payer is not a member
 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); a repayment is applied: 5000 USD, with the receiver Casey and the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; Balances is opened
-- **THEN** in order are "Taylor (You)" "Owes $33.34" "Paid $0.00 · Share $33.34", "Casey" "Is Owed $16.68" "Paid $100.01 · Share $33.33" "Repaid $0.00 · Received $50.00", "Blake" "Owes $33.34" "Paid $0.00 · Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $50.00" "Paid $0.00 · Share $0.00" "Repaid $50.00 · Received $0.00"
+- **THEN** in order are "Taylor (You)" "Owes $33.34" "Share $33.34", "Casey" "Is Owed $16.68" "Paid $100.01 · Share $33.33 · Received $50.00", "Blake" "Owes $33.34" "Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $50.00" "Repaid $50.00"
 
 #### Scenario: not counted as settled
 
@@ -3092,27 +3145,27 @@ WHILE, among a group's repayments in one currency that are not in the trash, the
 
 ### Requirement: GROUPS-204.1 Balances also lists IDs in expenses that are not members
 
-WHILE the payments or shares of a group's expenses in one currency that are not in the trash have a member ID that is neither a member nor a former member of this group (expenses a shared ledger receives can be like this, ledger's LEDGER-410.1), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, together with the rows of such IDs in repayments, all placed and ordered as GROUPS-196.1 says; when the same ID is in both expenses and repayments, there is only one row. The name's place shows that ID (LEDGER-410.1), and the other lines are calculated and written the same as in the other rows (GROUPS-71.3): paid and share are their payments and shares in this currency's expenses that are not in the trash, so the nets of all rows in each currency still add up to 0. As with former members, they are listed when the payments or shares have them, even when the amount is 0. These rows also count for GROUPS-181.1. Such an ID that appears only in expenses in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.3 says, with their name, without Balances being reopened. Your net (GROUPS-69.6), the group's card (GROUPS-73.4) and the number of members (GROUPS-72.4) do not change because of this.
+WHILE the payments or shares of a group's expenses in one currency that are not in the trash have a member ID that is neither a member nor a former member of this group (expenses a shared ledger receives can be like this, ledger's LEDGER-410.1), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, together with the rows of such IDs in repayments, all placed and ordered as GROUPS-196.1 says; when the same ID is in both expenses and repayments, there is only one row. The name's place shows that ID (LEDGER-410.1), and the other lines are calculated and written the same as in the other rows (GROUPS-71.4): paid and share are their payments and shares in this currency's expenses that are not in the trash, so the nets of all rows in each currency still add up to 0. As with former members, they are listed when the payments or shares have them, even when the amount is 0. These rows also count for GROUPS-181.1. Such an ID that appears only in expenses in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.4 says, with their name, without Balances being reopened. Your net (GROUPS-69.7), the group's card (GROUPS-73.4) and the number of members (GROUPS-72.4) do not change because of this.
 
 #### Scenario: the payer is not a member
 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and the people sharing, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; Balances is opened
-- **THEN** your net on the group's screen is "You owe: $48.34"; Balances is, in order, "Taylor (You)" "Owes $48.34" "Paid $0.00 · Share $48.34", "Casey" "Is Owed $66.68" "Paid $100.01 · Share $33.33", "Blake" "Owes $33.34" "Paid $0.00 · Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $15.00" "Paid $30.00 · Share $15.00"
+- **THEN** your net on the group's screen is "You owe $48.34"; Balances is, in order, "Taylor (You)" "Owes $48.34" "Share $48.34", "Casey" "Is Owed $66.68" "Paid $100.01 · Share $33.33", "Blake" "Owes $33.34" "Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $15.00" "Paid $30.00 · Share $15.00"
 
 #### Scenario: not counted as settled
 
 - **WHEN** the shared ledger Brisbane has the members Taylor, Casey and Blake, and no other expenses or repayments; an expense is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and only `D0000000-0000-4000-8000-0000000000d9` sharing, and Brisbane has no member or former member with these two IDs; Balances is opened
-- **THEN** Taylor, Casey and Blake are all "Settled up" and "Paid $0.00 · Share $0.00"; after them are, in order, "D0000000-0000-4000-8000-0000000000d9" "Owes $30.00" "Paid $0.00 · Share $30.00" and "c0000000-0000-4000-8000-0000000000c9" "Is Owed $30.00" "Paid $30.00 · Share $0.00", the uppercase "D" coming before the lowercase "c"; there is no "Everyone is settled up"
+- **THEN** Taylor, Casey and Blake are all "Settled up"; after them are, in order, "D0000000-0000-4000-8000-0000000000d9" "Owes $30.00" "Share $30.00" and "c0000000-0000-4000-8000-0000000000c9" "Is Owed $30.00" "Paid $30.00", the uppercase "D" coming before the lowercase "c"; there is no "Everyone is settled up"
 
 #### Scenario: the same ID also in a repayment
 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch of 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane, and the people sharing, in order, Taylor's 1500 and that ID's 1500, is applied, and then a repayment is applied: 5000 USD, with the payer that ID and the receiver Casey; Balances is opened
-- **THEN** that ID has only one row: "Is Owed $65.00" "Paid $30.00 · Share $15.00" "Repaid $50.00 · Received $0.00"
+- **THEN** that ID has only one row: "Is Owed $65.00" "Paid $30.00 · Share $15.00 · Repaid $50.00"
 
 #### Scenario: a share of 0
 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense is applied: 3000 USD, paid by Casey, with the people sharing, in order, Taylor's 3000 and the 0 of `c0000000-0000-4000-8000-0000000000c9`, which is the ID of no member or former member of Brisbane; Balances is opened
-- **THEN** the last row is that ID's "Settled up" and "Paid $0.00 · Share $0.00"
+- **THEN** the last row is that ID's "Settled up"
 
 #### Scenario: that expense is in the trash
 

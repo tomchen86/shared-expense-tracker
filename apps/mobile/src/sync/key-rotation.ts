@@ -253,18 +253,17 @@ export async function fetchGroupKeys(
 /**
  * Fetches the keys after `after` for a group this phone was approved for and has not
  * joined (SHARING-281.1): its handover gave it the keys up to `after`, and the group has
- * rotated since. Each key goes straight to the secure store, as the handover's did.
+ * rotated since. `save` stores each key, as it did the handover's.
  */
 export async function fetchKeysToJoin(
   database: Database,
   target: SyncTarget,
   after: number,
+  save: (epoch: number, key: Uint8Array) => Promise<void>,
 ): Promise<number> {
   const device = await signingDevice(database);
   if (device === 'lost') return 0;
-  return fetchBoxes(database, target, device, after, (epoch, key) =>
-    storeGroupKey(target.groupId, epoch, key),
-  );
+  return fetchBoxes(database, target, device, after, save);
 }
 
 // Rotating
@@ -539,8 +538,8 @@ export async function rotateForGroup(
 
 // Invites a device that left knows
 
-/** A link created before the latest departure is known to a device that left (SHARING-284.1). */
-export function latestDeparture(roster: Roster) {
+/** The stamp of the latest departure the roster tells of. */
+function latestDeparture(roster: Roster) {
   let left: SyncStamp | undefined;
   for (const { value, stamp } of roster.values())
     if (value === null && (!left || compareSyncStamps(stamp, left) > 0))
@@ -548,23 +547,31 @@ export function latestDeparture(roster: Roster) {
   return left;
 }
 
+/**
+ * Whether a device that left knows the invite's link: the invite was created before the
+ * latest departure (SHARING-284.1), or by a device the roster lacks although it has this
+ * phone, `own` (SHARING-490.1).
+ */
 export async function inviteDueForRevocation(
   tx: SqlExecutor,
   groupId: string,
   code: string,
-  left: SyncStamp | undefined,
+  roster: Roster,
+  own: string,
 ): Promise<boolean> {
-  if (!left) return false;
-  const invite = await readSyncRecord(tx, groupId, 'invite', code);
-  return !!invite && compareSyncStamps(invite.created, left) < 0;
+  const created = (await readSyncRecord(tx, groupId, 'invite', code))?.created;
+  // Only a move leaves such a roster: the old phone created the group and approved nobody,
+  // so no entry ever says that it left.
+  if (created && roster.has(own) && !roster.has(created.device)) return true;
+  const left = latestDeparture(roster);
+  return !!created && !!left && compareSyncStamps(created, left) < 0;
 }
 
 /**
- * Revokes every invite of the ledger this phone holds that has not expired and was
- * created before a roster entry came to represent nobody (SHARING-284.1): the device that
- * left knows that link. The invite is deleted, with the event that says so, when the API
- * answers that it is revoked or that there is no such invite. Any other answer leaves it
- * for the next sync.
+ * Revokes every invite of the ledger this phone holds that has not expired and whose link
+ * a device that left knows (SHARING-284.1, SHARING-490.1). The invite is deleted, with the
+ * event that says so, when the API answers that it is revoked or that there is no such
+ * invite. Any other answer leaves it for the next sync.
  */
 export async function revokeInvitesOfThoseWhoLeft(
   database: Database,
@@ -572,15 +579,15 @@ export async function revokeInvitesOfThoseWhoLeft(
 ): Promise<void> {
   const due = await database.transaction(async (tx) => {
     if ((await recordedEpoch(tx, groupId)) === undefined) return [];
-    const left = latestDeparture(await readRoster(tx, groupId));
-    if (!left) return [];
+    const { device } = (await sharedGroup(tx, groupId))!;
+    const roster = await readRoster(tx, groupId);
     const invites = await tx.all<{ code: string }>(
       'SELECT id AS code FROM group_invites WHERE groupId = ? AND expiresAtMs > ? ORDER BY id',
       [groupId, await readCorrectedTime(tx)],
     );
     const codes: string[] = [];
     for (const { code } of invites)
-      if (await inviteDueForRevocation(tx, groupId, code, left))
+      if (await inviteDueForRevocation(tx, groupId, code, roster, device))
         codes.push(code);
     return codes;
   });

@@ -78,7 +78,8 @@ import {
 } from './ledger-list-filter-app';
 import * as phone from './sync-app';
 import { screenOf } from './group-details-app';
-import { showGroup } from './group-balances-app';
+import { openBalances, readInBalances, showGroup } from './group-balances-app';
+import { recordRepayment } from './ledger-repayment-app';
 import { expectInsights, openInsights } from './insights-app';
 import { openCategory } from './insights-category-app';
 import {
@@ -279,7 +280,7 @@ test.each([
   ['zh-Hant-AU', 'fr-FR', 'en', 'Expenses'],
   ['ja-TW', 'de', null, 'Expenses'],
 ])(
-  '[SHELL-77.1] the app starts with preferences %s, %s and selection %s',
+  '[SHELL-77.2] the app starts with preferences %s, %s and selection %s',
   async (first, second, choice, expected) => {
     setPhoneLanguage(first!, second!);
     setAppLanguage(choice);
@@ -639,7 +640,7 @@ test.each([
   ['星巴克', 'Food & Dining', '餐飲'],
   ['亞馬遜', 'Shopping', '購物'],
 ])(
-  '[SHELL-79.2] [CATEGORIES-61.1] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
+  '[SHELL-79.2] [CATEGORIES-61.2] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
   async (title, original, shown) => {
     await startExpenses();
     await openNewExpense();
@@ -987,7 +988,7 @@ async function holdStartup() {
   };
 }
 
-test('[SHELL-79.2] [SHELL-1.2] [SHELL-77.1] the initial loading indicator is already in Traditional Chinese before local data opens', async () => {
+test('[SHELL-79.2] [SHELL-1.2] [SHELL-77.2] the initial loading indicator is already in Traditional Chinese before local data opens', async () => {
   setPhoneLanguage('zh-Hant');
   const release = await holdStartup();
   const spoken = nativeViews(/ActivityIndicator/).map(
@@ -1214,7 +1215,7 @@ test.each([
     const clear = within(root)
       .queryAllByRole('button')
       .find((button) =>
-        /Clear Filters|清除|清空|重設/.test(
+        ['Remove Filters', '移除篩選條件'].includes(
           button.props.accessibilityLabel ?? '',
         ),
       );
@@ -2038,4 +2039,93 @@ test('[INSIGHTS-68.1] names the actual expenses in Traditional Chinese when all 
   await switchToChinese();
   expect(linesIn(tabScreen())).toEqual(expect.arrayContaining(['支出', 'Tea']));
   expect(breakdownMenu()).toBeUndefined();
+});
+
+test("[GROUPS-69.7] names your net on a group's screen in Traditional Chinese, with the amount before the words and after them when read aloud", async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Dinner',
+    amount: '60',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey', 'Blake'],
+  });
+  await showGroup('Brisbane');
+  await switchToChinese();
+
+  expect(labels()).toContain('分帳餘額，你應付 US$20.00');
+  const card = within(tabScreen()).getByRole('button', {
+    name: '分帳餘額，你應付 US$20.00',
+  });
+  expect(linesIn(card).join(' ')).toMatch(/^分帳餘額( ›)? US\$20\.00 你應付$/);
+});
+
+test('[GROUPS-71.4] [GROUPS-206.1] names what makes up each net in Balances in Traditional Chinese, leaving out what is 0', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Dinner',
+    amount: '60',
+    payer: YOU,
+    sharers: [YOU, 'Casey', 'Blake'],
+  });
+  await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '5' });
+  await showGroup('Brisbane');
+  await openBalances('Brisbane');
+  await switchToChinese();
+
+  // However many texts a row draws its amounts in, they read on from each other.
+  expect(linesIn(tabScreen()).join(' ')).toContain(
+    'Taylor（你） 應收 US$35.00 已付 US$60.00 · 分攤額 US$20.00 · 已收還款 US$5.00 Casey 應付 US$15.00 分攤額 US$20.00 · 已還 US$5.00 Blake 應付 US$20.00 分攤額 US$20.00',
+  );
+  expect(readInBalances(tabScreen())).toEqual([
+    'Taylor（你），應收 US$35.00，已付 US$60.00，分攤額 US$20.00，已收還款 US$5.00',
+    'Casey，應付 US$15.00，分攤額 US$20.00，已還 US$5.00',
+    'Blake，應付 US$20.00，分攤額 US$20.00',
+  ]);
+});
+
+test.each([
+  ['you paid', YOU, 'Casey', '你已還款給 Casey'],
+  ['you were paid', 'Casey', YOU, 'Casey 已還款給你'],
+  ['two others', 'Casey', 'Blake', 'Casey 已還款給 Blake'],
+])(
+  '[SHELL-79.2] writes a repayment %s with no space beside 你 and one beside each name, also where it is read aloud',
+  async (_, from, to, title) => {
+    await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+    // Without an expense or a repayment the group has no Balances to record one from.
+    await addGroupExpense({
+      group: 'Brisbane',
+      title: 'Dinner',
+      amount: '60',
+      payer: YOU,
+      sharers: [YOU, 'Casey', 'Blake'],
+    });
+    await recordRepayment('Brisbane', { from, to, amount: '5' });
+    await showGroup('Brisbane');
+    await switchToChinese();
+
+    const written = linesIn(tabScreen()).filter((line) =>
+      line.includes('還款給'),
+    );
+    expect(written).toEqual([title]);
+    const spoken = labels().filter((label) => label.includes('還款給'));
+    expect(spoken.length).toBeGreaterThan(0);
+    for (const label of spoken) expect(label).toContain(title);
+  },
+);
+
+test('[LEDGER-143.6] [LEDGER-139.2] names the two actions at the end of Filters in Traditional Chinese', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Tea' });
+  await openFilters('Expenses');
+  const root = filtersRoot();
+  await switchToChinese();
+
+  for (const name of ['儲存為常用篩選條件', '移除篩選條件']) {
+    expect(linesIn(root)).toContain(name);
+    expect(within(root).getByRole('button', { name })).toBeTruthy();
+  }
+  // Neither the words before nor those of the button under a notice.
+  expect(within(root).queryAllByRole('button', { name: /清除/ })).toEqual([]);
 });

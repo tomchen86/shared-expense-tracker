@@ -1,5 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { alertsShown, expectOpen, membersButton } from './group-details-app';
+import { alertsShown, membersButton } from './group-details-app';
 import { setAppLanguage } from './ledger-expense-app';
 import { goOffline, goOnline, registeredKeyOf, verifies } from './sharing-app';
 import {
@@ -7,6 +7,7 @@ import {
   OFFLINE,
   closeInvite,
   eachTestGetsAnInvitingPhone,
+  expectInviteOpen,
   holdTheApi,
   invite,
   invited,
@@ -112,7 +113,7 @@ describe('SHARING-410.1', () => {
     const inMembers = promptsShown();
     const release = holdTheApi();
     await fireEvent.press(membersButton('Invite with Link'));
-    await expectOpen('Invite');
+    await expectInviteOpen();
     await settle();
     const creating = inviteLines();
     const whileCreating = promptsShown();
@@ -169,7 +170,7 @@ describe('SHARING-411.2', () => {
     await showMembers('Brisbane');
     const release = holdTheApi();
     await fireEvent.press(membersButton('Invite with Link'));
-    await expectOpen('Invite');
+    await expectInviteOpen();
     await goesToBackground();
     setAppLanguage('zh-Hant');
     await comesToForeground();
@@ -207,7 +208,7 @@ describe('SHARING-411.2', () => {
     expect(await verifies(handed, registeredKeyOf(device)!)).toBe(true);
   });
 
-  test('[SHARING-411.2] [SHARING-413.2] the next invite shows immediately but its hand-over waits for the first answer', async () => {
+  test('[SHARING-411.2] [SHARING-413.3] the next invite shows immediately but its hand-over waits for the first answer', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     let held = false;

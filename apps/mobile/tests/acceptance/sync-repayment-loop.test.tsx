@@ -530,7 +530,7 @@ test('[SYNC-427.3] [SYNC-422.1] writes only the money, with no base, when the am
   ]);
   // Its record lacks two units, and it is still the group's repayment (SYNC-389.3).
   await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
 
   const units = await expectTheRestAfterDownload(id, before, ['money']);
 
@@ -640,7 +640,7 @@ test('[SYNC-389.3] [SYNC-427.3] keeps a repayment with no record on the screen w
   ]);
   await showGroup('Brisbane');
   await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
   // The amount is the other phone's: this phone made no change of its own to mark.
   await expectRepaymentsToReview('Brisbane', []);
 });
@@ -681,7 +681,7 @@ test('[SYNC-389.3] [SYNC-427.3] has stored that merge before the upload is answe
   ]);
   await showGroup('Brisbane');
   await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
 
   await releaseAnswers();
   await expectAllUploaded();

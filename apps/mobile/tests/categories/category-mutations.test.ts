@@ -24,6 +24,7 @@ const noStore = {
   storeLatitude: null,
   storeLongitude: null,
   storeStamp: null,
+  storeShortAddress: null,
 };
 
 let database: Database;
