@@ -430,6 +430,25 @@ test.each([
   },
 );
 
+test('[LEDGER-582.1] reads the total in the form’s currency, and names that currency when there is none', async () => {
+  setRegionCurrency('EUR');
+  await openForm();
+  expect(formCurrency()).toBe('EUR');
+
+  await doScan([IN_EUROS]);
+  expect(formShows()).toEqual(DELI_FILLED);
+  expect(alerts.shown()).toEqual([]);
+
+  await doScan([NO_TOTAL]);
+  expect(formShows()).toEqual({ ...DELI_FILLED, amount: '' });
+  expect(alerts.shown()).toEqual([
+    [
+      'No Total Found',
+      'No total in EUR was found on the receipt, so the amount was not filled in.',
+    ],
+  ]);
+});
+
 const cannotUseTheCamera = () => {
   scanner.camera = false;
 };

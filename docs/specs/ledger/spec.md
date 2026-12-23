@@ -1347,6 +1347,11 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 - **WHEN** a receipt in euros, a refund, or a shop's sign (LEDGER-501.1) is scanned
 - **THEN** the form is as it was, and the same alert shows
 
+#### Scenario: a form in another currency
+
+- **WHEN** the phone region's currency is EUR, and the receipt in euros is scanned, whose total is EUR 10.50; and then one without a total
+- **THEN** the amount is "10.50" and there is no message; and then the alert says "No total in EUR was found on the receipt, so the amount was not filled in."
+
 ### Requirement: LEDGER-583.1 A scan that gave no text
 
 IF a scan ended without the text of a receipt and was not cancelled, THEN the mobile app SHALL leave the form as it is and show the alert of its reason:
