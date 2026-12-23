@@ -295,6 +295,28 @@ describe('how the photo was taken', () => {
     },
   );
 
+  test('each name keeps its amount on a short narrow receipt whose slopes are far from its lean', () => {
+    const page = narrow(photo(rowsOf(4))).map((line, index) => ({
+      ...line,
+      slope: index % 2 ? 0 : 0.1 * Math.sin(3 * index + 2),
+    }));
+    expect(readReceipt([page], 'AUD')).toMatchObject({
+      items: itemsOf(4),
+      differenceMinor: 0,
+    });
+  });
+
+  test('each name keeps its amount on a long narrow receipt that curls at its foot when one line in five was misread', () => {
+    const lean = (place: number) => 0.06 * Math.max(0, 3 * place - 2);
+    const page = narrow(photo(rowsOf(30), { lean })).map((line, index) =>
+      index % 5 ? line : { ...line, slope: line.slope + 0.5 },
+    );
+    expect(readReceipt([page], 'AUD')).toMatchObject({
+      items: itemsOf(30),
+      differenceMinor: 0,
+    });
+  });
+
   test.each<[string, (place: number) => number]>([
     ['head', (place) => 0.08 * Math.max(0, 1 - 3 * place)],
     ['foot', (place) => 0.08 * Math.max(0, 3 * place - 2)],
@@ -319,12 +341,12 @@ describe('how the photo was taken', () => {
   });
 
   test('a page leans as its long lines say when the short ones were given a slope of 0', () => {
-    const page = small(photo(rowsOf(12), { lean: () => 0.05 }));
+    const page = narrow(photo(rowsOf(10), { lean: () => 0.04 }));
     const given = page.map((line) =>
-      line.slope * line.width < 0.001 ? { ...line, slope: 0 } : line,
+      line.width < 0.05 ? { ...line, slope: 0 } : line,
     );
     expect(readReceipt([given], 'AUD')).toMatchObject({
-      items: itemsOf(12),
+      items: itemsOf(10),
       differenceMinor: 0,
     });
   });
@@ -345,6 +367,36 @@ describe('how the photo was taken', () => {
       });
     },
   );
+
+  // An amount a fifth of a row above its name is as sure to be its amount as one beside it.
+  test('curled paper does not move an amount further from its name', () => {
+    const lean = (place: number) => 0.05 * (2 * place - 1);
+    const rows: Row[] = [
+      'Harbour Deli',
+      '12 Quay St, Northcote VIC 3070',
+      ['Soup', '6.50'],
+      ['Subtotal', '6.50'],
+      ['Total', '6.50'],
+      'Member price',
+      ['Total', ''],
+      ['Cash', '10.00'],
+      ['Change', '4.15'],
+      'Come back soon',
+    ];
+    expect(read(rows, { lean, off: () => -0.2 })).toEqual({
+      items: [soup],
+      adjustments: [],
+    });
+  });
+
+  test('a page of one row is read whatever slopes its lines were given', () => {
+    const [name, amount] = photo([['Total', '10.50']]);
+    const page = [
+      { ...name, slope: -0.1 },
+      { ...amount, y: amount.y + 0.001, slope: 0.1 },
+    ];
+    expect(readReceipt([page], 'AUD')).toMatchObject({ totalMinor: 1050 });
+  });
 
   test('a page keeps its lean when no slope is near it', () => {
     const rows: Row[] = [
@@ -389,6 +441,25 @@ describe('how the photo was taken', () => {
     const [name, ...rest] = photo([...BOUGHT, ['Total', '10.50']]);
     const flat = { ...name, y: name.y + 0.01, height: 0, slope: 0.001 };
     expect(readReceipt([[flat, ...rest]], 'AUD')).toEqual(WHOLE);
+  });
+
+  test.each<Partial<ReceiptLine>>([
+    { slope: NaN },
+    { slope: Infinity },
+    { slope: 1e9 },
+    { x: NaN },
+  ])('a line with %p is not on the page', (odd) => {
+    const mark = {
+      text: '|',
+      x: 0.5,
+      y: 0.05,
+      width: 0.005,
+      height: 0.08,
+      slope: 0,
+      ...odd,
+    };
+    const page = photo([...BOUGHT, ['Total', '10.50']]);
+    expect(readReceipt([[mark, ...page]], 'AUD')).toEqual(WHOLE);
   });
 
   test('a text that runs up the page is not on any of its rows', () => {

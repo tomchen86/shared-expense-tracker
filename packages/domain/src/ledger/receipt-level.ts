@@ -48,16 +48,18 @@ const lengthOf = (line: ReceiptLine) =>
 /** From the first line of a page to its last the lean may bend at so many steps. */
 const STEPS = 10;
 
+/** A line whose end misses the lean by more heights of its text than this was misread. */
+const MISREAD = 0.5;
+
 /**
- * How the lean is found, round after round: by how many heights of its text the end of a line may
- * miss it, or else its slope was misread and does not count, and what a bend costs. At first the
- * lean hardly bends, or two lines misread at one end of the page would bend it there.
+ * How a lean is fitted to the slopes, round after round: by how many heights of its text the end of a
+ * line may miss it, or else it does not count, and what a bend costs. At first the lean hardly bends,
+ * or two lines misread at one end of the page would bend it there.
  */
 const ROUNDS = [
-  { reach: Infinity, stiff: 1e5 },
-  { reach: 1.5, stiff: 1000 },
-  { reach: 0.5, stiff: 100 },
-  { reach: 0.5, stiff: 100 },
+  { reach: Infinity, stiff: 1000 },
+  { reach: MISREAD, stiff: 100 },
+  { reach: MISREAD, stiff: 100 },
 ];
 
 /** The unknowns of as many equations: the last number of each is what the others add up to. */
@@ -82,51 +84,68 @@ function leanOf(lines: readonly ReceiptLine[]): Lean {
   const heights = lines.map(({ y, height }) => y + height / 2);
   const top = Math.min(...heights);
   const extent = Math.max(0.01, Math.max(...heights) - top);
-  // Over the height of a page the lean of paper changes by a few tenths at most. So what changes
-  // between lines that are close together is mostly what recognition missed.
-  const steady = (0.03 * STEPS) / extent ** 2;
-  const stepOf = (height: number) =>
-    Math.min(Math.max((height - top) / extent, 0), 0.9999) * STEPS;
+  /**
+   * The step that a height comes after, and by what part of one. On curled paper the first and the
+   * last line have their places beyond the heights where they stand on the photo: the lean goes on.
+   */
+  const stepOf = (height: number) => {
+    const at = Math.min(Math.max((height - top) / extent, -1), 2) * STEPS;
+    const from = Math.min(Math.max(Math.floor(at), 0), STEPS - 1);
+    return { from, part: at - from };
+  };
   let leans: readonly number[] = Array.from({ length: STEPS + 1 }, () => 0);
   const lean: Lean = (height) => {
-    const at = stepOf(height);
-    const from = Math.floor(at);
-    return leans[from] + (leans[from + 1] - leans[from]) * (at - from);
+    const { from, part } = stepOf(height);
+    return leans[from] + (leans[from + 1] - leans[from]) * part;
   };
-  for (const { reach, stiff } of ROUNDS) {
-    const equations = leans.map(() => [...leans, 0].fill(0));
-    /** That the leans from this step on, each times its share, should add up to `sum`. */
-    const want = (
-      weight: number,
-      sum: number,
-      from: number,
-      ...shares: readonly number[]
-    ) =>
-      shares.forEach((share, row) => {
-        const equation = equations[from + row];
-        shares.forEach((other, column) => {
-          equation[from + column] += weight * share * other;
+  /** By how many heights of its text the end of a line misses the lean at its place. */
+  const missOf = (line: ReceiptLine, place: number) =>
+    Math.abs(line.slope - lean(place)) * lengthOf(line);
+
+  /** Fits the lean. If it changes by one over the height of a page, that costs `steady`. */
+  const fit = (steady: number) => {
+    for (const { reach, stiff } of ROUNDS) {
+      const equations = leans.map(() => [...leans, 0].fill(0));
+      /** That the leans from this step on, each times its share, should add up to `sum`. */
+      const want = (
+        weight: number,
+        sum: number,
+        from: number,
+        ...shares: readonly number[]
+      ) =>
+        shares.forEach((share, row) => {
+          const equation = equations[from + row];
+          shares.forEach((other, column) => {
+            equation[from + column] += weight * share * other;
+          });
+          equation[STEPS + 1] += weight * share * sum;
         });
-        equation[STEPS + 1] += weight * share * sum;
+      for (const line of lines) {
+        const place = placeOf(line, lean);
+        const miss = missOf(line, place) / reach;
+        if (miss >= 1) continue;
+        const { from, part } = stepOf(place);
+        const weight = (lengthOf(line) * (1 - miss ** 2)) ** 2;
+        want(weight, line.slope, from, 1 - part, part);
+      }
+      leans.forEach((last, step) => {
+        if (step > 0) want((steady * STEPS) / extent ** 2, 0, step - 1, -1, 1);
+        if (step > 1) want(stiff, 0, step - 2, 1, -2, 1);
+        // When no slope counts, the lean stays about what it was.
+        want(1e-6, last, step, 1);
       });
-    for (const line of lines) {
-      const length = lengthOf(line);
-      const place = placeOf(line, lean);
-      const miss = (Math.abs(line.slope - lean(place)) * length) / reach;
-      if (miss >= 1) continue;
-      const at = stepOf(place);
-      const from = Math.floor(at);
-      const weight = (length * (1 - miss ** 2)) ** 2;
-      want(weight, line.slope, from, 1 - (at - from), at - from);
+      leans = solve(equations);
     }
-    leans.forEach((last, step) => {
-      if (step > 0) want(steady, 0, step - 1, -1, 1);
-      if (step > 1) want(stiff, 0, step - 2, 1, -2, 1);
-      // When no slope counts, the lean stays about what it was.
-      want(1e-6, last, step, 1);
-    });
-    leans = solve(equations);
-  }
+  };
+
+  fit(0);
+  // Over the height of a page the lean of paper changes by a few tenths at most. The more the slopes
+  // miss even the lean that fits them best, the less do a few rows say that theirs changes faster.
+  const misses = lines.map((line) =>
+    Math.min(missOf(line, placeOf(line, lean)), MISREAD),
+  );
+  const squares = misses.reduce((sum, miss) => sum + miss ** 2, 0);
+  fit((30 * squares) / Math.max(1, lines.length));
   return lean;
 }
 
@@ -137,13 +156,18 @@ const inOrder = (a: ReceiptLine, b: ReceiptLine) =>
   a.width - b.width ||
   Number(a.text > b.text) - Number(a.text < b.text);
 
-/** The lines of a page in their places, from top to bottom, without those that run up or down it. */
+/**
+ * The lines of a page in their places, from top to bottom, without those that run up or down it and
+ * those with a number that no line on a page can have.
+ */
 export function levelled(page: readonly ReceiptLine[]): Placed[] {
   const lines = page
     .map((line) => ({ ...line, text: cleanLine(line.text) }))
     .filter(
-      ({ text, width, height }) =>
-        text && (height < 2 * width || text.length < 4),
+      ({ text, x, y, width, height, slope }) =>
+        text &&
+        [x, y, width, height, slope].every((value) => Math.abs(value) < 2) &&
+        (height < 2 * width || text.length < 4),
     )
     .sort(inOrder);
   const lean = leanOf(lines);
