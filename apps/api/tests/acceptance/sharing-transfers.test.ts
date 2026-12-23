@@ -45,6 +45,7 @@ import {
   revokeInvite,
   sendRequest,
 } from './sharing-invites-api';
+import { OPPOSITE, expectSettings, turn } from './sharing-notifications-api';
 import {
   DANA,
   expectLeft,
@@ -1473,6 +1474,18 @@ describe('SHARING-501.1', () => {
     expect(await timesStored(bytesOf(approval.box))).toBe(0);
     expect(await timesStored(boxFor(fresh))).toBe(0);
     expect(await timesStored(boxFor(taylor))).toBe(1);
+  });
+
+  test("[SHARING-501.1] [SHARING-458.1] gives the new phone the old phone's notification settings, not the ones it had by the approval", async () => {
+    const world = await transferWorld();
+    const { dana, fresh } = world;
+    await approvedToJoin(world);
+    await turn(fresh, BRISBANE, OPPOSITE);
+    await turn(dana, BRISBANE, { repayments: false });
+
+    await freshFinished([brisbane(1, 1)], world, [[2]]);
+
+    await expectSettings(fresh, BRISBANE, { repayments: false });
   });
 
   test('[SHARING-501.1] does so in every group of the move', async () => {

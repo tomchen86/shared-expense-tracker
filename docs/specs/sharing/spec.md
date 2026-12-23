@@ -7415,7 +7415,7 @@ IF any of the following cases applies to the finish request, THEN the API SHALL 
 
 ### Requirement: SHARING-501.1 Finishing a move takes the place of an approval the new phone has not finished joining by
 
-WHEN a finish request finishes a move (SHARING-314.3), and in a group of that move the phone sending it is a member phone by an approval whose handover the API still keeps (SHARING-173.2, SHARING-185.1), the API SHALL, in the same transaction, put the move in the place of that approval: nothing it keeps for that phone in that group from the approval stays, that is, its progress, whether it is waiting for a snapshot, the snapshot for it, the key boxes for it and its handover, and the phone becomes a member phone as SHARING-314.3 says. This holds for every such group of the move, whether the approval came before or after the old phone approved the move, and whether or not its invite is still valid; each such group then has one member phone fewer than before the request. A phone that asked to join before its user moved to it can be approved at any moment, and because the answer may not have reached it, it cannot always tell. Once its handover is no longer kept, it has finished joining, and the finish request is refused (SHARING-315.3).
+WHEN a finish request finishes a move (SHARING-314.3), and in a group of that move the phone sending it is a member phone by an approval whose handover the API still keeps (SHARING-173.2, SHARING-185.1), the API SHALL, in the same transaction, put the move in the place of that approval: nothing it keeps for that phone in that group from the approval stays, that is, its progress, whether it is waiting for a snapshot, the snapshot for it, the key boxes for it, its handover and its notification settings, and the phone becomes a member phone as SHARING-314.3 says, with the notification settings the old phone had there (SHARING-458.1). This holds for every such group of the move, whether the approval came before or after the old phone approved the move, and whether or not its invite is still valid; each such group then has one member phone fewer than before the request. A phone that asked to join before its user moved to it can be approved at any moment, and because the answer may not have reached it, it cannot always tell. Once its handover is no longer kept, it has finished joining, and the finish request is refused (SHARING-315.3).
 
 #### Scenario: approved, and not joined yet
 
@@ -7436,6 +7436,11 @@ WHEN a finish request finishes a move (SHARING-314.3), and in a group of that mo
 
 - **WHEN** Dana's phone and Taylor's phone are also member phones of Tokyo; Taylor's phone has approved the new phone's requests under Brisbane's invite with code A and Tokyo's invite with code B; the new phone starts X, Dana's phone approves X, listing Brisbane and Tokyo, and the new phone finishes X
 - **THEN** the move is done; in each of the two groups the new phone is a member phone, and Dana's phone is not; asking for the result of code A and of code B is refused in each case, with the reason already a member
+
+#### Scenario: notification settings
+
+- **WHEN** Taylor's phone has approved the new phone's request under Brisbane's invite; the new phone turns requests to join and repayments off and new expenses on in Brisbane, and Dana's phone turns only repayments off there; the new phone starts X, Dana's phone approves X, and the new phone finishes X
+- **THEN** the new phone's settings in Brisbane are the ones Dana's phone had: requests to join on, new expenses off and repayments off
 
 ### Requirement: SHARING-316.2 The phone that finished a move sends again and gets the same answer
 
@@ -9413,7 +9418,7 @@ IF, at SHARING-407.1's check, a request to Expo is not answered within 5,000 mil
 
 ### Requirement: SHARING-450.1 An upload that adds an expense or a repayment is pushed to the group's other member phones
 
-WHEN the API stores an upload (sync's SYNC-50.1) that says it adds expenses, repayments or both (sync's SYNC-520.1), and the group did not have at least one of its events yet (sync's SYNC-51.1), the API SHALL send, for each kind it says, one message to each device that is a member phone of that group at that moment, is not the one that uploaded, has its setting for that kind on in that group (SHARING-453.1) and has a push token (SHARING-397.2), unless SHARING-452.1 holds it back. All the messages of one upload go to Expo in one request, in any order, as SHARING-403.1 and SHARING-404.1 say of the messages of a request to join, and the upload is answered as sync's SYNC-50.1 says. Each message has exactly the fields of SHARING-401.3's, with the same `sound`, `priority`, `ttl` and `threadId`; `title` and `body` are SHARING-451.1's; `channelId` is `new-expenses` or `repayments`; and `data` is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`. A phone gets one message a kind, however many records the upload adds, and no message says how many. An upload that says nothing, one whose events the group all had, and a refused one push nothing. The events the API stores with an approval, a takeover, a key rotation or the end of a move (SHARING-173.2, SHARING-300.1, SHARING-250.1, SHARING-314.2) push nothing: only an upload says what it adds.
+WHEN the API stores an upload (sync's SYNC-50.1) that says it adds expenses, repayments or both (sync's SYNC-520.1), and the group did not have at least one of its events yet (sync's SYNC-51.1), the API SHALL send, for each kind it says, one message to each device that is a member phone of that group at that moment, is not the one that uploaded, has its setting for that kind on in that group (SHARING-453.1) and has a push token (SHARING-397.2), unless SHARING-452.1 holds it back. All the messages of one upload go to Expo in one request, in any order, as SHARING-403.1 and SHARING-404.1 say of the messages of a request to join, and the upload is answered as sync's SYNC-50.1 says. Each message has exactly the fields of SHARING-401.3's, with the same `sound`, `priority`, `ttl` and `threadId`; `title` and `body` are SHARING-451.1's; `channelId` is `new-expenses` or `repayments`; and `data` is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`. A phone gets one message a kind, however many records the upload adds, and no message says how many. An upload that says nothing, one whose events the group all had, and a refused one push nothing. The events the API stores with an approval, a takeover, a key rotation or the end of a move (SHARING-173.2, SHARING-300.1, SHARING-250.2, SHARING-314.3) push nothing: only an upload says what it adds.
 
 #### Scenario: a new repayment
 
@@ -9527,7 +9532,7 @@ IF an upload would send a device a message of one of SHARING-450.1's kinds less 
 
 ### Requirement: SHARING-453.1 Each member phone has three notification settings in each group
 
-The API SHALL keep for each member phone of each group three settings of its own, each on or off: requests to join, new expenses and repayments. Until that phone changes them (SHARING-455.1), requests to join and repayments are on, and new expenses are off. They last as long as the phone is a member phone of the group: when it becomes one again after it left, was removed, was taken over or was counted as having left by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1), and when a phone takes over another's place, the settings are the ones above again. A finished move is the only thing that hands them to another phone (SHARING-458.1). None of them stops the result of a request (SHARING-402.2).
+The API SHALL keep for each member phone of each group three settings of its own, each on or off: requests to join, new expenses and repayments. Until that phone changes them (SHARING-455.1), requests to join and repayments are on, and new expenses are off. They last as long as the phone is a member phone of the group: when it becomes one again after it left, was removed, was taken over or was counted as having left by the cleanup (SHARING-254.1, SHARING-250.2, SHARING-300.1, sync's SYNC-152.1), and when a phone takes over another's place, the settings are the ones above again. A finished move is the only thing that hands them to another phone (SHARING-458.1). None of them stops the result of a request (SHARING-402.2).
 
 #### Scenario: never changed
 
@@ -9622,7 +9627,7 @@ IF the phone that sends a request of SHARING-454.1 or SHARING-455.1 is not a mem
 
 #### Scenario: the new phone of a move that has not finished
 
-- **WHEN** Dana's phone, a member phone of Brisbane, has approved a move to a new phone, and before that phone finishes the move (SHARING-314.2) it reads Brisbane's settings and changes them
+- **WHEN** Dana's phone, a member phone of Brisbane, has approved a move to a new phone, and before that phone finishes the move (SHARING-314.3) it reads Brisbane's settings and changes them
 - **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; apart from the records of these requests, the database is unchanged
 
 ### Requirement: SHARING-457.1 The same path with another method does not touch the notification settings
@@ -9636,7 +9641,7 @@ IF a signed request goes to `/groups/<group ID>/notifications` with a method oth
 
 ### Requirement: SHARING-458.1 A finished move hands the notification settings to the new phone
 
-WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transaction, give the new phone in each group of that move the settings the old phone had there (SHARING-453.1). A refused finish request gives nothing (SHARING-315.2). The same finish request sent again (SHARING-316.2) changes none of the settings the new phone has changed since.
+WHEN the API finishes a move (SHARING-314.3), the API SHALL, in the same transaction, give the new phone in each group of that move the settings the old phone had there (SHARING-453.1). A refused finish request gives nothing (SHARING-315.3). The same finish request sent again (SHARING-316.2) changes none of the settings the new phone has changed since.
 
 #### Scenario: after a move
 
