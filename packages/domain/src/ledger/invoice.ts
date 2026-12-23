@@ -1,4 +1,4 @@
-// A Taiwan e-invoice, read from its two QR codes (LEDGER-595.1 to LEDGER-598.1). A code is held here
+// A Taiwan e-invoice, read from its two QR codes (LEDGER-595.1 to LEDGER-598.2). A code is held here
 // as a text with one character for each of its bytes: only a name is ever decoded, and by itself.
 import { cleanSyncText } from '../sync/text';
 import { utf8Text } from '../sync/utf8';
@@ -40,8 +40,8 @@ const LIST = /^[^:]*: *(\d+) *: *(\d+) *: *([012]) *:(.*)$/s;
 const NUMBER = /^ *(-?\d+)(?:\.(\d+))? *$/;
 
 /**
- * A quantity times a unit price in minor units, or undefined when one is no number or it is over the
- * limit. In whole numbers: in floating point 0.15 times 14.5 comes to 2.17, not to 2.18.
+ * A quantity times a unit price, to the nearest dollar and in minor units, or undefined when one is no
+ * number or it is over the limit. In whole numbers: in floating point 0.145 times 100 comes to 14.
  */
 function amountOf(quantity = '', unitPrice = ''): number | undefined {
   const [many, price] = [NUMBER.exec(quantity), NUMBER.exec(unitPrice)];
@@ -49,8 +49,8 @@ function amountOf(quantity = '', unitPrice = ''): number | undefined {
   const [, whole, part = ''] = many;
   const [, dollars, cents = ''] = price;
   const one = 10n ** BigInt(part.length + cents.length);
-  const twice = BigInt(whole + part) * BigInt(dollars + cents) * 200n;
-  const minor = Number((twice + (twice < 0n ? -one : one)) / (2n * one));
+  const twice = BigInt(whole + part) * BigInt(dollars + cents) * 2n;
+  const minor = Number((twice + (twice < 0n ? -one : one)) / (2n * one)) * 100;
   return Math.abs(minor) <= MAX_AMOUNT_MINOR ? minor : undefined;
 }
 
@@ -64,15 +64,17 @@ interface Bought {
   adjustments: Line[];
 }
 
-/** The item that a line for money off names, if it names one alone (LEDGER-598.1). */
+/** The item that a line for money off names, if it names one alone (LEDGER-598.2). */
 function itemNamed(items: readonly Line[], line: string): Line | undefined {
-  const named = items.filter(({ name }) => name && line.includes(name));
+  const named = items.filter(
+    ({ name, amountMinor }) => amountMinor > 0 && name && line.includes(name),
+  );
   return named.every(({ name }) => name === named[0].name)
     ? named.at(-1)
     : undefined;
 }
 
-/** What stands in both codes behind the first colon, or undefined unless it is all there (LEDGER-597.1). */
+/** What stands in both codes behind the first colon, or undefined unless it is all there (LEDGER-597.2). */
 function boughtIn(
   text: string,
   textOfBig5: (bytes: Uint8Array) => string | null,
@@ -118,7 +120,7 @@ function boughtIn(
 
 /**
  * Reads a Taiwan e-invoice from the QR codes on a receipt's pages, each given as the bytes in it,
- * in any order (LEDGER-595.1 to LEDGER-598.1). Undefined when they are no invoice's; of more than
+ * in any order (LEDGER-595.1 to LEDGER-598.2). Undefined when they are no invoice's; of more than
  * one invoice, nothing is read. `textOfBig5` gives the text that bytes are in Big5, or null when
  * they are none: JavaScript on a phone does not know that encoding.
  */
