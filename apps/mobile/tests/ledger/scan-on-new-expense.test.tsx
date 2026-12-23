@@ -20,11 +20,14 @@ import {
 import {
   DELI,
   EMPTY,
+  GROCER,
+  GROCER_FILLED,
   formComesToRest,
   formShows,
   openNewExpenseAtRest,
   opened,
   scanButton,
+  scanEnds,
   setScanning,
   showsReading,
   stopReading,
@@ -116,6 +119,25 @@ test('two taps before the button is disabled start one scan, which the form can 
   reading();
   await settle();
   expect(formShows()).toEqual(EMPTY);
+});
+
+// The button can be used at once after Stop Reading, while the copies are still being deleted.
+test('a scan that was stopped does not end the next one once its copies are gone', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  userChooses([DELI]);
+  hold('recognize 0');
+  await scanButton().tap();
+  const deleted = hold('give back');
+  await stopReading();
+
+  userChooses([GROCER]);
+  await scanButton().tap();
+  deleted();
+  await settle();
+  await scanEnds();
+  expect(formShows()).toEqual(GROCER_FILLED);
 });
 
 // The form that Try Again shows is a new one, and the system does not say again that it has opened.

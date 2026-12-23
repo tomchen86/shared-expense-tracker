@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import {
   dateFieldView,
   expectFormClosed,
+  openNewExpense,
   phoneDatabase,
   pressBack,
   resetPhone,
@@ -17,8 +18,11 @@ import {
   DELI,
   DELI_FILLED,
   NO_TOTAL,
+  PHOTO,
+  doScreenReaderAction,
   formShows,
   openNewExpenseAtRest,
+  opened,
   scanButton,
   scanEnds,
   setScanning,
@@ -167,4 +171,14 @@ test('the date dialog keeps the day the user is choosing while a scan fills in t
   await scanEnds();
   expect(formShows()).toEqual(DELI_FILLED);
   expect(dialog().props.initialDate).toBe(startsFrom);
+});
+
+// TalkBack offers the actions of a disabled button too.
+test('a TalkBack action opens nothing on a form that has not finished opening', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpense();
+  expect(scanButton().disabled).toBe(true);
+  await doScreenReaderAction(PHOTO);
+  expect(opened()).toEqual([]);
 });
