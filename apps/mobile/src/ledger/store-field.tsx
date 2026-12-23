@@ -44,13 +44,30 @@ const NONE = 'none';
 const optionId = ({ name, address, latitude, longitude }: Store) =>
   JSON.stringify([name, address, latitude, longitude]);
 
+/** What tells a store from others of its name: its short address, or its address without one (LEDGER-480.1). */
+const branchText = ({ shortAddress, address }: Store) =>
+  shortAddress ?? address;
+
+/**
+ * The text under the name of `store` in a Store menu of the stores `listed`: none, unless
+ * another of them has its name letter for letter (LEDGER-253.7). Where that one would show
+ * the same text, as two branches in one building do, each shows its address (LEDGER-481.1).
+ */
+function menuDetail(store: Store, listed: Store[]) {
+  const others = listed.filter(
+    (other) => other !== store && other.name === store.name,
+  );
+  if (others.length === 0) return undefined;
+  const text = branchText(store);
+  const shared = others.some((other) => branchText(other) === text);
+  return (shared ? store.address : text) ?? undefined;
+}
+
 /**
  * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
- * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.6). A
- * store's option shows its name alone, unless another store's option in the menu has the
- * same name letter for letter: then its address is under its name, to tell the two apart.
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.7).
  * Only the option that is the form's store is marked. The menu is a system menu on iOS and
- * a sheet on Android (LEDGER-274.5).
+ * a sheet on Android (LEDGER-274.6).
  */
 export function StoreField({
   editor: {
@@ -84,19 +101,17 @@ export function StoreField({
           ...listed.map((item) => ({
             id: optionId(item),
             name: item.name,
-            detail:
-              (listed.some(
-                (other) => other !== item && other.name === item.name,
-              ) &&
-                item.address) ||
-              undefined,
+            detail: menuDetail(item, listed),
           })),
           ...(store ? [{ id: NONE, name: t('ledger.noStore') }] : []),
         ]}
         selected={store ? [optionId(store)] : []}
-        onSelect={(id) =>
-          chooseStore(listed.find((item) => optionId(item) === id))
-        }
+        onSelect={(id) => {
+          // The marked option is the store on the form, which stays as it is: the menu may
+          // list it with another short address, or with none (LEDGER-486.1).
+          if (store && optionId(store) === id) return;
+          chooseStore(listed.find((item) => optionId(item) === id));
+        }}
         action={{ label: t('ledger.searchStores'), onPress: onSearch }}
       />
       {store?.address && (
@@ -121,18 +136,45 @@ const named = (name: string): Store => ({
   longitude: null,
 });
 
+/** A text the map gives, or none, without what no event's text may hold, a line feed and a tab too. */
+const mapText = (text?: string | null) => cleanSyncText(text ?? '');
+
+/**
+ * The short address built from the parts the map gives before iOS 26, or an empty text when
+ * it gives no road (LEDGER-484.1). The script the road is written in decides the order:
+ * 板橋區 新站路28號, or 60 Elizabeth St, Melbourne.
+ */
+function builtShortAddress(placemark: NonNullable<MapPlace['placemark']>) {
+  const number = mapText(placemark.number);
+  const road = mapText(placemark.road);
+  const locality = mapText(placemark.locality);
+  if (!road) return '';
+  if (/\p{Script=Han}/u.test(road))
+    return (locality && `${locality} `) + road + number;
+  return (number && `${number} `) + road + (locality && `, ${locality}`);
+}
+
 /**
  * A place the map found for `searched` as the sheet lists and chooses it (LEDGER-255.2):
- * its name and address without what no event's text may hold, a line feed and a tab too.
- * An address that leaves nothing is none, and a name that leaves nothing but spaces is the
- * text searched for, as the module names a place that has no name.
+ * a name that leaves nothing but spaces is the text searched for, as the module names a
+ * place that has no name, and an address that leaves nothing is none. With an address it has
+ * the short one the map gives, or the one built before iOS 26, unless that leaves nothing
+ * (LEDGER-483.1).
  */
 function listedPlace(place: MapPlace, searched: string): Store {
-  const name = cleanSyncText(place.name);
+  const name = mapText(place.name);
+  const address = mapText(place.address) || null;
+  const shortAddress =
+    address &&
+    (place.placemark
+      ? builtShortAddress(place.placemark)
+      : mapText(place.shortAddress));
   return {
-    ...place,
     name: name.trim() ? name : searched,
-    address: (place.address && cleanSyncText(place.address)) || null,
+    address,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    ...(shortAddress && { shortAddress }),
   };
 }
 
