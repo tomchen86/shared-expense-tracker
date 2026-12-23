@@ -12,6 +12,7 @@ import {
   phoneDatabase,
   press,
   resetPhone,
+  setAppLanguage,
   startExpenses,
   storedExpenses,
   watchAlerts,
@@ -21,6 +22,7 @@ import {
   memberIds,
   startWithGroups,
 } from './ledger-group-expense-app';
+import { leaveAndComeBack } from './ledger-list-period-app';
 import {
   DELI,
   DELI_FILLED,
@@ -249,8 +251,32 @@ test('[LEDGER-580.1] splits the total it fills in between the group’s members'
   expect(expense.shares).toHaveLength(2);
 });
 
+test('[LEDGER-580.1] says in Traditional Chinese that the reading has ended', async () => {
+  await openForm();
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+  userChooses([DELI]);
+
+  await scanButton('掃描收據').tap();
+  await settle();
+  await settle();
+
+  expect(announcements()).toContain('讀取完成');
+  expect(saidFinished()).toBe(1);
+});
+
 // Another receipt
 
+/** The grocer's receipt, but no store was read on it. */
+const NO_STORE = receipt({
+  date: '20/10/2026',
+  items: GROCER_ITEMS,
+  total: '23.00',
+});
+const NETFLIX = receipt({
+  store: 'Netflix',
+  items: [['Plan', '15.99']],
+  total: '15.99',
+});
 /** Of this one, only the date is read, and it is after today. */
 const ONLY_TOMORROW = receipt({
   date: '31/10/2026',
@@ -263,14 +289,20 @@ const ONLY_TOMORROW = receipt({
 });
 
 test.each([
-  [
-    'no store',
-    receipt({ date: '20/10/2026', items: GROCER_ITEMS, total: '23.00' }),
-    { ...GROCER_FILLED, title: '' },
-  ],
+  ['no store', NO_STORE, { ...GROCER_FILLED, title: '' }],
   [
     'no date',
     receipt({ store: 'Elm Grocer', items: GROCER_ITEMS, total: '23.00' }),
+    { ...GROCER_FILLED, date: '2026-10-30' },
+  ],
+  [
+    'a date after today',
+    receipt({
+      store: 'Elm Grocer',
+      date: '31/10/2026',
+      items: GROCER_ITEMS,
+      total: '23.00',
+    }),
     { ...GROCER_FILLED, date: '2026-10-30' },
   ],
 ])(
@@ -284,23 +316,32 @@ test.each([
 
     expect(formShows()).toEqual(shown);
     expect(alerts.shown()).toEqual([]);
+    // Once for each receipt.
+    expect(saidFinished()).toBe(2);
   },
 );
 
 test('[LEDGER-581.1] has the first category again when the second receipt has no store', async () => {
   await openForm();
   const before = formCategory();
-  await doScan([
-    receipt({ store: 'Netflix', items: [['Plan', '15.99']], total: '15.99' }),
-  ]);
+  await doScan([NETFLIX]);
   expect(formCategory()).toBe('Entertainment');
 
-  await doScan([
-    receipt({ date: '20/10/2026', items: GROCER_ITEMS, total: '23.00' }),
-  ]);
+  await doScan([NO_STORE]);
 
   expect(formShows()).toEqual({ ...GROCER_FILLED, title: '' });
   expect(formCategory()).toBe(before);
+});
+
+test('[LEDGER-581.1] keeps the category that the user chose between two receipts', async () => {
+  await openForm();
+  await doScan([NETFLIX]);
+  await fillForm({ category: 'Shopping' });
+
+  await doScan([NO_STORE]);
+
+  expect(formShows()).toEqual({ ...GROCER_FILLED, title: '' });
+  expect(formCategory()).toBe('Shopping');
 });
 
 test.each(
@@ -389,5 +430,7 @@ test.each([
 
     expect(formShows()).toEqual(DELI_FILLED);
     expect(alerts.shown()).toHaveLength(messages);
+    // Once, for the first receipt.
+    expect(saidFinished()).toBe(1);
   },
 );

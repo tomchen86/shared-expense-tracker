@@ -769,6 +769,7 @@ test.each(REASONS)(
     expect(lastAlert().buttons).toEqual(buttons);
     expect(formShows()).toEqual({ ...EMPTY, title: 'Lunch' });
     expect(showsReading()).toBe(false);
+    expect(saidFinished()).toBe(0);
   },
 );
 
@@ -825,7 +826,7 @@ test('[LEDGER-575.1] [LEDGER-577.1] [LEDGER-579.1] [LEDGER-582.1] names the butt
   await settle();
 
   expect(alerts.shown()).toEqual([
-    ['無法讀取總額', '無法從收據讀出以 USD 計的總額，請確認金額。'],
+    ['無法讀取總額', '無法從收據讀出 USD 總額，請確認金額。'],
   ]);
   expect(lastAlert().buttons).toEqual(['好']);
 });
@@ -841,7 +842,7 @@ const IN_CHINESE = [
     '無法掃描',
     '掃描功能還沒下載好。請連上網路，過一會兒再試，或改選照片或檔案。',
   ],
-  ['無法掃描', '這支手機不能用相機掃描。請改選照片或檔案。'],
+  ['無法掃描', '這部手機不能用相機掃描。請改選照片或檔案。'],
 ];
 
 test.each(

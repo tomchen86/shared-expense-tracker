@@ -335,3 +335,15 @@ test.each([
     expect(alerts.shown()).toEqual([]);
   },
 );
+
+test('[SHELL-113.1] has the scan button on New Expense while the document camera is still being downloaded', async () => {
+  onAndroid('notDownloaded');
+  await startExpenses();
+  hold('download camera');
+
+  await setScanning(true);
+  await openNewExpense();
+
+  expect(downloads()).toBe(1);
+  expect(formBarSides().right).toEqual([SCAN, 'Add']);
+});

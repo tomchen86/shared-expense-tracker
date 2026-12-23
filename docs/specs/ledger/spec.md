@@ -1418,7 +1418,7 @@ WHEN a total, a store, or a date that is not after today was read on a receipt, 
 
 ### Requirement: LEDGER-582.1 A receipt without a total
 
-IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1), THEN the mobile app SHALL, once the rest is filled in, show an alert with the title "Unable to Read Total" ("無法讀取總額"), the message "No total in <form currency> could be read from the receipt. Check the amount." ("無法從收據讀出以 <form currency> 計的總額，請確認金額。") and the button "OK".
+IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1), THEN the mobile app SHALL, once the rest is filled in, show an alert with the title "Unable to Read Total" ("無法讀取總額"), the message "No total in <form currency> could be read from the receipt. Check the amount." ("無法從收據讀出 <form currency> 總額，請確認金額。") and the button "OK".
 
 #### Scenario: a total that was not read
 
@@ -1445,7 +1445,7 @@ IF a scan ended without the text of a receipt and was not cancelled, THEN the mo
 | Too many pages (LEDGER-549.2) | "Unable to Read Receipt" ("無法讀取收據") | "A receipt can have up to 10 pages." ("一張收據最多可有 10 頁。") |
 | The app may not use the camera (LEDGER-550.1) | "Camera Access Needed" ("需要相機使用權限") | "To scan, allow camera access for this app in the Settings app, or choose a photo or a file." ("如要掃描收據，請在「設定」中允許此應用程式使用相機，或改選照片或檔案。") |
 | The document camera is not downloaded yet (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "The scanner isn't downloaded yet. Connect to the internet and try again in a moment, or choose a photo or a file." ("掃描功能還沒下載好。請連上網路，過一會兒再試，或改選照片或檔案。") |
-| The phone has no scanner (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "This phone can't scan with the camera. Choose a photo or a file instead." ("這支手機不能用相機掃描。請改選照片或檔案。") |
+| The phone has no scanner (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "This phone can't scan with the camera. Choose a photo or a file instead." ("這部手機不能用相機掃描。請改選照片或檔案。") |
 
 The first two alerts have the button "OK". The other three have "Choose Photo", "Choose File" and "Cancel", and the first two of these start that scan, as in LEDGER-577.1.
 
@@ -1494,7 +1494,7 @@ WHEN the user scans a printed receipt on New Expense on an iPhone or an Android 
 #### Scenario: a screen reader
 
 - **WHEN** VoiceOver or TalkBack is on, "Scan Receipt" is focused, and each of its three ways to scan is used
-- **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once
+- **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once, and "Finished Reading" once the form is filled in and no alert shows
 
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
