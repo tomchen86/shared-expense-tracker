@@ -11,3 +11,4 @@ export * from './join-decisions';
 export * from './group-rotation';
 export * from './group-takeover';
 export * from './transfers';
+export * from './notification-settings';

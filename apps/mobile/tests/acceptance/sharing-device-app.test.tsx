@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import { Alert } from 'react-native';
+import { fireEvent } from '@testing-library/react-native';
 import {
   readClockOffsetMs,
   readDeviceIdentity,
@@ -21,6 +22,7 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
+import { membersButton } from './group-details-app';
 import { addExpense, resetPhone } from './ledger-expense-app';
 import { cardTitles } from './ledger-expense-list-app';
 import {
@@ -45,10 +47,20 @@ import {
   utf8,
 } from './sharing-app';
 import {
+  closeInvite,
+  expectInviteOpen,
+  isRegistering,
+  keepAnswersBack,
+  startInviteApi,
+} from './sharing-invite-app';
+import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from './shell-appearance-app';
-import { selectedTab } from './shell-tabs-app';
+import { selectedTab, tapTab } from './shell-tabs-app';
+import { leaveMembers, showMembers } from './sync-app';
+import { comesToRest } from './sync-doorbell-app';
 
 // Runs on iOS. The whole app starts on a phone of its own (backup-app), in a region whose
 // currency is USD, with the secure store and the random source of sharing-app in place of
@@ -418,6 +430,87 @@ test('[BACKUP-86.1] a phone with a clock offset that imports an export file with
   expect(
     rowsIn(casey.phone.database, 'SELECT clockOffsetMs FROM device_identity'),
   ).toEqual([]);
+});
+
+/** An export file of a phone that never had a device identity. */
+async function fileWithNoIdentity() {
+  const without = newPhone();
+  await writeData(without, {});
+  const { file } = await exportFrom(without);
+  expect(rowsIn(file, 'SELECT deviceId FROM device_identity')).toEqual([]);
+  return file;
+}
+
+test('[BACKUP-86.1] a request made before the import of a file with no device identity, and to be sent only after it, sends nothing and leaves the phone with none', async () => {
+  const file = await fileWithNoIdentity();
+  const { phone, deviceId } = await registeredPhone();
+  await importOn(phone, file);
+  const own = secureStoreEntries();
+  const calls = fetchCalls();
+
+  // As the hand-over of a push token, a sync and an invite do, the request names the
+  // identity it was made for, which the import took away meanwhile.
+  const database = openNodeDatabase(phone.database);
+  try {
+    await settled(
+      sendApiRequest(database, {
+        apiUrl: API,
+        method: 'PUT',
+        path: '/push-token',
+        body: '{}',
+        deviceId,
+      }),
+    );
+  } finally {
+    await database.close();
+  }
+
+  expect(await identityOn(phone)).toEqual({ status: 'none' });
+  expect(secureStoreEntries()).toEqual(own);
+  expect(fetchCalls()).toBe(calls);
+});
+
+test('[BACKUP-86.1] an import of a file with no device identity while an invite waits for the registration another invite began leaves the phone with none, also once that answer arrives', async () => {
+  const file = await fileWithNoIdentity();
+  const phone = newPhone();
+  await writeData(phone, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane' }, { name: 'Tokyo' }],
+  });
+  startInviteApi();
+  const answer = keepAnswersBack(isRegistering);
+  const urlBefore = process.env.EXPO_PUBLIC_API_URL;
+  process.env.EXPO_PUBLIC_API_URL = API;
+  try {
+    const app = await startOn(phone);
+    for (const group of ['Brisbane', 'Tokyo']) {
+      await showMembers(group);
+      await fireEvent.press(membersButton('Invite with Link'));
+      await expectInviteOpen();
+      await settle();
+      await closeInvite();
+      await leaveMembers(group);
+    }
+    const waiting = received().map((request) => request.path);
+    const made = await identityOn(phone);
+    await tapTab('Settings');
+
+    await importFile(file);
+    const afterImport = await identityOn(phone);
+    await answer();
+    await comesToRest();
+
+    // Both invites were still to be created: the first held up by the registration.
+    expect(waiting).toEqual(['/devices']);
+    expect(made.status).toBe('ready');
+    expect(afterImport).toEqual({ status: 'none' });
+    expect(await identityOn(phone)).toEqual({ status: 'none' });
+    expect(received().map((request) => request.path)).toEqual(waiting);
+    await close(app);
+  } finally {
+    if (urlBefore === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+    else process.env.EXPO_PUBLIC_API_URL = urlBefore;
+  }
 });
 
 /** The clock offset `phone` records, read as text, so that no integer is too large to read. */

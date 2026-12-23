@@ -11,12 +11,17 @@ import {
   secureStoreEntries,
 } from '../../tests/acceptance/sharing-app';
 import { syncGroup } from '../sync/loop';
+import { countLocalDataReplacement } from '../sync/replacements';
 import { fetchDeviceSyncTimes } from '../sync/roster';
 import { sendApiRequest } from './api-request';
 import { putInvite } from './invite-api';
 import { prepareInvite } from './invites';
 import { askJoinResult } from './join-decisions';
 import { renewBeforeCopyConfirmation } from './join-requests';
+import {
+  readNotificationSettings,
+  saveNotificationSettings,
+} from './notification-settings';
 import { refreshReceivedRequests } from './received-requests';
 import { refreshInviteCard } from './refresh-invite-card';
 
@@ -228,6 +233,67 @@ test('a request made for a lost identity that is still stored is told the author
   expect(exchange).not.toHaveBeenCalled();
 });
 
+test('of two requests handed over together by a phone with no identity, the second makes none once an import has left the phone with none', async () => {
+  await db.exec(`
+    DELETE FROM sync_groups;
+    DELETE FROM join_requests;
+    DELETE FROM device_identity;
+  `);
+  const exchange = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(async () => {
+      const [{ deviceId }] = await db.all<{ deviceId: string }>(
+        'SELECT deviceId FROM device_identity',
+      );
+      // As an import of the file of a phone that never had one, before the API answers the
+      // first request's registration.
+      await db.transaction(async (tx) => {
+        countLocalDataReplacement(db);
+        await tx.run('DELETE FROM device_identity');
+      });
+      return new Response(JSON.stringify({ deviceId }), { status: 200 });
+    });
+  const request = () =>
+    sendApiRequest(db, {
+      apiUrl: 'https://api.example.test',
+      method: 'GET',
+      path: '/pending',
+    });
+
+  const [first, second] = await Promise.allSettled([request(), request()]);
+
+  expect(first).toEqual({
+    status: 'rejected',
+    reason: new Error('The device identity changed'),
+  });
+  expect(second).toEqual({
+    status: 'fulfilled',
+    value: { outcome: 'identity-changed' },
+  });
+  expect(exchange).toHaveBeenCalledTimes(1);
+  expect(await db.all('SELECT deviceId FROM device_identity')).toEqual([]);
+});
+
+test('a request that waits for its turn while the import of a file with the same identity commits sends nothing', async () => {
+  await db.run(
+    "UPDATE device_identity SET deviceId = 'phone-a', registered = 1",
+  );
+  addSecureStoreEntry('device-seed.phone-a', 'a1'.repeat(32));
+  const exchange = jest.spyOn(globalThis, 'fetch');
+
+  const waiting = sendApiRequest(db, {
+    apiUrl: 'https://api.example.test',
+    method: 'POST',
+    path: '/groups/active/events',
+    body: 'made on the data before the import',
+    deviceId: 'phone-a',
+  });
+  countLocalDataReplacement(db);
+
+  await expect(waiting).resolves.toEqual({ outcome: 'identity-changed' });
+  expect(exchange).not.toHaveBeenCalled();
+});
+
 describe('a request made from local data read before the identity changed', () => {
   const API_URL = 'https://api.example.test';
   let exchange: jest.SpyInstance;
@@ -274,6 +340,69 @@ describe('a request made from local data read before the identity changed', () =
   }
 
   const renew = () => renewBeforeCopyConfirmation(db);
+
+  describe('for the notification settings', () => {
+    const ALL = { joinRequests: true, newExpenses: true, repayments: true };
+    // Signed requests take no other form of ID.
+    const phoneA = 'a0000000-0000-4000-8000-000000000001';
+    const phoneB = 'a0000000-0000-4000-8000-000000000002';
+    const identities = () => db.all('SELECT deviceId FROM device_identity');
+
+    test.each([
+      {
+        left: 'none',
+        change: () => db.run('DELETE FROM device_identity'),
+        holds: [],
+      },
+      {
+        left: 'another',
+        change: () =>
+          db.run('UPDATE device_identity SET deviceId = ?', [phoneB]),
+        holds: [{ deviceId: phoneB }],
+      },
+    ])(
+      'reading them after a change of them that was being saved sends nothing once an import has left the phone with $left',
+      async ({ change, holds }) => {
+        await db.run('UPDATE device_identity SET deviceId = ?', [phoneA]);
+        // Both could send: only whose request it is stops the second.
+        addSecureStoreEntry(`device-seed.${phoneA}`, 'a1'.repeat(32));
+        addSecureStoreEntry(`device-seed.${phoneB}`, 'b2'.repeat(32));
+        let answer!: (response: Response) => void;
+        const sent = new Promise<void>((resolve) => {
+          exchange.mockImplementationOnce(() => {
+            resolve();
+            return new Promise<Response>((answered) => (answer = answered));
+          });
+        });
+        const save = saveNotificationSettings(db, group, ALL);
+        await sent;
+
+        const read = readNotificationSettings(db, group);
+        await db.transaction(async () => {
+          countLocalDataReplacement(db);
+        });
+        await change();
+        answer(new Response(JSON.stringify(ALL), { status: 200 }));
+
+        await save;
+        await expect(read).resolves.toBe('failed');
+        expect(exchange).toHaveBeenCalledTimes(1);
+        expect(await identities()).toEqual(holds);
+      },
+    );
+
+    test('a phone with no identity makes none to read or change them', async () => {
+      await db.run('DELETE FROM device_identity');
+
+      await expect(readNotificationSettings(db, group)).resolves.toBe('failed');
+      await expect(saveNotificationSettings(db, group, ALL)).resolves.toBe(
+        'failed',
+      );
+
+      expect(exchange).not.toHaveBeenCalled();
+      expect(await identities()).toEqual([]);
+    });
+  });
 
   test('asking what became of a join request sends nothing for the request the change deleted', async () => {
     changeAfterTransaction(1, renew);

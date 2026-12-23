@@ -14,9 +14,11 @@ import {
 } from '@shared-expense/domain/api';
 import { getRandomValues } from 'expo-crypto';
 import type { Database } from '../storage';
+import { localDataReplacements } from '../sync/replacements';
 import {
   ensureDevice,
   readCorrectedTime,
+  readSigningDevice,
   readStoredDevice,
   saveClockOffsetMs,
   saveRegistered,
@@ -72,7 +74,8 @@ export type ApiResult =
   | { outcome: 'authorization-lost' }
   /**
    * Not sent: the phone holds another device identity than the one the request was made
-   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.1).
+   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.1), or its local
+   * data was replaced while the request waited for its turn (BACKUP-86.1).
    */
   | { outcome: 'identity-changed' };
 
@@ -367,15 +370,21 @@ export async function sendApiRequest(
   }
 
   // Read before waiting for the turn, which may be the one that replaces the identity.
+  const replacements = localDataReplacements(database);
   const owner =
     request.deviceId ?? (await readStoredDevice(database))?.deviceId;
   const device = await inDeviceTurn(
     async (): Promise<SigningDevice | ApiResult> => {
-      const ready = await ensureDevice(database, request.onSeedReadError);
-      if (ready === 'lost') return { outcome: 'authorization-lost' };
-      // A new identity is no stand-in for the request's own, lost or not.
-      if (owner !== undefined && ready.deviceId !== owner)
+      // Made on data that an import or a move has replaced by now, whoever's identity the
+      // phone holds: one left with none makes none for it (BACKUP-86.1).
+      if (localDataReplacements(database) !== replacements)
         return { outcome: 'identity-changed' };
+      // A new identity is no stand-in for the request's own, lost or not.
+      const ready = await (owner === undefined
+        ? ensureDevice(database, request.onSeedReadError)
+        : readSigningDevice(database, owner, request.onSeedReadError));
+      if (!ready) return { outcome: 'identity-changed' };
+      if (ready === 'lost') return { outcome: 'authorization-lost' };
       if (ready.registered) return ready;
       return (await register(database, ready, request)) ?? ready;
     },

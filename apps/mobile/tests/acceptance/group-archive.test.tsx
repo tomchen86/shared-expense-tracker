@@ -686,7 +686,7 @@ test("[GROUPS-22.4] lists Members, Categories and Deleted Expenses in an archive
 
 // An archived group's Members
 
-test("[GROUPS-56.1] lists an archived group's members in Members, none of them a button, and no Add Member", async () => {
+test("[GROUPS-56.2] lists an archived group's members in Members, none of them a button, and no Add Member", async () => {
   await startWithGroups(['Brisbane']);
   // Not in alphabetical order, so a list sorted by name fails.
   await addMembers('Brisbane', ['Casey', 'Blake']);
@@ -700,7 +700,7 @@ test("[GROUPS-56.1] lists an archived group's members in Members, none of them a
   expect(contentButtons('Members')).toEqual([]);
 });
 
-test('[GROUPS-56.1] opens no menu when a member of an archived group is tapped', async () => {
+test('[GROUPS-56.2] opens no menu when a member of an archived group is tapped', async () => {
   await startWithGroups(['Brisbane']);
   await addMembers('Brisbane', ['Blake']);
   await openArchived('Brisbane');
@@ -717,7 +717,7 @@ test('[GROUPS-56.1] opens no menu when a member of an archived group is tapped',
   expect(isOpen('Members')).toBe(true);
 });
 
-test('[GROUPS-56.1] makes the members buttons again, with Add Member, once the group is restored', async () => {
+test('[GROUPS-56.2] makes the members buttons again, with Add Member, once the group is restored', async () => {
   await startWithGroups(['Brisbane']);
   await addMembers('Brisbane', ['Blake']);
   await openArchived('Brisbane');
@@ -728,7 +728,7 @@ test('[GROUPS-56.1] makes the members buttons again, with Add Member, once the g
   await expectMembers(['Taylor (You)', 'Blake', 'Add Member']);
 });
 
-test("[GROUPS-106.2] shows no Invite with Link in an archived group's Members, and shows it again once the group is restored", async () => {
+test("[GROUPS-106.4] shows no Invite with Link in an archived group's Members, and shows it again once the group is restored", async () => {
   await startWithGroups(['Brisbane']);
   await openArchived('Brisbane');
   await openMembers('Brisbane');

@@ -12,6 +12,10 @@
  * Ordering evidence stays with the outbox event (ADR-0070). A jump in the ledger's
  * cursor skips only the writes already waiting. The preceding stamp is of this
  * device; fixed bases name the units already following a recovered version.
+ *
+ * `returned` says that a page the phone stored carried the event as its own: the API has
+ * it, though the answer to its upload was lost. `sent` is set before an upload leaves, so
+ * it does not say that (SYNC-520.1).
  */
 export const syncMigration = `
   CREATE TABLE sync_groups (
@@ -56,6 +60,7 @@ export const syncMigration = `
     earlierMs INTEGER CHECK (earlierMs BETWEEN 0 AND 9007199254740991),
     earlierCounter INTEGER CHECK (earlierCounter BETWEEN 0 AND 9007199254740991),
     fixedBases TEXT NOT NULL DEFAULT '',
+    returned INTEGER NOT NULL DEFAULT 0 CHECK (returned IN (0, 1)),
     CHECK ((earlierMs IS NULL) = (earlierCounter IS NULL))
   );
   CREATE TABLE sync_refusals (
