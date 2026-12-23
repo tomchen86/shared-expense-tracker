@@ -76,7 +76,6 @@ import {
   expectUpgraded,
   inviteSocket,
   someoneAsks,
-  threeWithAnInvite,
   upgradeOn,
   useRoomSockets,
 } from './sync-rooms-api';
@@ -668,7 +667,7 @@ describe('SHARING-391.1', () => {
 });
 
 describe('SHARING-500.1', () => {
-  type World = Awaited<ReturnType<typeof threeWithAnInvite>>;
+  type World = Record<'taylor' | 'casey' | 'dana', Phone>;
 
   test.each([
     [
@@ -685,7 +684,16 @@ describe('SHARING-500.1', () => {
   ])(
     '[SHARING-500.1] tells every device with a request, and then closes its connection, when a member device %s, and tells the member devices of no change to the requests',
     async (_, goes) => {
-      const world = await threeWithAnInvite();
+      const [taylor, casey, dana] = await threeInBrisbane();
+      // An earlier invite that was revoked is not the one that the departure ends.
+      expect((await putInvite(taylor, BRISBANE, CODE_B, card())).status).toBe(
+        200,
+      );
+      expectRevoked(await revokeInvite(taylor, BRISBANE, CODE_B), CODE_B);
+      expect((await putInvite(taylor, BRISBANE, CODE_A, card())).status).toBe(
+        200,
+      );
+      const world = { taylor, casey, dana };
       const { phone: evan } = await someoneAsks();
       const { phone: fay } = await someoneAsks();
       const evans = await asApplicant(evan, CODE_A);

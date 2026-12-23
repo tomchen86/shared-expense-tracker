@@ -1332,6 +1332,24 @@ describe('SHARING-315.3', () => {
     );
   });
 
+  test('[SHARING-315.3] refuses a finish from a phone that is a member device already, though another device was approved and has not finished joining', async () => {
+    const world = await transferWorld();
+    const { taylor, casey, dana, X } = world;
+    const evan = await registered();
+    await approvedToJoin({ ...world, fresh: evan });
+    expectOpened(await open(casey, X), T);
+    expectApproved(await approve(dana, X, [brisbane(1, 1)]), T);
+    const sent = finishOf();
+
+    const answer = await leavingGroupsAsTheyWere(() => finish(casey, X, sent));
+
+    expectTransferRefused(answer, ALREADY_A_MEMBER);
+    await expectMembers(world, taylor, casey, dana);
+    expect(await timesStored(bytesOf(sent.groups[0].events[0].content))).toBe(
+      0,
+    );
+  });
+
   test.each([
     { joined: 'first', other: 'second', groups: [BRISBANE, TOKYO] },
     { joined: 'second', other: 'first', groups: [TOKYO, BRISBANE] },
