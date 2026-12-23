@@ -1,0 +1,54 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-62.1] [INSIGHTS-67.1] [LEDGER-443.1] Opens a filtered amount and changes the breakdown before drilling into a ledger'
+tags:
+  - android
+---
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"expenses":[{"title":"Tea","amount":"4.00"},{"title":"Rent","amount":"20.00"}]}'
+- tapOn: Filters
+- waitForAnimationToEnd
+- tapOn: Lowest amount
+- inputText: '10'
+- runFlow: common/done-after-typing.yaml
+- waitForAnimationToEnd
+- assertVisible: Rent, .*
+- assertNotVisible: Tea, .*
+- tapOn: View expense insights\..*
+- waitForAnimationToEnd
+- assertVisible: Insights
+- assertVisible: Total spent .*20\.00.*
+- swipe:
+    from:
+      text: Paid by Me
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible: Amount, 10 or more
+- tapOn: Store
+- waitForAnimationToEnd
+- tapOn: No Store
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertVisible: Store, No Store
+- assertVisible: Breakdown, Category
+- tapOn: Breakdown, Category
+- waitForAnimationToEnd
+- assertNotVisible: Store
+- tapOn: Ledger
+- waitForAnimationToEnd
+- assertVisible: Breakdown, Ledger
+- scrollUntilVisible:
+    element:
+      text: Personal, .*100\.0 percent
+    direction: DOWN
+- tapOn: Personal, .*100\.0 percent
+- waitForAnimationToEnd
+- assertVisible: Spent in .*20\.00\. 1 expense\.
+- assertVisible: Rent, .*
+- assertNotVisible: Tea, .*

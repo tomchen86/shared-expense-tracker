@@ -1,7 +1,7 @@
 # Presses outside an open menu of the list, or the small window of the Amount capsule, which
 # closes it. On iOS the press is on the list's margin. On Android it is where the search icon of
 # the title bar is, at the right of the bar on the expense list and on a group's screen: the press
-# must close the menu or the sheet without reaching the icon (LEDGER-111.2, LEDGER-136.2,
+# must close the menu or the sheet without reaching the icon (LEDGER-111.3, LEDGER-136.2,
 # LEDGER-149.1, LEDGER-150.1), so the search field stays folded and Filters stays in the bar.
 # On iOS the simulator can drop a press that should close a menu or a popover, which then stays
 # open. The margin reaches nothing, so the press runs once more if Filters, which an open menu or

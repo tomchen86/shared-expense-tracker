@@ -1042,23 +1042,28 @@ WHILE a group is a read-only copy (sync's SYNC-302.1), the mobile app SHALL show
 - **WHEN** after the read-only copy Brisbane is archived, its Group Categories is opened
 - **THEN** the top is still "Read-only copy. Categories are read-only.", not "Archived group. Categories are read-only."
 
-### Requirement: CATEGORIES-61.1 Common merchants and their default categories
+### Requirement: CATEGORIES-61.2 Common merchants and their default categories
 
-The domain package SHALL provide a list of common merchants, each with one or more aliases and the name of a default category (CATEGORIES-2.1): Food & Dining is McDonald's (aliases "McDonald's", "McDonalds", "麥當勞"), Starbucks ("Starbucks", "星巴克"), KFC ("KFC", "肯德基"), Burger King ("Burger King", "漢堡王"), Domino's ("Domino's", "Dominos", "達美樂"), Pizza Hut ("Pizza Hut", "必勝客"), Dunkin' ("Dunkin"), Uber Eats ("Uber Eats", "UberEats"), 7-Eleven ("7-Eleven", "7 Eleven", "7-11"); Transportation is Uber ("Uber"), Lyft ("Lyft"), DiDi ("DiDi", "滴滴"); Shopping is Amazon ("Amazon", "亞馬遜"), IKEA ("IKEA", "宜家"), Uniqlo ("Uniqlo", "優衣庫"), Zara ("Zara"), H&M ("H&M"), Nike ("Nike"), Costco ("Costco", "好市多"), Walmart ("Walmart", "沃爾瑪"); Entertainment is Netflix ("Netflix"), Spotify ("Spotify"), YouTube ("YouTube"), Disney+ ("Disney+", "Disney Plus"), Steam ("Steam"), PlayStation ("PlayStation"), Nintendo ("Nintendo", "任天堂"); Travel is Airbnb ("Airbnb"), Booking.com ("Booking.com"), Expedia ("Expedia"); the list comes with the domain, and looking it up connects to no service.
+The domain package SHALL provide a list of common merchants, each with one or more aliases and the name of a default category (CATEGORIES-2.1): Food & Dining is McDonald's (aliases "McDonald's", "McDonalds", "麥當勞"), Starbucks ("Starbucks", "星巴克"), KFC ("KFC", "肯德基"), Burger King ("Burger King", "漢堡王"), Domino's ("Domino's", "Dominos", "達美樂"), Pizza Hut ("Pizza Hut", "必勝客"), Dunkin' ("Dunkin"), Uber Eats ("Uber Eats", "UberEats"), 7-Eleven ("7-Eleven", "7 Eleven", "7-11"); Transportation is Uber ("Uber"), Lyft ("Lyft"), DiDi ("DiDi", "滴滴"); Shopping is Amazon ("Amazon", "亞馬遜", "AMZN Mktp", "AMZN.COM/BILL"), IKEA ("IKEA", "宜家"), Uniqlo ("Uniqlo", "優衣庫"), Zara ("Zara"), H&M ("H&M"), Nike ("Nike"), Costco ("Costco", "好市多"), Walmart ("Walmart", "沃爾瑪"); Entertainment is Netflix ("Netflix"), Spotify ("Spotify"), YouTube ("YouTube"), Disney+ ("Disney+", "Disney Plus"), Steam ("Steam"), PlayStation ("PlayStation"), Nintendo ("Nintendo", "任天堂"); Travel is Airbnb ("Airbnb"), Booking.com ("Booking.com"), Expedia ("Expedia"); the list comes with the domain, and looking it up connects to no service.
 
 #### Scenario: every alias
 
 - **WHEN** every alias on the list is looked up as a title
-- **THEN** "McDonald's", "McDonalds", "麥當勞", "Starbucks", "星巴克", "KFC", "肯德基", "Burger King", "漢堡王", "Domino's", "Dominos", "達美樂", "Pizza Hut", "必勝客", "Dunkin", "Uber Eats", "UberEats", "7-Eleven", "7 Eleven", "7-11" each give Food & Dining; "Uber", "Lyft", "DiDi", "滴滴" each give Transportation; "Amazon", "亞馬遜", "IKEA", "宜家", "Uniqlo", "優衣庫", "Zara", "H&M", "Nike", "Costco", "好市多", "Walmart", "沃爾瑪" each give Shopping; "Netflix", "Spotify", "YouTube", "Disney+", "Disney Plus", "Steam", "PlayStation", "Nintendo", "任天堂" each give Entertainment; "Airbnb", "Booking.com", "Expedia" each give Travel
+- **THEN** "McDonald's", "McDonalds", "麥當勞", "Starbucks", "星巴克", "KFC", "肯德基", "Burger King", "漢堡王", "Domino's", "Dominos", "達美樂", "Pizza Hut", "必勝客", "Dunkin", "Uber Eats", "UberEats", "7-Eleven", "7 Eleven", "7-11" each give Food & Dining; "Uber", "Lyft", "DiDi", "滴滴" each give Transportation; "Amazon", "亞馬遜", "AMZN Mktp", "AMZN.COM/BILL", "IKEA", "宜家", "Uniqlo", "優衣庫", "Zara", "H&M", "Nike", "Costco", "好市多", "Walmart", "沃爾瑪" each give Shopping; "Netflix", "Spotify", "YouTube", "Disney+", "Disney Plus", "Steam", "PlayStation", "Nintendo", "任天堂" each give Entertainment; "Airbnb", "Booking.com", "Expedia" each give Travel
+
+#### Scenario: Amazon's names on a bill
+
+- **WHEN** the title is "AMZN Mktp US *A1B2C3D4E", "AMZN.COM/BILL WA", "AMZN", "AMZNXCOM/BILL"
+- **THEN** the first two give Shopping, and the last two give none
 
 #### Scenario: 30 merchants
 
 - **WHEN** the merchants on the list are counted
 - **THEN** there are 30: Food & Dining 9, Transportation 3, Shopping 8, Entertainment 7, Travel 3
 
-### Requirement: CATEGORIES-62.3 A title matched to a merchant
+### Requirement: CATEGORIES-62.4 A title matched to a merchant
 
-WHEN an expense's title is looked up for a merchant, the domain package SHALL first apply Unicode's NFKC normalization to the title and to the aliases, lowercase them, and replace the curly apostrophe "’" with "'", then find the aliases that occur in the title (CATEGORIES-61.1): when an alias's first character is an ASCII letter or digit, the character right before it in the title cannot be an ASCII letter or digit, and when the alias's last character is an ASCII letter or digit, the character right after it cannot be one either; when an alias's first character is an ASCII digit, the character right before it also cannot be a hyphen "-" preceded by an ASCII digit, and when the alias's last character is an ASCII digit, the character right after it also cannot be a hyphen followed by an ASCII digit; an occurrence of "滴滴" in the title that is part of "點點滴滴", "点点滴滴" or "滴滴答答" does not count, and an occurrence of "亞馬遜" that is part of "亞馬遜雨林" or "亞馬遜河" does not count, while each other "滴滴" or "亞馬遜" in the title is still judged by these rules on its own; otherwise an occurrence anywhere in the title counts; when several aliases match, the longest is taken, where the length is the alias's number of characters, except that one Han character (Unicode's Han script) counts as two, and among equally long ones the one earliest in the title is taken, where the position is that of the alias's earliest occurrence that counts, occurrences that do not count being ignored; the answer is the name of the default category of that alias's merchant, and when no alias matches, the answer is none.
+WHEN an expense's title is looked up for a merchant, the domain package SHALL first apply Unicode's NFKC normalization to the title and to the aliases, lowercase them, and replace the curly apostrophe "’" with "'", then find the aliases that occur in the title (CATEGORIES-61.2), its asterisks taken as CATEGORIES-90.1 says: when an alias's first character is an ASCII letter or digit, the character right before it in the title cannot be an ASCII letter or digit, and when the alias's last character is an ASCII letter or digit, the character right after it cannot be one either; when an alias's first character is an ASCII digit, the character right before it also cannot be a hyphen "-" preceded by an ASCII digit, and when the alias's last character is an ASCII digit, the character right after it also cannot be a hyphen followed by an ASCII digit; an occurrence of "滴滴" in the title that is part of "點點滴滴", "点点滴滴" or "滴滴答答" does not count, and an occurrence of "亞馬遜" that is part of "亞馬遜雨林" or "亞馬遜河" does not count, while each other "滴滴" or "亞馬遜" in the title is still judged by these rules on its own; an occurrence that CATEGORIES-91.1 or CATEGORIES-92.1 rules out does not count; otherwise an occurrence anywhere in the title counts; when several aliases match, the longest is taken, where the length is the alias's number of characters, except that one Han character (Unicode's Han script) counts as two, and among equally long ones the one earliest in the title is taken, where the position is that of the alias's earliest occurrence that counts, occurrences that do not count being ignored; the answer is the name of the default category of that alias's merchant, and when no alias matches, the answer is none.
 
 #### Scenario: case and the words around it
 
@@ -1155,6 +1160,161 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 - **WHEN** the title is empty, only spaces, "Coffee run", "Booking", "Burger"
 - **THEN** each gives none
 
+### Requirement: CATEGORIES-90.1 Asterisks in a name, as a bill prints them
+
+WHEN a title that is looked up for a merchant has, once normalized (CATEGORIES-62.4), an asterisk "*" in it, the domain package SHALL look for the aliases, and for the words and names of CATEGORIES-91.1 and CATEGORIES-92.1, with the asterisk and the spaces around it taken as one space, and so with several asterisks that have nothing but spaces between them. Several spaces in a row with no asterisk among them stay as they are. This is only for finding the merchant: the name to show for a store that names none (CATEGORIES-85.1) and the names that LEDGER-521.1 compares keep their asterisks.
+
+#### Scenario: an asterisk inside a merchant's name
+
+- **WHEN** the title, or the store's name, is "UBER *EATS", "UBER* EATS", "UBER*EATS", "UBER * EATS", "UBER   *EATS" with three spaces, "ＵＢＥＲ　＊ＥＡＴＳ", "UBER**EATS", "UBER *EATS SYDNEY AU", "午餐 UBER *EATS", "PAYPAL *UBER *EATS", "UBER *EATS *PENDING", "BURGER*KING", "BURGER * * KING"
+- **THEN** each gives Food & Dining, and the name to show is "Uber Eats" for the first eleven and "Burger King" for the last two
+
+#### Scenario: an asterisk before or after a merchant's name
+
+- **WHEN** the title, or the store's name, is "UBER   *TRIP" with three spaces, "UBER*TRIP", "UBER *TRIP HELP.UBER.COM", "UBER *FEATS", "SQ *STARBUCKS*#02943", "GOOGLE *YouTube Videos"
+- **THEN** the first four give Transportation, and the last two Food & Dining and Entertainment, and the names to show are "Uber" four times, "Starbucks", "YouTube" respectively
+
+#### Scenario: several spaces with no asterisk among them
+
+- **WHEN** the title, or the store's name, is "JOE'S BURGER  KING ST" or "SQ *JOE'S BURGER  KING ST", each with two spaces after "BURGER"
+- **THEN** each gives none, and the name to show is the store's name as it came, with both spaces
+
+#### Scenario: a longer name in the same title
+
+- **WHEN** the title, or the store's name, is "PLAYSTATION UBER   *EATS" with three spaces before the asterisk
+- **THEN** it gives Entertainment, and the name to show is "PlayStation", whose 11 characters are more than the 9 of "Uber Eats" (CATEGORIES-62.4)
+
+#### Scenario: a line break before an asterisk
+
+- **WHEN** the store's name is "UBER" and "*EATS" with a line break between them (CATEGORIES-86.1)
+- **THEN** the name to show is "Uber Eats"
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** the store's name is "SQ *ACME  CAFE" with two spaces between the last two words, and "SQ *ACME CAFE" and "SQ ACME CAFE" are looked up for the personal space, whose only expense is "Lunch" with the store "SQ *ACME CAFE" in Travel (LEDGER-520.1)
+- **THEN** the name to show is "SQ *ACME  CAFE" with both spaces, and the answers are Travel and none (LEDGER-525.1): the two are not the same name
+
+#### Scenario: the category of a store
+
+- **WHEN** the personal space has "Ride" with the store "UBER *TRIP" in Travel, and "UBER *EATS" is looked up for it (LEDGER-520.1), then "Dinner" with the store "UBER *EATS SYDNEY" in Health is added, and "UBER *EATS" and "UBER *TRIP HELP.UBER.COM" are looked up
+- **THEN** the answers are Food & Dining (LEDGER-524.1), then Health and Travel
+
+### Requirement: CATEGORIES-91.1 "Steam" and "Zara" with a word of another store's name anywhere in the title
+
+IF a title that is looked up for a merchant (CATEGORIES-62.4) has one of the words below anywhere in it, THEN the domain package SHALL count no occurrence of the aliases "Steam" and "Zara" in it. The words are "教育" and "課程", and these in English, each in any case and with or without an "s" at its end, where no ASCII letter or digit is right before or right after it: "academy", "bao", "bar", "bun", "cafe", "café", "camp", "class", "classes", "cleaning", "coffee", "dumpling", "education", "grill", "hotel", "house", "inn", "kitchen", "laundry", "museum", "noodle", "restaurant", "rice", "room", "salon", "spa" and "train".
+
+#### Scenario: another store
+
+- **WHEN** the title, or the store's name, is "Steam Dumpling House", "SQ *STEAM DUMPLING HOUSE 0123", "ＳＴＥＡＭ　ＨＯＵＳＥ", "Steam Rice Roll", "CARPET STEAM CLEANING SYDNEY", "STEAM教育中心", "Zara Indian Kitchen", "House of Zara", "ZARA HOUSE ZARA", "ZARA CAFE台北店", "ZARA CAFE_23"
+- **THEN** each gives none, and the name to show is the store's name as it came
+
+#### Scenario: every word
+
+- **WHEN** the title is "Steam" or "Zara" with one of the 27 English and 2 Chinese words, or with "bars", "buns", "cafes", "cafés", "camps", "dumplings", "grills", "hotels", "houses", "inns", "kitchens", "museums", "noodles", "restaurants", "rooms", "salons", "spas" or "trains": the name, a space and the word; the name, " 台北", the word and "門市"; or the word, " Taipei " and the name
+- **THEN** each gives none, and the name to show is the store's name as it came
+
+#### Scenario: only part of another word
+
+- **WHEN** the title, or the store's name, is "Steam Campaign", "Steam low price", "Steam 2house", "ZARA SPAIN", "Zara trainers", "Zara house2"
+- **THEN** the first three give Entertainment and the last three Shopping, and the names to show are "Steam" three times and "Zara" three times
+
+#### Scenario: no such word
+
+- **WHEN** the title, or the store's name, is "Steam game", "Steam sale", "Steam Hades", "Steam Hearts of Iron", "Steam 遊戲", "STEAM PURCHASE", "Zara dress", "ZARA TAIPEI", "Zara Home"
+- **THEN** the first six give Entertainment and the last three Shopping, and the names to show are "Steam" six times and "Zara" three times
+
+#### Scenario: the other merchants
+
+- **WHEN** the title is the name on the list of one of the other 28 merchants, or one of their 13 aliases in Han characters (CATEGORIES-61.2), with a space and "House" after it, and the title, or the store's name, is "Amazon kitchen towels", "亞馬遜課程", "NIKE HOUSE OF INNOVATION NYC", "H&M Home kitchen towels", "宜家親子課程", "Uber to the hotel", "DiDi to a restaurant", "STARBUCKS CAFE", "McDonald's Restaurant"
+- **THEN** each of the 41 gives its merchant's default category; the nine others give Shopping five times, Transportation twice and Food & Dining twice, and the names to show are "Amazon", "亞馬遜", "Nike", "H&M", "宜家", "Uber", "DiDi", "Starbucks", "McDonald's" respectively
+
+#### Scenario: another merchant in the same title
+
+- **WHEN** the title, or the store's name, is "ZARA KITCHEN UBER", "UBER *EATS STEAM DUMPLING HOUSE", "STEAM ZARA CAFE"
+- **THEN** the first gives Transportation and shows "Uber", the second gives Food & Dining and shows "Uber Eats", and the last gives none and shows the name as it came
+
+#### Scenario: the category of a store
+
+- **WHEN** the personal space has "Game" with the store "STEAM PURCHASE" in Travel, and "STEAM DUMPLING HOUSE" is looked up for it (LEDGER-520.1), then "Dinner" with the store "Steam Dumpling House" in Health is added, and "STEAM DUMPLING HOUSE" and "STEAM PURCHASE" are looked up
+- **THEN** the answers are none (LEDGER-525.1), then Health and Travel
+
+### Requirement: CATEGORIES-92.1 A merchant's name that is only part of another word or name
+
+IF an occurrence of an alias in a title that is looked up for a merchant (CATEGORIES-62.4) is part of one of the words and names below, THEN the domain package SHALL not count that occurrence. Each other occurrence in the title is still judged on its own. The words and names are "嬌滴滴", "滴滴香濃", "便宜家", "適宜家", "宜室宜家" and "麥當勞道", and these, each in any case, where no ASCII letter or digit is right before or right after it: "Cafe Amazon", "Café Amazon", "Amazon River", "Amazon Rainforest", "DiDi's" and "Zara's".
+
+#### Scenario: every word and name
+
+- **WHEN** the title, or the store's name, is each of these 12 words and names: alone, with "Tour" and a space before it, with a space and "0123" after it, and with "台北" right before it and "門市" right after it
+- **THEN** each gives none, and the name to show is the store's name as it came
+
+#### Scenario: in the middle of a name
+
+- **WHEN** the title, or the store's name, is "SQ *CAFE AMAZON", "CAFE AMAZON_23", "AMAZON RIVER CRUISE", "AMAZON*RIVER CRUISE", "Didi’s Dosa", "ZARA'S NAILS", "嬌滴滴美妝", "便宜家具", "適宜家庭旅遊", "麥當勞道停車場"
+- **THEN** each gives none, and the name to show is the store's name as it came
+
+#### Scenario: not one of these words and names
+
+- **WHEN** the title, or the store's name, is "Amazon Riverside", "Amazon River2", "Nescafe Amazon", "7cafe Amazon", "DiDi ride", "Zara dress", "滴滴香港", "便宜宜家櫃子", "麥當勞 大道店"
+- **THEN** the first four give Shopping, and the others Transportation, Shopping, Transportation, Shopping, Food & Dining, and the names to show are "Amazon" four times, "DiDi", "Zara", "滴滴", "宜家", "麥當勞" respectively
+
+#### Scenario: another occurrence, or another merchant
+
+- **WHEN** the title, or the store's name, is "便宜家具 宜家", "Amazon River book, Amazon", "AMAZON RIVER COSTCO AMAZON", "ZARA'S UBER", "KFC 麥當勞道"
+- **THEN** they give Shopping, Shopping, Shopping, Transportation, Food & Dining, and the names to show are "宜家", "Amazon", "Costco", "Uber", "KFC" respectively
+
+#### Scenario: a merchant's name in Chinese that does not count
+
+- **WHEN** the store's name is "MCDONALD'S 麥當勞道", "IKEA 便宜家具"
+- **THEN** the name to show is "McDonald's", "IKEA" respectively
+
+#### Scenario: the category of a store
+
+- **WHEN** the personal space has "Books" with the store "AMAZON.COM" in Travel, and "CAFE AMAZON" is looked up for it (LEDGER-520.1), then "Coffee" with the store "Cafe Amazon" in Health is added, and "CAFE AMAZON" and "AMAZON.COM" are looked up
+- **THEN** the answers are none (LEDGER-525.1), then Health and Travel
+
+### Requirement: CATEGORIES-85.1 The name to show for a store
+
+WHEN a store's name, as a receipt or a bank prints it, is looked up for the name to show, the domain package SHALL give the name of the merchant it names as a title does (CATEGORIES-62.4), or, when it names no merchant, the store's name as it came apart from tabs and line breaks (CATEGORIES-86.1), without the spaces around it. A merchant's name is its alias in Han characters when the store's name has that alias where it counts by CATEGORIES-62.4, and otherwise its name on the list (CATEGORIES-61.2). No name is cut, however long.
+
+#### Scenario: a merchant on the list
+
+- **WHEN** the store's name is "MCDONALDS 0123", "DUNKIN DONUTS", "DOMINO’S PIZZA", "NETFLIX.COM", "DISNEY PLUS", "UberEats", "7-11 2241", "ＩＫＥＡ 新莊店", "KFC STARBUCKS", "NIKE ZARA"
+- **THEN** the name to show is "McDonald's", "Dunkin'", "Domino's", "Netflix", "Disney+", "Uber Eats", "7-Eleven", "IKEA", "Starbucks", "Nike" respectively
+
+#### Scenario: a merchant's name in Chinese
+
+- **WHEN** the store's name is "麥當勞 忠孝店", "星巴克咖啡 信義門市", "STARBUCKS 星巴克 信義門市", "好市多 COSTCO 中和店"
+- **THEN** the name to show is "麥當勞", "星巴克", "星巴克", "好市多" respectively
+
+#### Scenario: Han characters that are not the merchant's name
+
+- **WHEN** the store's name is "NETFLIX 宜家", "DiDi 點點滴滴"
+- **THEN** the name to show is "Netflix", "DiDi" respectively
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** the store's name is " Acme Cafe ", "ＡＣＭＥ  CAFE" with two spaces between the words, "阿明麵店", "Uberx", "7-11-2026", 300 letters "a"
+- **THEN** the name to show is "Acme Cafe", "ＡＣＭＥ  CAFE" with both spaces, "阿明麵店", "Uberx", "7-11-2026", the same 300 letters respectively
+
+#### Scenario: an empty name
+
+- **WHEN** the store's name is empty, or only spaces
+- **THEN** the name to show is empty
+
+### Requirement: CATEGORIES-86.1 A tab or a line break in a store's name counts as a space
+
+WHEN a store's name looked up for the name to show (CATEGORIES-85.1) or for a category (LEDGER-520.1) has a tab or a line break in it, the domain package and the mobile app SHALL take each as a space, both in the name they match and in the name to show.
+
+#### Scenario: the name to show
+
+- **WHEN** the store's name is "BURGER" and "KING" with a line break between them, "PIZZA" and "HUT" with a tab between them, "ACME" and "CAFE" with a line break between them, the same two with a tab between them, the same two with a tab and a line break between them, "Acme Cafe" with a tab before it and a line break after it
+- **THEN** the name to show is "Burger King", "Pizza Hut", "ACME CAFE", "ACME CAFE", "ACME  CAFE" with two spaces, "Acme Cafe" respectively
+
+#### Scenario: the category
+
+- **WHEN** the personal space has "Acme Cafe" in Travel, and "ACME" and "CAFE" with a line break between them, the same two with a tab between them, "UBER" and "EATS" with a line break between them, "BURGER" and "KING" with a line break between them, and "PIZZA" and "HUT" with a tab between them are looked up for it
+- **THEN** the answers are Travel twice and Food & Dining three times
+
 ### Requirement: CATEGORIES-63.4 A category's emoji
 
 The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android, except for a category whose emoji is its chosen icon (CATEGORIES-64.1): ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
@@ -1162,12 +1322,12 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 #### Scenario: the default categories
 
 - **WHEN** one expense is added in each of the nine default categories
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: Android
 
 - **WHEN** one expense is added in each of the nine default categories on Android
-- **THEN** the emoji on the cards (LEDGER-33.5) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
+- **THEN** the emoji on the cards (LEDGER-33.6) are, in order, Food & Dining 🍽️, Transportation 🚗, Shopping 🛍️, Entertainment 🎟️, Bills & Utilities ⚡️, Health 💊, Travel ✈️, Other 🏷️, Uncategorized 🏷️
 
 #### Scenario: categories you added
 
@@ -1216,7 +1376,7 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 
 ### Requirement: CATEGORIES-64.1 A chosen icon is the category's emoji
 
-WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.5) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
+WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.6) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
 
 #### Scenario: a chosen icon
 
@@ -1482,7 +1642,7 @@ WHILE a color of the category form is both disabled and marked as selected (CATE
 
 ### Requirement: CATEGORIES-73.2 A category's display name
 
-The mobile app SHALL display and speak each template name and the reserved Uncategorized in the interface language wherever the current category is identified, including forms, archived rows, move targets, stored expenses, trash, suggestions and notices. In CATEGORIES-2.1 order, their Traditional Chinese names are "餐飲", "交通", "購物", "娛樂", "帳單與公用事業費", "健康", "旅遊", "其他" and "未分類". Only the reserved identity gets the last translation. Display all user names literally, including a nonreserved category called Uncategorized. A historical value reported from an event (LEDGER-230.5) stays verbatim even when its ID still exists. Translation leaves stored names, category IDs, saved expense values, colors, chosen icons and the inputs to CATEGORIES-61.1, CATEGORIES-62.3 and CATEGORIES-63.4 unchanged.
+The mobile app SHALL display and speak each template name and the reserved Uncategorized in the interface language wherever the current category is identified, including forms, archived rows, move targets, stored expenses, trash, suggestions and notices. In CATEGORIES-2.1 order, their Traditional Chinese names are "餐飲", "交通", "購物", "娛樂", "帳單與公用事業費", "健康", "旅遊", "其他" and "未分類". Only the reserved identity gets the last translation. Display all user names literally, including a nonreserved category called Uncategorized. A historical value reported from an event (LEDGER-230.5) stays verbatim even when its ID still exists. Translation leaves stored names, category IDs, saved expense values, colors, chosen icons and the inputs to CATEGORIES-61.2, CATEGORIES-62.4 and CATEGORIES-63.4 unchanged.
 
 #### Scenario: merchant suggestion and data
 
@@ -1561,7 +1721,7 @@ WHEN the interface language changes with Edit Category open (SHELL-82.2, SHELL-8
 
 ### Requirement: CATEGORIES-79.1 Names used for comparisons
 
-The mobile app SHALL use the stable English name for a template and the stored spelling for user text when comparing categories. Keep the existing comparison in each feature, including duplicates, moving between spaces, merchant suggestions (CATEGORIES-61.1), filtering (LEDGER-431.3) and grouping in Insights (INSIGHTS-17.1). Search by displayed category follows LEDGER-432.2.
+The mobile app SHALL use the stable English name for a template and the stored spelling for user text when comparing categories. Keep the existing comparison in each feature, including duplicates, moving between spaces, merchant suggestions (CATEGORIES-61.2), filtering (LEDGER-431.3) and grouping in Insights (INSIGHTS-17.1). Search by displayed category follows LEDGER-432.2.
 
 #### Scenario: two spellings in three ledgers
 

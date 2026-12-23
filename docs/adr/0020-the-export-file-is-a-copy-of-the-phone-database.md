@@ -1,7 +1,7 @@
 # ADR-0020: The export file is a copy of the phone's database
 
 - Date: 2026-11-18
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0083
 
 ## Context
 

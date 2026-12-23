@@ -18,8 +18,7 @@ import { nameOf, pressBack } from './ledger-expense-app';
 import { asRead, linesIn } from './ledger-expense-list-app';
 import { isSelected } from './ledger-group-expense-app';
 import type { CategoryChartProps } from '../../src/ui/category-chart';
-import type { PeriodPickerProps } from '../../src/ui/period-picker';
-import type { SegmentedControlProps } from '../../src/ui/segmented-control';
+import { periodName } from './ledger-list-period-app';
 
 // The Insights tests start the app as the expense list tests do
 // (ledger-expense-list-app), add personal expenses through New Expense and group
@@ -251,24 +250,8 @@ export const nextButton = (on = 'Expenses') =>
 export const periodButton = (on = 'Expenses') =>
   inInsights(on).queryByRole('button', { name: /^Choose period\. / });
 
-const PERIOD_NAME =
-  /^((January|February|March|April|May|June|July|August|September|October|November|December) )?\d{4}$/;
-
-/**
- * The name of the selected period, from its button or else from the text that shows it. Where
- * the name is a system menu, as a few years are on iOS (INSIGHTS-37.1), neither is there to
- * read, so this is the period Insights tells the ui/ PeriodPicker is selected.
- */
 export function selectedPeriod(on = 'Expenses') {
-  const button = periodButton(on);
-  if (button !== null) return nameOf(button).replace(/^Choose period\. /, '');
-  const shown = insightsLines(on).find((line) => PERIOD_NAME.test(line));
-  if (shown !== undefined) return shown;
-  const [picker] = componentsIn(
-    insightsScreen(on),
-    (type) => typeof type === 'function' && type.name === 'PeriodPicker',
-  ).map(({ props }) => props as PeriodPickerProps);
-  return picker?.periods.find(({ key }) => key === picker.selectedKey)?.label;
+  return periodName(insightsScreen(on));
 }
 
 /** Waits until the selected period is `name`. */
@@ -286,71 +269,6 @@ export const pressPrevious = (on = 'Expenses') =>
 
 export const pressNext = (on = 'Expenses') =>
   pressIn(on, nextButton(on), 'Next period');
-
-export const pressPeriod = (on = 'Expenses') =>
-  pressIn(on, periodButton(on), 'Choose period');
-
-/**
- * Period aggregation as Insights tells the ui/ SegmentedControl to show it. On iOS it is the
- * system's segmented control, which only an E2E flow can press (INSIGHTS-30.2), so the tests read
- * its props and choose as the control reports a choice; this works the same on Android.
- */
-function aggregationControl(on: string) {
-  const found = componentsIn(
-    insightsScreen(on),
-    (type) => typeof type === 'function' && type.name === 'SegmentedControl',
-  )
-    .map(({ props }) => props as SegmentedControlProps<string>)
-    .filter((props) => props.label === 'Period aggregation');
-  if (found.length !== 1)
-    throw new Error(`Expected one Period aggregation, found ${found.length}`);
-  return found[0];
-}
-
-/** The names of the options of Period aggregation, in order. */
-export const aggregationNames = (on = 'Expenses') =>
-  aggregationControl(on).options.map((option) => option.label);
-
-/** The option of Period aggregation that is the current mode. */
-export function currentAggregation(on = 'Expenses') {
-  const { options, value } = aggregationControl(on);
-  return options.find((option) => option.value === value)?.label;
-}
-
-/** Chooses an option of Period aggregation by name, as the control reports a choice. */
-export async function selectAggregation(name: string, on = 'Expenses') {
-  const { options, onChange } = aggregationControl(on);
-  const option = options.find((candidate) => candidate.label === name);
-  if (option === undefined) throw new Error(`No ${name} in Period aggregation`);
-  await act(async () => onChange(option.value));
-  await settle();
-}
-
-/** The options of the Period aggregation radio group, as screen readers find them on Android. */
-export function aggregationOptions(on = 'Expenses') {
-  const group = inInsights(on).getByLabelText('Period aggregation');
-  expect(group.props.role ?? group.props.accessibilityRole).toBe('radiogroup');
-  return within(group).getAllByRole('radio');
-}
-
-const isChecked = (view: HostView) =>
-  view.props.accessibilityState?.checked === true ||
-  view.props['aria-checked'] === true;
-
-/** The checked option of Period aggregation. */
-export const checkedAggregation = (on = 'Expenses') =>
-  aggregationOptions(on).filter(isChecked).map(nameOf);
-
-/** Chooses Month, Year or Custom in Period aggregation. */
-export async function chooseAggregation(
-  name: 'Month' | 'Year' | 'Custom',
-  on = 'Expenses',
-) {
-  const option = aggregationOptions(on).find((view) => nameOf(view) === name);
-  if (option === undefined) throw new Error(`No ${name} in Period aggregation`);
-  await fireEvent.press(option);
-  await settle();
-}
 
 // The Android period picker
 
@@ -386,10 +304,6 @@ export const pickerButtons = () =>
 /** The buttons in the open period picker that are marked selected. */
 export const pickerSelected = () =>
   within(pickerRoot()).queryAllByRole('button').filter(isSelected).map(nameOf);
-
-/** What the button named `name` in the open period picker shows. */
-export const pickerButtonLines = (name: string) =>
-  linesIn(within(pickerRoot()).getByRole('button', { name }));
 
 /** Presses the button named `name` in the open period picker. */
 export async function pressInPicker(name: string) {

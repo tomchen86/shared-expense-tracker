@@ -64,7 +64,6 @@ import {
 import { showGroup } from './group-balances-app';
 import { screenOf } from './group-details-app';
 import {
-  currentAggregation,
   expectInsights,
   expectPeriod,
   insightsBars,
@@ -88,6 +87,7 @@ import {
   categoryLines,
   categoryRow,
   categoryScreen,
+  categorySummary,
   categorySummaryRead,
   expectCategory,
   expectCategorySummary,
@@ -265,7 +265,7 @@ async function editFromDetails(input: ExpenseInput) {
 
 // The rows of Insights
 
-test('[INSIGHTS-23.4] makes each category row a button with a › at its right and the hint Shows these expenses, and reads neither the dot nor the ›', async () => {
+test('[INSIGHTS-23.5] makes each category row a button with a › at its right and the hint Shows these expenses, and reads neither the dot nor the ›', async () => {
   await insightsAt('', ...JANUARY);
 
   expect(rows()).toEqual([
@@ -350,31 +350,30 @@ test('[INSIGHTS-47.1] pushes one screen when a category row is pressed twice, an
   ]);
 });
 
-test('[INSIGHTS-47.1] goes back to Insights on the year it was on', async () => {
+test('[INSIGHTS-47.1] [INSIGHTS-28.3] goes back to Insights on the year it was on', async () => {
   await insightsAt(
     '?period=2024',
     ['2024-12-31', '1.00', 'Supper'],
     ['2025-01-10', '6.00', 'Lunch'],
   );
-  expect(currentAggregation()).toBe('Year');
-  expect(selectedPeriod()).toBe('2024');
+  expect(rows()).toEqual([[FOOD, '$1.00 · 100.0%']]);
   await openCategory(FOOD);
+  expect(categorySummary(FOOD)).toEqual(['2024', '$1.00', '1 expense']);
 
   await goBackFromCategory(FOOD);
 
   expect(categoryBars(FOOD)).toHaveLength(0);
   expect(insightsBars()).toHaveLength(1);
-  expect(currentAggregation()).toBe('Year');
   expect(selectedPeriod()).toBe('2024');
 });
 
-test('[INSIGHTS-47.1] goes back to Insights on the custom dates it was on', async () => {
+test('[INSIGHTS-47.1] [INSIGHTS-28.3] goes back to Insights on the custom dates it was on', async () => {
   await insightsAt('?from=2025-01-01&to=2025-01-31', ...JANUARY);
   await openCategory(FOOD);
 
   await goBackFromCategory(FOOD);
 
-  expect(currentAggregation()).toBe('Custom');
+  expect(selectedPeriod()).toBe('Custom Range');
   expect(rangeDates(insightsScreen())).toMatchObject({
     from: '2025-01-01',
     to: '2025-01-31',
@@ -387,7 +386,7 @@ test('[INSIGHTS-47.1] goes back to Insights on the custom dates it was on', asyn
 
 // The period, the amount and the count
 
-test("[INSIGHTS-48.1] shows the month, the category's amount and its count above the cards", async () => {
+test("[INSIGHTS-48.2] shows the month, the category's amount and its count above the cards", async () => {
   await insightsAt('?period=2025-01', ...JANUARY);
 
   await openCategory(FOOD);
@@ -400,7 +399,7 @@ test("[INSIGHTS-48.1] shows the month, the category's amount and its count above
   ]);
 });
 
-test("[INSIGHTS-48.1] shows the year above a category's expenses opened on Year", async () => {
+test("[INSIGHTS-48.2] shows the year above a category's expenses opened on Year", async () => {
   await insightsAt(
     '?period=2025',
     ['2025-01-10', '6.00', 'Lunch'],
@@ -413,7 +412,7 @@ test("[INSIGHTS-48.1] shows the year above a category's expenses opened on Year"
   await expectCategorySummary(['2025', '$12.00', '2 expenses'], FOOD);
 });
 
-test('[INSIGHTS-48.1] shows the first and last day of a custom range, and 1 expense for one', async () => {
+test('[INSIGHTS-48.2] shows the first and last day of a custom range, and 1 expense for one', async () => {
   await insightsAt(
     '?from=2025-01-01&to=2025-01-31',
     ['2025-01-10', '6.00', 'Lunch'],
@@ -431,7 +430,7 @@ test('[INSIGHTS-48.1] shows the first and last day of a custom range, and 1 expe
   ]);
 });
 
-test('[INSIGHTS-48.1] shows the earlier date first when From is the later one', async () => {
+test('[INSIGHTS-48.2] shows the earlier date first when From is the later one', async () => {
   await insightsAt(
     '?from=2025-01-01&to=2025-03-31',
     ['2025-01-10', '6.00', 'Lunch'],
@@ -448,7 +447,7 @@ test('[INSIGHTS-48.1] shows the earlier date first when From is the later one', 
   );
 });
 
-test('[INSIGHTS-48.1] shows the same day twice for a range of one day', async () => {
+test('[INSIGHTS-48.2] shows the same day twice for a range of one day', async () => {
   await insightsAt(
     '?from=2025-01-10&to=2025-01-10',
     ['2025-01-10', '6.00', 'Lunch'],
@@ -463,7 +462,7 @@ test('[INSIGHTS-48.1] shows the same day twice for a range of one day', async ()
   );
 });
 
-test('[INSIGHTS-48.1] shows the dates and the amount in English with the region of a phone in French in Australia', async () => {
+test('[INSIGHTS-48.2] shows the dates and the amount in English with the region of a phone in French in Australia', async () => {
   setPhoneLanguage('fr-AU');
   await startExpensesAt('/');
   await spend('2025-01-10', '6.00', 'Lunch', FOOD, 'AUD');
@@ -477,7 +476,7 @@ test('[INSIGHTS-48.1] shows the dates and the amount in English with the region 
   );
 });
 
-test("[INSIGHTS-48.1] shows no amount and no count before the category's expenses have read the expenses", async () => {
+test("[INSIGHTS-48.2] shows no amount and no count before the category's expenses have read the expenses", async () => {
   await insightsAt('?period=2025-01', ...JANUARY);
   const reads = holdReads();
 
@@ -502,7 +501,7 @@ test("[INSIGHTS-48.1] shows no amount and no count before the category's expense
 
 // The cards
 
-test('[INSIGHTS-49.1] lists what the personal Insights counts under the category, newest first under their dates, a group expense at your share', async () => {
+test('[INSIGHTS-49.2] lists what the personal Insights counts under the category, newest first under their dates, a group expense at your share', async () => {
   await startWithCoffeeAndDinner();
   await openInsights();
   expect(rows()).toEqual([[FOOD, '$28.75 · 100.0%']]);
@@ -536,7 +535,7 @@ test('[INSIGHTS-49.1] lists what the personal Insights counts under the category
   ).toEqual(read);
 });
 
-test("[INSIGHTS-49.1] lists what a group's Insights counts under the category at the whole amount, with who paid", async () => {
+test("[INSIGHTS-49.2] lists what a group's Insights counts under the category at the whole amount, with who paid", async () => {
   await startWithCoffeeAndDinner();
   await openGroupInsights(await groupId('Brisbane'));
 
@@ -554,7 +553,7 @@ test("[INSIGHTS-49.1] lists what a group's Insights counts under the category at
   expect(dinner).not.toContain('Brisbane');
 });
 
-test("[INSIGHTS-49.1] leaves out a group expense you have no share of, which the group's own list has", async () => {
+test("[INSIGHTS-49.2] leaves out a group expense you have no share of, which the group's own list has", async () => {
   await startWithCoffeeAndDinner();
   await addGroupExpense({
     group: 'Brisbane',
@@ -597,7 +596,7 @@ test("[INSIGHTS-49.1] leaves out a group expense you have no share of, which the
   ]);
 });
 
-test("[INSIGHTS-49.1] keeps the cards newest first when the expense list and the group's screen are in another order", async () => {
+test("[INSIGHTS-49.2] keeps the cards newest first when the expense list and the group's screen are in another order", async () => {
   await startWithCoffeeAndDinner();
   await addGroupExpense({
     group: 'Brisbane',
@@ -630,7 +629,7 @@ test("[INSIGHTS-49.1] keeps the cards newest first when the expense list and the
   expect(categoryCardTitles(FOOD, 'Groups')).toEqual(['Lunch', 'Dinner']);
 });
 
-test("[INSIGHTS-49.1] lists every expense of the category when the expense list and the group's screen have filters", async () => {
+test("[INSIGHTS-49.2] lists every expense of the category when the expense list and the group's screen have filters", async () => {
   await startWithCoffeeAndDinner();
   await choose('Expenses', 'Ledger', 'Personal');
   expect(cardTitles()).toEqual(['Coffee run']);
@@ -655,7 +654,7 @@ test("[INSIGHTS-49.1] lists every expense of the category when the expense list 
   expect(categoryCardTitles(FOOD, 'Groups')).toEqual(['Dinner']);
 });
 
-test('[INSIGHTS-49.1] leaves out the other categories and the other periods', async () => {
+test('[INSIGHTS-49.2] leaves out the other categories and the other periods', async () => {
   await insightsAt(
     '?period=2025-01',
     ['2025-01-10', '6.00', 'Lunch'],
@@ -670,7 +669,7 @@ test('[INSIGHTS-49.1] leaves out the other categories and the other periods', as
   expect(categoryCardTitles(FOOD)).toEqual(['Lunch']);
 });
 
-test('[INSIGHTS-49.1] lists only the expenses in the currency of the row that was pressed', async () => {
+test('[INSIGHTS-49.2] lists only the expenses in the currency of the row that was pressed', async () => {
   await startExpensesAt('/');
   await spend('2025-01-10', '6.00', 'Lunch');
   await spend('2025-01-11', '2000', 'Ramen', FOOD, 'JPY');
@@ -692,7 +691,7 @@ test('[INSIGHTS-49.1] lists only the expenses in the currency of the row that wa
   expect(categoryCardTitles(FOOD)).toEqual(['Ramen']);
 });
 
-test('[INSIGHTS-49.1] lists the expenses of the first and the last day of a custom range, and none outside it', async () => {
+test('[INSIGHTS-49.2] lists the expenses of the first and the last day of a custom range, and none outside it', async () => {
   await insightsAt(
     '?from=2025-01-10&to=2025-01-20',
     ['2025-01-09', '1.00', 'Day 9'],
@@ -710,7 +709,7 @@ test('[INSIGHTS-49.1] lists the expenses of the first and the last day of a cust
   expect(categoryCardTitles(FOOD)).toEqual(['Day 20', 'Day 10']);
 });
 
-test('[INSIGHTS-49.1] lists the expenses of one day under its date once, the one added last first', async () => {
+test('[INSIGHTS-49.2] lists the expenses of one day under its date once, the one added last first', async () => {
   await insightsAt(
     '?period=2025-01',
     ['2025-01-10', '1.00', 'E'],
@@ -726,7 +725,7 @@ test('[INSIGHTS-49.1] lists the expenses of one day under its date once, the one
   expect(categoryDates(FOOD)).toEqual(['Jan 10, 2025']);
 });
 
-test("[INSIGHTS-49.1] lists under each row what Insights counts there after a personal category is renamed away from a group's", async () => {
+test("[INSIGHTS-49.2] lists under each row what Insights counts there after a personal category is renamed away from a group's", async () => {
   await startWithCoffeeAndDinner();
   await editCategory(FOOD, 'Meals');
   await openInsights();
@@ -747,7 +746,7 @@ test("[INSIGHTS-49.1] lists under each row what Insights counts there after a pe
   expect(categoryCardTitles(FOOD)).toEqual(['Dinner']);
 });
 
-test("[INSIGHTS-49.1] lists the expenses of every category merged into the row, also those whose category's name differs from the row's by case", async () => {
+test("[INSIGHTS-49.2] lists the expenses of every category merged into the row, also those whose category's name differs from the row's by case", async () => {
   // Tokyo is created first, so the row takes its name, flights (INSIGHTS-17.1).
   await startWithGroups({ Tokyo: [], Brisbane: [] });
   await addCategory('flights', await groupId('Tokyo'));
@@ -783,7 +782,7 @@ test("[INSIGHTS-49.1] lists the expenses of every category merged into the row, 
   expect(shownInOrder(toBrisbane, expected)).toEqual(expected);
 });
 
-test("[INSIGHTS-49.1] titles the screen with the archived category's name alone, and marks it Archived on the card", async () => {
+test("[INSIGHTS-49.2] titles the screen with the archived category's name alone, and marks it Archived on the card", async () => {
   await startExpensesAt('/');
   await addExpense({ amount: '8.75', category: 'Shopping', title: 'Shoes' });
   await archiveCategory('Shopping');
@@ -800,7 +799,7 @@ test("[INSIGHTS-49.1] titles the screen with the archived category's name alone,
   expect(shownInOrder(shoes, expected)).toEqual(expected);
 });
 
-test("[INSIGHTS-49.1] lists an archived group's expenses under the category, at the whole amount, with who paid", async () => {
+test("[INSIGHTS-49.2] lists an archived group's expenses under the category, at the whole amount, with who paid", async () => {
   await startWithCoffeeAndDinner();
   await archiveGroup('Brisbane');
   await openArchivedGroupInsights('Brisbane');
@@ -1033,7 +1032,7 @@ test("[INSIGHTS-52.2] shows an expense added on another tab while the category's
   expect(categoryCardTitles(FOOD)).toEqual(['Lunch', 'Dinner', 'Coffee run']);
 });
 
-test('[INSIGHTS-48.1] [INSIGHTS-52.2] shows a zero amount and 0 expenses, read as spent, and nothing else, once the category has no expense left in the period', async () => {
+test('[INSIGHTS-48.2] [INSIGHTS-52.2] shows a zero amount and 0 expenses, read as spent, and nothing else, once the category has no expense left in the period', async () => {
   await insightsAt(
     '',
     ['2026-10-29', '8.75', 'Coffee run'],
@@ -1092,7 +1091,7 @@ test("[INSIGHTS-47.1] [INSIGHTS-52.2] keeps the month on a category's expenses o
 
   await goBackFromCategory(FOOD);
 
-  // ... and Insights, under them, is on the month INSIGHTS-40.1 selects.
+  // ... and Insights, under them, is on the month INSIGHTS-40.2 selects.
   await expectPeriod('September 2026');
   expect(rows()).toEqual([['Transportation', '$2.00 · 100.0%']]);
 });

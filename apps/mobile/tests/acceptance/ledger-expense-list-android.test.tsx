@@ -160,7 +160,7 @@ test('[LEDGER-36.1] goes back from the details to the expense list with Back', a
 
 // The category's emoji and dot on a card
 
-test("[LEDGER-33.5] draws the category's emoji before the title with no fill and its color as a round 12-pt dot on Android, without reading the emoji out", async () => {
+test("[LEDGER-33.6] draws the category's emoji before the title with no fill and its color as a round 12-pt dot on Android, without reading the emoji out", async () => {
   await startExpenses();
 
   await addExpense();
@@ -185,7 +185,7 @@ test.each([
   [1.5, 28],
   [2, 36],
 ])(
-  "[LEDGER-33.5] draws the emoji as 24-sp text that Android scales as it scales the card's other text, at most 48 dp, and keeps the dot at 12 dp: on Android 14 at %s, %s dp",
+  "[LEDGER-33.6] draws the emoji as 24-sp text that Android scales as it scales the card's other text, at most 48 dp, and keeps the dot at 12 dp: on Android 14 at %s, %s dp",
   async (textSize, emojiSize) => {
     await startExpenses();
     await addExpense();
