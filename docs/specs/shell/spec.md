@@ -1666,12 +1666,12 @@ The mobile app SHALL remember both switches and the last Payday on this phone ac
 
 ### Requirement: SHELL-110.1 The switch for scanning receipts
 
-WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the phone region's currency has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
+WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the phone region's currency has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD
-- **THEN** between "Quarter" and "DATA" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Receipts are read on this phone and are not uploaded."
+- **THEN** between "Quarter" and "DATA" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded."
 
 #### Scenario: a phone where nothing can be scanned
 

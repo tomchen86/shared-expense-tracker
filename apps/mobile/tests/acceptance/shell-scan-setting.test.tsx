@@ -83,7 +83,7 @@ jest.mock('expo-localization', () => {
 
 const SWITCH = 'Scan Receipts';
 const FOOTER =
-  'Adds a scan button to New Expense. Receipts are read on this phone and are not uploaded.';
+  'Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.';
 
 let phone: Phone;
 
@@ -144,7 +144,7 @@ test('[SHELL-110.1] shows the switch, off at first, with what it does, between t
   expect(betweenPeriodsAndData('季度', '資料')).toEqual([
     '季度',
     '掃描收據',
-    '在「新增支出」加上掃描按鈕。收據在這部手機上讀取，不會上傳。',
+    '在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。',
     '資料',
   ]);
   expect(screen.getByRole('switch', { name: '掃描收據' })).toBeTruthy();
