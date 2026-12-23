@@ -728,7 +728,7 @@ test('[GROUPS-56.2] makes the members buttons again, with Add Member, once the g
   await expectMembers(['Taylor (You)', 'Blake', 'Add Member']);
 });
 
-test("[GROUPS-106.3] shows no Invite with Link in an archived group's Members, and shows it again once the group is restored", async () => {
+test("[GROUPS-106.4] shows no Invite with Link in an archived group's Members, and shows it again once the group is restored", async () => {
   await startWithGroups(['Brisbane']);
   await openArchived('Brisbane');
   await openMembers('Brisbane');
