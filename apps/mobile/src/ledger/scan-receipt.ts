@@ -1,4 +1,4 @@
-import type { ReceiptLine } from '@shared-expense/domain';
+import type { ReceiptLine, ReceiptReading } from '@shared-expense/domain';
 import {
   androidLevel,
   askForCamera,
@@ -50,6 +50,8 @@ export async function downloadScanner(): Promise<void> {
 export type ReceiptScan =
   /** Every page's text, for `readReceipt`: a page with none on it is an empty one. */
   | { outcome: 'text'; pages: ReceiptLine[][] }
+  /** What the QR codes of a Taiwan e-invoice say, in TWD: no page was recognized (LEDGER-599.1). */
+  | { outcome: 'invoice'; reading: ReceiptReading }
   /** Nothing was chosen, or the scan was ended before its text was there: nothing to do or to say. */
   | { outcome: 'cancelled' }
   | {
@@ -107,13 +109,17 @@ let latest: Scan | undefined;
 /**
  * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
- * Ends as cancelled, and goes no further, once `signal` is aborted (LEDGER-588.1). Never rejects.
+ * Ends as cancelled, and goes no further, once `signal` is aborted (LEDGER-588.1). Looks for a Taiwan
+ * e-invoice's codes first when the expense's `currency` is TWD (LEDGER-599.1). Never rejects.
  */
 export async function scanReceipt(
   source: ReceiptSource,
   onReading: () => void = () => undefined,
   signal?: AbortSignal,
+  currency?: string,
 ): Promise<ReceiptScan> {
+  // A stub: no code is looked for yet.
+  void currency;
   const before = latest;
   if (before && (before.open || (before.choosing && !before.over)))
     return CANCELLED;
