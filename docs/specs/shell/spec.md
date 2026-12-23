@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -1328,6 +1328,20 @@ WHERE iOS, the mobile app SHALL draw a 1 pt wide edge on the outline of the card
 - **WHEN** Coffee run's card is swiped a little to the left, and then, without lifting the finger, all the way left past 60%; the same is done to Brisbane's card on the Groups root screen
 - **THEN** the red circle and the stretched capsule appear only in the space cleared on the card's right, and no red can be seen outside the card's rounded corners or behind the card; the card's edge moves with the card
 
+### Requirement: SHELL-114.1 The header's scan action
+
+The mobile app SHALL put the scan action the screen gives on the right of the header, left of confirm: on iOS a button in the plain style with the SF Symbol `doc.viewfinder` as its icon, and on Android a Material Symbols `document_scanner` icon button of at least 48×48 dp in the usual color of header icons, each with the name the screen gives as its accessibility label.
+
+#### Scenario: iOS
+
+- **WHEN** New Expense is opened on iOS while it has the scan button (LEDGER-575.1)
+- **THEN** on the right of the header are, from left to right, a plain button with the icon `doc.viewfinder` and the name "Scan Receipt", and "Add"
+
+#### Scenario: Android
+
+- **WHEN** New Expense is opened on Android while it has the scan button
+- **THEN** on the right of the header are, from left to right, `document_scanner` named "Scan Receipt", at least 48×48 dp, and `check` named "Add"
+
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
 WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.1). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item under By item (ledger's LEDGER-300.1), and Store's "Search stores" (LEDGER-254.1); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed as ledger's LEDGER-255.2 says. Search fields, amount and percentage fields, the filter names Filters saves (LEDGER-426.1 to LEDGER-429.1), and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
@@ -1778,3 +1792,59 @@ The mobile app SHALL keep the language selected in the Language row (SHELL-93.1)
 
 - **WHEN** the same data is exported once with "System", once after "繁體中文" is chosen and once after "English" is chosen
 - **THEN** apart from the time of the export, the three files are the same
+
+### Requirement: SHELL-110.1 The switch for scanning receipts
+
+WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.1) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
+
+#### Scenario: after the first launch
+
+- **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
+- **THEN** between "Quarter" and "DATA" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded."
+
+#### Scenario: a phone where nothing can be scanned
+
+- **WHEN** Settings is opened on a phone with Android 8.1, on one that has not answered yet, or where the phone region's currency is JPY or KWD
+- **THEN** after "Quarter" comes "DATA"
+
+### Requirement: SHELL-111.1 Turning the scan setting on or off
+
+WHEN the user turns "Scan Receipts" on or off, the mobile app SHALL apply it at once and save it with the data, so that relaunches, an export, an import and a move to a new phone keep it.
+
+#### Scenario: a relaunch
+
+- **WHEN** "Scan Receipts" is turned on, and the app is relaunched; and it is turned off, and the app is relaunched
+- **THEN** it is on, and New Expense has the scan button (LEDGER-575.1), before the relaunch and after it; and it is off, and there is none
+
+#### Scenario: another phone
+
+- **WHEN** a phone where "Scan Receipts" is on exports its data, and a phone where it is off imports the file; and the other way round
+- **THEN** it is on on the second phone; and it is off
+
+#### Scenario: from a phone that cannot scan
+
+- **WHEN** a phone with Android 8.1 imports data in which the scan setting is on, and exports it, and a phone that can scan imports that file
+- **THEN** the first shows no "Scan Receipts" and no scan button, and on the second "Scan Receipts" is on
+
+### Requirement: SHELL-112.1 Shows an alert when the scan setting cannot be saved
+
+IF the scan setting cannot be saved, THEN the mobile app SHALL show SHELL-33.1's alert, leave the switch as it was before, and let the user turn it again.
+
+#### Scenario: the write fails
+
+- **WHEN** "Scan Receipts" is off and is turned on while the database cannot be written; and then the database recovers and it is turned on again
+- **THEN** "Unable to Save Settings" shows once with "Your settings could not be saved. Please try again.", the switch is off, and New Expense has no scan button; and it is on, with no alert
+
+### Requirement: SHELL-113.1 The document camera is downloaded ahead
+
+WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the document camera ahead of any scan (LEDGER-562.1), without waiting for it or saying anything about it. Turning it off asks for nothing.
+
+#### Scenario: a download that takes long or fails
+
+- **WHEN** "Scan Receipts" is turned on, on an Android phone that has not downloaded the document camera, and the system does not answer, or refuses
+- **THEN** the system is asked once, and not again after a relaunch, the switch is on at once and after it, and there is no message
+
+#### Scenario: turned off
+
+- **WHEN** "Scan Receipts" is then turned off, on the same phone
+- **THEN** the system is not asked again

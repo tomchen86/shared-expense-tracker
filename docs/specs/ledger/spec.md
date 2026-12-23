@@ -607,7 +607,7 @@ IF the figures that state the receipt's total are not all the same, THEN the dom
 
 ### Requirement: LEDGER-507.1 A card payment stands in for a total that was not read
 
-IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked; a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings`, `Purchase Savings` and `Purchase - Saved Card` are payments. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
+IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked (LEDGER-518.2); a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings`, `Purchase Savings` and `Purchase - Saved Card` are payments. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
 
 #### Scenario: the total's amount was not read
 
@@ -657,9 +657,9 @@ A row without an amount is one, too, when it says only such words, `Less` or `Al
 - **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, and `11.25` beside `Visa` and beside `Payment Received`; or `Soup` `6.50`, `Paid` `6.50`, `Amount Due` `6.50` and `EFTPOS` `6.50`
 - **THEN** the items are returned and there is no total each time
 
-### Requirement: LEDGER-508.2 The forms of a date
+### Requirement: LEDGER-508.3 The forms of a date
 
-The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). In the year's place behind the name of a month, two digits up to 24 can be an hour, and two digits in front of the name of a month can be its day: these are the year only at the end of the row, right before a time with a colon, or when the year of another date with the name of a month stands further on in the row (`14 May 24 10:15`, `14 May 24 2015`, `14 May 24 - 28 May 24`; not `14 May 10 am`, `14 May 24 Till 3` or `14 May - 28 May`). Other two digits there are the year unless `%`, `off`, `pts`, `minutes`, or `day`, `min`, `point` or `item`, with an `s` or without, stands right behind them (not `14 May 30 days`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), or two digits for the year stand behind the day and a dash (`May 14 - 28, 2026`; not `May-14-26`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). A date after today is returned as printed.
+The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). In the year's place behind the name of a month, two digits up to 24 can be an hour, and two digits in front of the name of a month can be its day: these are the year only at the end of the row, right before a time with a colon, or when the year of another date with the name of a month stands further on in the row (`14 May 24 10:15`, `14 May 24 2015`, `14 May 24 - 28 May 24`; not `14 May 10 am`, `14 May 24 Till 3` or `14 May - 28 May`). Other two digits there are the year unless `%`, `off`, `pts`, `minutes`, or `day`, `min`, `point` or `item`, with an `s` or without, stands right behind them (not `14 May 30 days`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), or two digits for the year stand behind the day and a dash (`May 14 - 28, 2026`; not `May-14-26`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). The same holds for a year of two digits when the day in front of the name stands right behind the name of another month (`May 3 - May 16`) or behind `Table`, `Till`, `Register`, `Reg`, `Terminal`, `Lane`, `Order`, `No.`, `Number` or `#` (`Table 5 May 26 10 am`; not `Order 14 May 2026`), and when the day and the year behind the name can be a time: with `am` or `pm` right behind them (`May 9 30 am`), or with an hour of one digit and a day in front of the name that none of these words stands before (`14 May 9 30`; not `Table 5 May 9 26`). A date after today is returned as printed.
 
 #### Scenario: one date in several forms
 
@@ -675,6 +675,11 @@ The domain package SHALL read a date printed in numbers with the year first (`20
 
 - **WHEN** a receipt prints `14 May 10 am`, `May 14 10 - 11`, `14 May 24 Till 3`, `14 May 30 days`, `14 May 24 - 28 May 24`, `May 14 - 28, 2026`, or `14 May 10` and, in a line of its own on the same row, `am`; its date is `14 May 26 10 am` or `14 May 26 Till 3`; it is `14 May 24 10:15` or `May 14, 24`; or a receipt with an ABN prints `12/05/2026` and, below the total, `Pick up Thu 14 May 10 am`
 - **THEN** there is no date; the date is 2026-05-14; it is 2024-05-14; and it is 2026-05-12
+
+#### Scenario: a number that may be no day, and a time
+
+- **WHEN** a receipt prints `May 3 - May 16`, `Billing May 14 - Jun 13`, `May 14 - May 28, 2026`, `Table 5 May 26 10 am`, `14 May 9 30 am` or `14 May 9 30`; or its date is `Order 14 May 2026`; or `Table 5 May 9 26`
+- **THEN** there is no date; it is 2026-05-14; and it is 2026-05-09
 
 ### Requirement: LEDGER-509.1 A date that more than one order fits
 
@@ -745,7 +750,7 @@ The domain package SHALL return as the store the first line above the items, or 
 
 ### Requirement: LEDGER-512.1 Which rows are items
 
-The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.2) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
+The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.3) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
 
 #### Scenario: a card's slip above the total
 
@@ -858,9 +863,9 @@ WHEN it read a total and the amount of at least one item, the domain package SHA
 - **WHEN** the only item is `Soup` 6.50, the adjustment is `Weekend Surcharge` 1.00 and the total is 11.50
 - **THEN** the difference is -4.00
 
-### Requirement: LEDGER-518.1 The names returned can be stored, and none is a card's
+### Requirement: LEDGER-518.2 The names returned can be stored, and none is a card's
 
-The domain package SHALL return the names of the store, the items and the adjustments without the characters SYNC-468.1 refuses and without spaces around them, and never a name from a row that prints a card's number, whole or masked. A control character between two words counts as a space.
+The domain package SHALL return the names of the store, the items and the adjustments without the characters SYNC-468.1 refuses and without spaces around them, and never a name from a row that prints a card's number, whole or masked. A control character between two words counts as a space. Four digits alone are a masked number behind `ending in` or `ending with`, and behind `ending` when `Card`, `Visa`, `Mastercard`, `Amex`, `EFTPOS`, `Debit`, `Credit`, `Account` or `Acct`, with `No.` or `Number` or without, stands right before it (`Paid ending in 0000`, `Rail Card ending 2027`; not `Season Pass ending 2027`). But 2020 to 2039 is a year, and no card's number, in a line that says `Subscription`, `Membership`, `Pass`, `Licence`, `License` or `Lease` right before `ending in` or `ending with` (`Subscription ending in 2027`), unless its row says, alone or inside another word, `card`, `visa`, `amex`, `eft`, `debit`, `credit`, `account`, `acct`, `paid`, `pay`, `purchase`, `charge` or `contactless`.
 
 #### Scenario: characters that cannot be stored
 
@@ -871,6 +876,11 @@ The domain package SHALL return the names of the store, the items and the adjust
 
 - **WHEN** a receipt prints `XXXX XXXX XXXX 0000` above its items, again with `10.50` below them, and again below its total, and prints no other line twice
 - **THEN** there is no store, and no item and no adjustment for that row
+
+#### Scenario: a card's last digits, or a year
+
+- **WHEN** a receipt prints `Soup` `6.50`, `4.00` beside `Subscription ending in 2027` or `Season Pass ending 2027`, and `Total` `10.50`; and the same with `Paid ending in 2027`, `Rail Card ending 2027`, `ending in 2027`, or `Subscription` and, in a line of its own on the same row, `ending in 2027`
+- **THEN** that row is an item with its name; and it is none, and there is no total
 
 ### Requirement: LEDGER-519.1 Letters that look alike
 
@@ -1197,6 +1207,314 @@ WHEN the user scans a printed receipt on an Android phone, the mobile app SHALL 
 
 - **WHEN** the user leaves the document camera and each of the two pickers with Back, the photo picker also by swiping it down, and each of the three by going to the home screen and opening the app by its icon
 - **THEN** the app says nothing each time, and the next scan opens as usual
+
+### Requirement: LEDGER-575.1 Where the scan button is
+
+WHILE the scan setting is on (SHELL-110.1), the phone has said that receipts can be scanned on it (LEDGER-560.1), and the form's currency (LEDGER-15.1) has two decimal places, without which nothing is ever read (LEDGER-501.1), the mobile app SHALL show the scan button "Scan Receipt" ("掃描收據") in New Expense's header (SHELL-114.1). At any other time there is none, nor when New Expense cannot read its data (SHELL-60.1), and Edit Expense never has one.
+
+#### Scenario: the setting on and off
+
+- **WHEN** the phone region's currency is USD and New Expense is opened from the Expenses tab, and from Brisbane's screen, with the setting off; and with it on
+- **THEN** the header has only "Cancel" and "Add"; and it has "Scan Receipt" too, each time
+
+#### Scenario: Edit Expense
+
+- **WHEN** the setting is on and the Edit Expense of "Coffee run" is opened
+- **THEN** the header has only "Cancel" and "Save"
+
+#### Scenario: a phone that cannot scan
+
+- **WHEN** the setting is on and New Expense is opened on a phone with Android 8.1; and on one that has not answered yet, and then says that it can
+- **THEN** the header has only "Cancel" and "Add"; and it has "Scan Receipt" only once the phone has answered
+
+#### Scenario: a currency without two decimal places
+
+- **WHEN** the setting is on and New Expense is opened where the phone region's currency is JPY, KWD, or `XAU`, or the phone reports none, which both make the form's currency USD; and there the region's currency becomes JPY while the form is open
+- **THEN** there is no scan button for JPY and for KWD, and there is one for `XAU` and for none, which stays
+
+### Requirement: LEDGER-576.1 Tapping the scan button
+
+WHEN the user taps the scan button, the mobile app SHALL start a scan with the camera (LEDGER-541.2) at once, and offer no choice before it.
+
+#### Scenario: a tap
+
+- **WHEN** "Scan Receipt" is tapped
+- **THEN** the document camera opens, and no menu, photo picker or file picker does
+
+### Requirement: LEDGER-577.1 Holding the scan button
+
+WHEN the user holds the scan button, the mobile app SHALL start no scan and offer "Choose Photo" ("選擇照片") and "Choose File" ("選擇檔案"), in this order: on iOS in the system's menu of the button, on Android in the list dialog of SHELL-48.3, titled "Scan Receipt". Choosing one starts a scan from the photo picker, or from the file picker. A screen reader reaches both too: on iOS as the system offers a button's menu, on Android also as two actions of the button.
+
+#### Scenario: a photo and a file
+
+- **WHEN** "Scan Receipt" is held, and then "Choose Photo" is chosen, or "Choose File"
+- **THEN** nothing opens before the choice; then the photo picker opens, or the file picker, and the document camera never
+
+#### Scenario: leaving Android's dialog
+
+- **WHEN** on Android "Scan Receipt" is held, and "Cancel" is tapped in the dialog
+- **THEN** the dialog has the title "Scan Receipt", the rows "Choose Photo" and "Choose File", and "Cancel" last; no scan starts
+
+#### Scenario: TalkBack's actions
+
+- **WHEN** on Android a screen reader reads "Scan Receipt" and the user runs its action "Choose Photo", or "Choose File"
+- **THEN** the photo picker opens, or the file picker
+
+### Requirement: LEDGER-578.1 When the scan button is disabled
+
+WHILE the form has not finished opening, a scan started on it has not ended, or the expense is being saved (LEDGER-25.1), the mobile app SHALL disable the scan button (SHELL-49.1), so that neither a tap nor holding it does anything; unlike the header's other menus, its own does not open then. A scan that the user stopped (LEDGER-587.1), or whose form is closed since, disables nothing.
+
+#### Scenario: the form opens
+
+- **WHEN** New Expense is opened, and it is still moving into its place; and then it has come to rest, or it had come to rest before its data was read, and then that is
+- **THEN** the button is disabled; and it is enabled
+
+#### Scenario: from the tap to the end
+
+- **WHEN** "Scan Receipt" is tapped, the phone takes 4 seconds to say how the document camera stands (LEDGER-561.1), the user scans a receipt, and its text is read; or the scan is cancelled, or says that the receipt could not be read
+- **THEN** the button is disabled from the tap on until the scan has ended, and enabled after it each time
+
+#### Scenario: while saving
+
+- **WHEN** a title and an amount are typed, Add is tapped, and saving has not finished; and then the expense cannot be saved
+- **THEN** the button is disabled; and it is enabled again
+
+#### Scenario: the next form
+
+- **WHEN** New Expense is closed while a receipt is being read, and opened again
+- **THEN** the new form's button is enabled
+
+### Requirement: LEDGER-579.1 While a receipt is being read
+
+WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取"), which is only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android, above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says. Going to another app and back does not end the scan.
+
+#### Scenario: the row comes and goes
+
+- **WHEN** the photo picker is open, a photo is chosen and being read, and then its text is read, or it turns out that it cannot be read; and when the picker is closed, or 11 photos are chosen
+- **THEN** the row is above "Expense title" only while the photo is being read, and gone at each of its two ends, and the screen reader has read "Reading Receipt…" once; and there never is a row
+
+#### Scenario: not waiting for it
+
+- **WHEN** while a receipt is being read, "Coffee run" and "8.75" are typed and Add is tapped
+- **THEN** the form closes, and one expense is saved: "Coffee run", 875 USD
+
+#### Scenario: another app
+
+- **WHEN** while the deli's receipt (LEDGER-580.1) is being read, the user goes to another app and comes back, and then its text is read
+- **THEN** the row is there after coming back, and then the form is filled in from the receipt
+
+### Requirement: LEDGER-587.1 Ending a scan from the form
+
+WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, or closes the form, the mobile app SHALL end the scan started on this form (LEDGER-588.1). After "Stop Reading" is tapped the row is gone and the scan button can be used at once, and the form is as it was.
+
+#### Scenario: Stop Reading
+
+- **WHEN** "Lunch" is typed as the title, two photos are chosen, "Stop Reading" is tapped while the first is being read, and that photo's text comes after all
+- **THEN** once it is tapped, the row is gone, the scan button is enabled, and the second photo is never read; at the end the title is "Lunch", the amount is empty, the date is today, and there is no message
+
+#### Scenario: Stop Reading on a form that is filled in
+
+- **WHEN** the deli's receipt (LEDGER-580.1) has filled in the form, and "Stop Reading" is tapped while the grocer's is being read
+- **THEN** the title is still "Harbour Deli", the amount "10.50" and the date `2026-10-14`
+
+#### Scenario: another receipt instead
+
+- **WHEN** "Stop Reading" is tapped while the deli's receipt is being read, and the grocer's is scanned
+- **THEN** the form has "Elm Grocer", "23.00" and `2026-10-20`
+
+#### Scenario: Add, and closing the form
+
+- **WHEN** two photos are chosen, and while the first is being read, "Coffee run" and "8.75" are typed and Add is tapped; or the form is closed with Cancel, with Cancel and "Discard" (LEDGER-24.1), by swiping it down, or with Android's Back
+- **THEN** the second photo is never read, and no copy of the photos is left, also while the first is still being read
+
+#### Scenario: leaving before the camera opens
+
+- **WHEN** "Scan Receipt" is tapped, and Add is tapped or the form is closed in one of these ways before the phone has said how the document camera stands (LEDGER-561.1); and then it says `ready`
+- **THEN** no camera opens
+
+#### Scenario: Keep Editing
+
+- **WHEN** "Lunch" is typed, and while the deli's receipt is being read, Cancel is tapped, and "Keep Editing" in "Discard Changes?"
+- **THEN** the row is still there, and then the form has "Lunch", "10.50" and `2026-10-14`
+
+### Requirement: LEDGER-588.1 A scan that its screen ends
+
+WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.2 says.
+
+#### Scenario: the first of ten pages
+
+- **WHEN** ten photos are chosen, and the scan is ended while the first is being loaded, or recognized
+- **THEN** the scan was cancelled and no copy is left, before that step is through; and when it is, nothing else is loaded or recognized, no other part of the first photo either
+
+#### Scenario: before anything opens
+
+- **WHEN** on Android a scan with the camera is ended while the phone has not said how the document camera stands (LEDGER-561.1); or a scan from the photos is ended while it waits for the copies of the one before it (LEDGER-551.1)
+- **THEN** the scan was cancelled, and another that is started right away is not: it opens its picker, in the second case once those copies are gone; when the phone then answers `ready`, or that it is not downloaded yet, no camera opens and nothing is downloaded; and no picker opens for the ended scan
+
+#### Scenario: a picker that is open
+
+- **WHEN** the scan is ended while the system asks for the camera, or while the photo picker is open; and the user then allows the camera, or chooses a photo, or closes the picker
+- **THEN** the scan was cancelled each time, but not before that; no camera opens after the question, no photo is loaded, the screen was not told that one is read, and no copy is left
+
+#### Scenario: a file that is still on its way
+
+- **WHEN** on Android a file is chosen, and the scan is ended while the app that keeps the file is still handing it over; another scan is started before that is over, and one after the file has come, or cannot be handed over
+- **THEN** the first scan was cancelled, but not before that; the second opens nothing and was cancelled; and the third opens its picker
+
+#### Scenario: the text is there
+
+- **WHEN** the scan is ended after its last page was recognized, while its copies are being deleted; or after it has given its text
+- **THEN** the scan was cancelled, once the copies are gone; and nothing changes
+
+#### Scenario: another scan
+
+- **WHEN** a scan is ended while its first page is being read, and another is started right away, for which a photo of `Soup 6.50` is chosen
+- **THEN** the first was cancelled, and the other gives `Soup 6.50`
+
+### Requirement: LEDGER-580.1 What a scan fills in
+
+WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided once the text was read. What the receipt does not say stays as LEDGER-581.1 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
+
+The scenarios from here to LEDGER-583.1 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
+
+#### Scenario: an empty form
+
+- **WHEN** the deli's receipt is scanned on New Expense, and Add is tapped
+- **THEN** before Add is tapped the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`, there is no message, the screen reader has read "Finished Reading" once, and no expense is saved; then one is, "Harbour Deli", 1050 USD, `2026-10-14`
+
+#### Scenario: what the user typed
+
+- **WHEN** before the scan, or while the receipt is being read, the title "Lunch" is typed, the amount "12", or a title and an amount of only spaces; and the deli's receipt is read
+- **THEN** "Lunch" stays, with "10.50" and `2026-10-14`; "12" stays, with "Harbour Deli" and `2026-10-14`; and the spaces give way to "Harbour Deli" and "10.50"
+
+#### Scenario: the rest of the form
+
+- **WHEN** while the deli's receipt is being read, the note "with Casey" is typed and the category Shopping chosen
+- **THEN** both stay, with "Harbour Deli", "10.50" and `2026-10-14`
+
+#### Scenario: a date the user chose
+
+- **WHEN** before the scan, or while the receipt is being read, `2026-10-28` is chosen in the date field, or `2026-10-28` and then today; and the deli's receipt is read
+- **THEN** the date stays `2026-10-28`, or today, and the title and the amount are filled in
+
+#### Scenario: a date after today
+
+- **WHEN** the receipt's date is 2026-10-31, or 2026-10-30
+- **THEN** the date stays today both times, and the title and the amount are filled in
+
+#### Scenario: as if typed
+
+- **WHEN** after the first launch, a receipt with the store `Netflix` and the total 15.99 is scanned on New Expense, and then Cancel is tapped
+- **THEN** the category button is "Category, Entertainment" (LEDGER-245.1), and "Discard Changes?" shows (LEDGER-24.1)
+
+#### Scenario: a group's expense
+
+- **WHEN** on New Expense opened from Brisbane, where you and Casey split equally, the deli's receipt is scanned and Add is tapped
+- **THEN** the expense is saved with 525 USD as each one's share
+
+### Requirement: LEDGER-581.1 Scanning another receipt
+
+WHEN a total, a store, or a date that is not after today was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.1), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened.
+
+#### Scenario: a receipt without a store
+
+- **WHEN** the deli's receipt is scanned, and then one with the date 2026-10-20 and the total 23.00 but no store; and the same with a second receipt that has the store and the total but no date
+- **THEN** the title is empty, the amount "23.00" and the date `2026-10-20`; and the title is "Elm Grocer", the amount "23.00" and the date today
+
+#### Scenario: the category goes with the store
+
+- **WHEN** a receipt with the store `Netflix` is scanned, and then one without a store
+- **THEN** the category is Entertainment, and then again the one from before the first scan (LEDGER-245.1)
+
+#### Scenario: what the user changed in between
+
+- **WHEN** the deli's receipt is scanned, and before the grocer's is scanned or while that is being read, the title is changed to "Lunch", the amount to "12", or the date to `2026-10-28`, or to `2026-10-28` and back to `2026-10-14`
+- **THEN** what the user changed stays, and the other two are the grocer's: "Elm Grocer", "23.00" and `2026-10-20`
+
+#### Scenario: nothing read
+
+- **WHEN** the deli's receipt is scanned, and then a second scan is cancelled, says that the receipt could not be read, or gives a text of which nothing is read, or only a date after today
+- **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14` each time
+
+### Requirement: LEDGER-582.1 A receipt without a total
+
+IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1), THEN the mobile app SHALL, once the rest is filled in, show an alert with the title "Unable to Read Total" ("無法讀取總額"), the message "No total in <form currency> could be read from the receipt. Check the amount." ("無法從收據讀出 <form currency> 總額，請確認金額。") and the button "OK".
+
+#### Scenario: a total that was not read
+
+- **WHEN** the deli's receipt is scanned, but the amount of its `Total` was not read (LEDGER-500.1)
+- **THEN** the title is "Harbour Deli" and the date `2026-10-14`, the amount is empty, and the alert says "No total in USD could be read from the receipt. Check the amount."
+
+#### Scenario: nothing read
+
+- **WHEN** a receipt in euros, a refund, or a shop's sign (LEDGER-501.1) is scanned
+- **THEN** the form is as it was, and the same alert shows
+
+#### Scenario: a form in another currency
+
+- **WHEN** the phone region's currency is EUR, and the receipt in euros is scanned, whose total is EUR 10.50; and then one without a total
+- **THEN** the amount is "10.50" and there is no message; and then the alert says "No total in EUR could be read from the receipt. Check the amount."
+
+### Requirement: LEDGER-583.1 A scan that gave no text
+
+IF a scan ended without the text of a receipt and was not cancelled, THEN the mobile app SHALL leave the form as it is and show the alert of its reason:
+
+| Reason | Title | Message |
+| --- | --- | --- |
+| The receipt could not be read (LEDGER-548.2) | "Unable to Read Receipt" ("無法讀取收據") | "Try again, or enter the details yourself." ("請再試一次，或自行輸入。") |
+| Too many pages (LEDGER-549.2) | "Unable to Read Receipt" ("無法讀取收據") | "A receipt can have up to 10 pages." ("一張收據最多可有 10 頁。") |
+| The app may not use the camera (LEDGER-550.1) | "Camera Access Needed" ("需要相機使用權限") | "To scan, allow camera access for this app in the Settings app, or choose a photo or a file." ("如要掃描收據，請在「設定」中允許此應用程式使用相機，或改選照片或檔案。") |
+| The document camera is not downloaded yet (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "The scanner isn't downloaded yet. Connect to the internet and try again in a moment, or choose a photo or a file." ("掃描功能還沒下載好。請連上網路，過一會兒再試，或改選照片或檔案。") |
+| The phone has no scanner (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "This phone can't scan with the camera. Choose a photo or a file instead." ("這部手機不能用相機掃描。請改選照片或檔案。") |
+
+The first two alerts have the button "OK". The other three have "Choose Photo", "Choose File" and "Cancel", and the first two of these start that scan, as in LEDGER-577.1.
+
+#### Scenario: each reason
+
+- **WHEN** a scan ends for each of the five reasons
+- **THEN** its alert shows once, with its title, its message and its buttons, and no field of the form has changed
+
+#### Scenario: another way
+
+- **WHEN** the app may not use the camera, the document camera is not downloaded yet, or the phone has no scanner; and "Choose Photo", "Choose File" or "Cancel" is tapped in the alert
+- **THEN** the photo picker opens, or the file picker, and the deli's receipt chosen there fills the form; or nothing opens
+
+### Requirement: LEDGER-584.1 A scan that has nothing to say
+
+IF a scan was cancelled (LEDGER-547.1, LEDGER-588.1), THEN the mobile app SHALL change no field and show no message for it, on this form or on one opened later.
+
+#### Scenario: cancelled
+
+- **WHEN** the user closes the document camera, the photo picker or the file picker without choosing anything
+- **THEN** the form is as it was, and there is no message
+
+#### Scenario: closed or saved in the meantime
+
+- **WHEN** a receipt is being read, and the form is closed with Cancel, or "Coffee run" and "8.75" are typed and Add is tapped; New Expense is opened again, or saving has not finished; and then the text of the deli's receipt comes after all, that of a receipt without a total does, or it turns out that it cannot be read
+- **THEN** there is no message each time, the new form is empty with today's date, and the expense saved is "Coffee run", 875 USD, today
+
+### Requirement: LEDGER-585.1 (e2e) Tapping and holding the scan button on a phone
+
+WHEN the user turns on "Scan Receipts" and opens New Expense on a phone, the mobile app SHALL show the scan button, start a scan with the camera on a tap, and offer "Choose Photo" and "Choose File" on holding it.
+
+#### Scenario: both gestures
+
+- **WHEN** "Scan Receipts" is turned on in Settings, New Expense is opened, and "Scan Receipt" is held; the menu is closed, and "Scan Receipt" is tapped
+- **THEN** once it is held, "Choose Photo" and "Choose File" show and nothing else happens; on the tap no menu shows, and the scan with the camera begins: the system asks whether the app may use the camera, the camera opens, or, where there is none, a message of LEDGER-583.1 shows
+
+### Requirement: LEDGER-586.1 (manual) Scanning a receipt into the form
+
+WHEN the user scans a printed receipt on New Expense on an iPhone or an Android phone, the mobile app SHALL fill in the form from it, and VoiceOver and TalkBack SHALL reach both gestures of the scan button.
+
+#### Scenario: a printed receipt
+
+- **WHEN** a printed supermarket receipt in the form's currency, its amounts with two decimal places, is scanned with the camera, and then a photo of another such receipt is chosen by holding the button
+- **THEN** the amount and the date are those printed on the first, and then those on the second; nothing is saved until Add is tapped
+
+#### Scenario: a screen reader
+
+- **WHEN** VoiceOver or TalkBack is on, "Scan Receipt" is focused, and each of its three ways to scan is used
+- **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once, and "Finished Reading" once the form is filled in and no alert shows
 
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 

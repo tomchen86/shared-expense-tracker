@@ -22,11 +22,16 @@ export function ActionButton({
   icon,
   color,
   badge = false,
+  held = [],
+  onHold,
 }: HeaderAction & {
   icon: AndroidSymbol;
   color: ColorValue;
   /** A dot at the icon's top right, Material's small badge. */
   badge?: boolean;
+  /** What `onHold` offers, which a screen reader has as actions of the button. */
+  held?: { label: string; onPress: () => void }[];
+  onHold?: () => void;
 }) {
   const colors = useThemeColors();
   return (
@@ -36,6 +41,15 @@ export function ActionButton({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      onLongPress={onHold}
+      accessibilityActions={held.map(({ label }) => ({ name: label, label }))}
+      // TalkBack offers the actions of a disabled button too.
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (!disabled)
+          held
+            .find((entry) => entry.label === nativeEvent.actionName)
+            ?.onPress();
+      }}
       android_ripple={{ borderless: true, radius: 24 }}
       style={[styles.button, disabled && styles.disabled]}
     >
@@ -63,6 +77,7 @@ export function HeaderActions({
   edit,
   add,
   filter,
+  scan,
   menu,
   choices,
 }: HeaderActionsProps) {
@@ -73,6 +88,7 @@ export function HeaderActions({
     menu?.actions.filter((action) => !action.disabled) ?? [];
   const current = choices?.options.find((option) => option.selected);
   const [listOpen, setListOpen] = useState(false);
+  const [scanListOpen, setScanListOpen] = useState(false);
 
   return (
     <>
@@ -90,6 +106,14 @@ export function HeaderActions({
               )}
               {add && (
                 <ActionButton {...add} icon="add" color={colors.accent} />
+              )}
+              {scan && (
+                <ActionButton
+                  {...scan}
+                  icon="document_scanner"
+                  color={colors.text}
+                  onHold={() => setScanListOpen(true)}
+                />
               )}
               {confirm && (
                 <ActionButton {...confirm} icon="check" color={colors.accent} />
@@ -151,6 +175,13 @@ export function HeaderActions({
           title={menu.label}
           actions={enabledActions}
           onClose={() => setListOpen(false)}
+        />
+      )}
+      {scan && scanListOpen && (
+        <ListDialog
+          title={scan.label}
+          actions={scan.held}
+          onClose={() => setScanListOpen(false)}
         />
       )}
     </>

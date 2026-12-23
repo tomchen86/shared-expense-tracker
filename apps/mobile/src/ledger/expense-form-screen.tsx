@@ -33,6 +33,7 @@ import {
 import { ItemFields } from './item-fields';
 import { PayerFields } from './payer-fields';
 import { PercentageFields } from './percentage-fields';
+import { ReadingRow } from './reading-row';
 import {
   LEFT_OVER_NAMES,
   WAY_NAMES,
@@ -40,6 +41,7 @@ import {
   type SplitWay,
 } from './split';
 import { usePayerCursor } from './use-payer-cursor';
+import { useReceiptScan } from './use-receipt-scan';
 import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
@@ -101,6 +103,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
   const reveal = useRevealBelow(keyboardScroll.ref);
   const editor = useExpenseForm(props);
   const { form, saving, currency, financialLocked, change } = editor;
+  const scan = useReceiptScan(editor);
   const [addingCategory, setAddingCategory] = useState(false);
   const [searchingStore, setSearchingStore] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
@@ -119,6 +122,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           disabled: saving,
           onPress: editor.close,
         }}
+        scan={scan.button}
         confirm={{
           label: editor.isEdit ? t('common.save') : t('common.add'),
           disabled: saving || !editor.canSave,
@@ -140,6 +144,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           { paddingBottom: 40 + sheetScroll.bottomPadding },
         ]}
       >
+        {scan.reading && <ReadingRow onStop={scan.stop} />}
         <GroupedSection>
           <TextInput
             accessibilityLabel={t('ledger.title')}

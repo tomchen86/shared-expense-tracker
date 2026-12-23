@@ -29,7 +29,7 @@ export interface Row {
   /** What it says besides its amounts, as `plain` gives it. */
   words: string;
   label: Label;
-  /** What it prints as a name, unless it prints a card's number (LEDGER-518.1). */
+  /** What it prints as a name, unless it prints a card's number (LEDGER-518.2). */
   name?: string;
   amounts: readonly RowAmount[];
   /**
@@ -118,7 +118,7 @@ export function rowOf(
     before = line;
   }
   const last = isRead ? amounts.at(-1)?.minor : undefined;
-  const hasCard = isCard(text);
+  const hasCard = isCard(lines.map((line) => line.text));
   return {
     page,
     lines,
