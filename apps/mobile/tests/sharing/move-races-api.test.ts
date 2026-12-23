@@ -28,14 +28,25 @@ import {
 // another request that corrects the clock. The two phones of the move run at once against
 // the real API, as in sharing-transfer-api.test.ts.
 
+/** What happens before a phone gets an entry of its secure store. */
+let mockBeforeRead: ((key: string) => Promise<void>) | undefined;
+
 jest.mock(
   'expo-secure-store',
-  () =>
-    jest
+  () => {
+    const store = jest
       .requireActual<typeof import('../acceptance/sync-loop-app')>(
         '../acceptance/sync-loop-app',
       )
-      .secureStoreOfStartingPhone(),
+      .secureStoreOfStartingPhone();
+    return {
+      ...store,
+      getItemAsync: async (key: string) => {
+        await mockBeforeRead?.(key);
+        return store.getItemAsync(key);
+      },
+    };
+  },
   { virtual: true },
 );
 
@@ -91,6 +102,7 @@ class PhoneWebSocket extends NodeWebSocket {
 }
 
 beforeEach(async () => {
+  mockBeforeRead = undefined;
   await startApprovalWorld();
   globalThis.WebSocket = PhoneWebSocket as typeof WebSocket;
 });
@@ -210,6 +222,28 @@ test('a move that cannot replace the data leaves the keys that a join under way 
     outcome: 'joined',
     groupId: invite.brisbane,
   });
+  await expectSyncs(fresh, invite);
+});
+
+test('a join that ends while the failed move asks which joins are under way keeps its key', async () => {
+  const { invite, old } = await danaIn();
+  const fresh = await approvedPhone('Dana K.', invite);
+  let joined: unknown;
+
+  const received = await receives(old, fresh, async () => {
+    const { joining, content } = await joinsUpToTheContent(fresh, invite);
+    // The next read of what the join has saved is the failed move's.
+    mockBeforeRead = async (key) => {
+      if (key !== `join-keys.${invite.code}`) return;
+      mockBeforeRead = undefined;
+      content.show();
+      joined = await joining;
+    };
+    throw new Error('No room left on the phone');
+  });
+
+  expect(joined).toEqual({ outcome: 'joined', groupId: invite.brisbane });
+  expect(received).toEqual({ outcome: 'member', groups: ['Brisbane'] });
   await expectSyncs(fresh, invite);
 });
 
