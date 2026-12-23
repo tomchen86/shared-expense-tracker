@@ -7,6 +7,7 @@ import {
   disabled,
   frame,
   shapes,
+  tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'expo-symbols';
 import type { HeaderActionsProps } from './header-actions';
@@ -129,7 +130,6 @@ export function HeaderActions({
                   <Image
                     systemName="doc.viewfinder"
                     size={22}
-                    color={colors.text}
                     modifiers={[
                       frame(BAR_BUTTON),
                       contentShape(shapes.rectangle()),
@@ -140,6 +140,8 @@ export function HeaderActions({
                 modifiers={[
                   accessibilityLabel(scan.label),
                   disabled(!!scan.disabled),
+                  // Not a color on the icon, which would stay as it is on a disabled button.
+                  tint(colors.text),
                 ]}
               >
                 {scan.held.map(({ label, icon, onPress }) => (
