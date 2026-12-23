@@ -47,6 +47,8 @@ const moments = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 beforeEach(() => {
   jest.resetAllMocks();
+  steps.androidLevel.mockResolvedValue(null);
+  steps.findDocumentCamera.mockResolvedValue('ready');
   steps.askForCamera.mockResolvedValue(true);
   steps.chooseReceipt.mockResolvedValue(1);
   // So low that it is one part.

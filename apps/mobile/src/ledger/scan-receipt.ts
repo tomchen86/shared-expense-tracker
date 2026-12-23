@@ -1,10 +1,14 @@
 import type { ReceiptLine } from '@shared-expense/domain';
 import {
+  androidLevel,
   askForCamera,
   chooseReceipt,
+  downloadDocumentCamera,
+  findDocumentCamera,
   giveBack,
   openPage,
   recognizeText,
+  type DocumentCamera,
   type PagePart,
   type QuarterTurns,
   type ReceiptSource,
@@ -12,20 +16,35 @@ import {
   type ScanPoint,
 } from './receipt-scanner';
 
+/** Android 9 (LEDGER-560.1), by its API level. */
+const OLDEST_ANDROID = 28;
+
+const isNewEnough = (android: number | null) =>
+  android === null || android >= OLDEST_ANDROID;
+
 /**
  * Whether receipts can be scanned on this phone, for a screen that is to offer it (LEDGER-560.1).
  * Never rejects.
  */
-export const canScanReceipts: () => Promise<boolean> = () =>
-  Promise.reject(new Error('Not built yet'));
+export const canScanReceipts = (): Promise<boolean> =>
+  androidLevel().then(isNewEnough, () => false);
 
 /**
  * Has the system download the document camera ahead of the first scan with it, where it is not
  * downloaded yet (LEDGER-562.1). Never rejects, and does not say whether the system will. No screen
  * waits for it: it may resolve at once, or only when the system has answered, if it ever does.
  */
-export const downloadScanner: () => Promise<void> = () =>
-  Promise.reject(new Error('Not built yet'));
+export async function downloadScanner(): Promise<void> {
+  try {
+    if (
+      isNewEnough(await androidLevel()) &&
+      (await findDocumentCamera()) === 'notDownloaded'
+    )
+      await downloadDocumentCamera();
+  } catch {
+    // The first scan with the camera says how it stands.
+  }
+}
 
 /** How a scan ended. */
 export type ReceiptScan =
@@ -45,9 +64,9 @@ export type ReceiptScan =
         'camera' | 'tooLong' | 'unreadable' | 'notDownloaded' | 'noScanner';
     };
 
-/** LEDGER-549.1 */
+/** LEDGER-549.2 */
 const MOST_PAGES = 10;
-/** LEDGER-541.1 */
+/** LEDGER-541.2 */
 const LANGUAGES = ['en-US'];
 /**
  * How long the parts of a page are, in widths of the page: the longest that LEDGER-545.1 allows, and
@@ -57,8 +76,12 @@ const LANGUAGES = ['en-US'];
  */
 const PART_LENGTHS = [0.7, 0.3];
 
+/** How long the system may take to say how the document camera stands (LEDGER-561.1). */
+const FIND_CAMERA_MS = 5_000;
+
 const CANCELLED: ReceiptScan = { outcome: 'cancelled' };
-const notRead = (reason: 'camera' | 'tooLong' | 'unreadable'): ReceiptScan => ({
+type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>;
+const notRead = (reason: NotRead['reason']): NotRead => ({
   outcome: 'notRead',
   reason,
 });
@@ -109,7 +132,7 @@ async function untilItEnds(
   onReading: () => void,
 ): Promise<ReceiptScan> {
   const result = await Promise.race([
-    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.1).
+    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.2).
     read(scan, source, onReading).catch(() => notRead('unreadable')),
     new Promise<ReceiptScan>((resolve) => {
       scan.stop = () => resolve(CANCELLED);
@@ -125,7 +148,9 @@ async function read(
   source: ReceiptSource,
   onReading: () => void,
 ): Promise<ReceiptScan> {
-  if (source === 'camera' && !(await askForCamera())) return notRead('camera');
+  if (!isNewEnough(await androidLevel())) return notRead('noScanner');
+  const missing = source === 'camera' && (await whyNoCamera());
+  if (missing) return notRead(missing);
   const count = await chooseReceipt(source, MOST_PAGES);
   scan.choosing = false;
   if (count === null) return CANCELLED;
@@ -139,6 +164,30 @@ async function read(
     ? { outcome: 'text', pages }
     : notRead('unreadable');
 }
+
+/** Why the document camera is not to be opened, if it is not (LEDGER-550.1, LEDGER-561.1). */
+async function whyNoCamera(): Promise<NotRead['reason'] | undefined> {
+  const camera = await howTheCameraStands();
+  if (camera === 'none') return 'noScanner';
+  if (camera === 'notDownloaded') {
+    // The scan does not wait for the answer (LEDGER-562.1).
+    downloadDocumentCamera().catch(() => undefined);
+    return 'notDownloaded';
+  }
+  return (await askForCamera()) ? undefined : 'camera';
+}
+
+/** Rejects when the system does not say in time. What it says later changes nothing. */
+const howTheCameraStands = () =>
+  new Promise<DocumentCamera>((resolve, reject) => {
+    const over = setTimeout(
+      () => reject(new Error('No answer')),
+      FIND_CAMERA_MS,
+    );
+    findDocumentCamera()
+      .then(resolve, reject)
+      .finally(() => clearTimeout(over));
+  });
 
 /** A step of a scan whose place was taken must not reach the receipt of the one that took it. */
 function goOn(scan: Scan) {
@@ -397,7 +446,7 @@ function levelBox(line: ScannedLine) {
   };
 }
 
-/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.1). */
+/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.2). */
 const receiptLines = (lines: ScannedLine[], size: Size): ReceiptLine[] =>
   lines
     .filter(({ text }) => text.trim())

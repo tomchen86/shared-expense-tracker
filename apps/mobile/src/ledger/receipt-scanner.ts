@@ -48,8 +48,11 @@ export interface PagePart extends ScanPoint {
 /** How many quarter turns to the right a page is given before its text is recognized. */
 export type QuarterTurns = 0 | 1 | 2 | 3;
 
-/** The app's own module. Null where it is not built in: on Android and in Jest. */
+/** The app's own module. Null where it is not built in, as in Jest. On iOS it has no optional step. */
 const builtIn = requireOptionalNativeModule<{
+  androidLevel?(): Promise<number>;
+  findDocumentCamera?(): Promise<DocumentCamera>;
+  downloadDocumentCamera?(): Promise<void>;
   askForCamera(): Promise<boolean>;
   /** Null, or nothing at all, when the user closed it. */
   choose(source: ReceiptSource, limit: number): Promise<number | null>;
@@ -72,7 +75,8 @@ function native() {
  * Which Android the phone has, by its API level (`Build.VERSION.SDK_INT`): 27 is Android 8.1, and
  * 28 is Android 9. Null on an iPhone, and wherever the module does not have this step.
  */
-export const androidLevel: () => Promise<number | null> = notBuiltIn;
+export const androidLevel = async (): Promise<number | null> =>
+  (await native().androidLevel?.()) ?? null;
 
 /**
  * How the system's document camera stands. On Android the module finds it out in this order:
@@ -95,7 +99,8 @@ export type DocumentCamera = 'ready' | 'notDownloaded' | 'none';
  * services, which photos and files do without, and which may never answer. Rejects when it cannot
  * tell.
  */
-export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
+export const findDocumentCamera = async (): Promise<DocumentCamera> =>
+  (await native().findDocumentCamera?.()) ?? 'ready';
 
 /**
  * Asks the system to download the document camera now, over mobile data too, because the user is
@@ -103,7 +108,8 @@ export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
  * phone. Resolves once they have taken the request, not once the document camera is there, and
  * rejects when they do not take it.
  */
-export const downloadDocumentCamera: () => Promise<void> = notBuiltIn;
+export const downloadDocumentCamera = async (): Promise<void> =>
+  native().downloadDocumentCamera?.();
 
 /**
  * Whether the app may use the camera. The system asks the user when nobody has decided yet, and

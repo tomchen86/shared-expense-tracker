@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import Vision
 
 /// Why a step failed. It never says what the system said, which can quote the receipt or the name
-/// of its file (LEDGER-552.1).
+/// of its file (LEDGER-552.2).
 enum ReceiptError: Error {
   case cannotOpen, noSuchPage, notRecognized
 }
@@ -86,7 +86,7 @@ private func scannedLine(
   ]
 }
 
-/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.1).
+/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.2).
 /// Nil when it cannot be opened: it is no picture, it is damaged, or it is a TIFF of several pages.
 func mainPicture(of file: Data) -> ReceiptPage? {
   guard
