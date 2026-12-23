@@ -239,7 +239,7 @@ module.exports = {
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.3 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 90.56 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
