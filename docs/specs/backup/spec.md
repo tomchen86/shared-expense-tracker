@@ -658,8 +658,18 @@ IF an expense in the export file, in the trash or not, has a discount saved with
 
 #### Scenario: values that break the rules
 
-- **WHEN** in the export file, the discount of this Lunch was changed to 0, to -1, to 1000000000000, or to 9501, one more than its items; or this Lunch is in the trash, and the discount was changed to 0
+- **WHEN** in the export file, the discount of this Lunch was changed to 0, to -1, to 19.5, or to 9501, one more than its items; or to 1000000000000, with the amount, what Casey paid and the amount of each item changed to 999999999999, and each share to 333333333333; or this Lunch is in the trash, and the discount was changed to 0
 - **THEN** each time "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
+
+#### Scenario: the largest discount
+
+- **WHEN** in the export file, the amount of this Lunch, what Casey paid, the amount of each item and the discount were changed to 999999999999, and each share to 333333333333
+- **THEN** the file is imported, and on Lunch's details screen the discount is "-$9,999,999,999.99"
+
+#### Scenario: an expense saved with no discount
+
+- **WHEN** on the exporting phone, Lunch is added By item, with "Wine" 30.01 for Taylor and Casey and "0" filled in "Discount"; or with "5" filled in it, the split then set to By amount before Add is tapped; and the export file is imported on a new phone
+- **THEN** both times the local data is the same as at the export
 
 #### Scenario: another split
 

@@ -3948,6 +3948,11 @@ The split a money unit carries is "a split this app wrote" when all of the follo
 - **WHEN** Dinner of 10001 USD is added, the split By item: the Left over split is set to In proportion while the only item is "Wine" 70.01 for everyone; then "Steak" 50 for everyone is added and "20" is filled in "Discount", and Add is tapped
 - **THEN** the split's rows are 7001 and 5000, the discount is 2000, and the rest is split evenly, with no one listed
 
+#### Scenario: only the discount leaves some of the amount
+
+- **WHEN** Dinner of 10001 USD is added, the split By item: "Wine" 70.01 for everyone and "Steak" 30 for Casey, "20" filled in "Discount", and the Left over split set to In proportion
+- **THEN** the split's rows are 7001 and 3000, the discount is 2000, and the rest is in proportion
+
 #### Scenario: Equally and no split
 
 - **WHEN** Dinner split evenly is added; or the payer of Lunch, whose shares are, in order, Taylor 1000, Casey 2000, carrying no split, is changed to Taylor
@@ -3965,8 +3970,8 @@ The split a money unit carries is "a split this app wrote" when all of the follo
 
 #### Scenario: a discount received
 
-- **WHEN** Lunch's first event is applied, 3000 USD, the shares, in order, Taylor 1250, Casey 1750, carrying a split with the way By item, the people sharing, in order, Taylor and Casey, the rows 1000 for Taylor and 2000 for Casey, a discount of 1500, and the rest split evenly with no one listed
-- **THEN** Lunch's Edit Expense is "Split, By item", with the items "10.00" and "20.00", "Discount" "15.00", and "Left over $15.00, Shared equally"
+- **WHEN** Lunch's first event is applied, 3000 USD, the shares, in order, Taylor 500, Casey 2500, carrying a split with the way By item, the people sharing, in order, Taylor and Casey, the rows 1000 for Taylor and 2000 for Casey, a discount of 1500, and the rest split evenly among Casey alone
+- **THEN** Lunch's Edit Expense is "Split, By item", with the items "10.00" and "20.00", "Discount" "15.00", "Left over $15.00, Shared equally" and "Between, 1 person", and the shares "$5.00" and "$25.00"
 
 ### Requirement: SYNC-436.1 When a group becomes a shared ledger, the money unit carries the expense's split
 

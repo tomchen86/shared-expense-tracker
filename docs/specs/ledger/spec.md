@@ -405,17 +405,17 @@ IF the participants, the amount to split, a part's amount, the people in a part 
 
 #### Scenario: invalid discounts
 
-- **WHEN** 825 is split between A and B in two parts, 650 for A 1, and 300 for A 1, B 1, and the rest for A 1, B 1, with a discount of -1, 12.5, 124, 951 or 1000000000000
-- **THEN** all are rejected; with 125 and with 950 it is not rejected
+- **WHEN** 825 is split between A and B in two parts, 650 for A 1, and 300 for A 1, B 1, and the rest for A 1, B 1, with a discount of 124 or 951; 1000 is with a discount of -1 or 12.5; or 999999999999 is in two parts of 999999999999, each for A 1, B 1, with a discount of 1000000000000
+- **THEN** all are rejected; 825 with 125 or 950, 1000 with 0 and 999999999999 with 999999999999 are not
 
-#### Scenario: invalid weights for the rest
+#### Scenario: invalid weights
 
-- **WHEN** the same is split with a discount of 200, and the rest for no one, for A 0, B 0, for A 1, C 1, for A 1, A 1, for A 1.5, B 1, or for A 999999999999, B 1
+- **WHEN** the 825 above is split with a discount of 200, and the rest, or the part of 650, for no one, for A 0, B 0, for A 1, C 1, for A 1, A 1, for A 1.5, B 0.5, for A 2, B -1, or for A 999999999999, B 1
 - **THEN** all are rejected
 
 #### Scenario: invalid parts, participants or amounts
 
-- **WHEN** the same is split with a discount of 200 in no part at all; in the parts -650 and 1600, 650.5 and 300, or 650 for C 1 and 300; in the parts 1000000000000 and 300 with a discount of 999999999999; among an empty list, or among A, A; or 0, -825, 825.5 or 1000000000000 is; or 825 is with a discount of 0 in one part of 0 for A 1
+- **WHEN** the same is split with a discount of 200 in no part at all; in the parts -650 and 1600, or 650.5 and 300; in the parts 1000000000000 and 300 with a discount of 999999999999; among an empty list, or among A, A; or 0, -825, 825.5 or 1000000000000 is; or 825 is with a discount of 0 in one part of 0 for A 1
 - **THEN** all are rejected
 
 ### Requirement: LEDGER-8.1 An expense date uses the calendar of the given time zone
@@ -1768,6 +1768,11 @@ In the scenarios from here to LEDGER-617.1, the deli's receipt and the grocer's 
 - **WHEN** on New Expense, the deli's receipt is scanned; then in Brisbane, By item
 - **THEN** after the scan "Split with others" is off, and once Brisbane is selected it is "Split, Equally"; under By item the items are "Soup", "6.50" and "Rye Bread", "4.00", each "For, Everyone", "Discount" is empty, there is no Left over row, and no field has focus
 
+#### Scenario: the group chosen before the scan
+
+- **WHEN** on New Expense, "Split with others" is turned on, Brisbane is selected, and the deli's receipt is scanned; then the split is set to By item
+- **THEN** after the scan it is still "Split, Equally", and the form has no items; under By item they are "Soup", "6.50" and "Rye Bread", "4.00", each "For, Everyone"
+
 #### Scenario: under By item already
 
 - **WHEN** in Brisbane, By item, with no item, or with one whose name is three spaces and whose amount is empty, for Casey only, the deli's receipt is scanned
@@ -1805,12 +1810,17 @@ In the scenarios from here to LEDGER-617.1, the deli's receipt and the grocer's 
 
 ### Requirement: LEDGER-616.1 The items of an earlier receipt make way for another's
 
-WHEN a total, a store, an item, or a date that is not after today was read on a receipt (LEDGER-581.2), the mobile app SHALL, before LEDGER-615.1, take off the form the items and the discount that an earlier scan put on it, unless the user has since added or removed an item, changed the name or the amount of one, chosen whom one is for, or changed the discount, even back to what it was. Another group, other people sharing, another split or another Left over split is none of these.
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt or an invoice (LEDGER-581.2, LEDGER-602.1), the mobile app SHALL, before LEDGER-615.1, take off the form the items and the discount that an earlier scan put on it, unless the user has since added or removed an item, changed the name or the amount of one, chosen whom one is for, or changed the discount, even back to what it was. Another group, other people sharing, another split or another Left over split is none of these.
 
 #### Scenario: another receipt
 
 - **WHEN** in Brisbane, By item, the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, and then the grocer's
 - **THEN** the items are "Olive Oil", "17.00" and "Pears", "6.00", and "Discount" is empty
+
+#### Scenario: an invoice after a receipt
+
+- **WHEN** the phone region's currency is TWD; in Brisbane, By item, the same deli's receipt is scanned, and then the invoice (LEDGER-602.1)
+- **THEN** the items are "豆漿", "70.00", "蛋餅", "156.00" and "咖啡", "110.00", and "Discount" is empty
 
 #### Scenario: another receipt without items
 
@@ -3642,8 +3652,8 @@ The mobile app SHALL calculate each person sharing's share on the form like this
 
 #### Scenario: By item, a discount
 
-- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is By item; the first item's amount is "25", for Taylor and Casey, the second's is "70", for everyone, and "20" is filled in "Discount"; then the Left over split is set to In proportion; then to By percentage, with "50", "30" and "20" filled in
-- **THEN** it is "Left over $25.01, Shared equally", and the shares are, in order, "$36.63", "$36.62" and "$26.76": the discount makes the 95.00 of the items 75.00, so Taylor's and Casey's 35.83… each are 28.28…, Blake's 23.33… is 18.42…, and each gets 8.33… of the Left over; then they are "$37.72", "$37.72" and "$24.57", the same as without a discount; then "$40.80", "$35.79" and "$23.42"
+- **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is By item; the first item's amount is "25", for Taylor and Casey, the second's is "70", for everyone, and "20" is filled in "Discount"; then Taylor is removed in Shared Between; then the Left over split is set to In proportion; then to By percentage, with "50", "30" and "20" filled in
+- **THEN** it is "Left over $25.01, Shared equally", and the shares are, in order, "$36.63", "$36.62" and "$26.76": the discount makes the 95.00 of the items 75.00, so Taylor's and Casey's 35.83… each are 28.28…, Blake's 23.33… is 18.42…, and each gets 8.33… of the Left over; then they are "$28.29", "$40.79" and "$30.93"; then "$37.72", "$37.72" and "$24.57", the same as without a discount; then "$40.80", "$35.79" and "$23.42"
 
 #### Scenario: By item, a discount with nothing left over
 
@@ -4060,12 +4070,12 @@ WHILE the form's split is By item and the form has 100 items, the mobile app SHA
 
 ### Requirement: LEDGER-612.1 The discount under By item
 
-WHILE the form's split is By item, and the form has an item or the discount field is not empty, the mobile app SHALL put below "Add Item", or below LEDGER-303.1's sentence when it is shown, a row with the text "Discount" ("折扣") and a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Discount". The discount is the money off all the items together, typed without a minus sign: the items' own amounts stay as they are, and what each person gets from them is lowered in the same proportion (LEDGER-284.6). The field's placeholder, and when its text is an amount filled in, are those of an item's amount field (LEDGER-300.2); an empty field and 0 are both no discount. At other times the form has no such row.
+WHILE the form's split is By item, and the form has an item or the discount field is not empty, the mobile app SHALL put below "Add Item", or below LEDGER-303.1's sentence when it is shown, a row with the text "Discount" ("折扣") and a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Discount"; a screen reader reads the word only as the field's. The discount is the money off all the items together, typed without a minus sign: the items' own amounts stay as they are, and what each person gets from them is lowered in the same proportion (LEDGER-284.6). The field's placeholder, and when its text is an amount filled in, are those of an item's amount field (LEDGER-300.2); an empty field and 0 are both no discount. At other times the form has no such row.
 
 #### Scenario: with the first item
 
 - **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is By item; then "Add Item" is tapped
-- **THEN** there is no "Discount" at first; then it is below "Add Item" and above "Left over $100.01, Shared equally", its field is empty, and its placeholder is "0.00"
+- **THEN** there is no "Discount" at first; then it is below "Add Item" and above "Left over $100.01, Shared equally", its field is empty, its placeholder is "0.00", and a screen reader reads "Discount" once, on the field
 
 #### Scenario: filling it in
 

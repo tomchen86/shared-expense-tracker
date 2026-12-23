@@ -25,13 +25,16 @@ import {
 import {
   expectFormClosed,
   openEditExpense,
+  openNewExpense,
   press,
   resetPhone,
 } from './ledger-expense-app';
 import {
   addGroupExpense,
   amountText,
+  chooseWay,
   discountText,
+  fillGroupExpense,
   itemTexts,
   itemsFor,
   leftOver,
@@ -788,10 +791,72 @@ test('[BACKUP-13.4] [BACKUP-110.1] [LEDGER-287.5] keeps the discount of a split 
   ]);
 });
 
+test.each<[string, string, () => Promise<void>]>([
+  ['0 in Discount', '0', async () => undefined],
+  [
+    'something in Discount before the split became By amount',
+    '5',
+    () => chooseWay('By amount'),
+  ],
+])(
+  '[BACKUP-110.1] [BACKUP-13.4] [LEDGER-287.5] imports an expense that was saved with %s, which has no discount',
+  async (_what, discount, change) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillGroupExpense({
+      group: 'Brisbane',
+      title: 'Lunch',
+      payer: 'Casey',
+      sharers: EVERYONE,
+      items: [WINE],
+      discount,
+    });
+    await change();
+    await press('Add');
+    await expectFormClosed();
+    await close(app);
+    const { file, data } = await exportFrom(taylors);
+    await startOn(phone);
+
+    await importFile(file);
+
+    expect(dataIn(phone.database)).toEqual(data);
+  },
+);
+
+/** Lunch with every amount the largest there is, and this discount, which leaves at most 1. */
+const LARGEST_WITH = (discount: number) =>
+  `UPDATE expenses SET amountMinor = 999999999999 WHERE id = ${LUNCH};
+   UPDATE expense_payments SET amountMinor = 999999999999 WHERE expenseId = ${LUNCH};
+   UPDATE expense_shares SET amountMinor = 333333333333 WHERE expenseId = ${LUNCH};
+   UPDATE expense_split_items SET amountMinor = 999999999999 WHERE expenseId = ${LUNCH};
+   ${DISCOUNT_OF(discount)}`;
+
+test('[BACKUP-110.1] imports the largest discount', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addItemLunch(WITH_A_DISCOUNT);
+  await close(app);
+  const { file } = await exportFrom(taylors);
+  await startOn(phone);
+
+  await importFile(edited(file, LARGEST_WITH(999_999_999_999)));
+
+  await openDetails('Lunch');
+  expect(howLunchWasSplit()).toEqual(
+    expect.arrayContaining(['Discount', '-$9,999,999,999.99']),
+  );
+});
+
 test.each<[string, string]>([
   ['a stored 0', DISCOUNT_OF(0)],
   ['one below 0', DISCOUNT_OF(-1)],
-  ['one past the largest amount', DISCOUNT_OF(1_000_000_000_000)],
+  ['one with a fraction', DISCOUNT_OF(19.5)],
+  ['one past the largest amount', LARGEST_WITH(1_000_000_000_000)],
   ['one that is more than the items', DISCOUNT_OF(9501)],
   [
     'a stored 0, for an expense in the trash',

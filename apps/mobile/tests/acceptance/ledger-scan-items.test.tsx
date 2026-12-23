@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ActionSheetIOS } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import type { Database } from '../../src/storage';
 import {
   expectFormClosed,
@@ -163,6 +163,13 @@ const GROCER_ITEMS = [
   ['Olive Oil', '17.00'],
   ['Pears', '6.00'],
 ];
+/** An invoice with the deli's receipt printed around its codes (LEDGER-602.1). */
+const INVOICE = { ...DELI, codes: invoiceCodes() };
+const INVOICE_ITEMS = [
+  ['豆漿', '70.00'],
+  ['蛋餅', '156.00'],
+  ['咖啡', '110.00'],
+];
 /** An item's own money off, then a voucher and tax on everything. */
 const VOUCHER_AND_TAX = deli(
   '8.25',
@@ -266,6 +273,19 @@ test('[LEDGER-615.1] [LEDGER-50.6] leaves the split alone, and has the items und
   expect(leftOver()).toBeUndefined();
   expectNoFocus();
   expect(alerts.shown()).toEqual([]);
+});
+
+test('[LEDGER-615.1] leaves the split of a group Equally, with the items for when the user chooses By item', async () => {
+  await openForm();
+  await chooseGroup('Brisbane');
+
+  await doScan([DELI]);
+
+  expect(rowValue('Split')).toBe('Equally');
+  expect(itemCount()).toBe(0);
+  await chooseWay('By item');
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+  expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
 });
 
 test.each<[string, () => Promise<void>]>([
@@ -399,13 +419,9 @@ test(
 
 test('[LEDGER-615.1] [LEDGER-602.1] fills in the items of an invoice', async () => {
   setRegionCurrency('TWD');
-  await scanThenByItem({ ...DELI, codes: invoiceCodes() });
+  await scanThenByItem(INVOICE);
 
-  expect(itemTexts()).toEqual([
-    ['豆漿', '70.00'],
-    ['蛋餅', '156.00'],
-    ['咖啡', '110.00'],
-  ]);
+  expect(itemTexts()).toEqual(INVOICE_ITEMS);
   expect(itemsFor()).toEqual(['Everyone', 'Everyone', 'Everyone']);
   expect(discountText()).toBe('');
   expect(leftOver()).toBeUndefined();
@@ -461,6 +477,18 @@ test('[LEDGER-616.1] has only the items of the second receipt, and no discount o
 
   expect(formShows()).toEqual(GROCER_FILLED);
   expect(itemTexts()).toEqual(GROCER_ITEMS);
+  expect(discountText()).toBe('');
+});
+
+test('[LEDGER-616.1] [LEDGER-602.1] has only the items of an invoice that is scanned after a receipt', async () => {
+  setRegionCurrency('TWD');
+  await openByItem();
+  await doScan([SOUP_WITH_VOUCHER]);
+  expect(itemTexts()).toEqual([['Soup', '6.50']]);
+
+  await doScan([INVOICE]);
+
+  expect(itemTexts()).toEqual(INVOICE_ITEMS);
   expect(discountText()).toBe('');
 });
 
@@ -741,34 +769,46 @@ test('[LEDGER-617.1] keeps the sentence with the items when another group is cho
 
 // The words in Traditional Chinese
 
-test('[LEDGER-612.1] [LEDGER-614.1] [LEDGER-617.1] [LEDGER-66.7] says all of it in Traditional Chinese', async () => {
+// The helpers of the form and the details go by their English names, so these read the screen.
+test('[LEDGER-612.1] [LEDGER-614.1] [LEDGER-617.1] says in Traditional Chinese what the discount is, that it is more than the items and that the items are off', async () => {
   await scanThenByItem(MISREAD);
   await fillDiscount('0.50');
+
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-  const form = within(formScreen());
-  expect(form.getByLabelText('折扣')).toHaveProp('value', '0.50');
-  expect(linesIn(formScreen())).toContain(
+
+  const field = screen.getByLabelText('折扣');
+  expect(field).toHaveProp('value', '0.50');
+  expect(
+    screen.getAllByText('折扣', { includeHiddenElements: true }),
+  ).toHaveLength(1);
+  expect(linesIn(screen.container)).toContain(
     '有 US$1.50 對不上，可能有品項讀漏或讀錯。',
   );
-  await leaveAndComeBack(() => setAppLanguage('en'));
-  await fillDiscount('10');
-  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-  const lines = linesIn(formScreen());
-  const sentence = lines.indexOf('折扣超出品項合計 US$0.50。');
-  expect(lines.slice(sentence, sentence + 2)).toEqual([
+
+  await fireEvent.changeText(field, '10');
+  await settle();
+
+  const lines = linesIn(screen.container);
+  const over = lines.indexOf('折扣超出品項合計 US$0.50。');
+  expect(lines.slice(over, over + 2)).toEqual([
     '折扣超出品項合計 US$0.50。',
     '可能有品項讀漏或讀錯。',
   ]);
+});
 
-  await leaveAndComeBack(() => setAppLanguage('en'));
-  await fillDiscount('0.50');
+test('[LEDGER-66.7] shows the discount on the details in Traditional Chinese', async () => {
+  await scanThenByItem(VOUCHER_AND_TAX);
   await press('Add');
   await expectFormClosed();
   await openDetails('Harbour Deli');
+
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
-  const details = detailLines();
-  expect(details.slice(details.indexOf('折扣')).slice(0, 2)).toEqual([
+
+  const lines = linesIn(screen.container);
+  const discount = lines.indexOf('折扣');
+  expect(lines.slice(discount, discount + 3)).toEqual([
     '折扣',
-    '-US$0.50',
+    '-US$2.00',
+    '剩餘 US$0.75',
   ]);
 });

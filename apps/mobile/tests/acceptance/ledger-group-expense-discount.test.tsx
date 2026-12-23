@@ -48,6 +48,7 @@ import {
   itemsFor,
   leftOver,
   memberIds,
+  pressLeftOverSharers,
   pressSharers,
   removeFromGroup,
   removeItem,
@@ -196,10 +197,11 @@ test('[LEDGER-612.1] shows Discount under Add Item once there is an item, empty 
   expect(shownField()).toHaveProp('placeholder', '0.00');
   expect(shownField()).toHaveProp('keyboardType', 'decimal-pad');
   expect(shownField().props.autoFocus).not.toBe(true);
-  // The word that is drawn beside it.
+  // The word that is drawn beside it, which a screen reader reads as the field's alone.
   expect(
     within(formScreen()).getByText('Discount', { includeHiddenElements: true }),
   ).toBeDefined();
+  expect(within(formScreen()).queryByText('Discount')).toBeNull();
   expect(leftOver()).toBe('Left over $100.01, Shared equally');
   expect(
     inTreeOrder(itemButton('Add Item')!, shownField(), splitRow('Left over')),
@@ -290,6 +292,9 @@ test('[LEDGER-284.6] lowers what each person gets from the items in the same pro
   await newByItem(WINE, STEAK);
   await fillDiscount('20');
   expect(resultShares()).toEqual(['$36.63', '$36.62', '$26.76']);
+
+  await pressLeftOverSharers(YOU);
+  expect(resultShares()).toEqual(['$28.29', '$40.79', '$30.93']);
 
   await chooseLeftOver('In proportion');
   expect(resultShares()).toEqual(['$37.72', '$37.72', '$24.57']);

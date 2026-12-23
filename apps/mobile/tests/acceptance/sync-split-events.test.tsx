@@ -774,6 +774,33 @@ test('[SYNC-435.2] [SYNC-22.4] writes the rest as shared equally by everyone onc
   });
 });
 
+test('[SYNC-435.2] [SYNC-22.4] writes how the rest is split when the items come to the whole amount and only the discount leaves some of it', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+
+  const events = await eventsOf(() =>
+    addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: [YOU, 'Casey'],
+      items: [
+        { name: 'Wine', amount: '70.01' },
+        { name: 'Steak', amount: '30', for: ['Casey'] },
+      ],
+      discount: '20',
+      leftOver: 'In proportion',
+    }),
+  );
+
+  expect(unitsOfOnly(events).money.value.split).toEqual({
+    way: 'item',
+    participants: [ids.Taylor, ids.Casey],
+    rows: [row(7001, [], 'Wine'), row(3000, [ids.Casey], 'Steak')],
+    rest: { kind: 'proportional' },
+    discountMinor: 2000,
+  });
+});
+
 test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.1] the discount another phone wrote is the expense’s here, on the details and in Edit Expense, and stays in the record when a save changes only the title', async () => {
   await startShared();
   const ids = await members('Brisbane');
@@ -781,11 +808,12 @@ test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.1] the discount another phone wrote 
     way: 'item',
     participants: [ids.Taylor, ids.Casey],
     rows: [row(1000, [ids.Taylor]), row(2000, [ids.Casey])],
-    rest: EVERYONE,
+    // The items alone come to the whole amount: what Casey pays for is there by the discount.
+    rest: { kind: 'equally', participants: [ids.Casey] },
     discountMinor: 1500,
   };
 
-  await haveLunchWith([1250, 1750], split);
+  await haveLunchWith([500, 2500], split);
 
   expect(await refused()).toEqual([]);
   expect(howItWasSplit(await detailsOf('Lunch'))).toEqual([
@@ -801,6 +829,8 @@ test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.1] the discount another phone wrote 
     '-$15.00',
     'Left over $15.00',
     'Shared equally',
+    'Between',
+    'Casey',
   ]);
   await openEditExpense(LUNCH);
   expect(rowValue('Split')).toBe('By item');
@@ -810,7 +840,8 @@ test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.1] the discount another phone wrote 
   ]);
   expect(discountText()).toBe('15.00');
   expect(leftOver()).toBe('Left over $15.00, Shared equally');
-  expect(resultShares()).toEqual(['$12.50', '$17.50']);
+  expect(rowValue('Between')).toBe('1 person');
+  expect(resultShares()).toEqual(['$5.00', '$25.00']);
 
   const events = await eventsOf(async () => {
     await fillForm({ title: 'Brunch' });

@@ -23,6 +23,8 @@ const shares = (participants: string[], amounts: number[]) =>
 
 /** Two parts that come to 950: 650 for A, and 300 for A and B alike. */
 const PARTS = [part(650, ['A', 1]), part(300, ['A', 1], ['B', 1])];
+/** Two parts that come to more than any amount can be. */
+const HUGE = [1, 2].map(() => part(LIMIT, ['A', 1], ['B', 1]));
 const BOTH = weights(['A', 1], ['B', 1]);
 const ALL = weights(['A', 1], ['B', 1], ['C', 1]);
 
@@ -321,57 +323,72 @@ test('[LEDGER-610.1] the shares of any split with a discount are the exact share
 
 // LEDGER-611.1
 
-test.each([
-  [125, [695, 130]],
-  [950, [413, 412]],
+test.each<[number, number, PartOf<string>[], number[]]>([
+  [825, 125, PARTS, [695, 130]],
+  [825, 950, PARTS, [413, 412]],
+  [1000, 0, PARTS, [825, 175]],
+  [LIMIT, LIMIT, HUGE, [500_000_000_000, 499_999_999_999]],
 ])(
-  '[LEDGER-611.1] takes a discount of %i, the least and the most there can be',
-  (discountMinor, amounts) => {
+  '[LEDGER-611.1] takes %i with a discount of %i, the least and the most there can be',
+  (amountMinor, discountMinor, parts, amounts) => {
     expect(
-      splitDiscountedParts(825, ['A', 'B'], PARTS, discountMinor, BOTH),
+      splitDiscountedParts(amountMinor, ['A', 'B'], parts, discountMinor, BOTH),
     ).toEqual(shares(['A', 'B'], amounts));
   },
 );
 
+const INVALID_WEIGHTS: [string, Weights][] = [
+  ['for no one', []],
+  ['whose weights are all 0', weights(['A', 0], ['B', 0])],
+  ['for someone else', weights(['A', 1], ['C', 1])],
+  ['for the same participant twice', weights(['A', 1], ['A', 1])],
+  ['with weights of 1.5 and 0.5', weights(['A', 1.5], ['B', 0.5])],
+  ['with a weight of -1', weights(['A', 2], ['B', -1])],
+  ['whose weights pass the limit', weights(['A', LIMIT], ['B', 1])],
+];
+
 test.each<
   [string, number, string[], PartOf<string>[], number, Weights | undefined]
 >([
-  ...(
-    [
-      ['of -1', -1],
-      ['of 12.5', 12.5],
-      ['one less than what the parts are over the amount', 124],
-      ['one more than the parts', 951],
-      ['of more than the limit', 1_000_000_000_000],
-    ] as const
-  ).map(
-    ([what, discount]): [
+  // Nothing else is wrong with these: less the discount, the parts are not over the amount.
+  ['a discount of -1', 1000, ['A', 'B'], PARTS, -1, BOTH],
+  ['a discount of 12.5', 1000, ['A', 'B'], PARTS, 12.5, BOTH],
+  [
+    'a discount of more than the limit',
+    LIMIT,
+    ['A', 'B'],
+    HUGE,
+    LIMIT + 1,
+    BOTH,
+  ],
+  [
+    'a discount one less than what the parts are over the amount',
+    825,
+    ['A', 'B'],
+    PARTS,
+    124,
+    BOTH,
+  ],
+  ['a discount one more than the parts', 825, ['A', 'B'], PARTS, 951, BOTH],
+  ...INVALID_WEIGHTS.flatMap(
+    ([what, invalid]): [
       string,
       number,
       string[],
       PartOf<string>[],
       number,
       Weights,
-    ] => [`a discount ${what}`, 825, ['A', 'B'], PARTS, discount, BOTH],
-  ),
-  ...(
-    [
-      ['for no one', []],
-      ['whose weights are all 0', weights(['A', 0], ['B', 0])],
-      ['for someone else', weights(['A', 1], ['C', 1])],
-      ['for the same participant twice', weights(['A', 1], ['A', 1])],
-      ['with a weight of 1.5', weights(['A', 1.5], ['B', 1])],
-      ['whose weights pass the limit', weights(['A', LIMIT], ['B', 1])],
-    ] as const
-  ).map(
-    ([what, rest]): [
-      string,
-      number,
-      string[],
-      PartOf<string>[],
-      number,
-      Weights,
-    ] => [`a rest ${what}`, 825, ['A', 'B'], PARTS, 200, rest],
+    ][] => [
+      [`a rest ${what}`, 825, ['A', 'B'], PARTS, 200, invalid],
+      [
+        `a part ${what}`,
+        825,
+        ['A', 'B'],
+        [{ amountMinor: 650, weights: invalid }, PARTS[1]],
+        200,
+        BOTH,
+      ],
+    ],
   ),
   ['no part', 825, ['A', 'B'], [], 200, BOTH],
   [
@@ -396,14 +413,6 @@ test.each<
     ['A', 'B'],
     [part(1_000_000_000_000, ['A', 1]), PARTS[1]],
     LIMIT,
-    BOTH,
-  ],
-  [
-    'a part for someone else',
-    825,
-    ['A', 'B'],
-    [part(650, ['C', 1]), PARTS[1]],
-    200,
     BOTH,
   ],
   ['no participant', 825, [], PARTS, 200, BOTH],
