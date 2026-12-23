@@ -429,6 +429,7 @@ test('[LEDGER-615.1] [LEDGER-602.1] fills in the items of an invoice', async () 
 
 test('[LEDGER-615.1] [LEDGER-610.1] [LEDGER-66.7] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
   await scanThenByItem(VOUCHER_AND_TAX);
+  expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
   const ids = await memberIds(file, 'Brisbane');
 
   await pressItemPeople(1, 'Casey', 'Blake');
@@ -678,6 +679,7 @@ test('[LEDGER-617.1] [LEDGER-302.2] says only that items may be missing or misre
 
 test('[LEDGER-617.1] [LEDGER-614.1] says only that items may be missing or misread below the sentence that the discount is more than the items', async () => {
   await scanThenByItem(SOUP_WITH_VOUCHER);
+  expect(itemTexts()).toEqual([['Soup', '6.50']]);
   expect(itemSentenceTexts()).toEqual([]);
 
   await fillItem(1, { amount: '1' });
