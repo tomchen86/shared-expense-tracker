@@ -16,7 +16,7 @@ export interface SyncStamp {
   device: string;
 }
 
-/** One row of a split: an amount set aside before the rest is split (SYNC-381.1). */
+/** One row of a split: an amount set aside before the rest is split (SYNC-381.2). */
 export interface SyncSplitRow {
   amountMinor: number;
   /** Who the row is for, in order; everyone the split is between when empty. */
@@ -25,7 +25,7 @@ export interface SyncSplitRow {
   name: string | null;
 }
 
-/** How what the rows leave of the amount is split (SYNC-381.1). */
+/** How what the rows leave of the amount is split (SYNC-381.2). */
 export type SyncSplitRest =
   /** Equally among `participants`, in order; among everyone the split is between when empty. */
   | { kind: 'equally'; participants: string[] }
@@ -37,7 +37,7 @@ export type SyncSplitRest =
   /** In proportion to what the rows give each person. */
   | { kind: 'proportional' };
 
-/** How an expense's shares were reached (SYNC-381.1, ADR-0058). Nothing computes shares from it here. */
+/** How an expense's shares were reached (SYNC-381.2, ADR-0058). Nothing computes shares from it here. */
 export interface SyncSplit {
   /** Which of the form's four ways it is. */
   way: 'equally' | 'percentage' | 'amount' | 'item';
@@ -554,16 +554,22 @@ function isSplitRest(value: unknown, people: string[]): value is SyncSplitRest {
   return total === 100;
 }
 
-/** The structure of a split, the table of its four ways included (SYNC-381.1). */
+/** The structure of a split, the table of its four ways included (SYNC-381.2). */
 function isSplit(value: unknown): boolean {
-  if (!hasFields(value, ['way', 'participants', 'rows', 'rest'])) return false;
-  const { way, participants: people, rows, rest } = value;
+  if (!isObject(value)) return false;
+  const fields = ['way', 'participants', 'rows', 'rest'];
+  // Only a split By item may carry a discount, and leaves it out when it has none (SYNC-565.1).
+  if (value.way === 'item' && Object.hasOwn(value, 'discountMinor'))
+    fields.push('discountMinor');
+  if (!hasFields(value, fields)) return false;
+  const { way, participants: people, rows, rest, discountMinor } = value;
   if (
     !Array.isArray(people) ||
     people.length === 0 ||
     new Set(people).size !== people.length ||
     !Array.isArray(rows) ||
-    !isSplitRest(rest, people)
+    !isSplitRest(rest, people) ||
+    (fields.length > 4 && !(isAmount(discountMinor) && discountMinor > 0))
   ) {
     return false;
   }
@@ -897,7 +903,7 @@ export function hasSyncTexts(
 }
 
 /**
- * Why a money unit of valid structure is still refused (SYNC-7.2, SYNC-8.2): an expense's
+ * Why a money unit of valid structure is still refused (SYNC-7.2, SYNC-8.3): an expense's
  * or a repayment's, which has nothing to add up.
  */
 export function moneyRefusal(
@@ -908,12 +914,14 @@ export function moneyRefusal(
   const { amountMinor, payments, shares, split } = money;
   if (!addsUp(payments, amountMinor) || !addsUp(shares, amountMinor))
     return 'sum';
-  // The rows may leave a rest, so they add up to the amount at most.
-  let rest = amountMinor;
+  // The rows less the discount may leave a rest, so they come to the amount at most, and to 0 at
+  // least: a discount of more than the rows leaves more than the amount.
+  let rest = amountMinor + (split?.discountMinor ?? 0);
   for (const row of split?.rows ?? []) {
     rest -= row.amountMinor;
     if (rest < 0) return 'sum';
   }
+  return rest > amountMinor ? 'sum' : undefined;
 }
 
 function isSyncEvent(content: unknown): content is SyncEvent {
@@ -1003,7 +1011,7 @@ function compareLists<T>(
 }
 
 /**
- * The order of two splits (SYNC-388.1). Ways and the kinds of the rest go in the order of
+ * The order of two splits (SYNC-388.2). Ways and the kinds of the rest go in the order of
  * their stored names.
  */
 function compareSplits(a: SyncSplit, b: SyncSplit): number {
@@ -1027,7 +1035,8 @@ function compareSplits(a: SyncSplit, b: SyncSplit): number {
       (first, second) =>
         compare(first.percentage, second.percentage) ||
         compare(first.participant, second.participant),
-    )
+    ) ||
+    compareNullable(a.discountMinor, b.discountMinor, compare)
   );
 }
 
