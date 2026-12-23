@@ -42,10 +42,10 @@ const HOUR = /^\D*(?:0?[1-9]|1[0-2])[^a-z\d]+[0-5]\d$/i;
 const HALF_DAY = /^\s*[ap]\.?m(?![a-z])/i;
 /**
  * `Table 5` or `May 3 - ` in front of the name: the number may be no day of this month. The group
- * is the other month.
+ * is the other month. Looking back from the end, it reads no long row again for each name on it.
  */
 const OTHER_NUMBER = new RegExp(
-  `(?:(?<![a-z])(?:(${MONTH})[\\s./-]*|(?:table|till|register|reg|terminal|lane|order|no|number)[\\s.:]*)|#\\s*)\\d{1,2}(?:st|nd|rd|th)?[\\s./-]*$`,
+  `$(?<=(?:(?<![a-z])(?:(${MONTH})[\\s./-]*|(?:table|till|register|reg|terminal|lane|order|no|number)[\\s.:]*)|#\\s*)\\d{1,2}(?:st|nd|rd|th)?[\\s./-]*)`,
   'i',
 );
 
