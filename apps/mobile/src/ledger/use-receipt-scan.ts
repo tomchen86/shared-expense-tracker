@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo, Alert, AppState } from 'react-native';
 import { useRoute } from 'expo-router/react-navigation';
 import {
   cleanSyncText,
@@ -83,6 +83,7 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
       },
       scan.signal,
     );
+    await untilInFront(scan.signal);
     if (scan.signal.aborted) return;
     end();
     if (result.outcome === 'text') take(result.pages);
@@ -149,6 +150,24 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
     stop: end,
   };
 }
+
+/**
+ * Until the user has come back to the app, or `signal` is aborted: Android never shows an alert that
+ * comes while the app is in the background.
+ */
+const untilInFront = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted || AppState.currentState !== 'background')
+      return resolve();
+    const goOn = () => {
+      listener.remove();
+      resolve();
+    };
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') goOn();
+    });
+    signal.addEventListener('abort', goOn);
+  });
 
 type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
 
