@@ -48,17 +48,20 @@ function cannotApproveText({ reason, member }: JoinDecision) {
 /**
  * The Requests section of an unarchived shared ledger's Members (GROUPS-131.3): the join
  * requests the phone has listed, each with the menu that approves or declines it
- * (GROUPS-132.2). It lists them again as Members opens (SHARING-190.2).
+ * (GROUPS-132.2). Members refreshes the list on opening (SHARING-190.2).
+ * Invite reads the same live list, with its own menu and dismissal lifetime.
  */
 export function JoinRequests({
   groupId,
   members,
   formerMembers,
+  refreshOnOpen = true,
 }: {
   groupId: string;
   members: readonly GroupMember[];
   /** The most recently removed first. */
   formerMembers: readonly GroupMember[];
+  refreshOnOpen?: boolean;
 }) {
   const t = useMessages();
 
@@ -69,11 +72,11 @@ export function JoinRequests({
   const openingMenu = useRef(false);
   useEffect(() => {
     open.current = true;
-    void refreshReceivedRequests(database, groupId);
+    if (refreshOnOpen) void refreshReceivedRequests(database, groupId);
     return () => {
       open.current = false;
     };
-  }, [database, groupId]);
+  }, [database, groupId, refreshOnOpen]);
 
   async function answer(
     request: ReceivedJoinRequest,
@@ -89,7 +92,7 @@ export function JoinRequests({
       action,
       addBack,
     );
-    // Once Members is closed the answer stands, and nothing is said (SHARING-202.1).
+    // Once the opening screen is closed the answer stands, and nothing is said.
     if (!result || !open.current) return;
     let message: string;
     switch (result.outcome) {

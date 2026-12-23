@@ -22,7 +22,7 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
-import { expectOpen, membersButton } from './group-details-app';
+import { membersButton } from './group-details-app';
 import { addExpense, resetPhone } from './ledger-expense-app';
 import { cardTitles } from './ledger-expense-list-app';
 import {
@@ -48,6 +48,7 @@ import {
 } from './sharing-app';
 import {
   closeInvite,
+  expectInviteOpen,
   isRegistering,
   keepAnswersBack,
   startInviteApi,
@@ -485,7 +486,7 @@ test('[BACKUP-86.1] an import of a file with no device identity while an invite 
     for (const group of ['Brisbane', 'Tokyo']) {
       await showMembers(group);
       await fireEvent.press(membersButton('Invite with Link'));
-      await expectOpen('Invite');
+      await expectInviteOpen();
       await settle();
       await closeInvite();
       await leaveMembers(group);

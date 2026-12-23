@@ -108,7 +108,7 @@ export async function goBackFromInsights(on = 'Expenses') {
 
 // Total cards
 
-const totalCardViews = (on: string) =>
+export const totalCardViews = (on: string) =>
   within(insightsScreen(on)).queryAllByLabelText(/^Total spent /);
 
 /** The lines the total card shows for each currency, top to bottom, besides the TOTAL SPENT heading. */

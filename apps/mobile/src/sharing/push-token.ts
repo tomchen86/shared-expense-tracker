@@ -151,7 +151,10 @@ export function offerNotifications(db: Database) {
   enqueue(db);
 }
 
-/** On opening, use the requests as they were before the app asked for results. */
+/**
+ * On opening, with the requests as they were before the app asked for results, and right after a
+ * language is chosen in the app (SHARING-436.1).
+ */
 export function refreshPushToken(db: Database, opening: Opening) {
   enqueue(db, opening);
 }

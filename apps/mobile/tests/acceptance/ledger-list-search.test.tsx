@@ -669,7 +669,7 @@ test('[LEDGER-116.3] [LEDGER-126.2] shows no empty period text while searching',
   expect(emptyPeriodTitle(expensesRoot())).toBe('No Expenses in October 2026');
 });
 
-test("[LEDGER-126.2] [GROUPS-68.10] [GROUPS-69.6] hides the period row, the total and your net balance on a group's screen while searching", async () => {
+test("[LEDGER-126.2] [GROUPS-68.10] [GROUPS-69.7] hides the period row, the total and your net balance on a group's screen while searching", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', { amount: '60.00' });
   await brisbaneSpends('Taxi', {
@@ -679,7 +679,7 @@ test("[LEDGER-126.2] [GROUPS-68.10] [GROUPS-69.6] hides the period row, the tota
   });
   await showGroup('Brisbane');
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $85.00']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 
   await typeSearch('Brisbane', 'dinner');
 
@@ -700,7 +700,7 @@ test("[LEDGER-126.2] [GROUPS-68.10] [GROUPS-69.6] hides the period row, the tota
 
   expect(periodName(brisbane())).toBe('Group Total');
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $85.00']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
   expect(listCount(brisbane())).toBeUndefined();
 });
 

@@ -332,6 +332,7 @@ function Filters({
       title={t('filters.title')}
       confirm={{ label: t('common.done'), onPress: onClose }}
       onClose={onClose}
+      swipeRows
     >
       <SavedFilterRows
         state={filter}

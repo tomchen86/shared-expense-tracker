@@ -1,7 +1,17 @@
+import { processColor, type ColorValue } from 'react-native';
 import { Stack } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import type { HeaderActionsProps } from './header-actions';
 import { useThemeColors } from './theme';
+
+/**
+ * The filled symbol of a filter that is on (SHELL-91.1): its lines, then its disc. The patched bar
+ * item takes the colors as the bridge carries them, and Expo Router hands them on without a type.
+ */
+const filterOn = (accent: ColorValue) => ({
+  icon: 'line.3.horizontal.decrease.circle.fill' as const,
+  symbolColors: [processColor('white'), processColor(accent)],
+});
 
 export function HeaderActions({
   cancel,
@@ -50,7 +60,8 @@ export function HeaderActions({
           <Stack.Toolbar.Button
             variant="plain"
             icon="line.3.horizontal.decrease"
-            tintColor={filter.active ? colors.accent : undefined}
+            {...(filter.active && filterOn(colors.accent))}
+            separateBackground
             accessibilityLabel={filter.label}
             disabled={filter.disabled}
             onPress={filter.onPress}
@@ -59,6 +70,8 @@ export function HeaderActions({
         {menu && (
           <Stack.Toolbar.Menu
             icon="ellipsis.circle"
+            // Beside the filter button, each button has a glass circle of its own (SHELL-90.1).
+            separateBackground={!!filter}
             accessibilityLabel={
               menu.badge ? (menu.badgeLabel ?? menu.label) : menu.label
             }

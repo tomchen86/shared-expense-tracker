@@ -1559,7 +1559,7 @@ async function saveLowestAmountAs(min: string, name: string) {
   await closeFilters();
 }
 
-test("[LEDGER-140.3] [LEDGER-144.1] [BACKUP-13.4] brings the filter and the saved filters of the export file with an import, in place of the phone's own", async () => {
+test("[LEDGER-140.3] [LEDGER-144.2] [BACKUP-13.4] brings the filter and the saved filters of the export file with an import, in place of the phone's own", async () => {
   const source = newPhone();
   await writeData(source, {
     expenses: [

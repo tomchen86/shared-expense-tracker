@@ -1,11 +1,15 @@
-import { waitFor } from '@testing-library/react-native';
+import { ActionSheetIOS } from 'react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
   expectMembers,
+  goBackFrom,
   membersShown,
+  menuAfterPressing,
   openGroup,
   tapMember,
 } from './group-details-app';
+import { holdTransactions } from './ledger-expense-list-app';
 import { archiveGroup } from './ledger-group-expense-app';
 import {
   fetchCalls,
@@ -18,7 +22,24 @@ import {
   roomsAre,
 } from './sharing-app';
 import {
+  ANSWERED,
   APPROVE,
+  APPROVING,
+  CANCEL,
+  D,
+  DECLINE,
+  MAY_SEE,
+  SAME_NAME,
+  UNABLE_TO_DECLINE,
+  apiHolds,
+  inviteEvent,
+  sealedRequest,
+  someBoxKey,
+  approvalOf,
+  rejections,
+  requestHash,
+  requestsOn,
+  wantsToBe,
   E,
   EVAN_USER,
   NEW_MEMBER,
@@ -34,8 +55,16 @@ import {
   syncs,
   withdraws,
 } from './sharing-decision-app';
+import {
+  closeInvite,
+  inviteButton,
+  inviteLines,
+  pressInvite,
+  shownLink,
+} from './sharing-invite-app';
+import { BRISBANE_LINK, CODE_B, S2 } from './sharing-join-app';
 import { tapTab } from './shell-tabs-app';
-import { YOU, eachTestGetsAPhone, showMembers } from './sync-app';
+import { YOU, eachTestGetsAPhone, members, showMembers } from './sync-app';
 import {
   REQUESTS,
   attemptsOn,
@@ -45,7 +74,11 @@ import {
   roomTells,
   startRooms,
 } from './sync-doorbell-app';
-import { shareAsInvited, startEventApi } from './sync-screens-app';
+import {
+  otherPhoneUploads,
+  shareAsInvited,
+  startEventApi,
+} from './sync-screens-app';
 
 // Runs on iOS. Each test starts the whole app as sharing-decision.test.tsx does: Taylor's
 // phone, with Brisbane a shared ledger that syncs and holds an invite another member's
@@ -348,5 +381,230 @@ describe('SHARING-392.1', () => {
     await tapTab('Groups');
     await expectJoinCount('Brisbane', 2);
     expect(alertsShown()).toEqual([]);
+  });
+});
+
+describe('Requests on Invite', () => {
+  async function openWith(rows: string[]) {
+    await showMembers('Brisbane');
+    await expectMembers([...rows, ...MEMBERS]);
+    await comesToRest();
+    await pressInvite();
+    await comesToRest();
+    expect(shownLink()).toBe(BRISBANE_LINK);
+  }
+
+  // The disclosure on a request row belongs to that row (GROUPS-131.3).
+  // Only Invite with Link on Members loses its disclosure.
+  const requestLines = () => inviteLines().filter((line) => line !== '›');
+
+  async function menuFor(row: string) {
+    const button = inviteButton(row);
+    expect(button).toBeDefined();
+    return menuAfterPressing(button!);
+  }
+
+  test('[SHARING-432.1] a room notice adds a request below the expiry, then a withdrawal removes it without closing Invite', async () => {
+    const { brisbane } = await connected();
+    await openWith([]);
+    const read = () => {
+      const lines = requestLines();
+      expect(shownLink()).toBe(BRISBANE_LINK);
+      const revoke = lines.indexOf('Revoke Link');
+      expect(revoke).toBeGreaterThanOrEqual(0);
+      return {
+        afterRevoke: lines.slice(revoke + 1),
+        actionable: !!inviteButton(DANA_ROW),
+      };
+    };
+    const before = read();
+    const refresh = async () => {
+      const from = received().length;
+      await roomTells(brisbane, REQUESTS);
+      await waitFor(() =>
+        expect(lists(from).map(({ path }) => path)).toEqual([
+          `/groups/${brisbane}/requests`,
+        ]),
+      );
+      await comesToRest();
+      return read();
+    };
+    await asks();
+    const arrived = await refresh();
+    await msPass(5000);
+    withdraws(brisbane);
+    const gone = await refresh();
+
+    const empty = { afterRevoke: [], actionable: false };
+    expect([before, arrived, gone]).toEqual([
+      empty,
+      { afterRevoke: ['Requests', 'Dana', NEW_MEMBER], actionable: true },
+      empty,
+    ]);
+  });
+
+  test('[SHARING-432.1] only Brisbane requests appear with its QR code even when Tokyo has requests too', async () => {
+    const { brisbane } = await connected({
+      Brisbane: ['Casey', 'Blake'],
+      Tokyo: [],
+    });
+    const tokyo = await shareAsInvited('Tokyo');
+    otherPhoneUploads(tokyo, inviteEvent(CODE_B, S2));
+    await asks();
+    apiHolds(
+      tokyo,
+      E,
+      sealedRequest(
+        E,
+        {
+          name: 'Evan',
+          memberId: null,
+          userId: EVAN_USER,
+          boxKey: someBoxKey(),
+        },
+        { code: CODE_B, secret: S2 },
+      ),
+      CODE_B,
+    );
+    await syncs();
+    await comesToRest();
+    await tapTab('Groups');
+    await openGroup('Tokyo');
+    await expectJoinCount('Tokyo', 1);
+    await goBackFrom('Tokyo');
+    await showMembers('Brisbane');
+    await expectMembers([DANA_ROW, ...MEMBERS]);
+    await pressInvite();
+    expect(requestsOn(brisbane)).toEqual([D]);
+    expect(shownLink()).toBe(BRISBANE_LINK);
+    expect(requestLines().slice(-3)).toEqual(['Requests', 'Dana', NEW_MEMBER]);
+    expect(inviteButton(DANA_ROW)).toBeDefined();
+    expect(inviteLines()).not.toContain('Evan');
+    expect(inviteButton(`Evan, ${NEW_MEMBER}`)).toBeUndefined();
+  });
+
+  test('[SHARING-432.1] [SHARING-433.1] cancels, then approves only the second request and keeps the first with the QR code', async () => {
+    const { brisbane } = await connected();
+    const { Casey } = await members('Brisbane');
+    await asks();
+    await asks({
+      name: 'Evan',
+      memberId: Casey,
+      deviceId: E,
+      userId: EVAN_USER,
+    });
+    await syncs();
+    const evan = `Evan, ${wantsToBe('Casey')}`;
+    await openWith([DANA_ROW, evan]);
+    const shown = requestHash(brisbane, E);
+    const from = received().length;
+    const menu = await menuFor(evan);
+    expect(requestLines().slice(-5)).toEqual([
+      'Requests',
+      'Dana',
+      NEW_MEMBER,
+      'Evan',
+      wantsToBe('Casey'),
+    ]);
+    expect(menu).toMatchObject({
+      title: 'Evan',
+      message: MAY_SEE,
+      items: [APPROVE, DECLINE, CANCEL],
+      destructive: [DECLINE],
+      cancel: CANCEL,
+    });
+    await menu!.choose(CANCEL);
+    expect(approvals(from)).toEqual([]);
+    expect(rejections(from)).toEqual([]);
+    expect(inviteButton(DANA_ROW)).toBeDefined();
+    expect(shownLink()).toBe(BRISBANE_LINK);
+    const again = await menuFor(evan);
+    expect(again?.title).toBe('Evan');
+    holdDecisions('approve');
+    try {
+      await again!.choose(APPROVE);
+      await waitFor(() => expect(approvals(from)).toHaveLength(1));
+      expect(approvals(from)[0].path).toBe(
+        `/groups/${brisbane}/requests/${E}/approval`,
+      );
+      expect(approvalOf(approvals(from)[0]).request).toBe(shown);
+      expect(inviteButton(`Evan, ${APPROVING}`)).toBeDefined();
+      expect(await menuFor(DANA_ROW)).toBeUndefined();
+      expect(shownLink()).toBe(BRISBANE_LINK);
+    } finally {
+      await releaseDecisions();
+    }
+    await waitFor(() => expect(inviteLines().includes('Evan')).toBe(false));
+    expect(requestsOn(brisbane)).toEqual([D]);
+    expect(inviteButton(DANA_ROW)).toBeDefined();
+    expect(shownLink()).toBe(BRISBANE_LINK);
+    expect(approvals(from)).toHaveLength(1);
+    expect(rejections(from)).toEqual([]);
+  });
+
+  test('[SHARING-433.1] an old menu cannot decline a replacement request from the same phone', async () => {
+    const { brisbane } = await connected();
+    const { Casey } = await members('Brisbane');
+    await asks();
+    await syncs();
+    await openWith([DANA_ROW]);
+    const shown = requestHash(brisbane);
+    const menu = await menuFor(DANA_ROW);
+    expect(menu?.title).toBe('Dana');
+    await asks({ memberId: Casey });
+    await syncs();
+    const replacement = `Dana, ${wantsToBe('Casey')}`;
+    await waitFor(() => expect(inviteButton(replacement)).toBeDefined());
+    expect(requestHash(brisbane)).not.toBe(shown);
+    const from = received().length;
+    await menu!.choose(DECLINE);
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_DECLINE, ANSWERED]),
+    );
+    expect(rejections(from).map(({ path }) => path)).toEqual([
+      `/groups/${brisbane}/requests/${D}?request=${shown}`,
+    ]);
+    expect(approvals(from)).toEqual([]);
+    expect(requestsOn(brisbane)).toEqual([D]);
+    expect(inviteButton(replacement)).toBeDefined();
+    expect(shownLink()).toBe(BRISBANE_LINK);
+  });
+
+  test('[SHARING-433.1] a pending request menu does not appear on Members after Invite is closed', async () => {
+    await connected();
+    await asks();
+    await syncs();
+    await openWith([DANA_ROW]);
+    const button = inviteButton(DANA_ROW);
+    expect(button).toBeDefined();
+    const sheets = jest.mocked(ActionSheetIOS.showActionSheetWithOptions).mock
+      .calls;
+    const before = sheets.length;
+    const reads = holdTransactions();
+    try {
+      await fireEvent.press(button!);
+      await closeInvite();
+    } finally {
+      await reads.release();
+    }
+    await comesToRest();
+    expect(sheets).toHaveLength(before);
+    await expectMembers([DANA_ROW, ...MEMBERS]);
+    expect((await tapMember(DANA_ROW))?.title).toBe('Dana');
+    expect(sheets).toHaveLength(before + 1);
+  });
+
+  test('[SHARING-433.1] offers no approval when the requested new name is already taken', async () => {
+    await connected();
+    await asks({ name: ' casey ' });
+    await syncs();
+    const row = `casey, ${NEW_MEMBER}`;
+    await openWith([row]);
+    expect(await menuFor(row)).toMatchObject({
+      title: 'casey',
+      message: SAME_NAME('Casey'),
+      items: [DECLINE, CANCEL],
+    });
+    expect(shownLink()).toBe(BRISBANE_LINK);
   });
 });

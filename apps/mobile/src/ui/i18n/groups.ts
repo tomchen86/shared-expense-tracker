@@ -5,15 +5,25 @@ export const groups = {
   'groups.noneArchived': label('No archived groups.', '沒有已封存的群組。'),
   'groups.archived': label('Archived group', '已封存的群組'),
   'groups.everyoneSettled': label('Everyone is settled up', '所有人都已結清'),
-  'groups.paymentShare': phrase(
-    { paid: 'text', share: 'text' },
-    ({ paid, share }) => `Paid ${paid} · Share ${share}`,
-    ({ paid, share }) => `已付 ${paid} · 分攤額 ${share}`,
+  'groups.partPaid': phrase(
+    { amount: 'text' },
+    ({ amount }) => `Paid ${amount}`,
+    ({ amount }) => `已付 ${amount}`,
   ),
-  'groups.repaymentTotals': phrase(
-    { repaid: 'text', received: 'text' },
-    ({ repaid, received }) => `Repaid ${repaid} · Received ${received}`,
-    ({ repaid, received }) => `已還 ${repaid} · 已收還款 ${received}`,
+  'groups.partShare': phrase(
+    { amount: 'text' },
+    ({ amount }) => `Share ${amount}`,
+    ({ amount }) => `分攤額 ${amount}`,
+  ),
+  'groups.partRepaid': phrase(
+    { amount: 'text' },
+    ({ amount }) => `Repaid ${amount}`,
+    ({ amount }) => `已還 ${amount}`,
+  ),
+  'groups.partReceived': phrase(
+    { amount: 'text' },
+    ({ amount }) => `Received ${amount}`,
+    ({ amount }) => `已收還款 ${amount}`,
   ),
   'groups.removed': label(
     "You're no longer a member of this group. This copy is read-only and won't update.",
@@ -122,7 +132,6 @@ export const groups = {
   'groups.leave': label('Leave Group', '退出群組'),
   'groups.remove': label('Remove from Group', '從群組移除'),
   'groups.addMember': label('Add Member', '新增成員'),
-  'groups.invite': label('Invite', '邀請'),
   'groups.nameTooLong': label(
     'This name is too long to sync. Shorten it and try again.',
     '這個名稱太長，無法同步。請縮短後再試一次。',
@@ -225,6 +234,18 @@ export const groups = {
     { name: 'text' },
     ({ name }) => `Restore ${name}`,
     ({ name }) => `還原「${name}」`,
+  ),
+  'groups.owe': label('You owe', '你應付'),
+  'groups.owed': label("You're owed", '你應收'),
+  'groups.oweSpoken': phrase(
+    { amount: 'text' },
+    ({ amount }) => `You owe ${amount}`,
+    ({ amount }) => `你應付 ${amount}`,
+  ),
+  'groups.owedSpoken': phrase(
+    { amount: 'text' },
+    ({ amount }) => `You're owed ${amount}`,
+    ({ amount }) => `你應收 ${amount}`,
   ),
   'groups.youOwe': phrase(
     { amount: 'text' },

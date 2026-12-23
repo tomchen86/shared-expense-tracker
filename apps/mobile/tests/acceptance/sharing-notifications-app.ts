@@ -82,14 +82,18 @@ const canBeTurned = (view: HostView) =>
   view.props.disabled !== true &&
   view.props.enabled !== false;
 
-/** Every switch in Members, found as splitSwitch of ledger-group-expense-app finds the form's. */
-export const switches = () =>
-  screenOf(members()).queryAll(
+/** Every switch in Members, or in `root`, found as splitSwitch of ledger-group-expense-app finds the form's. */
+export const switches = (root = screenOf(members())) =>
+  root.queryAll(
     (view) =>
       typeof view.type === 'string' &&
       (view.props.accessibilityRole === 'switch' ||
         view.props.role === 'switch'),
   );
+
+/** The switches in `root`, such as a tab whose Members is not the only one, as `section` writes them. */
+export const switchesIn = (root: HostView) =>
+  switches(root).map((view) => `${nameOf(view)}: ${isOn(view) ? 'on' : 'off'}`);
 
 /**
  * What the section shows, top to bottom: its texts, a row that has a switch as `<name>: on`

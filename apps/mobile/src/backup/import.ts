@@ -427,7 +427,9 @@ const INVITES = `
  * A request's group name comes from the invite card and may be any text (BACKUP-77.1).
  * With them, every category's chosen icon, which is held to the same characters
  * (BACKUP-56.2): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
- * One that is an empty text fails its column's CHECK before this is read.
+ * And every store's short address, which the map gave (BACKUP-105.1, SYNC-543.1).
+ * One of the two that is an empty text, or a short address beside no address, fails its
+ * column's CHECK before this is read.
  */
 const TYPED_TEXTS = `
   SELECT hex(title) AS text FROM expenses
@@ -437,6 +439,8 @@ const TYPED_TEXTS = `
   SELECT hex(storeName) FROM expenses
   UNION ALL
   SELECT hex(storeAddress) FROM expenses
+  UNION ALL
+  SELECT hex(storeShortAddress) FROM expenses
   UNION ALL
   SELECT hex(name) FROM expense_split_items
   UNION ALL
@@ -927,13 +931,15 @@ export async function readExportFile(
       }),
     );
     // No text a person typed holds a control character; a note may hold a line feed and a
-    // tab (BACKUP-54.2). Nor does a category's chosen icon (BACKUP-56.2).
+    // tab (BACKUP-54.2). Nor does a category's chosen icon (BACKUP-56.2), nor a store's short
+    // address (BACKUP-105.1).
     const typed = await file.all<{ text: string }>(TYPED_TEXTS);
     check(!typed.some(({ text }) => CONTROL_IN_HEX.test(text)));
     const notes = await file.all<{ text: string }>(TYPED_NOTES);
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
-    // (BACKUP-48.5, BACKUP-55.1), a category's icon among the texts (BACKUP-56.2).
+    // (BACKUP-48.5, BACKUP-55.1), a category's icon and a store's short address among the
+    // texts (BACKUP-56.2, BACKUP-105.1).
     const records = await file.all<{
       groupId: string;
       type: string;

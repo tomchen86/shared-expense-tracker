@@ -1,18 +1,16 @@
 import { Buffer } from 'node:buffer';
 import { Share } from 'react-native';
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { DEVICES_PATH } from '@shared-expense/domain/api';
 import { decrypt, deriveKey } from '@shared-expense/domain/crypto';
 import { QrCode } from '../../src/ui/qr-code';
 import { linesIn } from './ledger-expense-list-app';
 import { startWithGroups } from './ledger-group-expense-app';
 import {
-  expectClosed,
-  expectOpen,
-  isOpen,
+  barActionOn,
   membersButton,
-  pressOnBar,
-  screenOf,
+  refusesSwipeDown,
+  screenForBar,
 } from './group-details-app';
 import {
   API,
@@ -32,7 +30,12 @@ import {
   type Received,
 } from './sharing-app';
 import { settle } from './shell-appearance-app';
-import { componentsIn } from './shell-tabs-app';
+import {
+  componentsIn,
+  nativeViews,
+  navigationBars,
+  titleOfBar,
+} from './shell-tabs-app';
 import {
   eachTestGetsAPhone,
   everything,
@@ -56,7 +59,7 @@ export const OFFLINE =
   'Connect to the internet to invite people to this group.';
 export const CANNOT_SHARE = "This group can't be shared from this phone.";
 export const INVITE_EXISTS =
-  'Another member has already created an invite link. It appears here after this phone syncs.';
+  'Another member has already created an invite link. Its QR code appears here after this phone syncs.';
 export const WENT_WRONG = 'Something went wrong. Try again later.';
 export const TOO_MANY_MEMBERS =
   'A shared group can have up to 20 members. Remove members to invite people.';
@@ -803,25 +806,73 @@ export const secondsPass = (seconds: number) =>
     await jest.advanceTimersByTimeAsync(seconds * 1000);
   });
 
-/** The lines Invite shows, top to bottom. */
-export const inviteLines = () => linesIn(screenOf('Invite'));
+/** Only the Invite modal has a heading over the open Members screen. */
+export const androidInvite = () =>
+  nativeViews(/^Modal$/).find(
+    (sheet) => within(sheet).queryAllByRole('header').length > 0,
+  );
 
-/** The invite link Invite shows; undefined when it shows none. */
-export const shownLink = () =>
-  isOpen('Invite')
-    ? inviteLines().find((line) => line.startsWith('https://'))
-    : undefined;
+/** Invite is the sheet over Members. Its title can also be that of the group underneath. */
+export function inviteBar() {
+  const bars = navigationBars();
+  for (const bar of bars) {
+    if (!['Members', '成員'].includes(titleOfBar(bar))) continue;
+    const members = screenForBar(bar);
+    const sheetBar = navigationBars(members).find(
+      (candidate) => candidate !== bar && screenForBar(candidate) !== members,
+    );
+    if (sheetBar) return sheetBar;
+  }
+}
+
+export const expectInviteOpen = () =>
+  waitFor(() => expect(inviteBar()).toBeDefined());
+
+export const expectInviteClosed = () =>
+  waitFor(() => expect(inviteBar()).toBeUndefined());
+
+export function inviteScreen() {
+  const bar = inviteBar();
+  const sheet = bar && screenForBar(bar);
+  if (!sheet) throw new Error('Invite is not open');
+  return sheet;
+}
+
+export async function swipeInviteDown() {
+  const sheet = inviteScreen();
+  expect(refusesSwipeDown(sheet)).toBe(false);
+  await fireEvent(sheet, 'dismissed', { nativeEvent: { dismissCount: 1 } });
+  await settle();
+}
+
+/** The lines Invite shows, top to bottom. */
+export const inviteLines = () => linesIn(inviteScreen());
+
+/** The QR image on either platform, at the same UI boundary as the move tests. */
+export const inviteCodes = (root: ReturnType<typeof inviteScreen>) =>
+  componentsIn(root, (type) => type === QrCode).map(({ props, view }) => ({
+    value: props.value as string,
+    view,
+  }));
+
+/** The whole link carried by Invite's QR code, absent before creation or after dismissal. */
+export function shownLink() {
+  if (!inviteBar()) return undefined;
+  const codes = inviteCodes(inviteScreen());
+  expect(codes.length).toBeLessThanOrEqual(1);
+  return codes[0]?.value;
+}
 
 /** Whether Invite has the result of preparing the invite: a link, or a sentence that says why not. */
 const hasResult = () =>
-  isOpen('Invite') &&
+  inviteBar() !== undefined &&
   !inviteLines().includes(CREATING) &&
   inviteLines().length > 0;
 
 /** Presses Invite with Link in the Members that is open, and waits for Invite to show a result. */
 export async function pressInvite() {
   await fireEvent.press(membersButton('Invite with Link'));
-  await expectOpen('Invite');
+  await expectInviteOpen();
   await until(hasResult, 'Invite to show a link or a reason');
 }
 
@@ -849,7 +900,7 @@ export async function tryAgain() {
 
 /** A button in Invite's content, by its accessible name; undefined when it has none. */
 export const inviteButton = (name: string) =>
-  screenOf('Invite')
+  inviteScreen()
     .queryAll(
       (view) =>
         (view.props.accessibilityRole === 'button' ||
@@ -863,10 +914,11 @@ export const inviteButton = (name: string) =>
  * Presses `button` as a finger does: the touch goes to the button's own view, whose
  * responder calls what the button was given, as with userEvent.press. fireEvent.press
  * would also find an onPress of a component around the view, which the view may never
- * call. Unlike userEvent.press, which holds the touch for 130 ms, no time passes.
+ * call. No time passes unless the test holds the touch with whileHeld.
  */
 export async function tap(
   button: NonNullable<ReturnType<typeof inviteButton>>,
+  whileHeld?: () => Promise<void>,
 ) {
   // As React Native's touch events carry them (and RNTL's userEvent builds them).
   const touch = (registrationName: string) => ({
@@ -877,6 +929,7 @@ export async function tap(
   });
   expect(button.props.onStartShouldSetResponder?.()).toBe(true);
   await fireEvent(button, 'responderGrant', touch('onResponderGrant'));
+  if (whileHeld) await whileHeld();
   await fireEvent(button, 'responderRelease', touch('onResponderRelease'));
 }
 
@@ -889,15 +942,10 @@ export async function pressInInvite(name: string) {
 }
 
 export async function closeInvite() {
-  await pressOnBar('Invite', 'Close');
-  await expectClosed('Invite');
+  await barActionOn(inviteBar()!, 'Close').press();
+  await settle();
+  await expectInviteClosed();
 }
-
-/** The QR codes Invite shows: what each holds and how a screen reader names it. */
-export const qrCodes = () =>
-  componentsIn(screenOf('Invite'), (type) => type === QrCode).map(
-    ({ props }) => props as { value: string; accessibilityLabel: string },
-  );
 
 /** What the system's share sheet was opened with, each time. */
 export const shared = () =>

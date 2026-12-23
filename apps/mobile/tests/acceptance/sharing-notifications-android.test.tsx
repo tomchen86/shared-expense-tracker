@@ -1,6 +1,10 @@
-import { waitFor } from '@testing-library/react-native';
-import { textsOn } from './group-details-app';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import { pressInListDialog } from './android-dialog-app';
+import { GROUP_ACTIONS, textsOn } from './group-details-app';
 import { setAppLanguage, startExpenses } from './ledger-expense-app';
+import { expensesRoot } from './ledger-expense-list-app';
+import { addGroupExpense } from './ledger-group-expense-app';
+import { typeSearch } from './ledger-list-find-app';
 import {
   mistakes,
   notificationsOn,
@@ -20,8 +24,13 @@ import {
   TURN_ON,
   UNCHANGED,
   changing,
+  notificationsPath,
   pressInSection,
+  reading,
   section,
+  settingsRequests,
+  switches,
+  switchesIn,
   turn,
 } from './sharing-notifications-app';
 import {
@@ -37,7 +46,13 @@ import {
 } from './sharing-push-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import {
+  navigationBarTitles,
+  navigationBars,
+  selectedTab,
+  tab,
+  tapTab,
+} from './shell-tabs-app';
 import { YOU, eachTestGetsAPhone, groupId, showMembers } from './sync-app';
 import { startEventApi, startSynced } from './sync-screens-app';
 
@@ -165,6 +180,80 @@ describe('GROUPS-215.1', () => {
       newExpenses: true,
       repayments: true,
     });
+  });
+});
+
+describe('SHARING-460.2', () => {
+  test('[SHARING-460.2] back on Members from another tab, where a second Members of the group turned a switch on, the rows have no switch until the API has answered, and then what it says', async () => {
+    const brisbane = await inMembers();
+    await expectSection(UNCHANGED);
+    // The tab bar stays in reach while Members is open.
+    await tapTab('Expenses');
+    await addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: ['Casey'],
+      title: 'Taxi',
+      amount: '9',
+    });
+    await typeSearch('Expenses', 'taxi');
+    await fireEvent.press(
+      within(expensesRoot()).getByRole('button', {
+        name: 'Brisbane, 1 expense',
+      }),
+    );
+    await settle();
+    // Both tabs have a screen of Brisbane now: this is the one that shows.
+    await fireEvent.press(
+      within(navigationBars(tab('Expenses')).at(-1)!).getByRole('button', {
+        name: GROUP_ACTIONS,
+      }),
+    );
+    await settle();
+    await pressInListDialog('Members');
+    await settle();
+    expect(navigationBarTitles(tab('Expenses'))).toEqual([
+      'Expenses',
+      'Brisbane',
+      'Members',
+    ]);
+    await waitFor(() =>
+      expect(switchesIn(tab('Expenses'))).toEqual([
+        REQUESTS,
+        EXPENSES,
+        REPAYMENTS,
+      ]),
+    );
+    await fireEvent(switches(tab('Expenses'))[1], 'change', {
+      nativeEvent: { value: true },
+    });
+    await waitFor(() =>
+      expect(notificationsOn(brisbane).newExpenses).toBe(true),
+    );
+    await settle();
+    const release = keepAnswersBack(reading);
+    const from = received().length;
+
+    await tapTab('Groups');
+
+    expect(selectedTab()).toBe('Groups');
+    expect(navigationBarTitles(tab('Groups')).at(-1)).toBe('Members');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
+    expect(switchesIn(tab('Groups'))).toEqual([]);
+    expect(settingsRequests(from)).toEqual([
+      ['GET', notificationsPath(brisbane)],
+    ]);
+    await release();
+    await waitFor(() =>
+      expect(switchesIn(tab('Groups'))).toEqual([
+        REQUESTS,
+        'New Expenses: on',
+        REPAYMENTS,
+      ]),
+    );
+    expect(settingsRequests(from)).toHaveLength(1);
   });
 });
 

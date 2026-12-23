@@ -302,7 +302,7 @@ export interface Joining {
    * Called when the phone has no key of the snapshot's key epoch, before it gives up: the
    * group rotated its key since the phone was approved (SHARING-281.1).
    */
-  missingKey: (epoch: number) => Promise<void>;
+  missingKey: () => Promise<void>;
 }
 
 /** The snapshot was not taken in: its transaction fails, so what `replaces` deleted for it is back. */
@@ -357,7 +357,7 @@ async function downloadChunks(
   const { apiUrl, groupId } = group;
   let key = await readGroupKey(groupId, envelope.epoch);
   if (!key && joining) {
-    await joining.missingKey(envelope.epoch);
+    await joining.missingKey();
     key = await readGroupKey(groupId, envelope.epoch);
   }
   if (!key) return { outcome: 'no-key' };

@@ -1,6 +1,7 @@
 import type { LabelKey } from '../ui/i18n';
 
 import { hexToBytes } from '@noble/hashes/utils.js';
+import { isSyncText } from '@shared-expense/domain';
 import {
   INVITE_REFUSAL_STATUS,
   isGroupId,
@@ -95,6 +96,9 @@ function hasName(value: unknown): value is { name: string } {
 function isCard(value: unknown): value is JoinCard {
   return (
     hasName(value) &&
+    // A request stores the group's name, and no group has one with these characters
+    // (SYNC-468.1). No request stores the members' names, which may have any.
+    isSyncText(value.name) &&
     'members' in value &&
     Array.isArray(value.members) &&
     value.members.length > 0 &&
@@ -143,7 +147,11 @@ async function fetchCard(
         opened.reason === 'unsupported-version' ? 'join.newer' : cannotUse,
     };
   const card = jsonIn(opened.plaintext);
-  return isCard(card) ? card : { kind: 'notice', message: cannotUse };
+  // Nothing else the card has: `kind` tells a notice, and an extra field may have any name
+  // (SHARING-132.2).
+  return isCard(card)
+    ? { name: card.name, members: card.members }
+    : { kind: 'notice', message: cannotUse };
 }
 
 /** Why an invite's card was not read: the request got no answer, or one that holds no card. */

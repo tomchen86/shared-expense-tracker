@@ -2,16 +2,17 @@ appId: com.tomchen.sharedexpensetracker
 name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swipes a group expense's card left on the group's screen, closes it with a drag up and one to the right, goes back with a drag to the right from the closed card, moves it to the trash and undoes it, then moves it to the trash from Expenses, whose notice names the group"
 ---
 # Casey paid Dinner, shared by Taylor and Casey in that order, so Taylor's share has the
-# extra cent: $100.01 on the group's screen, $50.01 on Expenses.
+# extra cent: $100.01 on the group's screen, $50.01 on Expenses. Dinner, saved last, is the first
+# of three cards on the group's screen; the other two are Casey's alone, so Expenses has only Dinner.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
-      SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Dinner","amount":"100.01","group":"Brisbane","paidBy":"Casey","splitBetween":["Taylor","Casey"]}]}'
+      SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Tram","amount":"4.00","group":"Brisbane","paidBy":"Casey","splitBetween":["Casey"]},{"title":"Museum","amount":"20.00","group":"Brisbane","paidBy":"Casey","splitBetween":["Casey"]},{"title":"Dinner","amount":"100.01","group":"Brisbane","paidBy":"Casey","splitBetween":["Taylor","Casey"]}]}'
 - tapOn: Groups
 - tapOn: Open Brisbane
 - waitForAnimationToEnd
 - assertVisible: .*Dinner.*\$100\.01.*
-# Dragging up from an open card bounces this short list, which closes the card.
+# Dragging up from an open card scrolls or bounces this short list, which closes the card.
 - swipe:
     from:
       text: .*Dinner.*\$100\.01.*
@@ -26,26 +27,29 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - assertNotVisible: Delete Dinner expense
 - assertVisible: .*Dinner.*\$100\.01.*
 # The same drag to the right only closes an open card; from a closed card, it is iOS's back
-# gesture. It starts well left of the middle, since the gesture needs half the screen's width,
-# and at the height of the card: under the large title, the period row, the total, your net
-# balance (GROUPS-68.10, GROUPS-69.6) and the date's line with the sort button (LEDGER-122.5),
-# the first card of an iPhone 17 lies across 51% of the screen's height.
+# gesture. It starts well left of the middle, since the gesture needs half the screen's width, so
+# it goes by the screen's height and not by a card's name: 65% of an iPhone 17 is among the three
+# cards. The card under that point is the one opened first, by a drag short of SHELL-69.1's 60%.
 - swipe:
-    from:
-      text: .*Dinner.*\$100\.01.*
-    direction: LEFT
-- waitForAnimationToEnd
-- assertVisible: Delete Dinner expense
-- swipe:
-    start: 20%, 51%
-    end: 90%, 51%
+    start: 85%, 65%
+    end: 35%, 65%
     duration: 300
 - waitForAnimationToEnd
-- assertNotVisible: Delete Dinner expense
+- assertVisible:
+    text: Delete .* expense
+    enabled: true
+- swipe:
+    start: 20%, 65%
+    end: 90%, 65%
+    duration: 300
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Delete .* expense
+    enabled: true
 - assertVisible: Group actions
 - swipe:
-    start: 20%, 51%
-    end: 90%, 51%
+    start: 20%, 65%
+    end: 90%, 65%
     duration: 300
 - waitForAnimationToEnd
 - assertNotVisible: Group actions
@@ -76,7 +80,8 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - assertVisible: Deleted from Brisbane
 - assertNotVisible: Moved to Trash
 - assertNotVisible: .*Dinner.*\$50\.01.*
-# The group's screen, still open on Groups, has nothing left to show.
+# The group's screen, still open on Groups, has only the other two left.
 - tapOn: Groups
 - waitForAnimationToEnd
-- assertVisible: No expenses in this group yet.
+- assertVisible: .*Museum.*
+- assertNotVisible: .*Dinner.*\$100\.01.*

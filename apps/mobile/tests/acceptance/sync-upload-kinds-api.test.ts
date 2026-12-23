@@ -128,7 +128,7 @@ describe('SYNC-520.1', () => {
     expect(await said(a, from)).toEqual([[1, REPAYMENT, 200]]);
   });
 
-  test('[SYNC-520.1] [SYNC-22.3] an upload of an expense with a store says so', async () => {
+  test('[SYNC-520.1] [SYNC-22.4] an upload of an expense with a store says so', async () => {
     const { a } = await twoPhones();
     await addExpense(a, {
       store: {
