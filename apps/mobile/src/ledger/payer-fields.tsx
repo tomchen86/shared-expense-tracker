@@ -1,4 +1,5 @@
 import { useMessages } from '../ui/i18n/provider';
+import type { ReactNode } from 'react';
 import {
   StyleSheet,
   Text,
@@ -21,12 +22,67 @@ export interface TotalNotice {
   over: boolean;
 }
 
+export function Notice({ text, over }: TotalNotice) {
+  const colors = useThemeColors();
+  return (
+    <Text
+      style={[styles.notice, { color: over ? colors.error : colors.textMuted }]}
+    >
+      {text}
+    </Text>
+  );
+}
+
+/** A row with an amount field, which `label` names: the name drawn beside it is not read a second time. */
+export function AmountRow({
+  children,
+  label,
+  amount,
+  hint,
+  disabled,
+  field,
+  onChange,
+}: {
+  /** The name, as it is drawn. */
+  children: ReactNode;
+  label: string;
+  amount: string;
+  hint?: string;
+  disabled: boolean;
+  field?: ReturnType<PayerCursor['field']>;
+  onChange: (amount: string) => void;
+}) {
+  const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={[styles.row, fontScale > 1.3 && styles.stacked]}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.name}
+      >
+        {children}
+      </View>
+      <TextInput
+        ref={field}
+        accessibilityLabel={label}
+        keyboardType="decimal-pad"
+        editable={!disabled}
+        placeholder={hint}
+        placeholderTextColor={colors.placeholder}
+        style={[styles.text, styles.paid, { color: colors.text }]}
+        value={amount}
+        onChangeText={onChange}
+      />
+    </View>
+  );
+}
+
 /**
  * The amount field of each payer, in the payers' order, while two or more people pay
  * (LEDGER-249.1), and under the last one the sentence that says by how much what they pay
- * misses the amount (LEDGER-251.2). Each field is named "<name> paid": the name drawn
- * beside it is not read a second time. With the suffix "amount", the same for each sharer
- * of a split By amount (LEDGER-291.1, LEDGER-292.1).
+ * misses the amount (LEDGER-251.2). Each field is named "<name> paid", or, with the suffix
+ * "amount", the same for each sharer of a split By amount (LEDGER-291.1, LEDGER-292.1).
  */
 export function PayerFields({
   payers,
@@ -46,49 +102,27 @@ export function PayerFields({
 }) {
   const t = useMessages();
   const colors = useThemeColors();
-  const { fontScale } = useWindowDimensions();
   return (
     <>
       {payers.map((payer) => (
-        <View
+        <AmountRow
           key={payer.id}
-          style={[styles.row, fontScale > 1.3 && styles.stacked]}
+          label={t(
+            suffix === 'paid' ? 'ledger.paidField' : 'ledger.amountField',
+            { name: payer.name },
+          )}
+          amount={payer.paid}
+          hint={payer.hint}
+          disabled={disabled}
+          field={cursor.field(payer.id)}
+          onChange={(text) => onChange(payer.id, text)}
         >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={styles.name}
-          >
-            <FadeText style={[styles.text, { color: colors.text }]}>
-              {payer.name}
-            </FadeText>
-          </View>
-          <TextInput
-            ref={cursor.field(payer.id)}
-            accessibilityLabel={t(
-              suffix === 'paid' ? 'ledger.paidField' : 'ledger.amountField',
-              { name: payer.name },
-            )}
-            keyboardType="decimal-pad"
-            editable={!disabled}
-            placeholder={payer.hint}
-            placeholderTextColor={colors.placeholder}
-            style={[styles.text, styles.paid, { color: colors.text }]}
-            value={payer.paid}
-            onChangeText={(text) => onChange(payer.id, text)}
-          />
-        </View>
+          <FadeText style={[styles.text, { color: colors.text }]}>
+            {payer.name}
+          </FadeText>
+        </AmountRow>
       ))}
-      {notice && (
-        <Text
-          style={[
-            styles.notice,
-            { color: notice.over ? colors.error : colors.textMuted },
-          ]}
-        >
-          {notice.text}
-        </Text>
-      )}
+      {notice && <Notice {...notice} />}
     </>
   );
 }

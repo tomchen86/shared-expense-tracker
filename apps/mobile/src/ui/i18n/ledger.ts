@@ -158,6 +158,12 @@ export const ledger = {
     ({ number }) => `Item ${number} amount`,
     ({ number }) => `品項 ${number} 金額`,
   ),
+  'ledger.discount': label('Discount', '折扣'),
+  'ledger.discountOver': phrase(
+    { amount: 'text' },
+    ({ amount }) => `The discount is ${amount} more than the items.`,
+    ({ amount }) => `折扣超出品項合計 ${amount}。`,
+  ),
   'ledger.spent': phrase(
     { period: 'text', amounts: 'text' },
     ({ period, amounts }) => `Spent in ${period} ${amounts}`,
