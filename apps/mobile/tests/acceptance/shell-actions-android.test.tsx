@@ -238,13 +238,14 @@ test('[SHELL-46.1] shows a ripple and gives no haptic when the + button is press
   expect(haptics.selectionAsync).not.toHaveBeenCalled();
 });
 
-test('[SHELL-41.1] [SHELL-43.1] [SHELL-46.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press, without a haptic', async () => {
+test('[SHELL-41.1] [SHELL-42.1] [SHELL-43.1] [SHELL-46.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press, without a haptic', async () => {
   const onPress = jest.fn();
   const held = [
     { label: 'Scan Receipt', icon: 'doc.viewfinder', onPress: jest.fn() },
     { label: 'Choose Photo', icon: 'photo.on.rectangle', onPress: jest.fn() },
   ];
   await showAddButton(IN_A_TAB, { label: 'Add group', onPress, held });
+  await reportBottomInsets(24);
   const button = probeButton('Add group');
 
   expect(await holdAddButton(button)).toEqual(['Scan Receipt', 'Choose Photo']);
@@ -254,6 +255,7 @@ test('[SHELL-41.1] [SHELL-43.1] [SHELL-46.1] [LEDGER-641.1] keeps a + button tha
   expect(elementsAt(button)).toEqual(['Add group']);
   expect(addButtonBox('Add group')).toMatchObject({
     floats: true,
+    bottom: 16,
     size: '60×60',
     round: true,
     centered: true,

@@ -57,6 +57,8 @@ tags:
 # scan-receipt-button.yaml, which says where each one comes from.
 - longPressOn: Add expense
 - waitForAnimationToEnd
+# Only + offers this. The form that a tap would open has a scan button named Scan Receipt too.
+- assertVisible: Choose Photo
 - tapOn: Scan Receipt
 - runFlow:
     when:

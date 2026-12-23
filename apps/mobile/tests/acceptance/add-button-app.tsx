@@ -33,10 +33,14 @@ export async function touchAddButton(button: HostView) {
   if (hearsTouches(button)) await holdDown(button);
 }
 
-/** Lifts the finger again at once, which makes it a tap. */
+/**
+ * Lifts the finger again at once, which makes it a tap. A menu over the button hears of it in the
+ * same moment, before any time passes, as measured on iOS 27.2.
+ */
 export async function liftFromAddButton(button: HostView) {
-  if (hearsTouches(button)) await liftFinger(button);
-  await tapMenuOver(button);
+  const tapMenu = () => tapMenuOver(button);
+  if (hearsTouches(button)) await liftFinger(button, tapMenu);
+  else await tapMenu();
   await settle();
 }
 

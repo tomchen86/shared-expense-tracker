@@ -195,10 +195,11 @@ const scans = () => [
   { label: 'Choose Photo', icon: 'photo.on.rectangle', onPress: jest.fn() },
 ];
 
-test('[SHELL-41.1] [SHELL-43.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press', async () => {
+test('[SHELL-41.1] [SHELL-42.1] [SHELL-43.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press', async () => {
   const onPress = jest.fn();
   const held = scans();
   await showAddButton(IN_A_TAB, { onPress, held });
+  await reportBottomInsets(83, 34);
   const button = probeButton('Add expense');
 
   expect(await holdAddButton(button)).toEqual(['Scan Receipt', 'Choose Photo']);
@@ -206,6 +207,7 @@ test('[SHELL-41.1] [SHELL-43.1] [LEDGER-641.1] keeps a + button that offers some
   expect(elementsAt(button)).toEqual(['Add expense']);
   expect(addButtonBox('Add expense')).toMatchObject({
     floats: true,
+    bottom: 99,
     size: '60×60',
     round: true,
     centered: true,

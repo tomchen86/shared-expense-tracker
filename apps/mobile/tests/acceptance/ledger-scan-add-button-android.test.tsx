@@ -144,6 +144,7 @@ async function startScanning() {
 
 /** A long press ends as a tap: the form opens, and no dialog does. */
 async function expectOnlyTheForm() {
+  expect(actionLabels(addExpenseButton())).toEqual([]);
   expect(await holdAddButton(addExpenseButton())).toEqual([]);
   expect(listDialog()).toBeUndefined();
   await expectForm('New Expense');
@@ -179,7 +180,6 @@ test('[LEDGER-640.1] offers nothing on Android 8.1', async () => {
 
   onAndroid('ready', 27);
   await restart(app);
-  expect(actionLabels(addExpenseButton())).toEqual([]);
   await expectOnlyTheForm();
 });
 
@@ -262,21 +262,22 @@ test('[LEDGER-642.1] [GROUPS-64.1] fills in a form for the group after a choice 
   expect(formShows()).toEqual(DELI_FILLED);
 });
 
-test('[LEDGER-643.1] opens no camera when the form is closed with Back before it has come to rest, nor on the next form', async () => {
+test('[LEDGER-643.1] opens no camera when the form is closed with Back before it has come to rest, nor on a form opened at once after it', async () => {
   await startScanning();
 
   await chooseOnAddButton(addExpenseButton(), SCAN);
   await expectForm('New Expense');
   await pressBack();
   await expectFormClosed();
+  expect(opened()).toEqual([]);
+
+  await openNewExpenseAtRest();
+  expect(opened()).toEqual([]);
   // Nor later, by a timer.
   await act(async () => {
     jest.advanceTimersByTime(10_000);
   });
   await settle();
-  expect(opened()).toEqual([]);
-
-  await openNewExpenseAtRest();
   expect(opened()).toEqual([]);
 });
 

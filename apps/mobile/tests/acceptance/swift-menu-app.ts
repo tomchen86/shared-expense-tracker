@@ -2,8 +2,12 @@ import { StyleSheet } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { nativeViews } from './shell-tabs-app';
 
-// The SwiftUI menus that the app gives iOS (@expo/ui). Only a device opens one, so the tests read
-// what the app hands over, and tell the menu what the system would.
+// The SwiftUI menus that the app gives iOS: the `Menu` of @expo/ui, and no other. Only a device
+// opens one, so the tests read what the app hands over, and tell the menu what the system would.
+//
+// Any other system menu, such as a context menu or one of another package, is not seen here: a +
+// button that has one reads as offering nothing. An app that needs one needs these helpers changed
+// first, which is the spec author's to do.
 
 type HostView = ReturnType<typeof nativeViews>[number];
 

@@ -28,6 +28,7 @@ import {
   opened,
   scanButton,
   scanEnds,
+  scanMenu,
   setScanning,
   showsReading,
   stopReading,
@@ -40,7 +41,7 @@ import {
   userChooses,
 } from '../acceptance/receipt-scanner-stand-in';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
-import { nativeViews } from '../acceptance/shell-tabs-app';
+import { tapAddButton } from '../acceptance/swift-menu-app';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the scan button leave open: orders of events that a user meets
@@ -101,9 +102,7 @@ test('two taps before the button is disabled start one scan, which the form can 
   await openNewExpenseAtRest();
   userChooses([DELI]);
   const reading = hold('recognize 0');
-  const [menu] = nativeViews(/ExpoUI/).filter(
-    ({ props }) => props.hasPrimaryAction,
-  );
+  const menu = scanMenu();
 
   await act(async () => {
     menu!.props.onPrimaryAction();
@@ -150,7 +149,7 @@ test.each([
     await startExpenses();
     await setScanning(true);
     const reads = holdReads();
-    await fireEvent.press(addExpenseButton());
+    await tapAddButton(addExpenseButton());
     await settle();
     if (before) await formComesToRest();
     await reads.fail();
@@ -173,7 +172,7 @@ test('a form that has not finished opening cannot scan after Try Again', async (
   await press('Cancel');
   await expectFormClosed();
   failReads();
-  await fireEvent.press(addExpenseButton());
+  await tapAddButton(addExpenseButton());
   await settle();
   allowReads();
 

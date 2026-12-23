@@ -289,6 +289,10 @@ export interface ScanButton {
   choose: (entry: string) => Promise<void>;
 }
 
+/** The SwiftUI menu that is the scan button in the header of the open form, if it is one. */
+export const scanMenu = (name = SCAN) =>
+  swiftMenus(formBar()).find((view) => swiftLabel(view) === name);
+
 /** The scan button named `name` in the header of the open form, if there is one. */
 export function findScanButton(name = SCAN): ScanButton | undefined {
   const bar = formBar();
@@ -319,7 +323,7 @@ export function findScanButton(name = SCAN): ScanButton | undefined {
       },
     };
   }
-  const menu = swiftMenus(bar).find((view) => swiftLabel(view) === name);
+  const menu = scanMenu(name);
   if (menu !== undefined) {
     const disabled = swiftDisabled(menu);
     const entries = disabled ? [] : swiftButtons(menu);

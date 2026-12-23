@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { Database } from '../../src/storage';
 import {
   chooseOnAddButton,
@@ -50,6 +50,8 @@ import {
   DELI_FILLED,
   EMPTY,
   FILE,
+  GROCER,
+  GROCER_FILLED,
   NO_TOTAL,
   PHOTO,
   SCAN,
@@ -147,6 +149,7 @@ const brisbaneAdd = () => groupAddButton('Brisbane')!;
 
 /** Holds a + button that offers nothing: New Expense opens as the finger is lifted. */
 async function expectOnlyTheForm(button: Parameters<typeof holdAddButton>[0]) {
+  expect(actionLabels(button)).toEqual([]);
   expect(await holdAddButton(button)).toEqual([]);
   await expectForm('New Expense');
   await press('Cancel');
@@ -402,6 +405,36 @@ test('[LEDGER-642.1] [LEDGER-583.1] says over the empty form that the phone has 
   expect(opened()).toEqual(['photos']);
 });
 
+test.each([
+  ['before', true],
+  ['after', false],
+])(
+  '[LEDGER-642.1] [LEDGER-643.1] [SHELL-61.1] opens the picker once after Try Again on a form that came to rest %s the error',
+  async (_, restsFirst) => {
+    await startScanning();
+    userChooses(null);
+    const reads = holdReads();
+    await chooseOnAddButton(addExpenseButton(), PHOTO);
+    if (restsFirst) await formComesToRest();
+    await reads.fail();
+    await settle();
+    if (!restsFirst) await formComesToRest();
+    expect(opened()).toEqual([]);
+
+    allowReads();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try Again' }));
+    await settle();
+    await expectForm('New Expense');
+    await scanEnds();
+    expect(opened()).toEqual(['photos']);
+
+    await press('Cancel');
+    await expectFormClosed();
+    await openNewExpenseAtRest();
+    expect(opened()).toEqual(['photos']);
+  },
+);
+
 // A choice made before the group's screen has read again
 
 test('[SHELL-64.1] [GROUPS-64.1] [LEDGER-643.1] opens no form for a choice made before the screen reads that the group was archived, and no picker on the next form', async () => {
@@ -489,23 +522,61 @@ test.each([
   },
 );
 
-test('[LEDGER-643.1] opens no camera when the form is closed before it has come to rest, nor on the next form', async () => {
+test('[LEDGER-643.1] [LEDGER-642.1] starts a scan for each receipt chosen on +, each on its own form', async () => {
+  await startScanning();
+  userChooses([DELI]);
+  await chooseOnAddButton(addExpenseButton(), PHOTO);
+  await expectForm('New Expense');
+  await formComesToRest();
+  await scanEnds();
+  expect(opened()).toEqual(['photos']);
+  expect(formShows()).toEqual(DELI_FILLED);
+  await press('Cancel');
+  await alerts.choose('Discard');
+  await expectFormClosed();
+
+  userChooses([GROCER]);
+  await chooseOnAddButton(addExpenseButton(), FILE);
+  await expectForm('New Expense');
+  await formComesToRest();
+  await scanEnds();
+  expect(opened()).toEqual(['photos', 'files']);
+  expect(formShows()).toEqual(GROCER_FILLED);
+});
+
+test('[LEDGER-643.1] opens no camera when the form is closed before it has come to rest, nor on a form opened at once after it', async () => {
   await startScanning();
 
   await chooseOnAddButton(addExpenseButton(), SCAN);
   await expectForm('New Expense');
   await press('Cancel');
   await expectFormClosed();
+  expect(opened()).toEqual([]);
+
+  await openNewExpenseAtRest();
+  expect(opened()).toEqual([]);
   // Nor later, by a timer.
   await act(async () => {
     jest.advanceTimersByTime(10_000);
   });
   await settle();
   expect(opened()).toEqual([]);
+  expect(alerts.shown()).toEqual([]);
+});
 
+test('[LEDGER-643.1] opens no picker on the next form when the form was closed from its read error', async () => {
+  await startScanning();
+  const reads = holdReads();
+  await chooseOnAddButton(addExpenseButton(), PHOTO);
+  await reads.fail();
+  await settle();
+  expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy();
+
+  allowReads();
+  await press('Cancel');
+  await expectFormClosed();
   await openNewExpenseAtRest();
   expect(opened()).toEqual([]);
-  expect(alerts.shown()).toEqual([]);
 });
 
 test('[LEDGER-643.1] opens no picker when the URL that the form had is opened again', async () => {
@@ -532,7 +603,7 @@ test('[LEDGER-643.1] opens no picker when the URL that the form had is opened ag
   }
 });
 
-// A tap right after the choice
+// A tap or another choice right after the choice
 
 test.each([
   ['the Expenses tab', addExpenseButton, undefined],
@@ -578,4 +649,38 @@ test('[LEDGER-644.1] [LEDGER-642.1] keeps the choice when + is tapped before the
 
   expect(formCount()).toBe(1);
   expect(opened()).toEqual(['photos']);
+});
+
+test('[LEDGER-644.1] opens one form, and only the picker chosen first, for two choices in a row', async () => {
+  await startScanning();
+  const button = addExpenseButton();
+  userChooses(null);
+
+  await chooseOnAddButton(button, PHOTO);
+  await chooseOnAddButton(button, FILE);
+  await expectForm('New Expense');
+  expect(formCount()).toBe(1);
+  await formComesToRest();
+  await scanEnds();
+  expect(opened()).toEqual(['photos']);
+
+  await press('Cancel');
+  await expectFormClosed();
+  await openNewExpenseAtRest();
+  expect(opened()).toEqual(['photos']);
+});
+
+test('[LEDGER-644.1] [LEDGER-643.1] leaves nothing of two choices for the next form when theirs is closed too early', async () => {
+  await startScanning();
+  const button = addExpenseButton();
+
+  await chooseOnAddButton(button, PHOTO);
+  await chooseOnAddButton(button, FILE);
+  await expectForm('New Expense');
+  expect(formCount()).toBe(1);
+  await press('Cancel');
+  await expectFormClosed();
+
+  await openNewExpenseAtRest();
+  expect(opened()).toEqual([]);
 });

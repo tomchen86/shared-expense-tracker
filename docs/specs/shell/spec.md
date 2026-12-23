@@ -657,7 +657,7 @@ WHERE iOS, the mobile app SHALL make the + button's icon the SF Symbol `plus` in
 
 #### Scenario: haptic feedback
 
-- **WHEN** the + button is held down, and then released
+- **WHEN** the + button is pressed, and released before that counts as holding it (LEDGER-641.1)
 - **THEN** there is no haptic feedback when the finger touches the button; on release, as the action is triggered, there is one light haptic feedback
 
 ### Requirement: SHELL-45.1 (manual) The iOS + button uses glass

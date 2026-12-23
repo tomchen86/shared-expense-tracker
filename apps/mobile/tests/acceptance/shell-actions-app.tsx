@@ -237,9 +237,16 @@ export async function holdDown(view: HostView) {
   await fireEvent(view, 'responderGrant', touch());
 }
 
-/** Lifts the finger, once React Native's shortest press has passed. */
-export async function liftFinger(view: HostView) {
+/**
+ * Lifts the finger, once React Native's shortest press has passed. `meanwhile` is what else the
+ * system reports in the same moment.
+ */
+export async function liftFinger(
+  view: HostView,
+  meanwhile?: () => Promise<void>,
+) {
   await fireEvent(view, 'responderRelease', touch());
+  await meanwhile?.();
   // renderRouter fakes the timers and Date, so this runs the press-out that
   // React Native holds back until its shortest press has passed.
   await act(async () => {
