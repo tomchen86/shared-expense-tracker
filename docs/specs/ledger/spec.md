@@ -950,11 +950,11 @@ IF the codes given are of more than one invoice, THEN the domain package SHALL r
 - **WHEN** the invoice's right code and `**紅茶:1:270` are given
 - **THEN** there is no invoice
 
-### Requirement: LEDGER-597.1 The items in an invoice's codes
+### Requirement: LEDGER-597.2 The items in an invoice's codes
 
-WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price. The amount is to the nearest 0.01, and half of that counts as a whole. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter, nor do those behind the last item or behind the Base64 text, with which a shop may fill the right code up. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
+WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price to the nearest whole dollar. The exact product is rounded, once, and half a dollar counts as a whole one; a line below 0 (LEDGER-598.2) is rounded in the same way by its size, without the sign, before it is taken off anything. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter, nor do those behind the last item or behind the Base64 text, with which a shop may fill the right code up. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
 
-The codes hold all items only when a right code is among them, the second and the third field behind the 77 characters are the same number (`3` and `03` are), that of the items in the codes and that of the items of the invoice, and so many items are there. Every invoice has a right code, and a left one alone may stop inside the last price. What stands behind the last of the items is none. Otherwise, or when a number of any of them cannot be read or comes to more than LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. An item of 0.00 is left out, as in LEDGER-512.1. Its name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's, so there is none without an item.
+The codes hold all items only when a right code is among them, the second and the third field behind the 77 characters are the same number (`3` and `03` are), that of the items in the codes and that of the items of the invoice, and so many items are there. Every invoice has a right code, and a left one alone may stop inside the last price. What stands behind the last of the items is none. Otherwise, or when a number of any of them cannot be read or an amount so rounded is, by its size, over LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. A line that comes to 0.00 once it is rounded, from above 0 or from below, is neither an item nor money off, as a row that charges 0.00 is no item in LEDGER-512.1. An item's name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's, so there is none without an item. Where a shop rounds only the sum, the items may miss its total by a dollar or more: nothing is made up for it, and the difference shows it.
 
 #### Scenario: the three encodings
 
@@ -963,7 +963,7 @@ The codes hold all items only when a right code is among them, the second and th
 
 #### Scenario: not all of the items
 
-- **WHEN** the right code of the invoice is not given, and the left one ends in the middle of the second name, one character before the end of the last price, or behind it; or the two numbers of items are `3` and `4`, or `4` and `4`; or a quantity is `2個`, a unit price is empty, `1,052` or `99999999999`; or the encoding is `7`; or with the encoding `2` the text is no Base64
+- **WHEN** the right code of the invoice is not given, and the left one ends in the middle of the second name, one character before the end of the last price, or behind it; or the two numbers of items are `3` and `4`, also with a note `歡迎再來:1:5` behind the last item, or `4` and `4`; or a quantity is `2個`, a unit price is empty, `1,052`, `99999999999` or, for a quantity of 1 or -1, `9999999999.5`; or the encoding is `7`; or with the encoding `2` the text is no Base64
 - **THEN** there are no items, no adjustments and no difference, and the total is 336.00 and the date 2026-10-14 each time
 
 #### Scenario: numbers with spaces
@@ -974,11 +974,16 @@ The codes hold all items only when a right code is among them, the second and th
 #### Scenario: a weight, a gift and a note
 
 - **WHEN** the items are ` 香蕉 :0.15:14.5`, `紙袋:1:0` and `咖啡:1:110`, a note `歡迎再來:1:5` stands behind the last, the sales amount is `00000000` and the total 112.00
-- **THEN** the items are `香蕉` 2.18 and `咖啡` 110.00, and the difference is 0.18
+- **THEN** the items are `香蕉` 2.00 and `咖啡` 110.00, and the difference is 0.00
+
+#### Scenario: amounts that are not whole dollars
+
+- **WHEN** the sales amount is `00000000`, and the only item and the total are `汽油:30.05:29.9`, which is 898.495, and 898.00; `香蕉:0.5:25` and 13.00; `香蕉:0.145:100` and 15.00; or `咖啡:3:12.5` and 38.00; or the items are `香蕉:0.3:78` and `芭樂:0.4:61`, and the total is 48.00
+- **THEN** the item is 898.00, and not 899.00 by way of 898.50; it is 13.00; it is 15.00; or it is 38.00; and the difference is 0.00 each time; or they are 23.00 and 24.00, and the difference is -1.00
 
 #### Scenario: no item
 
-- **WHEN** both numbers of items are `0` and the right code is `**` alone; the only item is `紙袋:1:0`; or the lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10` (LEDGER-598.1)
+- **WHEN** both numbers of items are `0` and the right code is `**` alone; the only line is `紙袋:1:0`, `糖:0.1:4` or `折扣:0.1:-4`; or the lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10` (LEDGER-598.2)
 - **THEN** the total is 336.00, and there are no items and no difference each time, and no adjustment but `折扣` -10.00 the last time
 
 #### Scenario: a name that was not read
@@ -986,9 +991,9 @@ The codes hold all items only when a right code is among them, the second and th
 - **WHEN** the name of the second item is one byte that is no text in the encoding, in UTF-8 or in Big5, or is empty
 - **THEN** the items are `豆漿` 70.00, 156.00 without a name and `咖啡` 110.00, and the difference is 0.00
 
-### Requirement: LEDGER-598.1 Money off in an invoice's codes
+### Requirement: LEDGER-598.2 Money off in an invoice's codes
 
-WHEN a line among the items in an invoice's codes (LEDGER-597.1) comes to less than 0, the domain package SHALL take it off the amount of the item that it names, or else return it as an adjustment (LEDGER-515.1). It names an item when the item stands before it, its own name holds the item's whole name, and it holds that of no item before it with another name; of two items of this name it is the later one. It is an adjustment, too, when it takes off more than is left of that item, and an item with nothing left is left out, as in LEDGER-514.1. A line that names no item (`折扣`) is not taken off the one before it: no field of the code says what money off is for. Several such lines are taken one after another, in the order of the codes. A shop may leave money off out of the codes, and nothing is made up for it: when the two numbers of items agree all the same (LEDGER-597.1), only the difference shows it (LEDGER-517.1), and when they do not, no item is returned.
+WHEN a line among the items in an invoice's codes (LEDGER-597.2) comes to less than 0, the domain package SHALL take it off the amount of the item that it names, or else return it as an adjustment (LEDGER-515.1). It names an item when the item stands before it, its own name holds the item's whole name, and it holds that of no item before it with another name; of two items of this name it is the later one. It is an adjustment, too, when it takes off more than is left of that item. An item of 0.00, whether it came to that by itself (LEDGER-597.2) or money off has taken all of it, is left out and is not there for the lines behind it, as in LEDGER-512.1 and LEDGER-514.1: a line never names it, and it keeps no line from naming another item. A line that names no item (`折扣`) is not taken off the one before it: no field of the code says what money off is for. Several such lines are taken one after another, in the order of the codes. A shop may leave money off out of the codes, and nothing is made up for it: when the two numbers of items agree all the same (LEDGER-597.2), only the difference shows it (LEDGER-517.1), and when they do not, no item is returned.
 
 In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines named, all of them counted among the items; the sales amount is `00000000`, and the total is the one named.
 
@@ -1002,6 +1007,11 @@ In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines
 - **WHEN** the line is `折扣:1:-10`, `會員優惠:-1:10`, or `:1:-10`, which has no name, and the total 115.00
 - **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, the adjustment has that name, or none, and is -10.00, and the difference is 0.00
 
+#### Scenario: money off that is not whole dollars
+
+- **WHEN** the line is `豆漿折扣:0.5:-5`, and the total 122.00; `折扣:0.5:-1`, and 124.00; or `折扣:0.1:-4`, and 125.00
+- **THEN** the items are `豆漿` 67.00 and `蛋餅` 55.00, and there are no adjustments; they are 70.00 and 55.00, and the adjustment is `折扣` -1.00; or they are 70.00 and 55.00, and there are none; and the difference is 0.00 each time
+
 #### Scenario: several together
 
 - **WHEN** the lines are `折扣:1:-10`, `豆漿折扣:1:-10`, `豆漿會員價:1:-5` and `點數折抵:1:-3`, and the total 97.00
@@ -1009,8 +1019,8 @@ In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines
 
 #### Scenario: more than the item
 
-- **WHEN** the line is `蛋餅折扣:1:-60`; or the lines are `蛋餅折扣:1:-30` and `蛋餅會員價:1:-30`; and the total is 65.00
-- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, and the adjustment is `蛋餅折扣` -60.00; or they are 70.00 and 25.00, and it is `蛋餅會員價` -30.00; and the difference is 0.00 both times
+- **WHEN** the line is `蛋餅折扣:1:-60`, or the lines are `蛋餅折扣:1:-30` and `蛋餅會員價:1:-30`, and the total is 65.00; or they are `豆漿:1:30` and `豆漿折扣:1:-60`, and it is 95.00
+- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, and the adjustment is `蛋餅折扣` -60.00; they are 70.00 and 25.00, and it is `蛋餅會員價` -30.00; or the items are `豆漿` 70.00, `蛋餅` 55.00 and `豆漿` 30.00, and it is `豆漿折扣` -60.00; and the difference is 0.00 each time
 
 #### Scenario: the item it names
 
@@ -1019,8 +1029,13 @@ In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines
 
 #### Scenario: no single item that it names
 
-- **WHEN** the line is `豆漿蛋餅折扣:1:-10`, and the total 115.00; or the lines are `紅茶折扣:1:-10` and `紅茶:1:25`, `冰豆漿:1:25` and `冰豆漿折扣:1:-10`, or an item of 25.00 whose name was not read (LEDGER-597.1) and `折扣:1:-10`, and the total 140.00
+- **WHEN** the line is `豆漿蛋餅折扣:1:-10`, and the total 115.00; or the lines are `紅茶折扣:1:-10` and `紅茶:1:25`, `冰豆漿:1:25` and `冰豆漿折扣:1:-10`, or an item of 25.00 whose name was not read (LEDGER-597.2) and `折扣:1:-10`, and the total 140.00
 - **THEN** every item keeps its amount, the money off is an adjustment, and the difference is 0.00, each time
+
+#### Scenario: an item of 0.00 before it
+
+- **WHEN** the only lines are `茶:1:0` or `茶:0.1:4`, then `奶茶:1:50` and `奶茶折扣:1:-10`, and the total is 40.00; they are `茶:1:20`, `奶茶:1:50`, `茶退貨:-1:20` and `奶茶折扣:1:-10`, and it is 40.00; they are `豆漿:1:35`, `豆漿:1:0` and `豆漿折扣:1:-10`, and it is 25.00; or they are `豆漿:1:35` twice and then `豆漿退貨:-1:35` twice, and it is 10.00
+- **THEN** the only item is `奶茶` 40.00, `奶茶` 40.00 or `豆漿` 25.00, there are no adjustments, and the difference is 0.00; or there is no item, no adjustment and no difference
 
 #### Scenario: money off that is not in the codes
 
@@ -1047,7 +1062,7 @@ WHEN the user has chosen a receipt that the app goes on to read, the mobile app 
 
 #### Scenario: a photo that takes long to load
 
-- **WHEN** two photos are chosen and the first has not been loaded yet
+- **WHEN** two photos are chosen, for an expense in TWD (LEDGER-599.1) or in another currency, and the first has not been loaded yet
 - **THEN** the screen has been told once, and is not told again when the text is there; it was not told while the photo picker was open
 
 #### Scenario: nothing to read
@@ -1143,7 +1158,7 @@ WHEN the system gives the app the text that a page of a PDF holds itself, that t
 
 ### Requirement: LEDGER-599.1 A Taiwan e-invoice is read from its QR codes
 
-WHEN the user has chosen a receipt for an expense in TWD, and the QR codes on its pages are a Taiwan e-invoice's or those of more than one (LEDGER-595.1, LEDGER-596.1), the mobile app SHALL end the scan with what LEDGER-595.1 to LEDGER-598.1 return, and recognize no page. The codes of all pages count together. The scan gives nothing else that is in the codes, neither the invoice's number, its random code, a tax number nor the encrypted check. For an expense in another currency the app does not look for codes.
+WHEN the user has chosen a receipt for an expense in TWD, and the QR codes on its pages are a Taiwan e-invoice's or those of more than one (LEDGER-595.1, LEDGER-596.1), the mobile app SHALL end the scan with what LEDGER-595.1 to LEDGER-598.2 return, and recognize no page. The codes of all pages count together. The scan gives nothing else that is in the codes, neither the invoice's number, its random code, a tax number nor the encrypted check. For an expense in another currency the app does not look for codes.
 
 #### Scenario: a photo of an invoice
 

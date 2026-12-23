@@ -127,6 +127,28 @@ describe('an invoice', () => {
     },
   );
 
+  test('[LEDGER-542.1] says that it reads before it opens a page to look for codes, and once only', async () => {
+    for (const [photo, result] of [
+      [PHOTO, INVOICE],
+      [page([], 'Soup 6.50'), textOf('Soup 6.50')],
+    ] as const) {
+      resetScanner();
+      const open = hold('open 0');
+      const reading = jest.fn();
+      userChooses([photo]);
+      const scanned = scanReceipt('photos', reading, undefined, 'TWD');
+      for (let left = 50; left > 0 && !steps('open').length; left -= 1)
+        await moments(1);
+      expect(steps('open')).toEqual(['open 0']);
+      expect(steps('codes')).toEqual([]);
+      expect(reading).toHaveBeenCalledTimes(1);
+
+      open();
+      expect(await scanned).toEqual(result);
+      expect(reading).toHaveBeenCalledTimes(1);
+    }
+  });
+
   test('[LEDGER-599.1] gives a screen nothing private that is in the codes', async () => {
     const result = await scan([PHOTO]);
 
@@ -138,7 +160,7 @@ describe('an invoice', () => {
     }
   });
 
-  test('[LEDGER-599.1] [LEDGER-597.1] has the names of its items also in Big5, which the system reads for the app', async () => {
+  test('[LEDGER-599.1] [LEDGER-597.2] has the names of its items also in Big5, which the system reads for the app', async () => {
     expect(await scan([page(invoiceCodesInBig5())])).toEqual(INVOICE);
   });
 
