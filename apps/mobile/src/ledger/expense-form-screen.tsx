@@ -1,7 +1,7 @@
 import { categoryLabels, displayName } from '../categories/display';
 import type { Translate, LabelKey } from '../ui/i18n';
 import { useMessages } from '../ui/i18n/provider';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,7 +10,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import {
+  router,
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+  type NativeStackNavigationProp,
+} from 'expo-router';
 import { cleanSyncText } from '@shared-expense/domain';
 import { CategoryForm } from '../categories/category-form';
 import { isReadOnlyGroup } from '../groups';
@@ -33,6 +39,7 @@ import {
 import { ItemFields } from './item-fields';
 import { PayerFields } from './payer-fields';
 import { PercentageFields } from './percentage-fields';
+import { ReadingRow } from './reading-row';
 import {
   LEFT_OVER_NAMES,
   WAY_NAMES,
@@ -40,6 +47,7 @@ import {
   type SplitWay,
 } from './split';
 import { usePayerCursor } from './use-payer-cursor';
+import { useReceiptScan } from './use-receipt-scan';
 import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
@@ -66,6 +74,16 @@ function ExpenseFormScreen({
     expenseId,
     initialGroupId,
   );
+  // Listened for here, since the screen can come to rest before its data is read, and says so once.
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<Record<string, object | undefined>>
+    >();
+  const [atRest, setAtRest] = useState(false);
+  useEffect(
+    () => navigation.addListener('transitionEnd', () => setAtRest(true)),
+    [navigation],
+  );
   if (!loaded)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (expenseId && !loaded.expense)
@@ -87,10 +105,20 @@ function ExpenseFormScreen({
         </ScrollView>
       </>
     );
-  return <ExpenseEditor {...loaded} latestRead={latestRead} reread={reread} />;
+  return (
+    <ExpenseEditor
+      {...loaded}
+      latestRead={latestRead}
+      reread={reread}
+      atRest={atRest}
+    />
+  );
 }
 
-function ExpenseEditor(props: ExpenseFormProps) {
+function ExpenseEditor({
+  atRest,
+  ...props
+}: ExpenseFormProps & { atRest: boolean }) {
   const t = useMessages();
 
   const colors = useThemeColors();
@@ -101,6 +129,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
   const reveal = useRevealBelow(keyboardScroll.ref);
   const editor = useExpenseForm(props);
   const { form, saving, currency, financialLocked, change } = editor;
+  const scan = useReceiptScan(editor, atRest);
   const [addingCategory, setAddingCategory] = useState(false);
   const [searchingStore, setSearchingStore] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
@@ -119,6 +148,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           disabled: saving,
           onPress: editor.close,
         }}
+        scan={scan.button}
         confirm={{
           label: editor.isEdit ? t('common.save') : t('common.add'),
           disabled: saving || !editor.canSave,
@@ -140,6 +170,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           { paddingBottom: 40 + sheetScroll.bottomPadding },
         ]}
       >
+        {scan.reading && <ReadingRow onStop={scan.stop} />}
         <GroupedSection>
           <TextInput
             accessibilityLabel={t('ledger.title')}

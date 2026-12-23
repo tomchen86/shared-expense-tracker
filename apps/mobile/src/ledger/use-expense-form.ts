@@ -202,6 +202,8 @@ const itemPeople = (participants: string[], people: string[]) => {
   return kept.length === participants.length ? [] : kept;
 };
 
+type TextField = 'amount' | 'title' | 'note' | 'date';
+
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
   const { currency } = phoneSettings();
@@ -360,6 +362,8 @@ export function useExpenseForm({
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
+      // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.1).
+      givenBy: {} as { [field in TextField]?: 'user' | 'scan' },
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -927,15 +931,19 @@ export function useExpenseForm({
           over: paidOff > 0,
         };
 
-  function change(key: 'amount' | 'title' | 'note' | 'date', value: string) {
+  function change(key: TextField, value: string, by: 'user' | 'scan' = 'user') {
     if (savingRef.current) return;
+    const before = latestForm.current;
+    const next = {
+      ...before,
+      [key]: value,
+      givenBy: { ...before.givenBy, [key]: by },
+    };
     if (key !== 'title') {
-      update((previous) => ({ ...previous, [key]: value }));
+      update(() => next);
       return;
     }
-    const before = latestForm.current;
     const shown = derive(before).category;
-    const next = { ...before, title: value };
     if (followsTitle(before)) next.categoryId = categoryForTitle(next).id;
     update(() => next);
     const now = derive(next).category;
@@ -1358,6 +1366,8 @@ export function useExpenseForm({
 
   return {
     form,
+    latestForm,
+    initial,
     currency: initial.currency,
     today,
     saving,

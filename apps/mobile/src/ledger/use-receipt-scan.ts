@@ -1,6 +1,24 @@
-import { useEffect, useState } from 'react';
-import { currencyDecimals } from '@shared-expense/domain';
-import { canScanReceipts } from './scan-receipt';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { AccessibilityInfo, Alert } from 'react-native';
+import {
+  cleanSyncText,
+  currencyDecimals,
+  formatAmount,
+  readReceipt,
+  type ReceiptReading,
+} from '@shared-expense/domain';
+import { useScanSetting } from '../shell';
+import { message as currentMessage, useMessages } from '../ui/i18n/provider';
+import { today } from './list-period';
+import type { ReceiptSource } from './receipt-scanner';
+import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
+import type { ExpenseFormEditor } from './use-expense-form';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
@@ -12,4 +30,153 @@ export function useCanScan(currency: string) {
     void canScanReceipts().then(setPhoneCan);
   }, []);
   return phoneCan && currencyDecimals(currency) === 2;
+}
+
+/**
+ * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
+ * button works once the form is `atRest`, for iOS may refuse a picker before that (LEDGER-578.1).
+ */
+export function useReceiptScan(editor: ExpenseFormEditor, atRest: boolean) {
+  const t = useMessages();
+  const canScan = useCanScan(editor.currency);
+  const isOffered = useScanSetting() && canScan && !editor.isEdit;
+  const { saving } = editor;
+  // A scan ends long after the render that started it, and goes by the form as it is then.
+  const latest = useRef(editor);
+  useLayoutEffect(() => {
+    latest.current = editor;
+  });
+  /** Ends the scan that has not ended yet, if there is one. */
+  const running = useRef<AbortController>(undefined);
+  const [stage, setStage] = useState<'choosing' | 'reading'>();
+
+  const end = useCallback(() => {
+    running.current?.abort();
+    running.current = undefined;
+    setStage(undefined);
+  }, []);
+  // As the expense begins to be saved, and as the form closes (LEDGER-587.1).
+  useEffect(() => end, [end, saving]);
+
+  async function start(source: ReceiptSource) {
+    // A second tap can come before the button is disabled.
+    if (running.current) return;
+    const scan = new AbortController();
+    running.current = scan;
+    setStage('choosing');
+    const result = await scanReceipt(
+      source,
+      () => {
+        setStage('reading');
+        announce(currentMessage('scan.reading'));
+      },
+      scan.signal,
+    );
+    if (scan.signal.aborted) return;
+    end();
+    if (result.outcome === 'text') take(result.pages);
+    else if (result.outcome === 'notRead') alertNotRead(result.reason);
+  }
+
+  function take(pages: Parameters<typeof readReceipt>[0]) {
+    const { currency } = editor;
+    const reading = readReceipt(pages, currency);
+    fillIn(latest.current, reading);
+    if (reading.totalMinor !== undefined)
+      announce(currentMessage('scan.finished'));
+    else
+      Alert.alert(
+        currentMessage('scan.noTotal'),
+        currentMessage('scan.checkAmount', { currency }),
+        [{ text: currentMessage('common.ok') }],
+      );
+  }
+
+  function alertNotRead(reason: NotRead) {
+    const [title, text] = NOT_READ[reason];
+    Alert.alert(
+      currentMessage(title),
+      currentMessage(text),
+      reason === 'unreadable' || reason === 'tooLong'
+        ? [{ text: currentMessage('common.ok') }]
+        : [
+            { text: currentMessage('common.cancel'), style: 'cancel' },
+            {
+              text: currentMessage('scan.photo'),
+              onPress: () => void start('photos'),
+            },
+            {
+              text: currentMessage('scan.file'),
+              onPress: () => void start('files'),
+            },
+          ],
+    );
+  }
+
+  return {
+    /** The header's scan button, where New Expense has one (LEDGER-575.1). */
+    button: isOffered
+      ? {
+          label: t('scan.receipt'),
+          disabled: !atRest || saving || stage !== undefined,
+          onPress: () => void start('camera'),
+          held: [
+            {
+              label: t('scan.photo'),
+              icon: 'photo.on.rectangle',
+              onPress: () => void start('photos'),
+            },
+            {
+              label: t('scan.file'),
+              icon: 'folder',
+              onPress: () => void start('files'),
+            },
+          ],
+        }
+      : undefined,
+    reading: stage === 'reading',
+    stop: end,
+  };
+}
+
+type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
+
+/** The title and the message for each reason (LEDGER-583.1). */
+const NOT_READ = {
+  unreadable: ['scan.notRead', 'scan.unreadable'],
+  tooLong: ['scan.notRead', 'scan.tooLong'],
+  camera: ['scan.noCamera', 'scan.allowCamera'],
+  notDownloaded: ['scan.unable', 'scan.notDownloaded'],
+  noScanner: ['scan.unable', 'scan.noScanner'],
+} as const;
+
+/** After what the screen reader is saying, such as the category that the title brought. */
+const announce = (text: string) =>
+  AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+
+/**
+ * Puts what was read of a receipt on the form (LEDGER-580.1), in the place of what an earlier one
+ * gave it and the user left alone (LEDGER-581.1).
+ */
+function fillIn(
+  { latestForm, initial, currency, change }: ExpenseFormEditor,
+  { totalMinor, store, date }: ReceiptReading,
+) {
+  const read = {
+    title: store && cleanSyncText(store),
+    amount:
+      totalMinor === undefined ? undefined : formatAmount(totalMinor, currency),
+    date: date !== undefined && date <= today() ? date : undefined,
+  };
+  const fields = ['title', 'amount', 'date'] as const;
+  if (fields.every((field) => read[field] === undefined)) return;
+  for (const field of fields) {
+    const { givenBy, [field]: held } = latestForm.current;
+    const isFree =
+      givenBy[field] === 'scan' ||
+      (field === 'date' ? !givenBy.date : !held.trim());
+    const value =
+      read[field] ?? (givenBy[field] === 'scan' ? initial[field] : undefined);
+    if (isFree && value !== undefined) change(field, value, 'scan');
+  }
 }
