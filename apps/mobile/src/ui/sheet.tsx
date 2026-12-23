@@ -14,6 +14,7 @@ import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { ActionButton } from './header-actions.android';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
+import { SwipeScrollView } from './swipe-action';
 import { useThemeColors } from './theme';
 import { useKeyboardInset } from './use-keyboard-inset';
 import { circle, fontSizes } from './sizes';
@@ -33,6 +34,8 @@ export interface SheetProps {
    * the Store sheet (LEDGER-420.1). Android's sheets already fill the screen.
    */
   fullHeight?: boolean;
+  /** The sheet lists SwipeAction rows, which share its scroll view's gesture. */
+  swipeRows?: boolean;
   children: ReactNode;
 }
 
@@ -44,8 +47,10 @@ export function Sheet({
   menu,
   onClose,
   dismissible = true,
+  swipeRows = false,
   children,
 }: SheetProps) {
+  const Scroll = swipeRows ? SwipeScrollView : ScrollView;
   const colors = useThemeColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardInset = useKeyboardInset(scroll);
@@ -109,7 +114,7 @@ export function Sheet({
           {(confirm || !menu) && action(confirm)}
           {menu && <SheetMenu {...menu} />}
         </View>
-        <ScrollView
+        <Scroll
           ref={scroll}
           style={keyboardInset}
           automaticallyAdjustKeyboardInsets
@@ -117,7 +122,7 @@ export function Sheet({
           contentContainerStyle={styles.content}
         >
           {children}
-        </ScrollView>
+        </Scroll>
       </SafeAreaView>
     </Modal>
   );

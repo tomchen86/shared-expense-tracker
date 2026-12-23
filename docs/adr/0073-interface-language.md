@@ -1,7 +1,7 @@
 # ADR-0073: Use the system's app language and a bundled pair of typed message catalogs
 
 - Date: 2026-12-17
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0076
 
 ## Context
 

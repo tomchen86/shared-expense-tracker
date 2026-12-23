@@ -432,21 +432,26 @@ export async function appState(): Promise<{
 export const NOTE =
   'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone.';
 
-export const dataRow = (
-  name: 'Export Data' | 'Import Data' | 'Move to a New Phone',
-) => screen.getByRole('button', { name });
+type DataRow = 'Export Data' | 'Import Data' | 'Move to a New Phone';
+/** The same rows in Traditional Chinese (SHELL-79.2). */
+type ChineseDataRow = '匯出資料' | '匯入資料';
+
+export const dataRow = (name: DataRow | ChineseDataRow) =>
+  screen.getByRole('button', { name });
 
 /** Presses a DATA row and lets the app answer. */
-export async function pressRow(name: 'Export Data' | 'Import Data') {
+export async function pressRow(name: DataRow | ChineseDataRow) {
   await fireEvent.press(dataRow(name));
   await settle();
   await settle();
 }
 
 /** Presses Export Data and waits for the file the app hands to the share sheet. */
-export async function exportData(): Promise<SharedFile> {
+export async function exportData(
+  row: 'Export Data' | '匯出資料' = 'Export Data',
+): Promise<SharedFile> {
   const before = system.shared.length;
-  await fireEvent.press(dataRow('Export Data'));
+  await fireEvent.press(dataRow(row));
   await waitFor(() => expect(system.shared).toHaveLength(before + 1));
   await settle();
   return system.shared[before];
@@ -456,9 +461,12 @@ export async function exportData(): Promise<SharedFile> {
  * Presses Import Data; the user picks `file` in the file picker, or cancels when it
  * is undefined.
  */
-export async function chooseFile(file: string | undefined) {
+export async function chooseFile(
+  file: string | undefined,
+  row: 'Import Data' | '匯入資料' = 'Import Data',
+) {
   system.pick = file;
-  await pressRow('Import Data');
+  await pressRow(row);
 }
 
 /** Presses Import Data and leaves the file picker open until `answerPicker`. */

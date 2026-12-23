@@ -52,6 +52,7 @@ import {
 } from './ledger-list-find-app';
 import {
   CLEAR_FILTERS,
+  REMOVE_FILTERS,
   NO_MATCHES_HINT,
   NO_MATCHES_TITLE,
   NO_RESULTS_FILTERED_HINT,
@@ -68,14 +69,14 @@ import {
   capsulesOn,
   choose,
   clearFiltersButton,
-  clearInFilters,
+  removeInFilters,
   conditionRow,
   filtersAction,
   filtersButton,
   filtersButtonEnabled,
+  filtersIcon,
   inFilters,
   inOrder,
-  isColor,
   isWhite,
   noMatchesTitle,
   paidByMeCapsule,
@@ -134,6 +135,7 @@ import {
 } from './ledger-group-expense-app';
 import {
   NO_EXPENSES,
+  barTitled,
   expectClosed,
   expectOpen,
   goBackFrom,
@@ -147,6 +149,7 @@ import { groupsRoot, storedGroups } from './groups-app';
 import {
   balanceButtons,
   balanceLines,
+  drawnIn,
   groupTotals,
   showGroup,
 } from './group-balances-app';
@@ -157,6 +160,7 @@ import {
   restoreFromTrash,
 } from './ledger-trash-app';
 import { expectInsights, totals, selectedPeriod } from './insights-app';
+import { iconsIn } from './shell-actions-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { useThemeColors } from '../../src/ui/theme';
@@ -573,7 +577,7 @@ test('[LEDGER-31.5] takes an expense off the expense list once an edit makes it 
   expect(cardTitles()).toEqual(['Hat']);
   expect(capsuleName(expensesRoot(), 'Category')).toBe('Category, Shopping');
 
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(cardTitles()).toEqual(['Coffee run', 'Hat', 'Shoes']);
 });
 
@@ -891,7 +895,7 @@ test('[LEDGER-130.2] [LEDGER-141.2] [LEDGER-133.3] keeps the Currency condition,
 
 // The rows of Filters
 
-test('[LEDGER-131.2] [LEDGER-109.3] lists the conditions of the expense list in Filters under Date, then Save Current Filter… and Clear Filters', async () => {
+test('[LEDGER-131.2] [LEDGER-109.3] lists the conditions of the expense list in Filters under Date, then Save Current Filter… and Remove Filters', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -916,7 +920,7 @@ test('[LEDGER-131.2] [LEDGER-109.3] lists the conditions of the expense list in 
       amountField('Highest amount'),
       rowView('Store'),
       filtersButton(SAVE_FILTER),
-      filtersButton(CLEAR_FILTERS),
+      filtersButton(REMOVE_FILTERS),
     ),
   ).toBe(true);
 });
@@ -1161,23 +1165,39 @@ test('[LEDGER-131.2] chooses one currency at a time in the Currency row, and All
 
 // The Filters action in the title bar
 
-test('[LEDGER-132.1] [SHELL-72.2] draws the Filters action in the accent color and reads it as Filters, on while the list has a filter', async () => {
+test('[LEDGER-132.2] [SHELL-72.3] draws the filled symbol for the Filters action, with its disc in the accent color, and reads it as Filters, on while the list has a filter', async () => {
   const { accent } = await themeColors();
   await startExpenses();
   await spend('Coffee run');
   expect(filtersAction('Expenses').name).toBe('Filters');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(false);
+  expect(filtersIcon('Expenses', accent)).toBe('off');
 
   await setAmounts('Expenses', '1');
   expect(filtersAction('Expenses').name).toBe('Filters, on');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(true);
+  expect(filtersIcon('Expenses', accent)).toBe('on');
 
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(filtersAction('Expenses').name).toBe('Filters');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(false);
+  expect(filtersIcon('Expenses', accent)).toBe('off');
 });
 
-test('[LEDGER-132.1] leaves the Filters action as it is for a period, an order and a search', async () => {
+test("[SHELL-90.1] gives the Filters action and a group's menu each a glass background of its own, also while the filter is on", async () => {
+  await startWithGroups(BRISBANE);
+  await brisbaneSpends('Dinner');
+  await showGroup('Brisbane');
+  const ownCircles = () =>
+    (barTitled('Brisbane')!.props.headerRightBarButtonItems as object[]).map(
+      (item) => 'sharesBackground' in item && item.sharesBackground === false,
+    );
+  expect(ownCircles()).toEqual([true, true]);
+
+  await setAmounts('Brisbane', '1');
+
+  expect(filtersAction('Brisbane').name).toBe('Filters, on');
+  expect(ownCircles()).toEqual([true, true]);
+});
+
+test('[LEDGER-132.2] leaves the Filters action as it is for a period, an order and a search', async () => {
   const { accent } = await themeColors();
   await startExpenses();
   await spend('Coffee run');
@@ -1187,12 +1207,12 @@ test('[LEDGER-132.1] leaves the Filters action as it is for a period, an order a
   await typeSearch('Expenses', 'coffee');
 
   expect(filtersAction('Expenses').name).toBe('Filters');
-  expect(isColor(filtersAction('Expenses').tint, accent)).toBe(false);
+  expect(filtersIcon('Expenses', accent)).toBe('off');
   // Guards the check above: the list does show its sort button, so the screen is the new one.
   expect(sortName(expensesRoot())).toBe('Sort By, Oldest First');
 });
 
-test('[LEDGER-132.1] [LEDGER-109.3] opens Filters from the action while it reads Filters, on', async () => {
+test('[LEDGER-132.2] [LEDGER-109.3] opens Filters from the action while it reads Filters, on', async () => {
   await startExpenses();
   await spend('Coffee run');
   await setAmounts('Expenses', '1');
@@ -1203,7 +1223,7 @@ test('[LEDGER-132.1] [LEDGER-109.3] opens Filters from the action while it reads
   expect(amountTexts()).toEqual(['1', '']);
 });
 
-test('[LEDGER-132.1] marks the action of the screen that has the filter, and not that of another screen', async () => {
+test('[LEDGER-132.2] marks the action of the screen that has the filter, and not that of another screen', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -1338,7 +1358,7 @@ test('[LEDGER-133.3] [LEDGER-130.2] shows the Currency capsule before Store, wit
   expect(capsuleRow(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-133.3] [GROUPS-69.6] shows the capsule row of a group's screen under your net balance, with Paid by in place of Ledger and Paid by Me", async () => {
+test("[LEDGER-133.3] [GROUPS-69.7] shows the capsule row of a group's screen under your net balance, with Paid by in place of Ledger and Paid by Me", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Taxi', { payer: 'Casey' });
@@ -1544,7 +1564,7 @@ test('[LEDGER-137.1] [LEDGER-122.5] shows how many expenses the filter leaves, a
   await deleteByAction('Hat');
   expect(listCount(expensesRoot())).toBe('1 item');
 
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(listCount(expensesRoot())).toBeUndefined();
   expect(sortName(expensesRoot())).toBe('Sort By, Newest First');
 });
@@ -1566,7 +1586,7 @@ test('[LEDGER-137.1] [LEDGER-35.7] counts the expenses of the period that pass, 
     'View expense insights. Spent in All Time $17.50.',
   ]);
 
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(listTotal()).toEqual(['3 items']);
   expect(listCount(expensesRoot())).toBeUndefined();
 });
@@ -1724,7 +1744,7 @@ test('[LEDGER-138.1] [LEDGER-35.7] shows the notice and a dash for the total on 
   expect(totalRead(expensesRoot())).toEqual(['Nothing spent in All Time.']);
 });
 
-test("[LEDGER-138.1] [GROUPS-68.10] [GROUPS-69.6] shows the notice on a group's screen under the total, your net balance and the capsule row", async () => {
+test("[LEDGER-138.1] [GROUPS-68.10] [GROUPS-69.7] shows the notice on a group's screen under the total, your net balance and the capsule row", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', {
     sharers: ['Taylor (You)', 'Casey', 'Blake'],
@@ -1739,7 +1759,7 @@ test("[LEDGER-138.1] [GROUPS-68.10] [GROUPS-69.6] shows the notice on a group's 
   expect(totalButtons(brisbane()).length).toBe(0);
   expect(groupLines('Brisbane')).toContain('All Time');
   expect(groupLines('Brisbane')).not.toContain('Group Total');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
   expect(noMatchesTitle(brisbane())).toBe(NO_MATCHES_TITLE);
   expect(groupLines('Brisbane')).toContain(NO_MATCHES_HINT);
   expect(groupLines('Brisbane')).not.toContain(NO_EXPENSES);
@@ -1810,7 +1830,7 @@ test("[GROUPS-68.10] totals only the cards the filter leaves on a group's screen
   expect(groupTotals('Brisbane')).toEqual(['All Time: $25.00']);
 });
 
-test('[GROUPS-69.6] [GROUPS-68.10] keeps your net balance that of every expense of the group while a filter is on', async () => {
+test('[GROUPS-69.7] [GROUPS-68.10] keeps your net balance that of every expense of the group while a filter is on', async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', {
     sharers: ['Taylor (You)', 'Casey', 'Blake'],
@@ -1821,32 +1841,51 @@ test('[GROUPS-69.6] [GROUPS-68.10] keeps your net balance that of every expense 
     sharers: ['Blake'],
   });
   await showGroup('Brisbane');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 
   await choose('Brisbane', 'Paid by', 'Casey');
 
   expect(groupTotals('Brisbane')).toEqual(['All Time: $25.00']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 });
 
-// Clear Filters
+// Remove Filters
 
-test('[LEDGER-139.1] disables Clear Filters and Save Current Filter… in Filters while the list has no filter', async () => {
+test('[LEDGER-139.2] draws Remove Filters with minus.circle, gray and doing nothing while the list has no filter', async () => {
+  const { accent, textMuted } = await themeColors();
   await startExpenses();
   await spend('Coffee run');
-
   await openFilters('Expenses');
+  const shown = () => {
+    const button = filtersButton(REMOVE_FILTERS)!;
+    const icons = iconsIn(button, 'ios');
+    return {
+      icons: icons.map(({ name }) => name),
+      colors: [
+        ...icons.map(({ color }) => color),
+        ...drawnIn(button, REMOVE_FILTERS).map(({ color }) => color),
+      ],
+    };
+  };
 
-  expect(filtersButton(CLEAR_FILTERS)).toBeDefined();
-  expect(filtersButtonEnabled(CLEAR_FILTERS)).toBe(false);
+  expect(filtersButton(REMOVE_FILTERS)).toBeDefined();
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(false);
   expect(filtersButtonEnabled(SAVE_FILTER)).toBe(false);
+  expect(shown()).toEqual({
+    icons: ['minus.circle'],
+    colors: [textMuted, textMuted],
+  });
 
   await typeAmount('Lowest amount', '1');
-  expect(filtersButtonEnabled(CLEAR_FILTERS)).toBe(true);
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(true);
   expect(filtersButtonEnabled(SAVE_FILTER)).toBe(true);
+  expect(shown()).toEqual({
+    icons: ['minus.circle'],
+    colors: [accent, accent],
+  });
 });
 
-test('[LEDGER-139.1] [LEDGER-124.1] [LEDGER-109.3] takes off every condition and keeps the period, the order and Filters open', async () => {
+test('[LEDGER-139.2] [LEDGER-124.1] [LEDGER-109.3] takes off every condition and keeps the period, the order and Filters open', async () => {
   await startWithGroups(BRISBANE);
   await spend('Shoes', {
     date: '2026-09-12',
@@ -1864,7 +1903,7 @@ test('[LEDGER-139.1] [LEDGER-124.1] [LEDGER-109.3] takes off every condition and
   expect(cardTitles()).toEqual(['Shoes']);
 
   await openFilters('Expenses');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
 
   expect(filtersOpen()).toBe(true);
   expect(dateRow()).toBe('Date, September 2026');
@@ -1872,7 +1911,7 @@ test('[LEDGER-139.1] [LEDGER-124.1] [LEDGER-109.3] takes off every condition and
   expect(conditionRow('Ledger')).toBe('Ledger, All');
   expect(paidByMeOn()).toBe(false);
   expect(amountTexts()).toEqual(['', '']);
-  expect(filtersButtonEnabled(CLEAR_FILTERS)).toBe(false);
+  expect(filtersButtonEnabled(REMOVE_FILTERS)).toBe(false);
 
   await closeFilters();
   expect(capsuleRow(expensesRoot())).toBeUndefined();
@@ -1881,7 +1920,7 @@ test('[LEDGER-139.1] [LEDGER-124.1] [LEDGER-109.3] takes off every condition and
   expect(cardTitles()).toEqual(['Shoes', 'Coffee run', 'Dinner']);
 });
 
-test('[LEDGER-139.1] puts Currency back on All', async () => {
+test('[LEDGER-139.2] puts Currency back on All', async () => {
   await startExpenses();
   await spendIn('USD', 'Coffee run', '8.75');
   await spendIn('JPY', 'Ramen', '500');
@@ -1889,14 +1928,14 @@ test('[LEDGER-139.1] puts Currency back on All', async () => {
   expect(cardTitles()).toEqual(['Ramen']);
 
   await openFilters('Expenses');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
 
   expect(conditionRow('Currency')).toBe('Currency, All');
   await closeFilters();
   expect(cardTitles()).toEqual(['Ramen', 'Coffee run']);
 });
 
-test('[LEDGER-139.1] keeps the dates of a custom range', async () => {
+test('[LEDGER-139.2] keeps the dates of a custom range', async () => {
   await startExpenses();
   await spend('Coffee run', { date: '2026-09-12' });
   await choosePeriod('Expenses', 'Custom Range');
@@ -1904,7 +1943,7 @@ test('[LEDGER-139.1] keeps the dates of a custom range', async () => {
   await chooseRangeDate(expensesRoot(), 'To', '2026-09-20');
   await setAmounts('Expenses', '1');
 
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
 
   expect(periodName(expensesRoot())).toBe('Custom Range');
   expect(rangeDates(expensesRoot())).toMatchObject({
@@ -1914,7 +1953,7 @@ test('[LEDGER-139.1] keeps the dates of a custom range', async () => {
   expect(capsuleRow(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-139.1] clears the filter of a group's screen only, and keeps its order", async () => {
+test("[LEDGER-139.2] clears the filter of a group's screen only, and keeps its order", async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee run');
   await brisbaneSpends('Dinner');
@@ -1925,7 +1964,7 @@ test("[LEDGER-139.1] clears the filter of a group's screen only, and keeps its o
   await choose('Brisbane', 'Paid by', 'Casey');
 
   await openFilters('Brisbane');
-  await pressInFilters(CLEAR_FILTERS);
+  await pressInFilters(REMOVE_FILTERS);
   expect(conditionRow('Paid by')).toBe('Paid by, Anyone');
   await closeFilters();
 

@@ -33,7 +33,7 @@ import { useReceivedRequests } from '../sharing/received-requests';
 import { syncGroup } from '../sync/loop';
 import { deleteReadOnlyCopy, type ReadOnlyCopy } from '../sync/read-only-copy';
 import { useSyncNotices } from '../sync/use-sync-notices';
-import { groupTotals, yourBalanceLines } from './format-balance';
+import { groupTotals, yourNets } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
 import type { GroupBase } from './group-base';
 import { GroupLargeTitle, useLargeTitleScroll } from './group-large-title';
@@ -145,7 +145,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
   // Every repayment of the group that needs review, the first of Newest First first
   // (GROUPS-197.1).
   const repaymentsToReview = useRepaymentsToReview(id) ?? [];
-  // Your balance uses every expense and every repayment out of the trash (GROUPS-69.6). The total uses every
+  // Your balance uses every expense and every repayment out of the trash (GROUPS-69.7). The total uses every
   // card that passes the dates and the filter, and no repayment (GROUPS-68.10, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
   const amounts = (group && read?.get(group.id)) ?? [];
@@ -257,7 +257,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
           }
           summary={
             <GroupSummary
-              balances={yourBalanceLines(amounts, ownId!, locale)}
+              nets={yourNets(amounts, ownId!, locale)}
               onOpenBalances={() =>
                 router.navigate({
                   pathname: `${base}/balances`,

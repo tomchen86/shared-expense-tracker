@@ -208,7 +208,7 @@ describe('SHARING-411.2', () => {
     expect(await verifies(handed, registeredKeyOf(device)!)).toBe(true);
   });
 
-  test('[SHARING-411.2] [SHARING-413.2] the next invite shows immediately but its hand-over waits for the first answer', async () => {
+  test('[SHARING-411.2] [SHARING-413.3] the next invite shows immediately but its hand-over waits for the first answer', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     let held = false;

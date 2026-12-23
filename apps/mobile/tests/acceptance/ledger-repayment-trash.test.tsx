@@ -245,7 +245,7 @@ const EACH_WAY_BACK = Object.keys(WAYS_BACK) as WayBack[];
 
 test("[LEDGER-377.1] moves a repayment to the trash from Repayment actions without asking, goes back to the group's screen, and stops counting it", async () => {
   await startWithCaseysRepayment();
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   await openRepayment('Brisbane', ROW);
 
   await chooseRepaymentAction('Groups', 'Delete');
@@ -256,7 +256,7 @@ test("[LEDGER-377.1] moves a repayment to the trash from Repayment actions witho
   );
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 });
 
 test('[LEDGER-377.1] keeps the details open until the move is saved', async () => {
@@ -300,7 +300,7 @@ test('[LEDGER-377.1] keeps a deleted repayment in the trash, as it was, after th
 
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
   expect(repaymentRowsOn('Brisbane')).toHaveLength(0);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
   await openDeletedExpenses('Brisbane');
   await waitFor(() => expect(deletedRepaymentNames()).toEqual([ROW_NAME]));
 });
@@ -404,7 +404,7 @@ test("[LEDGER-378.1] puts the repayment back on the group's screen and in its am
   expect(alerts.shown()).toEqual([]);
   await waitFor(() => expect(noticeShown()).toBe(false));
   await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   await openDeletedExpenses('Brisbane');
   await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 });
@@ -693,7 +693,7 @@ test("[LEDGER-381.1] [LEDGER-350.3] restores a repayment from its read-only deta
     ).toEqual([ROW, '$20.00', 'Repayment']),
   );
   expect(repaymentRowTitles('Brisbane')).toEqual([ROW]);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 });
 
 test('[LEDGER-381.1] [LEDGER-350.3] puts a restored repayment back where it was saved within its day, and first under Recently Edited', async () => {
@@ -739,7 +739,7 @@ test('[LEDGER-381.1] restores once and goes back once when Restore is pressed ag
   expect(alerts.shown()).toEqual([]);
   await goBackFrom(DELETED_EXPENSES);
   await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
   expect(await storedRepayments(file)).toHaveLength(1);
 });
 
@@ -752,7 +752,7 @@ test.each(EACH_WAY_BACK)(
     await goBackFrom(REPAYMENT);
     await deleteRepayment('Brisbane', ROW);
     await waitFor(() =>
-      expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+      expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
     );
 
     await WAYS_BACK[way]();
@@ -763,7 +763,7 @@ test.each(EACH_WAY_BACK)(
       '$15.00',
       'Repayment',
     ]);
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $25.00"]);
     expect(await storedRepayments(file)).toMatchObject([
       { ...repaymentFields(before), amountMinor: 1500 },
     ]);
@@ -832,7 +832,7 @@ test('[LEDGER-382.2] says Unable to Update Trash and keeps the details open when
   expect(noticeShown()).toBe(false);
   // The details cover the group's screen, so its lines are read, not its rows.
   expect(groupLines('Brisbane')).toContain(ROW);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 
   allowWrites();
   await chooseRepaymentAction('Groups', 'Delete');
@@ -852,7 +852,7 @@ test('[LEDGER-382.2] says Unable to Update Trash and keeps the notice when an Un
   await waitFor(() => expect(alerts.shown()).toEqual([TRASH_FAILED]));
   expect(undoButton(NOTICE_OF)).not.toBeNull();
   expect(repaymentRowsOn('Brisbane')).toHaveLength(0);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
 });
 
 test('[LEDGER-382.2] [LEDGER-391.3] restores the repayment when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
@@ -869,7 +869,7 @@ test('[LEDGER-382.2] [LEDGER-391.3] restores the repayment when Undo is pressed 
   await waitFor(() => expect(noticeShown()).toBe(false));
   expect(alerts.shown()).toEqual([TRASH_FAILED]);
   await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 });
 
 test('[LEDGER-382.2] says Unable to Update Trash and keeps the read-only details open when a Restore cannot be saved', async () => {
@@ -890,14 +890,14 @@ test('[LEDGER-382.2] says Unable to Update Trash and keeps the read-only details
 
 // The group's amounts
 
-test("[GROUPS-75.3] [GROUPS-71.3] leaves a deleted repayment out of your net balance, Balances and the group's card", async () => {
+test("[GROUPS-75.3] [GROUPS-71.4] leaves a deleted repayment out of your net balance, Balances and the group's card", async () => {
   await startWithCaseysRepayment();
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]);
 
   await deleteRepayment('Brisbane', ROW);
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
   );
   expect(await brisbaneBalances()).toEqual([
     YOU,
@@ -905,10 +905,10 @@ test("[GROUPS-75.3] [GROUPS-71.3] leaves a deleted repayment out of your net bal
     'Paid $60.00 · Share $20.00',
     'Casey',
     'Owes $20.00',
-    'Paid $0.00 · Share $20.00',
+    'Share $20.00',
     'Blake',
     'Owes $20.00',
-    'Paid $0.00 · Share $20.00',
+    'Share $20.00',
   ]);
   await closeBalances();
   await goBackFrom('Brisbane');
@@ -925,26 +925,24 @@ test.each(EACH_WAY_BACK)(
   async (way) => {
     await startWithDeleted();
     await waitFor(() =>
-      expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+      expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]),
     );
 
     await WAYS_BACK[way]();
 
     await waitFor(() =>
-      expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
+      expect(balanceLines('Brisbane')).toEqual(["You're owed $20.00"]),
     );
     expect(await brisbaneBalances()).toEqual([
       YOU,
       'Is Owed $20.00',
-      'Paid $60.00 · Share $20.00',
-      'Repaid $0.00 · Received $20.00',
+      'Paid $60.00 · Share $20.00 · Received $20.00',
       'Casey',
       'Settled up',
-      'Paid $0.00 · Share $20.00',
-      'Repaid $20.00 · Received $0.00',
+      'Share $20.00 · Repaid $20.00',
       'Blake',
       'Owes $20.00',
-      'Paid $0.00 · Share $20.00',
+      'Share $20.00',
     ]);
   },
 );
@@ -956,20 +954,18 @@ test('[GROUPS-75.3] keeps counting the repayment that is left when another is de
   await deleteRepayment('Brisbane', ROW);
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $35.00"]),
+    expect(balanceLines('Brisbane')).toEqual(["You're owed $35.00"]),
   );
   expect(await brisbaneBalances()).toEqual([
     YOU,
     'Is Owed $35.00',
-    'Paid $60.00 · Share $20.00',
-    'Repaid $0.00 · Received $5.00',
+    'Paid $60.00 · Share $20.00 · Received $5.00',
     'Casey',
     'Owes $20.00',
-    'Paid $0.00 · Share $20.00',
+    'Share $20.00',
     'Blake',
     'Owes $15.00',
-    'Paid $0.00 · Share $20.00',
-    'Repaid $5.00 · Received $0.00',
+    'Share $20.00 · Repaid $5.00',
   ]);
 });
 
@@ -987,7 +983,7 @@ test('[GROUPS-75.3] [GROUPS-181.1] stops saying Everyone is settled up once one 
   expect(balancesLines().slice(-3)).toEqual([
     'Blake',
     'Owes $20.00',
-    'Paid $0.00 · Share $20.00',
+    'Share $20.00',
   ]);
 });
 
@@ -1018,7 +1014,7 @@ test("[GROUPS-75.3] [GROUPS-73.4] drops a currency that only a deleted repayment
   );
 });
 
-test('[GROUPS-75.3] [GROUPS-71.3] lists no former member whom only a deleted repayment names in Balances', async () => {
+test('[GROUPS-75.3] [GROUPS-71.4] lists no former member whom only a deleted repayment names in Balances', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee', YOU, { amount: '20.00', sharers: [YOU] });
   await repay({ from: 'Blake', to: 'Casey', amount: '5' });
@@ -1033,7 +1029,6 @@ test('[GROUPS-75.3] [GROUPS-71.3] lists no former member whom only a deleted rep
     'Paid $20.00 · Share $20.00',
     'Casey',
     'Settled up',
-    'Paid $0.00 · Share $0.00',
   ]);
 });
 
@@ -1066,25 +1061,25 @@ test('[GROUPS-68.10] shows the period row and — again once the repayment of a 
   expect(totalLines(brisbane())).toEqual(['—']);
 });
 
-test('[GROUPS-69.6] takes a deleted repayment out of your net balance, and counts it again once it is restored', async () => {
+test('[GROUPS-69.7] takes a deleted repayment out of your net balance, and counts it again once it is restored', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '5' });
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $15.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $15.00']),
   );
 
   await deleteRepayment('Brisbane', 'You paid Casey');
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $20.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $20.00']),
   );
   await pressUndo(NOTICE_OF);
 
   await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(['You owe: $15.00']),
+    expect(balanceLines('Brisbane')).toEqual(['You owe $15.00']),
   );
 });
 
-test('[GROUPS-71.3] shows no Repaid line for anyone once the only repayment is deleted, and the nets still add up to 0', async () => {
+test('[GROUPS-71.4] shows no Repaid line for anyone once the only repayment is deleted, and the nets still add up to 0', async () => {
   await startWithDinner();
   await spend('Taxi', YOU, { amount: '20.00', sharers: ['Casey', 'Blake'] });
   await spend('Tickets', YOU, { amount: '20.00', sharers: ['Blake'] });
@@ -1099,10 +1094,10 @@ test('[GROUPS-71.3] shows no Repaid line for anyone once the only repayment is d
     'Paid $100.00 · Share $20.00',
     'Casey',
     'Owes $30.00',
-    'Paid $0.00 · Share $30.00',
+    'Share $30.00',
     'Blake',
     'Owes $50.00',
-    'Paid $0.00 · Share $50.00',
+    'Share $50.00',
   ]);
 });
 

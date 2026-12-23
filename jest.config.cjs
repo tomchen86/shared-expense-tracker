@@ -55,7 +55,7 @@ module.exports = {
     './apps/mobile/src/backup/category-names.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 98 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 98.03 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
     // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
@@ -63,7 +63,7 @@ module.exports = {
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
     // Android's list dialog of a more_vert menu (SHELL-48.3).
     './apps/mobile/src/ui/list-dialog.android.tsx': { branches: 100 },
-    './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
+    './apps/mobile/src/groups/group-summary.tsx': { branches: 90 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
@@ -125,7 +125,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.29 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.82 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.

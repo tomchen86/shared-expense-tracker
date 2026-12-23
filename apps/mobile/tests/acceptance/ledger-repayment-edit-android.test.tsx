@@ -185,7 +185,7 @@ test('[LEDGER-377.1] moves the repayment to the trash from the dialog of the det
     expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']),
   );
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $40.00"]);
   expect(noticeShown()).toBe(true);
 });
 
@@ -341,5 +341,5 @@ test('[LEDGER-375.1] keeps Edit Repayment open when Back is pressed while the ch
   expect(await storedRepayments(file)).toMatchObject([{ amountMinor: 1500 }]);
   await goBackFrom(REPAYMENT);
   await showGroup('Brisbane');
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $25.00"]);
 });

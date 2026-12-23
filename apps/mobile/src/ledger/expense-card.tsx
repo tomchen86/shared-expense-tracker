@@ -229,12 +229,11 @@ export function repaymentTitle(
   userId: string,
   t: Translate,
 ) {
-  const payer =
-    repayment.payerUserId === userId ? t('groups.you') : repayment.payerName;
-  const receiver =
-    repayment.receiverUserId === userId
-      ? t('groups.yourself')
-      : repayment.receiverName;
+  const { payerName: payer, receiverName: receiver } = repayment;
+  if (repayment.payerUserId === userId)
+    return t('repayments.youPaid', { receiver });
+  if (repayment.receiverUserId === userId)
+    return t('repayments.paidYou', { payer });
   return t('repayments.paid', { payer, receiver });
 }
 

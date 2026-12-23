@@ -88,6 +88,9 @@ export function setAppLanguage(tag: string | null) {
   phone.appLanguage = tag;
 }
 
+/** The language selected for the app on the phone, in the app or in the phone's settings; null while none is. */
+export const appLanguage = () => phone.appLanguage;
+
 /** The region the phone is set to; unless set, the one in its language. */
 export function setPhoneRegion(region: string) {
   phone.region = region;

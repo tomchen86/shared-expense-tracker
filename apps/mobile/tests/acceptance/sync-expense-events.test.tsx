@@ -51,7 +51,7 @@ import {
   SAVE_FILTER,
   capsuleTexts,
   choose,
-  pressDeleteSaved,
+  deleteSaved,
   pressInFilters,
   savedFilterNames,
   watchPrompts,
@@ -899,7 +899,7 @@ test("[LEDGER-124.1] writes no event when the order of a shared ledger's screen 
   expect(await unsent()).toEqual(before);
 });
 
-test("[LEDGER-140.3] [LEDGER-143.5] writes no event when the filter of a shared ledger's screen is changed, saved or deleted", async () => {
+test("[LEDGER-140.3] [LEDGER-143.6] writes no event when the filter of a shared ledger's screen is changed, saved or deleted", async () => {
   await startShared();
   await addDinner();
   const before = await unsent();
@@ -916,8 +916,7 @@ test("[LEDGER-140.3] [LEDGER-143.5] writes no event when the filter of a shared 
   expect(savedFilterNames()).toEqual(['Mine']);
   expect(await unsent()).toEqual(before);
 
-  await pressDeleteSaved('Mine');
-  await pressAlertButton('Delete');
+  await deleteSaved('Mine');
   expect(savedFilterNames()).toEqual([]);
   await closeFilters();
   expect(await unsent()).toEqual(before);
