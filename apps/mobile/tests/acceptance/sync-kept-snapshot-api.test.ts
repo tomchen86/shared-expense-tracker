@@ -220,7 +220,7 @@ test('[SYNC-389.3] [SYNC-125.4] a new phone that takes a snapshot in stores its 
   expect(await syncedRepaymentsOf(c)).toEqual(await syncedRepaymentsOf(a));
 });
 
-test("[SYNC-390.3] [SYNC-114.5] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
+test("[SYNC-390.4] [SYNC-114.5] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const { expenses } = await ledgerOf(a);
@@ -250,6 +250,30 @@ test("[SYNC-390.3] [SYNC-114.5] [SYNC-124.2] a snapshot holds an expense's store
   // Nothing else of the expense changed.
   expect((await ledgerOf(a)).expenses).toEqual(expenses);
   expect((await ledgerOf(c)).expenses).toEqual(expenses);
+});
+
+test("[SYNC-390.4] [SYNC-540.1] a snapshot holds the short address of an expense's store, and a new phone stores it", async () => {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, b } = setup;
+  const [dinner] = (await ledgerOf(a)).expenses;
+  const stamp = await stampOf(b, NOW);
+  const store = {
+    ...STARBUCKS,
+    shortAddress: 'No. 7 Xinyi Rd Sec 5, Xinyi District',
+  };
+
+  const { first, second, c } = await throughSnapshots(setup, {
+    version: 1,
+    stamp,
+    type: 'expense',
+    id: dinner.id,
+    units: { store: { value: store } },
+  });
+
+  expect(unitIn(first, dinner.id, 'store')).toEqual({ value: store, stamp });
+  expect(unitIn(second, dinner.id, 'store')).toEqual({ value: store, stamp });
+  expect(await storeOn(a, dinner.id)).toEqual(store);
+  expect(await storeOn(c, dinner.id)).toEqual(store);
 });
 
 test("[SYNC-391.2] [SYNC-114.5] [SYNC-124.2] a snapshot holds the split in an expense's money, every row of it, a new phone stores it, and both phones hold the amount, payments and shares as before", async () => {
@@ -344,7 +368,7 @@ async function onlyBySnapshot(setup: Setup, event: unknown, unit: string) {
   return unitIn(await contentFor(a, key), dinner.id, unit);
 }
 
-test("[SYNC-125.4] [SYNC-390.3] on a new phone an expense is at the store its snapshot holds, and was last edited at the latest stamp of its units, its store's later one too", async () => {
+test("[SYNC-125.4] [SYNC-390.4] on a new phone an expense is at the store its snapshot holds, and was last edited at the latest stamp of its units, its store's later one too", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;
@@ -407,7 +431,7 @@ test('[SYNC-125.4] on a new phone the stamp of the money counts when its last ch
   expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([LATER]);
 });
 
-test("[SYNC-390.3] [SYNC-127.4] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
+test("[SYNC-390.4] [SYNC-127.4] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;

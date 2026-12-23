@@ -242,7 +242,7 @@ export type UnitBaseline<Values = Record<string, unknown>> = {
 
 /**
  * An expense's units as its stored row holds them: the six without the store, which goes on
- * its own (SYNC-23.5, SYNC-390.3), the money carrying `split`, which stands for the way the
+ * its own (SYNC-23.5, SYNC-390.4), the money carrying `split`, which stands for the way the
  * expense has (SYNC-391.2), or none.
  */
 export function storedExpenseUnits(
@@ -383,7 +383,7 @@ async function writeEvent(
   change: { type: SyncRecordType; id: string } & (
     { units: object } | { deleted: true }
   ),
-  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.3). */
+  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.4). */
   at?: SyncStamp,
   fixedBases = '',
 ) {
@@ -497,7 +497,7 @@ export async function writeLocalChange<T extends SyncRecordType>(
 
 /**
  * Writes the event that gives the expense `store`, or no store, with no base: at `at`, or
- * at the phone's next stamp (SYNC-411.3). Rejects with `SyncEventTooLargeError`, having
+ * at the phone's next stamp (SYNC-411.4). Rejects with `SyncEventTooLargeError`, having
  * written nothing, when the event is too large.
  */
 export async function writeStoreEvent(

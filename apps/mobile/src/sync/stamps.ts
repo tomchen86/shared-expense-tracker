@@ -55,14 +55,14 @@ const placeholders = (values: readonly unknown[]) =>
 /**
  * Where an event's stamp stands in the local data, as `record/unit/stamp`: each unit it
  * changed, and the record's creation (the unit `''`). Two events of a record can share a
- * stamp, and each stands only for its own units (SYNC-411.3).
+ * stamp, and each stands only for its own units (SYNC-411.4).
  */
 function placesOf(row: Unsent): string[] {
   const record = recordOf(row);
   const old = keyOf(row.event.stamp);
   const names = unitNames(row.event);
   // An event that gives an expense only its store never created the record: it can
-  // share the stamp of the event that did (SYNC-411.3).
+  // share the stamp of the event that did (SYNC-411.4).
   if (names.length !== 1 || names[0] !== 'store') names.push('');
   return names.map((name) => `${record}/${name}/${old}`);
 }

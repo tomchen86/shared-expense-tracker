@@ -273,7 +273,7 @@ test('[SYNC-21.1] moves nothing to the trash and writes no event when a write fa
 
 // Adding
 
-test('[SYNC-22.3] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
+test('[SYNC-22.4] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
   await startShared();
 
   const events = await eventsOf(addDinner);
@@ -282,7 +282,7 @@ test('[SYNC-22.3] writes a first event with all six units and no base when an ex
   expect(events).toEqual([await dinnerCreated(dinner.id)]);
 });
 
-test('[SYNC-22.3] writes the note, the date and the category the expense was added with', async () => {
+test('[SYNC-22.4] writes the note, the date and the category the expense was added with', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -324,7 +324,7 @@ test('[SYNC-22.3] writes the note, the date and the category the expense was add
   ]);
 });
 
-test("[SYNC-22.3] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
+test("[SYNC-22.4] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addExpense();
