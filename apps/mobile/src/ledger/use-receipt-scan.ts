@@ -35,11 +35,12 @@ export function useCanScan(currency: string) {
 }
 
 /**
- * The key of the New Expense route that finished opening last. The navigator keeps it: a form whose
- * read failed is a new one after Try Again (SHELL-61.1), and the system says only once that its
- * route has opened, maybe while the error shows.
+ * The keys of the New Expense routes that have finished opening. The navigator keeps them: a form
+ * whose read failed is a new one after Try Again (SHELL-61.1), and the system says only once that
+ * its route has opened, maybe while the error shows. All of them, for iOS does not say it again of
+ * a form when a second one over it closes.
  */
-export const OpenedNewExpense = createContext<string | undefined>(undefined);
+export const OpenedNewExpenses = createContext<readonly string[]>([]);
 
 /**
  * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
@@ -47,7 +48,7 @@ export const OpenedNewExpense = createContext<string | undefined>(undefined);
  */
 export function useReceiptScan(editor: ExpenseFormEditor) {
   const t = useMessages();
-  const atRest = useContext(OpenedNewExpense) === useRoute().key;
+  const atRest = useContext(OpenedNewExpenses).includes(useRoute().key);
   const canScan = useCanScan(editor.currency);
   const isOffered = useScanSetting() && canScan && !editor.isEdit;
   const { saving } = editor;

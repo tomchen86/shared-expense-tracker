@@ -1,5 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { holdDown } from '../../tests/acceptance/shell-actions-app';
 import { MemberAndStoreRows } from '../../tests/ui/row-accessibility-fixtures';
 import { LanguageProvider } from './i18n/provider';
@@ -15,10 +16,15 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   usePathname: () => '/',
   useLocalSearchParams: () => ({ id: 'group' }),
+  useNavigation: () => ({}),
 }));
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 0,
   usePreventRemove: () => {},
+  useRoute: () => ({ key: 'members' }),
+  useNavigationState: (
+    select: (state: { index: number; routes: { key: string }[] }) => unknown,
+  ) => select({ index: 0, routes: [{ key: 'members' }] }),
 }));
 jest.mock('./header-actions', () => ({ HeaderActions: () => null }));
 jest.mock('./sheet', () => ({
@@ -27,6 +33,18 @@ jest.mock('./sheet', () => ({
 jest.mock('./use-sheet-scroll', () => ({
   useSheetScroll: () => ({ scrollProps: {}, bottomPadding: 0 }),
 }));
+
+/** The rows with the safe area that Members reads. */
+const Rows = () => (
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 402, height: 874 },
+      insets: { top: 62, right: 0, bottom: 34, left: 0 },
+    }}
+  >
+    <MemberAndStoreRows />
+  </SafeAreaProvider>
+);
 
 test.each([
   {
@@ -53,7 +71,7 @@ test.each([
     mockLanguage = language;
     await render(
       <LanguageProvider>
-        <MemberAndStoreRows />
+        <Rows />
         {Platform.OS === 'android' && (
           <>
             <MenuField
@@ -89,7 +107,7 @@ test('the row of a member shows that it is pressed', async () => {
   mockLanguage = 'en';
   await render(
     <LanguageProvider>
-      <MemberAndStoreRows />
+      <Rows />
     </LanguageProvider>,
   );
   const row = screen.getByRole('button', { name: 'Alex, Joined' });

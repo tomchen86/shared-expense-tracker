@@ -33,7 +33,7 @@ export function jsonIn(bytes: Uint8Array): unknown {
   }
 }
 
-/** What an event is encrypted with besides its key: five lines of ASCII (SYNC-67.1). */
+/** What an event is encrypted with besides its key: five lines of ASCII (SYNC-67.2). */
 export const associatedData = (
   groupId: string,
   eventId: string,
@@ -47,7 +47,7 @@ export const associatedData = (
   );
 
 /**
- * An event's plaintext (SYNC-67.1): its stored content written as JSON. The phone writes
+ * An event's plaintext (SYNC-67.2): its stored content written as JSON. The phone writes
  * the content so, and this gives the same text again; an import can bring content with
  * other spacing or a key written twice, which goes up once, with the last value written
  * (BACKUP-60.1), as every read of it takes.
@@ -64,7 +64,7 @@ export function eventPlaintext(content: string): Uint8Array {
   }
 }
 
-/** `events` as an upload carries them, each encrypted under `key` with a nonce of its own (SYNC-67.1). */
+/** `events` as an upload carries them, each encrypted under `key` with a nonce of its own (SYNC-67.2). */
 export function encryptEvents(
   groupId: string,
   deviceId: string,

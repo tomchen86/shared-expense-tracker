@@ -47,7 +47,7 @@ function held(file: string, table: string, column: string, where: string) {
 
 // The event ID of an event this phone uploads
 
-/** A lowercase version 4 UUID, the event ID the API takes (SYNC-53.1). */
+/** A lowercase version 4 UUID, the event ID the API takes (SYNC-53.2). */
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

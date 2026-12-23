@@ -97,8 +97,8 @@ async function writeEvents(phone: Phone, count: number) {
   return unsentIds(phone);
 }
 
-describe('SYNC-67.1', () => {
-  test('[SYNC-67.1] uploads each event encrypted under the group key, bound to the group, the event, the device and the key epoch', async () => {
+describe('SYNC-67.2', () => {
+  test('[SYNC-67.2] uploads each event encrypted under the group key, bound to the group, the event, the device and the key epoch', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     await addExpense(a);
     const [dinner] = await unsent(a);
@@ -124,7 +124,7 @@ describe('SYNC-67.1', () => {
     );
   });
 
-  test('[SYNC-67.1] encrypts text outside ASCII as UTF-8, and the other phone reads the same text', async () => {
+  test('[SYNC-67.2] encrypts text outside ASCII as UTF-8, and the other phone reads the same text', async () => {
     const { a, b, A, brisbane, key } = await twoPhones();
     // Characters that take two, three and four bytes in UTF-8.
     const title = '晚餐 🍜🧡';
@@ -155,7 +155,7 @@ describe('SYNC-67.1', () => {
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
   });
 
-  test('[SYNC-67.1] the ciphertext opens with no other associated data', async () => {
+  test('[SYNC-67.2] the ciphertext opens with no other associated data', async () => {
     const { a, A, B, brisbane, tokyo, key } = await twoPhones();
     await addExpense(a);
     await sync(a);
@@ -181,7 +181,7 @@ describe('SYNC-67.1', () => {
     expect(opened(randomKey(), envelope, stored.content)).toBeUndefined();
   });
 
-  test('[SYNC-67.1] takes a new nonce from expo-crypto for every encryption, also when an event is uploaded again', async () => {
+  test('[SYNC-67.2] takes a new nonce from expo-crypto for every encryption, also when an event is uploaded again', async () => {
     const { a } = await twoPhones();
     await addExpense(a);
     await addExpense(a, { title: 'Lunch' });
@@ -203,7 +203,7 @@ describe('SYNC-67.1', () => {
     expect(forbiddenDraws()).toEqual([]);
   });
 
-  test('[SYNC-67.1] encrypts under the key epoch of the phone', async () => {
+  test('[SYNC-67.2] encrypts under the key epoch of the phone', async () => {
     const { a, A, brisbane, key } = await twoPhones();
     const second = randomKey();
     await setEpoch(brisbane, 2);
@@ -230,7 +230,7 @@ describe('SYNC-67.1', () => {
     );
   });
 
-  test('[SYNC-67.1] what an event holds leaves the phone as ciphertext only', async () => {
+  test('[SYNC-67.2] what an event holds leaves the phone as ciphertext only', async () => {
     const { a } = await twoPhones();
     await addExpense(a, { title: 'Zanzibar ferry', note: 'Stone Town pier' });
     const from = mark();
@@ -751,8 +751,9 @@ describe('SYNC-94.1', () => {
   });
 });
 
-test('[SYNC-67.1] an upload signed by the phone is what its own key epoch and events say', async () => {
-  // The whole request, read as the API reads it: nothing but the key epoch and the events.
+test('[SYNC-67.2] an upload signed by the phone is what its own key epoch and events say', async () => {
+  // The whole request, read as the API reads it: nothing but the key epoch, the events and
+  // the kinds of record they add (SYNC-520.1).
   const { a, key } = await twoPhones();
   await addExpense(a);
   const [dinner] = await unsent(a);
@@ -766,8 +767,10 @@ test('[SYNC-67.1] an upload signed by the phone is what its own key epoch and ev
   const body = JSON.parse(Buffer.from(request.body).toString('utf8')) as {
     epoch: number;
     events: { id: string; content: string }[];
+    added: unknown;
   };
-  expect(Object.keys(body).sort()).toEqual(['epoch', 'events']);
+  expect(Object.keys(body).sort()).toEqual(['added', 'epoch', 'events']);
+  expect(body.added).toEqual(['expense']);
   expect(body.events.map((event) => Object.keys(event).sort())).toEqual([
     ['content', 'id'],
   ]);

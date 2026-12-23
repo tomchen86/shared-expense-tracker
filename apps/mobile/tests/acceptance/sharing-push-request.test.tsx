@@ -235,8 +235,8 @@ async function expectBrisbanesCard(line: string) {
   );
 }
 
-describe('SHARING-410.1', () => {
-  test('[SHARING-410.1] shows no prompt when the app launches, an invite link is opened and the form is filled in', async () => {
+describe('SHARING-410.2', () => {
+  test('[SHARING-410.2] shows no prompt when the app launches, an invite link is opened and the form is filled in', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -251,7 +251,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] asks once when the API answers that the first request is sent, and Join Group shows waiting for approval while the prompt is unanswered', async () => {
+  test('[SHARING-410.2] asks once when the API answers that the first request is sent, and Join Group shows waiting for approval while the prompt is unanswered', async () => {
     userWillAnswer('later');
 
     await sent();
@@ -261,7 +261,7 @@ describe('SHARING-410.1', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test('[SHARING-410.1] does not ask when a request has no result, and asks when Try Again gets it sent', async () => {
+  test('[SHARING-410.2] does not ask when a request has no result, and asks when Try Again gets it sent', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -278,7 +278,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask when the request is refused', async () => {
+  test('[SHARING-410.2] does not ask when the request is refused', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -297,7 +297,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask when an opening finds that the API took a request the phone holds as not sent, and asks when the next request is sent', async () => {
+  test('[SHARING-410.2] does not ask when an opening finds that the API took a request the phone holds as not sent, and asks when the next request is sent', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -320,7 +320,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] never asks again once the user has answered: not for a second request, and not after a relaunch', async () => {
+  test('[SHARING-410.2] never asks again once the user has answered: not for a second request, and not after a relaunch', async () => {
     userWillAnswer("Don't Allow");
     tokyoInvites();
     const app = await sent();
@@ -335,7 +335,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test("[SHARING-410.1] never asks again after Don't Allow where the system would show its prompt again, as Android does after one refusal: not for a second request after a relaunch", async () => {
+  test("[SHARING-410.2] never asks again after Don't Allow where the system would show its prompt again, as Android does after one refusal: not for a second request after a relaunch", async () => {
     systemPromptsAgain();
     userWillAnswer("Don't Allow");
     tokyoInvites();
@@ -351,7 +351,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] [SHARING-411.2] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
+  test('[SHARING-410.2] [SHARING-411.3] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
     resetPush({ permission: 'allowed' });
 
     await sent();
@@ -360,7 +360,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(0);
   });
 
-  test('[SHARING-410.1] a second request sent while the prompt is showing does not ask again', async () => {
+  test('[SHARING-410.2] a second request sent while the prompt is showing does not ask again', async () => {
     userWillAnswer('later');
     tokyoInvites();
     await sent();
@@ -374,8 +374,8 @@ describe('SHARING-410.1', () => {
   });
 });
 
-describe('SHARING-411.2', () => {
-  test("[SHARING-411.2] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
+describe('SHARING-411.3', () => {
+  test("[SHARING-411.3] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
     userWillAnswer('later');
     await sent();
     const before = await handOversAtRest();
@@ -393,7 +393,7 @@ describe('SHARING-411.2', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test("[SHARING-411.2] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
+  test("[SHARING-411.3] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
     userWillAnswer('later');
     await sent();
     expect(promptIsShowing()).toBe(true);
@@ -405,7 +405,7 @@ describe('SHARING-411.2', () => {
     expect(tokenReads()).toBe(0);
   });
 
-  test('[SHARING-411.2] hands the token at each request sent, also the one it handed before', async () => {
+  test('[SHARING-411.3] hands the token at each request sent, also the one it handed before', async () => {
     tokyoInvites();
     await waiting();
 
@@ -426,7 +426,7 @@ describe('SHARING-423.1', () => {
   const chinese = { token: DANA_TOKEN, language: 'zh-Hant' };
 
   test.each(['on return', 'while active'])(
-    '[SHARING-411.2] [SHARING-423.1] signs the token and current app language together after a switch %s at the prompt',
+    '[SHARING-411.3] [SHARING-423.1] signs the token and current app language together after a switch %s at the prompt',
     async (when) => {
       setPhoneLanguage('en-AU');
       userWillAnswer('later');
@@ -919,6 +919,8 @@ describe('SHARING-415.1', () => {
     ['a request to join', { kind: 'join-request', groupId: BRISBANE_ID }],
     ['an approval', { kind: 'join-approved', code: CODE_A }],
     ['a rejection', { kind: 'join-declined', code: CODE_A }],
+    ['a new expense', { kind: 'new-expense', groupId: BRISBANE_ID }],
+    ['a new repayment', { kind: 'new-repayment', groupId: BRISBANE_ID }],
     ['a kind it does not know', { kind: 'something-newer' }],
     ['no data', undefined],
   ])(
@@ -1054,10 +1056,15 @@ describe('SHARING-417.1', () => {
   });
 });
 
-describe('SHARING-418.1', () => {
+describe('SHARING-418.2', () => {
   test.each([
-    ['another kind', { kind: 'new-expense', groupId: BRISBANE_ID }],
+    ['another kind', { kind: 'new-comment', groupId: BRISBANE_ID }],
     ['a request to join with no group', { kind: 'join-request' }],
+    ['a new expense with no group', { kind: 'new-expense' }],
+    [
+      'a new repayment whose group ID is none',
+      { kind: 'new-repayment', groupId: '../settings' },
+    ],
     [
       'a group ID that is none',
       { kind: 'join-request', groupId: '../settings' },
@@ -1069,7 +1076,7 @@ describe('SHARING-418.1', () => {
     ['no data', undefined],
     ['null', null],
   ])(
-    '[SHARING-418.1] a tap on a notification with %s opens no screen and shows no alert',
+    '[SHARING-418.2] a tap on a notification with %s opens no screen and shows no alert',
     async (_, data) => {
       await waiting();
       await tapTab('Expenses');

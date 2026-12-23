@@ -411,7 +411,7 @@ test("[SYNC-32.1] leaves another group's member as they are when a shared ledger
 
 // The limit of 20 members
 
-test('[GROUPS-105.1] keeps every member when another phone takes a shared ledger past 20, and offers Add Member only once it has fewer than 20 again', async () => {
+test('[GROUPS-105.2] keeps every member when another phone takes a shared ledger past 20, and offers Add Member only once it has fewer than 20 again', async () => {
   await startShared({ Brisbane: names(19) });
   const brisbane = await groupId('Brisbane');
   await showMembers('Brisbane');
@@ -430,7 +430,7 @@ test('[GROUPS-105.1] keeps every member when another phone takes a shared ledger
   expect(linesIn(screenOf('Members'))).not.toContain(MEMBER_LIMIT_NOTE);
 });
 
-test('[GROUPS-105.1] [GROUPS-29.2] closes a name field that holds a name when another phone adds the 20th member, and opens an empty one later', async () => {
+test('[GROUPS-105.2] [GROUPS-29.2] closes a name field that holds a name when another phone adds the 20th member, and opens an empty one later', async () => {
   await startShared({ Brisbane: names(18) });
   const brisbane = await groupId('Brisbane');
   await showMembers('Brisbane');

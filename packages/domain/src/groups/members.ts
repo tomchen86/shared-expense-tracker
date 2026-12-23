@@ -1,4 +1,4 @@
-/** The most members a shared group has when one is added to it (GROUPS-105.1). */
+/** The most members a shared group has when one is added to it (GROUPS-105.2). */
 export const MAX_SHARED_GROUP_MEMBERS = 20;
 
 /** Only local additions to a shared group are limited. Former members do not count. */
