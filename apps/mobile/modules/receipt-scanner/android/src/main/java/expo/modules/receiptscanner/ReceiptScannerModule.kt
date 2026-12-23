@@ -100,9 +100,10 @@ class ReceiptScannerModule : Module() {
       quietly { chosen().codes(number, part) }
     }
 
+    // Hong Kong's, which has kana: for them Android's plain Big5 gives characters that show as a box.
     Function("textOfBig5") { bytes: ByteArray ->
       try {
-        Charset.forName("Big5").newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        Charset.forName("Big5-HKSCS").newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
       } catch (_: CharacterCodingException) {
         null
       }

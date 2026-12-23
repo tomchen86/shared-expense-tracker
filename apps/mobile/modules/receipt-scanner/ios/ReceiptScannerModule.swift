@@ -52,10 +52,13 @@ public class ReceiptScannerModule: Module {
     }
 
     // As Windows has it, which knows some characters more than Apple's Big5 does, `碁` and `粧` among them.
+    // Hong Kong's has kana too, but reads some signs otherwise, `·` among them.
     Function("textOfBig5") { (bytes: Data) -> String? in
-      let encoding = CFStringEncoding(CFStringEncodings.dosChineseTrad.rawValue)
-      return String(
-        data: bytes, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding)))
+      for known in [CFStringEncodings.dosChineseTrad, .big5_HKSCS_1999] {
+        let encoding = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(known.rawValue))
+        if let text = String(data: bytes, encoding: .init(rawValue: encoding)) { return text }
+      }
+      return nil
     }
 
     AsyncFunction("giveBack") { () throws in
