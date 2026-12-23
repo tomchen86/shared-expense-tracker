@@ -78,6 +78,15 @@ jest.mock('expo-localization', () => {
   };
 });
 
+// Material Symbols drawn as images come from the symbol font on the phone. Here
+// each image is named after its symbol instead, as in the tab bar's tests.
+jest.mock('expo-symbols', () => ({
+  ...jest.requireActual('expo-symbols'),
+  unstable_getMaterialSymbolSourceAsync: async (symbol: string) => ({
+    uri: `material-symbol:${symbol}`,
+  }),
+}));
+
 let directory: string;
 let alerts: ReturnType<typeof watchAlerts>;
 

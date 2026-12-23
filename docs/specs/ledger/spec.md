@@ -1339,7 +1339,7 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 
 #### Scenario: a total that was not read
 
-- **WHEN** a receipt with the store `Harbour Deli`, the date 2026-10-14 and two items, but no total, is scanned
+- **WHEN** the deli's receipt is scanned, but the amount of its `Total` was not read (LEDGER-500.1)
 - **THEN** the title is "Harbour Deli" and the date `2026-10-14`, the amount is empty, and the alert says "No total in USD was found on the receipt, so the amount was not filled in."
 
 #### Scenario: nothing read

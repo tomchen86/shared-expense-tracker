@@ -15,7 +15,7 @@ import {
   titleField,
 } from './ledger-expense-app';
 import { groupAddButton } from './ledger-group-expense-app';
-import { openGroup } from './group-details-app';
+import { barTitled, openGroup } from './group-details-app';
 import { setShortcut } from './ledger-list-period-app';
 import {
   scanner,
@@ -112,8 +112,17 @@ export const GROCER = receipt({
   items: GROCER_ITEMS,
   total: '23.00',
 });
-/** A store and a date, but no total. */
-export const NO_TOTAL = receipt({ store: 'Harbour Deli', date: '14/10/2026' });
+/** The deli's receipt, but its total was not read (LEDGER-500.1). */
+export const NO_TOTAL = receipt({
+  store: 'Harbour Deli',
+  date: '14/10/2026',
+  items: [
+    ['Soup', '6.50'],
+    ['Rye Bread', '4.00'],
+    ['Subtotal', '10.50'],
+    ['Total'],
+  ],
+});
 /** What LEDGER-501.1 reads as nothing. */
 export const IN_EUROS = receipt({
   store: 'Harbour Deli',
@@ -145,10 +154,10 @@ export async function setScanning(on: boolean) {
   await settle();
 }
 
-/** Opens New Expense with the + button of the group's screen. */
+/** Opens New Expense with the + button of the group's screen, which stays open under the form. */
 export async function openNewExpenseIn(group: string) {
   await tapTab('Groups');
-  await openGroup(group);
+  if (barTitled(group) === undefined) await openGroup(group);
   await fireEvent.press(groupAddButton(group)!);
   await expectForm('New Expense');
 }
@@ -200,6 +209,11 @@ interface BarItem {
 
 const modifiersOf = (view: HostView) =>
   (view.props.modifiers ?? []) as Modifier[];
+/** Jest names every SwiftUI view alike, so what it is given tells which one it is. */
+const swiftViews = (prop: string, root: HostView) =>
+  nativeViews(/ExpoUI/, root).filter(({ props }) => props[prop] !== undefined);
+const swiftMenus = (root: HostView) => swiftViews('hasPrimaryAction', root);
+const swiftButtons = (root: HostView) => swiftViews('onButtonPress', root);
 const swiftLabel = (view: HostView) =>
   modifiersOf(view).find(({ $type }) => $type === 'accessibilityLabel')
     ?.label ?? (view.props.label as string | undefined);
@@ -240,8 +254,8 @@ interface Drawn {
  */
 export function rightOfHeader(): Drawn[] {
   const drawn = rightViews().map((subview): Drawn => {
-    const [menu] = nativeViews(/MenuView$/, subview);
-    const [image] = nativeViews(/ImageView$/, subview);
+    const [menu] = swiftMenus(subview);
+    const [image] = swiftViews('systemName', subview);
     return {
       name: menu && swiftLabel(menu),
       icon: menu?.props.systemImage ?? image?.props.systemName,
@@ -297,12 +311,10 @@ export function findScanButton(name = SCAN): ScanButton | undefined {
       },
     };
   }
-  const menu = nativeViews(/MenuView$/, bar).find(
-    (view) => swiftLabel(view) === name,
-  );
+  const menu = swiftMenus(bar).find((view) => swiftLabel(view) === name);
   if (menu !== undefined) {
     const disabled = swiftDisabled(menu);
-    const entries = disabled ? [] : nativeViews(/_Button$/, menu);
+    const entries = disabled ? [] : swiftButtons(menu);
     return {
       disabled,
       tap: async () => {
