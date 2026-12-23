@@ -3402,7 +3402,7 @@ describe('SHARING-410.2 after a move', () => {
   });
 });
 
-describe('SHARING-413.2 after a move', () => {
+describe('SHARING-413.3 after a move', () => {
   test.each([
     [
       'is answered with 500',
@@ -3410,7 +3410,7 @@ describe('SHARING-413.2 after a move', () => {
     ],
     ['has no answer', () => apiLosesNextAnswer(handingTheToken)],
   ])(
-    '[SHARING-412.2] [SHARING-413.2] a hand-over at the end of a move that %s is not sent again by the app going back to how it is after loading, only at the next opening',
+    '[SHARING-412.2] [SHARING-413.3] a hand-over at the end of a move that %s is not sent again by the app going back to how it is after loading, only at the next opening',
     async (_, fails) => {
       const NEW_TOKEN = 'ExponentPushToken[NewNewNewNewNewNewNewN]';
       resetPush({ permission: 'denied', token: NEW_TOKEN });
