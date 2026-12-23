@@ -5,22 +5,29 @@ import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AddButtonProps } from './add-button';
 import { GlassSurface } from './glass-surface';
+import { HeldEntries } from './header-actions.ios';
+import { screenReaderActions } from './held-actions';
+import { InvisibleMenu } from './menu-field.ios';
 import { useThemeColors } from './theme';
 
-export function AddButton({ label, onPress }: AddButtonProps) {
+export function AddButton({ label, onPress, held }: AddButtonProps) {
   const t = useMessages();
 
   const colors = useThemeColors();
   const { bottom } = useSafeAreaInsets();
 
+  function run() {
+    void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
+    onPress();
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label ?? t('ledger.add')}
-      onPress={() => {
-        void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
-        onPress();
-      }}
+      {...(held && screenReaderActions(held))}
+      // Both this and the menu hear of a tap, and only the menu knows whether it has opened.
+      onPress={held ? () => {} : run}
       style={({ pressed }) => [
         styles.button,
         { bottom: bottom + 16 },
@@ -35,6 +42,12 @@ export function AddButton({ label, onPress }: AddButtonProps) {
           accessibilityElementsHidden
           accessible={false}
         />
+        {/* Inside the button and its glass, so that both still hear of the finger (SHELL-44.1, SHELL-45.1). */}
+        {held && (
+          <InvisibleMenu onPrimaryAction={run}>
+            <HeldEntries held={held} />
+          </InvisibleMenu>
+        )}
       </GlassSurface>
     </Pressable>
   );

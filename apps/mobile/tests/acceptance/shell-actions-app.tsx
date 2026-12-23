@@ -227,12 +227,26 @@ const touch = () => ({
 
 /** Puts a finger on `view` and keeps it there. */
 export async function holdDown(view: HostView) {
+  // Android's ripple sends commands to the native view, which Jest's view does not have.
+  Object.assign(
+    jest.requireMock<object>(
+      'react-native/Libraries/Components/View/ViewNativeComponent',
+    ),
+    { Commands: { hotspotUpdate() {}, setPressed() {} } },
+  );
   await fireEvent(view, 'responderGrant', touch());
 }
 
-/** Lifts the finger, once React Native's shortest press has passed. */
-export async function liftFinger(view: HostView) {
+/**
+ * Lifts the finger, once React Native's shortest press has passed. `meanwhile` is what else the
+ * system reports in the same moment.
+ */
+export async function liftFinger(
+  view: HostView,
+  meanwhile?: () => Promise<void>,
+) {
   await fireEvent(view, 'responderRelease', touch());
+  await meanwhile?.();
   // renderRouter fakes the timers and Date, so this runs the press-out that
   // React Native holds back until its shortest press has passed.
   await act(async () => {
