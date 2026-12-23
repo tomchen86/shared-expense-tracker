@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Groups: the group list on the Groups root screen, New Group, which creates a group, each group's screen, and Members, Rename Member and Rename Group, opened from the group's screen; archiving and restoring groups, and Archived Groups on the Settings tab, which lists archived groups; and the groups and members stored in the local data (ADR-0006). Each group has a group ID, a name and members; each member has a member ID and a name, your member in a group also has a user ID, and members added from Members have no user ID. You are this phone's local identity: your user ID, personal space ID, personal participant ID and name are all in the local identity (shell). A name has been saved when the name is not the empty string. Your member in a group is the member whose user ID equals your user ID; the group's other members are others. A former member is someone who was removed from a group and has not been added back; a group's members count only its current members, not former members. A shared ledger is a group that has become a shared ledger on this phone (sync). Two member names are the same name when they are the same after being trimmed and converted to lowercase (JavaScript's `toLowerCase()`, not depending on the device's language setting). New Group is the form that creates a group. A group is being created from when New Group starts writing the group to the local data until it is saved or cannot be saved. Rename Member and Rename Group are the name forms; Members' name field is the field for adding a member that appears after "Add Member" is tapped on Members (GROUPS-29.2); Members' member list is the member rows, plus the "Add Member" or name field at the end, and the sentence below the list about the limit on the number of people (GROUPS-105.1); "Invite with Link" is above the member list, in a section of its own, not a row of the list (GROUPS-106.2), and for the Invite it opens, see sharing; a request on the phone is a request this phone made with an invite link to join someone else's group, in any of the six states (sharing), and the request's card is the card the Groups root screen shows for it (GROUPS-108.2); a received request is a request that this phone can read, from another phone to join a shared ledger on this phone (sharing's SHARING-190.2, SHARING-191.3), and among them a takeover request is one to take over a member who already has a phone (sharing's SHARING-191.3); they show in the button on the group's screen (GROUPS-130.2) and in the requests section of Members (GROUPS-131.2), and tapping one pops up the request's menu (GROUPS-132.2); a member with a phone is a member for whom the shared ledger stores a user ID, or a member that another phone's entry in the roster represents, whatever that entry's user ID (sync's SYNC-251.2, sharing's SHARING-95.2): your member always is, and so is a member another phone represents with your user ID, though no user ID is stored for that member; saving is in progress from when a name form or Members' name field starts writing to the local data until it is saved or cannot be saved, so while the name is blank or is the same name as a member's, or while the app is still asking whether to add a former member back, saving is not in progress; removing is in progress from when Remove from Group is chosen until it is saved or cannot be saved; when a member another phone represents is removed, it is from when "Remove" is tapped in the confirmation until the removal has a result (GROUPS-151.1); leaving is in progress from when "Leave" is tapped in the confirmation until leaving has a result. A member another phone represents is a member that another phone's entry in the shared ledger's roster represents, whatever that entry's user ID (sync's SYNC-251.2). A read-only copy is a shared ledger that no longer syncs on this phone and can only be viewed (sync's SYNC-300.1 to SYNC-302.1): this phone was removed, was taken over by another phone (sync's SYNC-330.2), left, or its authorization lapsed. Of what this spec says unarchived groups and shared ledgers can do—renaming, adding and removing members, inviting, approving requests, adding expenses—a read-only copy can do none, and its screen shows as an archived group's does (GROUPS-155.5, GROUPS-156.2); its card stays where it was (GROUPS-153.1). The user can delete it from this phone (GROUPS-157.2 to GROUPS-159.1); the app deletes no other group. An archived group is a group marked as archived in the local data, and its group ID, name and members all stay; the other groups are unarchived groups; restoring is removing the archived mark. Archiving is in progress from when the archiving starts being written to the local data until it is saved or cannot be saved; restoring is in progress in the same way. A group's card is its card on the Groups root screen, and an archived group's card is its card on Archived Groups. A group's screen is on the Groups tab, and on the Settings tab when opened from an archived group's card; Members and the name forms opened from the group's screen are in the same tab as it. A group's screen also lists the group's expenses that are not in the trash, whose date is in the period of the group's screen, and that pass this screen's filter (GROUPS-61.7); for expense cards, details screens, the trash, the period, the period row, filters and the capsule row, see ledger. Balances is the screen opened from the group's screen that lists the paid, share and net of each person in the group, and it is in the same tab as the group's screen. A person's paid in a group in a currency is the total of the amounts recorded under their member ID in the payments of the group's expenses in that currency that are not in the trash; their share is the total of the amounts recorded under their member ID in the shares of these expenses; their repaid is the total of the amounts of the group's repayments (ledger) in that currency of which they are the payer, and their received the total of those of which they are the receiver; repayments in the trash (ledger's LEDGER-377.1) do not count, and every other repayment ledger speaks of counts, that is, those this phone recorded and those an import brought in, while those a shared ledger received from other phones do not count; net is paid minus share, plus repaid, minus received. A group has repayments when the local data has repayments that belong to it and are not in the trash. Your paid, share and net are those of your member in the group. A group's amounts are the total above the list on the group's screen (GROUPS-68.10) and your net, Balances, and the share and net on the group's card; they are all kept apart by currency, and amounts in different currencies are not added up or converted.
+Groups: the group list on the Groups root screen, New Group, which creates a group, each group's screen, and Members, Rename Member and Rename Group, opened from the group's screen; archiving and restoring groups, and Archived Groups on the Settings tab, which lists archived groups; and the groups and members stored in the local data (ADR-0006). Each group has a group ID, a name and members; each member has a member ID and a name, your member in a group also has a user ID, and members added from Members have no user ID. You are this phone's local identity: your user ID, personal space ID, personal participant ID and name are all in the local identity (shell). A name has been saved when the name is not the empty string. Your member in a group is the member whose user ID equals your user ID; the group's other members are others. A former member is someone who was removed from a group and has not been added back; a group's members count only its current members, not former members. A shared ledger is a group that has become a shared ledger on this phone (sync). Two member names are the same name when they are the same after being trimmed and converted to lowercase (JavaScript's `toLowerCase()`, not depending on the device's language setting). New Group is the form that creates a group. A group is being created from when New Group starts writing the group to the local data until it is saved or cannot be saved. Rename Member and Rename Group are the name forms; Members' name field is the field for adding a member that appears after "Add Member" is tapped on Members (GROUPS-29.2); Members' member list is the member rows, plus the "Add Member" or name field at the end, and the sentence below the list about the limit on the number of people (GROUPS-105.2); "Invite with Link" is above the member list, in a section of its own, not a row of the list (GROUPS-106.4), and for the Invite it opens, see sharing; a request on the phone is a request this phone made with an invite link to join someone else's group, in any of the six states (sharing), and the request's card is the card the Groups root screen shows for it (GROUPS-108.2); a received request is a request that this phone can read, from another phone to join a shared ledger on this phone (sharing's SHARING-190.2, SHARING-191.3), and among them a takeover request is one to take over a member who already has a phone (sharing's SHARING-191.3); they show in the button on the group's screen (GROUPS-130.2) and in the requests section of Members (GROUPS-131.3), and tapping one pops up the request's menu (GROUPS-132.2); a member with a phone is a member for whom the shared ledger stores a user ID, or a member that another phone's entry in the roster represents, whatever that entry's user ID (sync's SYNC-251.2, sharing's SHARING-95.2): your member always is, and so is a member another phone represents with your user ID, though no user ID is stored for that member; saving is in progress from when a name form or Members' name field starts writing to the local data until it is saved or cannot be saved, so while the name is blank or is the same name as a member's, or while the app is still asking whether to add a former member back, saving is not in progress; removing is in progress from when Remove from Group is chosen until it is saved or cannot be saved; when a member another phone represents is removed, it is from when "Remove" is tapped in the confirmation until the removal has a result (GROUPS-151.2); leaving is in progress from when "Leave" is tapped in the confirmation until leaving has a result. A member another phone represents is a member that another phone's entry in the shared ledger's roster represents, whatever that entry's user ID (sync's SYNC-251.2). A read-only copy is a shared ledger that no longer syncs on this phone and can only be viewed (sync's SYNC-300.1 to SYNC-302.1): this phone was removed, was taken over by another phone (sync's SYNC-330.2), left, or its authorization lapsed. Of what this spec says unarchived groups and shared ledgers can do—renaming, adding and removing members, inviting, approving requests, adding expenses—a read-only copy can do none, and its screen shows as an archived group's does (GROUPS-155.5, GROUPS-156.2); its card stays where it was (GROUPS-153.1). The user can delete it from this phone (GROUPS-157.2 to GROUPS-159.1); the app deletes no other group. An archived group is a group marked as archived in the local data, and its group ID, name and members all stay; the other groups are unarchived groups; restoring is removing the archived mark. Archiving is in progress from when the archiving starts being written to the local data until it is saved or cannot be saved; restoring is in progress in the same way. A group's card is its card on the Groups root screen, and an archived group's card is its card on Archived Groups. A group's screen is on the Groups tab, and on the Settings tab when opened from an archived group's card; Members and the name forms opened from the group's screen are in the same tab as it. A group's screen also lists the group's expenses that are not in the trash, whose date is in the period of the group's screen, and that pass this screen's filter (GROUPS-61.7); for expense cards, details screens, the trash, the period, the period row, filters and the capsule row, see ledger. Balances is the screen opened from the group's screen that lists the paid, share and net of each person in the group, and it is in the same tab as the group's screen. A person's paid in a group in a currency is the total of the amounts recorded under their member ID in the payments of the group's expenses in that currency that are not in the trash; their share is the total of the amounts recorded under their member ID in the shares of these expenses; their repaid is the total of the amounts of the group's repayments (ledger) in that currency of which they are the payer, and their received the total of those of which they are the receiver; repayments in the trash (ledger's LEDGER-377.1) do not count, and every other repayment ledger speaks of counts, that is, those this phone recorded and those an import brought in, while those a shared ledger received from other phones do not count; net is paid minus share, plus repaid, minus received. A group has repayments when the local data has repayments that belong to it and are not in the trash. Your paid, share and net are those of your member in the group. A group's amounts are the total above the list on the group's screen (GROUPS-68.10) and your net, Balances, and the share and net on the group's card; they are all kept apart by currency, and amounts in different currencies are not added up or converted.
 
 ## Requirements
 
@@ -410,7 +410,7 @@ WHEN the user chooses "Members" in Group actions, the mobile app SHALL open Memb
 
 ### Requirement: GROUPS-24.5 An unarchived group's Members lists the members
 
-The mobile app SHALL list, on an unarchived group's Members, each member of the group from top to bottom in the order they joined, with those removed and then added back last; each member's row is a button with the role button and a "›" on the right: your row is your member's name followed by " (You)", and so is its accessibility label; someone else's row is their name, and its accessibility label is their name; for someone else in a shared ledger who has a phone, the row also shows its second line, and its accessibility label is their name, a comma, a space and the second line, for example "Casey, Joined", so every member can see who has joined with their own phone: when the time they last synced is not known (sync's SYNC-320.1), the second line is "Joined"; when it is known, it is "Last synced today" when that time's date in the phone's time zone is not earlier than today, and "Last synced " followed by that date when it is earlier than today, in the date format of the phone's region (LEDGER-30.3), for example "Casey, Last synced Oct 27, 2026", so it can also be seen whose phone has not synced for a long time; your row and the rows of members with no phone have no second line; the last row is a button with the role button and the accessibility label "Add Member", and there is no such row in the case of GROUPS-105.1.
+The mobile app SHALL list, on an unarchived group's Members, each member of the group from top to bottom in the order they joined, with those removed and then added back last; each member's row is a button with the role button and a "›" on the right: your row is your member's name followed by " (You)", and so is its accessibility label; someone else's row is their name, and its accessibility label is their name; for someone else in a shared ledger who has a phone, the row also shows its second line, and its accessibility label is their name, a comma, a space and the second line, for example "Casey, Joined", so every member can see who has joined with their own phone: when the time they last synced is not known (sync's SYNC-320.1), the second line is "Joined"; when it is known, it is "Last synced today" when that time's date in the phone's time zone is not earlier than today, and "Last synced " followed by that date when it is earlier than today, in the date format of the phone's region (LEDGER-30.3), for example "Casey, Last synced Oct 27, 2026", so it can also be seen whose phone has not synced for a long time; your row and the rows of members with no phone have no second line; the last row is a button with the role button and the accessibility label "Add Member", and there is no such row in the case of GROUPS-105.2.
 
 #### Scenario: only you
 
@@ -500,9 +500,9 @@ WHEN the user chooses "Remove from Group" in the menu of someone else whom no ot
 - **WHEN** Brisbane has Taylor, Blake and Casey, and after Blake is removed, the app is relaunched
 - **THEN** Brisbane's members are still Taylor and Casey
 
-### Requirement: GROUPS-27.2 Locks Members while removing is in progress
+### Requirement: GROUPS-27.3 Locks Members while removing is in progress
 
-WHILE removing a member is in progress, the mobile app SHALL disable Close, make every row and "Add Member" impossible to tap, have the text typed in the name field not change the name and Return not add a member, and not let Members close because it is swiped down or Android's back button is pressed, until it is saved or cannot be saved.
+WHILE removing a member is in progress, the mobile app SHALL disable Close, make "Add Member" and every row outside the notification section (GROUPS-215.1) impossible to tap, have the text typed in the name field not change the name and Return not add a member, and not let Members close because it is swiped down or Android's back button is pressed, until it is saved or cannot be saved.
 
 #### Scenario: while removing is in progress
 
@@ -576,9 +576,9 @@ WHEN the user presses Return in Members' name field, and the name is empty once 
 - **WHEN** the name field is empty, or only "   ", and Return is pressed
 - **THEN** no member is added; the name field closes, and the last row is "Add Member" again
 
-### Requirement: GROUPS-31.3 Pressing Return adds a new member
+### Requirement: GROUPS-31.4 Pressing Return adds a new member
 
-WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.3.
+WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom of the member list, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.2, and for when the event the name is written into is too large, see SYNC-27.3.
 
 #### Scenario: trimming
 
@@ -650,7 +650,7 @@ IF, when the user presses Return in Members' name field, the name is the same na
 
 ### Requirement: GROUPS-34.4 Asks whether to add a former member back when the name is the same as theirs
 
-IF, when the user presses Return in Members' name field, the name is not the same name as any of the group's members, but is the same name as a former member of this group, THEN the mobile app SHALL not save yet, and show an alert with the title "Add <former member's name> Back?", the message "<former member's name> was in this group before. Adding them back reconnects their past payments and shares." and the options "Cancel" and "Add Back", asking about the one removed most recently when more than one former member has the same name: when Add Back is tapped, it brings them back to the group, with their original member ID and name, and once it is saved, lists them last among the members and clears the name field, which keeps focus, and the name field closes when GROUPS-105.1 says it does; when Cancel is tapped, the name field keeps what was typed, and so it does when the back button is pressed or outside the alert is tapped on Android.
+IF, when the user presses Return in Members' name field, the name is not the same name as any of the group's members, but is the same name as a former member of this group, THEN the mobile app SHALL not save yet, and show an alert with the title "Add <former member's name> Back?", the message "<former member's name> was in this group before. Adding them back reconnects their past payments and shares." and the options "Cancel" and "Add Back", asking about the one removed most recently when more than one former member has the same name: when Add Back is tapped, it brings them back to the group, with their original member ID and name, and once it is saved, lists them last among the members and clears the name field, which keeps focus, and the name field closes when GROUPS-105.2 says it does; when Cancel is tapped, the name field keeps what was typed, and so it does when the back button is pressed or outside the alert is tapped on Android.
 
 #### Scenario: adding back
 
@@ -1116,13 +1116,13 @@ WHILE a group is archived, the mobile app SHALL show "Archived group. Expenses a
 - **WHEN** the screen of the unarchived Tokyo is opened
 - **THEN** there is no "Archived group. Expenses and allocations are read-only.", and no "Restore Group"
 
-### Requirement: GROUPS-56.1 An archived group's Members is view-only
+### Requirement: GROUPS-56.2 An archived group's members are view-only on Members
 
-WHILE a group is archived, the mobile app SHALL list, on its Members, each member from top to bottom in the order they joined, your row being your member's name followed by " (You)", and someone else's row their name; no member row is a button or has a "›" on the right, tapping one pops up no menu, and there is no "Add Member".
+WHILE a group is archived, the mobile app SHALL list, on its Members, each member from top to bottom in the order they joined, your row being your member's name followed by " (You)", and someone else's row their name; no member row is a button or has a "›" on the right, tapping one pops up no menu, and there is no "Add Member". In a shared ledger the notification section is below them (GROUPS-215.1).
 
 #### Scenario: the archived Brisbane
 
-- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after it is archived, its Members is opened
+- **WHEN** the name is "Taylor", Casey and Blake are added in that order to Brisbane, which is not a shared ledger, and after it is archived, its Members is opened
 - **THEN** from top to bottom are "Taylor (You)", "Casey" and "Blake"; Members' content has no button or "›", and no "Add Member"
 
 #### Scenario: tapping a member
@@ -2270,29 +2270,29 @@ WHILE the phone's text size is one of iOS's accessibility text sizes, or Android
 - **WHEN** on Android, the font size is set to 150%, and "Brisbane" is created; then it is set to 200% and 130%, in that order
 - **THEN** at 150% and 200%, "1 member" is on the line below "Brisbane"; at 130%, it is back to the right of "Brisbane"
 
-### Requirement: GROUPS-105.1 A shared ledger with 20 members cannot add more
+### Requirement: GROUPS-105.2 A shared ledger with 20 members cannot add more
 
-WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL not show "Add Member" or the name field on its Members, but show "A shared group can have up to 20 members." below the members; once the 20th member is saved, whether newly added or a former member added back, the name field closes. Former members do not count; when members added by other phones take the number of people to more than 20, every one of them stays (SYNC-37.1); when there are fewer than 20 members, it SHALL show "Add Member" as usual, and not show this sentence.
+WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL not show "Add Member" or the name field on its Members, but show "A shared group can have up to 20 members." at the end of the member list, above the notification section (GROUPS-215.1); once the 20th member is saved, whether newly added or a former member added back, the name field closes. Former members do not count; when members added by other phones take the number of people to more than 20, every one of them stays (SYNC-37.1); when there are fewer than 20 members, it SHALL show "Add Member" as usual, and not show this sentence.
 
 #### Scenario: 20 members
 
 - **WHEN** the shared ledger Brisbane, with you and 19 other members, has its Members opened
-- **THEN** from top to bottom are 20 members, and last "A shared group can have up to 20 members."; there is no "Add Member", and no name field
+- **THEN** the member list is, from top to bottom, 20 members, and last "A shared group can have up to 20 members."; there is no "Add Member", and no name field
 
 #### Scenario: adding the 20th
 
 - **WHEN** the shared ledger Brisbane has 19 members, "Tina" is typed in Members' name field, and Return is pressed
-- **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
+- **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and the member list ends with "A shared group can have up to 20 members."
 
 #### Scenario: removing one
 
 - **WHEN** after Tina was added as Brisbane's 20th member, a member is removed from Brisbane
-- **THEN** Members ends with "Add Member" again, with no "A shared group can have up to 20 members."
+- **THEN** the member list ends with "Add Member" again, with no "A shared group can have up to 20 members."
 
 #### Scenario: the one added back is the 20th
 
 - **WHEN** the shared ledger Brisbane has 19 members and the former member Member 19, "member 19" is typed in Members' name field and Return is pressed, and then "Add Back" is tapped
-- **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and last is "A shared group can have up to 20 members."
+- **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and the member list ends with "A shared group can have up to 20 members."
 
 #### Scenario: former members do not count
 
@@ -2307,14 +2307,14 @@ WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL n
 #### Scenario: another phone adds the 20th while the name field is open
 
 - **WHEN** Brisbane has 19 members, and while Members' name field holds "Tina", another phone's event adding Dana is applied; afterwards a member is removed, and then "Add Member" is tapped
-- **THEN** first the name field closes, and last is "A shared group can have up to 20 members."; after "Add Member" is tapped, the name field is empty (GROUPS-29.2)
+- **THEN** first the name field closes, and the member list ends with "A shared group can have up to 20 members."; after "Add Member" is tapped, the name field is empty (GROUPS-29.2)
 
 #### Scenario: not yet a shared ledger
 
 - **WHEN** a group that is not yet a shared ledger has 31 members
-- **THEN** Members still ends with "Add Member" (GROUPS-31.3)
+- **THEN** Members still ends with "Add Member" (GROUPS-31.4)
 
-### Requirement: GROUPS-106.2 An unarchived group's Members has Invite with Link
+### Requirement: GROUPS-106.4 An unarchived group's Members has Invite with Link
 
 WHILE a group is not archived, the mobile app SHALL show on its Members another section above the member list, with only one row in it: a button with the role button and the accessibility label "Invite with Link", with no disclosure chevron, which, when tapped, opens Invite (SHARING-91.2). An archived group's Members has no such row.
 
@@ -2326,12 +2326,12 @@ WHILE a group is not archived, the mobile app SHALL show on its Members another 
 #### Scenario: a shared ledger with 20 members
 
 - **WHEN** the shared ledger Brisbane, with you and 19 other members, has its Members opened
-- **THEN** at the very top is still "Invite with Link", and last is "A shared group can have up to 20 members." (GROUPS-105.1)
+- **THEN** at the very top is still "Invite with Link", and the member list ends with "A shared group can have up to 20 members." (GROUPS-105.2), with the notification section below it (GROUPS-215.1)
 
 #### Scenario: an archived group
 
 - **WHEN** after Brisbane is archived, its Members is opened
-- **THEN** there is no "Invite with Link" (GROUPS-56.1); after it is restored, it has it again
+- **THEN** there is no "Invite with Link" (GROUPS-56.2); after it is restored, it has it again
 
 ### Requirement: GROUPS-108.2 The Groups root screen lists this phone's requests
 
@@ -2394,7 +2394,7 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 #### Scenario: tapping it
 
 - **WHEN** "1 person wants to join" is tapped on the screen of the shared ledger Brisbane, whose received requests include Dana's
-- **THEN** Members covers Brisbane's screen, and the requests section has Dana's row (GROUPS-131.2)
+- **THEN** Members covers Brisbane's screen, and the requests section has Dana's row (GROUPS-131.3)
 
 #### Scenario: together with an expense that needs review
 
@@ -2406,14 +2406,14 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 - **WHEN** Brisbane has no received requests; or another shared ledger, Tokyo, has received requests, and Brisbane's screen is opened
 - **THEN** Brisbane's screen does not have this button
 
-### Requirement: GROUPS-131.2 Members lists the received requests
+### Requirement: GROUPS-131.3 Members lists the received requests
 
 WHILE an unarchived shared ledger has received requests, the mobile app SHALL show on its Members another section between the "Invite with Link" section and the member list, with "Requests" at the top, and below it one row for each request, in the order the API lists them (sharing's SHARING-170.1): each row is a button with the role button and a "›" on the right; the upper line is the request's name, and the lower line is "Wants to join as a new member" when they want to be a new member, "Wants to join as <that member's current name>" when they chose a member, "Wants to take over <that member's current name>" for a takeover request (sharing's SHARING-191.3), "Wants to join as a member who left" when the member chosen is not a member of this shared ledger, whether or not it is a takeover, and, while it is being handled, the one SHARING-202.1 gives; the accessibility label is these two lines joined with a comma and a space. When the received requests change, this section changes with them without being closed and reopened; when there are no received requests, there is no such section, and an archived group's Members has none either.
 
 #### Scenario: two requests
 
 - **WHEN** the received requests are, in order, Dana's as a new member and one with the name "Evan" that chose Casey; Brisbane's Members is opened
-- **THEN** from top to bottom are "Invite with Link", "Requests", a button with the accessibility label "Dana, Wants to join as a new member", a button with the accessibility label "Evan, Wants to join as Casey", and only then "Taylor (You)", "Casey", "Blake" and "Add Member"
+- **THEN** from top to bottom are "Invite with Link", "Requests", a button with the accessibility label "Dana, Wants to join as a new member", a button with the accessibility label "Evan, Wants to join as Casey", and only then "Taylor (You)", "Casey", "Blake" and "Add Member", with the notification section below them (GROUPS-215.1)
 
 #### Scenario: the member chosen is renamed, or removed
 
@@ -2423,12 +2423,12 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 #### Scenario: no requests
 
 - **WHEN** there are no received requests
-- **THEN** Members has no "Requests", and from top to bottom is "Invite with Link" and the member list
+- **THEN** Members has no "Requests", and from top to bottom is "Invite with Link", the member list and the notification section (GROUPS-215.1)
 
 #### Scenario: an archived group
 
 - **WHEN** after Brisbane is archived, its Members is opened
-- **THEN** there is no "Requests" section (GROUPS-56.1)
+- **THEN** there is no "Requests" section (GROUPS-56.2)
 
 #### Scenario: a takeover request
 
@@ -2479,6 +2479,40 @@ WHEN the user taps a request's row on Members, the mobile app SHALL pop up a men
 - **WHEN** a received request wants to take over your own member Taylor; that row is tapped
 - **THEN** the menu's message is "You're already in this group as Taylor. This request can't be approved.", with "Decline" and "Cancel", in that order, and no "Approve"
 
+### Requirement: GROUPS-215.1 A shared ledger's Members has a notification section
+
+WHILE a group is a shared ledger, archived or not, that is not a read-only copy, and the app was built with the API's URL, the mobile app SHALL show in its Members, below everything else, a section titled "Notifications" with three rows, from top to bottom "Join Requests", "New Expenses" and "Repayments". Once the API has answered with the settings (sharing's SHARING-460.2), each row has at its end a switch with the role switch and the row's name as its accessibility label. What the switches show and do, and the sentences and buttons the section can have, are in sharing (SHARING-460.2 to SHARING-466.1). The section works while Members is locked (GROUPS-27.3, GROUPS-151.2). While Members' name field is open (GROUPS-29.2), the field stays in sight above the keyboard, with the section below it. At the largest text size of the system each name, sentence and button shows whole, wrapping as it needs.
+
+#### Scenario: a shared ledger
+
+- **WHEN** Members of the shared ledger Brisbane, with you, Casey and Blake, is opened, and the API answers with its settings
+- **THEN** from top to bottom are "Invite with Link", the three members, "Add Member", and then "Notifications", "Join Requests", "New Expenses" and "Repayments", the last three each with a switch that has its name as the accessibility label
+
+#### Scenario: 20 members
+
+- **WHEN** Members of the shared ledger Brisbane, with you and 19 other members, is opened
+- **THEN** "Notifications" is below "A shared group can have up to 20 members."
+
+#### Scenario: an archived shared ledger
+
+- **WHEN** the shared ledger Brisbane, with you, Casey and Blake, is archived, its Members is opened, the API answers with its settings, and "Repayments" is turned off
+- **THEN** from top to bottom are the three members, "Notifications", "Join Requests", "New Expenses" and "Repayments", the last three each with a switch, and nothing else is a button; the change is saved (sharing's SHARING-462.1)
+
+#### Scenario: while a removal is in progress
+
+- **WHEN** "Remove" is tapped in the confirmation for Dana, whom another phone represents (GROUPS-150.1), and "Repayments" is turned off before the API has answered the key rotation request
+- **THEN** the change is saved (sharing's SHARING-462.1), and "Repayments" is off, while Dana's row still says "Removing…"
+
+#### Scenario: a group without the section
+
+- **WHEN** Members is opened of Tokyo, a group that is not a shared ledger; of Brisbane as a read-only copy; or of the shared ledger Brisbane in an app built without the API's URL
+- **THEN** none of them has "Notifications", "Join Requests", "New Expenses", "Repayments" or a switch, and no request for the settings is sent (sharing's SHARING-460.2)
+
+#### Scenario: it stops being one while Members is open
+
+- **WHEN** Members of Brisbane is open with its three switches, and the API answers a sync that this phone is not a member phone, so Brisbane becomes a read-only copy
+- **THEN** the section is gone
+
 ### Requirement: GROUPS-133.1 After a request's row is tapped, its menu pops up once, by the local data at that moment
 
 WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed before the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
@@ -2517,9 +2551,9 @@ WHEN the user, on an unarchived shared ledger's Members, chooses "Remove from Gr
 - **WHEN** on the same shared ledger's Members, Blake, who has no phone, is tapped, and "Remove from Group" is chosen
 - **THEN** no alert shows, and Members does not list Blake anymore (GROUPS-26.2); the API has received no key rotation request
 
-### Requirement: GROUPS-151.1 Locks Members while a member another phone represents is being removed and while leaving
+### Requirement: GROUPS-151.2 Locks Members while a member another phone represents is being removed and while leaving
 
-WHILE removing a member another phone represents is in progress, that is, after "Remove" is tapped and before the removal has a result, the mobile app SHALL make the second line of their row show "Removing…", not "Joined", with the accessibility label their name, a comma, a space and "Removing…", and lock Members as GROUPS-27.2 says; WHILE leaving is in progress, that is, after "Leave" is tapped and before leaving has a result, it SHALL make the second line of your row show "Leaving…", with the accessibility label your row's original label, a comma, a space and "Leaving…", and also lock Members as GROUPS-27.2 says. Once the removal is done, Members does not list them anymore and is unlocked; once leaving is done, Members closes (SHARING-276.3); when it does not succeed, Members is unlocked, and an alert shows as SHARING-270.2, SHARING-274.2 or SHARING-277.1 says.
+WHILE removing a member another phone represents is in progress, that is, after "Remove" is tapped and before the removal has a result, the mobile app SHALL make the second line of their row show "Removing…", not "Joined", with the accessibility label their name, a comma, a space and "Removing…", and lock Members as GROUPS-27.3 says; WHILE leaving is in progress, that is, after "Leave" is tapped and before leaving has a result, it SHALL make the second line of your row show "Leaving…", with the accessibility label your row's original label, a comma, a space and "Leaving…", and also lock Members as GROUPS-27.3 says. Once the removal is done, Members does not list them anymore and is unlocked; once leaving is done, Members closes (SHARING-276.3); when it does not succeed, Members is unlocked, and an alert shows as SHARING-270.2, SHARING-274.2 or SHARING-277.1 says.
 
 #### Scenario: while removing is in progress
 
@@ -2534,7 +2568,7 @@ WHILE removing a member another phone represents is in progress, that is, after 
 #### Scenario: while leaving is in progress
 
 - **WHEN** the name is "Taylor", "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
-- **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row does nothing
+- **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row outside the notification section does nothing
 
 #### Scenario: not succeeding
 
@@ -2640,7 +2674,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 
 ### Requirement: GROUPS-156.2 A read-only copy's screen and Members are view-only
 
-WHILE a group is a read-only copy, the mobile app SHALL show its screen and Members as an archived group's, whether or not it is archived: Group actions is the archived group's kind in GROUPS-22.4, the screen has no "Add expense" button (GROUPS-64.1), and long-pressing the large title does not open Rename Group; Members lists only the members, as GROUPS-56.1 says, no member row has a "›" or "Joined", and there is no "Invite with Link" or "Requests" section. Its expenses and categories are view-only too (ledger's LEDGER-220.1 to LEDGER-222.2, categories' CATEGORIES-60.1).
+WHILE a group is a read-only copy, the mobile app SHALL show its screen and Members as an archived group's, whether or not it is archived: Group actions is the archived group's kind in GROUPS-22.4, the screen has no "Add expense" button (GROUPS-64.1), and long-pressing the large title does not open Rename Group; Members lists only the members, as GROUPS-56.2 says, no member row has a "›" or "Joined", and there is no "Invite with Link" or "Requests" section. Its expenses and categories are view-only too (ledger's LEDGER-220.1 to LEDGER-222.2, categories' CATEGORIES-60.1).
 
 #### Scenario: Group actions
 

@@ -30,11 +30,13 @@ tags:
     text: Delete .* expense
     enabled: true
 # All the way to the left runs it. Its notice closes after 5 seconds, which a slow runner can use
-# up before it presses Undo, so this only checks that Undo shows; other flows press it.
+# up before it presses Undo, so this only checks that Undo shows; other flows press it. The swipes
+# all the way left go slowly: when a busy Android emulator stands still until a swipe's time is
+# over, the rest of its path is lost, and a longer duration leaves room for that.
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
-    duration: 500
+    duration: 1500
 - assertVisible: Undo deletion of ${output.card}
 - assertVisible: Moved to Trash
 - assertNotVisible: ${output.card}, .*
@@ -62,7 +64,7 @@ tags:
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
-    duration: 500
+    duration: 1500
 - assertVisible: Group archived.*
 - assertNotVisible: Open ${output.group}.*
 - tapOn: Settings
@@ -72,7 +74,7 @@ tags:
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
-    duration: 500
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Delete Category\?
 # The swipe closes the row, as pressing the revealed button does.

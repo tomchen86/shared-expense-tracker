@@ -15,6 +15,7 @@ import {
 import type { ISql, TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
 import { lockKey } from '../sharing/devices';
+import type { PushNews } from '../sharing/push';
 import type { RoomNews } from './room-news';
 import { membersWithSnapshots } from './snapshots';
 
@@ -284,6 +285,8 @@ export function storeEvents(
   },
   /** Gets the notice to the group's other member devices when it stores a new event. */
   news: RoomNews,
+  /** Gets what the upload says it adds when it stores a new event (SHARING-450.1). */
+  push: PushNews,
 ): Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal> {
   return sql.begin<
     UploadEventsResponse | GroupRefusal | EventMembershipRefusal
@@ -304,6 +307,9 @@ export function storeEvents(
         stored,
         upload.deviceId,
       );
+      if (upload.added && storedNew(group, stored)) {
+        await push.toOtherMembers(transaction, upload, upload.added);
+      }
     }
     return stored;
   }) as Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal>;

@@ -394,7 +394,7 @@ describe('Requests on Invite', () => {
     expect(shownLink()).toBe(BRISBANE_LINK);
   }
 
-  // The disclosure on a request row belongs to that row (GROUPS-131.2).
+  // The disclosure on a request row belongs to that row (GROUPS-131.3).
   // Only Invite with Link on Members loses its disclosure.
   const requestLines = () => inviteLines().filter((line) => line !== '›');
 

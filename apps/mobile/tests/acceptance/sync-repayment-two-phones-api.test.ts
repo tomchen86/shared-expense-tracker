@@ -707,7 +707,7 @@ test('[SYNC-439.3] [SYNC-27.3] counts room for the stamp of a repayment’s firs
   expect((await repaymentsOf(a)).map(({ id }) => id)).toContain(tooLong);
 });
 
-test('[SYNC-428.1] [SYNC-67.1] the API is sent and stores neither who paid whom nor how much: the event of a repayment opens only with the group key', async () => {
+test('[SYNC-428.1] [SYNC-67.2] the API is sent and stores neither who paid whom nor how much: the event of a repayment opens only with the group key', async () => {
   const { a, A, brisbane, key } = await start();
   const ids = await memberIds(a);
   const from = mark();

@@ -256,7 +256,7 @@ const waitForCards = (count: number) =>
 
 // Members
 
-test('[GROUPS-106.2] shows Invite with Link above the member list of a group that is not archived, as an action without a chevron', async () => {
+test('[GROUPS-106.4] shows Invite with Link above the member list of a group that is not archived, as an action without a chevron', async () => {
   await startAt(ALONE);
 
   await showMembers('Brisbane');
@@ -273,7 +273,7 @@ test('[GROUPS-106.2] shows Invite with Link above the member list of a group tha
   expect(membersShown()).toEqual(['Taylor (You)', 'Add Member']);
 });
 
-test('[GROUPS-106.2] keeps Invite with Link on top in a shared ledger that has 20 members', async () => {
+test('[GROUPS-106.4] keeps Invite with Link on top in a shared ledger that has 20 members', async () => {
   const others = Array.from(
     { length: 19 },
     (_, index) => `Member ${index + 1}`,
@@ -284,11 +284,13 @@ test('[GROUPS-106.2] keeps Invite with Link on top in a shared ledger that has 2
 
   const lines = linesIn(screenOf('Members')).filter((line) => line !== '›');
 
-  expect(lines).toEqual([
+  expect(lines).toContain('Notifications');
+  expect(lines.slice(0, lines.indexOf('Notifications') + 1)).toEqual([
     'Invite with Link',
     'Taylor (You)',
     ...others,
     'A shared group can have up to 20 members.',
+    'Notifications',
   ]);
   expect(membersButton('Invite with Link')).toBeOnTheScreen();
 });

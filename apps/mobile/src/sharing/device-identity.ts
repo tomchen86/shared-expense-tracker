@@ -167,6 +167,15 @@ function signingDevice(
   };
 }
 
+/** The stored device as one that can sign; undefined when its seed is gone. */
+async function signerOf(
+  { deviceId, registered }: StoredDevice,
+  onSeedReadError?: (cause: unknown) => never,
+): Promise<SigningDevice | undefined> {
+  const seed = await readSeed(deviceId).catch(onSeedReadError);
+  return seed && signingDevice(deviceId, seed, registered === 1);
+}
+
 /**
  * Makes this phone's device identity (SHARING-20.1). The seed is stored before the device
  * ID is saved: a run that stops in between leaves an entry that no device ID names, which
@@ -222,8 +231,19 @@ export async function ensureDevice(
         [deviceId],
       ),
     );
-  const seed = await readSeed(device.deviceId).catch(onSeedReadError);
-  return seed
-    ? signingDevice(device.deviceId, seed, device.registered === 1)
-    : onLost(device.deviceId);
+  return (await signerOf(device, onSeedReadError)) ?? onLost(device.deviceId);
+}
+
+/**
+ * `deviceId`, ready to sign, without ever making an identity: undefined when the phone holds
+ * another one by now, or none, and `lost` when its seed is gone.
+ */
+export async function readSigningDevice(
+  database: SqlExecutor,
+  deviceId: string,
+  onSeedReadError?: (cause: unknown) => never,
+): Promise<SigningDevice | 'lost' | undefined> {
+  const device = await readStoredDevice(database);
+  if (device?.deviceId !== deviceId) return undefined;
+  return (await signerOf(device, onSeedReadError)) ?? 'lost';
 }

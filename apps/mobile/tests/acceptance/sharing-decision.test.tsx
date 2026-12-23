@@ -413,8 +413,8 @@ test('[GROUPS-170.3] counts the changes that were not applied above the requests
   );
 });
 
-describe('GROUPS-131.2', () => {
-  test('[GROUPS-131.2] lists each request above the members, with who asks and as whom', async () => {
+describe('GROUPS-131.3', () => {
+  test('[GROUPS-131.3] lists each request above the members, with who asks and as whom', async () => {
     await startWithInvite();
     const { Casey } = await members('Brisbane');
     await asks();
@@ -435,9 +435,12 @@ describe('GROUPS-131.2', () => {
       lines.indexOf('Invite with Link'),
     );
     expect(lines.indexOf('Requests')).toBeLessThan(lines.indexOf('Dana'));
+    expect(lines.indexOf('Notifications')).toBeGreaterThan(
+      lines.indexOf('Add Member'),
+    );
   });
 
-  test('[GROUPS-131.2] follows the member a request picked when they are renamed, and when they are removed', async () => {
+  test('[GROUPS-131.3] follows the member a request picked when they are renamed, and when they are removed', async () => {
     await startWithInvite();
     const { Casey } = await members('Brisbane');
     await asks({
@@ -461,7 +464,7 @@ describe('GROUPS-131.2', () => {
     await waitFor(() => expect(membersShown()[0]).toBe(`Evan, ${LEFT}`));
   });
 
-  test('[GROUPS-131.2] says of a request that takes a member over whom it takes over, and that the member left once they have', async () => {
+  test('[GROUPS-131.3] says of a request that takes a member over whom it takes over, and that the member left once they have', async () => {
     const { brisbane, ids } = await inMembersWithATakeover();
 
     expect(linesIn(screenOf('Members'))).toEqual(
@@ -488,7 +491,7 @@ describe('GROUPS-131.2', () => {
     expect(received().filter(isRevoke)).toHaveLength(1);
   });
 
-  test('[GROUPS-131.2] [SHARING-194.2] lists a request that takes a member over no more once that member’s phone has left and the invite is revoked', async () => {
+  test('[GROUPS-131.3] [SHARING-194.2] lists a request that takes a member over no more once that member’s phone has left and the invite is revoked', async () => {
     const { brisbane, ids } = await inMembersWithATakeover();
     expect(membersShown()[0]).toBe(takeoverRow('Casey'));
 
@@ -510,13 +513,18 @@ describe('GROUPS-131.2', () => {
     );
   });
 
-  test('[GROUPS-131.2] has no Requests while nobody has asked', async () => {
+  test('[GROUPS-131.3] has no Requests while nobody has asked', async () => {
     await startWithInvite();
 
     await showMembers('Brisbane');
 
     await expectMembers(MEMBERS);
-    expect(linesIn(screenOf('Members'))).not.toContain('Requests');
+    const lines = linesIn(screenOf('Members')).filter((line) => line !== '›');
+    expect(lines).toContain('Notifications');
+    expect(lines.slice(0, lines.indexOf('Notifications'))).toEqual([
+      'Invite with Link',
+      ...MEMBERS,
+    ]);
   });
 });
 
