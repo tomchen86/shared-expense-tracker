@@ -177,15 +177,21 @@ async function whyNoCamera(): Promise<NotRead['reason'] | undefined> {
   return (await askForCamera()) ? undefined : 'camera';
 }
 
-/** Rejects when the system does not say in time. What it says later changes nothing. */
+/**
+ * Rejects when the system does not say in time. What it says later changes nothing, also when the
+ * timer has not ended: Android stops an app's timers while it is in the background.
+ */
 const howTheCameraStands = () =>
   new Promise<DocumentCamera>((resolve, reject) => {
-    const over = setTimeout(
-      () => reject(new Error('No answer')),
-      FIND_CAMERA_MS,
-    );
+    const tooLate = () => reject(new Error('No answer'));
+    const asked = Date.now();
+    const over = setTimeout(tooLate, FIND_CAMERA_MS);
     findDocumentCamera()
-      .then(resolve, reject)
+      .then(
+        (camera) =>
+          Date.now() - asked > FIND_CAMERA_MS ? tooLate() : resolve(camera),
+        reject,
+      )
       .finally(() => clearTimeout(over));
   });
 

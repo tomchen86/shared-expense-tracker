@@ -434,6 +434,47 @@ test('lets the app answer a tap while it joins the readings of a long page', asy
   expect(await textsOf(second)).toEqual(['Soup 6.50']);
 });
 
+test('gives every line of a page that has hundreds', async () => {
+  const rows = Array.from({ length: 450 }, (_, index) => `Soup ${index}.50`);
+  steps.recognizeText.mockResolvedValue(
+    rows.map((text, index) => {
+      const [top, bottom] = [1 - index / 500, 1 - index / 500 - 0.001];
+      return seen([text, [0.1, top], [0.4, top], [0.4, bottom], [0.1, bottom]]);
+    }),
+  );
+  expect(await textsOf(scanReceipt('photos'))).toEqual([...rows].sort());
+});
+
+// Android stops the app's timers while it is in the background, and its clock goes on.
+test.each([
+  [
+    'opens the document camera that is there within five seconds by the clock',
+    5_000,
+    { outcome: 'text' },
+  ],
+  [
+    'does not open it when the answer came later than that, though no timer has ended',
+    5_001,
+    { outcome: 'notRead', reason: 'unreadable' },
+  ],
+])('%s', async (_, passed, result) => {
+  const answer = later<phone.DocumentCamera>();
+  steps.findDocumentCamera.mockReturnValueOnce(answer.value);
+  const clock = jest.spyOn(Date, 'now');
+  const asked = Date.now();
+  clock.mockReturnValue(asked);
+  const scan = scanReceipt('camera');
+  await moments();
+  expect(steps.findDocumentCamera).toHaveBeenCalledTimes(1);
+  clock.mockReturnValue(asked + passed);
+  answer.settle('ready');
+  expect(await scan).toMatchObject(result);
+  expect(steps.chooseReceipt).toHaveBeenCalledTimes(
+    result.outcome === 'text' ? 1 : 0,
+  );
+  clock.mockRestore();
+});
+
 describe('a scan while another one ends', () => {
   test('says that the app may not use the camera, also when a scan is started before it has said so', async () => {
     const deletion = later<void>();
