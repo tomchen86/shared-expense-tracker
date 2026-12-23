@@ -387,14 +387,22 @@ export async function finishTransfer(
           });
           if ('error' in stored) throw new Undone({ error: 'group-full' });
           answer.groups.push({ groupId, events: stored.events });
-          await forgetDevices(tx, groupId, [transfer.approved_by], 'transfer');
-          // Admission also forgets that this device was replaced here (sharing/0006).
+          // The new device takes over the old one's notification settings, and not the
+          // times of its last pushes (SHARING-458.1). The old one's row is locked, so a
+          // change of its settings is in it by now, or finds it gone. Admission also
+          // forgets that this device was replaced here (sharing/0006).
           await tx`
             WITH admitted AS (
-              INSERT INTO group_members (group_id, device_id, progress_cursor, progress_at_ms)
-              VALUES (${groupId}, ${deviceId}, ${cursors.get(groupId)!}, ${time})
+              INSERT INTO group_members (group_id, device_id, progress_cursor, progress_at_ms,
+                notify_join_requests, notify_expenses, notify_repayments)
+              SELECT group_id, ${deviceId}, ${cursors.get(groupId)!}, ${time},
+                notify_join_requests, notify_expenses, notify_repayments
+              FROM group_members
+              WHERE group_id = ${groupId} AND device_id = ${transfer.approved_by}
+              FOR UPDATE
             )
             UPDATE groups SET rotation_needed = true WHERE id = ${groupId}`;
+          await forgetDevices(tx, groupId, [transfer.approved_by], 'transfer');
           finished.outOfGroup(groupId, transfer.approved_by);
           await finished.ledgerIfNew(tx, groupId, group, stored, deviceId);
         }

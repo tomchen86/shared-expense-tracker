@@ -83,6 +83,11 @@ const STALL: Store = {
   latitude: null,
   longitude: null,
 };
+/** "Starbucks with its short address" of the sync spec (SYNC-540.1). */
+const STARBUCKS_SHORT: Store = {
+  ...STARBUCKS,
+  shortAddress: 'No. 7 Xinyi Rd Sec 5, Xinyi District',
+};
 const LATER = NOW + MINUTE;
 
 /** Syncs the phones in turn, twice each: enough for both to hold every event of the two. */
@@ -133,6 +138,24 @@ async function heldOnlyHere(
       typeof kept === 'object' ? JSON.stringify(kept) : (kept ?? null),
       (await expenseOf(phone, title)).id,
     ],
+  );
+}
+
+/** As heldOnlyHere, for a store with this short address, or with none. */
+async function heldWithShortAddress(
+  phone: Phone,
+  title: string,
+  store: Store,
+  kept?: SyncStamp,
+) {
+  await heldOnlyHere(phone, title, store, kept);
+  const columns = await phone.database.all<{ name: string }>(
+    "SELECT name FROM pragma_table_info('expenses')",
+  );
+  expect(columns.map(({ name }) => name)).toContain('storeShortAddress');
+  await phone.database.run(
+    'UPDATE expenses SET storeShortAddress = ? WHERE id = ?',
+    [store.shortAddress ?? null, (await expenseOf(phone, title)).id],
   );
 }
 
@@ -202,7 +225,7 @@ const storeAlone = async (
 });
 
 describe('LEDGER-265.2', () => {
-  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.3] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
+  test('[LEDGER-265.2] [SYNC-22.4] [SYNC-390.4] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 
@@ -221,7 +244,7 @@ describe('LEDGER-265.2', () => {
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
   });
 
-  test('[LEDGER-265.2] [SYNC-67.1] the other phone has the store, and the API never saw its name, its address or its location', async () => {
+  test('[LEDGER-265.2] [SYNC-67.2] the other phone has the store, and the API never saw its name, its address or its location', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 
@@ -269,8 +292,8 @@ describe('LEDGER-265.2', () => {
   );
 });
 
-describe('SYNC-411.3', () => {
-  test('[SYNC-411.3] [LEDGER-265.2] a sync writes a store only this phone holds as one event at its kept stamp, uploads it, and the other phone shows the store', async () => {
+describe('SYNC-411.4', () => {
+  test('[SYNC-411.4] [LEDGER-265.2] a sync writes a store only this phone holds as one event at its kept stamp, uploads it, and the other phone shows the store', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a, b } = setup;
     const kept = await stampOf(a, T + MINUTE / 2, 3);
@@ -294,7 +317,7 @@ describe('SYNC-411.3', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-411.3] takes a new stamp for a store that has no kept stamp and no store in its record', async () => {
+  test('[SYNC-411.4] takes a new stamp for a store that has no kept stamp and no store in its record', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await heldOnlyHere(a, 'Dinner', STARBUCKS);
@@ -318,7 +341,7 @@ describe('SYNC-411.3', () => {
     ['its record already holds', true],
     ['this sync downloads', false],
   ])(
-    "[SYNC-411.3] [SYNC-390.3] a store with no kept stamp gives way to the other phone's store that %s, with no event",
+    "[SYNC-411.4] [SYNC-390.4] a store with no kept stamp gives way to the other phone's store that %s, with no event",
     async (_, alreadyHeld) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -353,7 +376,7 @@ describe('SYNC-411.3', () => {
     ],
     ['a stamp without a device', JSON.stringify({ ms: T, counter: 0 })],
   ])(
-    '[SYNC-411.3] takes %s for no kept stamp: the sync ends well and writes the store at a new stamp, once',
+    '[SYNC-411.4] takes %s for no kept stamp: the sync ends well and writes the store at a new stamp, once',
     async (_, kept) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -378,7 +401,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] writes the event as its own device when the kept stamp names another, with the kept time and counter', async () => {
+  test('[SYNC-411.4] writes the event as its own device when the kept stamp names another, with the kept time and counter', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await heldOnlyHere(a, 'Dinner', STARBUCKS, {
@@ -402,7 +425,7 @@ describe('SYNC-411.3', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-411.3] [SYNC-386.1] two phones that each hold a store of their own for one expense both end with the one whose kept stamp is later', async () => {
+  test('[SYNC-411.4] [SYNC-386.1] two phones that each hold a store of their own for one expense both end with the one whose kept stamp is later', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await heldOnlyHere(a, 'Dinner', STARBUCKS, await stampOf(a, T + 20_000, 1));
@@ -415,7 +438,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test("[SYNC-411.3] [SYNC-390.3] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
+  test("[SYNC-411.4] [SYNC-390.4] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -441,7 +464,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(a, 'Dinner')).toEqual(STALL);
   });
 
-  test('[SYNC-411.3] writes no event and leaves the time the expense was last edited when the record holds the same store as the expense, with a later stamp', async () => {
+  test('[SYNC-411.4] writes no event and leaves the time the expense was last edited when the record holds the same store as the expense, with a later stamp', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -466,7 +489,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(1);
   });
 
-  test("[SYNC-411.3] writes the event and keeps its store when the record holds the other phone's store with an earlier stamp", async () => {
+  test("[SYNC-411.4] writes the event and keeps its store when the record holds the other phone's store with an earlier stamp", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await editExpense(b, 'Dinner', { store: STALL });
@@ -490,7 +513,7 @@ describe('SYNC-411.3', () => {
     ['earlier: its own store is written and both phones hold it', true],
     ["later: it takes the other phone's store and writes nothing", false],
   ])(
-    "[SYNC-411.3] [SYNC-390.3] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
+    "[SYNC-411.4] [SYNC-390.4] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
     async (_, otherIsEarlier) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -528,7 +551,7 @@ describe('SYNC-411.3', () => {
     ['the phone that kept the later stamp syncs first', true],
     ['the phone that changed the store in between syncs first', false],
   ])(
-    '[SYNC-411.3] [SYNC-386.1] a store saved again later, the same as the one its record holds, is written at its kept stamp and wins over a change made in between, when %s',
+    '[SYNC-411.4] [SYNC-386.1] a store saved again later, the same as the one its record holds, is written at its kept stamp and wins over a change made in between, when %s',
     async (_, keeperFirst) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -557,7 +580,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] [SYNC-390.3] writes no event and has no store when the record holds a later No Store of another phone', async () => {
+  test('[SYNC-411.4] [SYNC-390.4] writes no event and has no store when the record holds a later No Store of another phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await editExpense(b, 'Dinner', { store: STALL });
@@ -574,7 +597,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test('[SYNC-411.3] [SYNC-390.3] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
+  test('[SYNC-411.4] [SYNC-390.4] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -594,7 +617,7 @@ describe('SYNC-411.3', () => {
     expect(await uploads(a, from)).toEqual([]);
   });
 
-  test("[SYNC-411.3] [SYNC-386.1] sends a store's removal at its kept stamp: a removal later than the other phone's store takes that store off both phones, and one for an expense no phone gave a store is sent too", async () => {
+  test("[SYNC-411.4] [SYNC-386.1] sends a store's removal at its kept stamp: a removal later than the other phone's store takes that store off both phones, and one for an expense no phone gave a store is sent too", async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a, b } = setup;
     await editExpense(b, 'Dinner', { store: STARBUCKS });
@@ -627,7 +650,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toHaveLength(3);
   });
 
-  test("[SYNC-411.3] [SYNC-390.3] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
+  test("[SYNC-411.4] [SYNC-390.4] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -652,7 +675,7 @@ describe('SYNC-411.3', () => {
   // The expenses' IDs are random: each case picks the expense by where its ID sorts, so
   // one case meets the too-large store first and the other meets it last.
   test.each([['first'], ['last']])(
-    "[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
+    "[SYNC-411.4] [SYNC-488.1] [SYNC-27.3] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
     async (where) => {
       const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
       const { a, b } = setup;
@@ -687,7 +710,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] counts room for the stamp of a store’s event: writes the store whose event is 65,536 bytes so counted, and leaves a store one letter longer on this phone', async () => {
+  test('[SYNC-411.4] [SYNC-488.1] [SYNC-27.3] counts room for the stamp of a store’s event: writes the store whose event is 65,536 bytes so counted, and leaves a store one letter longer on this phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a } = setup;
     const named = (length: number): Store => ({
@@ -722,7 +745,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(a, 'Brunch')).toEqual(named(fits + 1));
   });
 
-  test("[SYNC-411.3] [SYNC-488.1] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
+  test("[SYNC-411.4] [SYNC-488.1] [SYNC-27.3] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const huge: Store = { ...STALL, name: 'a'.repeat(70_000) };
@@ -751,7 +774,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-411.3] [SYNC-85.3] a store kept at the stamp of an unsent event of that save gets a new stamp of its own when both are too far ahead, and both phones record the same stamps', async () => {
+  test('[SYNC-411.4] [SYNC-85.3] a store kept at the stamp of an unsent event of that save gets a new stamp of its own when both are too far ahead, and both phones record the same stamps', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     // The app that did not sync stores, its clock an hour ahead, saved a new title and a
@@ -795,7 +818,7 @@ describe('SYNC-411.3', () => {
     }
   });
 
-  test("[SYNC-411.3] [SYNC-85.3] when only the store event's stamp is replaced, the stamp the save's event keeps still counts: the new stamp and the phone's latest stamp come after it, and a title edit made afterwards reaches the other phone", async () => {
+  test("[SYNC-411.4] [SYNC-85.3] when only the store event's stamp is replaced, the stamp the save's event keeps still counts: the new stamp and the phone's latest stamp come after it, and a title edit made afterwards reaches the other phone", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const saved = T + 10 * MINUTE;
@@ -830,7 +853,7 @@ describe('SYNC-411.3', () => {
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
   });
 
-  test("[SYNC-411.3] [SYNC-15.1] an event written at a kept stamp earlier than the latest stamp the phone has seen leaves that latest stamp: the phone's next change comes after it", async () => {
+  test("[SYNC-411.4] [SYNC-15.1] an event written at a kept stamp earlier than the latest stamp the phone has seen leaves that latest stamp: the phone's next change comes after it", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     const saved = T + 10 * MINUTE;
@@ -864,7 +887,7 @@ describe('SYNC-411.3', () => {
     ['an event in a format version it does not know', 'version'],
     ['an event of a key epoch it has no key for', 'epoch'],
   ] as const)(
-    '[SYNC-411.3] a sync whose download stops at %s writes no store event: a store from before sharing is sent only after a download that reads to the end, and gives way to the later store of the other phone',
+    '[SYNC-411.4] a sync whose download stops at %s writes no store event: a store from before sharing is sent only after a download that reads to the end, and gives way to the later store of the other phone',
     async (_, stop) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b, brisbane, key } = setup;
@@ -919,7 +942,7 @@ describe('SYNC-411.3', () => {
     },
   );
 
-  test('[SYNC-411.3] writes a store once: not at the next sync, nor after the app starts again', async () => {
+  test('[SYNC-411.4] writes a store once: not at the next sync, nor after the app starts again', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const kept = await stampOf(setup.a, T + MINUTE / 2, 3);
     await heldOnlyHere(setup.a, 'Dinner', STARBUCKS, kept);
@@ -935,7 +958,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-411.3] writes no second event when the record already holds the same store at the very stamp the expense keeps, as after a backup taken before the first sync is restored, and keeps the stamp no more', async () => {
+  test('[SYNC-411.4] writes no second event when the record already holds the same store at the very stamp the expense keeps, as after a backup taken before the first sync is restored, and keeps the stamp no more', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const kept = await stampOf(setup.a, T + MINUTE / 2, 3);
     await heldOnlyHere(setup.a, 'Dinner', STARBUCKS, kept);
@@ -959,7 +982,7 @@ describe('SYNC-411.3', () => {
     expect(await keptStampOf(a, 'Dinner')).toBeNull();
   });
 
-  test('[SYNC-411.3] [SYNC-22.3] writes nothing more for a store that a save put into an event', async () => {
+  test('[SYNC-411.4] [SYNC-22.4] writes nothing more for a store that a save put into an event', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
@@ -974,7 +997,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-23.5] [SYNC-411.3] a save in Edit Expense that changes the store of an expense that keeps a stamp writes the store into its event and keeps the stamp no more, so the next sync writes no other store event', async () => {
+  test('[SYNC-23.5] [SYNC-411.4] a save in Edit Expense that changes the store of an expense that keeps a stamp writes the store into its event and keeps the stamp no more, so the next sync writes no other store event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     // Kept on another phone, whose clock was ahead of this one's: later than the save's
@@ -1000,7 +1023,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STALL);
   });
 
-  test('[SYNC-411.3] writes the store of an expense in the trash too', async () => {
+  test('[SYNC-411.4] writes the store of an expense in the trash too', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await moveToTrash(a, 'Dinner');
@@ -1019,7 +1042,7 @@ describe('SYNC-411.3', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-411.3] [SYNC-302.1] a read-only copy keeps such a store and its kept stamp, and writes no event', async () => {
+  test('[SYNC-411.4] [SYNC-302.1] a read-only copy keeps such a store and its kept stamp, and writes no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     const kept = await stampOf(a, T + MINUTE / 2, 3);
@@ -1039,7 +1062,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toEqual([]);
   });
 
-  test('[SYNC-411.3] [SYNC-302.1] a ledger that becomes a read-only copy between the download and the writing of such stores keeps the store and its kept stamp, and writes no event', async () => {
+  test('[SYNC-411.4] [SYNC-302.1] a ledger that becomes a read-only copy between the download and the writing of such stores keeps the store and its kept stamp, and writes no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const kept = await stampOf(a, T + MINUTE / 2, 3);
@@ -1074,7 +1097,7 @@ describe('SYNC-411.3', () => {
     expect(await storeEvents(setup)).toEqual([]);
   });
 
-  test('[SYNC-411.3] writes the events of all such stores or of none when the phone cannot write, sends no upload in a sync that wrote none, and writes them at a later sync', async () => {
+  test('[SYNC-411.4] writes the events of all such stores or of none when the phone cannot write, sends no upload in a sync that wrote none, and writes them at a later sync', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a, b } = setup;
     // An event of its own waits to be uploaded, so every sync that goes on has an upload.
@@ -1124,7 +1147,7 @@ describe('SYNC-411.3', () => {
   });
 });
 
-test('[SYNC-479.1] [SYNC-390.3] moving a later note leaves the store at the recovered version of the save that changed both', async () => {
+test('[SYNC-479.1] [SYNC-390.4] moving a later note leaves the store at the recovered version of the save that changed both', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'], tokyoShared: true });
   const { b, A, brisbane, tokyo, key } = setup;
   setClock(setup.a, NOW + 5 * MINUTE);
@@ -1166,4 +1189,71 @@ test('[SYNC-479.1] [SYNC-390.3] moving a later note leaves the store at the reco
       units: { note: { value: 'Aisle', base: first.content.stamp } },
     },
   ]);
+});
+
+describe('SYNC-543.1', () => {
+  test('[SYNC-543.1] the short address of the store one phone chooses reaches the other phone, and goes there with the store when one with none replaces it', async () => {
+    const { a, b } = await twoPhones();
+    await addExpense(a, { title: 'Dinner', store: STARBUCKS_SHORT });
+
+    await syncBoth(a, b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS_SHORT);
+    expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS_SHORT);
+
+    await editExpense(a, 'Dinner', { store: STALL });
+    await syncBoth(a, b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STALL);
+    expect(await storeOn(a, 'Dinner')).toEqual(STALL);
+    expect(await refusals(b)).toEqual([]);
+  });
+
+  test('[SYNC-543.1] a sync writes the short address of a store only this phone holds into its event', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    const kept = await stampOf(a, T + MINUTE / 2, 3);
+    await heldWithShortAddress(a, 'Dinner', STARBUCKS_SHORT, kept);
+    everyClockAt(setup, T + 10 * MINUTE);
+
+    await sync(a);
+
+    expect(await storeEvents(setup)).toEqual([
+      await storeAlone(a, 'Dinner', STARBUCKS_SHORT, kept),
+    ]);
+    await sync(b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS_SHORT);
+  });
+});
+
+describe('SYNC-544.1', () => {
+  test.each([
+    ['no short address where its record has one', STARBUCKS, STARBUCKS_SHORT],
+    ['a short address where its record has none', STARBUCKS_SHORT, STARBUCKS],
+    [
+      'another short address than its record',
+      { ...STARBUCKS, shortAddress: 'No. 45 Shifu Rd, Xinyi District' },
+      STARBUCKS_SHORT,
+    ],
+  ])(
+    '[SYNC-544.1] a sync replaces a stored store that has %s, with no event, and counts it as an edit',
+    async (_, held, recorded) => {
+      const setup = await twoPhones({ expenses: ['Dinner'] });
+      const { a, b } = setup;
+      const edited = await lastEdited(a, 'Dinner');
+      everyClockAt(setup, LATER);
+      await editExpense(b, 'Dinner', { store: recorded });
+      await sync(b);
+      await sync(a);
+      await heldWithShortAddress(a, 'Dinner', held);
+      await editedBack(a, 'Dinner', edited);
+      expect(await storeOn(a, 'Dinner')).toEqual(held);
+      const from = mark();
+
+      await sync(a);
+
+      expect(await uploads(a, from)).toEqual([]);
+      expect(await storeOn(a, 'Dinner')).toEqual(recorded);
+      expect(await lastEdited(a, 'Dinner')).toBe(LATER);
+      expect(await storeEvents(setup)).toHaveLength(1);
+    },
+  );
 });

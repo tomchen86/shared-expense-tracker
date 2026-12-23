@@ -130,7 +130,7 @@ test.each<[string, unknown]>([
     'by amount between one person, with a row for them',
     { ...byAmount([row(1, ['blake'])]), participants: ['blake'] },
   ],
-])('[SYNC-381.1] [SYNC-5.2] a split %s is valid', (_name, value) => {
+])('[SYNC-381.1] [SYNC-5.3] a split %s is valid', (_name, value) => {
   expectValid(value);
 });
 

@@ -1579,8 +1579,11 @@ interface Made {
  */
 export async function danasBundle({
   change,
+  exporting = async (phone) => (await exportFrom(phone)).file,
   ...options
 }: SharedPhoneOptions & {
+  /** Makes the phone's export file with its app and closes the app. Export Data in English unless given. */
+  exporting?: (phone: Phone) => Promise<string>;
   change?: (
     made: Made,
   ) =>
@@ -1588,7 +1591,7 @@ export async function danasBundle({
     | Promise<Partial<Made & { bundle: Uint8Array }>>;
 } = {}): Promise<Bundled> {
   const dana = await danasPhone(options);
-  const { file: exportFile } = await exportFrom(dana.phone);
+  const exportFile = await exporting(dana.phone);
   const inGroups: string[] = [];
   for (const groupId of Object.keys(dana.keys).sort())
     if ((await copyOn(dana.phone, groupId)) === undefined)

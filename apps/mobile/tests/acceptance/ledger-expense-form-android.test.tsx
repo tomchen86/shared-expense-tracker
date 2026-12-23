@@ -85,6 +85,8 @@ let mockAndroid: ReturnType<typeof androidLocaleSettings> = null;
 
 jest.mock('../../src/ui/i18n/system-locales', () => ({
   androidLocaleSettings: () => mockAndroid,
+  chosenAppLanguage: () => mockAndroid?.appLanguage ?? null,
+  chooseAppLanguage: () => undefined,
 }));
 import type { Database } from '../../src/storage';
 
@@ -430,7 +432,7 @@ test('[LEDGER-342.2] Android starts a repayment in an empty group in the system 
   expect(repaymentCurrency()).toBe('AUD');
 });
 
-test('[SHELL-77.1] [SHELL-82.2] Android respects an explicit choice absent from the effective list, then its removal', async () => {
+test('[SHELL-77.2] [SHELL-82.2] Android respects an explicit choice absent from the effective list, then its removal', async () => {
   australianPhone('zh-Hant');
   // Expo still reports the phone language. Only the app-specific input changes.
   setPhoneLanguage('en-AU');
@@ -460,7 +462,7 @@ function followSystem(selection: string | null) {
   };
 }
 
-test('[SHELL-77.1] [SHELL-82.2] Android clears an English override, skips Japanese and keeps Traditional Chinese across a restart', async () => {
+test('[SHELL-77.2] [SHELL-82.2] Android clears an English override, skips Japanese and keeps Traditional Chinese across a restart', async () => {
   followSystem('en');
   const app = await startExpenses();
   const titles = () => tabs().map((t) => t.props.title);
@@ -480,7 +482,7 @@ test('[SHELL-77.1] [SHELL-82.2] Android clears an English override, skips Japane
   ]);
 });
 
-test('[SHELL-77.1] a fresh Android launch without an override can match its second system language', async () => {
+test('[SHELL-77.2] a fresh Android launch without an override can match its second system language', async () => {
   followSystem(null);
   await startExpenses();
   expect(tabs().map((t) => t.props.title)).toEqual([

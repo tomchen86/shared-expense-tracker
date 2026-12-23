@@ -191,9 +191,9 @@ const NO_STORE_STORED = {
   longitude: null,
 };
 
-// SYNC-22.3: the first event
+// SYNC-22.4: the first event
 
-test('[SYNC-22.3] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
+test('[SYNC-22.4] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt(STARBUCKS_101));
@@ -205,7 +205,7 @@ test('[SYNC-22.3] [LEDGER-265.2] writes a first event with seven units when a sh
   expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
 });
 
-test('[SYNC-22.3] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
+test('[SYNC-22.4] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt('Night market stall'));
@@ -214,7 +214,7 @@ test('[SYNC-22.3] [LEDGER-265.2] writes a store that is only a name with a null 
   expect(unitsIn(events[0]).store).toEqual({ value: STALL });
 });
 
-test('[LEDGER-230.5] [SYNC-22.3] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
+test('[LEDGER-230.5] [SYNC-22.4] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinnerAt('Night market stall');
@@ -243,7 +243,7 @@ test('[LEDGER-230.5] [SYNC-22.3] lists the store of a new expense that was not a
   );
 });
 
-test("[SYNC-22.3] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
+test("[SYNC-22.4] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
   await startShared();
   const added = await eventsOf(() => addExpenseAt(STARBUCKS_101));
   const coffee = await expenseTitled('Coffee run');
@@ -338,7 +338,7 @@ test('[SYNC-23.5] writes no store when a save leaves the store as it was, also w
   });
 });
 
-test('[SYNC-23.5] [SYNC-390.3] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+test('[SYNC-23.5] [SYNC-390.4] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -419,7 +419,7 @@ test('[SYNC-23.5] writes the store when a save changes only its address and loca
   expect(await storedStoreOf(dinner.id)).toEqual(moved);
 });
 
-// SYNC-23.5 and SYNC-411.3: a save of an expense that keeps a stamp for its store
+// SYNC-23.5 and SYNC-411.4: a save of an expense that keeps a stamp for its store
 
 /**
  * The expense's row holds `store` and keeps the stamp `kept` for it, while its record stays
@@ -453,7 +453,7 @@ async function keptStampOf(id: string) {
   return row.storeStamp;
 }
 
-test('[SYNC-23.5] [SYNC-411.3] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
+test('[SYNC-23.5] [SYNC-411.4] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -488,9 +488,9 @@ test('[SYNC-23.5] [SYNC-411.3] judges whether a save changed the store of an exp
   expect(await keptStampOf(dinner.id)).toBeNull();
 });
 
-// SYNC-410.1: the stores a group has when it becomes a shared ledger
+// SYNC-410.2: the stores a group has when it becomes a shared ledger
 
-test('[SYNC-410.1] [LEDGER-265.2] gives the store an expense had before its group was shared a unit of its own, at the stamp the expense got, and none to an expense without a store', async () => {
+test('[SYNC-410.2] [LEDGER-265.2] gives the store an expense had before its group was shared a unit of its own, at the stamp the expense got, and none to an expense without a store', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   await addDinnerAt(undefined, 'Lunch');
@@ -508,7 +508,7 @@ test('[SYNC-410.1] [LEDGER-265.2] gives the store an expense had before its grou
   expect(Object.keys(lunch).sort()).toEqual(SIX_UNITS);
 });
 
-test('[SYNC-410.1] gives the store of an expense in the trash its unit too, with a null address and location when it is only a name', async () => {
+test('[SYNC-410.2] gives the store of an expense in the trash its unit too, with a null address and location when it is only a name', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
@@ -519,6 +519,92 @@ test('[SYNC-410.1] gives the store of an expense in the trash its unit too, with
   const units = await keptUnits(dinner.id);
   expect(units.trashed!.value).toBe(true);
   expect(units.store).toEqual({ value: STALL, stamp: units.title!.stamp });
+});
+
+// SYNC-543.1: the store's short address
+
+const SHORT = 'No. 7 Xinyi Rd Sec 5, Xinyi District';
+/** "Starbucks with its short address" of the sync spec, and the place on the map it is. */
+const STARBUCKS_SHORT = { ...STARBUCKS, shortAddress: SHORT };
+const WITH_SHORT = { ...STARBUCKS_101, shortAddress: SHORT };
+
+test('[SYNC-543.1] writes the short address of the store a shared expense is added at into its event, and keeps it in the record', async () => {
+  await startShared();
+
+  const events = await eventsOf(() => addDinnerAt(WITH_SHORT));
+
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS_SHORT });
+  const dinner = await expenseTitled('Dinner');
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STARBUCKS_SHORT,
+    stamp: stamped(0),
+  });
+});
+
+test('[SYNC-543.1] writes only the store, with its short address, when it is chosen on Edit Expense, and no short address for a store that has none', async () => {
+  await startShared();
+  await addDinnerAt('Night market stall');
+  const dinner = await expenseTitled('Dinner');
+
+  const events = await eventsOf(async () => {
+    await editWith(dinner.id, () => chooseStore(WITH_SHORT));
+    await editWith(dinner.id, () => chooseStore('Night market stall'));
+  });
+
+  expect(events.map(unitsIn)).toEqual([
+    { store: { value: STARBUCKS_SHORT, base: stamped(0) } },
+    { store: { value: STALL, base: stamped(1) } },
+  ]);
+});
+
+test("[SYNC-543.1] writes the short address of a personal expense's store into its first event when it becomes the shared ledger's", async () => {
+  await startShared();
+  await addExpenseAt(WITH_SHORT);
+  const coffee = await expenseTitled('Coffee run');
+
+  const events = await eventsOf(() =>
+    editWith(coffee.id, async () => {
+      await chooseGroup('Brisbane');
+      await choosePayer(YOU);
+      await chooseSharers(YOU, 'Casey');
+    }),
+  );
+
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS_SHORT });
+});
+
+test('[SYNC-543.1] gives the record the short address of the store an expense had before its group was shared, and none for a store that has none', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinnerAt(WITH_SHORT);
+  await addDinnerAt('Night market stall', 'Lunch');
+
+  await share('Brisbane');
+
+  const dinner = await keptUnits((await expenseTitled('Dinner')).id);
+  expect(dinner.store?.value).toEqual(STARBUCKS_SHORT);
+  const lunch = await keptUnits((await expenseTitled('Lunch')).id);
+  expect(lunch.store?.value).toEqual(STALL);
+});
+
+test("[LEDGER-486.1] [SYNC-23.5] writes no store when a save changes the title and the form's store only in the short address", async () => {
+  await startShared();
+  await addDinnerAt(STARBUCKS_101);
+  await addDinnerAt(WITH_SHORT, 'Lunch');
+  const lunch = await expenseTitled('Lunch');
+  expect((await keptUnits(lunch.id)).store?.value).toEqual(STARBUCKS_SHORT);
+  const dinner = await expenseTitled('Dinner');
+
+  const events = await eventsOf(() =>
+    editWith(dinner.id, async () => {
+      await chooseStore(WITH_SHORT);
+      await fillForm({ title: 'Supper' });
+    }),
+  );
+
+  expect(events.map(unitsOf)).toEqual([['title']]);
+  expect((await keptUnits(dinner.id)).store?.value).toEqual(STARBUCKS);
 });
 
 // LEDGER-265.2: personal expenses

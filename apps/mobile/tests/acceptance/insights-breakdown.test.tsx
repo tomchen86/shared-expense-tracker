@@ -42,7 +42,7 @@ import {
   SAVE_FILTER,
   pressInFilters,
   applySavedFrom,
-  clearInFilters,
+  removeInFilters,
 } from './ledger-list-filter-app';
 import {
   choosePeriod,
@@ -246,7 +246,7 @@ test('[INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-62.1] [INSIGHTS-63.1] filters ap
   await goBackFromInsights();
   expect(capsuleName(expensesRoot(), 'Category')).toBe('Category, Shopping');
   expect(totalLines(expensesRoot())).toEqual(['$12.50']);
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   await fromExpenses();
   expectMenu(['Category', 'Store', 'Ledger'], 'Category');
 });
@@ -465,7 +465,7 @@ test('[GROUPS-68.10] [INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-62.1] [INSIGHTS-7
   await goBackFromInsights('Groups');
   expect(periodName(group())).toBe('All Time');
   expect(totalRead(group())).toEqual(['All Time: $14.00']);
-  await clearInFilters('Brisbane');
+  await removeInFilters('Brisbane');
   expect(periodName(group())).toBe('Group Total');
   expect(totalRead(group())).toEqual(['Group Total: $22.00']);
   await fromGroup();
@@ -659,7 +659,7 @@ test('[INSIGHTS-66.1] [INSIGHTS-67.1] [INSIGHTS-61.1] changes both currencies at
   expect(rows()).toEqual([['Personal', '$2.00 · 100.0%']]);
 });
 
-test('[LEDGER-443.1] [LEDGER-444.1] [LEDGER-140.3] [LEDGER-143.5] Store selections survive relaunch, saving, clearing and a selected store no longer in use', async () => {
+test('[LEDGER-443.1] [LEDGER-444.1] [LEDGER-140.3] [LEDGER-143.6] Store selections survive relaunch, saving, clearing and a selected store no longer in use', async () => {
   const prompts = watchPrompts();
   const app = await startExpenses();
   await addExpenseAt('Elm', { title: 'Tea', amount: '3' });
@@ -684,7 +684,7 @@ test('[LEDGER-443.1] [LEDGER-444.1] [LEDGER-140.3] [LEDGER-143.5] Store selectio
   expect(capsuleName(expensesRoot(), 'Store')).toBe('Store, 2 Stores');
   expect(capsuleTexts(expensesRoot()).at(-1)).toBe('2 Stores');
   expect(cardTitles()).toEqual(['Rent', 'Tea']);
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(cardTitles()).toEqual(['Rent', 'Milk', 'Tea']);
   await applySavedFrom('Expenses', 'Regular');
   expect(cardTitles()).toEqual(['Rent', 'Tea']);
@@ -895,7 +895,7 @@ test('[INSIGHTS-60.1] [LEDGER-35.7] [INSIGHTS-71.1] filtered All Time on Expense
   expect(totalCards()).toEqual([['¥300'], ['$12.00']]);
   expectMenu(['Store', 'Ledger'], 'Store');
   await goBackFromInsights();
-  await clearInFilters('Expenses');
+  await removeInFilters('Expenses');
   expect(linesIn(expensesRoot())).toContain('3 items');
   expect(totalRead(expensesRoot())).toEqual([]);
 });

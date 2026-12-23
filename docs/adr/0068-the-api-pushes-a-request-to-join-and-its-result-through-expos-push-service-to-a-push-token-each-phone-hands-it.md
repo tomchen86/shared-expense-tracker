@@ -1,7 +1,7 @@
 # ADR-0068: The API pushes a request to join and its result through Expo's push service, to a push token each phone hands it
 
 - Date: 2026-12-16
-- Status: Accepted; parts are superseded by ADR-0075
+- Status: Accepted; parts are superseded by ADR-0075 and ADR-0077
 
 ## Context
 

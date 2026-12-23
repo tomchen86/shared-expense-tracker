@@ -153,7 +153,7 @@ function TotalCard({
           >
             <Text style={[styles.total, { color: colors.text }]}>{total}</Text>
             {yourShare && (
-              <Text style={[styles.yourShare, { color: colors.text }]}>
+              <Text style={[styles.yourShare, { color: colors.textMuted }]}>
                 {t('groups.yourShare', { amount: yourShare })}
               </Text>
             )}
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: fontSizes.footnote, fontWeight: '600' },
   total: { fontSize: fontSizes.title1, fontWeight: '700', marginTop: 4 },
   nextTotal: { marginTop: 12 },
-  yourShare: { fontSize: fontSizes.body, fontWeight: '600', marginTop: 2 },
+  yourShare: { fontSize: fontSizes.body, marginTop: 2 },
   comparison: { fontSize: fontSizes.subheadline, marginTop: 4 },
   currency: { marginTop: 20 },
   heading: { minHeight: 8, marginLeft: 16 },

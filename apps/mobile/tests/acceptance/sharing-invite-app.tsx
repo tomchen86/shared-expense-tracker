@@ -533,14 +533,23 @@ const isRequestList = (request: Sent) =>
   request.method === 'GET' &&
   /^\/groups\/[^/?]+\/requests(\?|$)/.test(request.path);
 
+/** Members asking for this phone's notification settings, which it does by itself (SHARING-460.2). */
+const isSettingsRead = (request: Sent) =>
+  request.method === 'GET' &&
+  /^\/groups\/[^/?]+\/notifications$/.test(request.path);
+
 /**
  * Every request the API received, registrations included, except the downloads and
- * uploads of events and the lists of join requests: whether and when the phone syncs,
- * and lists after it, is not these tests' to say.
+ * uploads of events, the lists of join requests and the reads of the notification
+ * settings: whether and when the phone syncs, lists after it, and asks for the settings
+ * is not these tests' to say.
  */
 export const apiRequests = () =>
   received().filter(
-    (request) => !isEventApi(request) && !isRequestList(request),
+    (request) =>
+      !isEventApi(request) &&
+      !isRequestList(request) &&
+      !isSettingsRead(request),
   );
 
 /** How many such requests the API has received. */

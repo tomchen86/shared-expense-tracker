@@ -28,6 +28,21 @@ module.exports = {
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
     './packages/domain/src/insights/insights.ts': { branches: 99.1 },
+    // What is read of a receipt's text (LEDGER-500.1 to LEDGER-519.1 and LEDGER-540.1). Left are
+    // guards, and forms that no acceptance test has, such as `- 10.50 -` and `5.00 - 20% off`; the
+    // reader's own tests have most of them.
+    './packages/domain/src/ledger/receipt-dates.ts': { branches: 98.85 },
+    './packages/domain/src/ledger/receipt-items.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-labels.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-layout.ts': { branches: 96.25 },
+    './packages/domain/src/ledger/receipt-level.ts': { branches: 77.77 },
+    './packages/domain/src/ledger/receipt-row.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-store.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-sum.ts': { branches: 100 },
+    './packages/domain/src/ledger/receipt-text.ts': { branches: 97.68 },
+    './packages/domain/src/ledger/receipt-total.ts': { branches: 99.17 },
+    './packages/domain/src/ledger/receipt-ways.ts': { branches: 88.88 },
+    './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
@@ -40,7 +55,7 @@ module.exports = {
     './apps/mobile/src/backup/category-names.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 98 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 98.03 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
     // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
@@ -48,16 +63,17 @@ module.exports = {
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
     // Android's list dialog of a more_vert menu (SHELL-48.3).
     './apps/mobile/src/ui/list-dialog.android.tsx': { branches: 100 },
-    './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
+    './apps/mobile/src/groups/group-summary.tsx': { branches: 90 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.73 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
-    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.21 },
+    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1), and its
+    // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.55 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -109,7 +125,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.29 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.82 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -124,7 +140,7 @@ module.exports = {
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
-    // Stores the app before #314 left unsent (SYNC-411.2). The ledger a test loses mid-sync is one
+    // Stores the app before #314 left unsent (SYNC-411.4). The ledger a test loses mid-sync is one
     // that becomes a read-only copy.
     './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.2), written in the same transaction.
@@ -162,13 +178,13 @@ module.exports = {
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
-    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 86.48 },
+    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 88.05 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 90.9 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 91.7 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
     // and what the member's phone and the applicant's phone do with them. No acceptance test
@@ -238,7 +254,7 @@ module.exports = {
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.03 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 90.56 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
@@ -271,7 +287,7 @@ module.exports = {
     // fails it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
     './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
-    './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
+    './apps/api/src/sharing/transfers.ts': { branches: 98.64 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
@@ -295,6 +311,17 @@ module.exports = {
     './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
     './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
+    // Pushes of new expenses and repayments (ADR-0077): the kinds an upload says it brings,
+    // which the phone works out in one place, whom the API pushes them to and how often, and
+    // each member phone's settings, with the section of Members that shows them. Left are
+    // guards no acceptance test reaches: an answer of Expo that is no object, settings
+    // that come after Members asked again or closed, and a button held down.
+    './packages/domain/src/api/notification-settings.ts': { branches: 100 },
+    './apps/api/src/sharing/push.ts': { branches: 97.91 },
+    './apps/api/src/sharing/notification-routes.ts': { branches: 100 },
+    './apps/mobile/src/sync/added-kinds.ts': { branches: 100 },
+    './apps/mobile/src/sharing/notification-settings.ts': { branches: 100 },
+    './apps/mobile/src/groups/notification-section.tsx': { branches: 95.83 },
   },
   testTimeout: 15000,
 };

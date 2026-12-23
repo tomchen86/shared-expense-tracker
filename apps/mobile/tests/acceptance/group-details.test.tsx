@@ -389,7 +389,7 @@ test('[GROUPS-26.2] keeps a removed member out of the group after a restart', as
   await expectMembers(['Taylor (You)', 'Casey', 'Add Member']);
 });
 
-test('[GROUPS-27.2] locks Members while a member is removed', async () => {
+test('[GROUPS-27.3] locks Members while a member is removed', async () => {
   await startInMembers(['Blake', 'Casey']);
   const writes = holdWrites();
 
@@ -411,7 +411,7 @@ test('[GROUPS-27.2] locks Members while a member is removed', async () => {
   expect(barAction('Members', 'Close').disabled).toBe(false);
 });
 
-test('[GROUPS-27.2] adds no one from the name field while a member is removed', async () => {
+test('[GROUPS-27.3] adds no one from the name field while a member is removed', async () => {
   await startInMembers(['Blake']);
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Dana');
@@ -428,7 +428,7 @@ test('[GROUPS-27.2] adds no one from the name field while a member is removed', 
   expect(await storedMemberNames(file, 'Brisbane')).toEqual(['Taylor']);
 });
 
-test('[GROUPS-27.2] keeps Members from being swiped down while a member is removed', async () => {
+test('[GROUPS-27.3] keeps Members from being swiped down while a member is removed', async () => {
   await startInMembers(['Blake']);
   const writes = holdWrites();
 
@@ -441,7 +441,7 @@ test('[GROUPS-27.2] keeps Members from being swiped down while a member is remov
   expect(refusesSwipeDown(screenOf('Members'))).toBe(false);
 });
 
-test('[GROUPS-27.2] unlocks Members once the removal fails', async () => {
+test('[GROUPS-27.3] unlocks Members once the removal fails', async () => {
   await startInMembers(['Blake', 'Casey']);
   const writes = holdWrites();
   await removeMember('Blake');
@@ -599,7 +599,7 @@ test('[GROUPS-30.2] closes the name field, adding no one, when Return is pressed
   expect(await storedMemberNames(file, 'Brisbane')).toEqual(['Taylor']);
 });
 
-test('[GROUPS-31.3] adds a member with the name trimmed, listed last, and keeps the name field, empty and focused, for the next', async () => {
+test('[GROUPS-31.4] adds a member with the name trimmed, listed last, and keeps the name field, empty and focused, for the next', async () => {
   await startInMembers();
   await openMemberField();
 
@@ -616,7 +616,7 @@ test('[GROUPS-31.3] adds a member with the name trimmed, listed last, and keeps 
   ]);
 });
 
-test('[GROUPS-31.3] adds the next member from the same name field', async () => {
+test('[GROUPS-31.4] adds the next member from the same name field', async () => {
   await startInMembers();
   await openMemberField();
   await addInField('Blake');
@@ -634,7 +634,7 @@ test('[GROUPS-31.3] adds the next member from the same name field', async () => 
   ]);
 });
 
-test('[GROUPS-31.3] adds as many members as you like, in the order they join', async () => {
+test('[GROUPS-31.4] adds as many members as you like, in the order they join', async () => {
   const names = Array.from({ length: 30 }, (_, index) => `Member ${index + 1}`);
 
   await startInMembers(names);
@@ -645,7 +645,7 @@ test('[GROUPS-31.3] adds as many members as you like, in the order they join', a
   ]);
 }, 60_000);
 
-test('[GROUPS-31.3] keeps a member name of 300 characters in full', async () => {
+test('[GROUPS-31.4] keeps a member name of 300 characters in full', async () => {
   await startInMembers();
   await openMemberField();
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

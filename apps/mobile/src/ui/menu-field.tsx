@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 export interface MenuFieldOption {
   id: string;
   name: string;
-  /** Shown under the name, such as the address of a store that shares its name (LEDGER-253.6). */
+  /** Shown under the name, such as what tells a store from others of its name (LEDGER-253.7). */
   detail?: string;
   /** The color of the dot in front of the name, for a category. */
   color?: string;
@@ -24,6 +24,8 @@ export interface MenuFieldProps {
   title: string;
   /** Also show the title above the options of a standard iOS form row. */
   showMenuTitle?: boolean;
+  /** Keeps the options in their order on iOS, where a menu that opens upwards turns it around. */
+  fixedOrder?: boolean;
   disabled?: boolean;
   /** The color of the dot in front of the value, for a category. */
   dot?: string;

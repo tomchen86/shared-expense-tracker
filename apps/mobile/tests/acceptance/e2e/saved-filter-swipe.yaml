@@ -1,0 +1,96 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-447.1] Swipes the row of a saved filter on Filters a little to the left, which only reveals Delete, closes it with a swipe to the right and scrolls Filters from it, neither of which applies the filter, then deletes one filter with a single swipe all the way left and another with Delete, with no alert'
+tags:
+  - android
+---
+# The filters 1 or more, 11 or more and 111 or more are saved, the last one is on, and Filters is
+# open and longer than the screen.
+- runFlow: common/launch-with-saved-filters.yaml
+# A closed row can keep a Delete that no one can press, so only an enabled one counts.
+- assertNotVisible:
+    text: Delete
+    enabled: true
+# A little to the left: Delete shows, and nothing is deleted or applied, which would close Filters.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible: Apply saved filter 11 or more.*
+- assertVisible: Done
+# To the right: the row only closes.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Apply saved filter 1 or more.*
+- assertVisible: Done
+# Up from the row scrolls Filters. iOS keeps some offscreen nodes, so a heading that has gone is one
+# no longer below the fixed bar, as in category-row-closes.yaml. This swipe and the one all the way
+# left below go slowly: when a busy Android emulator stands still until a swipe's time is over, the
+# rest of its path is lost, and a longer duration leaves room for that.
+- swipe:
+    from:
+      text: Apply saved filter 1 or more.*
+    direction: UP
+    duration: 2000
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: SAVED FILTERS
+    below: Done
+- assertNotVisible:
+    text: Delete
+    enabled: true
+- assertVisible: Done
+- tapOn: Done
+- waitForAnimationToEnd
+- tapOn: Filters.*
+- waitForAnimationToEnd
+# None of the swipes applied the filter.
+- assertVisible:
+    text: Apply saved filter 111 or more.*
+    selected: true
+# All the way left in one gesture. A swipe that starts from an element starts in its middle and
+# stops short of SHELL-69.1's 60% of the row, so this one goes by the screen: 30% down is on one of
+# the three rows, which are at the top of Filters. Whichever it is, two are left.
+- assertVisible:
+    text: Apply saved filter .*
+    index: 2
+- swipe:
+    start: 90%, 30%
+    end: 3%, 30%
+    duration: 1500
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Apply saved filter .*
+    index: 2
+- assertVisible:
+    text: Apply saved filter .*
+    index: 1
+- assertNotVisible: Undo.*
+- assertVisible: Done
+# Pressing Delete deletes the filter at once too.
+- swipe:
+    from:
+      text: Apply saved filter .*
+      index: 0
+    direction: LEFT
+- waitForAnimationToEnd
+- tapOn:
+    text: Delete
+    enabled: true
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Apply saved filter .*
+    index: 1
+- assertVisible: Apply saved filter .*
+- assertNotVisible: Undo.*
+- assertVisible: Done

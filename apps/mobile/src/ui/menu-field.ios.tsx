@@ -48,6 +48,7 @@ export function MenuField({
   value,
   title,
   showMenuTitle,
+  fixedOrder = showMenuTitle,
   trigger,
   disabled = false,
   dot,
@@ -104,7 +105,7 @@ export function MenuField({
         accessibilityLabel={label + t('common.speechSeparator') + value}
         label={label}
         title={trigger || showMenuTitle ? title : undefined}
-        fixedOrder={showMenuTitle}
+        fixedOrder={fixedOrder}
         disabled={disabled}
         options={options}
         selected={selected}

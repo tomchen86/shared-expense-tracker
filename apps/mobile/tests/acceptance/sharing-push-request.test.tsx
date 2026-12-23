@@ -8,6 +8,7 @@ import {
   startExpenses,
 } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
+import { chooseLanguage } from './language-row-app';
 import {
   T,
   apiAnswersNext,
@@ -139,6 +140,20 @@ jest.mock('expo-localization', () => {
   };
 });
 
+// The language selected for the app is the phone's, as in interface-language-choice.test.tsx.
+jest.mock('../../src/ui/i18n/system-locales', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    androidLocaleSettings: () => null,
+    chosenAppLanguage: () => phone().appLanguage(),
+    chooseAppLanguage: (language: string | null) =>
+      phone().setAppLanguage(language),
+  };
+});
+
 jest.mock(
   'expo-secure-store',
   () =>
@@ -220,8 +235,8 @@ async function expectBrisbanesCard(line: string) {
   );
 }
 
-describe('SHARING-410.1', () => {
-  test('[SHARING-410.1] shows no prompt when the app launches, an invite link is opened and the form is filled in', async () => {
+describe('SHARING-410.2', () => {
+  test('[SHARING-410.2] shows no prompt when the app launches, an invite link is opened and the form is filled in', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -236,7 +251,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] asks once when the API answers that the first request is sent, and Join Group shows waiting for approval while the prompt is unanswered', async () => {
+  test('[SHARING-410.2] asks once when the API answers that the first request is sent, and Join Group shows waiting for approval while the prompt is unanswered', async () => {
     userWillAnswer('later');
 
     await sent();
@@ -246,7 +261,7 @@ describe('SHARING-410.1', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test('[SHARING-410.1] does not ask when a request has no result, and asks when Try Again gets it sent', async () => {
+  test('[SHARING-410.2] does not ask when a request has no result, and asks when Try Again gets it sent', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -263,7 +278,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask when the request is refused', async () => {
+  test('[SHARING-410.2] does not ask when the request is refused', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -282,7 +297,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask when an opening finds that the API took a request the phone holds as not sent, and asks when the next request is sent', async () => {
+  test('[SHARING-410.2] does not ask when an opening finds that the API took a request the phone holds as not sent, and asks when the next request is sent', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -305,7 +320,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] never asks again once the user has answered: not for a second request, and not after a relaunch', async () => {
+  test('[SHARING-410.2] never asks again once the user has answered: not for a second request, and not after a relaunch', async () => {
     userWillAnswer("Don't Allow");
     tokyoInvites();
     const app = await sent();
@@ -320,7 +335,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test("[SHARING-410.1] never asks again after Don't Allow where the system would show its prompt again, as Android does after one refusal: not for a second request after a relaunch", async () => {
+  test("[SHARING-410.2] never asks again after Don't Allow where the system would show its prompt again, as Android does after one refusal: not for a second request after a relaunch", async () => {
     systemPromptsAgain();
     userWillAnswer("Don't Allow");
     tokyoInvites();
@@ -336,7 +351,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] [SHARING-411.2] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
+  test('[SHARING-410.2] [SHARING-411.3] shows no prompt when the system already allows notifications, as Android before 13 does, and hands the token', async () => {
     resetPush({ permission: 'allowed' });
 
     await sent();
@@ -345,7 +360,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(0);
   });
 
-  test('[SHARING-410.1] a second request sent while the prompt is showing does not ask again', async () => {
+  test('[SHARING-410.2] a second request sent while the prompt is showing does not ask again', async () => {
     userWillAnswer('later');
     tokyoInvites();
     await sent();
@@ -359,8 +374,8 @@ describe('SHARING-410.1', () => {
   });
 });
 
-describe('SHARING-411.2', () => {
-  test("[SHARING-411.2] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
+describe('SHARING-411.3', () => {
+  test("[SHARING-411.3] hands the push token once the user allows: a signed PUT /push-token with this phone's device identity, and none before the answer", async () => {
     userWillAnswer('later');
     await sent();
     const before = await handOversAtRest();
@@ -378,7 +393,7 @@ describe('SHARING-411.2', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test("[SHARING-411.2] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
+  test("[SHARING-411.3] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
     userWillAnswer('later');
     await sent();
     expect(promptIsShowing()).toBe(true);
@@ -390,7 +405,7 @@ describe('SHARING-411.2', () => {
     expect(tokenReads()).toBe(0);
   });
 
-  test('[SHARING-411.2] hands the token at each request sent, also the one it handed before', async () => {
+  test('[SHARING-411.3] hands the token at each request sent, also the one it handed before', async () => {
     tokyoInvites();
     await waiting();
 
@@ -411,7 +426,7 @@ describe('SHARING-423.1', () => {
   const chinese = { token: DANA_TOKEN, language: 'zh-Hant' };
 
   test.each(['on return', 'while active'])(
-    '[SHARING-411.2] [SHARING-423.1] signs the token and current app language together after a switch %s at the prompt',
+    '[SHARING-411.3] [SHARING-423.1] signs the token and current app language together after a switch %s at the prompt',
     async (when) => {
       setPhoneLanguage('en-AU');
       userWillAnswer('later');
@@ -472,6 +487,23 @@ describe('SHARING-423.1', () => {
     expect(rowsWith(DANA_TOKEN)).toEqual([]);
   });
 
+  test('[SHARING-436.1] [SHARING-423.1] hands the token once right after a waiting applicant with no group chooses a language', async () => {
+    setPhoneLanguage('en-AU');
+    await waiting();
+    await expectReports(english);
+    await tapTab('Settings');
+
+    await chooseLanguage('繁體中文');
+
+    expect(selectedTab()).toBe('設定');
+    await expectReports(english, chinese);
+    expect(handOvers()[1].deviceId).toBe(handOvers()[0].deviceId);
+    await goesToBackground();
+    await comesToForeground();
+    await expectReports(english, chinese);
+    expect(promptsShown()).toBe(1);
+  });
+
   test('[SHARING-412.2] [SHARING-423.1] on return reports the first supported preference, then the English fallback, once each', async () => {
     await waiting();
     await expectReports(english);
@@ -491,7 +523,7 @@ describe('SHARING-423.1', () => {
     await expectReports(english, chinese, english);
   });
 
-  test('[SHARING-412.2] [SHARING-413.2] [SHARING-423.1] a failed language change waits for the next opening and a confirmed one is not repeated', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] [SHARING-423.1] a failed language change waits for the next opening and a confirmed one is not repeated', async () => {
     const app = await waiting();
     await expectReports(english);
     apiAnswersNext(handingTheToken, 500, 'Internal Server Error');
@@ -565,7 +597,7 @@ describe('SHARING-423.1', () => {
     },
   );
 
-  test('[SHARING-412.2] [SHARING-413.2] a return in English waits for the Chinese report and still reports the switch back', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] a return in English waits for the Chinese report and still reports the switch back', async () => {
     await waiting();
     await expectReports(english);
     let held = false;
@@ -776,8 +808,8 @@ describe('SHARING-412.2', () => {
   });
 });
 
-describe('SHARING-413.2', () => {
-  test('[SHARING-413.2] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
+describe('SHARING-413.3', () => {
+  test('[SHARING-413.3] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -791,7 +823,7 @@ describe('SHARING-413.2', () => {
     expect(await handOversAtRest()).toBe(1);
   });
 
-  test('[SHARING-413.2] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
+  test('[SHARING-413.3] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -817,7 +849,7 @@ describe('SHARING-413.2', () => {
     ['500', 500, 'Internal Server Error'],
     ['200 with a body it cannot read', 200, 'ok'],
   ])(
-    '[SHARING-413.2] shows nothing when the API answers the hand-over with %s, and the request stays sent',
+    '[SHARING-413.3] shows nothing when the API answers the hand-over with %s, and the request stays sent',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
 
@@ -840,7 +872,7 @@ describe('SHARING-413.2', () => {
     ['400 and the reason malformed request', 400, '{"error":"request"}'],
     ['500', 500, 'Internal Server Error'],
   ])(
-    '[SHARING-412.2] [SHARING-413.2] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
+    '[SHARING-412.2] [SHARING-413.3] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
       const app = await sent();
@@ -855,7 +887,7 @@ describe('SHARING-413.2', () => {
     },
   );
 
-  test('[SHARING-413.2] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
+  test('[SHARING-413.3] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
     tokenCannotBeRead();
 
     const app = await sent();
@@ -887,6 +919,8 @@ describe('SHARING-415.1', () => {
     ['a request to join', { kind: 'join-request', groupId: BRISBANE_ID }],
     ['an approval', { kind: 'join-approved', code: CODE_A }],
     ['a rejection', { kind: 'join-declined', code: CODE_A }],
+    ['a new expense', { kind: 'new-expense', groupId: BRISBANE_ID }],
+    ['a new repayment', { kind: 'new-repayment', groupId: BRISBANE_ID }],
     ['a kind it does not know', { kind: 'something-newer' }],
     ['no data', undefined],
   ])(
@@ -1022,10 +1056,15 @@ describe('SHARING-417.1', () => {
   });
 });
 
-describe('SHARING-418.1', () => {
+describe('SHARING-418.2', () => {
   test.each([
-    ['another kind', { kind: 'new-expense', groupId: BRISBANE_ID }],
+    ['another kind', { kind: 'new-comment', groupId: BRISBANE_ID }],
     ['a request to join with no group', { kind: 'join-request' }],
+    ['a new expense with no group', { kind: 'new-expense' }],
+    [
+      'a new repayment whose group ID is none',
+      { kind: 'new-repayment', groupId: '../settings' },
+    ],
     [
       'a group ID that is none',
       { kind: 'join-request', groupId: '../settings' },
@@ -1037,7 +1076,7 @@ describe('SHARING-418.1', () => {
     ['no data', undefined],
     ['null', null],
   ])(
-    '[SHARING-418.1] a tap on a notification with %s opens no screen and shows no alert',
+    '[SHARING-418.2] a tap on a notification with %s opens no screen and shows no alert',
     async (_, data) => {
       await waiting();
       await tapTab('Expenses');

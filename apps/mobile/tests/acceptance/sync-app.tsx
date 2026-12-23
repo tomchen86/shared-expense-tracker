@@ -117,7 +117,7 @@ export const CATEGORY_UPDATE_FAILED = [
   'Your change could not be saved. Please try again.',
 ];
 
-/** What Members shows in place of Add Member while a shared ledger has 20 members or more (GROUPS-105.1). */
+/** What Members shows in place of Add Member while a shared ledger has 20 members or more (GROUPS-105.2). */
 export const MEMBER_LIMIT_NOTE = 'A shared group can have up to 20 members.';
 
 /** An event's size (sync spec): its content as JSON in UTF-8, plus the 41 bytes encryption adds. */

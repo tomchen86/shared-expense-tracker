@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Shared ledgers recognize phones by their keys, and content leaves a phone only once it is encrypted (ADR-0015, ADR-0022). This spec has twenty parts: the encryption tools of `packages/domain` (SHARING-1.1 to 16.1); the mobile app's device identity, and how it signs every request it sends to the API (SHARING-19.2 to 30.1, 43.1, 45.1, 46.2); how the API registers phones, checks signatures and limits requests (SHARING-31.2 to 42.2, 44.1, 47.1 to 51.1); the groundwork of invite links (SHARING-60.3 to 76.1); how the API stores a shared ledger's invite and its card (SHARING-77.1 to 89.1); how the mobile app makes a group a shared ledger, and creates and revokes invites (SHARING-90.1 to 111.1, 425.1 to 433.1, 435.1); how the API stores join requests under an invite (SHARING-112.1 to 122.2); how the mobile app lets someone who has an invite link see the group, choose who they are, send a request and wait for approval (SHARING-123.1 to 145.1, 434.1); how the API lets member phones list, approve and reject requests, and tells the requesting phone the result (SHARING-170.1 to 188.1); how the mobile app lets members approve or reject requests, and lets the requesting phone learn the result and join (SHARING-190.2 to 229.1); how the API lets member phones remove other member phones, leave and rotate the key (SHARING-250.1 to 265.1); how the mobile app removes members who have a phone, leaves, rotates a group's key and gets the new keys (SHARING-270.2 to 289.6); how the API lets a member phone approve a takeover, remove the old phone and rotate the key in one request (SHARING-300.1 to 308.1); and how the mobile app lets someone take over a member who already has a phone and lets members approve the takeover, and how a phone whose authorization has lapsed gets a new device identity (SHARING-320.1 to 330.1); the pairing code, the verification code, the bundle, and the move API and its rooms (SHARING-311.2 to 319.2, 329.3, 334.1 to 337.3, 363.1 to 371.1, 420.1 to 422.1); how the mobile app shows and scans the QR code, and moves the data, and its places in shared ledgers, to the new phone live (SHARING-340.2 to 362.3, 373.1 to 387.1); how the API lets a phone with a request connect to the group's room, and whom it notifies when requests change (SHARING-390.2, 391.1); what the mobile app does when it receives a request notification (SHARING-392.1, 393.2); how the API takes a phone's push token and pushes a request to join and its result through Expo's push service in that phone's language (SHARING-397.2 to 409.1, 424.1); and when the mobile app asks to allow notifications, hands its push token, and what it does with a push and a tap on a notification (SHARING-410.1 to 419.2, 423.1). The mobile app and the API assemble the bytes to sign with the same function of `packages/domain` (SHARING-17.1, 18.1). The device identity and signatures have no screen: what a phone whose authorization has lapsed shows on screen, besides not being able to invite (SHARING-106.4), is not in this spec.
+Shared ledgers recognize phones by their keys, and content leaves a phone only once it is encrypted (ADR-0015, ADR-0022). This spec has twenty-two parts: the encryption tools of `packages/domain` (SHARING-1.1 to 16.1); the mobile app's device identity, and how it signs every request it sends to the API (SHARING-19.2 to 30.1, 43.1, 45.1, 46.2); how the API registers phones, checks signatures and limits requests (SHARING-31.2 to 42.2, 44.1, 47.1 to 51.1); the groundwork of invite links (SHARING-60.3 to 76.1); how the API stores a shared ledger's invite and its card (SHARING-77.1 to 89.1); how the mobile app makes a group a shared ledger, and creates and revokes invites (SHARING-90.1 to 111.1, 425.1 to 433.1, 435.1); how the API stores join requests under an invite (SHARING-112.1 to 122.2); how the mobile app lets someone who has an invite link see the group, choose who they are, send a request and wait for approval (SHARING-123.1 to 145.1, 434.1); how the API lets member phones list, approve and reject requests, and tells the requesting phone the result (SHARING-170.1 to 188.1); how the mobile app lets members approve or reject requests, and lets the requesting phone learn the result and join (SHARING-190.2 to 229.1); how the API lets member phones remove other member phones, leave and rotate the key (SHARING-250.1 to 265.1); how the mobile app removes members who have a phone, leaves, rotates a group's key and gets the new keys (SHARING-270.2 to 289.6, 480.1, 490.1); how the API lets a member phone approve a takeover, remove the old phone and rotate the key in one request (SHARING-300.1 to 308.1); and how the mobile app lets someone take over a member who already has a phone and lets members approve the takeover, and how a phone whose authorization has lapsed gets a new device identity (SHARING-320.1 to 330.1); the pairing code, the verification code, the bundle, and the move API and its rooms (SHARING-311.2 to 319.2, 329.3, 334.1 to 337.3, 363.1 to 371.1, 420.1 to 422.1); how the mobile app shows and scans the QR code, and moves the data, and its places in shared ledgers, to the new phone live (SHARING-340.2 to 362.3, 373.1 to 387.1); how the API lets a phone with a request connect to the group's room, and whom it notifies when requests change (SHARING-390.2, 391.1); what the mobile app does when it receives a request notification (SHARING-392.1, 393.2); how the API takes a phone's push token and pushes a request to join and its result through Expo's push service in that phone's language (SHARING-397.2 to 409.1, 424.1); when the mobile app asks to allow notifications, hands its push token, and what it does with a push and a tap on a notification (SHARING-410.2 to 419.3, 423.1, 436.1); how the API pushes a new expense or repayment to the group's other member phones, and keeps each phone's notification settings (SHARING-450.1 to 459.1); and the notification switches in Members, and the tap on such a notification (SHARING-460.2 to 470.1). The mobile app and the API assemble the bytes to sign with the same function of `packages/domain` (SHARING-17.1, 18.1). The device identity and signatures have no screen: what a phone whose authorization has lapsed shows on screen, besides not being able to invite (SHARING-106.4), is not in this spec.
 
 The app's display name is the name the phone shows under the app's icon.
 
@@ -40,21 +40,21 @@ In the scenarios of the mobile app requesting to join, T, the phone's clock, the
 
 Approving or rejecting (ADR-0015, ADR-0039): any member of a shared ledger can see join requests on their own phone and approve or reject them; once one is approved, the new phone gets the group key and all the data, and in the group it is the member chosen in the request, which every member can see. When two members handle the same request at the same time, the API goes by the one that arrives first. Request notifications are not covered here; for taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1, and for removing phones, see SHARING-250.1 to SHARING-289.6.
 
-The approval API (SHARING-170.1 to 188.1) is four signed requests, which pass the checks on signed requests first. Only the group's member phones can use the first three: listing requests is `GET /groups/<group ID>/requests`, and continuing the list is `GET /groups/<group ID>/requests?after=<device ID>`; rejecting is `DELETE /groups/<group ID>/requests/<device ID>?request=<SHA-256 of that request's content>`, with no body; approving is `POST /groups/<group ID>/requests/<device ID>/approval`, with a JSON body. The device ID in the path is the requesting phone's. The fourth is the requesting phone asking for the result: `GET /invites/<code>/request`. A group's requests are the requests under the group's valid invite; a group with no valid invite has none. An approval's body has seven fields: `request` is the SHA-256 of that request's content, written as 64 lowercase hexadecimal characters, so that the API can tell whether what is approved is the content it now stores, and the `request` a rejection's URL carries is this too; `cursor` is the approving phone's cursor in this group; `snapshotId` is the snapshot ID of the snapshot it uploaded for the requesting phone (sync); `senderKey` is its box public key, 32 bytes in lowercase hexadecimal; `epoch` is the key epoch; `box` is the box holding the group key that only the requesting phone can open (SHARING-198.1), 41 to 65,536 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.1), which the API does not interpret either. A handover is what the API records for an approved phone: the invite's code, the requesting device ID, the approving device ID, the sender's box public key, the key epoch and the box. The API keeps it until that phone downloads that group's events (SHARING-185.1), or is no longer a member phone of that group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The API answering with a listed page, that a request is rejected, that it is approved, or with the result asked for, means status code 200. The approval API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), no such request (404, `no-request`), behind (409, `behind`), key rotation needed (409, `rotation-needed`, SHARING-256.1), key epoch (409, the same reason as sync's), no snapshot (404, the same reason as sync's), member phones full (409, `members-full`) or group full (413, the same reason as sync's); asking for the result also has no such invite (404) and already a member (409). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
+The approval API (SHARING-170.1 to 188.1) is four signed requests, which pass the checks on signed requests first. Only the group's member phones can use the first three: listing requests is `GET /groups/<group ID>/requests`, and continuing the list is `GET /groups/<group ID>/requests?after=<device ID>`; rejecting is `DELETE /groups/<group ID>/requests/<device ID>?request=<SHA-256 of that request's content>`, with no body; approving is `POST /groups/<group ID>/requests/<device ID>/approval`, with a JSON body. The device ID in the path is the requesting phone's. The fourth is the requesting phone asking for the result: `GET /invites/<code>/request`. A group's requests are the requests under the group's valid invite; a group with no valid invite has none. An approval's body has seven fields: `request` is the SHA-256 of that request's content, written as 64 lowercase hexadecimal characters, so that the API can tell whether what is approved is the content it now stores, and the `request` a rejection's URL carries is this too; `cursor` is the approving phone's cursor in this group; `snapshotId` is the snapshot ID of the snapshot it uploaded for the requesting phone (sync); `senderKey` is its box public key, 32 bytes in lowercase hexadecimal; `epoch` is the key epoch; `box` is the box holding the group key that only the requesting phone can open (SHARING-198.1), 41 to 65,536 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.2), which the API does not interpret either. A handover is what the API records for an approved phone: the invite's code, the requesting device ID, the approving device ID, the sender's box public key, the key epoch and the box. The API keeps it until that phone downloads that group's events (SHARING-185.1), or is no longer a member phone of that group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The API answering with a listed page, that a request is rejected, that it is approved, or with the result asked for, means status code 200. The approval API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), no such request (404, `no-request`), behind (409, `behind`), key rotation needed (409, `rotation-needed`, SHARING-256.1), key epoch (409, the same reason as sync's), no snapshot (404, the same reason as sync's), member phones full (409, `members-full`) or group full (413, the same reason as sync's); asking for the result also has no such invite (404) and already a member (409). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
 The approval API's scenarios follow the request API's scenarios and the snapshot scenarios of sync's API. Unless stated otherwise: Brisbane has a valid invite with code A and no events; Casey's phone has sent request P under code A, and it is not a member phone; S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0. K is 32 random bytes and B 200 random bytes, and E is a 200-byte event. "Approving Casey" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`, with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; "rejecting Casey" is it sending `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P's SHA-256>`, with no body.
 
-The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. The request also appears on Invite (SHARING-432.1, SHARING-433.1). Its controls in groups are the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.2) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
+The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. The request also appears on Invite (SHARING-432.1, SHARING-433.1). Its controls in groups are the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.3) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
 
 The mobile app learning the result and joining (SHARING-210.2 to 229.1): asking for the result is the requesting phone sending `GET /invites/<code>/request` for a request in the local data. A request on the phone has four more states, six in all with the original two: not sent, waiting for approval, must choose again (SHARING-212.2), approved but not yet fully joined (SHARING-221.1), rejected (SHARING-213.1) and invite no longer valid (SHARING-214.1); the last two keep only the group name, and are deleted once the user has seen them. The handover salt is 32 bytes derived from the link's secret (SHARING-198.1). Joining is the requesting phone, once it learns of the approval, opening the box, storing the group key and importing the snapshot, making that group a shared ledger on this phone. The scenarios here follow those of the mobile app requesting to join (SHARING-123.1): this phone is Dana's phone, and after "sending the request" the local data stores Brisbane's request, waiting for approval.
 
 Removing, leaving and rotating the key (ADR-0015, ADR-0041): any member of a shared ledger can remove another member's phone from the group, and can leave themselves; from that moment on, the API refuses every request for this group from the phone that left (SHARING-257.1), and the group left on it becomes a read-only copy (sync). After a phone leaves, the group's key is rotated to a group key the phone that left does not know: on a removal, by the removing phone in the same request (SHARING-250.1); after leaving, by the first remaining member phone to sync (SHARING-256.1, SHARING-275.2). The member who left, and the expenses they recorded, stay in the group, and they become a former member (groups). The phone that left can delete the read-only copy (groups' GROUPS-157.2 to GROUPS-159.1), or request to join again with a new invite link (ADR-0042): before sending, it confirms that the copy on this phone will be replaced (SHARING-226.4), and once approved, the imported snapshot replaces it (SHARING-289.6); the person coming back does not find themselves on the card, and the approving member recognizes them and adds the original former member back (SHARING-288.1). For taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1; switching phones is not covered here.
 
-The removal API (SHARING-250.1 to 265.1) is three signed requests, which pass the checks on signed requests first, and which only the group's member phones can use: rotating the key is `POST /groups/<group ID>/rotation`, with a JSON body, and it also removes other member phones; leaving is `POST /groups/<group ID>/leave`, with no body; getting keys is `GET /groups/<group ID>/keys?after=<key epoch>`. The body of a key rotation request has five fields: `epoch` is the new key epoch; `remove` is the device IDs of the member phones to remove, and may have none; `senderKey` is the box public key of the phone sending the request, 32 bytes in lowercase hexadecimal; `boxes` is a box for each remaining member phone, the phone sending the request having one too, each item being the recipient device ID (`deviceId`) and the box of 41 to 1,024 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.1), and may have none. A key box is what the API records for a member phone and a key epoch: the recipient device ID, the key epoch, the sender's box public key and the box. A group needs a key rotation from when a member phone leaves or is replaced by moving to a new phone (SHARING-314.2) until a remaining member phone rotates its key (sync). The API answering that the key is rotated, that the phone has left, or with a page of keys, means status code 200. These three requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), different member phones (409, `devices`, the response carrying the group's current member phones), key epoch (409, the same reason as sync's), rotation not needed (409, `rotation-not-needed`) or group full (413, the same reason as sync's); key rotation needed (409, `rotation-needed`, the response also carrying the group's current member phones) is the refusal uploads, approvals and downloads get while the group needs a key rotation (SHARING-256.1). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
+The removal API (SHARING-250.1 to 265.1) is three signed requests, which pass the checks on signed requests first, and which only the group's member phones can use: rotating the key is `POST /groups/<group ID>/rotation`, with a JSON body, and it also removes other member phones; leaving is `POST /groups/<group ID>/leave`, with no body; getting keys is `GET /groups/<group ID>/keys?after=<key epoch>`. The body of a key rotation request has five fields: `epoch` is the new key epoch; `remove` is the device IDs of the member phones to remove, and may have none; `senderKey` is the box public key of the phone sending the request, 32 bytes in lowercase hexadecimal; `boxes` is a box for each remaining member phone, the phone sending the request having one too, each item being the recipient device ID (`deviceId`) and the box of 41 to 1,024 bytes in lowercase hexadecimal, which the API does not interpret; `events` is events written as an upload writes them (SYNC-53.2), and may have none. A key box is what the API records for a member phone and a key epoch: the recipient device ID, the key epoch, the sender's box public key and the box. A group needs a key rotation from when a member phone leaves or is replaced by moving to a new phone (SHARING-314.2) until a remaining member phone rotates its key (sync). The API answering that the key is rotated, that the phone has left, or with a page of keys, means status code 200. These three requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), not a member (403), different member phones (409, `devices`, the response carrying the group's current member phones), key epoch (409, the same reason as sync's), rotation not needed (409, `rotation-not-needed`) or group full (413, the same reason as sync's); key rotation needed (409, `rotation-needed`, the response also carrying the group's current member phones) is the refusal uploads, approvals and downloads get while the group needs a key rotation (SHARING-256.1). Which fields the request bodies and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy.
 
 The removal API's scenarios follow the approval API's scenarios. Unless stated otherwise: Brisbane has no invite and no events, its key epoch is 1, and it needs no key rotation; Casey's phone and Dana's phone are its member phones too, recorded directly by the test; Dana's phone's device ID is `2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a`, and it is registered. K is 32 random bytes; BT, BC and BD are each 120 random bytes, different from each other, the boxes for Taylor's phone, Casey's phone and Dana's phone; E is a 200-byte event. "Removing Dana" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation`, with the body `{"epoch":2,"remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"senderKey":"<K in hexadecimal>","boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT in hexadecimal>"},{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","box":"<BC in hexadecimal>"}],"events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; other key rotation requests have the same fields as it except where stated otherwise. A phone "leaving" is it sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`, with no body. D is a day, 86,400,000 milliseconds.
 
-The mobile app removing, leaving, rotating the key and coming back (SHARING-270.2 to 289.6): for the phones leaving and the phones staying, see SHARING-270.2 and SHARING-271.1. For a phone that has left requesting to join again, and for adding back the person coming back as the original former member, see SHARING-226.4, SHARING-288.1 and SHARING-289.6. Rotating a group's key is a member phone sending a key rotation request whose `remove` is empty (SHARING-275.2). For the roster, roster records, representing no one and the members another phone represents, see sync (SYNC-250.2, SYNC-251.2); for this phone's key epoch in a shared ledger, see SYNC-94.1; for read-only copies, see SYNC-300.1 to SYNC-302.1. The confirmations of removing and leaving, and Members while removing or leaving is in progress, are in groups (GROUPS-150.1 to GROUPS-152.2). The scenarios here follow those of the mobile app approving or rejecting (SHARING-190.2): this phone is Taylor's phone. Unless stated otherwise: Dana's phone has joined Brisbane as SHARING-195.3 to SHARING-219.2 say, as the new member Dana after Blake, so the roster has two entries, Taylor's phone's and D's; on the API, Brisbane's member phones are these two, its key epoch is 1, and it needs no key rotation; Taylor's phone has synced and has no events waiting to upload; Brisbane's invite (code A) is still valid. Saying another phone did something means it did so as this spec says and has synced, or the test sent the same requests for it.
+The mobile app removing, leaving, rotating the key and coming back (SHARING-270.2 to 289.6, 480.1, 490.1): for the phones leaving and the phones staying, see SHARING-270.2 and SHARING-271.1. For a phone that has left requesting to join again, and for adding back the person coming back as the original former member, see SHARING-226.4, SHARING-288.1 and SHARING-289.6. Rotating a group's key is a member phone sending a key rotation request whose `remove` is empty (SHARING-275.2). For the roster, roster records, representing no one and the members another phone represents, see sync (SYNC-250.2, SYNC-251.2); for this phone's key epoch in a shared ledger, see SYNC-94.1; for read-only copies, see SYNC-300.1 to SYNC-302.1. The confirmations of removing and leaving, and Members while removing or leaving is in progress, are in groups (GROUPS-150.1 to GROUPS-152.2). The scenarios here follow those of the mobile app approving or rejecting (SHARING-190.2): this phone is Taylor's phone. Unless stated otherwise: Dana's phone has joined Brisbane as SHARING-195.3 to SHARING-219.2 say, as the new member Dana after Blake, so the roster has two entries, Taylor's phone's and D's; on the API, Brisbane's member phones are these two, its key epoch is 1, and it needs no key rotation; Taylor's phone has synced and has no events waiting to upload; Brisbane's invite (code A) is still valid. Saying another phone did something means it did so as this spec says and has synced, or the test sent the same requests for it.
 
 Taking over (ADR-0015, ADR-0047): a member's phone is gone, and they open an invite link on a new phone, choose their own original member, who already has a phone, and send a takeover request; once another member approves, the new phone is that member, whose member ID, name, payments and shares do not change; from that moment the phone that represented them loses access, and the group's key is rotated to a group key that phone does not know. These three things are one request to the API (SHARING-300.1). The old phone learns at its next sync that it was taken over, and the group left on it becomes a read-only copy (sync's SYNC-300.1, SYNC-330.2), with a banner saying why (groups' GROUPS-155.5); to come back, it requests again with a new invite link, as a removed phone does. Only other members' phones can approve: there is no takeover when the card has no other member with a phone (SHARING-320.1), and the own phone of the member being taken over cannot approve either (SHARING-194.2).
 
@@ -68,7 +68,7 @@ Moving to a new phone (ADR-0015, ADR-0048, ADR-0050, ADR-0051): while the old ph
 
 The move ID is 32 random bytes the new phone chooses, written as 64 lowercase hexadecimal characters; it is this move's name on the API and the room's name, and is in the path of each of the move's requests. The pairing code is the QR code's content, a text: `semove1-<move ID>-<the new phone's box public key>` (SHARING-363.1); it holds nothing secret. The verification code is six digits the new phone generates only after the old phone has connected (SHARING-364.1), and it shows only on the new phone's screen; the old phone uses it as the salt with which it seals the bundle key into a box for the new phone (SHARING-365.1), so the new phone cannot open what a phone that does not know the verification code sends. The bundle key is 32 bytes the old phone generates. The bundle is what the old phone hands to the new phone: an export file (backup) and the group key of every shared ledger this phone is in, without the seed; it is written as a run of bytes, cut into pieces, and each piece is encrypted with the bundle key into one chunk (SHARING-334.1). A move has at most 256 chunks, and each chunk's content is 41 to 262,144 bytes, so at most 64 MiB in all. A room is where the API relays messages (ADR-0050): one for each move, with two WebSocket connections, the receiving side being the new phone and the sending side the old phone; a message is a text message (the eight kinds of SHARING-366.1) or a binary message (one chunk's content). The peer is the phone on the other side of the room.
 
-The move API (SHARING-311.2 to 319.2, SHARING-329.3, SHARING-336.2, SHARING-337.3, SHARING-367.2 to 371.1, SHARING-420.1 to 422.1) is four signed requests, which pass the checks on signed requests first. Starting a move is `PUT /transfers/<move ID>`, with no body, which the new phone sends. Approving is `POST /transfers/<move ID>/approval`, which the old phone sends, with a JSON body of one field: `groups` is every group this phone is in, 1 to 100 items, each a group ID (`groupId`) and this phone's key epoch (`epoch`) and cursor (`cursor`) in that group at bundling, with no group ID repeated. Connecting is the WebSocket upgrade request `GET /transfers/<move ID>/socket`, signed in the same way as other requests, with no body. Finishing the move is `POST /transfers/<move ID>/finish`, which the new phone sends, with a JSON body of one field: `groups` is every group of that move, each item a group ID (`groupId`) and events written as an upload writes them (`events`, SYNC-53.1), 1 to 100 of them. The phone that started a move is the phone that sent its start request, that is, the new phone; the phone that approved a move is the phone the API records as having approved it, that is, the old phone; a finished move is also called a used move. The API answering that the move has started, that it is approved, or that the move is done, means status code 200. These requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), no such move (404, `no-transfer`), move expired (410, `transfer-expired`), move used (409, `transfer-used`), move stale (409, `transfer-stale`), move taken (409, `transfer-taken`), already a member (409, the same refusal as SHARING-115.1's) or group full (413, the same refusal as SYNC-56.1's); their forms and status codes are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SHARING-335.2). A phone replaced by moving to a new phone is a phone that the API records as replaced by a finish request, and that has not become a member phone of that group again since (SHARING-317.1); the value `transfer` of `x-replaced` is defined in the code of `packages/domain` too.
+The move API (SHARING-311.2 to 319.2, SHARING-329.3, SHARING-336.2, SHARING-337.3, SHARING-367.2 to 371.1, SHARING-420.1 to 422.1) is four signed requests, which pass the checks on signed requests first. Starting a move is `PUT /transfers/<move ID>`, with no body, which the new phone sends. Approving is `POST /transfers/<move ID>/approval`, which the old phone sends, with a JSON body of one field: `groups` is every group this phone is in, 1 to 100 items, each a group ID (`groupId`) and this phone's key epoch (`epoch`) and cursor (`cursor`) in that group at bundling, with no group ID repeated. Connecting is the WebSocket upgrade request `GET /transfers/<move ID>/socket`, signed in the same way as other requests, with no body. Finishing the move is `POST /transfers/<move ID>/finish`, which the new phone sends, with a JSON body of one field: `groups` is every group of that move, each item a group ID (`groupId`) and events written as an upload writes them (`events`, SYNC-53.2), 1 to 100 of them. The phone that started a move is the phone that sent its start request, that is, the new phone; the phone that approved a move is the phone the API records as having approved it, that is, the old phone; a finished move is also called a used move. The API answering that the move has started, that it is approved, or that the move is done, means status code 200. These requests being refused means answering with a refusal that carries a reason and not doing what the request asks: the reason is invalid body (400), no such move (404, `no-transfer`), move expired (410, `transfer-expired`), move used (409, `transfer-used`), move stale (409, `transfer-stale`), move taken (409, `transfer-taken`), already a member (409, the same refusal as SHARING-115.1's) or group full (413, the same refusal as SYNC-56.1's); their forms and status codes are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SHARING-335.2). A phone replaced by moving to a new phone is a phone that the API records as replaced by a finish request, and that has not become a member phone of that group again since (SHARING-317.1); the value `transfer` of `x-replaced` is defined in the code of `packages/domain` too.
 
 The move API's scenarios follow the removal API's scenarios: Brisbane has no invite and no events, its key epoch is 1, it needs no key rotation, and Taylor's phone, Casey's phone and Dana's phone are its member phones. Unless stated otherwise: Dana's phone is not a member phone of any other group; the new phone is another registered phone, with device ID `6ba7b810-9dad-41d1-80b4-00c04fd430c8`, and is not a member phone of any group; X is 32 random bytes in hexadecimal, used as the move ID; E is a 200-byte event. "The new phone starts X" is the new phone sending `PUT /transfers/<X>` at T, with no body. "Dana approves X" is Dana's phone, after the new phone starts X, sending `POST /transfers/<X>/approval` at T+500, with the body `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`. "The new phone finishes X" is the new phone, after Dana approves X, sending `POST /transfers/<X>/finish` at T+1,000, with the body `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}]}`. "Connecting to X" is sending the upgrade request `GET /transfers/<X>/socket`; "connected to X" is it having got 101 with the connection still open; unless stated otherwise, the new phone connects first, then Dana's phone. Other move requests have the same fields as these except where stated otherwise. H is an hour, 3,600,000 milliseconds.
 
@@ -76,7 +76,9 @@ The mobile app moving to a new phone (SHARING-340.2 to 362.3, SHARING-373.1 to 3
 
 The request doorbell (SHARING-390.2 to 393.2, ADR-0050, ADR-0052): for a group's room, doorbell connections, member phones' connections, notifications, `ping` and `pong`, see sync (SYNC-360.2 to SYNC-374.1). A requesting phone's connection is the doorbell connection to a group's room of a phone that has a request under that group's valid invite (SHARING-390.2): it lets a phone waiting for approval learn the result at once while the app is open. The request notification is `{"type":"requests"}`, which the room sends to member phones' connections when this group's requests change, and to the requesting phone's connection when its request has a result, its invite is revoked or the card changes (SHARING-391.1); it does not say which request it is or what it became: the phones ask with the requests that list requests and ask for the result, as before (SHARING-392.1, SHARING-393.2). The API's scenarios (SHARING-390.2, 391.1) follow the takeover API's scenarios: Brisbane has a valid invite with code A, Casey's phone has sent request P under code A and is not a member phone, Taylor's phone and Dana's phone are member phones, and S is a complete snapshot from Taylor's phone for Casey's phone. "Connecting to code A's room" is sending the upgrade request `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket`; "connected" is it having got 101 with the connection still open; a member phone being "connected" is it being connected to Brisbane's room (sync's SYNC-360.2). The mobile app's scenarios: the members' side (SHARING-392.1) follows the scenarios of the mobile app approving or rejecting: unless stated otherwise, this phone is Taylor's phone, Brisbane's doorbell connection is established, and the app is on the Expenses root screen; the requesting side (SHARING-393.2) follows the scenarios of the mobile app learning the result and joining: this phone is Dana's phone, after "sending the request" Join Group shows "Waiting for Approval", and that request's doorbell connection is established. "The room notifies that requests changed" is that connection receiving `{"type":"requests"}`.
 
-Push notifications for requests to join (SHARING-397.2 to 419.2, 423.1, 424.1, ADR-0068, ADR-0075): while the app is closed or in the background, a notification tells a member's phone that someone asked to join, and tells the requesting phone that its request was approved or rejected; while the app is open, the doorbell does that (SHARING-390.2 to 393.2), and a push shows nothing. In these requirements a push is a message the API sends through Expo's push service, which hands it to Apple's or Google's, and "Expo" is that service; a notification is what the system shows for a push, never the doorbell's request notification. A push token is the Expo push token of one installation of the app, a text of the form `ExponentPushToken[…]`; the phone hands it and its interface language to the API with a signed `PUT /push-token` (SHARING-397.2 to 399.1, SHARING-423.1). In the push scenarios the app uses English and each hand-over reports English unless stated otherwise. A ticket is what Expo answers for a message it accepted, and a receipt is what Expo says later became of that message (SHARING-406.1, SHARING-407.1). A push's texts are general: the API knows no name, amount or group name, so none can be in them. Notifications are allowed when the system says this app may show them; the app has no switch of its own, and a user who wants none turns them off in the system's settings. Nothing here starts a sync or a request on a timer: a phone that gets no push learns of a request or its result when the app opens, as before (SHARING-190.2, SHARING-210.2). The API's scenarios (SHARING-397.2 to 409.1, SHARING-424.1) follow the approval API's scenarios, and those of the move API for SHARING-409.1: unless stated otherwise the API is served with the Expo access token `expo-test-access-token`; Expo is a stand-in that records each request it receives and answers each message with a ticket whose `status` is `ok` and whose `id` is `ticket-1`, `ticket-2` and so on in the order it received the messages; a phone that "has a push token" has handed one, Taylor's phone `ExponentPushToken[TaylorTaylorTaylorTayl]`, Casey's `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and Dana's `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; and "Expo receives" counts what has reached it once the API has done everything the request caused. The mobile app's scenarios: the requesting side follows the scenarios of the mobile app requesting to join and learning the result (this phone is Dana's phone), and the members' side those of the mobile app approving or rejecting (this phone is Taylor's phone); unless stated otherwise the system says the user has not yet been asked, the user answers a prompt "Allow", this installation's push token is `ExponentPushToken[DanaDanaDanaDanaDanaDa]` on Dana's phone and `ExponentPushToken[TaylorTaylorTaylorTayl]` on Taylor's, and the API answers `PUT /push-token` with 200 and `{}`. In the scenarios of every other requirement, in this spec and in the other specs, the system says notifications are not allowed, the user having answered already, unless stated otherwise: those scenarios have no prompt and no `PUT /push-token`.
+Push notifications for requests to join (SHARING-397.2 to 419.3, 423.1, 424.1, 436.1, ADR-0068, ADR-0075): while the app is closed or in the background, a notification tells a member's phone that someone asked to join, and tells the requesting phone that its request was approved or rejected; while the app is open, the doorbell does that (SHARING-390.2 to 393.2), and a push shows nothing. In these requirements a push is a message the API sends through Expo's push service, which hands it to Apple's or Google's, and "Expo" is that service; a notification is what the system shows for a push, never the doorbell's request notification. A push token is the Expo push token of one installation of the app, a text of the form `ExponentPushToken[…]`; the phone hands it and its interface language to the API with a signed `PUT /push-token` (SHARING-397.2 to 399.1, SHARING-423.1). In the push scenarios the app uses English and each hand-over reports English unless stated otherwise. A ticket is what Expo answers for a message it accepted, and a receipt is what Expo says later became of that message (SHARING-406.1, SHARING-407.1). A push's texts are general: the API knows no name, amount or group name, so none can be in them. Notifications are allowed when the system says this app may show them; the app's own switches are in each shared ledger's Members (SHARING-460.2), and a user who wants none at all turns them off in the system's settings. Nothing here starts a sync or a request on a timer: a phone that gets no push learns of a request or its result when the app opens, as before (SHARING-190.2, SHARING-210.2). The API's scenarios (SHARING-397.2 to 409.1, SHARING-424.1) follow the approval API's scenarios, and those of the move API for SHARING-409.1: unless stated otherwise the API is served with the Expo access token `expo-test-access-token`; Expo is a stand-in that records each request it receives and answers each message with a ticket whose `status` is `ok` and whose `id` is `ticket-1`, `ticket-2` and so on in the order it received the messages; a phone that "has a push token" has handed one, Taylor's phone `ExponentPushToken[TaylorTaylorTaylorTayl]`, Casey's `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and Dana's `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; and "Expo receives" counts what has reached it once the API has done everything the request caused. The mobile app's scenarios: the requesting side follows the scenarios of the mobile app requesting to join and learning the result (this phone is Dana's phone), and the members' side those of the mobile app approving or rejecting (this phone is Taylor's phone); unless stated otherwise the system says the user has not yet been asked, the user answers a prompt "Allow", this installation's push token is `ExponentPushToken[DanaDanaDanaDanaDanaDa]` on Dana's phone and `ExponentPushToken[TaylorTaylorTaylorTayl]` on Taylor's, and the API answers `PUT /push-token` with 200 and `{}`. In the scenarios of every other requirement, in this spec and in the other specs, the system says notifications are not allowed, the user having answered already, unless stated otherwise: those scenarios have no prompt and no `PUT /push-token`.
+
+Notifications for new expenses and repayments (SHARING-450.1 to 470.1, ADR-0077): the uploading phone says which kinds of record its upload adds (sync's SYNC-520.1), and the API pushes that to the group's other member phones, each by its own settings. The three kinds of notification are requests to join (SHARING-401.3), new expenses and repayments; a phone's settings in a group say which of them it wants for that group, and a switch in Members changes each (groups' GROUPS-215.1). An upload "says it adds a repayment" when its `added` is `["repayment"]`, and so on. The API's scenarios follow those of pushes and of sync's event API: Taylor's phone, Casey's phone and Dana's phone are Brisbane's member phones unless stated otherwise, each upload carries new events at the group's key epoch, and Expo is the same stand-in. The mobile app's scenarios follow the members' side of the push scenarios: this phone is Taylor's, Brisbane is its shared ledger and Tokyo a group that is not one; unless stated otherwise notifications are allowed and the push token has been handed, every category is on, and the API answers `GET /groups/<group ID>/notifications` with `{"joinRequests":true,"newExpenses":false,"repayments":true}` and a `PUT` there with what it carried.
 
 ## Requirements
 
@@ -1171,7 +1173,7 @@ IF 30 new devices have already registered from the same IP fewer than 3,600,000 
 
 ### Requirement: SHARING-42.2 About a phone, the API stores only the device ID and the public key, not the IP
 
-The API SHALL, for registering and the checks, store about a phone only its device ID and public key, and what the checks need: the nonces and times of its requests that passed the checks, the keyed hash of its IP when it registered, and its group creation records, that is, the API's time when the API recorded a group it created, without the group ID (sync's SYNC-378.1); the IP itself, an unkeyed hash of the IP and the other headers of its requests are not stored. What it has in groups follows SYNC-61.6 separately, and its push token, the language for that token and the tickets of the pushes sent to it follow SHARING-400.2.
+The API SHALL, for registering and the checks, store about a phone only its device ID and public key, and what the checks need: the nonces and times of its requests that passed the checks, the keyed hash of its IP when it registered, and its group creation records, that is, the API's time when the API recorded a group it created, without the group ID (sync's SYNC-378.1); the IP itself, an unkeyed hash of the IP and the other headers of its requests are not stored. What it has in groups follows SYNC-61.6 separately, and its push token, the language for that token and the tickets of the pushes sent to it follow SHARING-400.3.
 
 #### Scenario: the database after registering
 
@@ -2060,7 +2062,7 @@ The mobile app SHALL make no network request for a group that is not a shared le
 
 ### Requirement: SHARING-91.2 Tapping Invite with Link opens Invite
 
-WHEN the user taps "Invite with Link" on Members (GROUPS-106.2), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the group's current name as its title and "Close" on the left (SHELL-47.2, SHELL-48.3), and start preparing the invite. Until preparation has a result, Invite's content is only "Creating link…". The only other header action is the menu of SHARING-425.1, available only with an invite. Close, a swipe down on iOS and the back button on Android return to Members, even during preparation. Reopening Invite during preparation waits for the same result without sending another request.
+WHEN the user taps "Invite with Link" on Members (GROUPS-106.4), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the group's current name as its title and "Close" on the left (SHELL-47.2, SHELL-48.3), and start preparing the invite. Until preparation has a result, Invite's content is only "Creating link…". The only other header action is the menu of SHARING-425.1, available only with an invite. Close, a swipe down on iOS and the back button on Android return to Members, even during preparation. Reopening Invite during preparation waits for the same result without sending another request.
 
 #### Scenario: opening
 
@@ -2272,7 +2274,7 @@ WHEN the user chooses "Copy Link", the mobile app SHALL put only the whole invit
 
 ### Requirement: SHARING-427.1 Save Image saves the QR code
 
-WHEN the user chooses "Save Image", the mobile app SHALL save one image of just the invite QR code (SHARING-431.1, SHARING-435.1) to the phone's photo library and leave Invite open. Only on that action, if permission is needed, it asks once and waits for a grant before writing. It requests no read access or unrelated permissions. Android 7–10 (API 24–29) needs storage write permission. On Android 11 and later (API 30 and above) there is no request. On iOS the request is for add-only access with the explanation "Save the invite QR code to your photos." in English or "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese (SHELL-83.1).
+WHEN the user chooses "Save Image", the mobile app SHALL save one image of just the invite QR code (SHARING-431.1, SHARING-435.1) to the phone's photo library and leave Invite open. Only on that action, if permission is needed, it asks once and waits for a grant before writing. It requests no read access or unrelated permissions. Android 7–10 (API 24–29) needs storage write permission. On Android 11 and later (API 30 and above) there is no request. On iOS the request is for add-only access with the explanation "Save the invite QR code to your photos." in English or "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese (SHELL-83.4).
 
 #### Scenario: awaiting storage permission on Android 10
 
@@ -2341,7 +2343,7 @@ The mobile app SHALL show one colour app logo centred inside each invite QR code
 
 ### Requirement: SHARING-432.1 Requests stay visible with the invite
 
-WHILE Invite shows an invite, the mobile app SHALL show that group's received requests below the expiry row, as in the Requests section of GROUPS-131.2, including its order, button labels and absence when empty. The rows follow changes to the received requests (SHARING-190.2, SHARING-392.1) without opening Members again, closing Invite or replacing the QR code.
+WHILE Invite shows an invite, the mobile app SHALL show that group's received requests below the expiry row, as in the Requests section of GROUPS-131.3, including its order, button labels and absence when empty. The rows follow changes to the received requests (SHARING-190.2, SHARING-392.1) without opening Members again, closing Invite or replacing the QR code.
 
 #### Scenario: a request arrives and is withdrawn
 
@@ -2906,7 +2908,7 @@ IF a request of the request API has more than one problem that would get it refu
 
 ### Requirement: SHARING-120.1 About a request, the API stores only the code, the device ID, the time and the content
 
-The API SHALL store about a request only: the invite's code, the requesting phone's device ID, the time it was received and the request's content; it stores none of the content refused requests carry, content that has been replaced, the content of cancelled requests, or the requests' other headers. The link's secret and the keys derived from it are in no request, so the API does not have them and cannot decrypt the request's content. The tickets of the pushes a request causes follow SHARING-400.2.
+The API SHALL store about a request only: the invite's code, the requesting phone's device ID, the time it was received and the request's content; it stores none of the content refused requests carry, content that has been replaced, the content of cancelled requests, or the requests' other headers. The link's secret and the keys derived from it are in no request, so the API does not have them and cannot decrypt the request's content. The tickets of the pushes a request causes follow SHARING-400.3.
 
 #### Scenario: the database after sending
 
@@ -3853,7 +3855,7 @@ IF a request that lists requests, an approval request or a rejection request goe
 
 ### Requirement: SHARING-181.1 A request of the approval API is malformed
 
-IF a request of the approval API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID or the device ID in the path is not a lowercase version 4 UUID; the code of asking for the result is not 16 bytes written in base64url; the query a listing's URL carries is not exactly `?after=` followed by a lowercase version 4 UUID; the query a rejection's URL carries is not exactly `?request=` followed by 64 lowercase hexadecimal characters; the URL of an approval or of asking for the result carries a query; a rejection request carries a body; an approval's body is not a JSON object with exactly the seven fields `request`, `cursor`, `snapshotId`, `senderKey`, `epoch`, `box` and `events`, `request` or `senderKey` is not 32 bytes in lowercase hexadecimal, `cursor` is not an integer between 0 and 9,007,199,254,740,991, `snapshotId` is not a lowercase version 4 UUID, `epoch` is not an integer between 1 and 9,007,199,254,740,991, `box` is not 41 to 65,536 bytes in lowercase hexadecimal, or `events` does not meet the rules for uploaded events (SYNC-53.1: 1 to 100 of them, each with a distinct event ID and 41 to 65,536 bytes of content); or the `cursor` an approval carries is greater than the group's latest sequence number.
+IF a request of the approval API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID or the device ID in the path is not a lowercase version 4 UUID; the code of asking for the result is not 16 bytes written in base64url; the query a listing's URL carries is not exactly `?after=` followed by a lowercase version 4 UUID; the query a rejection's URL carries is not exactly `?request=` followed by 64 lowercase hexadecimal characters; the URL of an approval or of asking for the result carries a query; a rejection request carries a body; an approval's body is not a JSON object with exactly the seven fields `request`, `cursor`, `snapshotId`, `senderKey`, `epoch`, `box` and `events`, `request` or `senderKey` is not 32 bytes in lowercase hexadecimal, `cursor` is not an integer between 0 and 9,007,199,254,740,991, `snapshotId` is not a lowercase version 4 UUID, `epoch` is not an integer between 1 and 9,007,199,254,740,991, `box` is not 41 to 65,536 bytes in lowercase hexadecimal, or `events` does not meet the rules for uploaded events (SYNC-53.2: 1 to 100 of them, each with a distinct event ID and 41 to 65,536 bytes of content); or the `cursor` an approval carries is greater than the group's latest sequence number.
 
 #### Scenario: the path's form
 
@@ -3994,7 +3996,7 @@ WHEN the approved phone downloads that group's events and gets a page (SYNC-58.1
 
 ### Requirement: SHARING-186.2 About approving and rejecting, the API stores only the handover
 
-The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores only the ticket of the push the rejection causes, which holds nothing of the request (SHARING-400.2); an approval's push has such a ticket too. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1).
+The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores only the ticket of the push the rejection causes, which holds nothing of the request (SHARING-400.3); an approval's push has such a ticket too. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1).
 
 #### Scenario: the database after approving
 
@@ -4095,7 +4097,7 @@ WHEN listing requests, the mobile app SHALL decrypt each request with the secret
 #### Scenario: as a new member
 
 - **WHEN** Dana requests to be a new member, followed by listing requests
-- **THEN** there is one received request: the name is "Dana", to be a new member; its row on Members is "Dana" and "Wants to join as a new member" (GROUPS-131.2)
+- **THEN** there is one received request: the name is "Dana", to be a new member; its row on Members is "Dana" and "Wants to join as a new member" (GROUPS-131.3)
 
 #### Scenario: a member chosen
 
@@ -4110,7 +4112,7 @@ WHEN listing requests, the mobile app SHALL decrypt each request with the secret
 #### Scenario: taking over
 
 - **WHEN** Dana's phone has joined Brisbane as the new member Dana, and the new phone requests to take over Dana, the plaintext of its request having the `name` "Dana K.", Dana's member ID as `memberId` and `takeover` `true`; followed by listing requests
-- **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.2)
+- **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.3)
 
 #### Scenario: a malformed takeover
 
@@ -4172,7 +4174,7 @@ The mobile app SHALL not write received requests to the local data: the request'
 
 ### Requirement: SHARING-194.2 Requests that cannot be approved
 
-WHILE a received request is any of the kinds below, the mobile app SHALL not let it be approved: its menu has no "Approve", and its message is the sentence for that reason (GROUPS-132.2), judged by the local data as it is now, the first kind that matches in order. The chosen member is not a member of this shared ledger, for example because they were removed: "The member this request chose is no longer in this group. This request can't be approved.". The chosen member is you, takeover requests included: "You're already in this group as <member name>. This request can't be approved.". A request that is not a takeover request, whose chosen member already has a phone, that is, stores a user ID, or is represented by another phone's entry in the roster, whatever that entry's user ID is (SYNC-251.2, the same definition as the card's `hasDevice`, SHARING-95.2): "<member name> has already joined from another phone. This request can't be approved.". A takeover request, when no other phone's entry in the roster represents the chosen member (SYNC-251.2, whatever that entry's user ID is): "<member name> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.". A request to be a new member, when the shared ledger already has 20 or more members (GROUPS-105.1): "A shared group can have up to 20 members. This request can't be approved.". A request to be a new member, when the request's name and a member's are the same name (groups), members with and without a phone alike: "This group already has a member named <member name>. This request can't be approved.". The request's invite is one this phone is to revoke and has not managed to revoke yet, that is, its creation stamp is earlier than the stamp of the "representation" of some entry in the roster that represents no one (SHARING-284.1): "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the phone that left knows that link, and the requests sent before it left no longer count either, takeover requests or not. A takeover request can be approved only when the chosen member is a member another phone represents and is not you, and the invite is not one to be revoked; approving it is a takeover (SHARING-322.1). Your own member stores your user ID from when you created the group or joined, even while the roster has no entry for this phone yet, so a request that chose a member with a phone but is not a takeover request cannot be approved on any member phone; a request to take over you can be approved only by another member's phone. The approver cannot change the choice for it, nor make it a takeover or not a takeover: the requesting phone finds out when it asks for the result, and asks the user to choose again (SHARING-212.2).
+WHILE a received request is any of the kinds below, the mobile app SHALL not let it be approved: its menu has no "Approve", and its message is the sentence for that reason (GROUPS-132.2), judged by the local data as it is now, the first kind that matches in order. The chosen member is not a member of this shared ledger, for example because they were removed: "The member this request chose is no longer in this group. This request can't be approved.". The chosen member is you, takeover requests included: "You're already in this group as <member name>. This request can't be approved.". A request that is not a takeover request, whose chosen member already has a phone, that is, stores a user ID, or is represented by another phone's entry in the roster, whatever that entry's user ID is (SYNC-251.2, the same definition as the card's `hasDevice`, SHARING-95.2): "<member name> has already joined from another phone. This request can't be approved.". A takeover request, when no other phone's entry in the roster represents the chosen member (SYNC-251.2, whatever that entry's user ID is): "<member name> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.". A request to be a new member, when the shared ledger already has 20 or more members (GROUPS-105.2): "A shared group can have up to 20 members. This request can't be approved.". A request to be a new member, when the request's name and a member's are the same name (groups), members with and without a phone alike: "This group already has a member named <member name>. This request can't be approved.". The request's invite is one this phone is to revoke and has not managed to revoke yet, that is, its creation stamp is earlier than the stamp of the "representation" of some entry in the roster that represents no one (SHARING-284.1): "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the phone that left knows that link, and the requests sent before it left no longer count either, takeover requests or not. A takeover request can be approved only when the chosen member is a member another phone represents and is not you, and the invite is not one to be revoked; approving it is a takeover (SHARING-322.1). Your own member stores your user ID from when you created the group or joined, even while the roster has no entry for this phone yet, so a request that chose a member with a phone but is not a takeover request cannot be approved on any member phone; a request to take over you can be approved only by another member's phone. The approver cannot change the choice for it, nor make it a takeover or not a takeover: the requesting phone finds out when it asks for the result, and asks the user to choose again (SHARING-212.2).
 
 #### Scenario: the chosen member already has a phone
 
@@ -4285,7 +4287,7 @@ WHEN the user taps "Approve" in the menu of a request that is not a takeover req
 
 ### Requirement: SHARING-196.2 The approval carries the events of the new member and the roster records
 
-WHEN sending the approval request, the mobile app SHALL make `events`, in order, the first event of each of these records, each encrypted with the group key as SYNC-67.1 says, each with a new event ID: this phone's own roster record, only when the roster in the local data does not have it yet, representing your member ID, your user ID and this phone's box public key; the new member's member record, only for a request to be a new member, whose member ID is a new lowercase version 4 UUID, whose name is the request's name, and which is not removed from the group (SYNC-34.1)—when the user tapped "Add Back" for this request (SHARING-288.1), this one is replaced by an event adding that former member back, which changes only their "whether it is removed from the group" to no, carries the version it is based on, and does not change their name; the requesting phone's roster record, whose record ID is the requesting device ID, representing the member ID of the chosen member, of that new member or of the former member added back, and the request's `userId` and `boxKey` (SYNC-250.2). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, so when the approval does not succeed, these stamps are not given to other changes either. Like events waiting to upload, they are checked before they go into the snapshot and the approval request (SYNC-84.2, SYNC-85.3): those ahead of the corrected time at the moment they were taken by more than 300,000 milliseconds are replaced with new stamps as SYNC-85.3 says, and after the replacing, the latest stamp the phone has seen is the last one put in. This happens only when the latest stamp the phone has seen is ahead, yet no record holds it; without the replacing, no phone would apply events whose stamps are later than their received times by more than 10 minutes (SYNC-9.1), while the API had already recorded the requesting phone as a member phone, and the roster would not have it.
+WHEN sending the approval request, the mobile app SHALL make `events`, in order, the first event of each of these records, each encrypted with the group key as SYNC-67.2 says, each with a new event ID: this phone's own roster record, only when the roster in the local data does not have it yet, representing your member ID, your user ID and this phone's box public key; the new member's member record, only for a request to be a new member, whose member ID is a new lowercase version 4 UUID, whose name is the request's name, and which is not removed from the group (SYNC-34.1)—when the user tapped "Add Back" for this request (SHARING-288.1), this one is replaced by an event adding that former member back, which changes only their "whether it is removed from the group" to no, carries the version it is based on, and does not change their name; the requesting phone's roster record, whose record ID is the requesting device ID, representing the member ID of the chosen member, of that new member or of the former member added back, and the request's `userId` and `boxKey` (SYNC-250.2). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, so when the approval does not succeed, these stamps are not given to other changes either. Like events waiting to upload, they are checked before they go into the snapshot and the approval request (SYNC-84.2, SYNC-85.3): those ahead of the corrected time at the moment they were taken by more than 300,000 milliseconds are replaced with new stamps as SYNC-85.3 says, and after the replacing, the latest stamp the phone has seen is the last one put in. This happens only when the latest stamp the phone has seen is ahead, yet no record holds it; without the replacing, no phone would apply events whose stamps are later than their received times by more than 10 minutes (SYNC-9.1), while the API had already recorded the requesting phone as a member phone, and the roster would not have it.
 
 #### Scenario: the first approval, as a new member
 
@@ -5298,7 +5300,7 @@ The API SHALL keep a key box until one of these two things happens: the recipien
 
 ### Requirement: SHARING-261.1 A key rotation request, a leave request or a request that gets keys is malformed
 
-IF a key rotation request, a leave request or a request that gets keys is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID is not a lowercase version 4 UUID; the URL of a key rotation request or of a leave request carries a query; a leave request carries a body; the body of a key rotation request is not a JSON object with exactly the five fields `epoch`, `remove`, `senderKey`, `boxes` and `events`, `epoch` is not an integer between 2 and 9,007,199,254,740,991, `remove` is not an array of 0 to 19 distinct lowercase version 4 UUIDs, `senderKey` is not 32 bytes in lowercase hexadecimal, `boxes` is not an array of 1 to 20 items each with exactly the two fields `deviceId` and `box`, a `deviceId` is not a lowercase version 4 UUID or is a duplicate in `boxes`, a `box` is not 41 to 1,024 bytes in lowercase hexadecimal, the same device ID is in `remove` and in `boxes` at once, or `events` is not 0 to 100 events that meet the rules for uploaded events (SYNC-53.1: each with a distinct event ID and 41 to 65,536 bytes of content), differing from an upload only in that it may have none; the query of a request that gets keys is not exactly one `after`, or its value is not an integer between 0 and 9,007,199,254,740,991 written in decimal (with no sign, no decimal point, no extra 0s and no `%`).
+IF a key rotation request, a leave request or a request that gets keys is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID is not a lowercase version 4 UUID; the URL of a key rotation request or of a leave request carries a query; a leave request carries a body; the body of a key rotation request is not a JSON object with exactly the five fields `epoch`, `remove`, `senderKey`, `boxes` and `events`, `epoch` is not an integer between 2 and 9,007,199,254,740,991, `remove` is not an array of 0 to 19 distinct lowercase version 4 UUIDs, `senderKey` is not 32 bytes in lowercase hexadecimal, `boxes` is not an array of 1 to 20 items each with exactly the two fields `deviceId` and `box`, a `deviceId` is not a lowercase version 4 UUID or is a duplicate in `boxes`, a `box` is not 41 to 1,024 bytes in lowercase hexadecimal, the same device ID is in `remove` and in `boxes` at once, or `events` is not 0 to 100 events that meet the rules for uploaded events (SYNC-53.2: each with a distinct event ID and 41 to 65,536 bytes of content), differing from an upload only in that it may have none; the query of a request that gets keys is not exactly one `after`, or its value is not an integer between 0 and 9,007,199,254,740,991 written in decimal (with no sign, no decimal point, no extra 0s and no `%`).
 
 #### Scenario: the path and the query
 
@@ -5442,7 +5444,7 @@ WHEN the user taps "Remove" in the confirmation for removing (GROUPS-150.1), the
 
 ### Requirement: SHARING-271.1 The events a key rotation carries say who left
 
-WHEN preparing the key rotation request, the mobile app SHALL make `events`, in order, these events, each with a new event ID, each encrypted with the new group key and the new key epoch as SYNC-67.1 says: for each member whom no phone staying represents, but whom some phone leaving represents, as long as their "whether it is removed from the group" is still no, one event changing it to yes (SYNC-34.1); for each phone leaving, one event changing its roster record to represent no one (SYNC-250.2). The phones leaving are the phones to remove (SHARING-270.2), plus every phone in the roster that represents some member but is not among the phones staying: it has left, or was removed by another phone and those events were not kept. Each event carries the version it is based on, its format version is 1, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, and they are checked first as events waiting to upload are (SYNC-84.2, SYNC-85.3), as with the events an approval carries (SHARING-196.2). When there are no phones leaving, `events` is an empty array.
+WHEN preparing the key rotation request, the mobile app SHALL make `events`, in order, these events, each with a new event ID, each encrypted with the new group key and the new key epoch as SYNC-67.2 says: for each member whom no phone staying represents, but whom some phone leaving represents, as long as their "whether it is removed from the group" is still no, one event changing it to yes (SYNC-34.1); for each phone leaving, one event changing its roster record to represent no one (SYNC-250.2). The phones leaving are the phones to remove (SHARING-270.2), plus every phone in the roster that represents some member but is not among the phones staying: it has left, or was removed by another phone and those events were not kept. Each event carries the version it is based on, its format version is 1, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, and they are checked first as events waiting to upload are (SYNC-84.2, SYNC-85.3), as with the events an approval carries (SHARING-196.2). When there are no phones leaving, `events` is an empty array.
 
 #### Scenario: removing Dana
 
@@ -5877,7 +5879,7 @@ IF a request sent when rotating the key, leaving or getting keys has not finishe
 #### Scenario: removing never gets a response
 
 - **WHEN** "Remove" is tapped in Dana's confirmation, and the API accepts the key rotation request but never answers; 50 seconds pass; another 15 seconds pass; only afterwards does the API answer
-- **THEN** at 50 seconds, Dana's row is "Dana" and "Removing…" (GROUPS-151.1); after another 15 seconds, "Unable to Remove Member" shows, with the message "Connect to the internet and try again."; after the answer arrives, no other alert shows
+- **THEN** at 50 seconds, Dana's row is "Dana" and "Removing…" (GROUPS-151.2); after another 15 seconds, "Unable to Remove Member" shows, with the message "Connect to the internet and try again."; after the answer arrives, no other alert shows
 
 #### Scenario: leaving never gets a response
 
@@ -5929,7 +5931,7 @@ WHEN the user taps "Approve" in a request's menu, and that request is to be a ne
 
 ### Requirement: SHARING-289.6 Once approved, the imported snapshot replaces the copy on this phone
 
-WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and the local data has a group whose group ID is the same as the snapshot's group ID, which is a read-only copy or not a shared ledger, and is also the copy this request records (SHARING-226.4), the mobile app SHALL, in the same SQLite transaction as the import, first delete that group and everything the local data stores for it, the same as what deleting a read-only copy deletes (groups' GROUPS-158.1), keeping only its repayments when that group is a read-only copy (ledger's LEDGER-354.4), then import the snapshot and delete the request (SHARING-219.2); when any one of these cannot be saved, none is kept, the copy and the request are still there, and joining is not done (SHARING-221.1). After the import, it is the same as on a phone that never had this group (SYNC-125.4): it is a shared ledger, not a read-only copy, not archived, ordered last among this phone's groups, with the snapshot's content; the changes not sent in the copy, and what was changed only in that copy, are gone, which the user confirmed before sending the request (SHARING-226.4). Apart from the repayments kept above, stores not yet sent in the copy (sync's SYNC-411.3) are an exception too, for a read-only copy and for this phone's own copy alike. When an expense in the copy keeps a stamp, or keeps none but stores a store while its record in the copy has no store unit, and the snapshot has an expense with the same expense ID, then after the import the store that expense stores is still the copy's, along with the address and location, one whose store was removed in the copy, keeping only a stamp, still has no store, and the kept stamp is also the same as in the copy; the snapshot's store unit for this expense goes into the record as usual. This phone's own copy has no records: the store of each of its expenses counts. The sync after joining (SHARING-219.2) handles them as SYNC-411.3 says: one that keeps a stamp is compared for order with the store the snapshot brought, the later one stays, and when it is the one that stays, it is written as an event, a removed store too; for one that keeps none, when this expense in the snapshot has the store unit, the store is replaced with that value, and when it does not, the store is written as an event with a new stamp. For an expense the snapshot does not have, its store and kept stamp are gone too. These stores have never been sent, and no other phone has them, so keeping them need not ask the user first. The copy's other stores, like the expenses' other fields, are the snapshot's after the import (SYNC-125.4): every other phone has the stores in a read-only copy that are the same as in its records; stores written into events but not sent are changes the user confirmed would be gone. Until then, the copy does not change: while the request is still waiting, when it is rejected (SHARING-213.1), when the invite is no longer valid (SHARING-214.1), when the request is cancelled (SHARING-142.1) or when joining is not done, the copy is the same as before the request was sent, and a read-only copy is still a read-only copy. So it never happens that the copy is gone first while joining does not succeed, leaving neither of the two. When what the response points to is a copy or group on this phone that the request does not record, joining stops before storing the keys (SHARING-217.2), and that group does not change.
+WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and the local data has a group whose group ID is the same as the snapshot's group ID, which is a read-only copy or not a shared ledger, and is also the copy this request records (SHARING-226.4), the mobile app SHALL, in the same SQLite transaction as the import, first delete that group and everything the local data stores for it, the same as what deleting a read-only copy deletes (groups' GROUPS-158.1), keeping only its repayments when that group is a read-only copy (ledger's LEDGER-354.4), then import the snapshot and delete the request (SHARING-219.2); when any one of these cannot be saved, none is kept, the copy and the request are still there, and joining is not done (SHARING-221.1). After the import, it is the same as on a phone that never had this group (SYNC-125.4): it is a shared ledger, not a read-only copy, not archived, ordered last among this phone's groups, with the snapshot's content; the changes not sent in the copy, and what was changed only in that copy, are gone, which the user confirmed before sending the request (SHARING-226.4). Apart from the repayments kept above, stores not yet sent in the copy (sync's SYNC-411.4) are an exception too, for a read-only copy and for this phone's own copy alike. When an expense in the copy keeps a stamp, or keeps none but stores a store while its record in the copy has no store unit, and the snapshot has an expense with the same expense ID, then after the import the store that expense stores is still the copy's, along with the address and location, one whose store was removed in the copy, keeping only a stamp, still has no store, and the kept stamp is also the same as in the copy; the snapshot's store unit for this expense goes into the record as usual. This phone's own copy has no records: the store of each of its expenses counts. The sync after joining (SHARING-219.2) handles them as SYNC-411.4 says: one that keeps a stamp is compared for order with the store the snapshot brought, the later one stays, and when it is the one that stays, it is written as an event, a removed store too; for one that keeps none, when this expense in the snapshot has the store unit, the store is replaced with that value, and when it does not, the store is written as an event with a new stamp. For an expense the snapshot does not have, its store and kept stamp are gone too. These stores have never been sent, and no other phone has them, so keeping them need not ask the user first. The copy's other stores, like the expenses' other fields, are the snapshot's after the import (SYNC-125.4): every other phone has the stores in a read-only copy that are the same as in its records; stores written into events but not sent are changes the user confirmed would be gone. Until then, the copy does not change: while the request is still waiting, when it is rejected (SHARING-213.1), when the invite is no longer valid (SHARING-214.1), when the request is cancelled (SHARING-142.1) or when joining is not done, the copy is the same as before the request was sent, and a read-only copy is still a read-only copy. So it never happens that the copy is gone first while joining does not succeed, leaving neither of the two. When what the response points to is a copy or group on this phone that the request does not record, joining stops before storing the keys (SHARING-217.2), and that group does not change.
 
 #### Scenario: a read-only copy
 
@@ -5975,6 +5977,20 @@ WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and 
 
 - **WHEN** this phone has its own copy of Brisbane, which the request records, and a member has approved the request; the database cannot be written to while the snapshot is imported; afterwards it can be written to, and the result is asked for again
 - **THEN** after the first time, the copy and the request are still there, the request being approved but not yet fully joined; after the second time, Brisbane is a shared ledger, and the request is gone
+
+### Requirement: SHARING-480.1 A store kept when the copy is replaced keeps its short address
+
+WHEN an imported snapshot replaces the copy on this phone, and an expense's store is still the copy's after the import (SHARING-289.6), the mobile app SHALL keep the short address that store had in the copy (ledger's LEDGER-483.1) with it, and none when it had none, whatever store the snapshot brought for this expense.
+
+#### Scenario: the copy's store has a short address
+
+- **WHEN** Casey's phone is removed from Brisbane, and in its read-only copy, Dinner has the store Starbucks Taipei 101 (the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the short address "No. 7 Xinyi Rd Sec 5, Xinyi District", latitude 25.033964 and longitude 121.564468) recorded only on this phone, with the kept stamp `T-60000/3/phone-c`; it requests again and is approved, and the snapshot has Dinner with the same ID, without the store unit
+- **THEN** Dinner's store is still Starbucks Taipei 101, with that address, short address and location; the sync after joining writes an event waiting to upload that carries only the store, with that short address
+
+#### Scenario: only the snapshot's store has a short address
+
+- **WHEN** in that copy, Dinner has Night market stall recorded only on this phone instead, with only a store name; and the snapshot's Dinner has the store Starbucks Taipei 101 with that short address, with a stamp earlier than the kept one
+- **THEN** Dinner's store is Night market stall, with no address, short address or location; the event waiting to upload carries only that store, without a short address
 
 ### Requirement: SHARING-300.1 A member phone approves a takeover: removing the old phone, adding the new phone and rotating the key in the same request
 
@@ -6095,7 +6111,7 @@ IF a request of the takeover API is in any of the cases below, THEN the API SHAL
 
 ### Requirement: SHARING-303.1 A request of the takeover API is malformed
 
-IF a request of the takeover API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID or the device ID in the path is not a lowercase version 4 UUID; the URL carries a query; the body is not a JSON object with exactly the nine fields `request`, `cursor`, `snapshotId`, `senderKey`, `epoch`, `box`, `remove`, `boxes` and `events`; `request` or `senderKey` is not 32 bytes in lowercase hexadecimal; `cursor` is not an integer between 0 and 9,007,199,254,740,991; `snapshotId` is not a lowercase version 4 UUID; `epoch` is not an integer between 2 and 9,007,199,254,740,991; `box` is not 41 to 65,536 bytes in lowercase hexadecimal; `remove` is not an array of 1 to 19 distinct lowercase version 4 UUIDs; `boxes` is not an array of 1 to 19 items each with exactly the two fields `deviceId` and `box`, a `deviceId` is not a lowercase version 4 UUID or is a duplicate in `boxes`, a `box` is not 41 to 1,024 bytes in lowercase hexadecimal; the same device ID is in `remove` and in `boxes` at once; `events` does not meet the rules for uploaded events (SYNC-53.1: 1 to 100 of them, each with a distinct event ID and 41 to 65,536 bytes of content); or `cursor` is greater than the group's latest sequence number.
+IF a request of the takeover API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID or the device ID in the path is not a lowercase version 4 UUID; the URL carries a query; the body is not a JSON object with exactly the nine fields `request`, `cursor`, `snapshotId`, `senderKey`, `epoch`, `box`, `remove`, `boxes` and `events`; `request` or `senderKey` is not 32 bytes in lowercase hexadecimal; `cursor` is not an integer between 0 and 9,007,199,254,740,991; `snapshotId` is not a lowercase version 4 UUID; `epoch` is not an integer between 2 and 9,007,199,254,740,991; `box` is not 41 to 65,536 bytes in lowercase hexadecimal; `remove` is not an array of 1 to 19 distinct lowercase version 4 UUIDs; `boxes` is not an array of 1 to 19 items each with exactly the two fields `deviceId` and `box`, a `deviceId` is not a lowercase version 4 UUID or is a duplicate in `boxes`, a `box` is not 41 to 1,024 bytes in lowercase hexadecimal; the same device ID is in `remove` and in `boxes` at once; `events` does not meet the rules for uploaded events (SYNC-53.2: 1 to 100 of them, each with a distinct event ID and 41 to 65,536 bytes of content); or `cursor` is greater than the group's latest sequence number.
 
 #### Scenario: the path and the query
 
@@ -6207,7 +6223,7 @@ WHEN a request of the takeover API removes a phone (SHARING-300.1), the API SHAL
 
 ### Requirement: SHARING-306.2 About taking over, the API additionally stores only which phone was taken over
 
-The API SHALL store about a takeover only what SHARING-300.1 says: the events the request carries, the group's current member phones and key epoch, the new member phone's progress, the handover's code, the two device IDs, the sender's box public key, the key epoch and the box (SHARING-186.2), each key box's recipient device ID, key epoch, sender's box public key and box (SHARING-263.1), the group ID and device ID of each phone taken over, and the ticket of the push the approval causes (SHARING-400.2); it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the boxes, public keys and events a refused takeover carries, or the request's other headers; the progress of a removed phone, and the snapshots, boxes and handovers for it, are not kept. The record of a phone taken over says neither which phone took it over nor when. The new group key, the values used to compute the salt and the invite's secret are in no request, so the API cannot open any box; which phone represents which member is written only in the encrypted events.
+The API SHALL store about a takeover only what SHARING-300.1 says: the events the request carries, the group's current member phones and key epoch, the new member phone's progress, the handover's code, the two device IDs, the sender's box public key, the key epoch and the box (SHARING-186.2), each key box's recipient device ID, key epoch, sender's box public key and box (SHARING-263.1), the group ID and device ID of each phone taken over, and the ticket of the push the approval causes (SHARING-400.3); it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the boxes, public keys and events a refused takeover carries, or the request's other headers; the progress of a removed phone, and the snapshots, boxes and handovers for it, are not kept. The record of a phone taken over says neither which phone took it over nor when. The new group key, the values used to compute the salt and the invite's secret are in no request, so the API cannot open any box; which phone represents which member is written only in the encrypted events.
 
 #### Scenario: the database after a takeover
 
@@ -6431,7 +6447,7 @@ WHEN the user taps "Approve" in the menu of a takeover request, the mobile app S
 
 ### Requirement: SHARING-323.1 The events a takeover carries replace the old phone in the roster with the new phone
 
-WHEN preparing the request of the takeover API, the mobile app SHALL make `events`, in order, these events, each with a new event ID, each encrypted with the new group key and the new key epoch as SYNC-67.1 says: the first event of this phone's own roster record, only when the roster in the local data does not have it yet, with the same content as in SHARING-196.2, so the snapshot's roster always has this approving phone (SHARING-218.1); the event of the requesting phone's roster record, whose record ID is the requesting device ID, representing the chosen member's member ID and the request's `userId` and `boxKey` (SYNC-250.2), carrying the version it is based on when the roster already has an entry for that phone; then, for each phone leaving, one event changing its roster record to represent no one, carrying the version it is based on, in ascending order of device ID (comparing device IDs as SYNC-1.1 does). There is no event of a member record: neither the chosen member's name nor their "whether it is removed from the group" changes, a phone represents them before and after the takeover, and they stay a member of the group throughout (SYNC-36.4). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, and they are checked first as events waiting to upload are (SYNC-84.2, SYNC-85.3), as with the events an approval carries (SHARING-196.2). The snapshot uploaded for the requesting phone carries these events' records as SHARING-197.1 says, and uses the group key of this phone's current key epoch: the snapshot is uploaded before the request of the takeover API, when the group's key has not been rotated yet (SYNC-106.1).
+WHEN preparing the request of the takeover API, the mobile app SHALL make `events`, in order, these events, each with a new event ID, each encrypted with the new group key and the new key epoch as SYNC-67.2 says: the first event of this phone's own roster record, only when the roster in the local data does not have it yet, with the same content as in SHARING-196.2, so the snapshot's roster always has this approving phone (SHARING-218.1); the event of the requesting phone's roster record, whose record ID is the requesting device ID, representing the chosen member's member ID and the request's `userId` and `boxKey` (SYNC-250.2), carrying the version it is based on when the roster already has an entry for that phone; then, for each phone leaving, one event changing its roster record to represent no one, carrying the version it is based on, in ascending order of device ID (comparing device IDs as SYNC-1.1 does). There is no event of a member record: neither the chosen member's name nor their "whether it is removed from the group" changes, a phone represents them before and after the takeover, and they stay a member of the group throughout (SYNC-36.4). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, and they are checked first as events waiting to upload are (SYNC-84.2, SYNC-85.3), as with the events an approval carries (SHARING-196.2). The snapshot uploaded for the requesting phone carries these events' records as SHARING-197.1 says, and uses the group key of this phone's current key epoch: the snapshot is uploaded before the request of the takeover API, when the group's key has not been rotated yet (SYNC-106.1).
 
 #### Scenario: taking over Dana
 
@@ -6596,7 +6612,7 @@ WHEN a member on a real phone approves another real phone taking over the member
 #### Scenario: iPhone and Android each as the new phone and the old phone
 
 - **WHEN** on three phones with builds installed that connect to the same environment, the first two are already in the same shared ledger with a few expenses: the first creates a new invite on Members and shares the link; the third opens the link, chooses the row of the second's member ("Already joined"), and sends the request; the first opens Members, taps that request, and taps "Approve"; the third switches the app to the background and back; the first and the third each add an expense, and each opens the app again; the second switches the app to the background and back, then tries to add an expense to this group. Afterwards, this is done again with the second and the third swapped
-- **THEN** on the first, the request's row has "Wants to take over" followed by that member's current name, and the menu's message is "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away." (groups' GROUPS-131.2, GROUPS-132.2); after the approval, its Members still has only the original members, and the row of the member taken over still has its second line, "Joined", "Last synced today" or "Last synced " followed by a date (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
+- **THEN** on the first, the request's row has "Wants to take over" followed by that member's current name, and the menu's message is "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away." (groups' GROUPS-131.3, GROUPS-132.2); after the approval, its Members still has only the original members, and the row of the member taken over still has its second line, "Joined", "Last synced today" or "Last synced " followed by a date (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
 
 ### Requirement: SHARING-330.1 After a takeover, the new phone is the original member
 
@@ -6735,7 +6751,7 @@ WHEN an export file's bytes and a set of group keys are written as a bundle, the
 
 ### Requirement: SHARING-335.2 Judging the move API's request bodies, responses and refusals
 
-The domain package SHALL judge whether a value is a given kind of request body or response of the move API; the API checks the approval request and the finish request with it (SHARING-319.2), and the mobile app checks the API's responses with it. A value is one only when it has exactly the fields and types of that kind, and nothing else. The body of the approval request is `groups`: an array of 1 to 100 items, each with exactly `groupId`, `epoch` and `cursor`, the group IDs being lowercase version 4 UUIDs and distinct, the key epochs integers between 1 and 9,007,199,254,740,991, and the cursors integers between 0 and 9,007,199,254,740,991. The responses that the move has started and that it is approved are each the expiry time `expiresAtMs` (an integer between 0 and 9,007,199,254,740,991). The body of the finish request is `groups`: an array of 1 to 100 items, each with exactly `groupId` and `events`, the group IDs distinct, and `events` being 1 to 100 events written as an upload writes them, with event IDs distinct across the whole request (SYNC-53.1). The response that the move is done is `groups`, each item being `groupId` and `events`, and each item of `events` being the event ID `id` and the sequence number `sequence`. A refusal of the move API's own is its reason: `no-transfer`, `transfer-expired`, `transfer-used`, `transfer-stale` or `transfer-taken`, with no other fields; their status codes are 404, 410, 409, 409 and 409 respectively. A move ID is 64 lowercase hexadecimal characters.
+The domain package SHALL judge whether a value is a given kind of request body or response of the move API; the API checks the approval request and the finish request with it (SHARING-319.2), and the mobile app checks the API's responses with it. A value is one only when it has exactly the fields and types of that kind, and nothing else. The body of the approval request is `groups`: an array of 1 to 100 items, each with exactly `groupId`, `epoch` and `cursor`, the group IDs being lowercase version 4 UUIDs and distinct, the key epochs integers between 1 and 9,007,199,254,740,991, and the cursors integers between 0 and 9,007,199,254,740,991. The responses that the move has started and that it is approved are each the expiry time `expiresAtMs` (an integer between 0 and 9,007,199,254,740,991). The body of the finish request is `groups`: an array of 1 to 100 items, each with exactly `groupId` and `events`, the group IDs distinct, and `events` being 1 to 100 events written as an upload writes them, with event IDs distinct across the whole request (SYNC-53.2). The response that the move is done is `groups`, each item being `groupId` and `events`, and each item of `events` being the event ID `id` and the sequence number `sequence`. A refusal of the move API's own is its reason: `no-transfer`, `transfer-expired`, `transfer-used`, `transfer-stale` or `transfer-taken`, with no other fields; their status codes are 404, 410, 409, 409 and 409 respectively. A move ID is 64 lowercase hexadecimal characters.
 
 #### Scenario: the body of the approval request
 
@@ -8126,7 +8142,7 @@ WHEN the transaction replacing the data writes the events the finish request car
 
 ### Requirement: SHARING-354.2 After replacing the data, sends the finish request, tells the old phone once the move is done, and the shared ledgers sync as usual
 
-WHEN the transaction that replaces the data completes, the mobile app SHALL send the finish request: the path has the move ID kept in the local data, and `groups` is each shared ledger waiting for the move to finish, in ascending order of group ID, the `events` of each item being the events SHARING-353.1 wrote for it, in the order they were written, each encrypted as SYNC-67.1 says with the group key of this phone's key epoch in this shared ledger; events waiting to upload written after that are not in it. WHEN the API answers that the move is done, the mobile app SHALL, in one SQLite transaction, record those shared ledgers all as no longer waiting for the move to finish, no longer keep the move ID, and record those events as confirmed by the API, with the sequence numbers in the response (SYNC-77.1, SYNC-161.1); when the room's connection is still open, send `{"type":"done"}`, then close it; then sync each shared ledger once (SYNC-68.4): when the API says a key rotation is needed, this phone rotates the group's key once it has caught up (SHARING-275.2). After the request has a result or gets no response (SHARING-359.2), the mobile app SHALL go back to how the app is after loading, as backup's BACKUP-14.1 says, showing the data moved in, with no alert that it finished; the alert for a refusal follows SHARING-356.2, and shows after that. When the move is not done, `done` is not sent: the connection stays as it is, and closes when the app goes back to how it is after loading.
+WHEN the transaction that replaces the data completes, the mobile app SHALL send the finish request: the path has the move ID kept in the local data, and `groups` is each shared ledger waiting for the move to finish, in ascending order of group ID, the `events` of each item being the events SHARING-353.1 wrote for it, in the order they were written, each encrypted as SYNC-67.2 says with the group key of this phone's key epoch in this shared ledger; events waiting to upload written after that are not in it. WHEN the API answers that the move is done, the mobile app SHALL, in one SQLite transaction, record those shared ledgers all as no longer waiting for the move to finish, no longer keep the move ID, and record those events as confirmed by the API, with the sequence numbers in the response (SYNC-77.1, SYNC-161.1); when the room's connection is still open, send `{"type":"done"}`, then close it; then sync each shared ledger once (SYNC-68.4): when the API says a key rotation is needed, this phone rotates the group's key once it has caught up (SHARING-275.2). After the request has a result or gets no response (SHARING-359.2), the mobile app SHALL go back to how the app is after loading, as backup's BACKUP-14.1 says, showing the data moved in, with no alert that it finished; the alert for a refusal follows SHARING-356.2, and shows after that. When the move is not done, `done` is not sent: the connection stays as it is, and closes when the app goes back to how it is after loading.
 
 #### Scenario: finishing
 
@@ -8655,7 +8671,7 @@ WHEN a request of a group is stored or has its content replaced (SHARING-112.1, 
 
 ### Requirement: SHARING-392.1 A member's phone lists requests when it receives a request notification
 
-WHEN a shared ledger's doorbell connection (sync's SYNC-370.2) receives a request notification, the mobile app SHALL list its requests once as SHARING-190.2 says, without syncing or sending requests of the event API; when SHARING-190.2 does not list—an archived shared ledger, this phone storing no invite of it that has not yet expired, or it having a request being handled (SHARING-202.1)—no request is sent here either. Once the list is done, the received requests replace those of the time before as SHARING-190.2 says, and the group's screen and Members change with them, with no need to close them and open them again (groups' GROUPS-130.2, GROUPS-131.2); when listing does not succeed, the received requests do not change, as SHARING-190.2 says, and no message is shown. Listings of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start lists only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one. This waiting listing is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there; when the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), this one is not listed, as in sync's SYNC-372.1: the sync on the connection being established after the app comes back to the foreground lists as SHARING-190.2 says. IF, when it is time to list, this shared ledger already has a request that lists requests and has not yet ended, THEN the mobile app SHALL list this one after waiting for that request to end: the notification is about something that happened only after that request was sent.
+WHEN a shared ledger's doorbell connection (sync's SYNC-370.2) receives a request notification, the mobile app SHALL list its requests once as SHARING-190.2 says, without syncing or sending requests of the event API; when SHARING-190.2 does not list—an archived shared ledger, this phone storing no invite of it that has not yet expired, or it having a request being handled (SHARING-202.1)—no request is sent here either. Once the list is done, the received requests replace those of the time before as SHARING-190.2 says, and the group's screen and Members change with them, with no need to close them and open them again (groups' GROUPS-130.2, GROUPS-131.3); when listing does not succeed, the received requests do not change, as SHARING-190.2 says, and no message is shown. Listings of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start lists only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one. This waiting listing is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there; when the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), this one is not listed, as in sync's SYNC-372.1: the sync on the connection being established after the app comes back to the foreground lists as SHARING-190.2 says. IF, when it is time to list, this shared ledger already has a request that lists requests and has not yet ended, THEN the mobile app SHALL list this one after waiting for that request to end: the notification is about something that happened only after that request was sent.
 
 #### Scenario: receiving a notification
 
@@ -8828,7 +8844,7 @@ WHILE the app is in the foreground, the mobile app SHALL keep one requesting pho
 
 ### Requirement: SHARING-397.2 A phone hands the API its push token and language
 
-WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SHARING-398.2 does not refuse it, the API SHALL store the push token and language of that hand-over (SHARING-398.2) together for the device that signed it, and answer 200 with `{}`. A device has at most one push token. A new token replaces the previous one. Handing the same token again updates only the language and keeps the device's tickets. A push token belongs to at most one device: when another device holds this same token, that device no longer has a push token from then on, and its tickets are no longer kept (SHARING-400.2). Any registered device can hand one, whether or not it is a member phone of a group or has a request: only SHARING-401.2 and SHARING-402.2 say who is sent a push.
+WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SHARING-398.2 does not refuse it, the API SHALL store the push token and language of that hand-over (SHARING-398.2) together for the device that signed it, and answer 200 with `{}`. A device has at most one push token. A new token replaces the previous one. Handing the same token again updates only the language and keeps the device's tickets. A push token belongs to at most one device: when another device holds this same token, that device no longer has a push token from then on, and its tickets are no longer kept (SHARING-400.3). Any registered device can hand one, whether or not it is a member phone of a group or has a request: only SHARING-401.3 and SHARING-402.2 say who is sent a push.
 
 #### Scenario: handing a token
 
@@ -8857,7 +8873,7 @@ WHEN a `PUT` to `/push-token` is a signed request that passes the checks, and SH
 
 ### Requirement: SHARING-398.2 A request that hands a push token is malformed
 
-IF a signed `PUT` to `/push-token` has a query or its body fails any of the checks below, THEN the API SHALL refuse it with the reason malformed request (400, `{"error":"request"}`) and leave the device's push token and language unchanged (SHARING-400.2). The body must be a JSON object with only `token` for English, or only `token` and `language` with the value `"zh-Hant"` for Traditional Chinese as used in Taiwan. In either case `token` must be a string of `ExponentPushToken[`, then 1 to 200 visible ASCII characters (0x21 to 0x7E) none of which is `[` or `]`, then `]`.
+IF a signed `PUT` to `/push-token` has a query or its body fails any of the checks below, THEN the API SHALL refuse it with the reason malformed request (400, `{"error":"request"}`) and leave the device's push token and language unchanged (SHARING-400.3). The body must be a JSON object with only `token` for English, or only `token` and `language` with the value `"zh-Hant"` for Traditional Chinese as used in Taiwan. In either case `token` must be a string of `ExponentPushToken[`, then 1 to 200 visible ASCII characters (0x21 to 0x7E) none of which is `[` or `]`, then `]`.
 
 #### Scenario: bodies that are refused
 
@@ -8883,14 +8899,19 @@ IF a signed request goes to `/push-token` with a method other than `PUT`, THEN t
 - **WHEN** Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` to `/push-token`, each signed
 - **THEN** each is answered 404; when Taylor's phone then rejects request P, the push goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
-### Requirement: SHARING-400.2 The API keeps only the push token, its language and Expo's tickets
+### Requirement: SHARING-400.3 The API keeps only the push token, its language, the notification settings, the times of the last pushes and Expo's tickets
 
-The API SHALL store about pushes only the device's push token with the language of its last accepted hand-over (SHARING-397.2) and the tickets of messages Expo accepted (SHARING-406.1). The language is kept only for as long as that device has that token, with no earlier languages, region or list of preferences. A ticket holds only the ticket ID Expo answered, the device ID it was sent for, and the API's time then. It stores none of a message's title, body, data, kind, group ID or code, nothing of a message Expo did not accept, nothing of a refused request that hands a token, and none of the other headers of a request. The Expo access token is the environment's (SHARING-405.1), never in the database. A device's push token is kept until one of these, and no longer: the device hands another (SHARING-397.2); another device hands the same one (SHARING-397.2); Expo reports that the device is not registered (SHARING-406.1, SHARING-407.1); or a move replaces the device (SHARING-409.1). A ticket is kept until SHARING-407.1's check drops it, or its device no longer has the push token the message was sent to. Nothing else deletes a push token: a member phone that leaves a group, is removed from it, is taken over in it, or leaves by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1) keeps its push token, as it keeps its device identity; it may be a member phone of other groups, and it is sent no push for a group it is not a member phone of (SHARING-401.2).
+The API SHALL store about pushes only the device's push token with the language of its last accepted hand-over (SHARING-397.2); the tickets of messages Expo accepted (SHARING-406.1); and, for each member phone of each group, its three settings (SHARING-453.1) and, for each of the two kinds of SHARING-450.1, the time of the last upload that sent it a message of that kind (SHARING-452.1). The language is kept only for as long as that device has that token, with no earlier languages, region or list of preferences. A ticket holds only the ticket ID Expo answered, the device ID it was sent for, and the API's time then. The settings and the times have no earlier values, and are kept only for as long as the phone is a member phone of that group. Apart from those times, the API stores none of a message's title, body, data, kind, group ID or code, nothing of what an upload says it adds (sync's SYNC-520.1), nothing of a message Expo did not accept, nothing of a refused request that hands a token, and none of the other headers of a request. The Expo access token is the environment's (SHARING-405.1), never in the database. A device's push token is kept until one of these, and no longer: the device hands another (SHARING-397.2); another device hands the same one (SHARING-397.2); Expo reports that the device is not registered (SHARING-406.1, SHARING-407.1); or a move replaces the device (SHARING-409.1). A ticket is kept until SHARING-407.1's check drops it, or its device no longer has the push token the message was sent to. Nothing else deletes a push token: a member phone that leaves a group, is removed from it, is taken over in it, or leaves by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1) keeps its push token, as it keeps its device identity; it may be a member phone of other groups, and it is sent no push for a group it is not a member phone of (SHARING-401.3, SHARING-450.1).
 
 #### Scenario: the database after a push
 
 - **WHEN** Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]`; Casey's phone sends request P under code A, and Expo answers the message with the ticket ID `ticket-1`
 - **THEN** `ExponentPushToken[TaylorTaylorTaylorTayl]` and `ticket-1` can each be found in the database exactly once; `Join Request`, `Someone wants to join your shared group.` and `expo-test-access-token` cannot be found
+
+#### Scenario: the database after a push for a repayment
+
+- **WHEN** Taylor's phone has a push token; Casey's phone uploads an event and says it adds a repayment, and Expo answers the message with the ticket ID `ticket-1`
+- **THEN** `ticket-1` can be found in the database exactly once; `Repayment`, `There's a new repayment in your shared group.` and `new-repayment` cannot be found
 
 #### Scenario: the binding ends
 
@@ -8922,14 +8943,19 @@ The API SHALL store about pushes only the device's push token with the language 
 - **WHEN** Casey's phone has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]` and is approved into Brisbane; it downloads nothing for over 30 days, and the cleanup treats it as having left (sync's SYNC-152.1); afterwards it creates Tokyo and Tokyo's invite, and another phone sends a request under that invite
 - **THEN** that request sends one message to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
 
-### Requirement: SHARING-401.2 A request to join is pushed to the group's member phones
+### Requirement: SHARING-401.3 A request to join is pushed to the group's member phones that have it on
 
-WHEN a request of a group is stored, or has its content replaced by different content (SHARING-112.1, SHARING-113.1), the API SHALL send one message to each device that is a member phone of that group at that moment and has a push token (SHARING-397.2), as SHARING-403.1 and SHARING-404.1 say, all of them in one request to Expo, in ascending order of device ID. Each message has exactly these fields: `to`, that device's push token; `title` and `body` for a request (SHARING-424.1); `sound`, `default`; `priority`, `high`; `ttl`, 604800, the seconds an invite is valid (SHARING-81.1); `channelId`, `join-requests`; `threadId`, the group ID; and `data`, `{"kind":"join-request","groupId":"<group ID>"}`. It carries no name, amount, group name, code, device ID or count: the API has none of the first three. Each request sends its own messages: two requests to one group send two, never one that stands for both, and none replaces another. When no member phone has a push token, nothing is sent to Expo. A member phone without a push token is sent nothing, and neither is the requesting phone: a device that is a member phone cannot request (SHARING-115.1). A request sent again with the same content, a cancelled request, a refused request, and a revoked or expired invite send no push.
+WHEN a request of a group is stored, or has its content replaced by different content (SHARING-112.1, SHARING-113.1), the API SHALL send one message to each device that is a member phone of that group at that moment, has its setting for requests to join on in that group (SHARING-453.1) and has a push token (SHARING-397.2), as SHARING-403.1 and SHARING-404.1 say, all of them in one request to Expo, in ascending order of device ID. Each message has exactly these fields: `to`, that device's push token; `title` and `body` for a request (SHARING-424.1); `sound`, `default`; `priority`, `high`; `ttl`, 604800, the seconds an invite is valid (SHARING-81.1); `channelId`, `join-requests`; `threadId`, the group ID; and `data`, `{"kind":"join-request","groupId":"<group ID>"}`. It carries no name, amount, group name, code, device ID or count: the API has none of the first three. Each request sends its own messages: two requests to one group send two, never one that stands for both, and none replaces another. When there is no such phone, nothing is sent to Expo. A member phone without a push token or with that setting off is sent nothing, and neither is the requesting phone: a device that is a member phone cannot request (SHARING-115.1). A request sent again with the same content, a cancelled request, a refused request, and a revoked or expired invite send no push.
 
 #### Scenario: four member phones, three with a token
 
 - **WHEN** Taylor's phone, Dana's phone and two other phones are Brisbane's member phones; Taylor's phone has handed `ExponentPushToken[TaylorTaylorTaylorTayl]` and Dana's phone `ExponentPushToken[DanaDanaDanaDanaDanaDa]`; the third has handed none; the fourth, which became a member phone last and whose device ID `00a1b2c3-d4e5-4f60-8a7b-9c0d1e2f3a4b` sorts before the others', has handed `ExponentPushToken[EarlyEarlyEarlyEarlyEa]`; Casey's phone, which has handed `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`, sends request P under code A
 - **THEN** Expo receives one request with three messages, in ascending order of the three device IDs, the fourth phone's first, then Taylor's, then Dana's: Taylor's is `{"to":"ExponentPushToken[TaylorTaylorTaylorTayl]","title":"Join Request","body":"Someone wants to join your shared group.","sound":"default","priority":"high","ttl":604800,"channelId":"join-requests","threadId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","data":{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}}`, and the other two differ only in `to`; no message goes to `ExponentPushToken[CaseyCaseyCaseyCaseyCa]`
+
+#### Scenario: off on one phone, in one group
+
+- **WHEN** Taylor's phone and Dana's phone, each with a push token, are member phones of Brisbane and of Tokyo, each of which has a valid invite; Dana's phone turns requests to join off in Brisbane (SHARING-455.1); another phone sends a request under Brisbane's invite, then one under Tokyo's
+- **THEN** the request for Brisbane sends one message, to Taylor's token; the request for Tokyo sends two, to Taylor's and to Dana's
 
 #### Scenario: two requests a second apart
 
@@ -8953,7 +8979,7 @@ WHEN a request of a group is stored, or has its content replaced by different co
 
 ### Requirement: SHARING-402.2 An approval or a rejection is pushed to the requesting phone
 
-WHEN a request is approved by the approval request (SHARING-173.2) or by a request of the takeover API (SHARING-300.1), or is rejected by a member phone (SHARING-172.1), and the device that requested has a push token, the API SHALL send that device one message as SHARING-403.1 and SHARING-404.1 say. It has only the fields `to`, `sound`, `priority`, `ttl` and `channelId` of SHARING-401.2's message, the `title` and `body` for that result (SHARING-424.1), and `data`. On approval `data` is `{"kind":"join-approved","code":"<the invite's code>"}` and on rejection it is `{"kind":"join-declined","code":"<the invite's code>"}`. No member phone is sent a push because of an approval or a rejection, and no other requesting phone is. When the device that requested has no push token, nothing is sent to Expo. A refused approval or rejection, a cancellation by the requesting phone, and an invite that is revoked or expires send no push to a requesting phone.
+WHEN a request is approved by the approval request (SHARING-173.2) or by a request of the takeover API (SHARING-300.1), or is rejected by a member phone (SHARING-172.1), and the device that requested has a push token, the API SHALL send that device one message as SHARING-403.1 and SHARING-404.1 say. It has only the fields `to`, `sound`, `priority`, `ttl` and `channelId` of SHARING-401.3's message, the `title` and `body` for that result (SHARING-424.1), and `data`. On approval `data` is `{"kind":"join-approved","code":"<the invite's code>"}` and on rejection it is `{"kind":"join-declined","code":"<the invite's code>"}`. No member phone is sent a push because of an approval or a rejection, and no other requesting phone is. When the device that requested has no push token, nothing is sent to Expo. A refused approval or rejection, a cancellation by the requesting phone, and an invite that is revoked or expires send no push to a requesting phone.
 
 #### Scenario: approved
 
@@ -8980,9 +9006,53 @@ WHEN a request is approved by the approval request (SHARING-173.2) or by a reque
 - **WHEN** Casey's phone has a push token and no member phone has; Taylor's phone approves with cursor 0 while Brisbane has three events, and is refused; it rejects naming the SHA-256 of other content than P, and is refused; then Casey's phone cancels request P; or Taylor's phone revokes code A
 - **THEN** Expo receives no request
 
+### Requirement: SHARING-436.1 A language chosen in the app is reported at once
+
+WHEN the user chooses a language in the app's Settings (shell's SHELL-93.1), the mobile app SHALL hand its push token by SHARING-412.2's rules for an opening, with the interface language after the choice (SHARING-423.1), unless those rules find nothing to report. The choice applies to the interface whatever becomes of the hand-over.
+
+#### Scenario: choosing Traditional Chinese
+
+- **WHEN** Brisbane is a shared ledger on Taylor's phone, notifications are allowed and the API confirmed the phone's token in English; Taylor chooses "繁體中文" in Settings, and later leaves the app and comes back
+- **THEN** the API receives one `PUT /push-token` right after the choice, with `{"token":"ExponentPushToken[TaylorTaylorTaylorTayl]","language":"zh-Hant"}`, and none when the app comes back
+
+#### Scenario: the interface language stays the same
+
+- **WHEN** next, with Traditional Chinese as the phone's first language, "依照系統" is chosen
+- **THEN** the API receives no `PUT /push-token`
+
+#### Scenario: a new token, the language stays the same
+
+- **WHEN** the API confirmed Taylor's token in English, the system gives the installation `ExponentPushToken[Taylor2Taylor2Taylor2T]`, and "English" is chosen on the phone in English
+- **THEN** the API receives one `PUT /push-token` with `{"token":"ExponentPushToken[Taylor2Taylor2Taylor2T]"}`
+
+#### Scenario: no answer to the choice before
+
+- **WHEN** the API confirmed Taylor's token in English, Taylor chooses "繁體中文", the API receives that hand-over but its answer is lost, and Taylor chooses "English"
+- **THEN** the API receives one `PUT /push-token` with `"language":"zh-Hant"`, and after the second choice one in English
+
+#### Scenario: a phone waiting for approval
+
+- **WHEN** Dana's phone has no group, its request is waiting for approval, notifications are allowed and the API confirmed its token in English; Dana chooses "繁體中文"
+- **THEN** the API receives one `PUT /push-token` with `{"token":"ExponentPushToken[DanaDanaDanaDanaDanaDa]","language":"zh-Hant"}`
+
+#### Scenario: offline
+
+- **WHEN** the API confirmed Taylor's token in English, and Taylor chooses "繁體中文" while the phone is offline; the network comes back, and later Taylor leaves the app and comes back
+- **THEN** the interface is in Traditional Chinese at once, with no alert; the API receives nothing when the network comes back, and one `PUT /push-token` with `"language":"zh-Hant"` when the app comes back
+
+#### Scenario: changed back before the answer
+
+- **WHEN** Taylor chooses "繁體中文", and chooses "English" while the answer to that hand-over is still on the way; then the answer arrives with 200
+- **THEN** the interface is in English at once; the API receives no second `PUT /push-token` before the answer arrives, and one in English after it
+
+#### Scenario: a phone that does not report
+
+- **WHEN** "繁體中文" is chosen on a phone that has no shared ledger and no request, or on Taylor's phone while notifications are not allowed, whether the user answered "Don't Allow" or has not been asked yet
+- **THEN** the push token is not read, no prompt shows, and the API receives no `PUT /push-token`
+
 ### Requirement: SHARING-424.1 The language of each push
 
-WHEN the API sends a push (SHARING-401.2, SHARING-402.2), the API SHALL supply its title and body as plain text in the language of the recipient device's last accepted hand-over (SHARING-397.2). The choice is separate for each message, even within one request to Expo. Until the API accepts a change it can still use the old language. The next push triggered after acceptance uses the new language.
+WHEN the API sends a push (SHARING-401.3, SHARING-402.2), the API SHALL supply its title and body as plain text in the language of the recipient device's last accepted hand-over (SHARING-397.2). The choice is separate for each message, even within one request to Expo. Until the API accepts a change it can still use the old language. The next push triggered after acceptance uses the new language.
 
 | Push | Language | Title | Body |
 | --- | --- | --- | --- |
@@ -9010,7 +9080,7 @@ WHEN the API sends a push (SHARING-401.2, SHARING-402.2), the API SHALL supply i
 
 ### Requirement: SHARING-403.1 A push is one request to Expo's push service, with the environment's Expo access token
 
-WHEN the API sends messages (SHARING-401.2, SHARING-402.2), the API SHALL send them to Expo's push service in one request: a `POST` to `https://exp.host/--/api/v2/push/send`, with the headers `Authorization: Bearer <the environment's Expo access token>` (SHARING-405.1) and `Content-Type: application/json`, and a body that is a JSON array of the messages, also when there is only one. A group has at most 20 member phones (SHARING-178.1), so the messages of one request to join fit one request to Expo, which takes at most 100. The push token and the fields of SHARING-401.2 and SHARING-402.2 are all that the request tells Expo: it carries no device ID, public key or IP of a phone.
+WHEN the API sends messages (SHARING-401.3, SHARING-402.2), the API SHALL send them to Expo's push service in one request: a `POST` to `https://exp.host/--/api/v2/push/send`, with the headers `Authorization: Bearer <the environment's Expo access token>` (SHARING-405.1) and `Content-Type: application/json`, and a body that is a JSON array of the messages, also when there is only one. A group has at most 20 member phones (SHARING-178.1), so the messages of one request to join fit one request to Expo, which takes at most 100. The push token and the fields of SHARING-401.3 and SHARING-402.2 are all that the request tells Expo: it carries no device ID, public key or IP of a phone.
 
 #### Scenario: the request Expo receives
 
@@ -9024,7 +9094,7 @@ WHEN the API sends messages (SHARING-401.2, SHARING-402.2), the API SHALL send t
 
 ### Requirement: SHARING-404.1 A push never delays or changes the answer of the request that caused it, and is given up after 5,000 milliseconds
 
-WHEN a request causes a push (SHARING-401.2, SHARING-402.2), the API SHALL send the request to Expo only after what the request stores is committed, and answer the request without waiting for Expo: the answer is the one SHARING-112.1, SHARING-113.1, SHARING-172.1, SHARING-173.2 or SHARING-300.1 says, with the same status and body whether Expo accepts the messages, answers an error, answers something unreadable, or does not answer; on Workers the entry file hands the sending to Cloudflare's `waitUntil`, as sync's SYNC-466.1 says of telling the owner. IF Expo has not answered 5,000 milliseconds after the request to it was sent, THEN the API SHALL give that request up. IF the request to Expo is given up, cannot be sent, is answered with a status other than 200, or is answered with a body that is not JSON whose `data` is an array of as many tickets as there were messages, THEN the API SHALL not send it again, store no ticket, delete no push token, and change nothing else: the phones learn of the request or its result as without a push, when the app opens (SHARING-190.2, SHARING-210.2) and through the doorbell (SHARING-391.1).
+WHEN a request causes a push (SHARING-401.3, SHARING-402.2), the API SHALL send the request to Expo only after what the request stores is committed, and answer the request without waiting for Expo: the answer is the one SHARING-112.1, SHARING-113.1, SHARING-172.1, SHARING-173.2 or SHARING-300.1 says, with the same status and body whether Expo accepts the messages, answers an error, answers something unreadable, or does not answer; on Workers the entry file hands the sending to Cloudflare's `waitUntil`, as sync's SYNC-466.1 says of telling the owner. IF Expo has not answered 5,000 milliseconds after the request to it was sent, THEN the API SHALL give that request up. IF the request to Expo is given up, cannot be sent, is answered with a status other than 200, or is answered with a body that is not JSON whose `data` is an array of as many tickets as there were messages, THEN the API SHALL not send it again, store no ticket, delete no push token, and change nothing else: the phones learn of the request or its result as without a push, when the app opens (SHARING-190.2, SHARING-210.2) and through the doorbell (SHARING-391.1).
 
 #### Scenario: Expo does not answer
 
@@ -9067,7 +9137,7 @@ WHERE the environment gives the API no Expo access token, the API SHALL send not
 
 ### Requirement: SHARING-406.1 A push token Expo says is not registered is deleted at once, and an accepted message's ticket is kept
 
-WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an array of as many tickets as there were messages, the API SHALL take the tickets in the order of the messages: for a ticket whose `status` is `ok` and whose `id` is a string of 1 to 100 characters, store the ticket (SHARING-400.2), provided that device's push token is still the one the message was sent to; for a ticket whose `status` is `error` and whose `details.error` is `DeviceNotRegistered`, delete that device's push token, provided it is still the one the message was sent to, and with it no longer keep that device's tickets; for any other ticket, store and delete nothing. A device whose push token was deleted is sent no push until it hands one again (SHARING-397.2).
+WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an array of as many tickets as there were messages, the API SHALL take the tickets in the order of the messages: for a ticket whose `status` is `ok` and whose `id` is a string of 1 to 100 characters, store the ticket (SHARING-400.3), provided that device's push token is still the one the message was sent to; for a ticket whose `status` is `error` and whose `details.error` is `DeviceNotRegistered`, delete that device's push token, provided it is still the one the message was sent to, and with it no longer keep that device's tickets; for any other ticket, store and delete nothing. A device whose push token was deleted is sent no push until it hands one again (SHARING-397.2).
 
 #### Scenario: one token is not registered
 
@@ -9096,7 +9166,7 @@ WHEN Expo answers a request (SHARING-403.1) with 200 and a `data` that is an arr
 
 ### Requirement: SHARING-407.1 On Workers, the Cron trigger checks the receipts of the tickets it keeps
 
-WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device, and with it no longer keeps that device's other tickets, provided it still keeps that ticket when it reads the receipt: a ticket whose device handed another push token, or lost its push token, while the request to Expo was unanswered is no longer kept (SHARING-400.2), and its receipt deletes nothing; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL, after the cleanup and the measurement (sync's SYNC-145.2, SYNC-464.1) and whether or not they succeeded, check the receipts of every ticket it keeps: it sends the ticket IDs to Expo's push service in `POST` requests to `https://exp.host/--/api/v2/push/getReceipts`, each with the headers of SHARING-403.1 and the body `{"ids":[…]}` of at most 1,000 ticket IDs, every ticket ID in exactly one request. For each receipt in the `data` of a 200 answer, which maps ticket IDs to receipts: when its `status` is `error` and its `details.error` is `DeviceNotRegistered`, it deletes the push token of that ticket's device, and with it no longer keeps that device's other tickets, provided it still keeps that ticket when it reads the receipt: a ticket whose device handed another push token, or lost its push token, while the request to Expo was unanswered is no longer kept (SHARING-400.3), and its receipt deletes nothing; and whatever the receipt says, it no longer keeps that ticket. A ticket that got no receipt is kept, unless the API's time at the check is more than 86,400,000 milliseconds (24 hours) after the ticket's time: Expo clears a receipt 24 hours after the push, so such a ticket is no longer kept either. This trigger counts as ended only once the check is done. With no ticket, it sends nothing to Expo. A check is made once a day, and Expo has a receipt only some minutes after a push and for 24 hours: a check finds the receipts of the pushes of the day before it, and does not find one for a push whose receipt came only after the check before and was cleared before this one, so a push token that is not registered any more can stay until a later push to it reports that (SHARING-406.1); a missed receipt keeps such a token longer and does nothing else.
 
 #### Scenario: a receipt says the device is not registered
 
@@ -9147,9 +9217,251 @@ IF, at SHARING-407.1's check, a request to Expo is not answered within 5,000 mil
 - **WHEN** a push has the ticket `ticket-1`; the Cron trigger fires, the cleanup cannot be done, and Expo answers `{"data":{"ticket-1":{"status":"ok"}}}`
 - **THEN** the trigger ends with an error, Expo has received the request for `ticket-1`, and `ticket-1` is no longer in the database
 
+### Requirement: SHARING-450.1 An upload that adds an expense or a repayment is pushed to the group's other member phones
+
+WHEN the API stores an upload (sync's SYNC-50.1) that says it adds expenses, repayments or both (sync's SYNC-520.1), and the group did not have at least one of its events yet (sync's SYNC-51.1), the API SHALL send, for each kind it says, one message to each device that is a member phone of that group at that moment, is not the one that uploaded, has its setting for that kind on in that group (SHARING-453.1) and has a push token (SHARING-397.2), unless SHARING-452.1 holds it back. All the messages of one upload go to Expo in one request, in any order, as SHARING-403.1 and SHARING-404.1 say of the messages of a request to join, and the upload is answered as sync's SYNC-50.1 says. Each message has exactly the fields of SHARING-401.3's, with the same `sound`, `priority`, `ttl` and `threadId`; `title` and `body` are SHARING-451.1's; `channelId` is `new-expenses` or `repayments`; and `data` is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`. A phone gets one message a kind, however many records the upload adds, and no message says how many. An upload that says nothing, one whose events the group all had, and a refused one push nothing. The events the API stores with an approval, a takeover, a key rotation or the end of a move (SHARING-173.2, SHARING-300.1, SHARING-250.1, SHARING-314.2) push nothing: only an upload says what it adds.
+
+#### Scenario: a new repayment
+
+- **WHEN** Taylor's phone, Casey's phone and Dana's phone are Brisbane's member phones, each with a push token; Casey's phone uploads one event and says it adds a repayment
+- **THEN** Casey's phone gets the event's sequence number; Expo receives one request with two messages, one to Taylor's token and one to Dana's: Taylor's is `{"to":"ExponentPushToken[TaylorTaylorTaylorTayl]","title":"Repayment","body":"There's a new repayment in your shared group.","sound":"default","priority":"high","ttl":604800,"channelId":"repayments","threadId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","data":{"kind":"new-repayment","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}}`, and Dana's differs only in `to`
+
+#### Scenario: a new expense, on for one phone
+
+- **WHEN** the three phones each have a push token, and Taylor's phone alone has turned new expenses on in Brisbane; Casey's phone uploads one event and says it adds an expense
+- **THEN** Expo receives one request with one message: `{"to":"ExponentPushToken[TaylorTaylorTaylorTayl]","title":"New Expense","body":"There's a new expense in your shared group.","sound":"default","priority":"high","ttl":604800,"channelId":"new-expenses","threadId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","data":{"kind":"new-expense","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}}`
+
+#### Scenario: both kinds, several records
+
+- **WHEN** Taylor's phone has turned new expenses on in Brisbane, Dana's phone has changed nothing, and each has a push token; Casey's phone uploads ten events and says they add an expense and a repayment
+- **THEN** Expo receives one request with three messages: to Taylor's token one for each kind, and to Dana's one for the repayment
+
+#### Scenario: nobody has it on
+
+- **WHEN** the three phones each have a push token, none has changed its settings, and Casey's phone uploads one event and says it adds an expense
+- **THEN** the event is stored, and Expo receives no request
+
+#### Scenario: nothing said, or refused
+
+- **WHEN** Taylor's phone has a push token and both kinds on; Casey's phone uploads one event and says nothing of what it adds; then uploads one and says it adds a member; then one under key epoch 2, saying it adds a repayment, when Brisbane's is 1; and Blake's phone, not a member phone, uploads one and says it adds a repayment
+- **THEN** the first is stored and the other three are refused; Expo receives no request
+
+#### Scenario: the same upload again
+
+- **WHEN** Taylor's phone has a push token; Casey's phone uploads event A and says it adds a repayment, and 60,000 milliseconds later uploads A again, saying the same; 60,000 milliseconds after that it uploads A and event B, saying they add a repayment
+- **THEN** Expo receives two requests in all: one for the first upload, and one for the third, which has an event the group did not have
+
+#### Scenario: another group
+
+- **WHEN** Dana's phone, with a push token, is a member phone of Tokyo and not of Brisbane; Casey's phone uploads one event to Brisbane and says it adds a repayment
+- **THEN** no message goes to Dana's token
+
+#### Scenario: a kind that is on in one group and off in the other
+
+- **WHEN** Taylor's phone and Casey's phone are member phones of Brisbane and of Tokyo; Taylor's phone, with a push token, has turned new expenses on and repayments off in Brisbane, and has changed nothing in Tokyo; Casey's phone uploads one event to each group, and says each time that it adds an expense and a repayment
+- **THEN** Taylor's token gets one message for Brisbane, the one for a new expense, and one for Tokyo, the one for a new repayment
+
+#### Scenario: events that come without an upload
+
+- **WHEN** Taylor's phone, Casey's phone and Dana's phone each have a push token; Taylor's phone sends a key rotation request that removes Dana's phone, and `events` in it is one event
+- **THEN** the event is stored, and Expo receives no request
+
+#### Scenario: Expo does not answer
+
+- **WHEN** Taylor's phone has a push token, Expo answers nothing, and Casey's phone uploads one event and says it adds a repayment
+- **THEN** Casey's phone gets the event's sequence number while the request to Expo is still unanswered
+
+#### Scenario: on Workers
+
+- **WHEN** Taylor's phone has a push token; Casey's phone's upload of one event, which says it adds a repayment, goes to the Workers entry file, whose bindings have `EXPO_ACCESS_TOKEN` `expo-test-access-token`; and Expo does not answer yet
+- **THEN** the entry file answers with the event's sequence number, and has handed Cloudflare's `waitUntil` work that is not done; Expo has received one request, whose `Authorization` is `Bearer expo-test-access-token`
+
+### Requirement: SHARING-451.1 The texts of a push for a new expense or a new repayment
+
+WHEN the API sends a push of SHARING-450.1, the API SHALL give it the title and body below, as plain text, in the language SHARING-424.1 picks for the recipient. They carry no name, amount, group name or number: the API has none of them.
+
+| Push | Language | Title | Body |
+| --- | --- | --- | --- |
+| New expense | English | New Expense | There's a new expense in your shared group. |
+| New expense | Traditional Chinese | 新支出 | 你的共用群組有新的支出。 |
+| New repayment | English | Repayment | There's a new repayment in your shared group. |
+| New repayment | Traditional Chinese | 還款 | 你的共用群組有新的還款。 |
+
+#### Scenario: two languages in one send
+
+- **WHEN** Taylor's phone last reported Traditional Chinese and Dana's phone English, each has a push token and new expenses on in Brisbane, and Casey's phone uploads one event and says it adds an expense and a repayment
+- **THEN** Expo receives four messages: to Taylor's token "新支出" with "你的共用群組有新的支出。" and "還款" with "你的共用群組有新的還款。", and to Dana's "New Expense" with "There's a new expense in your shared group." and "Repayment" with "There's a new repayment in your shared group."
+
+### Requirement: SHARING-452.1 A phone is sent at most one push a minute for one kind in one group
+
+IF an upload would send a device a message of one of SHARING-450.1's kinds less than 60,000 milliseconds of the API's time after another upload to the same group sent it one of the same kind, THEN the API SHALL not send that message, then or later. At 59,999 milliseconds it is not sent; at 60,000 it is. The time runs from the upload that sent the last one, whether or not Expo took the message (SHARING-404.1); a message that was not sent starts no new minute. Of two uploads that arrive together, each of which would send a device the same kind, exactly one sends it. The minute is that phone's own, for that kind and that group: a phone that was sent nothing, because it uploaded itself, had the kind off or had no push token, is sent the next one. What a phone was not told this way it learns as it does without a push, when the app opens (sync's SYNC-89.4) and through the doorbell (sync's SYNC-361.1 and SYNC-372.1). A request to join is never held back (SHARING-401.3).
+
+#### Scenario: a second upload within the minute
+
+- **WHEN** Taylor's phone has a push token; Casey's phone uploads one event at T, one at T+59,999, one at T+60,000 and one at T+119,999, saying each adds a repayment
+- **THEN** Expo receives two requests, for the uploads at T and at T+60,000
+
+#### Scenario: the phone that uploaded first
+
+- **WHEN** Taylor's phone, Casey's phone and Dana's phone each have a push token; Taylor's phone uploads one event at T, and Casey's phone one at T+30,000, each saying it adds a repayment
+- **THEN** the first upload sends a message to Casey's token and one to Dana's; the second sends one, to Taylor's
+
+#### Scenario: a kind turned on, or a token handed, in between
+
+- **WHEN** Taylor's phone has a push token and new expenses on; Casey's phone uploads one event at T and says it adds an expense; at T+10,000 Dana's phone, which has a push token, turns new expenses on, or Dana's phone, which has new expenses on, hands its first push token; Casey's phone uploads another at T+20,000, saying the same
+- **THEN** the first upload sends one message, to Taylor's token; the second sends one, to Dana's
+
+#### Scenario: another kind, another group
+
+- **WHEN** Taylor's phone has a push token and is a member phone of Brisbane and of Tokyo with Casey's phone; within one minute Casey's phone uploads to Brisbane saying it adds a repayment, to Tokyo saying the same, and to Brisbane saying it adds an expense and a repayment, new expenses being on for Taylor's phone there
+- **THEN** Expo receives three requests of one message each, all to Taylor's token: a repayment in Brisbane, a repayment in Tokyo, an expense in Brisbane
+
+#### Scenario: two uploads at once
+
+- **WHEN** Taylor's phone, Casey's phone and Dana's phone each have a push token; Taylor's phone and Casey's phone each upload one event at the same moment, each saying it adds a repayment, each request going to an API of its own on the same database
+- **THEN** both events are stored, and Expo receives exactly one message to Dana's token
+
+#### Scenario: Expo took nothing
+
+- **WHEN** Taylor's phone has a push token, Expo answers 500, and Casey's phone uploads one event at T and one at T+59,999, saying each adds a repayment
+- **THEN** Expo receives one request
+
+#### Scenario: requests to join
+
+- **WHEN** Taylor's phone has a push token; Casey's phone uploads one event at T and says it adds a repayment, and two other phones each send a request to join Brisbane at T+1,000
+- **THEN** Expo receives three requests: one for the repayment and one for each request to join
+
+### Requirement: SHARING-453.1 Each member phone has three notification settings in each group
+
+The API SHALL keep for each member phone of each group three settings of its own, each on or off: requests to join, new expenses and repayments. Until that phone changes them (SHARING-455.1), requests to join and repayments are on, and new expenses are off. They last as long as the phone is a member phone of the group: when it becomes one again after it left, was removed, was taken over or was counted as having left by the cleanup (SHARING-254.1, SHARING-250.1, SHARING-300.1, sync's SYNC-152.1), and when a phone takes over another's place, the settings are the ones above again. A finished move is the only thing that hands them to another phone (SHARING-458.1). None of them stops the result of a request (SHARING-402.2).
+
+#### Scenario: never changed
+
+- **WHEN** Taylor's phone created Brisbane, Casey's phone was approved into it, and neither has changed a setting; each reads its settings
+- **THEN** each gets requests to join on, new expenses off and repayments on
+
+#### Scenario: a phone's own, in one group
+
+- **WHEN** Taylor's phone and Casey's phone are member phones of Brisbane and of Tokyo, and Taylor's phone turns new expenses on and repayments off in Brisbane
+- **THEN** Taylor's phone's settings in Tokyo and Casey's phone's settings in both groups are as they were
+
+#### Scenario: left, and back again
+
+- **WHEN** Casey's phone turned new expenses on and requests to join off in Brisbane; it leaves, the group's key is rotated, and it is approved into Brisbane again
+- **THEN** its settings there are requests to join on, new expenses off and repayments on
+
+#### Scenario: a takeover
+
+- **WHEN** Dana's phone turned new expenses on and repayments off in Brisbane, and Casey's phone takes over Dana's place (SHARING-300.1)
+- **THEN** Casey's phone's settings in Brisbane are requests to join on, new expenses off and repayments on
+
+#### Scenario: the result of a request
+
+- **WHEN** Casey's phone, which has a push token and is a member phone of Tokyo with all three settings off there, asks to join Brisbane, and Taylor's phone approves
+- **THEN** Expo receives the message of the approval, to Casey's token
+
+### Requirement: SHARING-454.1 A member phone reads its own notification settings
+
+WHEN a member phone sends `GET /groups/<group ID>/notifications`, the API SHALL answer 200 with `{"joinRequests":<setting>,"newExpenses":<setting>,"repayments":<setting>}`, that phone's own settings in that group (SHARING-453.1), `true` for on and `false` for off, with `Cache-Control: no-store`. It is a signed request, which passes the checks first. It says nothing of another phone's settings, changes nothing the API stores about the group, and is answered as usual while the group needs a key rotation (SHARING-256.1).
+
+#### Scenario: read
+
+- **WHEN** Taylor's phone has changed nothing in Brisbane, Casey's phone has turned new expenses on and the other two off there, and Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/notifications`
+- **THEN** the answer is 200 with `{"joinRequests":true,"newExpenses":false,"repayments":true}` and `Cache-Control: no-store`; apart from the record of this request, the database is unchanged
+
+#### Scenario: while a key rotation is needed
+
+- **WHEN** Casey's phone has left Brisbane, which needs a key rotation, and Taylor's phone reads its settings
+- **THEN** the answer is 200 with the three settings
+
+### Requirement: SHARING-455.1 A member phone changes its own notification settings
+
+WHEN a member phone sends `PUT /groups/<group ID>/notifications` with the body `{"joinRequests":<setting>,"newExpenses":<setting>,"repayments":<setting>}`, each `true` or `false`, the API SHALL store the three as that phone's settings in that group (SHARING-453.1), and answer 200 with the same three. They hold for what the API pushes from then on. The same body again changes nothing and is answered the same. It is a signed request, which passes the checks first, changes no other phone's settings and nothing else of the group, and is answered as usual while the group needs a key rotation (SHARING-256.1).
+
+#### Scenario: changed
+
+- **WHEN** Taylor's phone sends `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/notifications` with `{"joinRequests":false,"newExpenses":true,"repayments":true}`, then the same again
+- **THEN** each answer is 200 with `{"joinRequests":false,"newExpenses":true,"repayments":true}`, and reading the settings gives the same
+
+#### Scenario: from then on
+
+- **WHEN** Taylor's phone has a push token, and turns new expenses on; Casey's phone uploads one event and says it adds an expense; Taylor's phone turns them off again; 60,000 milliseconds after the first, Casey's phone uploads another, saying the same
+- **THEN** Expo receives one message, for the first upload
+
+#### Scenario: while a key rotation is needed
+
+- **WHEN** Casey's phone has left Brisbane, which needs a key rotation, and Taylor's phone turns repayments off
+- **THEN** the answer is 200, and the setting is stored
+
+### Requirement: SHARING-456.1 A malformed request for the notification settings
+
+IF a request of SHARING-454.1 or SHARING-455.1 is malformed, THEN the API SHALL refuse it with the reason invalid body (400, `{"error":"request"}`), and change no setting. It is malformed when the group ID is not a lowercase version 4 UUID, when the URL has a query, or when a `PUT`'s body is not JSON in UTF-8 that is an object with exactly `joinRequests`, `newExpenses` and `repayments`, each `true` or `false`. The checks on signed requests come before this one, and whether the phone is a member phone (SHARING-459.1) after it, as in sync's SYNC-60.4.
+
+#### Scenario: malformed
+
+- **WHEN** Taylor's phone reads and changes its settings with the group ID in uppercase or `brisbane`, or with `?x=1` after the URL; or changes them with an empty body, `hello`, `null`, `[]`, `{}`, a body that lacks one of the three, has a fourth field, or in which one is `1`, `"true"` or `null`
+- **THEN** each is refused with 400 and `{"error":"request"}`, and the settings are as they were
+
+#### Scenario: the form before whether it is a member
+
+- **WHEN** Blake's phone reads Brisbane's settings with `?x=1` after the URL, or changes them with the body `{}`
+- **THEN** each is refused with 400
+
+#### Scenario: no signature
+
+- **WHEN** a request that reads or changes Brisbane's settings carries none of the four fields of a signed request
+- **THEN** it is refused with the reason signature
+
+### Requirement: SHARING-459.1 A request for the notification settings from a phone that is not a member phone
+
+IF the phone that sends a request of SHARING-454.1 or SHARING-455.1 is not a member phone of that group, or there is no such group, THEN the API SHALL refuse it with the reason not a member (403, `{"error":"not-a-member"}`), without the header `x-replaced` (SHARING-305.1), and change no setting.
+
+#### Scenario: not a member phone
+
+- **WHEN** Blake's phone, registered and not a member phone of Brisbane, reads Brisbane's settings and changes them; Casey's phone, whose place another phone has taken over, does the same; Taylor's phone does the same for a group nobody has created
+- **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; apart from the records of these requests, the database is unchanged
+
+#### Scenario: a phone that has only asked to join
+
+- **WHEN** Casey's phone has asked to join Brisbane, no member phone has answered yet, and Casey's phone reads Brisbane's settings and changes them
+- **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; apart from the records of these requests, the database is unchanged
+
+#### Scenario: the new phone of a move that has not finished
+
+- **WHEN** Dana's phone, a member phone of Brisbane, has approved a move to a new phone, and before that phone finishes the move (SHARING-314.2) it reads Brisbane's settings and changes them
+- **THEN** each is refused with 403 and `{"error":"not-a-member"}`, with no `x-replaced`; apart from the records of these requests, the database is unchanged
+
+### Requirement: SHARING-457.1 The same path with another method does not touch the notification settings
+
+IF a signed request goes to `/groups/<group ID>/notifications` with a method other than `GET` or `PUT`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no setting. The same holds for `HEAD`.
+
+#### Scenario: other methods
+
+- **WHEN** Taylor's phone sends `HEAD`, `POST`, `PATCH` and `DELETE` to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/notifications`
+- **THEN** each is answered 404, and Taylor's phone's settings are as they were
+
+### Requirement: SHARING-458.1 A finished move hands the notification settings to the new phone
+
+WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transaction, give the new phone in each group of that move the settings the old phone had there (SHARING-453.1). A refused finish request gives nothing (SHARING-315.2). The same finish request sent again (SHARING-316.2) changes none of the settings the new phone has changed since.
+
+#### Scenario: after a move
+
+- **WHEN** Dana's phone, a member phone of Brisbane and of Tokyo, turned new expenses on and requests to join and repayments off in Brisbane, and changed nothing in Tokyo; the new phone finishes the move of both groups that Dana's phone approved
+- **THEN** the new phone's settings are, in Brisbane, requests to join off, new expenses on and repayments off, and in Tokyo requests to join on, new expenses off and repayments on
+
+#### Scenario: the finish request again
+
+- **WHEN** after that, the new phone turns new expenses off in Brisbane, and sends the same finish request again
+- **THEN** the answer is the same as the first time, and new expenses are still off for it in Brisbane
+
+#### Scenario: a refused finish
+
+- **WHEN** Dana's phone turned new expenses on in Brisbane and approved the move; the new phone sends the finish request without Tokyo, which is in the move, in `groups`, and is refused
+- **THEN** Dana's phone's settings in Brisbane are as they were
+
 ### Requirement: SHARING-409.1 Finishing a move deletes the old phone's push token
 
-WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transaction, delete the push token of the phone that approved the move, and no longer keep its tickets: that phone is from then on a member phone of none of the groups it was in, and the new phone hands a push token of its own (SHARING-410.1, SHARING-411.2). A refused finish request deletes nothing (SHARING-315.2), and the same finish request sent again (SHARING-316.2) changes nothing more. The old phone can hand a push token again, as any registered device can (SHARING-397.2).
+WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transaction, delete the push token of the phone that approved the move, and no longer keep its tickets: that phone is from then on a member phone of none of the groups it was in, and the new phone hands a push token of its own (SHARING-410.2, SHARING-411.3). A refused finish request deletes nothing (SHARING-315.2), and the same finish request sent again (SHARING-316.2) changes nothing more. The old phone can hand a push token again, as any registered device can (SHARING-397.2).
 
 #### Scenario: after a move
 
@@ -9161,9 +9473,9 @@ WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transac
 - **WHEN** Dana's phone has handed a push token and approved X; the new phone sends the finish request for X with an extra group in `groups`, and is refused
 - **THEN** Dana's phone still has its push token: a request under code A, Brisbane's valid invite, is pushed to it
 
-### Requirement: SHARING-410.1 Asks to allow notifications when the first request is sent, when Invite first shows an invite, and after a move, never earlier
+### Requirement: SHARING-410.2 Asks to allow notifications when the first request is sent, when Invite first shows an invite, after a move, and when the user turns them on in Members, never earlier
 
-WHEN one of these three happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.2), whether just created (SHARING-97.1) or already stored (SHARING-100.1); or the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, and the app goes back to how it is after loading (SHARING-354.2), with the prompt over it. It asks at no other time: not when the app launches, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when the question an opening of the app asks finds that the API has an unsent request after all (SHARING-211.1), when an invite cannot be prepared (SHARING-106.4), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
+WHEN one of these four happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.2), whether just created (SHARING-97.1) or already stored (SHARING-100.1); the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2); or the user taps "Turn On Notifications" on Members, or turns one of its notification switches on (SHARING-466.1). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, the app goes back to how it is after loading (SHARING-354.2), and Members shows the change being saved (SHARING-462.1), with the prompt over it. It asks at no other time: not when the app launches, when Members opens, when a notification switch is turned off, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when the question an opening of the app asks finds that the API has an unsent request after all (SHARING-211.1), when an invite cannot be prepared (SHARING-106.4), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
 
 #### Scenario: nothing before Send Request
 
@@ -9205,6 +9517,11 @@ WHEN one of these three happens while the system says the user has not yet been 
 - **WHEN** the new phone, never asked, replaces its data in a move, and the API answers that the move is done
 - **THEN** the prompt shows once, over the app as it is after loading; when the finish request is refused instead, no prompt shows
 
+#### Scenario: in Members
+
+- **WHEN** Taylor's phone, never asked, opens Members of the shared ledger Brisbane, turns "Join Requests" off, and then taps "Turn On Notifications", or turns "New Expenses" on
+- **THEN** no prompt has shown before the last tap; one shows after it, once
+
 #### Scenario: the system already has an answer
 
 - **WHEN** the system says notifications are allowed without any prompt, as on Android 12, and Dana's phone's first request is sent
@@ -9212,7 +9529,7 @@ WHEN one of these three happens while the system says the user has not yet been 
 
 ### Requirement: SHARING-423.1 The phone reports its interface language with its push token
 
-WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.2), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.1, SHELL-82.2, SHELL-86.1) in the same signed request. The phone uses the body for that language in SHARING-398.2, including the English body when the interface falls back to English.
+WHEN the mobile app hands its push token to the API (SHARING-411.3, SHARING-412.2, SHARING-436.1), the mobile app SHALL report the interface language it is using on that phone (shell's SHELL-77.2, SHELL-82.2, SHELL-86.1, SHELL-93.1) in the same signed request. The phone uses the body for that language in SHARING-398.2, including the English body when the interface falls back to English.
 
 #### Scenario: the app uses Traditional Chinese on an English phone
 
@@ -9224,9 +9541,9 @@ WHEN the mobile app hands its push token to the API (SHARING-411.2, SHARING-412.
 - **WHEN** the only preferences on Dana's phone are Japanese and Simplified Chinese, there is no app selection, and Dana sends the first request and allows notifications
 - **THEN** the app shows "Waiting for Approval" and the API receives `PUT /push-token` with `{"token":"ExponentPushToken[DanaDanaDanaDanaDanaDa]"}`
 
-### Requirement: SHARING-411.2 Hands the push token at those moments when notifications are allowed
+### Requirement: SHARING-411.3 Hands the push token at those moments when notifications are allowed
 
-WHEN one of SHARING-410.1's three moments happens, and notifications are allowed, either already or by the user's answer to the prompt that moment showed, the mobile app SHALL hand its push token to the API: read the Expo push token of this installation, and send `PUT /push-token` with the body for this phone's interface language (SHARING-423.1), signed with this phone's device identity (SHARING-25.1). At these moments it hands the token whether or not it has handed the same one before. Without permission there is no token read or hand-over. A phone built without the API's URL sends none.
+WHEN one of SHARING-410.2's moments happens, and notifications are allowed, either already or by the user's answer to the prompt that moment showed, the mobile app SHALL hand its push token to the API: read the Expo push token of this installation, and send `PUT /push-token` with the body for this phone's interface language (SHARING-423.1), signed with this phone's device identity (SHARING-25.1). At these moments it hands the token whether or not it has handed the same one before. Without permission there is no token read or hand-over. A phone built without the API's URL sends none.
 
 #### Scenario: allowed at the prompt
 
@@ -9243,6 +9560,11 @@ WHEN one of SHARING-410.1's three moments happens, and notifications are allowed
 - **WHEN** notifications are already allowed, and Taylor's phone opens Invite on Brisbane's stored invite two times
 - **THEN** no prompt shows, and the API receives one `PUT /push-token` each time
 
+#### Scenario: a notification switch
+
+- **WHEN** notifications are already allowed, and Taylor's phone, in Brisbane's Members, turns "New Expenses" on, and then off
+- **THEN** no prompt shows, and the API receives one `PUT /push-token`, when the switch is turned on
+
 #### Scenario: the new phone after a move
 
 - **WHEN** the new phone's move is done, and the user answers the prompt "Allow"
@@ -9250,7 +9572,7 @@ WHEN one of SHARING-410.1's three moments happens, and notifications are allowed
 
 ### Requirement: SHARING-412.2 Opening the app reports an unconfirmed token, device identity or language
 
-WHEN the app opens with notifications allowed and the phone has either a shared ledger that is not a read-only copy or a request that is waiting for approval, must choose again or is approved but not yet fully joined, the mobile app SHALL read its push token and hand it as SHARING-411.2 says unless the last hand-over was confirmed for this token, this device ID and the interface language at this opening (SHARING-423.1). Opening means launching or returning from the background (SHARING-210.2). Returning to the loaded app after an import does not count. If an earlier hand-over is still in progress in the running app, the opening checks for a match once that hand-over ends. A 200 answer confirms the hand-over. When all three match that confirmed last hand-over the app sends nothing. After a hand-over with no result (SHARING-413.2) it reports the current values, even if the language has changed back. There is no token read or hand-over on opening if notifications are not allowed, the phone has neither such a ledger nor such a request, its authorization has lapsed (SHARING-29.1) or the app was built without the API's URL (SHARING-19.2, SHARING-90.1).
+WHEN the app opens with notifications allowed and the phone has either a shared ledger that is not a read-only copy or a request that is waiting for approval, must choose again or is approved but not yet fully joined, the mobile app SHALL read its push token and hand it as SHARING-411.3 says unless the last hand-over was confirmed for this token, this device ID and the interface language at this opening (SHARING-423.1). Opening means launching or returning from the background (SHARING-210.2). Returning to the loaded app after an import does not count. If an earlier hand-over is still in progress in the running app, the opening checks for a match once that hand-over ends. A 200 answer confirms the hand-over. When all three match that confirmed last hand-over the app sends nothing. After a hand-over with no result (SHARING-413.3) it reports the current values, even if the language has changed back. There is no token read or hand-over on opening if notifications are not allowed, the phone has neither such a ledger nor such a request, its authorization has lapsed (SHARING-29.1) or the app was built without the API's URL (SHARING-19.2, SHARING-90.1).
 
 #### Scenario: nothing changed
 
@@ -9264,7 +9586,7 @@ WHEN the app opens with notifications allowed and the phone has either a shared 
 
 #### Scenario: the same token and device, a different app language
 
-- **WHEN** Dana's phone is waiting for approval, notifications are allowed and the API confirmed its token in English. The user selects Traditional Chinese for the app, relaunches it, then leaves and comes back without another change
+- **WHEN** Dana's phone is waiting for approval, notifications are allowed and the API confirmed its token in English. The user selects Traditional Chinese for the app in the phone's settings, relaunches it, then leaves and comes back without another change
 - **THEN** the API receives one `PUT /push-token` on relaunch with `{"token":"ExponentPushToken[DanaDanaDanaDanaDanaDa]","language":"zh-Hant"}` and none on return
 
 #### Scenario: no answer to the language change
@@ -9322,9 +9644,9 @@ WHEN the app opens with notifications allowed and the phone has either a shared 
 - **WHEN** Dana's phone has a request waiting for approval, notifications are not allowed, and the app is relaunched
 - **THEN** the push token is not read, and the API receives no `PUT /push-token`
 
-### Requirement: SHARING-413.2 A hand-over of the push token that has no result shows nothing and is given up after 60 seconds
+### Requirement: SHARING-413.3 A hand-over of the push token that has no result shows nothing and is given up after 60 seconds
 
-IF the push token cannot be read, or the request that hands it gets no response, is refused, or gets a response other than 200, THEN the mobile app SHALL show no message, change nothing the screen shows, and not send it again by itself: the next of SHARING-410.1's moments or the next opening of the app hands it (SHARING-411.2, SHARING-412.2). The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining. The request that was sent stays sent, the invite stays shown and the move stays done. No screen waits for the hand-over. The running app sends one hand-over at a time in the order of the moments and openings that call for them. A hand-over waits only for the answer to the prompt and for earlier hand-overs to finish or reach their deadline.
+IF the push token cannot be read, or the request that hands it gets no response, is refused, or gets a response other than 200, THEN the mobile app SHALL show no message, change nothing the screen shows, and not send it again by itself: the next of SHARING-410.2's moments, opening of the app or choice of a language in the app hands it (SHARING-411.3, SHARING-412.2, SHARING-436.1). The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining. The request that was sent stays sent, the invite stays shown and the move stays done. No screen waits for the hand-over. The running app sends one hand-over at a time in the order of the moments, openings and choices that call for them. A hand-over waits only for the answer to the prompt and for earlier hand-overs to finish or reach their deadline.
 
 #### Scenario: another invite before the answer
 
@@ -9361,17 +9683,17 @@ WHILE the app is in the foreground, the mobile app SHALL have the system show no
 
 #### Scenario: each kind
 
-- **WHEN** the app is in the foreground, and a push arrives whose data is `{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"join-declined","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"something-newer"}` or nothing
+- **WHEN** the app is in the foreground, and a push arrives whose data is `{"kind":"join-request","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"join-declined","code":"3q2-7wEjRWeJq83vEjRWeA"}`, `{"kind":"new-expense","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"new-repayment","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"something-newer"}` or nothing
 - **THEN** for each the app tells the system to show nothing, and the API receives no request because of it
 
-#### Scenario: a phone that went through none of the three moments
+#### Scenario: a phone that went through none of SHARING-410.2's moments
 
 - **WHEN** Taylor's phone, where notifications are not allowed, launches the app, opens no Invite and sends no request; a push arrives whose data is `{"kind":"join-request","groupId":"<Brisbane's group ID>"}`
 - **THEN** the app tells the system to show nothing
 
 ### Requirement: SHARING-416.2 Tapping a notification of a request to join opens that group's Members
 
-WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.2). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. Taps on several notifications of one group each do the same, and Members is open once. When Join Group is open, the tap closes it, then opens that group's screen with its Members, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
+WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.3). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. Taps on several notifications of one group each do the same, and Members is open once. When Join Group is open, the tap closes it, then opens that group's screen with its Members, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
 
 #### Scenario: from the background
 
@@ -9432,23 +9754,273 @@ WHEN the user taps a notification whose data is `{"kind":"join-approved","code":
 - **WHEN** Dana's phone has joined Brisbane through code A, and the Expenses tab is selected; the user taps the notification whose data is `{"kind":"join-approved","code":"3q2-7wEjRWeJq83vEjRWeA"}` once more
 - **THEN** Join Group does not open, the Expenses tab stays selected, and no alert shows
 
-### Requirement: SHARING-418.1 Tapping a notification with other data only opens the app
+### Requirement: SHARING-418.2 Tapping a notification with other data only opens the app
 
-IF the user taps a notification whose data is none of those of SHARING-416.2 and SHARING-417.1 — another `kind`, no `kind`, a `groupId` that is not a group ID or a `code` that is not an invite's code, or data that is not an object — THEN the mobile app SHALL open no screen because of it and show no alert: the app opens as it does from its icon.
+IF the user taps a notification whose data is none of those of SHARING-416.2, SHARING-417.1 and SHARING-467.3 — another `kind`, no `kind`, a `groupId` that is not a group ID or a `code` that is not an invite's code, or data that is not an object — THEN the mobile app SHALL open no screen because of it and show no alert: the app opens as it does from its icon.
 
 #### Scenario: data the app does not know
 
-- **WHEN** the user taps a notification whose data is `{"kind":"new-expense","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-request"}`, `{"kind":"join-request","groupId":"../settings"}`, `{"kind":"join-approved","code":"x/y"}`, `"join-request"` or nothing
+- **WHEN** the user taps a notification whose data is `{"kind":"new-comment","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8"}`, `{"kind":"join-request"}`, `{"kind":"join-request","groupId":"../settings"}`, `{"kind":"new-expense"}`, `{"kind":"new-repayment","groupId":"../settings"}`, `{"kind":"join-approved","code":"x/y"}`, `"join-request"` or nothing
 - **THEN** each time, the screen is the one shown before the tap, Join Group is not open, and no alert shows
 
 #### Scenario: another kind for a group this phone has
 
-- **WHEN** Taylor's phone, which has Brisbane as a shared ledger, is on the Expenses root screen, and the user taps a notification whose data is `{"kind":"new-expense","groupId":"<Brisbane's group ID>"}`
-- **THEN** Members does not open, the Expenses tab stays selected, and no alert shows
+- **WHEN** Taylor's phone, which has Brisbane as a shared ledger, is on the Expenses root screen, and the user taps a notification whose data is `{"kind":"new-comment","groupId":"<Brisbane's group ID>"}`
+- **THEN** no group's screen opens, the Expenses tab stays selected, and no alert shows
 
-### Requirement: SHARING-419.2 (manual) On real phones: the prompt, the notification and the tap
+### Requirement: SHARING-460.2 The notification switches show what the API answers
 
-WHEN a member's phone and a requesting phone, each a real iPhone or Android phone with the app from a build that can receive pushes, go through a request and its approval or rejection, the mobile app and the system SHALL show what SHARING-401.2, SHARING-402.2, SHARING-410.1 and SHARING-415.1 to SHARING-417.1 say: the system's prompt at the first request sent and the first invite shown; with the app in the background or closed, a notification with the title and body for its kind in the recipient's reported language (SHARING-424.1) and the default sound, and no badge on the app's icon; on iOS, the notifications of one group stacked together in Notification Center and each still there, and those of another group in a stack of their own; on Android, each notification shown by itself, and the app's notifications bundled together by the system once there are several, whatever group they are for; on Android, a notification category named "Join Requests" in the system's settings for the app, whose notifications make a sound and pop on screen, present before the app first asks or first hands its push token, whichever comes first, so also on Android before version 13, where the app never asks; with the app in the foreground, no banner, sound or entry in the list; and a tap, from the background and from a closed app, that opens the group's Members or the request. At the system's largest text size the title and the body are whole on the lock screen and in the list. Android does not stack by group because the system shows these notifications without running the app, and Expo's documentation says of `threadId`: "It does not apply when FCM automatically displays the notification while the app is in the background" (https://docs.expo.dev/push-notifications/sending-notifications/).
+WHEN Members begins to show the notification section (groups' GROUPS-215.1), and when the user comes back, from Rename Member, a group's screen or another tab, to a Members that shows it, the mobile app SHALL ask the API for this phone's settings in that group (SHARING-454.1), and once it has the answer show in each of the three rows a switch, on or off as that setting is. Until then the rows show their names and no switch, also when they had switches before: no switch shows a setting the API has not said. Members begins to show the section when it opens on a shared ledger, and when the group becomes one while Members is open (SHARING-92.1). The settings are not kept in the local data, so every opening asks; coming back asks because the user can have changed one meanwhile in another Members of that group, opened after a tap on a notification (SHARING-467.3). While a change in that group is still being saved (SHARING-462.1), it asks once that has ended; a Members that is itself still saving a change when the user comes back to it goes on as SHARING-462.1 says and does not ask. The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining.
+
+#### Scenario: the settings arrive
+
+- **WHEN** Members of Brisbane is opened, and the API answers `{"joinRequests":false,"newExpenses":true,"repayments":true}`
+- **THEN** before the answer, "Join Requests", "New Expenses" and "Repayments" show with no switch; after it, there are three switches, "Join Requests" off and the other two on
+
+#### Scenario: each opening asks
+
+- **WHEN** Members of Brisbane is opened, closed and opened again
+- **THEN** the API receives `GET /groups/<Brisbane's group ID>/notifications` once for each opening
+
+#### Scenario: back from a second Members of the group
+
+- **WHEN** Members of Brisbane is open with "New Expenses" off, and Rename Member over it; the user taps the notification of a new expense in Brisbane (SHARING-467.3), opens Members from the group's screen, turns "New Expenses" on there, and goes back to the first Members, closing the second Members, the group's screen and Rename Member; then turns "Repayments" off
+- **THEN** back on the first Members, the three rows have no switch until the API has answered, and then "New Expenses" is on; the API receives `PUT /groups/<Brisbane's group ID>/notifications` with `{"joinRequests":true,"newExpenses":true,"repayments":false}`
+
+#### Scenario: back from another tab
+
+- **WHEN** on Android, Members of Brisbane is open on the Groups tab with "New Expenses" off; the user selects the Expenses tab, searches for "taxi", opens Brisbane from there (ledger's LEDGER-441.1) and its Members, turns "New Expenses" on, and selects the Groups tab again
+- **THEN** the Members on the Groups tab has no switch in the three rows until the API has answered, and then "New Expenses" is on
+
+#### Scenario: the group becomes a shared ledger
+
+- **WHEN** Members of Tokyo, not a shared ledger, is open; the user taps "Invite with Link", and Invite shows the new invite; Invite is closed
+- **THEN** Members has the section "Notifications", and the API has received `GET /groups/<Tokyo's group ID>/notifications` once
+
+### Requirement: SHARING-461.1 The notification settings cannot be read
+
+IF the request of SHARING-460.2 gets no response, or any answer other than 200 with the three settings, THEN the mobile app SHALL leave the three rows without a switch, and show below them "Connect to the internet and try again." when there was no response and "Something went wrong. Try again later." otherwise, with the button "Try Again", which asks again. No alert shows. From the tap until the next answer, the rows are without a switch, the sentence or the button.
+
+#### Scenario: no network
+
+- **WHEN** Members of Brisbane is opened with no network; then, with the network back, "Try Again" is tapped, and the API answers `{"joinRequests":true,"newExpenses":false,"repayments":true}`
+- **THEN** after the first request, the three names show with no switch, and below them "Connect to the internet and try again." and "Try Again"; after the second, there are three switches, and neither the sentence nor "Try Again"
+
+#### Scenario: another answer
+
+- **WHEN** Members of Brisbane is opened, and the API answers 500, or 403 with `{"error":"not-a-member"}`, or 200 with `{}`
+- **THEN** in each case there is no switch, and below the names are "Something went wrong. Try again later." and "Try Again"; no alert shows
+
+#### Scenario: no response for 60 seconds
+
+- **WHEN** Members of Brisbane is opened, and the API never answers; 59,999 milliseconds pass, then 1 more
+- **THEN** neither sentence shows until 60,000 milliseconds; then "Connect to the internet and try again." and "Try Again" show
+
+### Requirement: SHARING-462.1 Turning a notification switch saves it at the API
+
+WHEN the user turns one of the three switches, the mobile app SHALL send the API the three settings with that one changed (SHARING-455.1). Until the answer, that switch shows its new position with "Saving…" as the second line of its row, and none of the three can be turned. Once the API has answered 200 with three settings, the switches show those, "Saving…" is gone, and they can be turned again. Closing Members does not stop the request. It is given up as SHARING-460.2 says.
+
+#### Scenario: turned on
+
+- **WHEN** the API answered `{"joinRequests":true,"newExpenses":false,"repayments":true}`, and the user turns "New Expenses" on
+- **THEN** the API receives `PUT /groups/<Brisbane's group ID>/notifications` with `{"joinRequests":true,"newExpenses":true,"repayments":true}`; before its answer "New Expenses" is on with "Saving…" below its name; after the answer it is on, without "Saving…"
+
+#### Scenario: two taps before the answer
+
+- **WHEN** the user turns "New Expenses" on, then, before the API answers, taps it again and taps "Repayments"
+- **THEN** the API receives one `PUT`; until the answer, "New Expenses" stays on and "Repayments" stays as it was, and all three are disabled; after it, all three can be turned
+
+#### Scenario: Members closed before the answer
+
+- **WHEN** the user turns "Repayments" off and closes Members before the API answers, then opens it again; the API then answers the `PUT`
+- **THEN** the API receives no `GET` until it has answered the `PUT`, and one after; "Repayments" is off
+
+### Requirement: SHARING-463.1 A notification setting that cannot be saved
+
+IF the request of SHARING-462.1 gets no response, or any answer other than 200 with the three settings, THEN the mobile app SHALL show an alert titled "Unable to Save Settings", with the message "Connect to the internet and try again." when there was no response and "Something went wrong. Try again later." otherwise, and only the button "OK", and ask the API for the settings again as SHARING-460.2 says: a change whose answer was lost may have been stored. When Members was closed meanwhile, whether or not it is open again, it shows no alert. It does not send the change again by itself.
+
+#### Scenario: no response, and the change was stored
+
+- **WHEN** the user turns "New Expenses" on, the API stores it, and its answer is lost on the way
+- **THEN** the alert "Unable to Save Settings" shows with "Connect to the internet and try again."; the API receives a `GET`, answers `{"joinRequests":true,"newExpenses":true,"repayments":true}`, and "New Expenses" is on
+
+#### Scenario: refused
+
+- **WHEN** "New Expenses" is off, the user turns it on, and the API answers 500 and stores nothing
+- **THEN** the alert "Unable to Save Settings" shows with "Something went wrong. Try again later."; after the next answer, "New Expenses" is off; the API has received one `PUT`
+
+#### Scenario: Members closed
+
+- **WHEN** the user turns "New Expenses" on, closes Members, opens it again or not, and the network is lost before the API answers
+- **THEN** no alert shows
+
+### Requirement: SHARING-464.1 Notifications are off in the system's settings
+
+WHILE the system says notifications are not allowed for this app, and not because the user has not been asked yet, the mobile app SHALL show in Members' notification section, above its three rows, "Notifications are turned off in system settings." and the button "Open System Settings", which opens this app's notification settings in the system's settings. The three switches show and change the settings the API has as usual. The app looks at what the system says when Members opens, each time the app returns from the background, and once the user has answered a prompt (SHARING-410.2): when notifications are allowed by then, the sentence and the button go.
+
+#### Scenario: off, then on
+
+- **WHEN** Taylor's phone, on which the user has turned notifications off for the app, opens Members of Brisbane; the user taps "Open System Settings", turns notifications on there, and comes back
+- **THEN** at first "Notifications are turned off in system settings." and "Open System Settings" are above "Join Requests", and the three switches are there and can be turned; the tap opens the system's settings; on coming back the sentence and the button are gone, and the push token is handed (SHARING-412.2)
+
+#### Scenario: turned off while Members is open
+
+- **WHEN** notifications are allowed and Members of Brisbane is open; the user leaves the app, turns notifications off for it, and comes back
+- **THEN** the sentence and the button show
+
+### Requirement: SHARING-465.1 One kind is off in Android's settings
+
+WHERE the app runs on Android, WHILE notifications are allowed for the app, and the user has turned off the notification category of one or more of the three kinds (SHARING-468.1) in the system's settings, the mobile app SHALL show "Notifications are turned off in system settings." as the second line of the row of each such kind, and below the three rows the button "Open System Settings" of SHARING-464.1. The other rows have no second line, and the switches work as usual. While a row shows "Saving…" (SHARING-462.1), that is its second line instead. The app looks at the categories when SHARING-464.1 says it looks.
+
+#### Scenario: one category off, then on
+
+- **WHEN** the user has turned off the category "New Expenses" in the system's settings; Members of Brisbane is opened; the user taps "Open System Settings", turns the category on, and comes back
+- **THEN** at first the sentence is in the row "New Expenses" only, and "Open System Settings" is below "Repayments"; on coming back neither is there
+
+#### Scenario: the whole app off
+
+- **WHEN** the user has turned off the category "New Expenses", and then all notifications of the app
+- **THEN** Members has the sentence once, above "Join Requests", and one "Open System Settings"
+
+### Requirement: SHARING-466.1 The user has not been asked about notifications yet
+
+WHILE the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL show in Members' notification section, above its three rows, "Notifications aren't turned on yet." and the button "Turn On Notifications". Tapping it, or turning one of the three switches on, asks (SHARING-410.2). When the user has answered, the sentence and the button go, and when the answer is "Don't Allow", those of SHARING-464.1 take their place.
+
+#### Scenario: allowed
+
+- **WHEN** Taylor's phone, never asked, opens Members of Brisbane; the user taps "Turn On Notifications", and answers the prompt "Allow"
+- **THEN** before the answer, "Notifications aren't turned on yet." and "Turn On Notifications" are above "Join Requests"; after it, neither is there, and the push token is handed (SHARING-411.3)
+
+#### Scenario: not allowed
+
+- **WHEN** the user turns "New Expenses" on, and answers the prompt "Don't Allow"
+- **THEN** the change is saved (SHARING-462.1); "Notifications are turned off in system settings." and "Open System Settings" show in place of "Notifications aren't turned on yet." and "Turn On Notifications"
+
+### Requirement: SHARING-467.3 Tapping a notification of a new expense or repayment opens that group
+
+WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`, and this phone has that group as a shared ledger, archived or not, that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen, for an archived group the one on the Settings tab (SHARING-130.2), with neither Join Group nor Members open over it. A tap that launches the app or brings it back goes as SHARING-416.2 says: opening the app syncs, and the tap itself starts no sync. For a group this phone does not have, or has as a read-only copy or as a group that is not a shared ledger, no screen opens and no alert shows. When that group's screen is the one showing, or shows once Join Group or Members is closed, no second one opens over it. The group's screen that a search on the Expenses tab opened there (ledger's LEDGER-441.1) is not that screen: it opens searching, so the new record may not be on it. The tap opens the one on the Groups tab, or on the Settings tab for an archived group, and the one on the Expenses tab stays as it was, with its search, and with no Members over it. A form that was open, with what was typed in it, is still there when the user goes back from the group's screen.
+
+WHILE a Members cannot be closed, whichever group's it is, because a member's name is being saved, a member is being removed or the user is leaving (groups' GROUPS-23.2, GROUPS-27.3, GROUPS-151.2), the tap SHALL wait: until that has its result, no screen opens or closes because of it. A leave or a removal that gets no answer has its result once it is given up (SHARING-286.1). Then the tap does what is said above, for the group as it is by then: a group the user has left is a read-only copy (SHARING-276.3), so no screen opens for it. A later tap on any notification takes the place of one that waits, also a tap that does not wait itself (SHARING-416.2 to SHARING-418.2): of several, only the last one counts. A tap that waits is forgotten when the app is closed: the next launch opens no screen because of it.
+
+#### Scenario: from the background
+
+- **WHEN** Taylor's phone is in the background on the Expenses root screen; Casey's phone has uploaded Dinner; the user taps the notification, whose data is `{"kind":"new-expense","groupId":"<Brisbane's group ID>"}`, and the app comes to the foreground
+- **THEN** Brisbane's screen shows, with no Members over it; Brisbane has synced once, as on any opening, and Dinner is on it
+
+#### Scenario: launching the app
+
+- **WHEN** the app is not running, and the user taps a notification whose data is `{"kind":"new-repayment","groupId":"<Brisbane's group ID>"}`
+- **THEN** once the app has loaded, Brisbane's screen shows, with no Members over it
+
+#### Scenario: the group's screen or its Members is open
+
+- **WHEN** Brisbane's screen shows, or Brisbane's Members is open over it, and the user taps the notification
+- **THEN** Brisbane's screen shows, with Members closed; going back once shows the Groups root screen
+
+#### Scenario: another group's Members is open
+
+- **WHEN** Tokyo's Members is open over Tokyo's screen, and the user taps the notification for Brisbane
+- **THEN** Brisbane's screen shows, with Members closed
+
+#### Scenario: the group's screen that a search on Expenses opened
+
+- **WHEN** the user searched for "taxi" on Expenses and opened Brisbane from there, so Brisbane's screen shows on the Expenses tab, searching for "taxi"; or its Members is open over it; and the user taps the notification
+- **THEN** the Groups tab is selected and Brisbane's screen shows there, with no search and no Members over it; going back once shows the Groups root screen; on the Expenses tab, Brisbane's screen still searches for "taxi", with no Members over it
+
+#### Scenario: while the user is leaving the group
+
+- **WHEN** Members is open over Brisbane's screen on the Groups tab, or over the one that a search on Expenses opened, and "Leave" is tapped in the confirmation for leaving Brisbane; the user taps the notification for Brisbane before the API has answered; then the API answers that the phone has left
+- **THEN** until the answer Members stays open with "Leaving…" on your row and no screen over it; after it Members closes, and Brisbane's screen, the one that was under Members, shows "You left this group. This copy is read-only and won't update."; the same tab is still selected, no other screen of Brisbane has opened, and no alert shows
+
+#### Scenario: while a member is being removed
+
+- **WHEN** "Remove" is tapped in the confirmation for Dana, whom another phone represents; the user taps the notification for Brisbane before the API has answered the key rotation request; then the API answers that the key has been rotated
+- **THEN** until the removal is done Members stays open with "Removing…" on Dana's row and no screen over it; after it Brisbane's screen shows, with Members closed; going back once shows the Groups root screen
+
+#### Scenario: the leave or the removal does not succeed
+
+- **WHEN** the user taps the notification for Brisbane as in either of the two scenarios above, and the API answers the leave request, or the key rotation request, with 500; or never answers it, and 60 seconds pass (SHARING-286.1)
+- **THEN** "Unable to Leave Group", or "Unable to Remove Member", shows as it does without the tap (SHARING-277.1, SHARING-274.2); Brisbane's screen shows, with Members closed; going back once shows the Groups root screen
+
+#### Scenario: a notification for another group while Members cannot be closed
+
+- **WHEN** "Leave" is tapped in the confirmation for leaving Brisbane; before the API has answered, the user taps the notification for Brisbane and then one for the shared ledger Tokyo; then the API answers that the phone has left
+- **THEN** until the answer Members stays open and no screen opens over it; after it Tokyo's screen shows, with Members closed
+
+#### Scenario: a notification for another group, then one for this group
+
+- **WHEN** Members is open over the screen of Brisbane that a search on Expenses opened, and "Leave" is tapped in the confirmation for leaving Brisbane; before the API has answered, the user taps the notification for the shared ledger Tokyo and then the one for Brisbane; then the API answers the leave request with 500
+- **THEN** until the answer Members stays open and no screen opens over it; after it the Groups tab is selected and Brisbane's screen shows there, with Members closed; going back once shows the Groups root screen, because no screen of Tokyo has opened
+
+#### Scenario: a request to join tapped after a tap that waits
+
+- **WHEN** "Leave" is tapped in the confirmation for leaving Brisbane; before the API has answered, the user taps the notification for the shared ledger Tokyo and then the one of a request to join Tokyo; then the API answers that the phone has left
+- **THEN** Tokyo's Members opens over Tokyo's screen before the answer, as SHARING-416.2 says, and is still open after it
+
+#### Scenario: the app is closed while a tap waits
+
+- **WHEN** "Leave" is tapped in the confirmation for leaving Brisbane; the user taps the notification for the shared ledger Tokyo; the app is closed before the API has answered, and opened again from its icon
+- **THEN** the app opens on the Expenses root screen, and no screen of Tokyo opens
+
+#### Scenario: a form with something typed
+
+- **WHEN** New Expense is open with the title "Taxi" typed, and the user taps the notification; then goes back from Brisbane's screen
+- **THEN** Brisbane's screen shows, and no "Discard Changes?"; after going back, New Expense is there with "Taxi"
+
+#### Scenario: Join Group is open
+
+- **WHEN** Taylor's phone shows Join Group, which says that a link cannot be used (SHARING-123.1), and the user taps the notification
+- **THEN** Join Group is closed, and Brisbane's screen shows
+
+#### Scenario: an archived group
+
+- **WHEN** Brisbane is archived, and the user taps the notification on the Expenses root screen
+- **THEN** the tab bar has Settings selected, and Brisbane's screen shows, with "Restore Group" on it and no Members over it
+
+#### Scenario: a group this phone cannot open
+
+- **WHEN** the notification's `groupId` is of a group this phone does not have; or of Brisbane as a read-only copy; or of Tokyo, not a shared ledger
+- **THEN** the screen the app shows is the one it showed before the tap, and no alert shows
+
+### Requirement: SHARING-468.1 Android has a notification category for each of the three kinds
+
+WHERE the app runs on Android, WHEN the app opens, or its interface language changes while it is open, the mobile app SHALL have the system keep three notification categories for it: `join-requests`, `new-expenses` and `repayments`, named as the three switches of groups' GROUPS-215.1 are in the interface language at that moment. It does so whether or not notifications are allowed and whatever the phone shares: the system shows no notification for a category it does not have. Opening means what SHARING-412.2 says. What the user has changed about a category in the system's settings stays.
+
+#### Scenario: launching
+
+- **WHEN** Dana's Android phone, never asked about notifications and with no shared ledger, launches the app
+- **THEN** the system has the categories "Join Requests", "New Expenses" and "Repayments" for the app, and no prompt has shown
+
+#### Scenario: another language
+
+- **WHEN** the user then selects Traditional Chinese for the app and comes back to it
+- **THEN** the same three categories are named "加入申請", "新支出" and "還款"
+
+### Requirement: SHARING-470.1 The notification section in Traditional Chinese
+
+WHERE the interface is in Traditional Chinese, the mobile app SHALL show the texts of groups' GROUPS-215.1 and of SHARING-462.1 to SHARING-468.1 as follows (shell's SHELL-79.2).
+
+| English | Traditional Chinese |
+| --- | --- |
+| Notifications | 通知 |
+| Join Requests | 加入申請 |
+| New Expenses | 新支出 |
+| Repayments | 還款 |
+| Saving… | 正在儲存… |
+| Unable to Save Settings | 無法儲存設定 |
+| Notifications are turned off in system settings. | 通知已在系統設定中關閉。 |
+| Open System Settings | 前往系統設定 |
+| Notifications aren't turned on yet. | 尚未開啟通知。 |
+| Turn On Notifications | 開啟通知 |
+
+#### Scenario: never asked, then turned off
+
+- **WHEN** Taylor's phone, in Traditional Chinese and never asked, opens Members of Brisbane; the user taps "開啟通知" and answers the prompt "Don't Allow"
+- **THEN** at first the section is, from top to bottom, "通知", "尚未開啟通知。", "開啟通知", "加入申請", "新支出" and "還款"; then "通知已在系統設定中關閉。" and "前往系統設定" take the place of "尚未開啟通知。" and "開啟通知"
+
+### Requirement: SHARING-419.3 (manual) On real phones: the prompt, the notification and the tap
+
+WHEN a member's phone and a requesting phone, each a real iPhone or Android phone with the app from a build that can receive pushes, go through a request and its approval or rejection, the mobile app and the system SHALL show what SHARING-401.3, SHARING-402.2, SHARING-410.2 and SHARING-415.1 to SHARING-417.1 say: the system's prompt at the first request sent and the first invite shown; with the app in the background or closed, a notification with the title and body for its kind in the recipient's reported language (SHARING-424.1) and the default sound, and no badge on the app's icon; on iOS, the notifications of one group stacked together in Notification Center and each still there, and those of another group in a stack of their own; on Android, each notification shown by itself, and the app's notifications bundled together by the system once there are several, whatever group they are for; on Android, a notification category for requests to join (SHARING-468.1) in the system's settings for the app, whose notifications make a sound and pop on screen, present before the app first asks or first hands its push token, whichever comes first, so also on Android before version 13, where the app never asks; with the app in the foreground, no banner, sound or entry in the list; and a tap, from the background and from a closed app, that opens the group's Members or the request. At the system's largest text size the title and the body are whole on the lock screen and in the list. Android does not stack by group because the system shows these notifications without running the app, and Expo's documentation says of `threadId`: "It does not apply when FCM automatically displays the notification while the app is in the background" (https://docs.expo.dev/push-notifications/sending-notifications/).
 
 #### Scenario: a request, on the member's phone
 
@@ -9473,9 +10045,23 @@ WHEN a member's phone and a requesting phone, each a real iPhone or Android phon
 #### Scenario: Android 12
 
 - **WHEN** Dana's Android phone, on Android 12, sends its first request; the app is put in the background, and Taylor approves
-- **THEN** no prompt showed; the category "Join Requests" is in the system's settings for the app from when the request was sent; the notification titled "Request Approved" arrives in it, with the default sound
+- **THEN** no prompt showed; the category "Join Requests" is in the system's settings for the app from when it was first opened; the notification titled "Request Approved" arrives in it, with the default sound
 
 #### Scenario: the app is open
 
 - **WHEN** Taylor's phone has the app open on Brisbane's screen, and Dana requests to join
 - **THEN** the screen shows "1 person wants to join", and no banner, sound or notification appears
+
+### Requirement: SHARING-469.1 (manual) On real phones: a push for a new expense or repayment, and the system's settings
+
+WHEN one member's phone adds an expense or records a repayment, and another member's phone, a real iPhone or Android phone with the app from a build that can receive pushes, has that kind on, the mobile app and the system SHALL show on the other phone what groups' GROUPS-215.1 and SHARING-450.1, SHARING-451.1, SHARING-464.1 to SHARING-468.1 say: with the app in the background or closed, a notification with that kind's title and body and the default sound, stacked on iOS with the group's other notifications, and on Android in that kind's category, popping on screen; a tap that opens the group's screen with the new record on it; the three categories, in the app's language, on Android's page of the app's notification settings; and "Open System Settings" opening the app's notification settings, on both. The user turning the app's notifications or one category off there stops those notifications, and Members then says so. On a phone never asked, "Turn On Notifications" in Members brings up the system's prompt. While a name is typed in Members' name field in a shared ledger, the field stays in sight above the keyboard. At the system's largest text size, Members' notification section shows whole, and a screen reader hears each switch's name, whether it is on, and the line under it.
+
+#### Scenario: a repayment, on an iPhone
+
+- **WHEN** Taylor's iPhone has allowed notifications and its app is closed; Casey records a repayment in Brisbane with the network on; Taylor taps the notification on the lock screen
+- **THEN** one notification titled "Repayment" with the body "There's a new repayment in your shared group." arrives with the default sound; the app launches and shows Brisbane's screen, with the repayment
+
+#### Scenario: an expense, on Android, with its category off
+
+- **WHEN** Dana's Android phone has turned "New Expenses" on in Brisbane's Members; Casey adds an expense; Dana then turns the category "New Expenses" off in the system's settings, and a minute later Casey adds another
+- **THEN** the first arrives in the category "New Expenses" and pops on screen; the second does not show, and Brisbane's Members says "Notifications are turned off in system settings." in the row "New Expenses"
