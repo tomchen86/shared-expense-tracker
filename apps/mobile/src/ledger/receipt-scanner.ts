@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo';
+
 /**
  * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.2 to
  * LEDGER-562.1, is in scan-receipt. This is the only file that names the app's own module,
@@ -46,14 +48,35 @@ export interface PagePart extends ScanPoint {
 /** How many quarter turns to the right a page is given before its text is recognized. */
 export type QuarterTurns = 0 | 1 | 2 | 3;
 
-const notBuiltIn = (): Promise<never> =>
-  Promise.reject(new Error('This phone cannot scan a receipt'));
+/** The app's own module. Null where it is not built in, as in Jest. On iOS it has no optional step. */
+const builtIn = requireOptionalNativeModule<{
+  androidLevel?(): Promise<number>;
+  findDocumentCamera?(): Promise<DocumentCamera>;
+  downloadDocumentCamera?(): Promise<void>;
+  askForCamera(): Promise<boolean>;
+  /** Null, or nothing at all, when the user closed it. */
+  choose(source: ReceiptSource, limit: number): Promise<number | null>;
+  open(page: number): Promise<OpenedPage>;
+  recognize(
+    page: number,
+    part: PagePart,
+    turns: QuarterTurns,
+    languages: readonly string[],
+  ): Promise<ScannedLine[]>;
+  giveBack(): Promise<void>;
+}>('ReceiptScanner');
+
+function native() {
+  if (!builtIn) throw new Error('This phone cannot scan a receipt');
+  return builtIn;
+}
 
 /**
  * Which Android the phone has, by its API level (`Build.VERSION.SDK_INT`): 27 is Android 8.1, and
  * 28 is Android 9. Null on an iPhone, and wherever the module does not have this step.
  */
-export const androidLevel: () => Promise<number | null> = notBuiltIn;
+export const androidLevel = async (): Promise<number | null> =>
+  (await native().androidLevel?.()) ?? null;
 
 /**
  * How the system's document camera stands. On Android the module finds it out in this order:
@@ -76,7 +99,8 @@ export type DocumentCamera = 'ready' | 'notDownloaded' | 'none';
  * services, which photos and files do without, and which may never answer. Rejects when it cannot
  * tell.
  */
-export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
+export const findDocumentCamera = async (): Promise<DocumentCamera> =>
+  (await native().findDocumentCamera?.()) ?? 'ready';
 
 /**
  * Asks the system to download the document camera now, over mobile data too, because the user is
@@ -84,14 +108,16 @@ export const findDocumentCamera: () => Promise<DocumentCamera> = notBuiltIn;
  * phone. Resolves once they have taken the request, not once the document camera is there, and
  * rejects when they do not take it.
  */
-export const downloadDocumentCamera: () => Promise<void> = notBuiltIn;
+export const downloadDocumentCamera = async (): Promise<void> =>
+  native().downloadDocumentCamera?.();
 
 /**
  * Whether the app may use the camera. The system asks the user when nobody has decided yet, and
  * only then, as for Move to a New Phone (SHARING-376.2). True without asking where the system's
  * document camera needs no permission of the app's.
  */
-export const askForCamera: () => Promise<boolean> = notBuiltIn;
+export const askForCamera = async (): Promise<boolean> =>
+  native().askForCamera();
 
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
@@ -110,10 +136,10 @@ export const askForCamera: () => Promise<boolean> = notBuiltIn;
  * the app that keeps a chosen file does not hand it over. What was chosen for an earlier scan, or
  * for an earlier run of the app, is never the answer, however late it comes.
  */
-export const chooseReceipt: (
+export const chooseReceipt = async (
   source: ReceiptSource,
   limit: number,
-) => Promise<number | null> = notBuiltIn;
+): Promise<number | null> => (await native().choose(source, limit)) ?? null;
 
 /**
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
@@ -121,7 +147,8 @@ export const chooseReceipt: (
  * pictures, it loads the one that the file names as its main one, which need not be the first.
  * Rejects when the page cannot be loaded, and for a photo that is such a TIFF.
  */
-export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
+export const openPage = async (page: number): Promise<OpenedPage> =>
+  native().open(page);
 
 /**
  * The text the system recognizes in a part of an opened page, in no order, once the page has been
@@ -130,17 +157,18 @@ export const openPage: (page: number) => Promise<OpenedPage> = notBuiltIn;
  * print in a long part may not come back. Android's recognizer reads any language in Latin letters,
  * and takes no `languages`. Rejects when recognition fails.
  */
-export const recognizeText: (
+export const recognizeText = async (
   page: number,
   part: PagePart,
   turns: QuarterTurns,
   languages: readonly string[],
-) => Promise<ScannedLine[]> = notBuiltIn;
+): Promise<ScannedLine[]> => native().recognize(page, part, turns, languages);
 
 /**
  * Deletes every copy the module holds when this is called, in memory and in files, those that an
- * earlier run of the app left included, and resolves once they are gone. The user's own photo or
- * file stays where it is, and so does what is chosen after the call. A step still at work on a
- * copy may then reject.
+ * earlier run of the app left included, and resolves once they are gone. Only a step that is
+ * already at work on a page keeps it, until it ends; a photo that arrives later is not opened, and
+ * its step rejects. The user's own photo or file stays where it is, and so does what is chosen
+ * after the call.
  */
-export const giveBack: () => Promise<void> = notBuiltIn;
+export const giveBack = async (): Promise<void> => native().giveBack();
