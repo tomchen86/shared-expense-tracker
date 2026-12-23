@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 /**
- * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.2 to
+ * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.3 to
  * LEDGER-562.1, is in scan-receipt. This is the only file that names the app's own module,
  * modules/receipt-scanner (ADR-0059, ADR-0084, ADR-0085), and the acceptance tests stand in for
  * it (receipt-scanner-stand-in). Where the module is not built in, as in Jest, every step rejects.
@@ -123,7 +123,7 @@ export const askForCamera = async (): Promise<boolean> =>
 
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
- * is loaded, with the number of pages, in the order of LEDGER-541.2: each page scanned, each photo,
+ * is loaded, with the number of pages, in the order of LEDGER-541.3: each page scanned, each photo,
  * each page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it,
  * in any way, a swipe included, without choosing, and when it went without an answer, as on Android
  * when the user goes to the home screen and comes back by the app's icon. The photo picker, and a
@@ -147,7 +147,8 @@ export const chooseReceipt = async (
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
  * page's own mark says, and cut to what a PDF shows of it. Of a photo or a file with several
  * pictures, it loads the one that the file names as its main one, which need not be the first.
- * Rejects when the page cannot be loaded, and for a photo that is such a TIFF.
+ * The page that is still open is given again, not loaded a second time. Rejects when the page cannot
+ * be loaded, and for a photo that is such a TIFF.
  */
 export const openPage = async (page: number): Promise<OpenedPage> =>
   native().open(page);

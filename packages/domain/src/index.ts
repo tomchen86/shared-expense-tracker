@@ -56,4 +56,5 @@ export {
 } from './sync/sync';
 export * from './sync/snapshot';
 export * from './sync/text';
+export * from './sync/utf8';
 export * from './sync/duplicates';

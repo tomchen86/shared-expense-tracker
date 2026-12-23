@@ -16,6 +16,9 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -30,6 +33,8 @@ import expo.modules.kotlin.types.Enumerable
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
@@ -89,6 +94,19 @@ class ReceiptScannerModule : Module() {
     // The recognizer reads any language in Latin letters.
     AsyncFunction("recognize") Coroutine { number: Int, part: PagePart, turns: Int, _: List<String> ->
       quietly { chosen().recognize(number, part, turns) }
+    }
+
+    AsyncFunction("findCodes") Coroutine { number: Int, part: PagePart ->
+      quietly { chosen().codes(number, part) }
+    }
+
+    // Hong Kong's, which has kana: for them Android's plain Big5 gives characters that show as a box.
+    Function("textOfBig5") { bytes: ByteArray ->
+      try {
+        Charset.forName("Big5-HKSCS").newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+      } catch (_: CharacterCodingException) {
+        null
+      }
     }
 
     AsyncFunction("giveBack") {
@@ -320,6 +338,10 @@ private class Receipt(
 ) {
   private var opened = first?.let { 0 to it }
   private val recognizer = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+  private val scanner = lazy {
+    val onlyQrCodes = BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+    BarcodeScanning.getClient(onlyQrCodes.build())
+  }
   var isGivenBack = false
 
   init {
@@ -346,10 +368,15 @@ private class Receipt(
     return page
   }
 
-  suspend fun recognize(number: Int, part: PagePart, turns: Int): List<Map<String, Any>> {
+  suspend fun recognize(number: Int, part: PagePart, turns: Int) =
+    look(number) { it.recognize(part, turns, recognizer.value) }
+
+  suspend fun codes(number: Int, part: PagePart) = look(number) { it.codes(part, scanner.value) }
+
+  private suspend fun <Found> look(number: Int, at: (ReceiptPage) -> Found): Found {
     val (open, page) = opened ?: throw ReceiptException()
     if (open != number) throw ReceiptException()
-    return withContext(reading) { page.recognize(part, turns, recognizer.value) }
+    return withContext(reading) { at(page) }
   }
 
   fun close() {
@@ -357,5 +384,6 @@ private class Receipt(
     opened = null
     closing?.close()
     if (recognizer.isInitialized()) recognizer.value.close()
+    if (scanner.isInitialized()) scanner.value.close()
   }
 }

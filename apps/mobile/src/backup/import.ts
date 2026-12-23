@@ -13,6 +13,7 @@ import {
   MAX_SYNC_PLAINTEXT_BYTES,
   syncUnitIds,
   syncUnitUuids,
+  utf8Text,
   type SyncEvent,
   type SyncStamp,
 } from '@shared-expense/domain';
@@ -47,7 +48,6 @@ import {
   STORED_REPAYMENT,
   listUnsentRepayments,
 } from '../sync/unsent-repayments';
-import { utf8Text } from '../sync/utf8';
 import { readCategoryIdentities, validCategoryName } from './category-names';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 

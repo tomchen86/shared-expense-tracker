@@ -82,24 +82,25 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
         announce(currentMessage('scan.reading'));
       },
       scan.signal,
+      editor.currency,
     );
     await untilInFront(scan.signal);
     if (scan.signal.aborted) return;
     end();
-    if (result.outcome === 'text') take(result.pages);
+    if (result.outcome === 'text')
+      take(readReceipt(result.pages, editor.currency));
+    else if (result.outcome === 'invoice') take(result.reading);
     else if (result.outcome === 'notRead') alertNotRead(result.reason);
   }
 
-  function take(pages: Parameters<typeof readReceipt>[0]) {
-    const { currency } = editor;
-    const reading = readReceipt(pages, currency);
+  function take(reading: ReceiptReading) {
     fillIn(latest.current, reading);
     if (reading.totalMinor !== undefined)
       announce(currentMessage('scan.finished'));
     else
       Alert.alert(
         currentMessage('scan.noTotal'),
-        currentMessage('scan.checkAmount', { currency }),
+        currentMessage('scan.checkAmount', { currency: editor.currency }),
         [{ text: currentMessage('common.ok') }],
       );
   }
@@ -171,7 +172,7 @@ const untilInFront = (signal: AbortSignal) =>
 
 type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
 
-/** The title and the message for each reason (LEDGER-583.1). */
+/** The title and the message for each reason (LEDGER-583.2). */
 const NOT_READ = {
   unreadable: ['scan.notRead', 'scan.unreadable'],
   tooLong: ['scan.notRead', 'scan.tooLong'],

@@ -7,7 +7,7 @@ import VisionKit
 /// What iOS offers for scanning a receipt, a step at a time (ADR-0084). What each step gives is in
 /// apps/mobile/src/ledger/receipt-scanner.ts, and every rule about a scan in scan-receipt.ts there.
 /// All that is decided here is which photo or file cannot be opened, and which of several pictures
-/// in one is the page (LEDGER-548.2).
+/// in one is the page (LEDGER-548.3).
 public class ReceiptScannerModule: Module {
   /// What the user chose last. Read and written on the main thread.
   private var receipt: Receipt?
@@ -44,8 +44,30 @@ public class ReceiptScannerModule: Module {
 
     AsyncFunction("recognize") {
       (number: Int, part: PagePart, turns: Int, languages: [String]) async throws -> [[String: Any]] in
-      let place = CGRect(x: part.x, y: part.y, width: part.width, height: part.height)
-      return try await self.chosen().recognize(number, in: place, turns: turns, languages: languages)
+      try await self.chosen().recognize(number, in: part.place, turns: turns, languages: languages)
+    }
+
+    AsyncFunction("findCodes") { (number: Int, part: PagePart) async throws -> [Data] in
+      try await self.chosen().codes(number, in: part.place)
+    }
+
+    // Each character by itself, as Windows has it, which knows some more than Apple's Big5 does, `碁` and
+    // `粧` among them. Hong Kong's has kana too, but reads some signs otherwise, `·` among them. Behind some
+    // characters Apple puts a private one, U+F870 to U+F87F, that only says which of two pairs of bytes it was.
+    Function("textOfBig5") { (bytes: Data) -> String? in
+      var text = ""
+      var rest = bytes
+      while let first = rest.first {
+        let character = rest.prefix(first < 0x80 ? 1 : 2)
+        let read = [CFStringEncodings.dosChineseTrad, .big5_HKSCS_1999].lazy.compactMap { known in
+          let encoding = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(known.rawValue))
+          return String(data: character, encoding: .init(rawValue: encoding))
+        }.first
+        guard let read else { return nil }
+        text.unicodeScalars += read.unicodeScalars.filter { !(0xF870...0xF87F).contains($0.value) }
+        rest = rest.dropFirst(character.count)
+      }
+      return text
     }
 
     AsyncFunction("giveBack") { () throws in
@@ -70,6 +92,8 @@ private struct PagePart: Record {
   @Field var y = 0.0
   @Field var width = 0.0
   @Field var height = 0.0
+
+  var place: CGRect { CGRect(x: x, y: y, width: width, height: height) }
 }
 
 /// One page at a time, off the main thread and off the queue that Expo's modules share.
@@ -117,6 +141,7 @@ private final class Receipt {
 
   func open(_ number: Int) async throws -> ReceiptPage {
     guard (0..<pageCount).contains(number) else { throw ReceiptError.noSuchPage }
+    if let opened, opened.number == number { return opened.page }
     // Before the next one is loaded: a photo that is still in iCloud can take long.
     opened = nil
     let load: () -> ReceiptPage?
@@ -145,6 +170,11 @@ private final class Receipt {
     return try await whileReading {
       try opened.page.recognize(in: part, turns: turns, languages: languages)
     }
+  }
+
+  func codes(_ number: Int, in part: CGRect) async throws -> [Data] {
+    guard let opened, opened.number == number else { throw ReceiptError.noSuchPage }
+    return try await whileReading { try opened.page.codes(in: part) }
   }
 
   /// Lets go of the page, and neither opens nor keeps another. Only a step that is at work ends
