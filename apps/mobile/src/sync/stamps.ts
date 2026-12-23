@@ -395,19 +395,20 @@ export async function recheckStamps(
 
 /**
  * Checks again the stamp of every unsent event that cannot have reached the API yet, checked
- * or not: before each request that finishes a move (SHARING-504.1). That request's own events
- * are among them, whatever became of an earlier one: it marks none as sent. The others are
- * checked too because a new stamp follows every stamp left, and one left ahead of the clock
- * would take the new ones there.
+ * or not, against the corrected time `nowMs`: before each request that finishes a move
+ * (SHARING-504.1). That request's own events are among them, whatever became of an earlier
+ * one: it marks none as sent. The others are checked too because a new stamp follows every
+ * stamp left, and one left ahead of the clock would take the new ones there.
  */
 export async function recheckUnsentStamps(
   tx: SqlExecutor,
+  nowMs: number,
 ): Promise<Set<string>> {
   const unsent = await readOutbox(tx, ACTIVE);
   return replaceStampsAhead(
     tx,
     unsent.filter(({ sent }) => !sent),
-    await readCorrectedTime(tx),
+    nowMs,
   );
 }
 

@@ -8,21 +8,25 @@ import {
   type Inviting,
 } from '../acceptance/sharing-approval-app';
 import {
+  HOUR,
   addExpense,
   deviceId,
   keyEntry,
   keyOf,
+  refusals,
   secureStoreEntry,
+  sentBy,
+  setClock,
   sync,
   titles,
   whenAnswered,
   type Phone,
 } from '../acceptance/sync-loop-app';
 
-// A phone receives another phone's data while it is joining a group of that data itself, and
-// the data cannot be replaced: beyond the acceptance tests of docs/specs/sharing/spec.md,
-// where the join has ended by then. The two phones of the move run at once against the real
-// API, as in sharing-transfer-api.test.ts.
+// What else runs on the new phone while it receives another phone's data, beyond the
+// acceptance tests of docs/specs/sharing/spec.md: a join of a group of that data, and
+// another request that corrects the clock. The two phones of the move run at once against
+// the real API, as in sharing-transfer-api.test.ts.
 
 jest.mock(
   'expo-secure-store',
@@ -53,7 +57,7 @@ jest.mock('../../src/storage/expo-files', () => {
   const path = jest.requireActual<typeof import('node:path')>('node:path');
   return {
     createTemporaryDirectory: async () =>
-      fs.mkdtempSync(path.join(os.tmpdir(), 'move-during-join-')),
+      fs.mkdtempSync(path.join(os.tmpdir(), 'move-races-')),
     removePath: async (target: string) =>
       fs.rmSync(target, { recursive: true, force: true }),
     removeTemporaryFiles: async () => undefined,
@@ -129,35 +133,31 @@ async function approvedPhone(name: string, invite: Inviting): Promise<Phone> {
 const joins = (phone: Phone, { code }: Inviting) =>
   on(phone, () => phone.sharing.askJoinResult(phone.database, code));
 
-test('a move that cannot replace the data leaves the keys that a join under way has saved, and the ledger it joins syncs', async () => {
+/** Dana's phone, which has joined Brisbane, and the invite it joined through. */
+async function danaIn() {
   const invite = await taylorInvites();
-  const { taylor, brisbane } = invite;
   const old = await approvedPhone('Dana', invite);
   expect(await joins(old, invite)).toMatchObject({ outcome: 'joined' });
   await sync(old);
-  const fresh = await approvedPhone('Dana K.', invite);
+  return { invite, old };
+}
 
+/** The old phone moves to `fresh`, whose data `replaceLocalData` replaces, or fails to. */
+async function receives(
+  old: Phone,
+  fresh: Phone,
+  replaceLocalData: Parameters<
+    Phone['sharing']['receiveMove']
+  >[1]['replaceLocalData'],
+) {
   const pairing = shown<string>();
   const code = shown<string>();
-  const failed = shown<void>();
-  let joining: ReturnType<typeof joins> | undefined;
   const receiving = on(fresh, () =>
     fresh.sharing.receiveMove(fresh.database, {
       showPairing: pairing.show,
       showCode: code.show,
       confirm: async () => true,
-      replaceLocalData: async () => {
-        // The join has its keys, and waits for the content of the group's snapshot.
-        const waiting = shown<void>();
-        whenAnswered('GET', async () => undefined);
-        whenAnswered('GET', () => {
-          waiting.show();
-          return failed.seen;
-        });
-        joining = joins(fresh, invite);
-        await waiting.seen;
-        throw new Error('No room left on the phone');
-      },
+      replaceLocalData,
     }),
   );
   const sending = pairing.seen.then((read) =>
@@ -165,16 +165,83 @@ test('a move that cannot replace the data leaves the keys that a join under way 
       old.sharing.sendMove(old.database, read, { askCode: () => code.seen }),
     ),
   );
-
-  expect(await receiving).toEqual({ outcome: 'failed', reason: 'not-written' });
+  const received = await receiving;
   await sending;
-  expect(secureStoreEntry(fresh, keyEntry(brisbane, 1))).toBeDefined();
-  failed.show();
-  expect(await joining).toEqual({ outcome: 'joined', groupId: brisbane });
+  return received;
+}
 
-  expect(keyOf(fresh, brisbane)).toEqual(keyOf(taylor, brisbane));
-  await addExpense(fresh, { title: 'Lunch' });
-  await sync(fresh);
+/** The phone joins until it has its keys, and waits for the content of the group's snapshot. */
+async function joinsUpToTheContent(phone: Phone, invite: Inviting) {
+  const waiting = shown<void>();
+  const content = shown<void>();
+  whenAnswered('GET', async () => undefined);
+  whenAnswered('GET', () => {
+    waiting.show();
+    return content.seen;
+  });
+  const joining = joins(phone, invite);
+  await waiting.seen;
+  return { joining, content };
+}
+
+/** What the phone records in Brisbane reaches Taylor's phone. */
+async function expectSyncs(phone: Phone, { taylor, brisbane }: Inviting) {
+  expect(keyOf(phone, brisbane)).toEqual(keyOf(taylor, brisbane));
+  await addExpense(phone, { title: 'Lunch' });
+  await sync(phone);
   await sync(taylor);
   expect(await titles(taylor)).toContain('Lunch');
+}
+
+test('a move that cannot replace the data leaves the keys that a join under way has saved, and the ledger it joins syncs', async () => {
+  const { invite, old } = await danaIn();
+  const fresh = await approvedPhone('Dana K.', invite);
+  let join!: Awaited<ReturnType<typeof joinsUpToTheContent>>;
+
+  const received = await receives(old, fresh, async () => {
+    join = await joinsUpToTheContent(fresh, invite);
+    throw new Error('No room left on the phone');
+  });
+
+  expect(received).toEqual({ outcome: 'failed', reason: 'not-written' });
+  expect(secureStoreEntry(fresh, keyEntry(invite.brisbane, 1))).toBeDefined();
+  join.content.show();
+  expect(await join.joining).toEqual({
+    outcome: 'joined',
+    groupId: invite.brisbane,
+  });
+  await expectSyncs(fresh, invite);
+});
+
+test('a finish whose clock another request corrects after its stamps were checked is refused, and sent again with a new stamp', async () => {
+  const { invite, old } = await danaIn();
+  const { taylor } = invite;
+  const fresh = await phoneOf('Newer', invite);
+  const now = Date.now();
+
+  const received = await receives(old, fresh, async (replace) => {
+    setClock(fresh, now + HOUR);
+    await fresh.database.transaction(replace);
+    // The next transaction checks the stamps of the finish. As it ends, the refusal of
+    // another request has the phone take the API's time.
+    const { transaction } = fresh.database;
+    fresh.database.transaction = async (work) => {
+      fresh.database.transaction = transaction;
+      const result = await transaction(work);
+      await fresh.database.run('UPDATE device_identity SET clockOffsetMs = ?', [
+        -HOUR,
+      ]);
+      return result;
+    };
+  });
+
+  expect(received).toEqual({ outcome: 'moved' });
+  expect(
+    (await sentBy(fresh))
+      .filter(({ path }) => path.endsWith('/finish'))
+      .map(({ status }) => status),
+  ).toEqual([401, 200]);
+  await sync(taylor);
+  expect(await refusals(taylor)).toEqual([]);
+  await expectSyncs({ ...fresh, identity: { ...old.identity } }, invite);
 });

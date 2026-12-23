@@ -222,9 +222,9 @@ test('the check before a move finishes takes a checked stamp back, and leaves an
     });
     clock.mockReturnValue(1_000_000);
 
-    expect(await database.transaction(recheckUnsentStamps)).toEqual(
-      new Set([split.groupId]),
-    );
+    expect(
+      await database.transaction((tx) => recheckUnsentStamps(tx, 1_000_000)),
+    ).toEqual(new Set([split.groupId]));
 
     // The new stamp is still after every stamp left, the sent one's included.
     expect(await listUnsentSyncEvents(database)).toEqual([

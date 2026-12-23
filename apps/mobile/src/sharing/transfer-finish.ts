@@ -134,10 +134,10 @@ async function finishOnce(
     if (!key) return 'failed';
     keys.set(groupId, key);
   }
-  /** The body, with the events as they are once their stamps are checked now (SHARING-504.1). */
-  const body = async () => {
+  /** The body, with the events as they are once their stamps are checked at `nowMs` (SHARING-504.1). */
+  const bodyAsOf = async (nowMs: number) => {
     const moved = await database.transaction(async (tx) => {
-      const changed = await recheckUnsentStamps(tx);
+      const changed = await recheckUnsentStamps(tx, nowMs);
       for (const ledger of ledgers) {
         const [event] = await tx.all<{ content: string }>(
           'SELECT content FROM sync_outbox WHERE id = ?',
@@ -162,8 +162,7 @@ async function finishOnce(
     apiUrl,
     method: 'POST',
     path: transferFinishPath(ledgers[0].transferId),
-    body: await body(),
-    bodyAfterClockCorrection: body,
+    bodyAsOf,
     deviceId,
     giveUpAfterMs: GIVE_UP_AFTER_MS,
   });
