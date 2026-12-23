@@ -58,6 +58,7 @@ export function MenuField({
   empty,
   action,
   onSelect,
+  onOpen,
   onClose,
 }: MenuFieldProps) {
   const t = useMessages();
@@ -69,6 +70,7 @@ export function MenuField({
     // the keyboard.
     <View
       onStartShouldSetResponder={() => true}
+      onTouchStart={onOpen}
       style={trigger ? undefined : styles.row}
     >
       {trigger ?? (
@@ -152,7 +154,8 @@ export function MenuOverlay({
   title?: string;
   fixedOrder?: boolean;
 }) {
-  // A menu's options disappear as it closes: the only word a system menu gives of that.
+  // The only word a system menu could give of its closing is that its options disappear. In a
+  // trial on iOS 27.2 they did not, whether a choice or a press outside closed the menu.
   const toggles = options.map((option) => (
     <Toggle
       key={option.id}

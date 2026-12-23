@@ -64,11 +64,11 @@ function ExpenseFormScreen({
   const t = useMessages();
 
   const colors = useThemeColors();
-  const { loaded, latestRead, reread } = useExpenseFormData(
+  const { loaded, recentStores, latestRead, reread } = useExpenseFormData(
     expenseId,
     initialGroupId,
   );
-  if (!loaded)
+  if (!loaded || !recentStores)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (expenseId && !loaded.expense)
     return (
@@ -89,7 +89,14 @@ function ExpenseFormScreen({
         </ScrollView>
       </>
     );
-  return <ExpenseEditor {...loaded} latestRead={latestRead} reread={reread} />;
+  return (
+    <ExpenseEditor
+      {...loaded}
+      recentStores={recentStores}
+      latestRead={latestRead}
+      reread={reread}
+    />
+  );
 }
 
 function ExpenseEditor(props: ExpenseFormProps) {
