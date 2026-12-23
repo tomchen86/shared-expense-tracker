@@ -10,6 +10,7 @@ import {
 import { Stack } from 'expo-router';
 import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
+import { screenReaderActions, type HeldAction } from './held-actions';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
@@ -30,10 +31,12 @@ export function ActionButton({
   /** A dot at the icon's top right, Material's small badge. */
   badge?: boolean;
   /** What `onHold` offers, which a screen reader has as actions of the button. */
-  held?: { label: string; onPress: () => void }[];
+  held?: HeldAction[];
   onHold?: () => void;
 }) {
   const colors = useThemeColors();
+  const { accessibilityActions, onAccessibilityAction } =
+    screenReaderActions(held);
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,13 +45,10 @@ export function ActionButton({
       disabled={disabled}
       onPress={onPress}
       onLongPress={onHold}
-      accessibilityActions={held.map(({ label }) => ({ name: label, label }))}
+      accessibilityActions={accessibilityActions}
       // TalkBack offers the actions of a disabled button too.
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (!disabled)
-          held
-            .find((entry) => entry.label === nativeEvent.actionName)
-            ?.onPress();
+      onAccessibilityAction={(event) => {
+        if (!disabled) onAccessibilityAction(event);
       }}
       android_ripple={{ borderless: true, radius: 24 }}
       style={[styles.button, disabled && styles.disabled]}
