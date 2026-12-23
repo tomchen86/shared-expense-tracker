@@ -57,6 +57,26 @@ export async function saveLocalChartType(
   );
 }
 
+/** Whether New Expense offers to scan a receipt (SHELL-110.1). */
+export async function readLocalScanSetting(
+  executor: SqlExecutor,
+): Promise<boolean> {
+  const [row] = await executor.all<{ scansReceipts: number }>(
+    'SELECT scansReceipts FROM local_identity WHERE singleton = 1',
+  );
+  return row?.scansReceipts === 1;
+}
+
+export async function saveLocalScanSetting(
+  database: SqlExecutor,
+  scansReceipts: boolean,
+): Promise<void> {
+  await database.run(
+    'UPDATE local_identity SET scansReceipts = ? WHERE singleton = 1',
+    [Number(scansReceipts)],
+  );
+}
+
 export async function ensureLocalIdentity(
   transaction: SqlExecutor,
 ): Promise<LocalIdentity> {

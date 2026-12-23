@@ -942,6 +942,8 @@ describe('the words of a row', () => {
     'Card ending in 0000',
     'Visa ending 0000',
     'Account ending 0000',
+    'Pass ending in 2027 0000 0000 0000',
+    '\uff36\uff49\uff53\uff41 Pass ending in 2027',
   ])("%p prints a card's number and is no name", (name) => {
     expect(named(name)).toEqual(NO_TOTAL);
   });
@@ -1041,6 +1043,8 @@ describe('the words of a row', () => {
     ['14 May 50%off'],
     ['14 May 24 - 20 May 24'],
     ['14 May 27 - 27 May 27'],
+    ['May 14 May 9 30'],
+    ['May 09 30 a.m.'],
     [['14 May 10', '6.50']],
   ])('%j prints no date with its year', (row) => {
     expect(dated(row)).toBeUndefined();
@@ -1050,6 +1054,12 @@ describe('the words of a row', () => {
     ['14 May 26 10 am - 14 May 26 2 pm', '2026-05-14'],
     ['14 May 10 2026-05-12', '2026-05-12'],
     [['14 May 10', '2026-05-12'], '2026-05-12'],
+    ['Order - 14 May 26', '2026-05-14'],
+    ['Reorder 14 May 26', '2026-05-14'],
+    ['Covers 12 May 9th, 26', '2026-05-09'],
+    ['12 Quay St 45 May 9 26', '2026-05-09'],
+    ['14 May 9 60', '2060-05-09'],
+    ['Table 31 Jun 26, 26', '2026-06-26'],
   ])('%j prints one date', (row, date) => {
     expect(dated(row)).toBe(date);
   });

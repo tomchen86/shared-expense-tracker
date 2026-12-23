@@ -1,5 +1,5 @@
 // What one line of a receipt's text holds: the amounts in it (LEDGER-502.1), its part of a name
-// (LEDGER-512.1 and LEDGER-518.1), and the words that say what its row is.
+// (LEDGER-512.1 and LEDGER-518.2), and the words that say what its row is.
 import { cleanSyncText } from '../sync/text';
 import { parseAmount } from './money';
 import { datesIn } from './receipt-dates';
@@ -60,7 +60,7 @@ const LATIN = 'ABEKMHOPCTXaeopcyx';
 
 /**
  * A line's text with one space between its words, without the characters that no name may hold and
- * with Latin letters for the Cyrillic ones that look like them (LEDGER-518.1 and LEDGER-519.1).
+ * with Latin letters for the Cyrillic ones that look like them (LEDGER-518.2 and LEDGER-519.1).
  */
 export function cleanLine(text: string): string {
   const start = text.slice(0, LONGEST_LINE);
@@ -405,9 +405,25 @@ const CARD = new RegExp(
   'i',
 );
 
-/** Whether a text prints a card's number (LEDGER-518.1). */
-export const isCard = (text: string) =>
-  /\d/.test(text) && CARD.test(text.normalize('NFKC'));
+/** In `Subscription ending in 2027`, the words that would make the year a card's number. */
+const UNTIL =
+  /(?<=(?<![a-z])(?:subscription|membership|pass|licen[cs]e|lease) )ending (?:in|with)(?= 20[23]\d(?![a-z\d]|[.,]\d))/gi;
+/** What on its row makes it one all the same, alone or inside another word. */
+const PAYS =
+  /card|visa|amex|eft|debit|credit|account|acct|paid|pay|purchase|charge|contactless/i;
+
+/** Whether a row, whose `texts` stand from left to right, prints a card's number (LEDGER-518.2). */
+export function isCard(texts: readonly string[]): boolean {
+  if (!texts.some((text) => /\d/.test(text))) return false;
+  const lines = texts.map((text) => text.normalize('NFKC'));
+  const row = lines.join(' ');
+  return CARD.test(
+    PAYS.test(row)
+      ? row
+      : // The year stays: it may be a part of a whole number.
+        lines.map((line) => line.replace(UNTIL, '')).join(' '),
+  );
+}
 
 /** What a line is on its page. */
 function kindOf(
@@ -419,7 +435,7 @@ function kindOf(
   if (isWhen(text)) return 'date';
   if (
     isNamed ||
-    isCard(text) ||
+    isCard([text]) ||
     // `0.500 kg NET @ $5.40/kg` has a row of its own.
     uses.filter((use) => use === 'detail').length > 2 ||
     // So has a phone number, or another one that is no amount.

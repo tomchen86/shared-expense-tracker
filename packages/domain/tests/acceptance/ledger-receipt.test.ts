@@ -3182,7 +3182,7 @@ describe('the date', () => {
     '14 May 26 10 am',
     '14 May 26 10-11 am',
     '14 May 26 Till 3',
-  ])('[LEDGER-508.2] reads %s', (text) => {
+  ])('[LEDGER-508.3] reads %s', (text) => {
     expect(read(dated(text))).toEqual({ ...WHOLE, date: '2026-05-14' });
   });
 
@@ -3191,8 +3191,10 @@ describe('the date', () => {
     '14 May 26, 1930',
     '14MAY26 2000',
     'Table 12 May 14, 2026',
+    'June 14 May 26',
+    'Order 14 May 26',
   ])(
-    '[LEDGER-508.2] reads no date from %s, which can be two, unless another says which',
+    '[LEDGER-508.3] reads no date from %s, which can be two, unless another says which',
     (text) => {
       expect(read(dated(text))).toEqual(WHOLE);
       expect(read(dated(text, '2026-05-14'))).toEqual({
@@ -3212,7 +3214,7 @@ describe('the date', () => {
     ['May 14, 24', '2024-05-14'],
     ['14 May 24 10:15', '2024-05-14'],
     ['14 May 25 Till 3', '2025-05-14'],
-  ])('[LEDGER-508.2] reads %s as %s', (text, date) => {
+  ])('[LEDGER-508.3] reads %s as %s', (text, date) => {
     expect(read(dated(text))).toEqual({ ...WHOLE, date });
   });
 
@@ -3234,17 +3236,27 @@ describe('the date', () => {
     ['14 May 24 Till 3', '14 May 2024 Till 3', '2024-05-14'],
     ['May 14 - 28', 'May-14-26', '2026-05-14'],
     ['May 14 - 28, 2026', 'May 14, 2026', '2026-05-14'],
+    ['May 3 - May 16', 'June 3 May 2026', '2026-05-03'],
+    ['May 14 May 28 10:15', 'May 14 2026 10:15', '2026-05-14'],
+    ['Billing May 14 - Jun 13', 'Billing Jun 13, 2026', '2026-06-13'],
+    ['May 14 - May 28, 2026', 'May 28, 2026', '2026-05-28'],
+    ['May 14, 2026 - May 28, 2026', 'May 28, 2026', '2026-05-28'],
+    ['Table 5 May 26 10 am', 'Order 14 May 2026 10 am', '2026-05-14'],
+    ['14 May 9 30 am', 'May 14 26 am', '2026-05-14'],
+    ['May 10 30 am', 'May 10 30', '2030-05-10'],
+    ['14 May 9 30', 'May 9 26', '2026-05-09'],
+    ['14 May 9,45', '14 May 26 9,45', '2026-05-14'],
     ['12 Marks 2026', '12 Mar 2026', '2026-03-12'],
     ['Marsh 14, 2026', 'March 14, 2026', '2026-03-14'],
   ])(
-    '[LEDGER-508.2] does not read %s, which is no whole date or no day that exists, and reads %s',
+    '[LEDGER-508.3] does not read %s, which is no whole date or no day that exists, and reads %s',
     (missing, real, date) => {
       expect(read(dated(missing))).toEqual(WHOLE);
       expect(read(dated(real))).toEqual({ ...WHOLE, date });
     },
   );
 
-  test('[LEDGER-508.2] takes no share, stretch of time or count for the year', () => {
+  test('[LEDGER-508.3] takes no share, stretch of time or count for the year', () => {
     const words = '% off day days min mins minutes point points pts item items';
     const dates = (year: string) =>
       words
@@ -3258,7 +3270,36 @@ describe('the date', () => {
     );
   });
 
-  test('[LEDGER-508.2] looks on the whole row for what stands behind the year', () => {
+  test.each([
+    'Table',
+    'Till',
+    'Register',
+    'Reg',
+    'Terminal',
+    'Lane',
+    'Order',
+    'No.',
+    'Number',
+    '#',
+  ])('[LEDGER-508.3] takes the number behind %s for no sure day', (word) => {
+    expect(read(dated(`${word} 5 May 26`))).toEqual(WHOLE);
+    expect(read(dated(`${word} 5 May 9 26`))).toEqual({
+      ...WHOLE,
+      date: '2026-05-09',
+    });
+    expect(read(dated(`${word} 5 14 May 26`))).toEqual({
+      ...WHOLE,
+      date: '2026-05-14',
+    });
+  });
+
+  test('[LEDGER-508.3] looks on the whole row for what stands behind the year', () => {
+    expect(read(dated(['May 3 - May 28', '2026']))).toEqual(WHOLE);
+    expect(read(dated(['May 9 30', 'am']))).toEqual(WHOLE);
+    expect(read(dated(['June 3', '14 May 26']))).toEqual({
+      ...WHOLE,
+      date: '2026-05-14',
+    });
     expect(read(dated(['14 May 10', 'am']))).toEqual(WHOLE);
     expect(read(dated(['14 May 24', 'Till 3']))).toEqual(WHOLE);
     expect(read(dated(['14 May 24', '10:15']))).toEqual({
@@ -3267,7 +3308,7 @@ describe('the date', () => {
     });
   });
 
-  test('[LEDGER-508.2] reads two dates when another year stands further on in the row', () => {
+  test('[LEDGER-508.3] reads two dates when another year stands further on in the row', () => {
     const reading = { ...WHOLE, date: '2024-05-14' };
     expect(read(dated('14 May 24 - 28 May 24'))).toEqual(WHOLE);
     expect(read(dated(['14 May 24', '28 May 24']))).toEqual(WHOLE);
@@ -3277,7 +3318,7 @@ describe('the date', () => {
     expect(read(dated('14 May 24 2015', '2024-05-14'))).toEqual(reading);
   });
 
-  test("[LEDGER-508.2] keeps the receipt's own date beside the hour of another day", () => {
+  test("[LEDGER-508.3] keeps the receipt's own date beside the hour of another day", () => {
     const rows = (text: string) => [...dated('12/05/2026', ABN), text];
     expect(read(rows('Pick up Thu 14 May 10 am'))).toEqual({
       ...WHOLE,
@@ -3300,7 +3341,7 @@ describe('the date', () => {
     ['November', '2026-11-14'],
     ['December', '2026-12-14'],
   ])(
-    '[LEDGER-508.2] knows %s, whole and by its first three letters',
+    '[LEDGER-508.3] knows %s, whole and by its first three letters',
     (month, date) => {
       const reading = { ...WHOLE, date };
       expect(read(dated(`14 ${month} 2026`))).toEqual(reading);
@@ -3309,7 +3350,7 @@ describe('the date', () => {
   );
 
   test.each(['31/12/2099', '31 Dec 99'])(
-    '[LEDGER-508.2] returns a date to come, %s, as it is printed',
+    '[LEDGER-508.3] returns a date to come, %s, as it is printed',
     (text) => {
       expect(read(dated(text))).toEqual({ ...WHOLE, date: '2099-12-31' });
     },
@@ -4850,7 +4891,7 @@ describe('the items', () => {
 
 describe('names', () => {
   // Compared as JSON text: a failure message may hold none of these characters.
-  test('[LEDGER-518.1] returns names without control characters, half surrogate pairs or spaces around them', () => {
+  test('[LEDGER-518.2] returns names without control characters, half surrogate pairs or spaces around them', () => {
     const reading = read([
       ' Harbour\tDeli\u0007',
       ['Soup\u0000of the\u0085Day ', '6.50'],
@@ -4874,7 +4915,9 @@ describe('names', () => {
     '**** **** **** 0000',
     'XXXX XXXXXX X0000',
     '0000 0000 0000 0000 CR',
-  ])('[LEDGER-518.1] returns no name from the row of a card, %s', (card) => {
+    'Card ending in 0000',
+    'Visa ending 2027',
+  ])('[LEDGER-518.2] returns no name from the row of a card, %s', (card) => {
     expect(
       read([card, ...BOUGHT, [card, '10.50'], ['Total', '10.50'], card]),
     ).toEqual(WHOLE);
@@ -4884,7 +4927,7 @@ describe('names', () => {
     'Account XXXX XXXX XXXX 0000,',
     'Account 0000-000000-00000',
     'Account **** 0000, Approved',
-  ])('[LEDGER-518.1] returns no item named %s', (card) => {
+  ])('[LEDGER-518.2] returns no item named %s', (card) => {
     const rows = (name: string): Row[] => [
       ['Soup', '6.50'],
       [name, '4.00'],
@@ -4894,12 +4937,73 @@ describe('names', () => {
     expect(read(rows('Rye Bread'))).toEqual(WHOLE);
   });
 
+  describe('four digits behind "ending"', () => {
+    const rows = (name: string, more = ''): Row[] => [
+      ['Soup', '6.50'],
+      [name, at(0.7, more), '4.00'],
+      ['Total', '10.50'],
+    ];
+    const CARD_READ = { items: [soup], adjustments: [] };
+
+    test.each([
+      'Subscription ending in 2027',
+      'Membership ending with 2026',
+      'Season Pass ending in 2020',
+      'Licence ending in 2039',
+      'License ending in 2028',
+      'Lease ending in 2027',
+      'Season Pass ending 2027',
+    ])('[LEDGER-518.2] returns the item %s, which names a year', (name) => {
+      expect(read(rows(name))).toEqual({
+        ...WHOLE,
+        items: [soup, { name, amountMinor: 400 }],
+      });
+    });
+
+    test.each([
+      'Paid ending in 2027',
+      'Contactless ending in 2027',
+      'Card ending in 2027',
+      'ending in 2027',
+      'Maestro ending in 2027',
+      'Rail Card ending 2027',
+      'Phone credit ending 2027',
+      'Raffle tickets ending with 1234',
+      'Subscription ending in 0000',
+      'Season Pass ending in 2019',
+      'Season Pass ending in 2040',
+    ])("[LEDGER-518.2] takes %s for a card's number", (name) => {
+      expect(read(rows(name))).toEqual(CARD_READ);
+    });
+
+    test.each([
+      ['Visa', 'ending in 2027'],
+      ['Subscription', 'ending in 2027'],
+      ['Subscription ending in 2027', 'Visa'],
+    ])(
+      "[LEDGER-518.2] takes %s and %s on one row for a card's number",
+      (one, two) => {
+        expect(read(rows(one, two))).toEqual(CARD_READ);
+      },
+    );
+
+    test("[LEDGER-518.2] takes a year for a card's number beside a word for a card or a payment", () => {
+      const words =
+        'Bankcard Visa Amex Eftpos Debit Credit Account Acct Prepaid Pay Purchase Charged Contactless'.split(
+          ' ',
+        );
+      expect(
+        words.map((word) => [word, read(rows(`${word} Pass ending in 2027`))]),
+      ).toEqual(words.map((word) => [word, CARD_READ]));
+    });
+  });
+
   test.each([
     ['XXXX XXXX', 'XXXX 0000'],
     ['XXXX XXXX XXXX', '0000'],
     ['0000 0000', '0000 0000'],
   ])(
-    "[LEDGER-518.1] returns no store from a card's number read in two pieces, %s and %s",
+    "[LEDGER-518.2] returns no store from a card's number read in two pieces, %s and %s",
     (one, two) => {
       const rows = (row: Row): Row[] => [
         row,

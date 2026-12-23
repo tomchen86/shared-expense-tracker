@@ -27,6 +27,14 @@ export interface HeaderActionsProps {
   /** A filter button (SHELL-72.3), whose accessible name is the action's label; left of the menu. */
   filter?: HeaderAction & { active?: boolean };
   /**
+   * A scan button (SHELL-114.1), whose accessible name is the action's label; left of confirm.
+   * Holding it offers `held` in this order, each with an SF Symbol in iOS's menu, and nothing
+   * while the button is disabled.
+   */
+  scan?: HeaderAction & {
+    held: { label: string; icon: string; onPress: () => void }[];
+  };
+  /**
    * The other actions, any number of them, in a menu named `label`: the accessible name of
    * its button and the title of Android's list dialog (SHELL-48.3). `badge` puts a dot on
    * the button, which is then named `badgeLabel` (GROUPS-175.3).

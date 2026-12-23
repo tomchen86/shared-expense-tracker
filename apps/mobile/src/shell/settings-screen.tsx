@@ -39,12 +39,17 @@ import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
 import { firstRange, today } from '../ledger/list-period';
 import { usePersonalTrashCount } from '../ledger/use-deleted-expenses';
+import { downloadScanner } from '../ledger/scan-receipt';
+import { defaultCurrency } from '../ledger/use-expense-form';
+import { useCanScan } from '../ledger/use-receipt-scan';
 import { useToday } from '../ledger/use-today';
 import {
   useAppearanceOption,
   useLocalIdentity,
   useSaveAppearanceOption,
   useSaveLocalName,
+  useSaveScanSetting,
+  useScanSetting,
 } from './local-data-gate';
 import { usePeriodPreferences } from './period-preferences';
 import { fontSizes } from '../ui/sizes';
@@ -80,6 +85,9 @@ export function SettingsScreen() {
   const day = useToday();
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
+  const canScan = useCanScan(defaultCurrency());
+  const scansReceipts = useScanSetting();
+  const saveScanSetting = useSaveScanSetting();
   const backup = useBackup();
   const move = useMove();
   const [name, setName] = useState(identity.name);
@@ -156,6 +164,16 @@ export function SettingsScreen() {
     } finally {
       savingAppearance.current = false;
       setIsSavingAppearance(false);
+    }
+  }
+
+  async function changeScanSetting(on: boolean) {
+    try {
+      await saveScanSetting(on);
+      // Ahead of the first scan, which nobody waits for (SHELL-113.1).
+      if (on) void downloadScanner();
+    } catch {
+      alertSaveFailed();
     }
   }
 
@@ -386,6 +404,21 @@ export function SettingsScreen() {
             onChange={(quarter) => change({ quarter })}
           />
         </GroupedSection>
+
+        {canScan && (
+          <>
+            <GroupedSection style={styles.nextSection}>
+              <SwitchRow
+                label={t('scan.setting')}
+                value={scansReceipts}
+                onChange={(on) => void changeScanSetting(on)}
+              />
+            </GroupedSection>
+            <Text style={[styles.note, { color: colors.textMuted }]}>
+              {t('scan.settingNote')}
+            </Text>
+          </>
+        )}
 
         <Text
           accessibilityRole="header"

@@ -1,0 +1,82 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-585.1] Turns on Scan Receipts in Settings, holds the scan button of New Expense for a photo or a file, and starts the camera’s scan with a tap'
+tags:
+  - android
+---
+# On Android, run this on an emulator image without the Play Store: one with it downloads Google's
+# scanner, whose own screen may then open, and the flow does not drive that.
+#
+# Only a device tells a tap from a long press, and shows the menu that iOS draws. The flow ends where
+# the scan with the camera begins. On such an emulator, which cannot download Google's scanner, that
+# is a message of LEDGER-583.1. On a simulator it is any of the three that LEDGER-585.1 names.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
+- tapOn: Add expense
+- waitForAnimationToEnd
+- assertVisible: Expense title
+- assertNotVisible: Scan Receipt
+- tapOn: Cancel
+- waitForAnimationToEnd
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Scan Receipts
+    direction: DOWN
+# The last rows of Settings stand under iOS's floating tab bar, which Maestro counts as visible.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
+- tapOn: Scan Receipts
+- tapOn: Expenses
+- waitForAnimationToEnd
+- tapOn: Add expense
+- waitForAnimationToEnd
+# Held, it offers the two others, and starts nothing.
+- longPressOn: Scan Receipt
+- waitForAnimationToEnd
+- assertVisible: Choose Photo
+- assertVisible: Choose File
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Cancel
+# iOS's menu has no Cancel: a press on the form's margin closes it and reaches nothing. The open
+# menu hides the form, and the simulator can drop such a press, which then runs once more.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn:
+                point: 3%,50%
+            - waitForAnimationToEnd
+            - assertVisible: Expense title
+- waitForAnimationToEnd
+- assertNotVisible: Choose Photo
+- assertVisible: Expense title
+# Tapped, it goes straight to the camera. On iOS 27.2 the document camera opens on a simulator too,
+# since Maestro allows the app everything, and the system's alert "Unable to capture media" stands
+# over it. The other texts are the camera's own, without that alert, the system's question, as
+# iOS 27 and earlier versions word it, and the app's message where there is no document camera.
+- tapOn: Scan Receipt
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Unable to capture media|Position the document in view.*|Allow .* to access your camera\?|.*Would Like to Access the Camera|Unable to Read Receipt
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: Unable to Scan|Unable to Read Receipt
+          timeout: 10000
