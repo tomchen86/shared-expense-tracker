@@ -117,7 +117,7 @@ export async function scanReceipt(
   const before = latest;
   if (before && (before.open || (before.choosing && !before.over)))
     return CANCELLED;
-  const scan: Scan = { choosing: true, open: false, over: !!signal?.aborted };
+  const scan: Scan = { choosing: true, open: false, over: false };
   latest = scan;
   signal?.addEventListener('abort', () => end(scan));
   scan.ended = takeThePlaceOf(before).then(() =>
@@ -160,6 +160,7 @@ async function read(
   source: ReceiptSource,
   onReading: () => void,
 ): Promise<ReceiptScan> {
+  // It may have been ended while it waited for the one before.
   goOn(scan);
   if (!isNewEnough(await androidLevel())) return notRead('noScanner');
   const missing = source === 'camera' && (await whyNoCamera(scan));

@@ -10,7 +10,6 @@ import {
 import { AccessibilityInfo, Alert, AppState } from 'react-native';
 import { useRoute } from 'expo-router/react-navigation';
 import {
-  cleanSyncText,
   currencyDecimals,
   formatAmount,
   readReceipt,
@@ -193,7 +192,7 @@ function fillIn(
   { totalMinor, store, date }: ReceiptReading,
 ) {
   const read = {
-    title: store && cleanSyncText(store),
+    title: store,
     amount:
       totalMinor === undefined ? undefined : formatAmount(totalMinor, currency),
     date: date !== undefined && date <= today() ? date : undefined,
