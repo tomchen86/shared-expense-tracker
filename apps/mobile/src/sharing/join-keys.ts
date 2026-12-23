@@ -19,9 +19,20 @@ async function readJoinKeys(code: string) {
   return { groupId, epoch: Number(epoch) };
 }
 
-/** Remembers that joining through the invite `code` saved the group's keys up to `epoch`. */
-export function rememberJoinKeys(code: string, groupId: string, epoch: number) {
-  return SecureStore.setItemAsync(
+/**
+ * Remembers, before the key of `epoch` is saved, that joining through the invite `code`
+ * saves the group's keys up to it. A later epoch that an earlier try remembered stays, as
+ * its key does. Rejects when the entry cannot be read: written over, it could name fewer
+ * keys than the secure store holds.
+ */
+export async function rememberJoinKeys(
+  code: string,
+  groupId: string,
+  epoch: number,
+) {
+  const saved = await readJoinKeys(code);
+  if (saved?.groupId === groupId && saved.epoch >= epoch) return;
+  await SecureStore.setItemAsync(
     entry(code),
     `${groupId}.${epoch}`,
     SEED_OPTIONS,

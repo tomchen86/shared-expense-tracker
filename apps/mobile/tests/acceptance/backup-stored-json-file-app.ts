@@ -409,7 +409,8 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
 
 /**
  * That file with a row in each table that had none, and text in columns that held none, as
- * a file edited by hand: Dinner has the note Oat milk, a store, and a split By item whose
+ * a file edited by hand: Dinner has the note Oat milk, a store, with a short address where the
+ * file's expenses have a column for one (LEDGER-485.1), and a split By item whose
  * item Wine is for one of its people, with the left over shared by that one; Brunch is split
  * By percentage; Brisbane's list has an order and no filter; Brisbane has an invite and
  * another whose card is not uploaded yet; the phone has a device identity and two join
@@ -419,8 +420,14 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
  * (SYNC-161.1), so that the one that changed Brunch's amount is the one waiting. The
  * columns that still hold no text are TEXT_COLUMNS_WITH_NO_TEXT.
  */
-export const withARowInEachTable = (file: string) =>
-  edited(
+export function withARowInEachTable(file: string) {
+  const [{ columns }] = rowsIn<{ columns: number }>(
+    file,
+    "SELECT count(*) AS columns FROM pragma_table_info('expenses') WHERE name = 'storeShortAddress'",
+  );
+  const shortAddress =
+    columns === 0 ? '' : "storeShortAddress = '7 Xinyi Rd', ";
+  return edited(
     file,
     `INSERT INTO join_requests (code, secret, groupName, name)
        VALUES ('3q2-7wEjRWeJq83vEjRWeA', '${Buffer.alloc(32, 1).toString('base64url')}', 'Tokyo', 'Taylor');
@@ -439,7 +446,7 @@ export const withARowInEachTable = (file: string) =>
        VALUES ((SELECT id FROM groups WHERE name = 'Brisbane'), 'newest', ${NO_FILTER}, '[]');
      INSERT OR IGNORE INTO seen_deletions (expenseId)
        SELECT id FROM expenses WHERE title = 'Dinner';
-     UPDATE expenses SET storeName = 'Starbucks', storeAddress = 'No. 7', note = 'Oat milk',
+     UPDATE expenses SET storeName = 'Starbucks', storeAddress = 'No. 7', ${shortAddress}note = 'Oat milk',
        storeStamp = '{"ms":1,"counter":0,"device":"phone-a"}' WHERE title = 'Dinner';
      UPDATE categories SET icon = 'abc', createdByUserId = (SELECT userId FROM local_identity)
        WHERE position = (SELECT min(position) FROM categories);
@@ -465,6 +472,7 @@ export const withARowInEachTable = (file: string) =>
      INSERT INTO sync_uploaded_events (eventId)
        SELECT id FROM sync_outbox WHERE content LIKE '%"type":"repayment"%'`,
   );
+}
 
 /**
  * The columns declared TEXT that hold no text in that file, as `table.column`, in the order
