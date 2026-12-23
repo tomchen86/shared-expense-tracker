@@ -46,6 +46,8 @@ export interface SyncSplit {
   /** In order. */
   rows: SyncSplitRow[];
   rest: SyncSplitRest;
+  /** The money off all the rows together (SYNC-565.1). Left out when there is none. */
+  discountMinor?: number;
 }
 
 /** An amount with its currency and who paid and shares it: one unit (SYNC-12.2). */

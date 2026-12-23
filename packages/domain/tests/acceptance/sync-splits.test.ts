@@ -87,7 +87,7 @@ function expectRefused(value: unknown) {
   expect(verdictOn(value)).toEqual(structure);
 }
 
-// SYNC-381.1: what a split may hold
+// SYNC-381.2: what a split may hold
 
 test.each<[string, unknown]>([
   ['equally', EQUAL_SPLIT],
@@ -130,11 +130,11 @@ test.each<[string, unknown]>([
     'by amount between one person, with a row for them',
     { ...byAmount([row(1, ['blake'])]), participants: ['blake'] },
   ],
-])('[SYNC-381.1] [SYNC-5.3] a split %s is valid', (_name, value) => {
+])('[SYNC-381.2] [SYNC-5.3] a split %s is valid', (_name, value) => {
   expectValid(value);
 });
 
-test('[SYNC-381.1] money with no split stays valid, and a first event may hold a split', () => {
+test('[SYNC-381.2] money with no split stays valid, and a first event may hold a split', () => {
   const first = unitsEvent('expense', 'dinner', CREATED, {
     ...DINNER,
     money: split(ITEMS),
@@ -146,7 +146,7 @@ test('[SYNC-381.1] money with no split stays valid, and a first event may hold a
   expect(judge(first)).toEqual({ status: 'valid', event: first });
 });
 
-test('[SYNC-381.1] a split is not checked against the shares or the members', () => {
+test('[SYNC-381.2] a split is not checked against the shares or the members', () => {
   expectValid({
     ...EQUAL_SPLIT,
     way: 'percentage',
@@ -177,12 +177,12 @@ test.each<[string, unknown]>([
     'participants on a proportional rest',
     byItem([], { ...PROPORTIONAL, participants: [] }),
   ],
-])('[SYNC-381.1] refuses a split with %s for its structure', (_name, value) => {
+])('[SYNC-381.2] refuses a split with %s for its structure', (_name, value) => {
   expectRefused(value);
 });
 
 test.each(['weight', '', 1])(
-  '[SYNC-381.1] refuses a split whose way is %p for its structure',
+  '[SYNC-381.2] refuses a split whose way is %p for its structure',
   (way) => {
     expectRefused({ ...byItem(), way });
   },
@@ -195,7 +195,7 @@ test.each<[string, unknown]>([
   ['one person twice', ['blake', 'taylor', 'blake']],
   ['a text instead of a list', 'blake'],
 ])(
-  '[SYNC-381.1] refuses a split between %s for its structure',
+  '[SYNC-381.2] refuses a split between %s for its structure',
   (_name, participants) => {
     expectRefused({ way: 'item', participants, rows: [], rest: equally() });
   },
@@ -210,7 +210,7 @@ test.each<[string, unknown]>([
   ['an empty name', row(1, [], '')],
   ['a number for a name', row(1, [], 7)],
   ['a text for its people', row(1, 'blake')],
-])('[SYNC-381.1] refuses a row with %s for its structure', (_name, value) => {
+])('[SYNC-381.2] refuses a row with %s for its structure', (_name, value) => {
   expectRefused(byItem([value]));
 });
 
@@ -252,7 +252,7 @@ test.each<[string, unknown]>([
   ],
   ['in a way that does not exist', { kind: 'weight' }],
 ])(
-  '[SYNC-381.1] refuses a split whose rest is split %s for its structure',
+  '[SYNC-381.2] refuses a split whose rest is split %s for its structure',
   (_name, rest) => {
     expectRefused(byItem([], rest));
   },
@@ -296,7 +296,7 @@ test.each<[string, unknown]>([
     byAmount([row(1, ['blake']), row(2, ['blake'])]),
   ],
 ])(
-  '[SYNC-381.1] refuses %s for its structure: the rows and the rest follow the way',
+  '[SYNC-381.2] refuses %s for its structure: the rows and the rest follow the way',
   (_name, value) => {
     expectRefused(value);
   },
@@ -331,15 +331,110 @@ test.each<[string, unknown]>([
     byAmount([row(3000, ['taylor']), row(2000, ['blake'])], equally(['casey'])),
   ],
 ])(
-  '[SYNC-381.1] refuses %s for its structure: a split is written one way',
+  '[SYNC-381.2] refuses %s for its structure: a split is written one way',
   (_name, value) => {
     expectRefused(value);
   },
 );
 
-// SYNC-8.2: the rows add up to no more than the amount
+// SYNC-565.1: the money off all the rows of a split By item
 
-test('[SYNC-8.2] [SYNC-381.1] refuses rows that add up to more than the amount for its sum, and for its structure when that is broken too', () => {
+/** Dinner's items with this discount. */
+const discounted = (discountMinor: unknown, rest: unknown = equally()) => ({
+  ...ITEMS,
+  rest,
+  discountMinor,
+});
+
+/** Refused for its structure, while the same event with a discount of 2000 on Dinner's items is valid. */
+function expectDiscountRefused(value: unknown) {
+  expect(verdictOn(discounted(2000))).toMatchObject({ status: 'valid' });
+  expect(verdictOn(value)).toEqual(structure);
+}
+
+test.each<[string, unknown]>([
+  ['of 1', discounted(1)],
+  ['of all the rows', discounted(10001)],
+  [
+    'of the most an amount can be',
+    {
+      ...byItem([row(999_999_999_999), row(1000, ['blake'])]),
+      discountMinor: 999_999_999_999,
+    },
+  ],
+  ['with the rest for one person', discounted(2000, equally(['blake']))],
+  ['with the rest by percentage', discounted(2000, byPercentage(40, 35, 25))],
+  ['with the rest in proportion', discounted(2000, PROPORTIONAL)],
+])(
+  '[SYNC-565.1] [SYNC-381.2] a split By item with a discount %s is valid',
+  (_name, value) => {
+    expectValid(value);
+  },
+);
+
+test.each<[string, unknown]>([
+  ['null', null],
+  ['0', 0],
+  ['-1', -1],
+  ['0.5', 0.5],
+  ['more than the limit', 1_000_000_000_000],
+  ['a text', '2000'],
+  ['a boolean', true],
+])(
+  '[SYNC-565.1] refuses a discount that is %s for its structure: a split with none leaves it out',
+  (_name, discountMinor) => {
+    expectDiscountRefused(discounted(discountMinor));
+  },
+);
+
+test.each<[string, object]>([
+  ['Equally', EQUAL_SPLIT],
+  [
+    'By percentage',
+    { ...EQUAL_SPLIT, way: 'percentage', rest: byPercentage(40, 35, 25) },
+  ],
+  ['By amount', byAmount([row(3000, ['blake'])])],
+])(
+  '[SYNC-565.1] refuses a discount on a split %s for its structure',
+  (_name, value) => {
+    expectDiscountRefused({ ...value, discountMinor: 1 });
+  },
+);
+
+test('[SYNC-381.2] refuses a split that carries anything else beside a discount', () => {
+  expectDiscountRefused({ ...discounted(2000), note: 'x' });
+});
+
+test.each<[string, object]>([
+  ['no discount', ITEMS],
+  ['another discount', discounted(500)],
+])(
+  '[SYNC-565.1] [SYNC-12.2] a later money with %s replaces the one with a discount, whichever arrives first',
+  (_name, later) => {
+    expectValid(discounted(2000));
+    const first = splitChange(
+      at(2000, 0, 'phone-a'),
+      discounted(2000),
+      CREATED,
+    );
+    const second = splitChange(at(3000, 0, 'phone-b'), later, CREATED);
+
+    for (const order of bothOrders(first, second)) {
+      const kept = unit(merged(order, dinner()), 'money');
+      expect(kept).toEqual({
+        value: { ...DINNER_MONEY, split: later },
+        stamp: at(3000, 0, 'phone-b'),
+      });
+      expect(Object.keys((kept?.value as SyncMoney).split!)).toEqual(
+        Object.keys(later),
+      );
+    }
+  },
+);
+
+// SYNC-8.3: the rows, less the discount, add up to no more than the amount
+
+test('[SYNC-8.3] [SYNC-381.2] refuses rows that add up to more than the amount for its sum, and for its structure when that is broken too', () => {
   const tooMuch = byItem([row(4002, [], 'Pizza'), row(6000, [], 'Drinks')]);
   const largest = 999_999_999_999;
 
@@ -359,8 +454,20 @@ test.each([
   ['the whole amount', [4001, 6000]],
   ['less than the amount', [4000, 6000]],
   ['nothing', [0, 0]],
-])('[SYNC-8.2] rows that add up to %s are valid', (_name, amounts) => {
+])('[SYNC-8.3] rows that add up to %s are valid', (_name, amounts) => {
   expectValid(byItem(amounts.map((amount) => row(amount))));
+});
+
+test('[SYNC-8.3] rows above the amount are valid with a discount that brings them down to it, and refused for their sum when it takes off less, or more than all of them', () => {
+  const twelve = (discountMinor: number) => ({
+    ...byItem([row(6000, [], 'Pizza'), row(6001, [], 'Drinks')]),
+    discountMinor,
+  });
+
+  for (const discountMinor of [2000, 2001, 12001])
+    expectValid(twelve(discountMinor));
+  for (const discountMinor of [1999, 12002])
+    expect(verdictOn(twelve(discountMinor))).toEqual(refused('sum'));
 });
 
 // SYNC-12.2: the split is replaced with the money
@@ -419,13 +526,25 @@ test("[SYNC-14.2] money whose split differs from yours in one row's name overrod
   expect(overridden(noodles, ramen)).toBe(true);
 });
 
-test('[SYNC-14.2] [SYNC-388.1] money with the same split as yours, in every part, did not override it', () => {
+test('[SYNC-14.2] [SYNC-388.2] money whose split differs from yours only in its discount, or in having one, overrode it', () => {
+  expectValid(discounted(2000));
+  const [yours, theirs] = [2000, 500].map(
+    (discountMinor) => discounted(discountMinor) as SyncSplit,
+  );
+
+  expect(overridden(yours, theirs)).toBe(true);
+  expect(overridden(yours, ITEMS)).toBe(true);
+  expect(overridden(ITEMS, theirs)).toBe(true);
+  expect(overridden(yours, structuredClone(yours))).toBe(false);
+});
+
+test('[SYNC-14.2] [SYNC-388.2] money with the same split as yours, in every part, did not override it', () => {
   expect(overridden(undefined, EQUAL_SPLIT)).toBe(true);
   expect(overridden(ITEMS, structuredClone(ITEMS))).toBe(false);
   expect(overridden(EQUAL_SPLIT, structuredClone(EQUAL_SPLIT))).toBe(false);
 });
 
-// SYNC-19.3 and SYNC-388.1: equal stamps
+// SYNC-19.3 and SYNC-388.2: equal stamps
 
 const TIED = at(2000, 0, 'phone-a');
 const inSnapshot = (record: SyncRecord): SyncSnapshotRecord => ({
@@ -473,7 +592,7 @@ function tiedWinner(first: unknown, second: unknown) {
   return kept?.split;
 }
 
-test('[SYNC-381.1] [SYNC-14.2] [SYNC-388.1] two phones that write the same amounts by amount write the same split, and the rows in another order are refused', () => {
+test('[SYNC-381.2] [SYNC-14.2] [SYNC-388.2] two phones that write the same amounts by amount write the same split, and the rows in another order are refused', () => {
   const rows = [row(2000, ['blake']), row(3000, ['taylor'])];
   const amounts = () => byAmount(rows, equally(['casey'])) as SyncSplit;
 
@@ -498,7 +617,7 @@ test('[SYNC-19.3] at one stamp the larger amount is kept over a smaller amount t
   expect(tiedMoney(smaller, DINNER_MONEY)).toEqual(DINNER_MONEY);
 });
 
-test('[SYNC-19.3] [SYNC-388.1] at one stamp money with a split is kept over the same money with none', () => {
+test('[SYNC-19.3] [SYNC-388.2] at one stamp money with a split is kept over the same money with none', () => {
   expect(tiedWinner(undefined, EQUAL_SPLIT)).toEqual(EQUAL_SPLIT);
   expect(tiedWinner(ITEMS, undefined)).toEqual(ITEMS);
 });
@@ -511,7 +630,7 @@ test.each<[string, unknown, unknown]>([
     byItem([], byPercentage(40, 35, 25)),
     { ...EQUAL_SPLIT, way: 'percentage', rest: byPercentage(40, 35, 25) },
   ],
-])('[SYNC-388.1] at one stamp the way keeps %s', (_name, smaller, larger) => {
+])('[SYNC-388.2] at one stamp the way keeps %s', (_name, smaller, larger) => {
   expect(tiedWinner(smaller, larger)).toEqual(larger);
 });
 
@@ -520,7 +639,7 @@ test.each([
   ['the later ID', ['blake', 'casey'], ['blake', 'taylor']],
   ['the later first ID', ['blake', 'taylor'], ['taylor', 'blake']],
 ])(
-  '[SYNC-388.1] at one stamp the people of a split keep %s',
+  '[SYNC-388.2] at one stamp the people of a split keep %s',
   (_name, smaller, larger) => {
     const between = (participants: string[]) => ({ ...byItem(), participants });
 
@@ -551,7 +670,7 @@ test.each<[string, unknown[], unknown[]]>([
   ],
   ['more rows', [row(4001, [], 'Pizza')], [row(4001, [], 'Pizza'), DRINKS]],
 ])(
-  '[SYNC-388.1] at one stamp the rows of a split keep %s',
+  '[SYNC-388.2] at one stamp the rows of a split keep %s',
   (_name, smaller, larger) => {
     expect(tiedWinner(byItem(smaller), byItem(larger))).toEqual(byItem(larger));
   },
@@ -568,7 +687,7 @@ test.each<[string, unknown, unknown]>([
     byPercentage(50, 50, 0),
   ],
 ])(
-  '[SYNC-388.1] at one stamp the rest of a split keeps %s',
+  '[SYNC-388.2] at one stamp the rest of a split keeps %s',
   (_name, smaller, larger) => {
     const rows = [row(4001, [], 'Pizza')];
 
@@ -578,7 +697,28 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.9: a snapshot that holds splits
+test.each<[string, unknown, unknown]>([
+  ['a discount over none', ITEMS, discounted(1)],
+  [
+    'the larger discount, compared as a number',
+    discounted(900),
+    discounted(1000),
+  ],
+  [
+    'the rest in proportion with no discount over the rest equally with one',
+    discounted(1000),
+    { ...ITEMS, rest: PROPORTIONAL },
+  ],
+])(
+  '[SYNC-388.2] at one stamp the discount is compared last, and keeps %s',
+  (_name, smaller, larger) => {
+    expectValid(discounted(1000));
+
+    expect(tiedWinner(smaller, larger)).toEqual(larger);
+  },
+);
+
+// SYNC-98.10: a snapshot that holds splits
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -606,7 +746,7 @@ const snapshotWith = (dinnerMoney: unknown) => ({
   ],
 });
 
-test('[SYNC-98.9] a snapshot may hold money with a split', () => {
+test('[SYNC-98.10] a snapshot may hold money with a split', () => {
   const content = snapshotWith(split(ITEMS));
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -621,7 +761,7 @@ test.each<[string, unknown]>([
     'rows that add up to more than the amount',
     byItem([row(4002, [], 'Pizza'), row(6000, [], 'Drinks')]),
   ],
-])('[SYNC-98.9] refuses a snapshot whose money holds %s', (_name, value) => {
+])('[SYNC-98.10] refuses a snapshot whose money holds %s', (_name, value) => {
   expect({
     valid: checkSyncSnapshot(snapshotWith(split(ITEMS))),
     invalid: checkSyncSnapshot(snapshotWith(split(value))),
@@ -629,6 +769,19 @@ test.each<[string, unknown]>([
     valid: expect.objectContaining({ status: 'valid' }),
     invalid: { status: 'refused' },
   });
+});
+
+test('[SYNC-98.10] [SYNC-565.1] a snapshot may hold a split with a discount, but not one of 0 or of more than the rows', () => {
+  const content = snapshotWith(split(discounted(2000)));
+
+  expect(checkSyncSnapshot(content)).toEqual({
+    status: 'valid',
+    snapshot: content,
+  });
+  for (const discountMinor of [0, 10002])
+    expect(
+      checkSyncSnapshot(snapshotWith(split(discounted(discountMinor)))),
+    ).toEqual({ status: 'refused' });
 });
 
 // Found by the review of PR 335: a list with an empty slot, and numbers compared as text
@@ -641,7 +794,7 @@ test.each<[string, unknown]>([
   ['the people of a row', byItem([row(1, new Array(1))])],
   ['the people who share the rest', byItem([], equally(new Array(1)))],
 ])(
-  '[SYNC-381.1] refuses a split with an empty slot in %s for its structure: sent as JSON the slot is a null, which every receiver refuses',
+  '[SYNC-381.2] refuses a split with an empty slot in %s for its structure: sent as JSON the slot is a null, which every receiver refuses',
   (_name, value) => {
     expectRefused(value);
   },
@@ -655,7 +808,7 @@ test.each<[string, unknown, unknown]>([
     byItem([], byPercentage(10, 90, 0)),
   ],
 ])(
-  '[SYNC-388.1] at one stamp amounts and percentages are compared as numbers, not as text: %s',
+  '[SYNC-388.2] at one stamp amounts and percentages are compared as numbers, not as text: %s',
   (_name, smaller, larger) => {
     expect(tiedWinner(smaller, larger)).toEqual(larger);
   },

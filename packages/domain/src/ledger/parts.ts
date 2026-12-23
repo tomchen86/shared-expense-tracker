@@ -87,3 +87,21 @@ export function splitInParts<P>(
     });
   return shares;
 }
+
+/**
+ * Shares of `amountMinor` for `participants`, in their order, from the parts it is split in, with
+ * `discountMinor` off all of them together. What they leave of the amount is split by the weights
+ * of `rest`, or follows the parts without them. Rounded once across all of it, or undefined when
+ * the split is rejected (LEDGER-610.1, LEDGER-611.1).
+ */
+export function splitDiscountedParts<P>(
+  /* eslint-disable @typescript-eslint/no-unused-vars -- a stub: it rejects every split */
+  amountMinor: number,
+  participants: readonly P[],
+  parts: readonly PartOf<P>[],
+  discountMinor: number,
+  rest?: readonly WeightOf<P>[],
+  /* eslint-enable @typescript-eslint/no-unused-vars */
+): Share<P>[] | undefined {
+  return undefined;
+}

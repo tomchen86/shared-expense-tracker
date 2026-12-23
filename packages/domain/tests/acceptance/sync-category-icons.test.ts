@@ -212,7 +212,7 @@ test.each<[string, unknown]>([
     'a category with its icon unit alone',
     always('category', 'cat-hotels', { icon: HOTEL }),
   ],
-])('[SYNC-469.1] [SYNC-98.9] a snapshot may hold %s', (_name, record) => {
+])('[SYNC-469.1] [SYNC-98.10] a snapshot may hold %s', (_name, record) => {
   const content = snapshotWith(record);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -246,7 +246,7 @@ test.each<[string, unknown]>([
     'an icon on a member',
     always('member', BLAKE_ID, { name: 'Blake', removed: false, icon: FUEL }),
   ],
-])('[SYNC-469.1] [SYNC-98.9] refuses a snapshot with %s', (name, record) => {
+])('[SYNC-469.1] [SYNC-98.10] refuses a snapshot with %s', (name, record) => {
   // The group's own record is replaced, not added a second time.
   const content = snapshotWith(record);
   if (name === 'an icon on the group') content.records.shift();
