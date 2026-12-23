@@ -38,7 +38,7 @@ export function useMembersFromPush(
   }, [db, focused, group, id, membersTap]);
 }
 
-// Each Members that cannot be closed now, and the taps that wait for it (SHARING-467.2).
+// Each Members that cannot be closed now, and the taps that wait for it (SHARING-467.3).
 const held = new Set<object>();
 const waiting = new Set<() => void>();
 
@@ -152,7 +152,7 @@ export function usePushTaps(
         } while (held.size > 0);
         if (tap === current && group) {
           close();
-          // Else a second screen of the group would open over it (SHARING-467.2).
+          // Else a second screen of the group would open over it (SHARING-467.3).
           closeMembers(navigation);
           navigateToGroup(group);
         }

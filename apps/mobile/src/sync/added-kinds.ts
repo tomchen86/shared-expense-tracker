@@ -15,7 +15,7 @@ const TABLES: Record<AddedKind, string> = {
 };
 
 /**
- * What a record's first event holds, no unit of it with a base: an expense's (SYNC-22.3),
+ * What a record's first event holds, no unit of it with a base: an expense's (SYNC-22.4),
  * which has the store too when there is one, and a repayment's (SYNC-421.1, SYNC-427.3).
  * No later event the app writes holds all of them.
  */

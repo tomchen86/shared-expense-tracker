@@ -367,7 +367,7 @@ export function useJoinGroup() {
   // Coming back to the loaded app after an import is no opening: an import connects to no
   // server (BACKUP-11.4), so what it brought is asked about at the next opening. After a
   // move it asks, but the push token waits for the next opening: the move has handed it
-  // (SHARING-412.2, SHARING-413.2).
+  // (SHARING-412.2, SHARING-413.3).
   useEffect(() => {
     const askAll = (opened = true) => {
       const requests = listJoinRequests(db);
