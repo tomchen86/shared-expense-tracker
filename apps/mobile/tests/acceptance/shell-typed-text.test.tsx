@@ -466,7 +466,7 @@ test('[SHELL-76.1] adds the member under the name without the line feed that the
   const field = memberField()!;
   await fireEvent.changeText(field, 'Ca');
 
-  // On a busy phone a Return comes with text the field has not shown yet (GROUPS-31.3).
+  // On a busy phone a Return comes with text the field has not shown yet (GROUPS-31.4).
   await act(async () => {
     await fireEvent(field, 'submitEditing', {
       nativeEvent: { text: `Ca${LINE_FEED}sey` },

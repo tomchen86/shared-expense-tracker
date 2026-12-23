@@ -105,8 +105,8 @@ const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
 const expectHandOvers = (count: number) =>
   waitFor(() => expect(handOvers()).toHaveLength(count));
 
-describe('SHARING-410.1', () => {
-  test('[SHARING-410.1] shows no prompt when Members opens or Invite with Link is tapped, and asks once when Invite shows the link', async () => {
+describe('SHARING-410.2', () => {
+  test('[SHARING-410.2] shows no prompt when Members opens or Invite with Link is tapped, and asks once when Invite shows the link', async () => {
     userWillAnswer('later');
     await startAt(BRISBANE);
     await showMembers('Brisbane');
@@ -131,7 +131,7 @@ describe('SHARING-410.1', () => {
     expect(shownLink()).toBeDefined();
   });
 
-  test('[SHARING-410.1] does not ask when the invite cannot be prepared, and asks when Try Again shows it', async () => {
+  test('[SHARING-410.2] does not ask when the invite cannot be prepared, and asks when Try Again shows it', async () => {
     await startAt(BRISBANE);
     goOffline();
     await invite('Brisbane');
@@ -146,7 +146,7 @@ describe('SHARING-410.1', () => {
     expect(promptsShown()).toBe(1);
   });
 
-  test('[SHARING-410.1] does not ask a second time when Invite shows the stored invite again, whatever the answer was', async () => {
+  test('[SHARING-410.2] does not ask a second time when Invite shows the stored invite again, whatever the answer was', async () => {
     userWillAnswer("Don't Allow");
     await startAt(BRISBANE);
     await invited('Brisbane');
@@ -163,8 +163,8 @@ describe('SHARING-410.1', () => {
   });
 });
 
-describe('SHARING-411.2', () => {
-  test('[SHARING-411.2] [SHARING-423.1] the first invite reports the language in use when the link becomes available', async () => {
+describe('SHARING-411.3', () => {
+  test('[SHARING-411.3] [SHARING-423.1] the first invite reports the language in use when the link becomes available', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     await showMembers('Brisbane');
@@ -188,7 +188,7 @@ describe('SHARING-411.2', () => {
     ]);
   });
 
-  test("[SHARING-411.2] hands the push token once the user allows at the first invite: a signed PUT /push-token with this phone's device identity", async () => {
+  test("[SHARING-411.3] hands the push token once the user allows at the first invite: a signed PUT /push-token with this phone's device identity", async () => {
     userWillAnswer('later');
     await startAt(BRISBANE);
     await invited('Brisbane');
@@ -208,7 +208,7 @@ describe('SHARING-411.2', () => {
     expect(await verifies(handed, registeredKeyOf(device)!)).toBe(true);
   });
 
-  test('[SHARING-411.2] [SHARING-413.3] the next invite shows immediately but its hand-over waits for the first answer', async () => {
+  test('[SHARING-411.3] [SHARING-413.3] the next invite shows immediately but its hand-over waits for the first answer', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     let held = false;
@@ -228,7 +228,7 @@ describe('SHARING-411.2', () => {
     expect(beforeAnswer).toBe(1);
   });
 
-  test('[SHARING-411.2] hands the token each time Invite shows an invite while notifications are allowed, with no prompt', async () => {
+  test('[SHARING-411.3] hands the token each time Invite shows an invite while notifications are allowed, with no prompt', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startAt(BRISBANE);
     await invited('Brisbane');

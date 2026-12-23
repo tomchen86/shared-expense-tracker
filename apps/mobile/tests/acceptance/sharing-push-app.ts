@@ -13,6 +13,9 @@ import { settle } from './shell-appearance-app';
 export const DANA_TOKEN = 'ExponentPushToken[DanaDanaDanaDanaDanaDa]';
 export const TAYLOR_TOKEN = 'ExponentPushToken[TaylorTaylorTaylorTayl]';
 
+/** Android's notification categories, by the ID a push names (SHARING-468.1). */
+export type PushCategory = 'join-requests' | 'new-expenses' | 'repayments';
+
 /** How the user answers the system's prompt; `later` leaves it showing. */
 export type PromptAnswer = 'Allow' | "Don't Allow" | 'later';
 
@@ -32,6 +35,12 @@ const system = {
   /** Taps no listener has been told of yet: the one that launches the app. */
   waitingTaps: [] as unknown[],
   deciders: new Set<(data: unknown) => PushPresentation>(),
+  /** The categories Android keeps for the app, by ID, each with its name. */
+  categories: {} as Partial<Record<PushCategory, string>>,
+  /** The categories the user has turned off in Android's settings. */
+  categoriesOff: [] as PushCategory[],
+  /** How many times the app has opened its page of the system's settings. */
+  settingsOpened: 0,
 };
 
 /**
@@ -56,6 +65,9 @@ export function resetPush({
   system.tapListeners.clear();
   system.waitingTaps = [];
   system.deciders.clear();
+  system.categories = {};
+  system.categoriesOff = [];
+  system.settingsOpened = 0;
 }
 
 /**
@@ -112,7 +124,32 @@ export const pushStandIn = {
       system.deciders.delete(decide);
     };
   },
+  /** Has Android keep these notification categories under these names. iOS has none: there the app's function does nothing. */
+  namePushCategories: async (
+    names: Record<PushCategory, string>,
+  ): Promise<void> => {
+    system.categories = { ...system.categories, ...names };
+  },
+  /** The categories the user has turned off in Android's settings; none on iOS. */
+  readPushCategoriesOff: async (): Promise<PushCategory[]> => [
+    ...system.categoriesOff,
+  ],
+  /** Opens this app's notification settings in the system's settings. */
+  openPushSettings: async (): Promise<void> => {
+    system.settingsOpened += 1;
+  },
 };
+
+/** The categories Android keeps for the app, each with its name. */
+export const pushCategories = () => ({ ...system.categories });
+
+/** The user has turned these categories, and no other, off in Android's settings. */
+export function categoriesAreOff(...categories: PushCategory[]) {
+  system.categoriesOff = categories;
+}
+
+/** How many times the app has opened its page of the system's settings. */
+export const settingsOpened = () => system.settingsOpened;
 
 /** From now on the user answers the system's prompt so. */
 export function userWillAnswer(answer: PromptAnswer) {

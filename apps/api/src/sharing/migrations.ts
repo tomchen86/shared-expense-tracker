@@ -365,4 +365,18 @@ export const sharingMigrations: readonly Migration[] = [
         CHECK (language IN ('en', 'zh-Hant'));
     `,
   },
+  {
+    name: 'sharing/0014-add-notification-settings',
+    // The defaults are the settings of a member phone that has changed none
+    // (SHARING-453.1): the phones that are member phones already take them, and so do
+    // those the Worker deployed before this one admits (ADR-0019).
+    sql: `
+      ALTER TABLE group_members
+        ADD COLUMN notify_join_requests boolean NOT NULL DEFAULT true,
+        ADD COLUMN notify_expenses boolean NOT NULL DEFAULT false,
+        ADD COLUMN notify_repayments boolean NOT NULL DEFAULT true,
+        ADD COLUMN expense_pushed_at_ms bigint,
+        ADD COLUMN repayment_pushed_at_ms bigint;
+    `,
+  },
 ];

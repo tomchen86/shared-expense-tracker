@@ -184,7 +184,7 @@ module.exports = {
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 90.9 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 91.7 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
     // and what the member's phone and the applicant's phone do with them. No acceptance test
@@ -254,7 +254,7 @@ module.exports = {
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.03 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 90.56 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
@@ -287,7 +287,7 @@ module.exports = {
     // fails it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
     './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
-    './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
+    './apps/api/src/sharing/transfers.ts': { branches: 98.64 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
@@ -311,6 +311,17 @@ module.exports = {
     './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
     './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
+    // Pushes of new expenses and repayments (ADR-0077): the kinds an upload says it brings,
+    // which the phone works out in one place, whom the API pushes them to and how often, and
+    // each member phone's settings, with the section of Members that shows them. Left are
+    // guards no acceptance test reaches: an answer of Expo that is no object, settings
+    // that come after Members asked again or closed, and a button held down.
+    './packages/domain/src/api/notification-settings.ts': { branches: 100 },
+    './apps/api/src/sharing/push.ts': { branches: 97.91 },
+    './apps/api/src/sharing/notification-routes.ts': { branches: 100 },
+    './apps/mobile/src/sync/added-kinds.ts': { branches: 100 },
+    './apps/mobile/src/sharing/notification-settings.ts': { branches: 100 },
+    './apps/mobile/src/groups/notification-section.tsx': { branches: 95.83 },
   },
   testTimeout: 15000,
 };

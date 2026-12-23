@@ -538,7 +538,7 @@ export async function openedByThisPhone(
   return plaintext === undefined ? undefined : (JSON.parse(plaintext) as never);
 }
 
-/** The plaintext of an event this phone sent (SYNC-67.1), opened as openedByThisPhone opens it. */
+/** The plaintext of an event this phone sent (SYNC-67.2), opened as openedByThisPhone opens it. */
 export async function plaintextByThisPhone(
   group: string,
   epoch: number,

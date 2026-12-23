@@ -137,7 +137,7 @@ export function isFinishTransferRequest(
       (group) =>
         hasExactly(group, ['groupId', 'events']) &&
         isId(group.groupId) &&
-        // As an upload's events (SYNC-53.1).
+        // As an upload's events (SYNC-53.2).
         isUploadEventsRequest({ epoch: 1, events: group.events }),
     )
   )

@@ -51,7 +51,7 @@ import { hasClock } from './sync-status-app';
 // capability's own functions, on the app's own connection, as in
 // backup-stored-json-add-back.test.tsx: `readExportFile` resolves for a file that Import
 // Data answers with "Replace All Data?", and `importData` is its Replace. The last test
-// reads what the phone uploads of such an event once it has a network again (SYNC-67.1).
+// reads what the phone uploads of such an event once it has a network again (SYNC-67.2).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -263,7 +263,7 @@ test.each<[string, (file: string) => Twice]>([
   },
 );
 
-test('[SYNC-67.1] [BACKUP-60.1] uploads as its plaintext the JSON of what an unsent event holds, with its record ID written once, after an import in which that event writes the ID of its record twice', async () => {
+test('[SYNC-67.2] [BACKUP-60.1] uploads as its plaintext the JSON of what an unsent event holds, with its record ID written once, after an import in which that event writes the ID of its record twice', async () => {
   await startSynced();
   await add('Lunch');
   await expectAllUploaded();

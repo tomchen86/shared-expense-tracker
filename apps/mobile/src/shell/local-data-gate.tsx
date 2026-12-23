@@ -73,12 +73,20 @@ async function readLocalData(transaction: SqlExecutor) {
   };
 }
 
-interface LocalDataContextValue extends LocalData {
+/** What everything inside the gate last started on. */
+export type StartedOn =
+  /** The app was launched. */
+  | 'launch'
   /**
-   * Whether everything inside started again on the data an import wrote, which is not the app
-   * opening (SHARING-210.2, BACKUP-11.4): false when the app started, and after a transfer.
+   * The data an import wrote, which is no opening of the app and asks the API nothing
+   * (SHARING-210.2, BACKUP-11.4).
    */
-  imported: boolean;
+  | 'import'
+  /** The data a transfer wrote, which is no opening for the push token (SHARING-412.2). */
+  | 'transfer';
+
+interface LocalDataContextValue extends LocalData {
+  startedOn: StartedOn;
   /**
    * Runs `replace` in one transaction, then starts everything inside the gate again on
    * the data it wrote, as the app is after loading (BACKUP-14.1). It rejects only when the
@@ -124,8 +132,7 @@ type Startup =
       status: 'ready';
       data: LocalData;
       starts: number;
-      /** Whether everything inside last started again on data an import wrote (BACKUP-14.1). */
-      imported: boolean;
+      startedOn: StartedOn;
     };
 
 export function LocalDataGate({
@@ -173,7 +180,7 @@ export function LocalDataGate({
         status: 'ready',
         data: { ...initialized, database, identity },
         starts: 0,
-        imported: false,
+        startedOn: 'launch',
       });
     }
     void open().catch(() => {
@@ -208,15 +215,15 @@ export function LocalDataGate({
           await replace(transaction);
           return readLocalData(transaction);
         }),
-        true,
+        'import',
       );
     }
     async function reloadData() {
-      startAgain(await database.transaction(readLocalData), false);
+      startAgain(await database.transaction(readLocalData), 'transfer');
     }
     function startAgain(
       data: Awaited<ReturnType<typeof readLocalData>>,
-      imported: boolean,
+      startedOn: StartedOn,
     ) {
       afterCommit(() => applyAppearanceOption(data.appearance));
       afterCommit(() => onReplaced?.());
@@ -226,7 +233,7 @@ export function LocalDataGate({
               status: 'ready',
               data: { database, ...data },
               starts: current.starts + 1,
-              imported,
+              startedOn,
             }
           : current,
       );
@@ -290,7 +297,7 @@ export function LocalDataGate({
         <LocalDataContext.Provider
           value={{
             ...startup.data,
-            imported: startup.imported,
+            startedOn: startup.startedOn,
             replaceData,
             reloadData,
             saveName,
@@ -347,8 +354,8 @@ export function useReplaceLocalData(): LocalDataContextValue['replaceData'] {
 export function useReloadLocalData(): LocalDataContextValue['reloadData'] {
   return useLocalData().reloadData;
 }
-export function useStartedOnImport(): boolean {
-  return useLocalData().imported;
+export function useStartedOn(): StartedOn {
+  return useLocalData().startedOn;
 }
 export function useSaveLocalName(): LocalDataContextValue['saveName'] {
   return useLocalData().saveName;

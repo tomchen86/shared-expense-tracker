@@ -18,8 +18,18 @@ import {
   View,
   type ScrollViewProps,
 } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import {
+  router,
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+} from 'expo-router';
+import {
+  CommonActions,
+  useNavigationState,
+  usePreventRemove,
+  useRoute,
+} from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
   cleanSyncText,
@@ -31,6 +41,7 @@ import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { InviteSheet } from '../sharing/invite-sheet';
 import { leaveSharedGroup, removeMemberDevices } from '../sharing/removal';
+import { useHoldPushTaps } from '../sharing/use-push-taps';
 import { fetchDeviceSyncTimes } from '../sync/roster';
 import { showActionMenu } from '../ui/action-menu';
 import { GroupedSection } from '../ui/grouped-section';
@@ -43,6 +54,7 @@ import {
 } from '../ui/i18n/provider';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
+import { useRevealBelow } from '../ui/use-reveal-below';
 
 import { outstandingBalances } from './format-balance';
 import type { GroupBase } from './group-base';
@@ -57,6 +69,7 @@ import {
   type GroupMember,
 } from './index';
 import { JoinRequests } from './join-requests';
+import { NotificationSection } from './notification-section';
 import { nameSaveErrorMessage } from './name-save-error';
 import { alertReadOnlyCopy } from './read-only-copy-alert';
 import { readGroupDetails, useGroup, type GroupDetails } from './use-group';
@@ -91,6 +104,7 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
   const keyboardScroll = useKeyboardScroll(
     sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
   );
+  const reveal = useRevealBelow(keyboardScroll.ref);
   const sheetScrollProps: ScrollViewProps = sheetScroll.scrollProps;
 
   const locale = useLocale();
@@ -142,22 +156,39 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
   const canAdd = group && canAddGroupMember(group.shared, group.members.length);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  // The member whose phones are being removed, or you while you leave (GROUPS-151.1).
+  // The member whose phones are being removed, or you while you leave (GROUPS-151.2).
   const [working, setWorking] = useState<{
     memberId: string;
     line: 'groups.removing' | 'groups.leaving';
   }>();
-  // Members closes once you have left, when nothing keeps it from closing any more.
+  // Members closes once you have left, when nothing keeps it from closing any more
+  // (SHARING-276.3). Under a screen that a notification or a link has opened over it, it
+  // waits until you are back on it: iOS cannot take a sheet from under another one, and
+  // would build the screens above it anew.
+  const navigation = useNavigation();
+  const route = useRoute();
+  const onTop = useNavigationState(
+    (state) => state.routes[state.index].key === route.key,
+  );
   const [left, setLeft] = useState(false);
+  const closing = left && onTop;
   useEffect(() => {
-    if (left && !busy) router.back();
-  }, [left, busy]);
+    if (closing && !busy)
+      // With the stack as its target, the action closes the screen it comes from.
+      navigation.dispatch({
+        ...CommonActions.goBack(),
+        target: navigation.getState()?.key,
+      });
+  }, [closing, busy, navigation]);
+  // Until there is a result, and until Members has closed itself after a leave.
+  useHoldPushTaps(busy || closing);
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const closeInvite = useCallback(() => setInviteOpen(false), []);
   const [name, setName] = useState('');
   const [duplicate, setDuplicate] = useState(false);
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const fieldRow = useRef<ComponentRef<typeof View>>(null);
   usePreventRemove(busy, () => {});
   // Another phone took the last place: the field closes, and is empty when it opens again.
   if (adding && canAdd === false) {
@@ -426,10 +457,10 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
     });
   }
 
+  /** The rows above the name field, or the keyboard, have moved it: back into sight (GROUPS-215.1). */
   function scrollToField() {
-    if (field.current?.isFocused()) {
-      keyboardScroll.ref.current?.scrollToEnd({ animated: true });
-    }
+    if (field.current?.isFocused())
+      reveal.reveal({ row: fieldRow, end: fieldRow, edge: 'bottom' });
   }
 
   return (
@@ -460,6 +491,11 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
           scrollToField();
         }}
         onLayout={scrollToField}
+        onScroll={(event) => {
+          keyboardScroll.onScroll(event);
+          reveal.onScroll(event);
+        }}
+        onScrollBeginDrag={reveal.onScrollBeginDrag}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: 32 + sheetScroll.bottomPadding },
@@ -503,7 +539,7 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
               ? t('groups.youSuffix', { name: member.name })
               : member.name;
             // Someone else whose own phone is in the shared ledger (GROUPS-24.5), unless
-            // the row says what is being done about him or you (GROUPS-151.1).
+            // the row says what is being done about him or you (GROUPS-151.2).
             const second =
               working?.memberId === member.id
                 ? t(working.line)
@@ -554,7 +590,11 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
           {editable &&
             canAdd &&
             (adding ? (
-              <View>
+              <View
+                ref={fieldRow}
+                collapsable={false}
+                onLayout={reveal.onLayout}
+              >
                 <TextInput
                   ref={field}
                   accessibilityLabel={t('groups.memberName')}
@@ -612,6 +652,9 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
           <Text style={[styles.footer, { color: colors.textMuted }]}>
             {t('groups.limit', { count: MAX_SHARED_GROUP_MEMBERS })}
           </Text>
+        )}
+        {group?.shared && !group.readOnlyCopy && apiUrl() !== undefined && (
+          <NotificationSection key={id} groupId={id} />
         )}
       </ScrollView>
       {group && (

@@ -134,7 +134,7 @@ const upload = (fields: Record<string, unknown> = {}) => ({
   ...fields,
 });
 
-describe('SYNC-53.1', () => {
+describe('SYNC-53.2', () => {
   /** `count` events with IDs of their own. */
   const many = (count: number) =>
     Array.from({ length: count }, (_, index) =>
@@ -143,7 +143,7 @@ describe('SYNC-53.1', () => {
       }),
     );
 
-  test('[SYNC-53.1] takes an upload of one event, of several, and of 100', () => {
+  test('[SYNC-53.2] takes an upload of one event, of several, and of 100', () => {
     expect(isUploadEventsRequest(upload())).toBe(true);
     expect(
       isUploadEventsRequest(upload({ events: [one(), one({ id: EVENT_B })] })),
@@ -151,7 +151,7 @@ describe('SYNC-53.1', () => {
     expect(isUploadEventsRequest(upload({ events: many(100) }))).toBe(true);
   });
 
-  test('[SYNC-53.1] takes contents of 41 bytes and of 65,536 bytes, of any hexadecimal digits', () => {
+  test('[SYNC-53.2] takes contents of 41 bytes and of 65,536 bytes, of any hexadecimal digits', () => {
     for (const written of [
       content(41),
       '00'.repeat(41),
@@ -165,13 +165,13 @@ describe('SYNC-53.1', () => {
     }
   });
 
-  test('[SYNC-53.1] takes every key epoch from 1 to the largest integer', () => {
+  test('[SYNC-53.2] takes every key epoch from 1 to the largest integer', () => {
     for (const epoch of [1, 2, 1000, LARGEST_INTEGER]) {
       expect(isUploadEventsRequest(upload({ epoch }))).toBe(true);
     }
   });
 
-  test('[SYNC-53.1] takes the keys in any order', () => {
+  test('[SYNC-53.2] takes the keys in any order', () => {
     expect(
       isUploadEventsRequest({
         events: [{ content: content(41), id: EVENT_A }],
@@ -180,7 +180,7 @@ describe('SYNC-53.1', () => {
     ).toBe(true);
   });
 
-  test('[SYNC-53.1] takes events with the same content under different IDs', () => {
+  test('[SYNC-53.2] takes events with the same content under different IDs', () => {
     expect(
       isUploadEventsRequest(
         upload({
@@ -194,13 +194,13 @@ describe('SYNC-53.1', () => {
   });
 
   test.each(named(NOT_OBJECTS))(
-    '[SYNC-53.1] turns down %s as an upload',
+    '[SYNC-53.2] turns down %s as an upload',
     (_, value) => {
       expect(isUploadEventsRequest(value)).toBe(false);
     },
   );
 
-  test('[SYNC-53.1] turns down an upload with a key missing or a key too many', () => {
+  test('[SYNC-53.2] turns down an upload with a key missing or a key too many', () => {
     expect(isUploadEventsRequest({})).toBe(false);
     expect(isUploadEventsRequest({ epoch: 1 })).toBe(false);
     expect(isUploadEventsRequest({ events: [one()] })).toBe(false);
@@ -209,14 +209,47 @@ describe('SYNC-53.1', () => {
     expect(isUploadEventsRequest(upload({ extra: undefined }))).toBe(false);
   });
 
+  test.each(
+    named([
+      ['expense'],
+      ['repayment'],
+      ['expense', 'repayment'],
+      ['repayment', 'expense'],
+    ]),
+  )('[SYNC-53.2] takes an upload that adds %s', (_, added) => {
+    expect(isUploadEventsRequest(upload({ added }))).toBe(true);
+  });
+
+  test.each(
+    named([
+      [],
+      ['expense', 'expense'],
+      ['expense', 'repayment', 'expense'],
+      ['member'],
+      ['expense', 'member'],
+      ['Expense'],
+      ['expense '],
+      ['expense', null],
+      [['expense']],
+      'expense',
+      { expense: true },
+      { 0: 'expense', length: 1 },
+      true,
+      1,
+      null,
+    ]),
+  )('[SYNC-53.2] turns down an upload that adds %s', (_, added) => {
+    expect(isUploadEventsRequest(upload({ added }))).toBe(false);
+  });
+
   test.each(named(NOT_COUNTS))(
-    '[SYNC-53.1] turns down an upload whose key epoch is %s',
+    '[SYNC-53.2] turns down an upload whose key epoch is %s',
     (_, epoch) => {
       expect(isUploadEventsRequest(upload({ epoch }))).toBe(false);
     },
   );
 
-  test('[SYNC-53.1] turns down an upload with no events, with 101, or with events that are no list', () => {
+  test('[SYNC-53.2] turns down an upload with no events, with 101, or with events that are no list', () => {
     expect(isUploadEventsRequest(upload({ events: [] }))).toBe(false);
     expect(isUploadEventsRequest(upload({ events: many(101) }))).toBe(false);
     expect(isUploadEventsRequest(upload({ events: many(1000) }))).toBe(false);
@@ -232,7 +265,7 @@ describe('SYNC-53.1', () => {
     }
   });
 
-  test('[SYNC-53.1] turns down an upload in which one event is no event', () => {
+  test('[SYNC-53.2] turns down an upload in which one event is no event', () => {
     for (const wrong of [
       ...NOT_OBJECTS,
       {},
@@ -253,7 +286,7 @@ describe('SYNC-53.1', () => {
   });
 
   test.each(named(NOT_IDS))(
-    '[SYNC-53.1] turns down an upload with the event ID %s',
+    '[SYNC-53.2] turns down an upload with the event ID %s',
     (_, id) => {
       expect(isUploadEventsRequest(upload({ events: [one({ id })] }))).toBe(
         false,
@@ -266,7 +299,7 @@ describe('SYNC-53.1', () => {
     },
   );
 
-  test('[SYNC-53.1] turns down an upload with a content that is none', () => {
+  test('[SYNC-53.2] turns down an upload with a content that is none', () => {
     for (const written of NOT_CONTENTS) {
       expect(
         isUploadEventsRequest(upload({ events: [one({ content: written })] })),
@@ -281,7 +314,7 @@ describe('SYNC-53.1', () => {
     }
   });
 
-  test('[SYNC-53.1] turns down an upload that carries one event ID twice', () => {
+  test('[SYNC-53.2] turns down an upload that carries one event ID twice', () => {
     expect(isUploadEventsRequest(upload({ events: [one(), one()] }))).toBe(
       false,
     );

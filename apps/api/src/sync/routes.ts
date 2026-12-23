@@ -16,6 +16,7 @@ import {
 } from '@shared-expense/domain/api';
 import { Hono } from 'hono';
 import type { AppEnv } from '../app';
+import { PushNews } from '../sharing/push';
 import { jsonOf } from '../sharing/signed-requests';
 import { newGroupMeasurement } from './database-usage';
 import {
@@ -136,11 +137,14 @@ export const syncRoutes = new Hono<AppEnv>()
       return refuse({ error: 'request' });
     }
     const news = new RoomNews();
+    const push = new PushNews(c.env);
     const outcome = await storeEvents(
       c.env.sql,
       { ...upload, groupId, deviceId: c.var.deviceId, now: c.env.now() },
       news,
+      push,
     );
+    push.send();
     await news.tell(c.env.rooms);
     return 'error' in outcome ? refuse(outcome) : c.json(outcome);
   })
