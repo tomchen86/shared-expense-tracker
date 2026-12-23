@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -219,25 +220,27 @@ class ReceiptScannerModule : Module() {
       try {
         val source = context.contentResolver.openAssetFileDescriptor(file, "r", signal)
           ?: throw ReceiptException()
-        // Less than nothing when it is not known.
-        var missing = source.length
+        val length = source.length
+        var copied = 0L
         source.createInputStream().use { from ->
           ensureActive()
           ownCopies.mkdirs()
           copy.outputStream().use { to ->
             val piece = ByteArray(1 shl 16)
             while (true) {
-              val length = from.read(piece)
+              val count = from.read(piece)
               // One that comes too late leaves nothing behind.
               ensureActive()
-              if (length < 0) break
-              to.write(piece, 0, length)
-              missing -= length
+              if (count < 0) break
+              to.write(piece, 0, count)
+              copied += count
             }
           }
         }
+        val whole = if (length < 0) listedSizeOf(file, signal) else length
+        ensureActive()
         // Of a PDF that breaks off, a reader may find some of the pages.
-        if (missing > 0) throw ReceiptException()
+        if (copied < whole) throw ReceiptException()
       } catch (error: Throwable) {
         copy.delete()
         throw error
@@ -252,6 +255,17 @@ class ReceiptScannerModule : Module() {
     }
     return copy
   }
+
+  /** How large the app that keeps a file says it is: a pipe has no length, and one that breaks off just ends. */
+  private fun listedSizeOf(file: Uri, signal: CancellationSignal): Long =
+    try {
+      context.contentResolver.query(file, arrayOf(OpenableColumns.SIZE), null, null, null, signal)?.use {
+        val size = it.getColumnIndex(OpenableColumns.SIZE)
+        if (size >= 0 && it.moveToFirst()) it.getLong(size) else 0
+      } ?: 0
+    } catch (_: Exception) {
+      0 // It says nothing.
+    }
 }
 
 /** How long Google Play services may take to give what opens the document camera. */
