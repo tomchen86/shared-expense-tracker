@@ -204,6 +204,20 @@ const TAXED = deli(
   ['Subtotal', '10.50'],
   ['Sales Tax', '0.75'],
 );
+const FIVE_CHARGES: Row[] = [
+  ['Sales Tax', '0.75'],
+  ['City Tax', '0.40'],
+  ['Service Charge', '1.05'],
+  ['Tip', '2.00'],
+  ['Card Fee', '0.16'],
+];
+/** Soup and bread for 10.50, and these charges. */
+const charged = (total: string, charges: Row[]) =>
+  deli(total, SOUP, RYE_BREAD, ['Subtotal', '10.50'], ...charges);
+const TAX_AND_TIP = charged('13.25', [
+  ['Sales Tax', '0.75'],
+  ['Tip', '2.00'],
+]);
 /** The grocer's receipt with these rows below its items. */
 const grocer = (total: string, ...rows: Row[]) =>
   receipt({
@@ -750,6 +764,11 @@ test("[LEDGER-617.1] counts the tax that was read with the items, and goes by th
   expect(leftOver()).toBe('Left over $0.50, Shared equally');
   expect(itemSentenceTexts()).toEqual([mismatch('$0.25')]);
 
+  // The tax still counts in the amount named, though the items are nearer without it.
+  await fillForm({ amount: '10.75' });
+  expect(leftOver()).toBe('Left over $0.25, Shared equally');
+  expect(itemSentenceTexts()).toEqual([mismatch('$0.50')]);
+
   await fillForm({ amount: '12' });
   expect(leftOver()).toBe('Left over $1.50, Shared equally');
   expect(itemSentenceTexts()).toEqual([mismatch('$0.75')]);
@@ -775,6 +794,71 @@ test.each<[string, () => Promise<void>]>([
 );
 
 test.each<[string, () => Promise<void>]>([
+  [
+    'gives the tip an item of its own',
+    () => addItems(EVERYONE, { name: 'Tip', amount: '2.00', for: [YOU] }),
+  ],
+  ['takes the tip off the amount', () => fillForm({ amount: '11.25' })],
+])(
+  '[LEDGER-617.1] says nothing once the user %s, and the items come to the amount with only the tax',
+  async (_, change) => {
+    await scanThenByItem(TAX_AND_TIP);
+    expect(leftOver()).toBe('Left over $2.75, Shared equally');
+    expect(itemSentenceTexts()).toEqual([]);
+
+    await change();
+
+    expect(leftOver()).toBe('Left over $0.75, Shared equally');
+    expect(itemSentenceTexts()).toEqual([]);
+  },
+);
+
+test('[LEDGER-617.1] says by how much the items are off with both a tax and a tip when neither, one nor both make up for it', async () => {
+  await scanThenByItem(TAX_AND_TIP);
+  expect(leftOver()).toBe('Left over $2.75, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+
+  await fillItem(1, { amount: '6' });
+
+  expect(itemSentenceTexts()).toEqual([mismatch('$0.50')]);
+});
+
+test('[LEDGER-617.1] says nothing while the items come to the amount with some of five charges', async () => {
+  await scanThenByItem(charged('14.86', FIVE_CHARGES));
+  expect(leftOver()).toBe('Left over $4.36, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+
+  // Without the tip, and then without the card fee too.
+  await fillForm({ amount: '12.86' });
+  expect(leftOver()).toBe('Left over $2.36, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+  await fillForm({ amount: '12.70' });
+  expect(leftOver()).toBe('Left over $2.20, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-617.1] counts all of six charges or none of them, and not some', async () => {
+  await scanThenByItem(
+    charged('15.86', [...FIVE_CHARGES, ['Donation', '1.00']]),
+  );
+  expect(leftOver()).toBe('Left over $5.36, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+
+  // Without the tip.
+  await fillForm({ amount: '13.86' });
+  expect(leftOver()).toBe('Left over $3.36, Shared equally');
+  expect(itemSentenceTexts()).toEqual([mismatch('$2.00')]);
+  // Without the donation, the sixth, too.
+  await fillForm({ amount: '12.86' });
+  expect(leftOver()).toBe('Left over $2.36, Shared equally');
+  expect(itemSentenceTexts()).toEqual([mismatch('$3.00')]);
+
+  await fillForm({ amount: '10.50' });
+  expect(leftOver()).toBeUndefined();
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test.each<[string, () => Promise<void>]>([
   ['the name of an item', () => fillItem(1, { name: 'Broth' })],
   ['whom an item is for', () => pressItemPeople(1, 'Blake')],
   [
@@ -782,6 +866,8 @@ test.each<[string, () => Promise<void>]>([
     async () => {
       await addItem();
       expect(itemSentenceTexts()).toEqual([]);
+      await fillItem(3, { amount: '5' });
+      expect(itemSentenceTexts()).toEqual(['The items are $4.25 over.', HINT]);
       await removeItem(3);
     },
   ],
@@ -823,6 +909,10 @@ test('[LEDGER-617.1] [LEDGER-616.1] counts only the tax of the second receipt on
   expect(itemTexts()).toEqual(GROCER_ITEMS);
   expect(leftOver()).toBe('Left over $0.50, Shared equally');
   expect(itemSentenceTexts()).toEqual([]);
+
+  // More by the 0.75 of the first receipt's tax.
+  await fillForm({ amount: '24.25' });
+  expect(itemSentenceTexts()).toEqual([mismatch('$0.75')]);
 });
 
 test('[LEDGER-617.1] [LEDGER-616.1] counts the tax of the first receipt, and not of the second, while the items are those that the user changed', async () => {
@@ -908,6 +998,15 @@ test('[LEDGER-617.1] goes on with items that the user adds and removes, until no
 
   expect(itemTexts()).toEqual([['', '0.40']]);
   expect(itemSentenceTexts()).toEqual([]);
+
+  // The user's own items in the place of the receipt's.
+  await removeItem(1);
+  await addItems(EVERYONE, { amount: '5' }, { amount: '1' });
+  expect(itemTexts()).toEqual([
+    ['', '5'],
+    ['', '1'],
+  ]);
+  expect(itemSentenceTexts()).toEqual([]);
 });
 
 test('[LEDGER-617.1] says nothing about items that the user typed, before a scan and after one', async () => {
@@ -985,6 +1084,33 @@ test('[LEDGER-618.1] goes on when another item is named, and when that one gets 
   expect(itemSentenceTexts()).toEqual([]);
 });
 
+test('[LEDGER-618.1] goes on while one of two items without a name has none yet', async () => {
+  await scanThenByItem(deli('17.50', SOUP, NAMELESS, ['400124', '7.00']));
+  expect(itemTexts()).toEqual([...NAMELESS_ITEMS, ['', '7.00']]);
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+
+  await fillItem(2, { name: 'Rye Bread' });
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  await fillItem(3, { name: 'Pie' });
+
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test.each<[string, () => Promise<void>]>([
+  ["another item's amount", () => fillItem(1, { amount: '12abc' })],
+  ['the discount', () => fillDiscount('12abc')],
+  ['the amount', () => fillForm({ amount: '12abc' })],
+])(
+  '[LEDGER-618.1] goes on while the field of %s holds text that is no amount',
+  async (_, change) => {
+    await scanNameless();
+
+    await change();
+
+    expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  },
+);
+
 test.each<[string, () => Promise<void>]>([
   ['is removed', () => removeItem(2)],
   ['has its amount cleared', () => fillItem(2, { amount: '' })],
@@ -1046,6 +1172,21 @@ test.each<[string, () => Promise<void>, string[][]]>([
   await change();
 
   expect(itemTexts()).toEqual(texts);
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-618.1] says nothing of an item that the user added without a name once that of the receipt has one', async () => {
+  await scanNameless();
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+
+  await fillItem(2, { name: 'Rye Bread', amount: '3' });
+  await addItems(EVERYONE, { amount: '1' });
+
+  expect(itemTexts()).toEqual([
+    ['Soup', '6.50'],
+    ['Rye Bread', '3'],
+    ['', '1'],
+  ]);
   expect(itemSentenceTexts()).toEqual([]);
 });
 

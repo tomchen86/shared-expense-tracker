@@ -1774,7 +1774,7 @@ In these scenarios the phone region's currency, and so the form's, is TWD unless
 
 ### Requirement: LEDGER-615.1 A scan puts the receipt's items on the form
 
-WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.1), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.1), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none; the items show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
+WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none; the items show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
 
 In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's (LEDGER-580.1) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
 
@@ -1820,7 +1820,7 @@ In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's 
 
 #### Scenario: money off without an item
 
-- **WHEN** the phone region's currency is TWD; in Brisbane, By item, the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, and then an invoice whose lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10`, which gives no item (LEDGER-597.1)
+- **WHEN** the phone region's currency is TWD; in Brisbane, By item, the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, and then an invoice whose lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10`, which gives money off and no item (LEDGER-597.2, LEDGER-598.2)
 - **THEN** there are no items and no "Discount", and the amount is "336.00"
 
 #### Scenario: saving them
@@ -1872,9 +1872,9 @@ WHEN a total, a store, an item, or a date that is not after today was read on a 
 - **WHEN** in Brisbane, By item, the deli's receipt is scanned, and then a second scan is cancelled, says that the receipt could not be read, or gives a text of which nothing is read, or only a date after today
 - **THEN** the items are "Soup", "6.50" and "Rye Bread", "4.00" each time
 
-### Requirement: LEDGER-617.1 Says when the items of a receipt come to the amount neither with its charges nor without them
+### Requirement: LEDGER-617.1 Says when the items of a receipt do not come to the amount, whichever of its charges are added
 
-WHILE the form's split is By item, at least one item that a scan put on the form is still on it, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in, and the items' amounts, less the discount, come to the form's amount neither with the receipt's charges added nor without them, the mobile app SHALL show, below the discount's row and in the secondary text color, "There's a <difference> mismatch. Items may be missing or misread." ("有 <difference> 對不上，可能有品項讀漏或讀錯。"), the difference being that of the form's amount and the items' amounts, less the discount and with the charges added, without a sign, in the form's currency and the phone region's currency format (LEDGER-40.3). While LEDGER-302.2's or LEDGER-614.1's sentence is shown, which says an amount already, it is only "Items may be missing or misread." ("可能有品項讀漏或讀錯。"), below that one. The charges are the adjustments above 0 that were read with these items (LEDGER-515.1); their sum counts as long as one of the items is on the form, whatever the user changes, and those of a later receipt whose items do not come in (LEDGER-615.1) do not count. The items may come to the amount without the charges as well, because the user can give the tax an item of its own, or leave it out of the amount. Everything else is what the form holds now, so the sentence follows each change the user makes. It disables nothing and is not stored: it is not on Edit Expense, nor on a form whose items are all the user's.
+WHILE the form's split is By item, at least one item that a scan put on the form is still on it, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in, and the items' amounts, less the discount, do not come to the form's amount whichever of the receipt's charges are added, be it none, some or all of them, the mobile app SHALL show, below the discount's row and in the secondary text color, "There's a <difference> mismatch. Items may be missing or misread." ("有 <difference> 對不上，可能有品項讀漏或讀錯。"), the difference being that of the form's amount and the items' amounts, less the discount and with all the charges added, without a sign, in the form's currency and the phone region's currency format (LEDGER-40.3). While LEDGER-302.2's or LEDGER-614.1's sentence is shown, which says an amount already, it is only "Items may be missing or misread." ("可能有品項讀漏或讀錯。"), below that one. The charges are the adjustments above 0 that were read with these items (LEDGER-515.1); they count as long as one of the items is on the form, whatever the user changes, and those of a later receipt whose items do not come in (LEDGER-615.1) do not count. The items may come to the amount without some of them, because the user can give one of them an item of its own, such as a tip that one person pays, or leave it out of the amount. Of a receipt with more than five charges, only none and all of them are tried: with many, some would come to almost any amount, and hide what was misread. Everything else is what the form holds now, so the sentence follows each change the user makes. It disables nothing and is not stored: it is not on Edit Expense, nor on a form whose items are all the user's.
 
 #### Scenario: an item misread
 
@@ -1888,23 +1888,33 @@ WHILE the form's split is By item, at least one item that a scan put on the form
 
 #### Scenario: tax that was read
 
-- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75 and `Total` 11.25 is scanned; then in Brisbane, By item; then the amount is changed to "11", and to "12"
-- **THEN** it is "Left over $0.75, Shared equally" and there is no such sentence; then "There's a $0.25 mismatch. Items may be missing or misread." with "Left over $0.50, Shared equally"; then "There's a $0.75 mismatch. Items may be missing or misread." with "Left over $1.50, Shared equally"
+- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75 and `Total` 11.25 is scanned; then in Brisbane, By item; then the amount is changed to "11", to "10.75", and to "12"
+- **THEN** it is "Left over $0.75, Shared equally" and there is no such sentence; then "There's a $0.25 mismatch. Items may be missing or misread." with "Left over $0.50, Shared equally"; then "There's a $0.50 mismatch. Items may be missing or misread." with "Left over $0.25, Shared equally"; then "There's a $0.75 mismatch. Items may be missing or misread." with "Left over $1.50, Shared equally"
 
 #### Scenario: tax as an item of its own, or left out
 
 - **WHEN** the same receipt is scanned; then in Brisbane, By item; then an item is added, with the name "Tax" and the amount "0.75", for Casey only; or the amount is changed to "10.50"
 - **THEN** both times there is no such sentence and no Left over row
 
+#### Scenario: a tax and a tip
+
+- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75, `Tip` 2.00 and `Total` 13.25 is scanned; then in Brisbane, By item; then an item is added, with the name "Tip" and the amount "2.00", for yourself only; or the amount is changed to "11.25"; or "Item 1 amount" to "6"
+- **THEN** it is "Left over $2.75, Shared equally" and there is no such sentence; then it is "Left over $0.75, Shared equally" both times, and there is still none; or it is "There's a $0.50 mismatch. Items may be missing or misread."
+
+#### Scenario: five charges, and six
+
+- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75, `City Tax` 0.40, `Service Charge` 1.05, `Tip` 2.00, `Card Fee` 0.16 and `Total` 14.86 is scanned; then in Brisbane, By item; then the amount is changed to "12.86", without the tip, and to "12.70", without the card fee too; or the same with `Donation` 1.00 as a sixth charge and `Total` 15.86, and the amount is changed to "13.86", without the tip, to "12.86", without the donation too, and to "10.50"
+- **THEN** with five there is no such sentence at any time; with six there is none at first, then it is "There's a $2.00 mismatch. Items may be missing or misread.", then "There's a $3.00 mismatch. Items may be missing or misread.", and then there is none
+
 #### Scenario: tax, and items the user changed
 
-- **WHEN** the same receipt is scanned; then in Brisbane, By item; then "Item 1 name" is changed to "Broth"; or Blake is removed in the first item's Who Shares It?; or an item is added, and removed again; or "1" is filled in "Discount", and cleared; or Tokyo is selected, and the split set to By item again; and then "Item 1 amount" is changed to "6"
+- **WHEN** the same receipt is scanned; then in Brisbane, By item; then "Item 1 name" is changed to "Broth"; or Blake is removed in the first item's Who Shares It?; or an item is added, "5" is filled in its amount, and it is removed again; or "1" is filled in "Discount", and cleared; or Tokyo is selected, and the split set to By item again; and then "Item 1 amount" is changed to "6"
 - **THEN** each time there is no such sentence at first, and then it is "There's a $0.50 mismatch. Items may be missing or misread."
 
 #### Scenario: the tax of two receipts
 
-- **WHEN** the same receipt is scanned; then in Brisbane, By item; and then the grocer's with `Subtotal` 23.00, `Sales Tax` 0.50 and `Total` 23.50 is scanned; or "Item 1 name" is changed to "Broth" before that
-- **THEN** the items are the grocer's, and there is no such sentence; or they are still the deli's, the amount is "23.50", and it is "There's a $12.25 mismatch. Items may be missing or misread."
+- **WHEN** the same receipt is scanned; then in Brisbane, By item; and then the grocer's with `Subtotal` 23.00, `Sales Tax` 0.50 and `Total` 23.50 is scanned, and the amount is changed to "24.25"; or "Item 1 name" is changed to "Broth" before that scan
+- **THEN** the items are the grocer's, and there is no such sentence until the amount is changed; then it is "There's a $0.75 mismatch. Items may be missing or misread."; or they are still the deli's, the amount is "23.50", and it is "There's a $12.25 mismatch. Items may be missing or misread."
 
 #### Scenario: more than the amount
 
@@ -1928,8 +1938,8 @@ WHILE the form's split is By item, at least one item that a scan put on the form
 
 #### Scenario: items added and removed by the user
 
-- **WHEN** the same receipt is scanned; then in Brisbane, By item, an item is added with the amount "0.40"; then "Remove item 2" is tapped, and then "Remove item 1"
-- **THEN** it is "There's a $0.60 mismatch. Items may be missing or misread."; then "There's a $3.60 mismatch. Items may be missing or misread."; and then there is no such sentence, because the only item left is the user's
+- **WHEN** the same receipt is scanned; then in Brisbane, By item, an item is added with the amount "0.40"; then "Remove item 2" is tapped, and then "Remove item 1"; then "Remove item 1" is tapped again, and two items are added with the amounts "5" and "1"
+- **THEN** it is "There's a $0.60 mismatch. Items may be missing or misread."; then "There's a $3.60 mismatch. Items may be missing or misread."; and then there is no such sentence, because the only item left is the user's; and none at the end, when both are
 
 #### Scenario: items typed by hand
 
@@ -1948,7 +1958,7 @@ WHILE the form's split is By item, at least one item that a scan put on the form
 
 ### Requirement: LEDGER-618.1 Says when an item of a receipt has an amount and no name
 
-WHILE the form's split is By item, an item that a scan of a receipt (LEDGER-500.1) put on the form with an empty name field has no name (LEDGER-300.2) and an amount above 0, and the form shows no sentence of LEDGER-617.1, the mobile app SHALL show, in the place and the color of that sentence, "An item has no name. Amounts may be on the wrong items." ("有品項沒有名稱，金額可能配錯品項。"). Where amounts were read on the lines of other items, the items can still come to the form's amount, so it is shown then too, and whatever the form's amount and the other fields hold. An item that the user added, one whose name was read and that the user cleared, and one of an invoice, whose codes give each amount with its own item (LEDGER-597.1), do not bring it. Like that sentence it disables nothing and is not stored, so it is not on Edit Expense.
+WHILE the form's split is By item, an item that a scan of a receipt (LEDGER-500.1) put on the form with an empty name field has no name (LEDGER-300.2) and an amount above 0, and the form shows no sentence of LEDGER-617.1, the mobile app SHALL show, in the place and the color of that sentence, "An item has no name. Amounts may be on the wrong items." ("有品項沒有名稱，金額可能配錯品項。"). Where amounts were read on the lines of other items, the items can still come to the form's amount, so it is shown then too, and whatever the form's amount and the other fields hold. An item that the user added, one whose name was read and that the user cleared, and one of an invoice, whose codes give each amount with its own item (LEDGER-597.2), do not bring it. Like that sentence it disables nothing and is not stored, so it is not on Edit Expense.
 
 In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row of only the item number `400123` and 4.00, and `Total` 10.50 (LEDGER-615.1).
 
@@ -1961,6 +1971,16 @@ In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row 
 
 - **WHEN** the nameless receipt is scanned; then in Brisbane, By item; then "Item 1 name" is changed to "Broth", three spaces are filled in "Item 2 name", and then "Rye Bread"
 - **THEN** the sentence is still there after the first two, and then it is not
+
+#### Scenario: two of them
+
+- **WHEN** the nameless receipt, but with a second row of only an item number, `400124` and 7.00, and with `Total` 17.50, is scanned; then in Brisbane, By item; then "Rye Bread" is filled in "Item 2 name", and then "Pie" in "Item 3 name"
+- **THEN** the sentence is there, is still there after the first name, and is not after the second
+
+#### Scenario: a field that holds no amount
+
+- **WHEN** the nameless receipt is scanned; then in Brisbane, By item; and "12abc" is filled in "Item 1 amount", in "Discount" or in the amount
+- **THEN** each time the sentence is still there
 
 #### Scenario: without the item, or its amount
 
@@ -1979,8 +1999,8 @@ In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row 
 
 #### Scenario: no name because of the user
 
-- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75 and `Total` 11.25 is scanned; then in Brisbane, By item; and an item is added with only the amount "0.75"; or "Item 1 name" is cleared
-- **THEN** both times there is no such sentence
+- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Subtotal` 10.50, `Sales Tax` 0.75 and `Total` 11.25 is scanned; then in Brisbane, By item; and an item is added with only the amount "0.75"; or "Item 1 name" is cleared; or the nameless receipt is scanned, "Rye Bread" is filled in "Item 2 name" and "3" in its amount, and an item is added with only the amount "1"
+- **THEN** each time there is no such sentence
 
 #### Scenario: an invoice
 
