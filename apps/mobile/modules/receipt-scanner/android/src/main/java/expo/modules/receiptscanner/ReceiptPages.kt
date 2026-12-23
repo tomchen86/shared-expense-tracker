@@ -78,12 +78,20 @@ private fun scannedLine(text: String, corners: List<Pair<Double, Double>>): Map<
     .zip(corners.map { (x, y) -> mapOf("x" to x, "y" to y) })
 
 /**
+ * What a photo may have to be opened as it is: what a 50-megapixel camera makes of it. In memory it
+ * takes 200 MB, and one of 108 or 200 megapixels would take 430 or 800.
+ */
+private const val MOST_PIXELS = 8192.0 * 6144
+
+/**
  * The picture in a photo or a file: its main one, turned as its mark says. Throws when it cannot be
  * opened: it is no picture, it is damaged, or it is a TIFF, which Android does not read.
  */
 @RequiresApi(Build.VERSION_CODES.P)
 internal fun pictureOf(source: ImageDecoder.Source): ReceiptPage {
-  val picture = ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+  val picture = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+    val pixels = info.size.width.toDouble() * info.size.height
+    decoder.setTargetSampleSize(ceil(sqrt(pixels / MOST_PIXELS)).toInt())
     // Its parts are cut out of it, which a picture in the graphics memory does not allow.
     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
     decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
@@ -138,7 +146,11 @@ private class PdfWithText(file: ParcelFileDescriptor) : ReceiptPdf {
   override fun close() = document.close()
 
   override fun open(number: Int) = document.openPage(number).use { page ->
-    val ownText = ownTextOf(page)
+    val ownText = try {
+      ownTextOf(page)
+    } catch (_: Exception) {
+      emptyList() // The page can still be drawn and recognized.
+    }
     val print = RenderParams.Builder(RenderParams.RENDER_MODE_FOR_PRINT).build()
     ReceiptPage(drawn(page.width, page.height) { page.render(it, null, null, print) }, ownText)
   }
@@ -156,6 +168,8 @@ private class PdfWithText(file: ParcelFileDescriptor) : ReceiptPdf {
       if (found.joinToString("") { it.text }.trim() != line.value.trim()) return emptyList()
       val box = RectF()
       for (piece in found.flatMap { it.bounds }) box.union(piece)
+      // Text without a place: it may be shown, so the page is recognized.
+      if (box.isEmpty) return emptyList()
       // Text that the PDF does not show of the page.
       if (!RectF.intersects(box, shown)) continue
       val (left, right) = box.left.toDouble() / page.width to box.right.toDouble() / page.width
