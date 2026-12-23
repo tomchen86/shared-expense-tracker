@@ -928,7 +928,7 @@ In the scenarios from here to LEDGER-603.1 an invoice has the number `ZZ10203040
 
 #### Scenario: a wrong character in a field
 
-- **WHEN** the only code is a left one with the number `zz10203040`, the date `115101X`, the random code `43X1`, the sales amount `0000014G`, the total `0000015G`, the buyer `2030405X`, the seller `5060708X`, or a `-` in the encrypted check
+- **WHEN** the only code is a left one with the number `zz10203040`, the date `115101X`, the random code `43X1`, the sales amount `0000014G`, the total `0000150G`, the buyer `2030405X`, the seller `5060708X`, or a `-` in the encrypted check
 - **THEN** there is no invoice each time
 
 ### Requirement: LEDGER-596.1 Codes of more than one invoice

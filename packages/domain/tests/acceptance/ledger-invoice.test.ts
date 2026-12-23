@@ -148,7 +148,7 @@ describe('the total and the date', () => {
         ['a letter in its date', { date: '115101X' }],
         ['a letter in its random code', { random: '43X1' }],
         ['a sales amount that is no number', { sales: '0000014G' }],
-        ['a total that is no number', { total: '0000015G' }],
+        ['a total that is no number', { total: '0000150G' }],
         ['a letter in the buyer’s number', { buyer: '2030405X' }],
         ['a letter in the seller’s number', { seller: '5060708X' }],
         ['a check that is no Base64', { check: 'MADE-UP/MADE+UP/MADEUA==' }],
