@@ -1853,6 +1853,39 @@ describe('SHARING-194.2, an invite that is due to be revoked', () => {
   });
 });
 
+describe('SHARING-490.1', () => {
+  test('[SHARING-490.1] [SHARING-194.2] offers no Approve for a request under the invite of a phone the roster does not name, on a phone it names, while the invite is not revoked', async () => {
+    const { brisbane } = await startWithInvite();
+    const { Taylor } = await members('Brisbane');
+    revokingFails(3);
+    // What a move leaves (SHARING-353.1): an entry for this phone, and none for the one
+    // that made the invite.
+    otherPhoneUploads(
+      brisbane,
+      created('device' as never, await deviceId(), otherStamp(LATER + 1_000), {
+        member: {
+          memberId: Taylor,
+          userId: ownUserId(),
+          boxKey: someBoxKey(),
+        },
+      }),
+    );
+    await asks();
+    await syncs();
+    await showMembers('Brisbane');
+    await waitFor(() => expect(membersShown()[0]).toBe(DANA_ROW));
+
+    const menu = await tapMember(DANA_ROW);
+
+    expect(menu).toMatchObject({
+      message: INVITE_ENDING,
+      items: [DECLINE, CANCEL],
+    });
+    // The API still holds the request: the invite is not revoked.
+    expect(requestsOn(brisbane)).toEqual([D]);
+  });
+});
+
 describe('SHARING-326.1', () => {
   test('[SHARING-326.1] says that the phone is still catching up, and what to do, when a takeover is approved while its ledger waits for a snapshot', async () => {
     const { brisbane } = await inMembersWithATakeover();
