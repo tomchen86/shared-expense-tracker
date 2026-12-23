@@ -166,11 +166,12 @@ private class PdfWithText(file: ParcelFileDescriptor) : ReceiptPdf {
       val found = page.selectContent(from, to)?.selectedTextContents.orEmpty()
       // Other text than asked for: the places are not to be trusted, and the page is recognized.
       if (found.joinToString("") { it.text }.trim() != line.value.trim()) return emptyList()
-      val box = RectF()
-      for (piece in found.flatMap { it.bounds }) box.union(piece)
+      val places = found.flatMap { it.bounds }
       // Text without a place: it may be shown, so the page is recognized.
-      if (box.isEmpty) return emptyList()
-      // Text that the PDF does not show of the page.
+      if (places.isEmpty()) return emptyList()
+      val box = RectF()
+      for (place in places) box.union(place)
+      // Text that the PDF does not show of the page: its place is empty.
       if (!RectF.intersects(box, shown)) continue
       val (left, right) = box.left.toDouble() / page.width to box.right.toDouble() / page.width
       val (top, bottom) = 1 - box.top.toDouble() / page.height to 1 - box.bottom.toDouble() / page.height
