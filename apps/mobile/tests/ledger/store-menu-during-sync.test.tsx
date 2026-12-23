@@ -1,10 +1,9 @@
-import { act, screen } from '@testing-library/react-native';
+import { act } from '@testing-library/react-native';
 import {
   fillForm,
   menuField,
   openNewExpense,
 } from '../acceptance/ledger-expense-app';
-import { allowReads, failReads } from '../acceptance/ledger-expense-list-app';
 import {
   DIN_TAI_FUNG,
   NO_STORE,
@@ -100,29 +99,4 @@ test('a press on a store that a sync has just taken off the list leaves the form
   await settle();
 
   expect(storeRowValue()).toBe(STALL.name);
-});
-
-test('a read of the stores that fails after a sync leaves the form and its stores as they are, and the next sync brings the new ones', async () => {
-  const { brisbane } = await startWithStores();
-  await openNewExpense();
-  await fillForm({ title: 'Mocha', amount: '6.00' });
-  const before = storeMenuNames();
-  expect(before).toContain(STARBUCKS.name);
-
-  failReads('storeName IS NOT NULL');
-  await lunchArrives(brisbane);
-  await settle();
-
-  expect(screen.getByDisplayValue('Mocha')).toBeOnTheScreen();
-  expect(storeMenuNames()).toEqual(before);
-
-  allowReads();
-  await taxiArrives(brisbane);
-
-  expect(screen.getByDisplayValue('Mocha')).toBeOnTheScreen();
-  expect(storeMenuNames()).toEqual([
-    CORNER_DELI.name,
-    DIN_TAI_FUNG.name,
-    ...before,
-  ]);
 });

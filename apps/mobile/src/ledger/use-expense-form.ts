@@ -96,29 +96,25 @@ export interface LoadedForm {
 
 /**
  * What `begin` reads from the local data, once a read has ended: a read that ends after a
- * later one has begun changes nothing. A read that is given an earlier one ends as that one
- * did when it fails itself, so what is shown stays.
+ * later one has begun changes nothing.
  */
 function useLatestRead<T>(begin: () => Promise<T>) {
   const [value, setValue] = useState<T>();
   const [error, setError] = useState<unknown>();
   const latest = useRef<Promise<T>>(undefined);
-  const read = useCallback(
-    (earlier?: Promise<T>) => {
-      const request = earlier ? begin().catch(() => earlier) : begin();
-      latest.current = request;
-      request.then(
-        (answer) => {
-          if (latest.current === request) setValue(() => answer);
-        },
-        (failure: unknown) => {
-          if (latest.current === request) setError(failure);
-        },
-      );
-      return request;
-    },
-    [begin],
-  );
+  const read = useCallback(() => {
+    const request = begin();
+    latest.current = request;
+    request.then(
+      (answer) => {
+        if (latest.current === request) setValue(() => answer);
+      },
+      (failure: unknown) => {
+        if (latest.current === request) setError(failure);
+      },
+    );
+    return request;
+  }, [begin]);
   if (error) throw error;
   return [value, read, latest] as const;
 }
@@ -126,8 +122,7 @@ function useLatestRead<T>(begin: () => Promise<T>) {
 /**
  * What the form shows from the local data, read again each time it comes back into focus. The
  * recent stores are read apart from the rest: they alone follow a sync while the form is
- * open, whichever ledger it changes (SYNC-390.4, LEDGER-591.1). When that read fails, the
- * form keeps the stores it has, and the next sync or coming back reads them again.
+ * open, whichever ledger it changes (SYNC-390.4, LEDGER-591.1).
  */
 export function useExpenseFormData(
   expenseId: string | undefined,
@@ -159,7 +154,7 @@ export function useExpenseFormData(
     });
   }, [database, expenseId, initialGroupId]);
   const [loaded, read, latestRead] = useLatestRead<LoadedForm>(readForm);
-  const [recentStores, readStores, latestStores] = useLatestRead(
+  const [recentStores, readStores] = useLatestRead(
     useCallback(() => listRecentStores(database), [database]),
   );
   useEffect(() => {
@@ -167,12 +162,8 @@ export function useExpenseFormData(
     void readStores();
   }, [read, readStores, focused]);
   useEffect(
-    () =>
-      subscribeToAppliedEvents(
-        database,
-        () => void readStores(latestStores.current),
-      ),
-    [database, readStores, latestStores],
+    () => subscribeToAppliedEvents(database, () => void readStores()),
+    [database, readStores],
   );
   return {
     loaded,
