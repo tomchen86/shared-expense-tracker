@@ -4,7 +4,12 @@ import {
   type SyncStamp,
   type SyncStore,
 } from '@shared-expense/domain';
-import { keptStoreStamp, syncStore } from '../ledger/expenses';
+import {
+  keptStoreStamp,
+  storedStore,
+  syncStore,
+  type StoreColumns,
+} from '../ledger/expenses';
 import { takeStore } from '../ledger/merged-expense';
 import type { Database } from '../storage';
 import { sendKeptSplits } from './kept-splits';
@@ -15,12 +20,8 @@ import {
 } from './records';
 import { storedJson } from './stored-json';
 
-interface Row {
+interface Row extends StoreColumns {
   id: string;
-  storeName: string | null;
-  storeAddress: string | null;
-  storeLatitude: number | null;
-  storeLongitude: number | null;
   storeStamp: string | null;
   record: string | null;
 }
@@ -30,11 +31,12 @@ type StoreUnit = { value: SyncStore; stamp: SyncStamp };
 /**
  * Settles the stores the app that did not sync stores left unsent in the shared ledger
  * `groupId`, in one transaction, after the download that comes before a sync's upload
- * (SYNC-411.3): each is written as an event, or gives way to the store unit its record
- * holds. Only expenses whose stored store differs from that unit, or that keep a stamp,
- * are settled. Then, in the same transaction, the ways that app left unsent are written as
- * events (SYNC-437.3). Rejects, having written nothing, when the local data cannot be
- * written. Resolves with whether it changed anything.
+ * (SYNC-411.4): each is written as an event, or gives way to the store unit its record
+ * holds. Only expenses whose stored store differs from that unit, also when only the short
+ * address does (SYNC-544.1), or that keep a stamp, are settled. Then, in the same
+ * transaction, the ways that app left unsent are written as events (SYNC-437.3). Rejects,
+ * having written nothing, when the local data cannot be written. Resolves with whether it
+ * changed anything.
  * ponytail: every sync reads each expense of the ledger with its record, and the code
  * compares the two (storedJson: no statement reads what a record holds); keep a column of
  * settled expenses if that ever shows up in a profile.
@@ -54,7 +56,7 @@ export async function sendKeptStores(
     if (!group) return false;
     const rows = await tx.all<Row>(
       `SELECT e.id, e.storeName, e.storeAddress, e.storeLatitude, e.storeLongitude,
-         e.storeStamp, s.record
+         e.storeShortAddress, e.storeStamp, s.record
        FROM expenses e LEFT JOIN sync_records s
          ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
        WHERE e.spaceId = ? ORDER BY e.id`,
@@ -70,6 +72,7 @@ export async function sendKeptStores(
         address: null,
         latitude: null,
         longitude: null,
+        shortAddress: null,
         ...(storedJson(row.record, 'units', 'store', 'value') as object),
       };
       if (
@@ -77,18 +80,11 @@ export async function sendKeptStores(
         row.storeName === unit.name &&
         row.storeAddress === unit.address &&
         row.storeLatitude === unit.latitude &&
-        row.storeLongitude === unit.longitude
+        row.storeLongitude === unit.longitude &&
+        row.storeShortAddress === unit.shortAddress
       )
         continue;
-      const stored =
-        row.storeName === null
-          ? null
-          : syncStore({
-              name: row.storeName,
-              address: row.storeAddress,
-              latitude: row.storeLatitude,
-              longitude: row.storeLongitude,
-            });
+      const stored = syncStore(storedStore(row));
       const kept = keptStoreStamp(row.storeStamp);
       // The kept stamp's time and counter, under the device this phone syncs the ledger as.
       const mine = kept && {
@@ -109,7 +105,7 @@ export async function sendKeptStores(
         }
         changed = true;
       } else if (held && !sameSyncUnitValue('store', held.value, stored)) {
-        // The record's store, and the time it was last edited when it differs (SYNC-390.3).
+        // The record's store, and the time it was last edited when it differs (SYNC-390.4).
         await takeStore(tx, row.id, held.value, held.stamp.ms, true);
         changed = true;
       }

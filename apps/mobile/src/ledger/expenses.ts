@@ -64,9 +64,37 @@ export interface Store {
   /** Both, in degrees, or neither. */
   latitude: number | null;
   longitude: number | null;
+  /** Left out when the store has no short address (LEDGER-483.1). */
+  shortAddress?: string;
 }
 
-/** The value of an expense's store unit (SYNC-22.3): only the four fields, or null. */
+/** The columns of an expense's row that hold its store, all of them null when it has none. */
+export interface StoreColumns {
+  storeName: string | null;
+  storeAddress: string | null;
+  storeLatitude: number | null;
+  storeLongitude: number | null;
+  storeShortAddress: string | null;
+}
+
+/** The store those columns hold, or undefined when they hold none. */
+export const storedStore = (row: StoreColumns): Store | undefined =>
+  row.storeName === null
+    ? undefined
+    : {
+        name: row.storeName,
+        address: row.storeAddress,
+        latitude: row.storeLatitude,
+        longitude: row.storeLongitude,
+        ...(row.storeShortAddress !== null && {
+          shortAddress: row.storeShortAddress,
+        }),
+      };
+
+/**
+ * The value of an expense's store unit (SYNC-22.4): only the four fields, and the short
+ * address when the store has one (SYNC-543.1), or null.
+ */
 export const syncStore = (store?: Store | null): SyncStore =>
   store
     ? {
@@ -74,6 +102,9 @@ export const syncStore = (store?: Store | null): SyncStore =>
         address: store.address,
         latitude: store.latitude,
         longitude: store.longitude,
+        ...(store.shortAddress !== undefined && {
+          shortAddress: store.shortAddress,
+        }),
       }
     : null;
 
@@ -86,13 +117,14 @@ export async function writeStore(
 ) {
   const value = syncStore(store);
   await transaction.run(
-    `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?
-     ${more ? `, ${more}` : ''} WHERE id = ?`,
+    `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?,
+     storeShortAddress = ? ${more ? `, ${more}` : ''} WHERE id = ?`,
     [
       value?.name ?? null,
       value?.address ?? null,
       value?.latitude ?? null,
       value?.longitude ?? null,
+      value?.shortAddress ?? null,
       id,
     ],
   );
@@ -100,7 +132,7 @@ export async function writeStore(
 
 /**
  * The stamp the app that did not sync stores kept for the expense's store, or undefined
- * when it kept none or what it kept is no stamp (SYNC-411.3).
+ * when it kept none or what it kept is no stamp (SYNC-411.4).
  */
 export function keptStoreStamp(text: string | null): SyncStamp | undefined {
   if (text === null) return undefined;
@@ -112,7 +144,10 @@ export function keptStoreStamp(text: string | null): SyncStamp | undefined {
   }
 }
 
-/** Whether the two are one store, or neither is a store (LEDGER-261.1). */
+/**
+ * Whether the two are one store, or neither is a store (LEDGER-261.1): a short address, or
+ * having none, makes no other store (LEDGER-486.1).
+ */
 export const sameStore = (one?: Store, other?: Store) =>
   one?.name === other?.name &&
   one?.address === other?.address &&
@@ -143,14 +178,13 @@ export interface Expense {
   store?: Store;
 }
 
-interface ExpenseRow extends Omit<
-  Expense,
-  'category' | 'note' | 'payments' | 'shares' | 'trashOrder' | 'store'
-> {
-  storeName: string | null;
-  storeAddress: string | null;
-  storeLatitude: number | null;
-  storeLongitude: number | null;
+interface ExpenseRow
+  extends
+    Omit<
+      Expense,
+      'category' | 'note' | 'payments' | 'shares' | 'trashOrder' | 'store'
+    >,
+    StoreColumns {
   categoryId: string;
   categoryName: string;
   categoryColor: string;
@@ -457,6 +491,7 @@ function readExpenseRows<More = unknown>(
 }
 
 function expenseOf(row: ExpenseRow): Expense {
+  const store = storedStore(row);
   return {
     id: row.id,
     title: row.title,
@@ -473,30 +508,21 @@ function expenseOf(row: ExpenseRow): Expense {
     payments: JSON.parse(row.payments) as Share<string>[],
     shares: JSON.parse(row.shares) as Share<string>[],
     ...(row.trashOrder == null ? {} : { trashOrder: row.trashOrder }),
-    ...(row.storeName === null
-      ? {}
-      : {
-          store: {
-            name: row.storeName,
-            address: row.storeAddress,
-            latitude: row.storeLatitude,
-            longitude: row.storeLongitude,
-          },
-        }),
+    ...(store && { store }),
   };
 }
 
 /**
  * The stores of the expenses that are not in the trash, personal ones and every group's, in
- * Recently Edited order (LEDGER-121.1), each store once, where it first appears: branches of
- * one name, and a store typed in next to one of that name from the map, are stores of their
- * own (LEDGER-253.6, LEDGER-261.1). `center` is the location of the first expense whose
- * store has one (LEDGER-256.2).
+ * Recently Edited order (LEDGER-121.1), each store once, where it first appears and with the
+ * short address, or none, it has there (LEDGER-486.1): branches of one name, and a store
+ * typed in next to one of that name from the map, are stores of their own (LEDGER-253.7,
+ * LEDGER-261.1). `center` is the location of the first expense whose store has one
+ * (LEDGER-256.2).
  */
 export async function listRecentStores(database: SqlExecutor) {
-  const rows = await database.all<Store>(
-    `SELECT e.storeName AS name, e.storeAddress AS address,
-       e.storeLatitude AS latitude, e.storeLongitude AS longitude
+  const rows = await database.all<StoreColumns>(
+    `SELECT e.storeName, e.storeAddress, e.storeLatitude, e.storeLongitude, e.storeShortAddress
      FROM expenses e WHERE e.storeName IS NOT NULL AND e.trashOrder IS NULL
      ORDER BY ${RECENTLY_EDITED}`,
   );
@@ -506,13 +532,14 @@ export async function listRecentStores(database: SqlExecutor) {
   const named = new Map<string, Store[]>();
   let center: { latitude: number; longitude: number } | undefined;
   for (const row of rows) {
-    if (!center && row.latitude !== null)
-      center = { latitude: row.latitude, longitude: row.longitude! };
-    const branches = named.get(row.name);
-    if (!branches) named.set(row.name, [row]);
-    else if (branches.some((listed) => sameStore(listed, row))) continue;
-    else branches.push(row);
-    stores.push(row);
+    const store = storedStore(row)!;
+    if (!center && store.latitude !== null)
+      center = { latitude: store.latitude, longitude: store.longitude! };
+    const branches = named.get(store.name);
+    if (!branches) named.set(store.name, [store]);
+    else if (branches.some((listed) => sameStore(listed, store))) continue;
+    else branches.push(store);
+    stores.push(store);
   }
   return { stores, center };
 }
@@ -924,7 +951,7 @@ export async function saveExpense(
       // The form's way, when the shares now stored are the ones it gave: not while the form
       // had none, nor while a locked form keeps the money as it was stored.
       await writeSplit(transaction, id, way);
-    // The store is a unit of its own (SYNC-22.3, SYNC-23.5). An edit writes the form's store
+    // The store is a unit of its own (SYNC-22.4, SYNC-23.5). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
     // the record's unit had then; an expense new to the ledger carries the store it holds.
     // The other units are compared as the form held them, the money with the way it opened
@@ -955,7 +982,7 @@ export async function saveExpense(
         baseline,
       );
     if (input.store !== undefined) {
-      // A save that writes the store keeps no stamp for it (SYNC-411.3).
+      // A save that writes the store keeps no stamp for it (SYNC-411.4).
       await writeStore(transaction, id, input.store, 'storeStamp = NULL');
     }
     if (!existing) await revealPlacedExpense(transaction, expense);

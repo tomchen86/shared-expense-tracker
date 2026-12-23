@@ -36,12 +36,14 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
 | New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、By amount 時每位的分攤的金額欄位、By item 時的品項和「Add Item」、Left over 那一列和它下面的 Between 或 Left over 的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.3、LEDGER-283.2、LEDGER-291.1 到 LEDGER-295.1、LEDGER-300.1 到 LEDGER-303.1、LEDGER-286.3） | Split、Left over、Between 和每個品項的 For 都是 `MenuField`，和表單的其他清單一樣。百分比欄位、分攤的金額欄位和 Left over 的百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫。欄位下面說加起來差多少的那句話（LEDGER-251.2、LEDGER-285.3、LEDGER-296.2）是小字：不夠時是次要文字的顏色，超過時是紅色；百分比的那句在開始填之前不顯示。一個品項是一列：左邊是紅色的減號按鈕（Remove item）和名稱欄位，右邊是靠右的金額欄位，字很大時金額欄位換到下一行，下面是 For 那一列；「Add Item」是一列藍色文字按鈕。都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
-| New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。選單裡同一個店名的分店各是一個選項，只有表單上的那一家有選取的記號；選項只顯示店名，選單裡另有選項的店名一字不差地相同時，有地址的那幾個才把地址放在店名下面（LEDGER-253.6）：地址是系統選單畫的副標題，灰色、比店名小，怎麼排由系統選單決定：系統選單不理會行數限制，長的地址會換行，更長的排到第三行後以「…」截斷（模擬器 26.5 上看過）；Android 的選單是自己畫的，地址最多兩行，放不下時在結尾以「…」截斷（LEDGER-274.5）；系統選單不替 `Picker` 的選項畫副標題，所以有地址的選單，選項是放在 `Section` 裡的 `Toggle`，和 Search Stores… 之間有系統的分隔線。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
+| New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。選單裡同一個店名的分店各是一個選項，只有表單上的那一家有選取的記號；選項只顯示店名，選單裡另有選項的店名一字不差地相同時，有地址的那幾個才在店名下面放簡短地址，沒有簡短地址的放地址（LEDGER-253.7、LEDGER-480.1），同店名的選項會顯示同一行字時各放各的地址（LEDGER-481.1）；簡短地址只在這個選單出現（LEDGER-482.1）：這一行是系統選單畫的副標題，灰色、比店名小，怎麼排由系統選單決定：系統選單不理會行數限制，長的地址會換行，更長的排到第三行後以「…」截斷（模擬器 26.5 上看過）；Android 的選單是自己畫的，這一行最多兩行，放不下時在結尾以「…」截斷（LEDGER-274.6）；系統選單不替 `Picker` 的選項畫副標題，所以有這一行的選單，選項是放在 `Section` 裡的 `Toggle`，和 Search Stores… 之間有系統的分隔線。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
 | Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。一打開就是整個可用高度，列出或拿掉什麼高度都不變，照 Calendar 的 Location 搜尋（LEDGER-420.1），所以是不透明的 sheet；沒有截過對照的圖。其他沒有對照的原廠畫面：同上 | | |
 | 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著是一列，照 Settings 裡顯示值的列：左邊「Store」，右邊次要文字顏色的店名和同色的系統符號 `chevron.right`，沒有強調色，整列是一個連結（LEDGER-263.2）；地址在下面，不在連結裡。按這一列或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時整列和地圖變淡（不透明度 0.7，和按著時一樣），最多 3 秒，沒有網路時不找，直接打開地圖 App（LEDGER-270.3、LEDGER-418.1、LEDGER-419.1）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
 | 支出明細「HOW IT WAS SPLIT」裡 By item 的品項列 | 明細的列，左邊名稱下面多一行較小的灰字，是給誰的人（LEDGER-66.6），右邊是金額；未定：照原廠的副標題列做，沒有找過對照的畫面，也還沒在手機上看過 | | |
-| Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Members | Contacts 的聯絡人列表。Invite with Link 直接開啟 sheet，這一列沒有向右的箭頭（GROUPS-106.3） | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
 | Members 最下面的「Notifications」區塊：三列各一個開關（GROUPS-215.1、SHARING-460.2 到 SHARING-466.1） | Reminders 裡共享列表的「Notify When」區塊，每種通知一個開關；開關是系統的。只從系統檔的字串知道有這個區塊和它的兩個開關，版面還沒有對照過：模擬器沒有 Reminders，共享列表也要登入 Apple 帳號。通知在系統設定裡關掉時的那一句和按鈕：未定 | 27.2（字串） | |
+| Invite | 依 issue 333 確認的設計，未定原廠對照。共用的 `Sheet` 用群組名稱當標題，左邊是關閉鈕，右邊是系統選單。邀請區塊裡的 QR 碼可以原地放大，下面是帶圖示的實心分享鈕和核准說明。分隔線下方左邊是到期日，右邊是紅色的撤銷按鈕。收到的申請沿用 Members 的區塊（SHARING-91.2、SHARING-98.2、SHARING-425.1、SHARING-429.1、SHARING-432.1） | | |
+| Join Group | 未定。從有效連結開啟的表單在群組名稱下方用次要文字顯示歡迎詞（SHARING-434.1） | | |
 | Expenses、群組和 Insights 的期間列 | 未定。共用的玻璃膠囊，期間名稱打開系統選單，前後箭頭留在兩端。選月份和年份用同一種 sheet，選月份時年份在格子上方（LEDGER-108.4、LEDGER-434.1 至 LEDGER-437.1、INSIGHTS-28.3） | | |
 | Expenses 和群組的總額 | 未定。只有金額右邊有「›」。筆數和「—」是文字。整個期間的群組總額只在沒套用篩選條件時叫 Group Total（LEDGER-35.7、GROUPS-68.10、LEDGER-108.4） | | |
 | Expenses 和群組的搜尋結果 | 未定。只在備註找到的文字在標題下多一行，符合的部分用粗體。Expenses 的群組按鈕另列在卡片或沒有結果的說明下，打開後還在 Expenses 分頁（LEDGER-440.1 至 LEDGER-442.1） | | |
@@ -82,12 +84,13 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
+| `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫。備註的摘要放不下時先縮小，讓符合的部分不被漸層蓋住 | 沒有：原廠顯示「…」 | SHELL-68.1、LEDGER-442.1 |
 | `CategoryChart` | 自己畫，圖表和列首的圓點用同一個顏色 | 未定 | INSIGHTS-23.5、INSIGHTS-24.2、INSIGHTS-66.1 |
 | `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.6、CATEGORIES-63.4、CATEGORIES-64.1 |
-| `QrCode` | 自己畫 | 未定 | |
+| `QrCode` | 自己畫。邀請連結的 QR 碼中央放彩色的應用程式圖示 | 未定 | SHARING-435.1 |
 
 ## 因為需求而和原廠不同的地方
 

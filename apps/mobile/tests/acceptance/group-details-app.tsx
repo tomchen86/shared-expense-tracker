@@ -81,13 +81,19 @@ const presentedOtherThanByPush = (view: HostView) => {
 export function screenOf(title: string): HostView {
   const bar = barTitled(title);
   if (bar === undefined) throw new Error(`${title} is not open`);
+  return screenForBar(bar);
+}
+
+/** A sheet can have the same title as the screen underneath it. */
+export function screenForBar(bar: HostView): HostView {
   let nearest: HostView | undefined;
   for (let view = bar.parent; view; view = view.parent) {
     if (!isScreen(view)) continue;
     nearest ??= view;
     if (presentedOtherThanByPush(view)) return view;
   }
-  if (nearest === undefined) throw new Error(`${title} is on no screen`);
+  if (nearest === undefined)
+    throw new Error(`${titleOfBar(bar)} is on no screen`);
   return nearest;
 }
 
@@ -177,7 +183,7 @@ interface BarItem {
   menu?: { items: BarMenuItem[] };
 }
 
-const barItemsOn = (bar: HostView, side: 'Left' | 'Right'): BarItem[] =>
+export const barItemsOn = (bar: HostView, side: 'Left' | 'Right'): BarItem[] =>
   bar.props[`header${side}BarButtonItems`] ?? [];
 
 function describeBarItem(item: BarItem) {
@@ -196,6 +202,10 @@ function describeBarItem(item: BarItem) {
 export function barItems(title: string) {
   const bar = barTitled(title);
   if (bar === undefined) throw new Error(`${title} is not open`);
+  return itemsOfBar(bar);
+}
+
+export function itemsOfBar(bar: HostView) {
   return {
     left: barItemsOn(bar, 'Left').map(describeBarItem),
     right: barItemsOn(bar, 'Right').map(describeBarItem),
@@ -508,9 +518,16 @@ function dialogMenu(call: Parameters<typeof Alert.alert>): MemberMenu {
 
 /** Taps a member's row in Members; the menu it opened, if any. */
 export async function tapMember(name: string): Promise<MemberMenu | undefined> {
+  return menuAfterPressing(membersButton(name));
+}
+
+/** Only a menu that this tap opened, whether on Members or on Invite. */
+export async function menuAfterPressing(
+  button: HostView,
+): Promise<MemberMenu | undefined> {
   const sheetsBefore = actionSheets().length;
   const alertsBefore = alerts().length;
-  await fireEvent.press(membersButton(name));
+  await fireEvent.press(button);
   await settle();
   const sheet = actionSheets()[sheetsBefore];
   if (sheet !== undefined) return sheetMenu(sheet);

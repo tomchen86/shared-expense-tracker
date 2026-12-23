@@ -2,7 +2,9 @@
 
 ## Purpose
 
-Shared ledgers recognize phones by their keys, and content leaves a phone only once it is encrypted (ADR-0015, ADR-0022). This spec has twenty-two parts: the encryption tools of `packages/domain` (SHARING-1.1 to 16.1); the mobile app's device identity, and how it signs every request it sends to the API (SHARING-19.2 to 30.1, 43.1, 45.1, 46.2); how the API registers phones, checks signatures and limits requests (SHARING-31.2 to 42.2, 44.1, 47.1 to 51.1); the groundwork of invite links (SHARING-60.3 to 76.1); how the API stores a shared ledger's invite and its card (SHARING-77.1 to 89.1); how the mobile app makes a group a shared ledger, and creates and revokes invites (SHARING-90.1 to 111.1); how the API stores join requests under an invite (SHARING-112.1 to 122.2); how the mobile app lets someone who has an invite link see the group, choose who they are, send a request and wait for approval (SHARING-123.1 to 145.1); how the API lets member phones list, approve and reject requests, and tells the requesting phone the result (SHARING-170.1 to 188.1); how the mobile app lets members approve or reject requests, and lets the requesting phone learn the result and join (SHARING-190.2 to 229.1); how the API lets member phones remove other member phones, leave and rotate the key (SHARING-250.1 to 265.1); how the mobile app removes members who have a phone, leaves, rotates a group's key and gets the new keys (SHARING-270.2 to 289.6); how the API lets a member phone approve a takeover, remove the old phone and rotate the key in one request (SHARING-300.1 to 308.1); and how the mobile app lets someone take over a member who already has a phone and lets members approve the takeover, and how a phone whose authorization has lapsed gets a new device identity (SHARING-320.1 to 330.1); the pairing code, the verification code, the bundle, and the move API and its rooms (SHARING-311.2 to 319.2, 329.3, 334.1 to 337.3, 363.1 to 371.1, 420.1 to 422.1); how the mobile app shows and scans the QR code, and moves the data, and its places in shared ledgers, to the new phone live (SHARING-340.2 to 362.3, 373.1 to 387.1); how the API lets a phone with a request connect to the group's room, and whom it notifies when requests change (SHARING-390.2, 391.1); what the mobile app does when it receives a request notification (SHARING-392.1, 393.2); how the API takes a phone's push token and pushes a request to join and its result through Expo's push service in that phone's language (SHARING-397.2 to 409.1, 424.1); when the mobile app asks to allow notifications, hands its push token, and what it does with a push and a tap on a notification (SHARING-410.2 to 419.3, 423.1); how the API pushes a new expense or repayment to the group's other member phones, and keeps each phone's notification settings (SHARING-450.1 to 459.1); and the notification switches in Members, and the tap on such a notification (SHARING-460.2 to 470.1). The mobile app and the API assemble the bytes to sign with the same function of `packages/domain` (SHARING-17.1, 18.1). The device identity and signatures have no screen: what a phone whose authorization has lapsed shows on screen, besides not being able to invite (SHARING-106.3), is not in this spec.
+Shared ledgers recognize phones by their keys, and content leaves a phone only once it is encrypted (ADR-0015, ADR-0022). This spec has twenty-two parts: the encryption tools of `packages/domain` (SHARING-1.1 to 16.1); the mobile app's device identity, and how it signs every request it sends to the API (SHARING-19.2 to 30.1, 43.1, 45.1, 46.2); how the API registers phones, checks signatures and limits requests (SHARING-31.2 to 42.2, 44.1, 47.1 to 51.1); the groundwork of invite links (SHARING-60.3 to 76.1); how the API stores a shared ledger's invite and its card (SHARING-77.1 to 89.1); how the mobile app makes a group a shared ledger, and creates and revokes invites (SHARING-90.1 to 111.1, 425.1 to 433.1, 435.1); how the API stores join requests under an invite (SHARING-112.1 to 122.2); how the mobile app lets someone who has an invite link see the group, choose who they are, send a request and wait for approval (SHARING-123.1 to 145.1, 434.1); how the API lets member phones list, approve and reject requests, and tells the requesting phone the result (SHARING-170.1 to 188.1); how the mobile app lets members approve or reject requests, and lets the requesting phone learn the result and join (SHARING-190.2 to 229.1); how the API lets member phones remove other member phones, leave and rotate the key (SHARING-250.1 to 265.1); how the mobile app removes members who have a phone, leaves, rotates a group's key and gets the new keys (SHARING-270.2 to 289.6); how the API lets a member phone approve a takeover, remove the old phone and rotate the key in one request (SHARING-300.1 to 308.1); and how the mobile app lets someone take over a member who already has a phone and lets members approve the takeover, and how a phone whose authorization has lapsed gets a new device identity (SHARING-320.1 to 330.1); the pairing code, the verification code, the bundle, and the move API and its rooms (SHARING-311.2 to 319.2, 329.3, 334.1 to 337.3, 363.1 to 371.1, 420.1 to 422.1); how the mobile app shows and scans the QR code, and moves the data, and its places in shared ledgers, to the new phone live (SHARING-340.2 to 362.3, 373.1 to 387.1); how the API lets a phone with a request connect to the group's room, and whom it notifies when requests change (SHARING-390.2, 391.1); what the mobile app does when it receives a request notification (SHARING-392.1, 393.2); how the API takes a phone's push token and pushes a request to join and its result through Expo's push service in that phone's language (SHARING-397.2 to 409.1, 424.1); when the mobile app asks to allow notifications, hands its push token, and what it does with a push and a tap on a notification (SHARING-410.2 to 419.3, 423.1); how the API pushes a new expense or repayment to the group's other member phones, and keeps each phone's notification settings (SHARING-450.1 to 459.1); and the notification switches in Members, and the tap on such a notification (SHARING-460.2 to 470.1). The mobile app and the API assemble the bytes to sign with the same function of `packages/domain` (SHARING-17.1, 18.1). The device identity and signatures have no screen: what a phone whose authorization has lapsed shows on screen, besides not being able to invite (SHARING-106.4), is not in this spec.
+
+The app's display name is the name the phone shows under the app's icon.
 
 The encryption tools: encrypting and decrypting content with a key, signing with a private key, sealing content into a box only another phone can open, and deriving keys from key material. The tools sit in an entry point of their own in `packages/domain`, for the mobile app; they store nothing, do not connect to the network, and do not generate keys, private keys, nonces or salts themselves (SHARING-14.1). The algorithms are XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03), Ed25519 (RFC 8032), X25519 (RFC 7748) and HKDF-SHA-256 (RFC 5869). Bytes are a `Uint8Array`, written in hexadecimal: `0x01` is one byte, a run without `0x` is bytes in order, and `…` is a part left out. A key is a 32-byte symmetric key. A nonce is 24 bytes the caller gives, and must be a new random value for each encryption or each box sealed. Associated data is bytes that are not encrypted but must be given exactly the same when decrypting; it may be empty. A ciphertext has the format of SHARING-1.1, and its first byte is the format version. A signing private key is a 32-byte Ed25519 private key, and a box private key a 32-byte X25519 private key; each has a 32-byte public key (SHARING-5.1, 7.1). A shared secret is the 32 bytes X25519 computes from one box private key and another box public key. A box is a ciphertext a sender seals for a recipient (SHARING-8.1): the context is bytes given when sealing the box, and may be empty; the salt is 32 bytes that may also be given when sealing the box; opening it needs the two to be the same as when it was sealed. Key material is what a key is derived from, and a purpose is bytes that tell keys apart; the two may each be a string (SHARING-12.1). Decrypting a ciphertext or opening a box can fail in two ways: it cannot be decrypted (SHARING-3.1, 10.1, 11.1), or the format version is unsupported (SHARING-4.2); neither of the two returns any content. When `packages/domain` refuses, it throws an error and outputs no result. An input that is not bytes is always refused first (SHARING-16.1), except that the key material and the purpose of a key derivation may also be strings; the other rules all speak of inputs that are. Not giving an input means it is absent or is `undefined`; only the salt may be left out. The inputs SHARING-15.1 lists (keys, private keys, nonces, a box's salt, and the recipient's public key when sealing a box) are also always refused first when their length is wrong; the bytes to decrypt, the box to open and the sender's public key are reported on as the other rules say, whatever their length.
 
@@ -14,7 +16,7 @@ The API's time is the API's own clock when it handles a request, in milliseconds
 
 In the scenarios of SHARING-17.1 to 51.1, T is `2026-11-18T06:32:00Z`, that is, 1794983520000; unless stated otherwise, the phone's clock and the API's time are T, and the API's URL is `https://api.example.test`. Taylor's phone's device ID is `0f8fad5b-d9cb-469f-a165-70867728950e` and Casey's phone's is `7c9e6679-7425-40de-944b-e07fc1f90ae7`, and each has its own signing private key; in the API's scenarios, unless stated otherwise, requests come from `203.0.113.7`, and Taylor's phone is registered. `/no-such-route` is a path with no route.
 
-The groundwork of invite links (ADR-0023): when an invite link is tapped, a phone with the app installed opens the app directly, and someone without it sees the download page (SHARING-60.3 to 76.1). An invite link is `https://<host>/i/<code>#<secret>` (ADR-0015): the host is the API's domain in this environment, the code is the segment after `/i/` in the path, and the part after `#` stays only on the phone that opens the link: the browser sends it to no server. The API serves three things: the two verification files iOS and Android use to confirm that this domain's links are opened by the app (SHARING-60.3, 61.1), and the download page (SHARING-62.1 to 68.1); anyone can get them, without the request needing a signature or a device identity, and the same holds when asked with `HEAD` (SHARING-76.1). Their content comes from this environment's app configuration: the iOS apps that open invite links, each written as `<Team ID>.<bundle ID>`; the Android apps that open invite links, each with a package name and the SHA-256 fingerprint of the certificate that signs it; and one download link each for iPhone and for Android. Each of these may be absent. The download page is the web page the API answers to an invite link's path; the page's text is the words it shows people, not counting those in `<head>`, `<script>` and `<style>`. To the mobile app, an invite link is one of these two kinds of link the system hands it: a link whose scheme is `https` and whose path starts with `/i/`, whatever the host, because the system hands the app only links of verified domains; and a link starting with `shared-expense-tracker://i/`, the kind the download page's "Open in App" carries (SHARING-66.1). The system hands a link to the app at two moments: launching the app with it when the app is not running, and handing it over while the app is running. SHARING-60.3 to 69.1 and 76.1 do not look at what the code and the part after `#` are, or at whether the invite exists: the download page is the same for every code. When the mobile app receives an invite link it opens Join Group (SHARING-71.2 to 73.2); Join Group's content depends on the link, see SHARING-123.1 to 145.1. In the scenarios of SHARING-60.3 to 76.1, the API's URL is `https://links.example.test`, and "the full link" is `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, whose code and part after `#` are only examples with a real length and real characters; "the half link" is its part without the `#` and what follows, `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`. In the scenarios of SHARING-71.2 to 74.1, the app was built without the API's URL, and the phone has no shared ledgers and no requests: so the full link shows "Connect to the internet to join this group." in Join Group (SHARING-133.1) and the half link shows "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-123.1), and neither of the two makes a network request.
+The groundwork of invite links (ADR-0023): when an invite link is tapped, a phone with the app installed opens the app directly, and someone without it sees the download page (SHARING-60.3 to 76.1). An invite link is `https://<host>/i/<code>#<secret>` (ADR-0015): the host is the API's domain in this environment, the code is the segment after `/i/` in the path, and the part after `#` stays only on the phone that opens the link: the browser sends it to no server. The API serves three things: the two verification files iOS and Android use to confirm that this domain's links are opened by the app (SHARING-60.3, 61.1), and the download page (SHARING-62.1 to 68.2); anyone can get them, without the request needing a signature or a device identity, and the same holds when asked with `HEAD` (SHARING-76.1). Their content comes from this environment's app configuration: the iOS apps that open invite links, each written as `<Team ID>.<bundle ID>`; the Android apps that open invite links, each with a package name and the SHA-256 fingerprint of the certificate that signs it; and one download link each for iPhone and for Android. Each of these may be absent. The download page is the web page the API answers to an invite link's path; the page's text is the words it shows people, not counting those in `<head>`, `<script>` and `<style>`. To the mobile app, an invite link is one of these two kinds of link the system hands it: a link whose scheme is `https` and whose path starts with `/i/`, whatever the host, because the system hands the app only links of verified domains; and a link starting with `shared-expense-tracker://i/`, the kind the download page's "Open in App" carries (SHARING-66.1). The system hands a link to the app at two moments: launching the app with it when the app is not running, and handing it over while the app is running. SHARING-60.3 to 69.1 and 76.1 do not look at what the code and the part after `#` are, or at whether the invite exists: the download page is the same for every code. When the mobile app receives an invite link it opens Join Group (SHARING-71.2 to 73.2); Join Group's content depends on the link, see SHARING-123.1 to 145.1. In the scenarios of SHARING-60.3 to 76.1, the API's URL is `https://links.example.test`, and "the full link" is `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, whose code and part after `#` are only examples with a real length and real characters; "the half link" is its part without the `#` and what follows, `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`. In the scenarios of SHARING-71.2 to 74.1, the app was built without the API's URL, and the phone has no shared ledgers and no requests: so the full link shows "Connect to the internet to join this group." in Join Group (SHARING-133.1) and the half link shows "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-123.1), and neither of the two makes a network request.
 
 Invites (ADR-0015, ADR-0026): a member of a shared ledger creates an invite and gives its link or QR code to others; an invite can be used by several people. The code is a 16-byte random value and the secret after `#` a 32-byte random value, each generated by the phone that creates the invite and written in base64url without `=` (the fifth section of RFC 4648), 22 and 43 characters respectively; the last character of the 16 bytes written this way can only be `A`, `Q`, `g` or `w`, and that of the 32 bytes only one of `AEIMQUYcgkosw048`. The card is the group name and member list the phone has encrypted (SHARING-95.2), so that someone with the link can see which group they would join before requesting; the API does not interpret it; it is 41 to 65,536 bytes, written in lowercase hexadecimal in requests and responses. The card's cursor is the cursor in this group of the phone that uploaded the card, at that time (sync).
 
@@ -22,9 +24,9 @@ The invite API is three requests. Creating an invite and revoking are signed req
 
 The API's scenarios (SHARING-77.1 to 89.1) follow sync's API scenarios: T, Taylor's and Casey's phones, Brisbane and Tokyo are as there, and, unless stated otherwise, Brisbane has been created by Taylor's phone and Tokyo has not been created yet. Code A is `3q2-7wEjRWeJq83vEjRWeA`, code B is `AAECAwQFBgcICQoLDA0ODw` and code C is `__7dzLuqmYh3ZlVEMyIRAA`. Cards X, Y, Z and W are each 200 random bytes, different from each other; unless stated otherwise, a card's cursor is 0. When a scenario says a phone is a member phone of a group it did not create, the test has recorded it as a member phone directly.
 
-The mobile app's side (SHARING-90.1 to 111.1): the API's URL is the URL the environment variable `EXPO_PUBLIC_API_URL` gives when the app is built, without a trailing `/`, such as `https://api.example.test`; the invite link's host is its host. A group key is the 32-byte key a shared ledger's phones encrypt events with, one for each key epoch (ADR-0015); here only epoch 1's is generated, and how events are encrypted with it is not in this spec (sync). An invite on the phone is the invite the local data stores for a shared ledger: the code, the secret after `#` and the expiry time; it is valid while the corrected time is before the expiry time. An invite is one kind of a shared ledger's records: creating and revoking it are written as events (SYNC-80.2), and other member phones store it too once they apply the events (SYNC-81.1), so every member sees the same link, and every member can revoke it. For events waiting to upload, shared ledgers, the corrected time and applying, see sync. Invite is the screen opened from Members. Preparing the invite is what the phone does after "Invite with Link" or "Try Again" is tapped: with a valid invite it shows it (SHARING-100.1); without one it creates one, first making the group a shared ledger when it is not one yet (SHARING-92.1); its result is Invite showing the invite, or showing a sentence that explains why not.
+The mobile app's side (SHARING-90.1 to 111.1, 425.1 to 433.1, 435.1): the API's URL is the URL the environment variable `EXPO_PUBLIC_API_URL` gives when the app is built, without a trailing `/`, such as `https://api.example.test`; the invite link's host is its host. A group key is the 32-byte key a shared ledger's phones encrypt events with, one for each key epoch (ADR-0015); here only epoch 1's is generated, and how events are encrypted with it is not in this spec (sync). An invite on the phone is the invite the local data stores for a shared ledger: the code, the secret after `#` and the expiry time; it is valid while the corrected time is before the expiry time. An invite is one kind of a shared ledger's records: creating and revoking it are written as events (SYNC-80.2), and other member phones store it too once they apply the events (SYNC-81.1), so every member has the same link, and every member can revoke it. For events waiting to upload, shared ledgers, the corrected time and applying, see sync. Invite is the screen opened from Members. Preparing the invite is what the phone does after "Invite with Link" or "Try Again" is tapped: with a valid invite it shows it (SHARING-100.1); without one it creates one, first making the group a shared ledger when it is not one yet (SHARING-92.1); its result is Invite showing the invite, or showing a sentence that explains why not.
 
-In the mobile app's scenarios (SHARING-90.1 to 111.1), T, the phone's clock and the API's time are as in SHARING-17.1's scenarios, the API's URL is `https://api.example.test`, the name is Taylor, and the phone's region is the United States and its time zone `Asia/Taipei`. Brisbane and Tokyo are groups Taylor created; unless stated otherwise, they are not shared ledgers yet, the phone has no device identity, and the API answers as SHARING-31.2 to 89.1 and SYNC-45.3 say. "The invite is created" means Invite shows the invite link.
+In the mobile app's scenarios (SHARING-90.1 to 111.1, 425.1 to 433.1, 435.1), T, the phone's clock and the API's time are as in SHARING-17.1's scenarios, the API's URL is `https://api.example.test`, the name is Taylor, and the phone's region is the United States and its time zone `Asia/Taipei`. Brisbane and Tokyo are groups Taylor created; unless stated otherwise, they are not shared ledgers yet, the phone has no device identity, and the API answers as SHARING-31.2 to 89.1 and SYNC-45.3 say. "The invite is created" means Invite shows the QR code for the invite link.
 
 Requesting to join (ADR-0015, ADR-0032): someone who has an invite link sees on their own phone which group they would join, chooses who they are, sends a request and waits for a member to approve it. For how members see requests and approve or reject them, and how the requesting phone learns the result, see SHARING-170.1 to SHARING-229.1; for taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1.
 
@@ -32,9 +34,9 @@ The request API (SHARING-112.1 to 122.2): a request on the API is what the API r
 
 The request API's scenarios follow the invite API's scenarios. Unless stated otherwise: Brisbane has a valid invite with code A, which Taylor's phone created at T; Casey's phone is registered and is not a member phone of Brisbane. Requests P, Q and R are each 200 random bytes, different from each other. "Another phone" is a phone registered separately that is not a member phone of any group.
 
-The mobile app requesting to join (SHARING-123.1 to 145.1): Join Group is the screen the mobile app opens when it receives an invite link (SHARING-71.2), and its content is what shows below the header. The link's code is the segment of the invite link's path after `/i/`, up to a `?`, a `#` or the end; the link's secret is the part after the first `#`. A well-formed link is an invite link whose code is 16 bytes and whose secret is 32 bytes, written in base64url, with no `=` in either, the kind SHARING-94.1 generates; what the host is, and whether there is a query, are not looked at. Reading the invite is the mobile app sending an unsigned `GET /invites/<code>` to the API's URL (SHARING-83.2, SHARING-124.1): it is not sending a request: it carries none of the four fields of a signed request, creates no device identity and does not register. For the card key, the card's associated data and the card content, see SHARING-95.2; the members on the card are the members the decrypted card lists, in order: those whose `hasDevice` is `true` are members with a phone, and those with `false` members without a phone. The same name is as groups defines it: the same once trimmed and lowercased. For your name and your user ID, see shell. A request on the phone is a request the local data stores: the invite's code and the link's secret, the group name, the request's name, the chosen member's member ID (none when a new member is chosen), whether it is a takeover (SHARING-320.1), and whether the API has answered that it was sent: one it has answered is a sent request, and one it has not answered yet an unsent request. It is part of the local data, so it is still there after the app is relaunched, and export files carry it (backup). The request key is the key derived from the link's secret (SHARING-135.2). The box private key is the X25519 private key this phone derives from its seed (SHARING-136.1). The mobile app sends or cancels a request only when the user opens the link, taps "Send Request" or "Try Again", or cancels the request: it does not send a request again on its own; it asks for a request's result when the app opens and when that request is opened (SHARING-210.2), and also when that request's doorbell connection is established and when it receives a notification (SHARING-393.2).
+The mobile app requesting to join (SHARING-123.1 to 145.1, 434.1): Join Group is the screen the mobile app opens when it receives an invite link (SHARING-71.2), and its content is what shows below the header. The link's code is the segment of the invite link's path after `/i/`, up to a `?`, a `#` or the end; the link's secret is the part after the first `#`. A well-formed link is an invite link whose code is 16 bytes and whose secret is 32 bytes, written in base64url, with no `=` in either, the kind SHARING-94.1 generates; what the host is, and whether there is a query, are not looked at. Reading the invite is the mobile app sending an unsigned `GET /invites/<code>` to the API's URL (SHARING-83.2, SHARING-124.1): it is not sending a request: it carries none of the four fields of a signed request, creates no device identity and does not register. For the card key, the card's associated data and the card content, see SHARING-95.2; the members on the card are the members the decrypted card lists, in order: those whose `hasDevice` is `true` are members with a phone, and those with `false` members without a phone. The same name is as groups defines it: the same once trimmed and lowercased. For your name and your user ID, see shell. A request on the phone is a request the local data stores: the invite's code and the link's secret, the group name, the request's name, the chosen member's member ID (none when a new member is chosen), whether it is a takeover (SHARING-320.1), and whether the API has answered that it was sent: one it has answered is a sent request, and one it has not answered yet an unsent request. It is part of the local data, so it is still there after the app is relaunched, and export files carry it (backup). The request key is the key derived from the link's secret (SHARING-135.2). The box private key is the X25519 private key this phone derives from its seed (SHARING-136.1). The mobile app sends or cancels a request only when the user opens the link, taps "Send Request" or "Try Again", or cancels the request: it does not send a request again on its own; it asks for a request's result when the app opens and when that request is opened (SHARING-210.2), and also when that request's doorbell connection is established and when it receives a notification (SHARING-393.2).
 
-In the scenarios of the mobile app requesting to join, T, the phone's clock, the API's time and the API's URL are as in SHARING-90.1's scenarios, and the phone's region is the United States. This phone is Dana's phone: unless stated otherwise, the name is "Dana", and it has no device identity, no groups and no requests. Brisbane is a shared ledger Taylor created on another phone, whose members are, in order, Taylor (with a phone, member ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`), Casey (without a phone, `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`) and Blake (without a phone, `3f2504e0-4f89-41d3-9a0c-0305e82c3301`). Its valid invite has code A, `3q2-7wEjRWeJq83vEjRWeA`, created at T; the secret S is `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, that is, the 32 bytes `000102…1e1f`; the API stores Brisbane's card, encrypted with S's card key. "Brisbane's link" is `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; "opening Brisbane's link" is the system handing over this link while the app is on the Expenses root screen. Tokyo is another shared ledger, with Taylor as its one member, with a phone; its valid invite has code B, `AAECAwQFBgcICQoLDA0ODw`, the secret S2 is `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`, and "Tokyo's link" is written the same way. "The form" is Join Group showing the group name, the name field and the members (SHARING-125.2). Unless stated otherwise, "sending the request" is opening Brisbane's link and tapping "Send Request" without changing the name or the choice, and the API answering that the request is sent. Unless stated otherwise, the API answers as SHARING-31.2 to 122.2 say.
+In the scenarios of the mobile app requesting to join, T, the phone's clock, the API's time and the API's URL are as in SHARING-90.1's scenarios, and the phone's region is the United States. This phone is Dana's phone: unless stated otherwise, the name is "Dana", and it has no device identity, no groups and no requests. Brisbane is a shared ledger Taylor created on another phone, whose members are, in order, Taylor (with a phone, member ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`), Casey (without a phone, `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`) and Blake (without a phone, `3f2504e0-4f89-41d3-9a0c-0305e82c3301`). Its valid invite has code A, `3q2-7wEjRWeJq83vEjRWeA`, created at T; the secret S is `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, that is, the 32 bytes `000102…1e1f`; the API stores Brisbane's card, encrypted with S's card key. "Brisbane's link" is `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; "opening Brisbane's link" is the system handing over this link while the app is on the Expenses root screen. Tokyo is another shared ledger, with Taylor as its one member, with a phone; its valid invite has code B, `AAECAwQFBgcICQoLDA0ODw`, the secret S2 is `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`, and "Tokyo's link" is written the same way. "The form" is Join Group showing the group name, the name field and the members (SHARING-125.3). Unless stated otherwise, "sending the request" is opening Brisbane's link and tapping "Send Request" without changing the name or the choice, and the API answering that the request is sent. Unless stated otherwise, the API answers as SHARING-31.2 to 122.2 say.
 
 Approving or rejecting (ADR-0015, ADR-0039): any member of a shared ledger can see join requests on their own phone and approve or reject them; once one is approved, the new phone gets the group key and all the data, and in the group it is the member chosen in the request, which every member can see. When two members handle the same request at the same time, the API goes by the one that arrives first. Request notifications are not covered here; for taking over a member who already has a phone, see SHARING-300.1 to SHARING-330.1, and for removing phones, see SHARING-250.1 to SHARING-289.6.
 
@@ -42,7 +44,7 @@ The approval API (SHARING-170.1 to 188.1) is four signed requests, which pass th
 
 The approval API's scenarios follow the request API's scenarios and the snapshot scenarios of sync's API. Unless stated otherwise: Brisbane has a valid invite with code A and no events; Casey's phone has sent request P under code A, and it is not a member phone; S is a complete snapshot from Taylor's phone for Casey's phone, covering sequence number 0. K is 32 random bytes and B 200 random bytes, and E is a 200-byte event. "Approving Casey" is Taylor's phone sending `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`, with the body `{"request":"<P's SHA-256>","cursor":0,"snapshotId":"<S's snapshot ID>","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>","events":[{"id":"<E's event ID>","content":"<E's content in hexadecimal>"}]}`; "rejecting Casey" is it sending `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P's SHA-256>`, with no body.
 
-The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. Its screens are in groups: the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.3) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
+The mobile app approving or rejecting (SHARING-190.2 to 204.1): a received request is a request a member's phone has listed from the API and decrypted with the invite's secret (SHARING-191.3); it is kept only in memory, not stored in the local data. The request's name is the `name` of the request's plaintext, the chosen member is the member `memberId` points to, a request whose `memberId` is `null` is a request to be a new member, and one whose `takeover` is `true` is a takeover request (SHARING-135.2, SHARING-191.3). For the roster, roster records and members with a phone, see sync (SYNC-250.2, SYNC-251.2). Handling a request is sending an approval or a rejection for it until there is a result. The request also appears on Invite (SHARING-432.1, SHARING-433.1). Its controls in groups are the button on the group's screen (GROUPS-130.2), the requests section of Members (GROUPS-131.3) and the request's menu (GROUPS-132.2). The scenarios here follow SHARING-90.1's mobile app scenarios: this phone is Taylor's phone; Brisbane's members are, in order, Taylor, Casey and Blake; an invite has been made for it already, so it is a shared ledger with a valid invite, whose code is A and secret S; unless stated otherwise, Brisbane has no events waiting to upload, and on the API its one member phone is Taylor's phone. Dana's phone is another registered phone, with device ID D and user ID `c9bf9e57-1685-4c89-bafb-ff5af830be8a`, and its own seed; "Dana requests to be a new member" is the API having D's request under code A, whose content is `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana's phone's box public key>"}` encrypted with S's request key, padded with spaces as SHARING-135.2 says; "Dana requests to be Casey" has Casey's member ID as its `memberId`. "Listing requests" is what this phone does as SHARING-190.2 says after syncing Brisbane.
 
 The mobile app learning the result and joining (SHARING-210.2 to 229.1): asking for the result is the requesting phone sending `GET /invites/<code>/request` for a request in the local data. A request on the phone has four more states, six in all with the original two: not sent, waiting for approval, must choose again (SHARING-212.2), approved but not yet fully joined (SHARING-221.1), rejected (SHARING-213.1) and invite no longer valid (SHARING-214.1); the last two keep only the group name, and are deleted once the user has seen them. The handover salt is 32 bytes derived from the link's secret (SHARING-198.1). Joining is the requesting phone, once it learns of the approval, opening the box, storing the group key and importing the snapshot, making that group a shared ledger on this phone. The scenarios here follow those of the mobile app requesting to join (SHARING-123.1): this phone is Dana's phone, and after "sending the request" the local data stores Brisbane's request, waiting for approval.
 
@@ -1425,14 +1427,14 @@ IF the request's path is `/i` or `/i/`, or the part after `/i/` contains a `/`, 
 - **WHEN** `GET /i`, `GET /i/`, `GET /i/a/b`, `GET /i/a/` or `GET /i//a` is requested
 - **THEN** the response's status is 4xx, and the body is not the download page
 
-### Requirement: SHARING-64.1 The download page's text
+### Requirement: SHARING-64.2 The download page's text
 
-The API SHALL mark the download page as English (`<html lang="en">`) and lay it out at the device's width (`<meta name="viewport" content="width=device-width, initial-scale=1">`), with the `<title>` "Shared Expense Tracker"; the page's text, from top to bottom, is the `<h1>` "Shared Expense Tracker", "You've been invited to join a group." and a link (`<a>`) "Open in App", then the download description and the download links (SHARING-65.1), and no other text.
+The API SHALL mark the download page as English (`<html lang="en">`) and lay it out at the device's width (`<meta name="viewport" content="width=device-width, initial-scale=1">`), with the app's display name as the `<title>`. From top to bottom the page shows the app's display name as the only `<h1>`, "Welcome! You've been invited to join a group to track shared expenses." and a link (`<a>`) "Open in App", then the download description and the download links (SHARING-65.1), and no other text.
 
 #### Scenario: two download links configured
 
 - **WHEN** this environment has two download links configured, and a browser shows the download page
-- **THEN** the page's text is, in order, "Shared Expense Tracker", "You've been invited to join a group.", "Open in App", "Don't have the app? Install it, then tap your invite link again.", "Download for iPhone" and "Download for Android", and no other text; the first is the only `<h1>`, and the `<title>` is "Shared Expense Tracker"
+- **THEN** the page's text is, in order, the app's display name, "Welcome! You've been invited to join a group to track shared expenses.", "Open in App", "Don't have the app? Install it, then tap your invite link again.", "Download for iPhone" and "Download for Android", and no other text. The first is the only `<h1>`, and the `<title>` is the app's display name
 
 #### Scenario: language and width
 
@@ -1511,14 +1513,14 @@ The API SHALL have the download page use only the scripts and styles written in 
 - **WHEN** a browser shows the download page at the full link
 - **THEN** the page's script uses none of `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `WebSocket`, `EventSource` or `window.open`, and creates no image, `<link>`, frame or other element with `src`, and `document.cookie` is empty; the part after `#` appears only in the link of "Open in App"
 
-### Requirement: SHARING-68.1 A link preview has only the app's name and description
+### Requirement: SHARING-68.2 A link preview has only the app's name and description
 
-WHEN a messaging app requests an invite link to show a preview, the API SHALL answer the same download page (SHARING-62.1), whose `og:title` is "Shared Expense Tracker", whose `og:description` and `<meta name="description">` are each "Keep personal and shared expenses in one place, with your partner or friends.", and which has no other `og:` or `twitter:` meta, and no image.
+WHEN a messaging app requests an invite link to show a preview, the API SHALL answer the same download page (SHARING-62.1), whose `og:title` is the app's display name, whose `og:description` and `<meta name="description">` are each "Keep personal and shared expenses in one place, with your partner or friends.", and which has no other `og:` or `twitter:` meta, and no image.
 
 #### Scenario: the data for previews
 
 - **WHEN** the download page's HTML is read
-- **THEN** `<title>` and `og:title` are "Shared Expense Tracker", and `og:description` and `<meta name="description">` are "Keep personal and shared expenses in one place, with your partner or friends."; these two are the only `og:` metas, there is no `twitter:` meta, and there is no `og:image` or `og:url`
+- **THEN** `<title>` and `og:title` are the app's display name, and `og:description` and `<meta name="description">` are "Keep personal and shared expenses in one place, with your partner or friends."; these two are the only `og:` metas, there is no `twitter:` meta, and there is no `og:image` or `og:url`
 
 #### Scenario: the programs that fetch previews
 
@@ -1536,7 +1538,7 @@ IF the API cannot reach its database, THEN the API SHALL still answer the two ve
 
 ### Requirement: SHARING-70.2 (manual) A phone with the app installed opens the app directly when an invite link is tapped
 
-WHEN the user taps an invite link on a phone with the app installed, or scans its QR code with the camera, and the link's host is a domain listed in this build's configuration (iOS's Associated Domains, Android's intent filter), the mobile app SHALL be opened directly by the system, without first showing a browser's page, and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.2), so the part after `#` has reached the app whole.
+WHEN the user taps an invite link on a phone with the app installed, or scans its QR code with the camera, and the link's host is a domain listed in this build's configuration (iOS's Associated Domains, Android's intent filter), the mobile app SHALL be opened directly by the system, without first showing a browser's page, and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.3), so the part after `#` has reached the app whole.
 
 #### Scenario: iPhone, the app not running
 
@@ -1711,7 +1713,7 @@ IF a link the system hands over starts with `shared-expense-tracker://` but does
 
 ### Requirement: SHARING-75.2 (manual) In a browser that does not open the app on its own, "Open in App" opens the app
 
-WHEN the user, on a phone with the app installed, sees the download page in a browser that does not open the app on its own, such as the in-app browser in a LINE chat, and then taps "Open in App", the mobile app SHALL be opened and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.2), so the part after `#` has been handed to the app along with it.
+WHEN the user, on a phone with the app installed, sees the download page in a browser that does not open the app on its own, such as the in-app browser in a LINE chat, and then taps "Open in App", the mobile app SHALL be opened and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.3), so the part after `#` has been handed to the app along with it.
 
 #### Scenario: LINE (iPhone)
 
@@ -2058,14 +2060,19 @@ The mobile app SHALL make no network request for a group that is not a shared le
 - **WHEN** Brisbane is already a shared ledger, and then Tokyo is created, members are added to it and Tokyo expenses are added
 - **THEN** during this time the app makes no request whose path contains Tokyo's group ID, and no registration request or request that creates a group or an invite; the secure store has no group key of Tokyo, and Tokyo's changes are not written as events
 
-### Requirement: SHARING-91.1 Tapping Invite with Link opens Invite
+### Requirement: SHARING-91.2 Tapping Invite with Link opens Invite
 
-WHEN the user taps "Invite with Link" on Members (GROUPS-106.3), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the title "Invite" and only the close action "Close" in the header (SHELL-47.2, SHELL-48.3), and start preparing the invite; while preparing the invite has no result yet, Invite's content is only "Creating link…". Tapping Close, swiping Invite down or pressing Android's back button SHALL close Invite and go back to Members, also while preparing the invite has no result yet. A group prepares its invite only once at a time: when "Invite with Link" is tapped again while preparing the invite has no result yet, it waits for the result of the same preparation, and sends no other request.
+WHEN the user taps "Invite with Link" on Members (GROUPS-106.3), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the group's current name as its title and "Close" on the left (SHELL-47.2, SHELL-48.3), and start preparing the invite. Until preparation has a result, Invite's content is only "Creating link…". The only other header action is the menu of SHARING-425.1, available only with an invite. Close, a swipe down on iOS and the back button on Android return to Members, even during preparation. Reopening Invite during preparation waits for the same result without sending another request.
 
 #### Scenario: opening
 
 - **WHEN** "Invite with Link" is tapped on Brisbane's Members
-- **THEN** Invite rises from the bottom and covers Members, with the title "Invite" and only "Close" in the header; the Groups tab is still selected
+- **THEN** Invite rises from the bottom and covers Members, with the title "Brisbane" and "Close" on the left. The Groups tab is still selected
+
+#### Scenario: a rename reaches the open sheet
+
+- **WHEN** while Brisbane's Invite is open, this phone applies a rename of Brisbane to "River Trip"
+- **THEN** the title changes to "River Trip" and the same invite stays open
 
 #### Scenario: no result yet
 
@@ -2080,7 +2087,7 @@ WHEN the user taps "Invite with Link" on Members (GROUPS-106.3), the mobile app 
 #### Scenario: tapping again with no result yet
 
 - **WHEN** Invite is closed before the API answers, "Invite with Link" is tapped again, and only after that does the API answer
-- **THEN** Invite shows the invite link; the API receives only one registration request, one request that creates a group and one request that creates an invite
+- **THEN** Invite shows the QR code for the invite link; the API receives only one registration request, one request that creates a group and one request that creates an invite
 
 ### Requirement: SHARING-92.1 The group becomes a shared ledger the first time the invite is prepared
 
@@ -2089,7 +2096,7 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 #### Scenario: a new phone invites for the first time
 
 - **WHEN** on a phone that has no device identity, "Invite with Link" is tapped on Brisbane's Members
-- **THEN** the API receives three requests in order: a `POST` to `/devices`, a `PUT` with no body to `/groups/<Brisbane's group ID>`, and a `PUT` to `/groups/<Brisbane's group ID>/invites/<code>`, the three with the same device ID; Invite shows the invite link
+- **THEN** the API receives three requests in order: a `POST` to `/devices`, a `PUT` with no body to `/groups/<Brisbane's group ID>`, and a `PUT` to `/groups/<Brisbane's group ID>/invites/<code>`, the three with the same device ID; Invite shows the QR code for the invite link
 
 #### Scenario: from then on, changes are written as events
 
@@ -2143,7 +2150,7 @@ WHEN a group is about to become a shared ledger, the mobile app SHALL first have
 #### Scenario: cannot be saved to the secure store
 
 - **WHEN** on a phone that has a device identity, the secure store cannot be written to, and "Invite with Link" is tapped on Brisbane
-- **THEN** Invite shows "Something went wrong. Try again later." (SHARING-106.3); Brisbane is not a shared ledger, and renaming it afterwards writes no event; once the secure store recovers and "Try Again" is tapped, the invite is created
+- **THEN** Invite shows "Something went wrong. Try again later." (SHARING-106.4); Brisbane is not a shared ledger, and renaming it afterwards writes no event; once the secure store recovers and "Try Again" is tapped, the invite is created
 
 ### Requirement: SHARING-94.1 An invite's code, secret and link
 
@@ -2152,7 +2159,7 @@ WHEN creating an invite, the mobile app SHALL use 16 bytes that `expo-crypto`'s 
 #### Scenario: the link's form
 
 - **WHEN** the API's URL is `https://api.example.test`, and Brisbane's invite is created
-- **THEN** the link Invite shows is `https://api.example.test/i/`, 22 base64url characters, `#` and 43 base64url characters; the former part is the code in the path of the request that creates the invite, and decodes to the 16 bytes `expo-crypto` gave, and the latter part decodes to the 32 bytes `expo-crypto` gave
+- **THEN** the link in Invite's QR code is `https://api.example.test/i/`, 22 base64url characters, `#` and 43 base64url characters; the former part is the code in the path of the request that creates the invite, and decodes to the 16 bytes `expo-crypto` gave, and the latter part decodes to the 32 bytes `expo-crypto` gave
 
 #### Scenario: every invite is different
 
@@ -2206,14 +2213,14 @@ WHEN the API answers that the invite is created, the mobile app SHALL, in the sa
 - **WHEN** the request that creates the invite gets no response
 - **THEN** there are no events waiting to upload
 
-### Requirement: SHARING-98.1 Invite shows the invite's link and QR code
+### Requirement: SHARING-98.2 Invite shows the QR code and the actions for this invite
 
-WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom: this invite link's QR code, with the accessibility label "Invite link QR code"; the text of the whole invite link; a button with the role button and the accessibility label "Share Link"; "Anyone with this link can ask to join. A member has to approve each request."; "Expires " followed by the expiry time's date in the phone's time zone, in the phone region's date format (LEDGER-30.3); and a button with the role button and the accessibility label "Revoke Link".
+WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom, the QR code of this whole invite link (SHARING-94.1, SHARING-431.1, SHARING-435.1), one filled "Share" button ("分享" in Traditional Chinese) with the share symbol (`square.and.arrow.up` on iOS, `share` on Android), "Anyone with this link can ask to join. A member has to approve each request.", and one row with the expiry on the left and the red text button "Revoke Link" on the right (SHARING-102.1). The expiry reads "Expires " followed by the date in the phone's time zone and region (LEDGER-30.3, SHELL-84.1). Both buttons have the role button and their text as their accessibility label. Invite itself has no welcome, no text or accessibility label giving the URL or its fragment, and no instruction to long-press. This applies at both QR sizes (SHARING-429.1). Requests follow SHARING-432.1.
 
 #### Scenario: Brisbane's invite
 
-- **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite is created at T
-- **THEN** Invite has, from top to bottom, a QR code whose content is the whole link, the whole link, "Share Link", "Anyone with this link can ask to join. A member has to approve each request.", "Expires Nov 25, 2026" and "Revoke Link"
+- **WHEN** the phone's region is the United States, its time zone is `Asia/Taipei` and Brisbane's invite is created at T
+- **THEN** below "Brisbane" are the QR code, the filled "Share" button with the share symbol, "Anyone with this link can ask to join. A member has to approve each request.", then "Expires Nov 25, 2026" beside the red "Revoke Link". There is no URL or greeting
 
 #### Scenario: the expiry date follows the phone's time zone
 
@@ -2225,14 +2232,152 @@ WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom: thi
 - **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite on the phone has the expiry time 9,007,199,254,740,991 (SYNC-80.2)
 - **THEN** "Expires Oct 12, 287396" is shown
 
-### Requirement: SHARING-99.1 Tapping Share Link hands the link to the share sheet
+### Requirement: SHARING-99.2 Both Share actions send a welcome and the whole link
 
-WHEN the user taps "Share Link" on Invite, the mobile app SHALL open the share sheet, and hand it only the whole invite link as its content, with no other text.
+WHEN the user taps the "Share" button or chooses "Share" from Invite's menu (SHARING-425.1), the mobile app SHALL open the system share sheet once with one text message in the current interface language. The introduction is followed by a single line break and the whole link from the QR code alone on the next line, including `#` and everything after it. The introduction uses the app's display name for `{app}` and the group's current name for `{group}`, both in full (SHELL-81.1). Dismissing the share sheet leaves Invite open.
 
-#### Scenario: sharing
+- English: `Welcome! Use {app} to track expenses with “{group}”. Tap the link to ask to join.`
+- Traditional Chinese: `歡迎！一起用 {app} 記錄「{group}」的支出吧。點一下連結即可申請加入。`
 
-- **WHEN** "Share Link" is tapped on Brisbane's Invite
-- **THEN** the share sheet opens once, its content is the link on Invite, `#` and the secret after it included, and there is no other text
+#### Scenario: the button
+
+- **WHEN** the interface is English, Brisbane's invite has the link L, and the user taps the button under its QR code
+- **THEN** the system share sheet opens once with "Welcome! Use <app display name> to track expenses with “Brisbane”. Tap the link to ask to join." and L alone on the next line
+
+#### Scenario: the menu after a rename
+
+- **WHEN** this phone applies a rename of Brisbane to "River Trip" while its Invite with link L is open in English, and the user chooses "Share" in the menu
+- **THEN** the system share sheet opens once with "Welcome! Use <app display name> to track expenses with “River Trip”. Tap the link to ask to join." and L alone on the next line
+
+#### Scenario: returning to the open invite in Traditional Chinese
+
+- **WHEN** Tokyo's Invite with link L is open in English, the user changes the app language to Traditional Chinese, returns to Invite and taps "分享" below the QR code or in the menu
+- **THEN** either action opens the system share sheet once with "歡迎！一起用 <app display name> 記錄「Tokyo」的支出吧。點一下連結即可申請加入。" and L alone on the next line
+
+### Requirement: SHARING-425.1 The invite actions menu
+
+WHILE Invite shows an invite, the mobile app SHALL offer the upper-right menu "Invite actions" (SHELL-47.2, SHELL-48.3, SHELL-51.1) with "Copy Link", "Save Image" and "Share", in that order. The menu name is its accessibility label on both platforms and its title on Android. In Traditional Chinese it is "邀請操作" with "複製連結", "儲存影像" and "分享". For preparation and failure, see SHARING-91.2, SHARING-104.1 and SHARING-106.4.
+
+#### Scenario: offline and back online
+
+- **WHEN** the phone is offline with no stored invite for Brisbane, opens Invite, goes online and taps "Try Again"
+- **THEN** "Creating link…" and the connection error each have only "Close" in the header and no QR code, Share or Revoke Link. Once the invite is ready the menu on the right offers "Copy Link", "Save Image" and "Share"
+
+### Requirement: SHARING-426.1 Copy Link copies only the link
+
+WHEN the user chooses "Copy Link", the mobile app SHALL put only the whole invite link from the QR code on the system clipboard as text and leave Invite open.
+
+#### Scenario: pasting
+
+- **WHEN** the user chooses "Copy Link" on Brisbane's Invite with link L and pastes into an empty note
+- **THEN** the note contains exactly L, including the part after `#`, with no welcome, and no share sheet has opened
+
+### Requirement: SHARING-427.1 Save Image saves the QR code
+
+WHEN the user chooses "Save Image", the mobile app SHALL save one image of just the invite QR code (SHARING-431.1, SHARING-435.1) to the phone's photo library and leave Invite open. Only on that action, if permission is needed, it asks once and waits for a grant before writing. It requests no read access or unrelated permissions. Android 7–10 (API 24–29) needs storage write permission. On Android 11 and later (API 30 and above) there is no request. On iOS the request is for add-only access with the explanation "Save the invite QR code to your photos." in English or "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese (SHELL-83.1).
+
+#### Scenario: awaiting storage permission on Android 10
+
+- **WHEN** the user opens Brisbane's Invite without storage write access, opens the menu and chooses "Save Image"
+- **THEN** the phone asks once for write permission only after the choice. It saves nothing while the prompt is open, saves once on approval and saves nothing on refusal (SHARING-428.1)
+
+#### Scenario: saving while requests are visible
+
+- **WHEN** Brisbane's Invite shows the QR code of link L and Dana's request, the user chooses "Save Image" and the phone allows the save
+- **THEN** one image of the QR code for L is added to the photos, with no title, request, URL text or controls. The share sheet does not open
+
+### Requirement: SHARING-428.1 An invite action fails
+
+IF the clipboard write, QR capture, photo save or opening of the share sheet fails, THEN the mobile app SHALL leave the invite available and show one alert with the applicable sentence as its title, no message and just one button, "OK" in English or "好" in Traditional Chinese. For permission refusal the title is "Allow access to add photos to save the QR code." in English or "若要儲存 QR 碼，請允許應用程式加入照片。" in Traditional Chinese. For all other failures the title is "Something went wrong. Try again later." in English or "發生錯誤，請稍後再試。" in Traditional Chinese. Cancelling the share sheet is not a failure.
+
+#### Scenario: permission refused
+
+- **WHEN** the user chooses "Save Image" for Brisbane and denies permission to add photos
+- **THEN** no image is added, the alert says "Allow access to add photos to save the QR code." and tapping "OK" returns to Brisbane's invite
+
+#### Scenario: the clipboard is unavailable
+
+- **WHEN** the clipboard write fails after choosing "Copy Link" on Brisbane's Invite
+- **THEN** the alert says "Something went wrong. Try again later." and "OK" leaves Brisbane's QR code available
+
+#### Scenario: cancelling a share
+
+- **WHEN** the user taps Share for Brisbane on iPhone and dismisses the system share sheet
+- **THEN** Brisbane's Invite remains open with the same QR code and no error alert
+
+### Requirement: SHARING-429.1 Tapping the QR code changes its size
+
+WHEN the user taps the invite QR code, the mobile app SHALL enlarge it in place or, if enlarged, return it to its original size. Both sizes fit within the window width. The code is a button named "Enlarge invite QR code" at normal size and "Shrink invite QR code" when enlarged. In Traditional Chinese the respective names are "放大邀請連結的 QR 碼" and "縮小邀請連結的 QR 碼". The link, other controls and ways to close Invite (SHARING-91.2) stay the same.
+
+#### Scenario: showing a code across the table
+
+- **WHEN** the user taps Brisbane's QR code for link L twice
+- **THEN** after the first tap the QR code for L is larger and named "Shrink invite QR code". After the second tap it has its original size and is named "Enlarge invite QR code"
+
+### Requirement: SHARING-430.1 Holding the QR code does nothing
+
+WHEN the user holds the invite QR code and releases it, the mobile app SHALL take no action at either size.
+
+#### Scenario: a long touch
+
+- **WHEN** the user holds Brisbane's normal or enlarged QR code for a second and lifts their finger
+- **THEN** the code stays at that size and no menu opens, link is copied, image is saved or share sheet opens
+
+### Requirement: SHARING-431.1 The invite QR image
+
+The mobile app SHALL encode the entire invite link in the normal, enlarged and saved QR code with level H error correction.
+
+#### Scenario: the same invite at both sizes
+
+- **WHEN** the user opens Brisbane's invite with link L, enlarges the code and saves it
+- **THEN** both displayed sizes and the saved image encode the complete link L, including the fragment, at level H
+
+### Requirement: SHARING-435.1 The logo in the invite QR code
+
+The mobile app SHALL show one colour app logo centred inside each invite QR code, at both displayed sizes and in the saved image. The artwork is the app icon in `apps/mobile/assets/icon.icon`, whose colour foreground is `apps/mobile/assets/android-foreground.png`.
+
+#### Scenario: showing and saving the code
+
+- **WHEN** the user opens Brisbane's Invite, taps the QR code and chooses "Save Image"
+- **THEN** the same single logo sits at the centre of the normal code, the enlarged code and the code in the photo
+
+### Requirement: SHARING-432.1 Requests stay visible with the invite
+
+WHILE Invite shows an invite, the mobile app SHALL show that group's received requests below the expiry row, as in the Requests section of GROUPS-131.2, including its order, button labels and absence when empty. The rows follow changes to the received requests (SHARING-190.2, SHARING-392.1) without opening Members again, closing Invite or replacing the QR code.
+
+#### Scenario: a request arrives and is withdrawn
+
+- **WHEN** Brisbane's Invite is open, the phone receives Dana's request to join Brisbane as a new member, then learns Dana withdrew it
+- **THEN** "Requests" and the button "Dana, Wants to join as a new member" appear below the expiry row and then disappear. Brisbane's QR code stays on Invite throughout
+
+#### Scenario: two groups with requests
+
+- **WHEN** Dana asks to join Brisbane, Evan asks to join Tokyo, this phone receives both requests and the user opens Brisbane's Invite
+- **THEN** below Brisbane's expiry is one request, "Dana, Wants to join as a new member". There is no row for Evan
+
+### Requirement: SHARING-433.1 Answering a request from Invite
+
+WHEN the user taps a request on Invite, the mobile app SHALL offer that request's menu over Invite as on Members (GROUPS-132.2, GROUPS-133.1), with Invite as the screen that opened it. The same eligibility, confirmation, handling, results and errors apply (SHARING-194.2, SHARING-195.3, SHARING-199.1 to SHARING-202.1, SHARING-288.1, SHARING-322.1). An answer is for the request as shown when its menu opened. The menu and the answer leave Invite and its QR code in place, subject to the usual closing rules (SHARING-102.1, SYNC-81.1, SYNC-376.1).
+
+#### Scenario: two requests
+
+- **WHEN** Brisbane's Invite lists Dana as a new member and Evan as Casey, and the user taps Evan, cancels, taps Evan again and approves
+- **THEN** both menus name Evan. Cancelling leaves both requests. Only Evan's request is approved, Dana's row remains and Brisbane's QR code stays visible
+
+#### Scenario: a different choice on the same phone
+
+- **WHEN** the user opens Dana's menu for a new member, Dana changes the request to join as Casey, this phone receives the change, then the user chooses "Decline" in the open menu
+- **THEN** the original request is gone, "Unable to Decline" says "This request has already been answered." and Dana's request for Casey remains on Invite
+
+#### Scenario: a name already taken
+
+- **WHEN** a request to join Brisbane as a new member named "casey" arrives, Brisbane already has Casey and the user taps the request on Invite
+- **THEN** the menu for "casey" explains that Casey is already a member and offers only "Decline" and "Cancel". The QR code stays on Invite
+
+#### Scenario: dismissal before the menu opens
+
+- **WHEN** Taylor taps Dana's request on Brisbane's Invite and closes Invite before this phone finishes reading the local data
+- **THEN** Members shows Dana's request without a menu. Tapping Dana's row there opens one menu titled "Dana"
 
 ### Requirement: SHARING-100.1 Shows a valid invite directly when there already is one
 
@@ -2241,17 +2386,17 @@ WHEN preparing the invite, and this phone stores a valid invite of this group, t
 #### Scenario: opened again
 
 - **WHEN** after Brisbane's invite is created, Invite is closed, and "Invite with Link" is tapped again
-- **THEN** Invite shows the same link; the API receives no more requests
+- **THEN** Invite shows the same QR code; the API receives no more requests
 
 #### Scenario: no network
 
 - **WHEN** after Brisbane's invite is created, the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
-- **THEN** Invite shows the same link
+- **THEN** Invite shows the same QR code
 
 #### Scenario: two valid invites
 
 - **WHEN** Brisbane stores an invite this phone created, whose expiry time is T+604,800,000; an event of another phone creating another invite, whose expiry time is T+604,860,000, is applied; then Invite is opened again
-- **THEN** the link of the one another phone created is shown
+- **THEN** the QR code carries the link of the one another phone created
 
 ### Requirement: SHARING-101.1 Creates a new invite when every stored invite has expired
 
@@ -2260,12 +2405,12 @@ WHEN preparing the invite, and this group is a shared ledger, and none of the in
 #### Scenario: one millisecond before expiry
 
 - **WHEN** Brisbane's invite is created at T, and "Invite with Link" is tapped when the phone's clock is T+604,799,999
-- **THEN** Invite shows the original link, and the API receives no more requests
+- **THEN** Invite shows the QR code for the original link, and the API receives no more requests
 
 #### Scenario: after expiry
 
 - **WHEN** Brisbane's invite is created at T, and "Invite with Link" is tapped when the phone's clock and the API's time are T+604,800,000
-- **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; there is one more event waiting to upload, the new invite's event
+- **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the QR code for the new link and "Expires Dec 2, 2026"; there is one more event waiting to upload, the new invite's event
 
 ### Requirement: SHARING-102.1 Revoking an invite
 
@@ -2279,12 +2424,12 @@ WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an a
 #### Scenario: inviting again after revoking
 
 - **WHEN** after "Revoke Link" and then "Revoke" are tapped on Brisbane's Invite and the API answers that the invite is revoked, "Invite with Link" is tapped next
-- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link
+- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the QR code for the new link
 
 #### Scenario: tapping Cancel
 
 - **WHEN** "Cancel" is tapped in the alert
-- **THEN** the API receives no request that revokes it, Invite still shows the original link, and no more events are written
+- **THEN** the API receives no request that revokes it, Invite still shows the QR code for the original link, and no more events are written
 
 ### Requirement: SHARING-103.1 The invite stays when revoking does not succeed
 
@@ -2293,17 +2438,17 @@ IF the request that revokes the invite gets no answer that it is revoked, or the
 #### Scenario: no network
 
 - **WHEN** the phone has no network, "Revoke Link" is tapped on Invite, and then "Revoke"
-- **THEN** "Unable to Revoke Link" shows, with the message "Connect to the internet and try again."; Invite still shows the original link, and no more events are written
+- **THEN** "Unable to Revoke Link" shows, with the message "Connect to the internet and try again."; Invite still shows the QR code for the original link, and no more events are written
 
 #### Scenario: the API refuses
 
 - **WHEN** the API refuses the request that revokes it, with the reason not a member
-- **THEN** "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later."; Invite still shows the original link
+- **THEN** "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later."; Invite still shows the QR code for the original link
 
 #### Scenario: the API revoked it, but the phone cannot store it
 
 - **WHEN** the API answers that it is revoked, but the local data cannot be written to at that moment; after it recovers, "Revoke Link" and "Revoke" are tapped again
-- **THEN** first "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later.", Invite still shows the original link, and no more events are written; after revoking again, Invite closes, and there is one more event waiting to upload, an event permanently deleting this invite
+- **THEN** first "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later.", Invite still shows the QR code for the original link, and no more events are written; after revoking again, Invite closes, and there is one more event waiting to upload, an event permanently deleting this invite
 
 ### Requirement: SHARING-104.1 Explains that inviting needs a connection when the API cannot be reached
 
@@ -2317,12 +2462,12 @@ IF a request gets no response while the invite is being prepared—there is no n
 #### Scenario: trying again once online
 
 - **WHEN** then the phone has a network, and "Invite with Link" is tapped again
-- **THEN** Invite shows the invite link
+- **THEN** Invite shows the QR code for the invite link
 
 #### Scenario: the response to creating the group is not received
 
 - **WHEN** "Invite with Link" is tapped on Brisbane's Members, and the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
-- **THEN** first "Connect to the internet to invite people to this group." is shown, and Brisbane is not a shared ledger yet; after the tap, the API receives the request that creates this group again, and Invite shows the invite link
+- **THEN** first "Connect to the internet to invite people to this group." is shown, and Brisbane is not a shared ledger yet; after the tap, the API receives the request that creates this group again, and Invite shows the QR code for the invite link
 
 #### Scenario: the response to creating the invite is not received
 
@@ -2341,7 +2486,7 @@ WHEN creating an invite, the mobile app SHALL store this attempt's code and the 
 #### Scenario: trying again
 
 - **WHEN** the API creates the invite, but the response does not reach the phone; afterwards "Try Again" is tapped on Invite
-- **THEN** the second request that creates an invite the API receives has the same path as the first; the link Invite shows has this code in it
+- **THEN** the second request that creates an invite the API receives has the same path as the first; the link in Invite's QR code has this code in it
 
 #### Scenario: after a relaunch
 
@@ -2351,19 +2496,19 @@ WHEN creating an invite, the mobile app SHALL store this attempt's code and the 
 #### Scenario: stopped by too many requests when trying again
 
 - **WHEN** the API creates the invite, but the response does not reach the phone; when "Try Again" is tapped, the request that creates an invite is refused with the reason too many requests, and is still refused when it is sent again after the wait; afterwards "Try Again" is tapped again
-- **THEN** when it is refused, Invite shows "Something went wrong. Try again later." (SHARING-106.3); the last request that creates an invite to be sent has the same path as the first, and Invite shows this code's link
+- **THEN** when it is refused, Invite shows "Something went wrong. Try again later." (SHARING-106.4); the last request that creates an invite to be sent has the same path as the first, and Invite shows the QR code for this link
 
 #### Scenario: the API creates the invite, but the phone cannot store it
 
 - **WHEN** the API answers that the invite is created, but the local data cannot be written to at that moment; after it recovers, "Try Again" is tapped on Invite
-- **THEN** first "Something went wrong. Try again later." shows (SHARING-106.3), and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows this code's link, and there is exactly one event waiting to upload
+- **THEN** first "Something went wrong. Try again later." shows (SHARING-106.4), and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows the QR code for this link, and there is exactly one event waiting to upload
 
-### Requirement: SHARING-106.3 The explanation when the invite cannot be prepared
+### Requirement: SHARING-106.4 The explanation when the invite cannot be prepared
 
 IF, when preparing the invite, the API's answer is not that it is created, or something cannot be saved, THEN the mobile app SHALL show an explanation in Invite, and no link:
 
 - Creating the group or creating the invite is refused with the reason not a member (for example, the group ID is already another phone's group, SYNC-47.3), or this phone's authorization has lapsed (SHARING-29.1): "This group can't be shared from this phone.", with no "Try Again".
-- Creating the invite is refused with the reason invite exists: "Another member has already created an invite link. It appears here after this phone syncs." and "Try Again".
+- Creating the invite is refused with the reason invite exists: "Another member has already created an invite link. Its QR code appears here after this phone syncs." and "Try Again". In Traditional Chinese the explanation reads "其他成員已建立邀請連結。這部手機同步後，這裡就會顯示邀請連結的 QR 碼。"
 - Creating the group is refused with the reason too many groups (SYNC-378.1): "This phone can share up to 5 groups in 24 hours. Try again later.", with no "Try Again". The app does not send the request that creates the group again on its own, and does not record how long to wait: as SHARING-92.1 says, the group does not become a shared ledger, its data are all still there, and expenses can be recorded in it as usual; the next time "Invite with Link" is tapped, preparing the invite carries on as usual from the step of creating the group.
 - Creating the group is refused with the reason no new groups (SYNC-461.1): "New groups can't be shared right now. Try again later.", with no "Try Again". As with too many groups, the app does not send again on its own, the group does not become a shared ledger, its data are all still there, expenses can be recorded in it as usual, and the next time "Invite with Link" is tapped, preparing the invite carries on as usual from the step of creating the group. Only the status code 507 with a body that is exactly `{"error":"no-new-groups"}` is this refusal; any other 507 is a response the phone cannot read.
 - Creating the invite is refused with the reason no such invite: the app sends again with a new code and secret; when that is refused again, with the reason no such invite again, it follows the next item, and with another reason, it follows the item for that reason. Only a refusal that carries this reason counts: a 404 that carries no reason is a response the phone cannot read.
@@ -2382,17 +2527,17 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 #### Scenario: another member has already created an invite
 
 - **WHEN** Brisbane is a shared ledger, this phone does not store an invite for it, and the API refuses the request that creates an invite, with the reason invite exists
-- **THEN** Invite shows "Another member has already created an invite link. It appears here after this phone syncs." and "Try Again"; no event is written
+- **THEN** Invite shows "Another member has already created an invite link. Its QR code appears here after this phone syncs." and "Try Again". It shows no QR code and writes no event
 
 #### Scenario: that invite's event is applied afterwards
 
 - **WHEN** Brisbane is a shared ledger, this phone does not store an invite for it, and the API has refused the request that creates an invite, with the reason invite exists; next, another phone's event creating an invite with code B, `AAECAwQFBgcICQoLDA0ODw`, the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time T+604,800,000 is applied, and "Try Again" is tapped
-- **THEN** Invite shows that invite's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and the API receives no further request that creates an invite
+- **THEN** Invite shows the QR code for that invite's link, `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and the API receives no further request that creates an invite
 
 #### Scenario: the code has been used
 
 - **WHEN** the API refuses the first request that creates an invite, with the reason no such invite
-- **THEN** the API next receives the second request that creates an invite, with a different code; Invite shows the second code's link
+- **THEN** the API next receives the second request that creates an invite, with a different code; Invite shows the QR code for the second link
 
 #### Scenario: other refusals
 
@@ -2407,7 +2552,7 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 #### Scenario: Invite with Link tapped again afterwards
 
 - **WHEN** Brisbane has Casey and the expense Dinner, and the API has refused the request that creates Brisbane, which this phone sent after registering, with the reason too many groups; next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
-- **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
+- **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the QR code for the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
 
 #### Scenario: the too-many-groups refusal is malformed
 
@@ -2422,7 +2567,7 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 #### Scenario: Invite with Link tapped again after no new groups
 
 - **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
-- **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one; Invite shows the invite link, and Brisbane is a shared ledger
+- **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one; Invite shows the QR code for the invite link, and Brisbane is a shared ledger
 
 #### Scenario: the no-new-groups refusal is malformed
 
@@ -2441,7 +2586,7 @@ IF, when preparing the invite, the group is not a shared ledger yet and it has m
 #### Scenario: after one is removed
 
 - **WHEN** Brisbane has you and 20 members and is not a shared ledger yet; after "Invite with Link" is tapped, one member is removed, and "Invite with Link" is tapped again
-- **THEN** Invite shows the invite link, and the card has 20 members
+- **THEN** Invite shows the QR code for the invite link, and the card has 20 members
 
 ### Requirement: SHARING-108.1 People cannot be invited when the card is too large
 
@@ -2484,7 +2629,7 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 #### Scenario: renamed with no network
 
 - **WHEN** after Brisbane's invite is created, while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
-- **THEN** no alert shows on the rename; after the tap, the API receives one request that creates an invite, whose card's `name` is "Bris"; Invite shows the original link
+- **THEN** no alert shows on the rename; after the tap, the API receives one request that creates an invite, whose card's `name` is "Bris"; Invite shows the QR code for the original link
 
 #### Scenario: the card does not change
 
@@ -2511,14 +2656,29 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 - **WHEN** this phone stores a valid invite of Brisbane; the first event of roster record `phone-b` is applied, in which it represents Casey with this phone's user ID, so Casey stores no user ID (sync's SYNC-251.2)
 - **THEN** this phone sends the request that creates an invite again, and in the new card Casey's `hasDevice` is `true`
 
-### Requirement: SHARING-110.1 (manual) Scanning the QR code and sharing the link
+### Requirement: SHARING-110.2 (manual) Scanning and sharing on real phones
 
-WHEN the user gives the invite to someone else on a real phone, the mobile app SHALL let the share sheet send the full invite link, and let the QR code on Invite open the same link when another phone's camera scans it.
+WHEN a user gives someone an invite on a real phone, the mobile app SHALL keep the invite and its actions usable at both QR sizes and deliver the same whole link through a camera scan, the system share sheet, the clipboard and the saved photo. On both iPhone and Android the camera reliably reads each size at several distances in ordinary and poor light (SHARING-431.1, SHARING-435.1).
 
-#### Scenario: once each on iPhone and Android
+#### Scenario: each camera and each size
 
-- **WHEN** on a phone with a build installed that connects to an environment, "Invite with Link" is tapped for a group, and "Share Link" is tapped to send it to another phone with a messaging app; the QR code on Invite is then scanned with that other phone's camera; on Android, the back button is also pressed
-- **THEN** the share sheet opens; the message received is the full link, the secret after `#` included; the camera recognizes the same link, and tapping it opens the app's Join Group (SHARING-70.2, SHARING-71.2), or, on a phone without the app installed, opens the download page; Android's back button closes Invite and returns to Members
+- **WHEN** an iPhone and an Android phone each scan Brisbane's normal and enlarged QR codes repeatedly from near, at arm's length and across a table, in ordinary and poor light, using the full link of the installed build's environment
+- **THEN** each camera consistently recognises the same whole link, fragment included. Opening it shows Brisbane and its members on Join Group (SHARING-70.2, SHARING-71.2) with the app installed and the download page without it (SHARING-62.1, SHARING-65.1)
+
+#### Scenario: first save on each platform
+
+- **WHEN** the user opens Invite for the first time with no photo or storage permission granted, opens the menu and chooses "Save Image"
+- **THEN** no prompt appears before the choice. On iPhone the add-only prompt explains "Save the invite QR code to your photos." in English and "將邀請連結的 QR 碼儲存到你的照片中。" in Traditional Chinese. Android 7–10 shows the system storage write prompt. Android 11 and later saves without a prompt
+
+#### Scenario: sending and saving on each platform
+
+- **WHEN** on iPhone and Android the user opens Brisbane's Invite, sends it with a messaging app once through each Share action, chooses "Copy Link" and pastes, saves the QR image and scans that photo with another phone, then presses Back on Android
+- **THEN** both native share sheets deliver the welcome and full link including the fragment, the pasted text and the photo's code each give just that same link, and Back on Android returns to Members. The photo contains just the code, with the same centre as on screen
+
+#### Scenario: a small screen at the largest text size
+
+- **WHEN** a group with a 200-character name has 20 requests on a small iPhone or Android phone at the largest text size, in English or Traditional Chinese
+- **THEN** the title leaves Close and the menu usable. Both sizes of the QR code fit the width, the approval text and both parts of the expiry row are readable, and all 20 requests are reachable by scrolling
 
 ### Requirement: SHARING-111.1 An invite's request is given up after 60 seconds without a response
 
@@ -2527,17 +2687,17 @@ IF a request sent when preparing the invite, revoking the invite or updating the
 #### Scenario: registering never gets a response
 
 - **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped on Brisbane's Members, and the API never answers the registration request; 50 seconds pass; another 15 seconds pass; afterwards the API answers as usual, and "Try Again" is tapped
-- **THEN** at 50 seconds, Invite's content is only "Creating link…"; after another 15 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again", and Brisbane is not a shared ledger; after the tap, the API receives the second registration request, and Invite shows the invite link
+- **THEN** at 50 seconds, Invite's content is only "Creating link…"; after another 15 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again", and Brisbane is not a shared ledger; after the tap, the API receives the second registration request, and Invite shows the QR code for the invite link
 
 #### Scenario: the response to creating the invite arrives only after it is given up
 
 - **WHEN** the API creates the invite but does not answer that request; the API answers only after 65 seconds have passed; afterwards "Try Again" is tapped
-- **THEN** at 65 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again"; after the answer arrives, what Invite shows does not change, and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows this code's link, and there is exactly one event waiting to upload
+- **THEN** at 65 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again"; after the answer arrives, what Invite shows does not change, and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows the QR code for this link, and there is exactly one event waiting to upload
 
 #### Scenario: revoking never gets a response
 
 - **WHEN** "Revoke Link" is tapped on Invite, and then "Revoke"; the API revokes the invite but never answers; 50 seconds pass; another 15 seconds pass
-- **THEN** at 50 seconds, no other alert has shown; after another 15 seconds, "Unable to Revoke Link" shows, with the message "Connect to the internet and try again.", Invite still shows the original link, and no further event is written
+- **THEN** at 50 seconds, no other alert has shown; after another 15 seconds, "Unable to Revoke Link" shows, with the message "Connect to the internet and try again.", Invite still shows the QR code for the original link, and no further event is written
 
 #### Scenario: updating the card never gets a response
 
@@ -2547,7 +2707,7 @@ IF a request sent when preparing the invite, revoking the invite or updating the
 #### Scenario: each request has its own 60 seconds
 
 - **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped on Brisbane's Members; the API answers the registration request only after 50 seconds, and the request that creates the group only after another 50 seconds
-- **THEN** before the API answers the request that creates the group, Invite's content is only "Creating link…"; after it answers, Invite shows the invite link; the API receives only one registration request and one request that creates a group
+- **THEN** before the API answers the request that creates the group, Invite's content is only "Creating link…"; after it answers, Invite shows the QR code for the invite link; the API receives only one registration request and one request that creates a group
 
 ### Requirement: SHARING-112.1 Sending a request
 
@@ -2836,14 +2996,14 @@ WHEN Join Group opens for a well-formed link, and this phone does not store a re
 - **WHEN** while the API has not yet answered the request that reads the invite, "Close" is tapped, and only afterwards does the API answer
 - **THEN** Join Group does not open again; this phone has no device identity, and the local data is unchanged
 
-### Requirement: SHARING-125.2 Shows the group name and the members once the invite is read
+### Requirement: SHARING-125.3 Shows the group name and the members once the invite is read
 
-WHEN the API returns the invite, and its card can be decrypted with the card's associated data and the card key derived from the link's secret (SHARING-95.2), the mobile app SHALL show the form on Join Group, from top to bottom: the group name; the name field, with the accessibility label "Your name" and your name brought in, showing "Enter your name" when it has no text; "Join as"; a row with the role button and the accessibility label "New Member", which is not there when the card has 20 or more members (SHARING-129.2); one row for each member on the card, in the card's order, each row a button with the role button: the row of a member without a phone shows the member's name, and its accessibility label is the member's name; the row of a member with a phone shows the member's name and "Already joined", its accessibility label is the member's name, a comma, a space and "Already joined", and choosing it is to take over this member (SHARING-320.1); "A member of this group has to approve your request.", replaced by SHARING-320.1's sentence while a member with a phone is chosen; and a button with the role button and the accessibility label "Send Request". Among the "New Member" row and the member rows, at most one row is chosen at a time (for which row is chosen by default, see SHARING-126.1 and SHARING-129.2): the chosen row has a checkmark icon on its right, the SF Symbol `checkmark` on iOS and Material Symbols' `check` on Android, and its accessibility state is selected; the other rows have no checkmark; tapping one of these rows chooses it instead.
+WHEN the API returns the invite, and its card can be decrypted with the card's associated data and the card key derived from the link's secret (SHARING-95.2), the mobile app SHALL show the form on Join Group. It begins with the group name and, when opening a link, the welcome of SHARING-434.1. Next come the name field, with the accessibility label "Your name" and your name brought in, showing "Enter your name" when it has no text; "Join as"; a row with the role button and the accessibility label "New Member", which is not there when the card has 20 or more members (SHARING-129.2); one row for each member on the card, in the card's order, each row a button with the role button: the row of a member without a phone shows the member's name, and its accessibility label is the member's name; the row of a member with a phone shows the member's name and "Already joined", its accessibility label is the member's name, a comma, a space and "Already joined", and choosing it is to take over this member (SHARING-320.1); "A member of this group has to approve your request.", replaced by SHARING-320.1's sentence while a member with a phone is chosen; and a button with the role button and the accessibility label "Send Request". Among the "New Member" row and the member rows, at most one row is chosen at a time (for which row is chosen by default, see SHARING-126.1 and SHARING-129.2): the chosen row has a checkmark icon on its right, the SF Symbol `checkmark` on iOS and Material Symbols' `check` on Android, and its accessibility state is selected; the other rows have no checkmark; tapping one of these rows chooses it instead.
 
 #### Scenario: Brisbane's form
 
 - **WHEN** Brisbane's link is opened
-- **THEN** Join Group has, from top to bottom, "Brisbane", the name field with the content "Dana", "Join as", "New Member", "Taylor" and "Already joined", "Casey", "Blake", "A member of this group has to approve your request." and "Send Request"; "New Member", "Taylor, Already joined", "Casey" and "Blake" are all buttons, and the one chosen is "New Member"
+- **THEN** Join Group has, from top to bottom, "Brisbane", "Welcome! Ask to join this group to track expenses together.", the name field with the content "Dana", "Join as", "New Member", "Taylor" and "Already joined", "Casey", "Blake", "A member of this group has to approve your request." and "Send Request"; "New Member", "Taylor, Already joined", "Casey" and "Blake" are all buttons, and the one chosen is "New Member"
 
 #### Scenario: no name yet
 
@@ -2869,6 +3029,15 @@ WHEN the API returns the invite, and its card can be decrypted with the card's a
 
 - **WHEN** the name field is changed to "Dana K.", and after sending the request, Settings is viewed
 - **THEN** the name field in Settings is still "Dana"
+
+### Requirement: SHARING-434.1 Welcome when opening a valid invite
+
+WHEN opening an invite link brings up the form to request to join (SHARING-125.3), the mobile app SHALL welcome the recipient below the group name with "Welcome! Ask to join this group to track expenses together." in English or "歡迎！申請加入群組，一起記錄支出吧。" in Traditional Chinese. The welcome is absent while loading, in place of the form on an error and on existing requests, including choosing again (SHARING-212.2).
+
+#### Scenario: an invitation to Tokyo
+
+- **WHEN** Dana opens Tokyo's valid link on a phone with no request
+- **THEN** the form begins with "Tokyo", "Welcome! Ask to join this group to track expenses together." and the field "Your name" filled with "Dana"
 
 ### Requirement: SHARING-126.1 Chooses by default a member without a phone who has the same name
 
@@ -2968,7 +3137,7 @@ WHILE the card has 20 or more members, the mobile app SHALL not show the "New Me
 
 ### Requirement: SHARING-130.2 A phone that is already a member opens that group directly
 
-IF the system hands over a well-formed link, and this phone's local data stores, for a shared ledger that is not a read-only copy, an invite whose code and secret are the same as the link's, whether or not it has expired, THEN the mobile app SHALL not open Join Group, send no network request, and open that group's screen directly. IF, after the invite is read and the card is decrypted, a member on the card has the member ID of a member or a former member of a shared ledger on this phone that is not a read-only copy, THEN it SHALL close Join Group and open that group's screen, without showing the form. Opening that group's screen is the same as the system handing over the link of that screen: `shared-expense-tracker://groups/<group ID>` for an unarchived group (GROUPS-14.1), and `shared-expense-tracker://settings/archived-groups/<group ID>` for an archived group (GROUPS-54.1). In each of the two cases, no device identity is created and no request is stored. When this phone is a member but does not store this link's invite locally, and the invite is no longer valid either—for example, the phone deleted the invite locally after it was revoked, or this phone joined through a snapshot, which does not carry expired invites—there is no card to recognize the group by, and it shows that this link cannot be used, as SHARING-132.1 says. A read-only copy does not count: this phone is no longer in that shared ledger; for the link of an invite the copy stores, the invite is read as for any other link, and when the card has that ledger's members, the form shows as usual, so that this phone can request to join again (SHARING-226.4, SHARING-289.6).
+IF the system hands over a well-formed link, and this phone's local data stores, for a shared ledger that is not a read-only copy, an invite whose code and secret are the same as the link's, whether or not it has expired, THEN the mobile app SHALL not open Join Group, send no network request, and open that group's screen directly. IF, after the invite is read and the card is decrypted, a member on the card has the member ID of a member or a former member of a shared ledger on this phone that is not a read-only copy, THEN it SHALL close Join Group and open that group's screen, without showing the form. Opening that group's screen is the same as the system handing over the link of that screen: `shared-expense-tracker://groups/<group ID>` for an unarchived group (GROUPS-14.1), and `shared-expense-tracker://settings/archived-groups/<group ID>` for an archived group (GROUPS-54.1). In each of the two cases, no device identity is created and no request is stored. When this phone is a member but does not store this link's invite locally, and the invite is no longer valid either—for example, the phone deleted the invite locally after it was revoked, or this phone joined through a snapshot, which does not carry expired invites—there is no card to recognize the group by, and it shows that this link cannot be used, as SHARING-132.2 says. A read-only copy does not count: this phone is no longer in that shared ledger; for the link of an invite the copy stores, the invite is read as for any other link, and when the card has that ledger's members, the form shows as usual, so that this phone can request to join again (SHARING-226.4, SHARING-289.6).
 
 #### Scenario: an invite this phone created
 
@@ -2988,7 +3157,7 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 #### Scenario: a different secret
 
 - **WHEN** Taylor's phone has created an invite for Brisbane, and the system hands over a link with this invite's code and the secret S2
-- **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
+- **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.2)
 
 #### Scenario: an invite not yet synced
 
@@ -3013,12 +3182,12 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 #### Scenario: a read-only copy
 
 - **WHEN** Brisbane is a read-only copy on this phone; another phone has created an invite with code B for Brisbane, whose card has Casey's member ID; the system hands over this invite's link
-- **THEN** Join Group shows Brisbane's form (SHARING-125.2), does not close, and Brisbane's screen is not opened
+- **THEN** Join Group shows Brisbane's form (SHARING-125.3), does not close, and Brisbane's screen is not opened
 
 #### Scenario: an invite a read-only copy stores
 
 - **WHEN** the read-only copy Brisbane still stores an invite with code A in the local data; the system hands over its link
-- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
+- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.2)
 
 ### Requirement: SHARING-131.2 A link already requested shows that request
 
@@ -3039,9 +3208,9 @@ IF Join Group opens for a well-formed link, and the local data stores a request 
 - **WHEN** while the API has not yet answered the request that sends a request, Join Group is closed, then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers that the request is sent
 - **THEN** Join Group's content is at first only "Sending request…", and the API receives no further request that sends a request, nor any request that asks for the result; once the answer arrives, it shows "Waiting for Approval"
 
-### Requirement: SHARING-132.1 An invite that cannot be used leaves no data
+### Requirement: SHARING-132.2 An invite that cannot be used leaves no data
 
-IF reading the invite is refused, with the reason no such invite or invalid body; or the card read cannot be decrypted with the link's secret; or the decrypted content is not card content, THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again."; IF the card is of an unsupported format version (SHARING-4.2), THEN the content is only "Update the app to use this invite link.". Neither of the two cases creates a device identity, and the local data and the secure store are each as they were before the link was received. Card content is a JSON object: `name` is a string that is not an empty string, `members` is an array with at least one item, and in each item `id` is a lowercase version 4 UUID, `name` is a string that is not an empty string, and `hasDevice` is a boolean; extra fields are not looked at.
+IF, when a link is opened, reading the invite is refused, with the reason no such invite or invalid body; or the card read cannot be decrypted with the link's secret; or the decrypted content is not card content, THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again."; IF the card is of an unsupported format version (SHARING-4.2), THEN the content is only "Update the app to use this invite link.". Neither of the two cases creates a device identity, and the local data and the secure store are each as they were before the link was received. Card content is a JSON object: `name` is a string that is not an empty string and has, nowhere in it, a character that sync's SYNC-468.1 does not accept in a group's name: no group has such a name, and a request stores this one; `members` is an array with at least one item, and in each item `id` is a lowercase version 4 UUID, `name` is a string that is not an empty string, whatever characters it has, because no request stores it, and `hasDevice` is a boolean; extra fields are not looked at, whatever their names. When the invite is read again for a request (SHARING-211.1, SHARING-212.2), content that is not card content is a response the phone cannot read.
 
 #### Scenario: expired, revoked and unseen codes
 
@@ -3058,10 +3227,40 @@ IF reading the invite is refused, with the reason no such invite or invalid body
 - **WHEN** the card the API stores can be decrypted with S, and its content is `{"name":"Brisbane"}`, `{"name":"Brisbane","members":[]}`, `{"name":"","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"taylor","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":"yes"}]}`, or text that is not JSON
 - **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."
 
+#### Scenario: a group name with characters no group's name has
+
+- **WHEN** the card is Brisbane's, except that the group name is `Bris` followed by NUL (U+0000) and then `bane`, or by an unpaired surrogate (U+D800) and then `bane`; or `Brisbane` followed by a newline (U+000A), a carriage return (U+000D), U+001F, DEL (U+007F), U+0080, U+009F or an unpaired surrogate (U+D800); or `Brisbane` preceded by a tab (U+0009) or an unpaired U+DC00; its link is opened
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and no data is left on this phone
+
+#### Scenario: a group name with other characters
+
+- **WHEN** the card is Brisbane's, except that the group name is "Zoë 🍜 👨‍👩‍👧", joined with zero width joiners, then a line separator (U+2028) and "晚餐"; its link is opened, and "Send Request" is tapped
+- **THEN** Join Group shows "Waiting for Approval", and the request in the local data has that group name, unchanged
+
+#### Scenario: a member's name with such a character
+
+- **WHEN** the card is Brisbane's, except that Casey's name on it is `Cas` followed by a tab (U+0009) and then `ey`; its link is opened
+- **THEN** Join Group shows the form
+
+#### Scenario: such a group name when the invite is read again
+
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the group name on it `Bris` followed by NUL and then `bane`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
+- **THEN** the request does not change: its card is still "Brisbane" and "Waiting for approval"
+
+#### Scenario: such a group name when choosing again
+
+- **WHEN** a sent request must choose again (SHARING-212.2); afterwards the group name on the card becomes `Brisbane` followed by an unpaired surrogate (U+D800), the app is relaunched, and the request card is tapped; afterwards the group name on the card is "Brisbane" again, and "Try Again" is tapped
+- **THEN** first Join Group's content is only "Something went wrong. Try again later." and "Try Again"; after the tap, it is the form for choosing again, with the group name "Brisbane"
+
 #### Scenario: extra fields
 
-- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, and each member has an extra `"color":"#D81B60"`
+- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, an extra `"kind":"notice"` and an extra `"message":"Hello"`, and each member has an extra `"color":"#D81B60"`
 - **THEN** Join Group shows the form
+
+#### Scenario: extra fields when the invite is read again
+
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the card has an extra `"kind":"notice"` and an extra `"message":"Hello"`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
+- **THEN** the request must choose again (SHARING-212.2): its card is "Brisbane" and "Choose again"
 
 #### Scenario: an unsupported format version
 
@@ -3070,7 +3269,7 @@ IF reading the invite is refused, with the reason no such invite or invalid body
 
 ### Requirement: SHARING-133.1 Explains that joining needs a connection when the API cannot be reached
 
-IF reading the invite gets no response—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Join Group "Connect to the internet to join this group." and a button with the role button and the accessibility label "Try Again"; IF the response it gets is one the phone cannot read—not an invite, and not one of the two refusals of SHARING-132.1; a refusal that carries another reason counts too—THEN it shows "Something went wrong. Try again later." and "Try Again". Tapping "Try Again" reads the invite again. Neither of the two cases leaves any data; bookkeeping is not affected: personal and group data can still be added and changed as usual (ADR-0005).
+IF reading the invite gets no response—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Join Group "Connect to the internet to join this group." and a button with the role button and the accessibility label "Try Again"; IF the response it gets is one the phone cannot read—not an invite, and not one of the two refusals of SHARING-132.2; a refusal that carries another reason counts too—THEN it shows "Something went wrong. Try again later." and "Try Again". Tapping "Try Again" reads the invite again. Neither of the two cases leaves any data; bookkeeping is not affected: personal and group data can still be added and changed as usual (ADR-0005).
 
 #### Scenario: no network
 
@@ -4465,7 +4664,7 @@ WHEN the API answers `{"state":"waiting"}`, the mobile app SHALL record an unsen
 
 ### Requirement: SHARING-212.2 Asks the user to choose again when the request does not fit the card
 
-IF, on the card read when asking for the result, the member the request chose is not on the card; or the request is not a takeover request, and the chosen member already has a phone; or the request is a takeover request, and the chosen member has no phone, or the card has no member with a phone other than that member; or the request is to be a new member, and the card has 20 or more members, or a member has the same name as the request's name, THEN the mobile app SHALL record the request as one that must choose again: the member's phone will not approve such a request (SHARING-194.2), or no phone can approve it (SHARING-320.1). When the request fits the card again, a request that must choose again goes back to waiting for approval. What Join Group shows for a request that must choose again SHALL be the form of SHARING-125.2 to SHARING-129.2 and SHARING-320.1, shown from that card, with the request's name brought into the name field, and the row chosen by default decided by the request's name as SHARING-126.1 says, plus one more sentence at the top, "Choose again. Your earlier choice is no longer available.", and "Cancel Request" below "Send Request" (SHARING-142.1). That card is the one read when asking for the result during this run of the app, and is not stored in the local data: when Join Group is opened for a request that must choose again and does not have that card yet—for example, after a relaunch—it first asks for the result (SHARING-210.2), its content meanwhile being only "Loading invite…", and the form shows only once the card is read; when asking for the result or reading the invite gets no response, it shows "Connect to the internet to join this group." and "Try Again", and when it gets a response the phone cannot read, "Something went wrong. Try again later." and "Try Again" (as in SHARING-133.1); tapping "Try Again" asks again, and the request does not change. Tapping "Send Request" sends this request again with the name and the choice on the form (SHARING-134.2), whether it is a takeover request following the row chosen on the form (SHARING-320.1), and the API replaces the original content (SHARING-113.1); only once the API answers that the request is sent is the request in the local data changed to the name and the choice on the form, and it goes back to waiting for approval. IF this sending has no result (the cases of SHARING-139.2), THEN the mobile app SHALL leave the request in the local data unchanged, still one that must choose again, with the original name and choice: the API may still store the original one, and if the local one were changed to the new one, the next time the API says it is still waiting, this phone would take the new choice as sent. Join Group then shows, as SHARING-139.2 says, "Your request hasn't been sent.", the sentence giving the reason, "Try Again" and "Cancel Request", and tapping "Try Again" sends again the one on the form; the request card is still "Choose again", and closing and opening again shows the form for choosing again.
+IF, on the card read when asking for the result, the member the request chose is not on the card; or the request is not a takeover request, and the chosen member already has a phone; or the request is a takeover request, and the chosen member has no phone, or the card has no member with a phone other than that member; or the request is to be a new member, and the card has 20 or more members, or a member has the same name as the request's name, THEN the mobile app SHALL record the request as one that must choose again: the member's phone will not approve such a request (SHARING-194.2), or no phone can approve it (SHARING-320.1). When the request fits the card again, a request that must choose again goes back to waiting for approval. What Join Group shows for a request that must choose again SHALL be the form of SHARING-125.3 to SHARING-129.2 and SHARING-320.1, shown from that card, with the request's name brought into the name field, and the row chosen by default decided by the request's name as SHARING-126.1 says, plus one more sentence at the top, "Choose again. Your earlier choice is no longer available.", and "Cancel Request" below "Send Request" (SHARING-142.1). That card is the one read when asking for the result during this run of the app, and is not stored in the local data: when Join Group is opened for a request that must choose again and does not have that card yet—for example, after a relaunch—it first asks for the result (SHARING-210.2), its content meanwhile being only "Loading invite…", and the form shows only once the card is read; when asking for the result or reading the invite gets no response, it shows "Connect to the internet to join this group." and "Try Again", and when it gets a response the phone cannot read, "Something went wrong. Try again later." and "Try Again" (as in SHARING-133.1); tapping "Try Again" asks again, and the request does not change. Tapping "Send Request" sends this request again with the name and the choice on the form (SHARING-134.2), whether it is a takeover request following the row chosen on the form (SHARING-320.1), and the API replaces the original content (SHARING-113.1); only once the API answers that the request is sent is the request in the local data changed to the name and the choice on the form, and it goes back to waiting for approval. IF this sending has no result (the cases of SHARING-139.2), THEN the mobile app SHALL leave the request in the local data unchanged, still one that must choose again, with the original name and choice: the API may still store the original one, and if the local one were changed to the new one, the next time the API says it is still waiting, this phone would take the new choice as sent. Join Group then shows, as SHARING-139.2 says, "Your request hasn't been sent.", the sentence giving the reason, "Try Again" and "Cancel Request", and tapping "Try Again" sends again the one on the form; the request card is still "Choose again", and closing and opening again shows the form for choosing again.
 
 #### Scenario: the chosen member taken by someone else
 
@@ -4753,7 +4952,7 @@ WHILE Join Group shows a request on the phone, the mobile app SHALL show it by i
 
 ### Requirement: SHARING-226.4 Confirming before sending a request when the phone has a copy of this group
 
-WHILE Join Group shows an invite's form, and this phone has a copy of this group, the mobile app SHALL show the form as usual (SHARING-125.2). A copy of this group is a group on this phone where one member on the card has the member ID of one of its members or former members, and it is of two kinds: a read-only copy (sync); and this phone's own copy, that is, a group that is not a shared ledger, such as one from importing an export file made before that group became a shared ledger (backup). WHEN the user taps "Send Request" on the form, and the tap is not blocked by SHARING-127.1 or SHARING-128.1, and this phone's authorization has not lapsed (a phone whose authorization has lapsed first gets a new device identity as SHARING-321.1 says, and only then gets here), the mobile app SHALL, in the two cases below, first show an alert, store no request, and make no network request. When the copy is this phone's own copy: the title "Replace Your Copy?", and the message "This phone has its own copy of <group name>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.", the group name being the one on the form. When the copy is a read-only copy and has changes that will be lost, that is, it has events waiting to upload that will be lost, or has expenses with a split not yet sent (sync's SYNC-437.3: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): the title "Replace This Copy?", and the message "If your request is approved, the group's version replaces the read-only copy on this phone.", a space, and then "1 change made on this phone was never sent to the group and will be lost." when there is one, and otherwise "<count> changes made on this phone were never sent to the group and will be lost.". The count is the count of this copy's events waiting to upload that will be lost, that is, its events waiting to upload minus those of repayments never sent, plus the count of expenses with a split not yet sent. A repayment never sent is a repayment for which every event this phone wrote is still among the events waiting to upload, and every unit the local data records for it was written by those events, with no unit coming from a received event, a snapshot or the moment the group became a shared ledger (sync's SYNC-420.1): one recorded and not yet sent (SYNC-421.1), and one whose record is still missing units and that has only this phone's unsent changes (SYNC-427.3), which does not necessarily have a first event. The events waiting to upload that point at it—the one recording it, and those editing, deleting and restoring it (SYNC-422.1, SYNC-423.1)—are not counted, because once the request is approved this repayment is kept whole and sent later (ledger's LEDGER-354.4); events waiting to upload that point at other repayments are counted as usual, since those changes will be gone; the events waiting to upload of other records are all counted. The count on the read-only copy's banner does not subtract them (groups' GROUPS-155.5). A split not yet sent is only on this phone: a read-only copy does not sync, so no event is written for it either (SYNC-437.3), and when the copy is replaced it is gone (SHARING-289.6). In each case the buttons are "Cancel" and "Send Request". Only when "Send Request" is tapped does it store the request and send it as SHARING-134.2 says; tapping "Cancel" closes the alert, with the form, the name field and the chosen row all unchanged, and so does pressing the back button or tapping outside the alert on Android. When a read-only copy has no changes that will be lost, it does not ask, and goes straight on as SHARING-134.2 says: everything it has is either in the group already or still kept after the request is approved. Whether it asked or not, the stored request records this copy's group ID, still recorded after the app is relaunched: when the request is approved, only this copy can be replaced (SHARING-217.2, SHARING-289.6). For this phone's own copy it asks every time, and writes no count: when the request is sent, there is no group's version yet, and the mobile app does not know which things only this copy has. Tapping "Try Again" for an unsent request (SHARING-139.2), and tapping "Send Request" again for a request that must choose again (SHARING-212.2), do not ask again. The copy is replaced only at the moment the request is approved and the snapshot is imported (SHARING-289.6), and until then it does not change. When the member on the card is a member or former member of a shared ledger on this phone that is not a read-only copy, it opens that group as SHARING-130.2 says.
+WHILE Join Group shows an invite's form, and this phone has a copy of this group, the mobile app SHALL show the form as usual (SHARING-125.3). A copy of this group is a group on this phone where one member on the card has the member ID of one of its members or former members, and it is of two kinds: a read-only copy (sync); and this phone's own copy, that is, a group that is not a shared ledger, such as one from importing an export file made before that group became a shared ledger (backup). WHEN the user taps "Send Request" on the form, and the tap is not blocked by SHARING-127.1 or SHARING-128.1, and this phone's authorization has not lapsed (a phone whose authorization has lapsed first gets a new device identity as SHARING-321.1 says, and only then gets here), the mobile app SHALL, in the two cases below, first show an alert, store no request, and make no network request. When the copy is this phone's own copy: the title "Replace Your Copy?", and the message "This phone has its own copy of <group name>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.", the group name being the one on the form. When the copy is a read-only copy and has changes that will be lost, that is, it has events waiting to upload that will be lost, or has expenses with a split not yet sent (sync's SYNC-437.3: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): the title "Replace This Copy?", and the message "If your request is approved, the group's version replaces the read-only copy on this phone.", a space, and then "1 change made on this phone was never sent to the group and will be lost." when there is one, and otherwise "<count> changes made on this phone were never sent to the group and will be lost.". The count is the count of this copy's events waiting to upload that will be lost, that is, its events waiting to upload minus those of repayments never sent, plus the count of expenses with a split not yet sent. A repayment never sent is a repayment for which every event this phone wrote is still among the events waiting to upload, and every unit the local data records for it was written by those events, with no unit coming from a received event, a snapshot or the moment the group became a shared ledger (sync's SYNC-420.1): one recorded and not yet sent (SYNC-421.1), and one whose record is still missing units and that has only this phone's unsent changes (SYNC-427.3), which does not necessarily have a first event. The events waiting to upload that point at it—the one recording it, and those editing, deleting and restoring it (SYNC-422.1, SYNC-423.1)—are not counted, because once the request is approved this repayment is kept whole and sent later (ledger's LEDGER-354.4); events waiting to upload that point at other repayments are counted as usual, since those changes will be gone; the events waiting to upload of other records are all counted. The count on the read-only copy's banner does not subtract them (groups' GROUPS-155.5). A split not yet sent is only on this phone: a read-only copy does not sync, so no event is written for it either (SYNC-437.3), and when the copy is replaced it is gone (SHARING-289.6). In each case the buttons are "Cancel" and "Send Request". Only when "Send Request" is tapped does it store the request and send it as SHARING-134.2 says; tapping "Cancel" closes the alert, with the form, the name field and the chosen row all unchanged, and so does pressing the back button or tapping outside the alert on Android. When a read-only copy has no changes that will be lost, it does not ask, and goes straight on as SHARING-134.2 says: everything it has is either in the group already or still kept after the request is approved. Whether it asked or not, the stored request records this copy's group ID, still recorded after the app is relaunched: when the request is approved, only this copy can be replaced (SHARING-217.2, SHARING-289.6). For this phone's own copy it asks every time, and writes no count: when the request is sent, there is no group's version yet, and the mobile app does not know which things only this copy has. Tapping "Try Again" for an unsent request (SHARING-139.2), and tapping "Send Request" again for a request that must choose again (SHARING-212.2), do not ask again. The copy is replaced only at the moment the request is approved and the snapshot is imported (SHARING-289.6), and until then it does not change. When the member on the card is a member or former member of a shared ledger on this phone that is not a read-only copy, it opens that group as SHARING-130.2 says.
 
 #### Scenario: this phone's own copy
 
@@ -5588,7 +5787,7 @@ WHEN a request on the phone is approved but not yet fully joined (SHARING-221.1)
 
 ### Requirement: SHARING-284.1 After someone leaves, revokes invites earlier than that leaving
 
-WHEN a sync of a shared ledger ends, and the download at the start of this sync is done (SYNC-69.3), and this phone also stores an invite of it that has not yet expired, whose creation stamp (sync) is earlier than the stamp of the "representation" of some entry in this shared ledger's roster that represents no one (SYNC-1.1), the mobile app SHALL send the request that revokes that invite (SHARING-82.1), without asking the user and without showing any message: the phone that left knows that link. WHEN the API answers that it is revoked—the API also answers this way for an invite another member phone revoked first (SHARING-82.1)—or refuses it, with the reason no such invite (the API does not give member phones this answer: under SHARING-82.1 it always answers that it is revoked; the phone recognizes it all the same), the mobile app SHALL delete this stored invite and write the event permanently deleting it (SYNC-80.2) in the same SQLite transaction; when Invite is showing it, it closes Invite and returns to Members. In other cases the invite does not change, and it tries again after the next sync. An invite whose creation stamp is later than every leaving is not revoked; when members want to invite someone, they create a new invite as usual (SHARING-91.1). Once it is revoked, the API no longer keeps the requests that invite received that have not been approved (SHARING-174.1), so an approval sent only after a phone has left does not succeed: when the sync before the approval (SHARING-195.3) is refused, with the reason key rotation needed, the approval explains as SHARING-200.2's other cases say, and this phone rotates the group's key as usual (SHARING-275.2) and revokes the invite; when "Approve" is tapped again later, this phone no longer has that invite, and explains as SHARING-200.2 says that the request has already been handled. The person requesting has to request again with a new invite; a phone that has already been approved but has not yet fully joined is not affected (SHARING-183.1).
+WHEN a sync of a shared ledger ends, and the download at the start of this sync is done (SYNC-69.3), and this phone also stores an invite of it that has not yet expired, whose creation stamp (sync) is earlier than the stamp of the "representation" of some entry in this shared ledger's roster that represents no one (SYNC-1.1), the mobile app SHALL send the request that revokes that invite (SHARING-82.1), without asking the user and without showing any message: the phone that left knows that link. WHEN the API answers that it is revoked—the API also answers this way for an invite another member phone revoked first (SHARING-82.1)—or refuses it, with the reason no such invite (the API does not give member phones this answer: under SHARING-82.1 it always answers that it is revoked; the phone recognizes it all the same), the mobile app SHALL delete this stored invite and write the event permanently deleting it (SYNC-80.2) in the same SQLite transaction; when Invite is showing it, it closes Invite and returns to Members. In other cases the invite does not change, and it tries again after the next sync. An invite whose creation stamp is later than every leaving is not revoked; when members want to invite someone, they create a new invite as usual (SHARING-91.2). Once it is revoked, the API no longer keeps the requests that invite received that have not been approved (SHARING-174.1), so an approval sent only after a phone has left does not succeed: when the sync before the approval (SHARING-195.3) is refused, with the reason key rotation needed, the approval explains as SHARING-200.2's other cases say, and this phone rotates the group's key as usual (SHARING-275.2) and revokes the invite; when "Approve" is tapped again later, this phone no longer has that invite, and explains as SHARING-200.2 says that the request has already been handled. The person requesting has to request again with a new invite; a phone that has already been approved but has not yet fully joined is not affected (SHARING-183.1).
 
 #### Scenario: after a removal
 
@@ -5598,7 +5797,7 @@ WHEN a sync of a shared ledger ends, and the download at the start of this sync 
 #### Scenario: inviting again afterwards
 
 - **WHEN** Brisbane stores the invite with code A; Taylor's phone removes Dana, and the API answers that the key is rotated; after the sync, the invite with code A is revoked on the API, and the event permanently deleting it is uploaded at the next sync; then "Invite with Link" is tapped on Members
-- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link; when the phone syncs again afterwards, the API receives no request that revokes the new invite
+- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the QR code for the new link; when the phone syncs again afterwards, the API receives no request that revokes the new invite
 
 #### Scenario: removed by another phone
 
@@ -5629,6 +5828,40 @@ WHEN a sync of a shared ledger ends, and the download at the start of this sync 
 
 - **WHEN** Brisbane's roster has no entry that represents no one; Taylor's phone syncs
 - **THEN** the API receives no request that revokes an invite
+
+### Requirement: SHARING-490.1 After a move, revokes the invite of an old phone that has no roster record
+
+WHILE the roster of a shared ledger on this phone has a record of this phone, and this phone stores an invite of that ledger whose creation stamp (sync) has the device ID of a phone with no record in that roster, the mobile app SHALL apply SHARING-284.1 and SHARING-194.2 to that invite as if the roster also had an entry for that phone that represents no one, with a stamp later than the invite's creation stamp. That phone is the old phone of the move that brought the ledger to this phone (SHARING-353.1), or of an earlier one, and it knows that link. It created the shared ledger and had approved no request when it moved, so the roster has no record of it (SHARING-196.2): none comes to represent no one after the move (SHARING-271.1). An invite it creates after it has sent its data, while it is still a member phone, is such an invite too. An invite this phone creates is not: the move gives this phone a record.
+
+#### Scenario: the group's only phone moves
+
+- **WHEN** Taylor's phone created Brisbane and its invite with code A, and has approved no one; Taylor moves to a new phone, and the new phone syncs until Brisbane needs no key rotation
+- **THEN** the API receives from the new phone a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/3q2-7wEjRWeJq83vEjRWeA`; the new phone no longer stores that invite, and the event permanently deleting it is uploaded at the next sync; reading the invite with code A is refused, with the reason no such invite
+
+#### Scenario: inviting from the new phone afterwards
+
+- **WHEN** after the move and the revocation of the scenario above, the new phone creates an invite, and then syncs twice
+- **THEN** the new invite has a new code; the API receives no request that revokes it, and the new phone still stores it
+
+#### Scenario: the old phone invites after it has sent its data
+
+- **WHEN** Taylor's phone created Brisbane, which has no valid invite, and has approved no one; Taylor moves to a new phone; after the new phone has received the data and before the move is finished, an invite is created on the old phone, its creation stamp later than the stamp of the new phone's roster record; the move is then finished, and the new phone syncs until Brisbane needs no key rotation
+- **THEN** the API receives from the new phone the request that revokes that invite, and the new phone stores no invite
+
+#### Scenario: another member's phone invites after a move
+
+- **WHEN** Taylor's phone, which created Brisbane and its invite with code A, has approved Dana's phone; Dana moves to a new phone, and it rotates Brisbane's key; Taylor's phone then creates an invite, and Dana's new phone syncs twice
+- **THEN** the API receives from Dana's new phone the request that revokes the invite with code A, as SHARING-284.1 says, and no request that revokes the next invite, which the new phone still stores: the roster has a record of Taylor's phone
+
+#### Scenario: the revocation gets no response
+
+- **WHEN** Taylor's phone created Brisbane and its invite with code A, and has approved no one; Taylor moves to a new phone, and the request that revokes the invite with code A gets no response; afterwards the app is relaunched, and the new phone syncs again
+- **THEN** before the relaunch, the new phone still stores that invite, and has written no event permanently deleting it; after the syncs that follow, the API has answered that the invite is revoked, and the new phone no longer stores it
+
+#### Scenario: a request under that invite
+
+- **WHEN** Evan has requested, with the invite with code A, to be a new member; Taylor's phone, which created Brisbane and that invite and has approved no one, moves to a new phone; the requests that revoke the invite get no response, and the row of Evan's request is tapped on the new phone
+- **THEN** the menu's message is "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.", and the only buttons are "Decline" and "Cancel"; Evan's phone is not a member phone
 
 ### Requirement: SHARING-285.1 The new and old group keys and the member who left leave the phone only as ciphertext
 
@@ -5698,7 +5931,7 @@ WHEN the user taps "Approve" in a request's menu, and that request is to be a ne
 
 ### Requirement: SHARING-289.6 Once approved, the imported snapshot replaces the copy on this phone
 
-WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and the local data has a group whose group ID is the same as the snapshot's group ID, which is a read-only copy or not a shared ledger, and is also the copy this request records (SHARING-226.4), the mobile app SHALL, in the same SQLite transaction as the import, first delete that group and everything the local data stores for it, the same as what deleting a read-only copy deletes (groups' GROUPS-158.1), keeping only its repayments when that group is a read-only copy (ledger's LEDGER-354.4), then import the snapshot and delete the request (SHARING-219.2); when any one of these cannot be saved, none is kept, the copy and the request are still there, and joining is not done (SHARING-221.1). After the import, it is the same as on a phone that never had this group (SYNC-125.4): it is a shared ledger, not a read-only copy, not archived, ordered last among this phone's groups, with the snapshot's content; the changes not sent in the copy, and what was changed only in that copy, are gone, which the user confirmed before sending the request (SHARING-226.4). Apart from the repayments kept above, stores not yet sent in the copy (sync's SYNC-411.3) are an exception too, for a read-only copy and for this phone's own copy alike. When an expense in the copy keeps a stamp, or keeps none but stores a store while its record in the copy has no store unit, and the snapshot has an expense with the same expense ID, then after the import the store that expense stores is still the copy's, along with the address and location, one whose store was removed in the copy, keeping only a stamp, still has no store, and the kept stamp is also the same as in the copy; the snapshot's store unit for this expense goes into the record as usual. This phone's own copy has no records: the store of each of its expenses counts. The sync after joining (SHARING-219.2) handles them as SYNC-411.3 says: one that keeps a stamp is compared for order with the store the snapshot brought, the later one stays, and when it is the one that stays, it is written as an event, a removed store too; for one that keeps none, when this expense in the snapshot has the store unit, the store is replaced with that value, and when it does not, the store is written as an event with a new stamp. For an expense the snapshot does not have, its store and kept stamp are gone too. These stores have never been sent, and no other phone has them, so keeping them need not ask the user first. The copy's other stores, like the expenses' other fields, are the snapshot's after the import (SYNC-125.4): every other phone has the stores in a read-only copy that are the same as in its records; stores written into events but not sent are changes the user confirmed would be gone. Until then, the copy does not change: while the request is still waiting, when it is rejected (SHARING-213.1), when the invite is no longer valid (SHARING-214.1), when the request is cancelled (SHARING-142.1) or when joining is not done, the copy is the same as before the request was sent, and a read-only copy is still a read-only copy. So it never happens that the copy is gone first while joining does not succeed, leaving neither of the two. When what the response points to is a copy or group on this phone that the request does not record, joining stops before storing the keys (SHARING-217.2), and that group does not change.
+WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and the local data has a group whose group ID is the same as the snapshot's group ID, which is a read-only copy or not a shared ledger, and is also the copy this request records (SHARING-226.4), the mobile app SHALL, in the same SQLite transaction as the import, first delete that group and everything the local data stores for it, the same as what deleting a read-only copy deletes (groups' GROUPS-158.1), keeping only its repayments when that group is a read-only copy (ledger's LEDGER-354.4), then import the snapshot and delete the request (SHARING-219.2); when any one of these cannot be saved, none is kept, the copy and the request are still there, and joining is not done (SHARING-221.1). After the import, it is the same as on a phone that never had this group (SYNC-125.4): it is a shared ledger, not a read-only copy, not archived, ordered last among this phone's groups, with the snapshot's content; the changes not sent in the copy, and what was changed only in that copy, are gone, which the user confirmed before sending the request (SHARING-226.4). Apart from the repayments kept above, stores not yet sent in the copy (sync's SYNC-411.4) are an exception too, for a read-only copy and for this phone's own copy alike. When an expense in the copy keeps a stamp, or keeps none but stores a store while its record in the copy has no store unit, and the snapshot has an expense with the same expense ID, then after the import the store that expense stores is still the copy's, along with the address and location, one whose store was removed in the copy, keeping only a stamp, still has no store, and the kept stamp is also the same as in the copy; the snapshot's store unit for this expense goes into the record as usual. This phone's own copy has no records: the store of each of its expenses counts. The sync after joining (SHARING-219.2) handles them as SYNC-411.4 says: one that keeps a stamp is compared for order with the store the snapshot brought, the later one stays, and when it is the one that stays, it is written as an event, a removed store too; for one that keeps none, when this expense in the snapshot has the store unit, the store is replaced with that value, and when it does not, the store is written as an event with a new stamp. For an expense the snapshot does not have, its store and kept stamp are gone too. These stores have never been sent, and no other phone has them, so keeping them need not ask the user first. The copy's other stores, like the expenses' other fields, are the snapshot's after the import (SYNC-125.4): every other phone has the stores in a read-only copy that are the same as in its records; stores written into events but not sent are changes the user confirmed would be gone. Until then, the copy does not change: while the request is still waiting, when it is rejected (SHARING-213.1), when the invite is no longer valid (SHARING-214.1), when the request is cancelled (SHARING-142.1) or when joining is not done, the copy is the same as before the request was sent, and a read-only copy is still a read-only copy. So it never happens that the copy is gone first while joining does not succeed, leaving neither of the two. When what the response points to is a copy or group on this phone that the request does not record, joining stops before storing the keys (SHARING-217.2), and that group does not change.
 
 #### Scenario: a read-only copy
 
@@ -5744,6 +5977,20 @@ WHEN a snapshot is imported while joining (SHARING-217.2 to SHARING-219.2), and 
 
 - **WHEN** this phone has its own copy of Brisbane, which the request records, and a member has approved the request; the database cannot be written to while the snapshot is imported; afterwards it can be written to, and the result is asked for again
 - **THEN** after the first time, the copy and the request are still there, the request being approved but not yet fully joined; after the second time, Brisbane is a shared ledger, and the request is gone
+
+### Requirement: SHARING-480.1 A store kept when the copy is replaced keeps its short address
+
+WHEN an imported snapshot replaces the copy on this phone, and an expense's store is still the copy's after the import (SHARING-289.6), the mobile app SHALL keep the short address that store had in the copy (ledger's LEDGER-483.1) with it, and none when it had none, whatever store the snapshot brought for this expense.
+
+#### Scenario: the copy's store has a short address
+
+- **WHEN** Casey's phone is removed from Brisbane, and in its read-only copy, Dinner has the store Starbucks Taipei 101 (the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the short address "No. 7 Xinyi Rd Sec 5, Xinyi District", latitude 25.033964 and longitude 121.564468) recorded only on this phone, with the kept stamp `T-60000/3/phone-c`; it requests again and is approved, and the snapshot has Dinner with the same ID, without the store unit
+- **THEN** Dinner's store is still Starbucks Taipei 101, with that address, short address and location; the sync after joining writes an event waiting to upload that carries only the store, with that short address
+
+#### Scenario: only the snapshot's store has a short address
+
+- **WHEN** in that copy, Dinner has Night market stall recorded only on this phone instead, with only a store name; and the snapshot's Dinner has the store Starbucks Taipei 101 with that short address, with a stamp earlier than the kept one
+- **THEN** Dinner's store is Night market stall, with no address, short address or location; the event waiting to upload carries only that store, without a short address
 
 ### Requirement: SHARING-300.1 A member phone approves a takeover: removing the old phone, adding the new phone and rotating the key in the same request
 
@@ -6097,7 +6344,7 @@ WHILE the form has a member with a phone chosen, the mobile app SHALL show, in p
 
 ### Requirement: SHARING-321.1 When a phone whose authorization has lapsed sends a request, it first gets a new device identity
 
-WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "Send Request" on the form and the tap is not blocked by SHARING-127.1, SHARING-128.1 or SHARING-320.1, or taps "Try Again" for an unsent request, the mobile app SHALL first get a new device identity for this phone, then go on as usual (SHARING-226.4, SHARING-134.2): the new device ID and seed are generated and stored as SHARING-20.1 says, the seed being saved to the secure store first; then, in one SQLite transaction, each shared ledger on this phone that is not yet a read-only copy is recorded as a read-only copy, with the reason authorization lapsed (sync's SYNC-301.1, SYNC-302.1), every request the local data stores is deleted except the one about to be sent again, and the device ID in the local data is replaced with the new one and the registered flag removed, with the clock offset unchanged. Those requests belong to the old device identity: this phone cannot get their results by asking, nor cancel them, and for those approved but not yet fully joined, it cannot open the handover for the old identity either. Before that transaction, for each request to be deleted, it first deletes what the secure store keeps under that request's code, whatever kind of request it is now: first every group key `join-keys.<code>` lists (SHARING-282.1 says which), and only once every one of them is deleted, `join-keys.<code>` itself. When any one of them cannot be deleted, it does not change its identity, and handles this as the case below in which something cannot be saved: no new seed has been generated yet at that point, the requests and `join-keys.<code>` are still there, and the next tap deletes again from the start. So wherever it stops, every key left is one that a request and its code still point at, and there is never a key whose origin cannot be found; those requests could never be done anyway. On the API, the old device identity may still be a member phone of some group and still have its requests stored: the members there remove it as usual (SHARING-270.2) or approve someone else taking it over. Once the change is made, this phone has a device identity, and its authorization is no longer lapsed: the requests that follow register first (SHARING-22.1) and are signed with the new device ID and the new public key, and the `boxKey` the request carries is derived from the new seed too (SHARING-136.1). The old device ID no longer appears in any request this phone sends: requests prepared with it before the identity change and not yet signed and sent, and requests about to be sent again (with the reason clock, SHARING-27.2; with the reason too many requests, SHARING-28.1), are not sent; the secure store's entries for other device IDs are left alone. Read-only copies, their reasons and the events waiting to upload do not change because of the device identity change (SYNC-302.1); when this phone is later approved to join, the imported snapshot replaces that group's copy as SHARING-289.6 says. Except at these two times, a phone whose authorization has lapsed does not change its device identity: not when the app opens, when an invite link is opened, when an export file is imported, or when other features are to send a request (SHARING-29.1, SHARING-106.3). IF any one of those secure store entries above cannot be deleted, the seed cannot be saved to the secure store, or that transaction cannot be saved, THEN the mobile app SHALL keep this phone's authorization lapsed as before, with the device ID, the shared ledgers and the requests unchanged, delete the new seed already saved to the secure store, and show the alert as SHARING-141.2 says. When "Try Again" is tapped for an unsent request, the earlier send by the old device identity may in fact have reached the API (SHARING-139.2): the retry uses the new device ID, so the API has two requests (SHARING-112.1), and members' phones list the two rows, with the same name and the same chosen member, unable to tell which is the old one. Each of the two can be handled as usual; once the person requesting sends again as below and is approved again, the device identity representing that member is the new one: when a member approves the old one, what joins is the old identity: this phone does not have its seed and cannot fully join for it (if the phone the export file came from is still there and still has the seed, that phone joins); the new one has by then chosen a member with a phone—or, if it is to be a new member, has the same name as that member—so if it is not a takeover request, it cannot be approved (SHARING-194.2), and when the requesting phone asks for the result, it asks the user to choose again (SHARING-212.2), and the user chooses "<name>, Already joined" instead to take that member over; for one that was a takeover request from the start, after that takeover the other request can no longer be approved (SHARING-194.2: its invite is waiting to be revoked), and once the invite is revoked (SHARING-284.1), the requesting phone learns, when it asks for the result, that the invite is no longer valid, and requests to take over again with a new invite. So when the two are each takeover requests, whichever one a member approves first, that device identity represents that member, and the other does not replace it afterwards.
+WHEN, on a phone whose authorization has lapsed (SHARING-29.1), the user taps "Send Request" on the form and the tap is not blocked by SHARING-127.1, SHARING-128.1 or SHARING-320.1, or taps "Try Again" for an unsent request, the mobile app SHALL first get a new device identity for this phone, then go on as usual (SHARING-226.4, SHARING-134.2): the new device ID and seed are generated and stored as SHARING-20.1 says, the seed being saved to the secure store first; then, in one SQLite transaction, each shared ledger on this phone that is not yet a read-only copy is recorded as a read-only copy, with the reason authorization lapsed (sync's SYNC-301.1, SYNC-302.1), every request the local data stores is deleted except the one about to be sent again, and the device ID in the local data is replaced with the new one and the registered flag removed, with the clock offset unchanged. Those requests belong to the old device identity: this phone cannot get their results by asking, nor cancel them, and for those approved but not yet fully joined, it cannot open the handover for the old identity either. Before that transaction, for each request to be deleted, it first deletes what the secure store keeps under that request's code, whatever kind of request it is now: first every group key `join-keys.<code>` lists (SHARING-282.1 says which), and only once every one of them is deleted, `join-keys.<code>` itself. When any one of them cannot be deleted, it does not change its identity, and handles this as the case below in which something cannot be saved: no new seed has been generated yet at that point, the requests and `join-keys.<code>` are still there, and the next tap deletes again from the start. So wherever it stops, every key left is one that a request and its code still point at, and there is never a key whose origin cannot be found; those requests could never be done anyway. On the API, the old device identity may still be a member phone of some group and still have its requests stored: the members there remove it as usual (SHARING-270.2) or approve someone else taking it over. Once the change is made, this phone has a device identity, and its authorization is no longer lapsed: the requests that follow register first (SHARING-22.1) and are signed with the new device ID and the new public key, and the `boxKey` the request carries is derived from the new seed too (SHARING-136.1). The old device ID no longer appears in any request this phone sends: requests prepared with it before the identity change and not yet signed and sent, and requests about to be sent again (with the reason clock, SHARING-27.2; with the reason too many requests, SHARING-28.1), are not sent; the secure store's entries for other device IDs are left alone. Read-only copies, their reasons and the events waiting to upload do not change because of the device identity change (SYNC-302.1); when this phone is later approved to join, the imported snapshot replaces that group's copy as SHARING-289.6 says. Except at these two times, a phone whose authorization has lapsed does not change its device identity: not when the app opens, when an invite link is opened, when an export file is imported, or when other features are to send a request (SHARING-29.1, SHARING-106.4). IF any one of those secure store entries above cannot be deleted, the seed cannot be saved to the secure store, or that transaction cannot be saved, THEN the mobile app SHALL keep this phone's authorization lapsed as before, with the device ID, the shared ledgers and the requests unchanged, delete the new seed already saved to the secure store, and show the alert as SHARING-141.2 says. When "Try Again" is tapped for an unsent request, the earlier send by the old device identity may in fact have reached the API (SHARING-139.2): the retry uses the new device ID, so the API has two requests (SHARING-112.1), and members' phones list the two rows, with the same name and the same chosen member, unable to tell which is the old one. Each of the two can be handled as usual; once the person requesting sends again as below and is approved again, the device identity representing that member is the new one: when a member approves the old one, what joins is the old identity: this phone does not have its seed and cannot fully join for it (if the phone the export file came from is still there and still has the seed, that phone joins); the new one has by then chosen a member with a phone—or, if it is to be a new member, has the same name as that member—so if it is not a takeover request, it cannot be approved (SHARING-194.2), and when the requesting phone asks for the result, it asks the user to choose again (SHARING-212.2), and the user chooses "<name>, Already joined" instead to take that member over; for one that was a takeover request from the start, after that takeover the other request can no longer be approved (SHARING-194.2: its invite is waiting to be revoked), and once the invite is revoked (SHARING-284.1), the requesting phone learns, when it asks for the result, that the invite is no longer valid, and requests to take over again with a new invite. So when the two are each takeover requests, whichever one a member approves first, that device identity represents that member, and the other does not replace it afterwards.
 
 #### Scenario: requesting after importing the old phone's export file
 
@@ -9184,7 +9431,7 @@ WHEN the API finishes a move (SHARING-314.2), the API SHALL, in the same transac
 
 ### Requirement: SHARING-410.2 Asks to allow notifications when the first request is sent, when Invite first shows an invite, after a move, and when the user turns them on in Members, never earlier
 
-WHEN one of these four happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.1), whether just created (SHARING-97.1) or already stored (SHARING-100.1); the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2); or the user taps "Turn On Notifications" on Members, or turns one of its notification switches on (SHARING-466.1). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, the app goes back to how it is after loading (SHARING-354.2), and Members shows the change being saved (SHARING-462.1), with the prompt over it. It asks at no other time: not when the app launches, when Members opens, when a notification switch is turned off, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when the question an opening of the app asks finds that the API has an unsent request after all (SHARING-211.1), when an invite cannot be prepared (SHARING-106.3), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
+WHEN one of these four happens while the system says the user has not yet been asked whether this app may send notifications, the mobile app SHALL ask, with the system's own prompt and nothing of its own before it: the API answers that a request this phone sent is sent (SHARING-134.2); Invite shows an invite (SHARING-98.2), whether just created (SHARING-97.1) or already stored (SHARING-100.1); the API answers that a move this phone started is done (SHARING-354.2, SHARING-355.2, SHARING-357.2); or the user taps "Turn On Notifications" on Members, or turns one of its notification switches on (SHARING-466.1). What the screen shows at that moment does not wait for the answer to the prompt: Join Group shows waiting for approval (SHARING-138.1), Invite shows the invite, the app goes back to how it is after loading (SHARING-354.2), and Members shows the change being saved (SHARING-462.1), with the prompt over it. It asks at no other time: not when the app launches, when Members opens, when a notification switch is turned off, when an invite link is opened, when the form is filled in, when "Send Request" or "Invite with Link" is tapped, when a request has no result or is refused (SHARING-139.2, SHARING-140.2), when the question an opening of the app asks finds that the API has an unsent request after all (SHARING-211.1), when an invite cannot be prepared (SHARING-106.4), or when a move is not done. Once the user has answered the prompt, allowing or not, or the system says so without a prompt, as Android before version 13 does, the mobile app SHALL not ask again at any of these moments, on this launch or a later one: the user changes the answer in the system's settings. While a prompt is showing, a second moment does not ask again.
 
 #### Scenario: nothing before Send Request
 
@@ -9213,8 +9460,8 @@ WHEN one of these four happens while the system says the user has not yet been a
 
 #### Scenario: the first invite
 
-- **WHEN** Taylor's phone, never asked, taps "Invite with Link" on Brisbane, and Invite shows the new invite's link; Invite is closed and opened again
-- **THEN** no prompt shows before Invite shows the link; one shows when it does, and none the second time, whatever the answer was
+- **WHEN** Taylor's phone, never asked, taps "Invite with Link" on Brisbane, and Invite shows the new invite's QR code; Invite is closed and opened again
+- **THEN** no prompt shows before Invite shows the QR code; one shows when it does, and none the second time, whatever the answer was
 
 #### Scenario: an invite that cannot be prepared
 

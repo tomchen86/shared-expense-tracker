@@ -276,7 +276,9 @@ const hexOf = (text: string) =>
 
 /** `text` as an SQL value: each character by its code point, so that a NUL is kept. */
 const sqlText = (text: string) =>
-  `(${Array.from(text, (character) => `char(${character.codePointAt(0)})`).join(' || ')})`;
+  text === ''
+    ? "''"
+    : `(${Array.from(text, (character) => `char(${character.codePointAt(0)})`).join(' || ')})`;
 
 // The texts a person types (BACKUP-54.2)
 
@@ -310,13 +312,22 @@ const titleOf = (title: string, where = '1'): TextEdit => ({
       FROM expenses WHERE hex(title) = '${hex}' AND ${where}`,
 });
 
-/** One column of Coffee run, a personal expense, as an edit; `set` is what else the edit sets, and `and` what else must then be so. */
-const ofCoffeeRun = (column: string, set = '', and = '1'): TextEdit => ({
+/** One column of the expense titled `title`, as an edit; `set` is what else the edit sets, and `and` what else must then be so. */
+const ofExpense = (
+  title: string,
+  column: string,
+  set = '',
+  and = '1',
+): TextEdit => ({
   sql: (text) =>
-    `UPDATE expenses SET ${set}${column} = ${sqlText(text)} WHERE title = 'Coffee run'`,
+    `UPDATE expenses SET ${set}${column} = ${sqlText(text)} WHERE title = '${title}'`,
   holds: (hex) =>
-    `SELECT hex(${column}) = '${hex}' AND ${and} AS edited FROM expenses WHERE title = 'Coffee run'`,
+    `SELECT hex(${column}) = '${hex}' AND ${and} AS edited FROM expenses WHERE title = '${title}'`,
 });
+
+/** One column of Coffee run, a personal expense, as an edit. */
+const ofCoffeeRun = (column: string, set?: string, and?: string) =>
+  ofExpense('Coffee run', column, set, and);
 
 /** Gives Coffee run the note `text`. */
 const NOTE_OF_COFFEE_RUN = ofCoffeeRun('note');
@@ -785,11 +796,19 @@ const categoryNameOfLunch = (name: string) =>
       '$.units.category.value.name', json('${jsonLiteral(name)}'))
     WHERE type = 'expense' AND ${IS_LUNCH}`;
 
-/** SQL that gives Lunch's record a store named `name` at the address `address`, with no position, at its title's stamp. */
-const storeOfLunch = (name: string, address: string | null = null) =>
+/**
+ * SQL that gives Lunch's record a store named `name` at the address `address`, with no
+ * position, at its title's stamp; with `shortAddress` as its short address when it is given.
+ */
+const storeOfLunch = (
+  name: string,
+  address: string | null = null,
+  shortAddress?: string,
+) =>
   `UPDATE sync_records SET record = json_set(record, '$.units.store', json_object(
       'value', json_object('name', json('${jsonLiteral(name)}'),
         'address', ${address === null ? 'NULL' : `json('${jsonLiteral(address)}')`},
+        ${shortAddress === undefined ? '' : `'shortAddress', json('${jsonLiteral(shortAddress)}'),`}
         'latitude', NULL, 'longitude', NULL),
       'stamp', json_extract(record, '$.units.title.stamp')))
     WHERE type = 'expense' AND ${IS_LUNCH}`;
@@ -799,7 +818,7 @@ const moneyOfLunchByItem = (name: string) =>
   `UPDATE sync_records SET record = json_set(record, '$.units.money.value', json(${moneyByItem(name)}))
     WHERE type = 'expense' AND ${IS_LUNCH}`;
 
-/** The category name, the store's name and address, and the names of the split's rows that Lunch's record holds. */
+/** The category name, the store's name, address, latitude and any short address, and the names of the split's rows that Lunch's record holds. */
 function textsInsideLunch(file: string) {
   const [lunch] = recordsIn(file, `type = 'expense' AND ${IS_LUNCH}`);
   const category = valueOf(lunch, 'category') as { name: string };
@@ -807,6 +826,7 @@ function textsInsideLunch(file: string) {
     name: string;
     address: string | null;
     latitude: number | null;
+    shortAddress?: string;
   } | null;
   const money = valueOf(lunch, 'money') as {
     split?: { rows?: { name: string }[] } | null;
@@ -816,6 +836,7 @@ function textsInsideLunch(file: string) {
     ...(store
       ? [store.name, String(store.address), String(store.latitude)]
       : []),
+    ...(store?.shortAddress === undefined ? [] : [store.shortAddress]),
     ...(money.split?.rows ?? []).map(({ name }) => name),
   ];
 }
@@ -1322,6 +1343,143 @@ describe('BACKUP-55.1', () => {
         (stored) => [stored.record.id, valueOf(stored, 'title')],
       ),
     ).toEqual([[LUNCH_AGAIN, 7]]);
+
+    await expectReplace(copy);
+  });
+});
+
+// A store's short address (BACKUP-105.1)
+
+const TAIPEI_101 =
+  'No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110';
+const SHORT = 'No. 7 Xinyi Rd Sec 5, Xinyi District';
+
+/**
+ * Gives the expense titled `title`, of which `where` is true, the store Starbucks at
+ * `address`, or at none, with no position and the short address `text`.
+ */
+const shortAddressOf = (
+  title: string,
+  where = '1',
+  address: string | null = TAIPEI_101,
+) => {
+  const at = address === null ? 'NULL' : `'${address}'`;
+  return ofExpense(
+    title,
+    'storeShortAddress',
+    `storeName = 'Starbucks', storeAddress = ${at}, `,
+    `storeName = 'Starbucks' AND storeAddress IS ${at} AND storeLatitude IS NULL AND storeLongitude IS NULL AND ${where}`,
+  );
+};
+
+/** `file`, once its expenses are seen to have a place for a store's short address. */
+function withShortAddresses(file: string) {
+  const columns = rowsIn(
+    file,
+    "SELECT name FROM pragma_table_info('expenses')",
+  );
+  expect(columns).toContainEqual({ name: 'storeShortAddress' });
+  return file;
+}
+
+describe('BACKUP-105.1', () => {
+  test.each<[string, string]>([
+    ['is empty', ''],
+    ['ends with NUL', `No. 7${NUL}`],
+    ['ends with a line feed', `No. 7${LINE_FEED}`],
+    ['ends with a tab', `No. 7${TAB}`],
+    ['ends with DEL', `No. 7${DEL}`],
+    ['ends with U+0085', `No. 7${NEXT_LINE}`],
+  ])(
+    "[BACKUP-105.1] writes nothing and says the file cannot be used when the short address of a personal expense's store %s",
+    async (_what, text) => {
+      const file = withShortAddresses(await taylorsFile());
+      await expectCannotUse(withText(file, shortAddressOf('Coffee run'), text));
+    },
+  );
+
+  test("[BACKUP-105.1] writes nothing and says the file cannot be used when a personal expense's store has a short address and no address", async () => {
+    const file = withShortAddresses(await taylorsFile());
+    await expectCannotUse(
+      withText(file, shortAddressOf('Coffee run', '1', null), SHORT),
+    );
+  });
+
+  // Not NUL, which BACKUP-64.1 refuses in every column.
+  test.each<[string, () => Promise<string>, TextEdit]>([
+    [
+      'an expense in the Trash',
+      taylorsFile,
+      shortAddressOf('Lunch', 'trashOrder IS NOT NULL'),
+    ],
+    [
+      "a shared ledger's expense whose record has no store",
+      ledgerFile,
+      shortAddressOf(
+        'Dinner',
+        `(SELECT json_type(record, '$.units.store') IS NULL FROM sync_records
+          WHERE type = 'expense' AND id = expenses.id)`,
+      ),
+    ],
+  ])(
+    '[BACKUP-105.1] writes nothing and says the file cannot be used when the short address of the store of %s ends with a line feed',
+    async (_what, make, edit) => {
+      const file = withShortAddresses(await make());
+      await expectCannotUse(withText(file, edit, `No. 7${LINE_FEED}`));
+    },
+  );
+
+  test.each<[string, string]>([
+    ['in English', SHORT],
+    ['in Chinese', '信義區 信義路五段7號'],
+  ])(
+    "[BACKUP-105.1] asks to replace for a file in which a personal expense's store has a short address %s",
+    async (_what, text) => {
+      const file = withShortAddresses(await taylorsFile());
+      await expectReplace(withText(file, shortAddressOf('Coffee run'), text));
+    },
+  );
+
+  test('[BACKUP-105.1] asks to replace for a file in which a store has an address and no short address', async () => {
+    const file = withShortAddresses(await taylorsFile());
+    const copy = edited(
+      file,
+      `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${TAIPEI_101}' WHERE title = 'Coffee run'`,
+    );
+    expect(
+      rowsIn(
+        copy,
+        "SELECT storeAddress, storeShortAddress FROM expenses WHERE title = 'Coffee run'",
+      ),
+    ).toEqual([{ storeAddress: TAIPEI_101, storeShortAddress: null }]);
+
+    await expectReplace(copy);
+  });
+
+  test.each<[string, string]>([
+    ['ends with NUL', `No. 7${NUL}`],
+    ['ends with an unpaired U+D83C', 'No. 7\ud83c'],
+  ])(
+    "[BACKUP-105.1] writes nothing and says the file cannot be used when, in a shared ledger, the short address in the store of Lunch's record %s, the stored expense as it was",
+    async (_what, text) => {
+      const file = withShortAddresses(await ledgerFile());
+      const copy = edited(file, storeOfLunch('Starbucks', TAIPEI_101, text));
+      expect(textsInsideLunch(copy).includes(text)).toBe(true);
+
+      await expectCannotUse(copy);
+    },
+  );
+
+  test("[BACKUP-105.1] asks to replace for a file whose shared ledger's record of Lunch holds a store with a short address", async () => {
+    const file = withShortAddresses(await ledgerFile());
+    const copy = edited(file, storeOfLunch('Starbucks', TAIPEI_101, SHORT));
+    expect(textsInsideLunch(copy)).toEqual([
+      'Food & Dining',
+      'Starbucks',
+      TAIPEI_101,
+      'null',
+      SHORT,
+    ]);
 
     await expectReplace(copy);
   });

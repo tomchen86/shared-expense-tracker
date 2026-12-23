@@ -188,13 +188,14 @@ const STORE_COLUMNS = [
   'storeAddress',
   'storeLatitude',
   'storeLongitude',
+  'storeShortAddress',
   'storeStamp',
 ] as const;
 
 type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
 
 /**
- * The stores of the group's expenses that the copy never sent (SYNC-411.3): those that keep
+ * The stores of the group's expenses that the copy never sent (SYNC-411.4): those that keep
  * a stamp, also where the store was removed and only the stamp is left, and stores the
  * copy's record has no store unit for, which is every store of the phone's own copy.
  * Joining the group again reads them before it deletes the copy (SHARING-289.6).
@@ -217,7 +218,10 @@ export async function readKeptStores(
   );
 }
 
-/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.6). */
+/**
+ * Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.6),
+ * each with the short address it had in the copy, or none (SHARING-480.1).
+ */
 export async function restoreKeptStores(
   tx: SqlExecutor,
   groupId: string,

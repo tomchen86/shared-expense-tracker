@@ -122,7 +122,6 @@ export const groups = {
   'groups.leave': label('Leave Group', '退出群組'),
   'groups.remove': label('Remove from Group', '從群組移除'),
   'groups.addMember': label('Add Member', '新增成員'),
-  'groups.invite': label('Invite', '邀請'),
   'groups.nameTooLong': label(
     'This name is too long to sync. Shorten it and try again.',
     '這個名稱太長，無法同步。請縮短後再試一次。',

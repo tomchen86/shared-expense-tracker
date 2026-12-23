@@ -13,12 +13,19 @@ import {
   taylorsExport,
   type Phone,
 } from './backup-app';
-import { resetPhone } from './ledger-expense-app';
+import { openNewExpense, resetPhone } from './ledger-expense-app';
 import { openDetails } from './ledger-expense-list-app';
 import {
+  NANJING_SHORT,
+  SEARCH_STORES,
+  STARBUCKS_NANJING,
+  STARBUCKS_XINYI,
   TAIPEI_101_ADDRESS,
+  XINYI_SHORT,
   addAndroidExpenseAt,
+  androidStoreMenuRows,
   detailStoreAsRead,
+  openAndroidStoreMenu,
   pressDetailStore,
   resetMap,
   watchOpenedUrls,
@@ -153,4 +160,36 @@ test('[BACKUP-13.4] keeps the store chosen on Android, its name alone, on the ph
     storeLatitude: null,
     storeLongitude: null,
   });
+});
+
+test("[BACKUP-13.4] [LEDGER-480.1] brings each store's short address in an iPhone's export file to the Android phone it is imported on, whose Store menu shows it", async () => {
+  const source = newPhone();
+  const app = await startOn(source, { url: '/' });
+  // Typing a store moves the clock on, so Latte is the one edited last.
+  await addAndroidExpenseAt('Starbucks', { title: 'Coffee' });
+  await addAndroidExpenseAt('Starbucks', { title: 'Latte' });
+  await tapTab('Settings');
+  const { copy } = await exportData();
+  await close(app);
+  const [coffee] = rowsOf<object>(dataIn(copy), 'expenses');
+  expect(Object.keys(coffee)).toContain('storeShortAddress');
+  const at = (place: typeof STARBUCKS_XINYI, short: string, title: string) =>
+    `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${place.address}', storeLatitude = ${place.latitude}, storeLongitude = ${place.longitude}, storeShortAddress = '${short}' WHERE title = '${title}'`;
+  const fromIPhone = edited(
+    copy,
+    `${at(STARBUCKS_XINYI, XINYI_SHORT, 'Coffee')};
+    ${at(STARBUCKS_NANJING, NANJING_SHORT, 'Latte')}`,
+  );
+  await startOn(phone);
+
+  await importFile(fromIPhone);
+  await tapTab('Expenses');
+  await openNewExpense();
+  await openAndroidStoreMenu();
+
+  expect(androidStoreMenuRows()).toEqual([
+    [`Starbucks, ${NANJING_SHORT}`, false],
+    [`Starbucks, ${XINYI_SHORT}`, false],
+    [SEARCH_STORES, false],
+  ]);
 });
