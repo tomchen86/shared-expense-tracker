@@ -291,6 +291,10 @@ export function SwipeAction({
     [disabled, finish, openOffset, runAction],
   );
   const leavesRightDrag = backSwipe && !open;
+  // The pan taking the drag does not always end the press under it on iOS: now and then a sheet
+  // opens without the recognizer that gesture-handler cancels presses with, and then a full swipe
+  // on a row also pressed it. Not on Android, where taking the drag here can cancel the pan.
+  const dragIsNoPress = useSidewaysDragIsNoPress();
   const pan = usePanGesture({
     // Decide on the UI thread, before the native scroll recognizer takes the drag, and keep that
     // direction until release. From JavaScript, a quick drag can end before the answer arrives and
@@ -347,6 +351,7 @@ export function SwipeAction({
           rowWidth.current = event.nativeEvent.layout.width;
         }}
         style={[styles.container, { borderRadius: radius }]}
+        {...(Platform.OS === 'ios' && dragIsNoPress)}
       >
         {revealed && (
           <Animated.View
