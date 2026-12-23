@@ -607,7 +607,7 @@ IF the figures that state the receipt's total are not all the same, THEN the dom
 
 ### Requirement: LEDGER-507.1 A card payment stands in for a total that was not read
 
-IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked; a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings`, `Purchase Savings` and `Purchase - Saved Card` are payments. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
+IF no amount of a total was read, THEN the domain package SHALL take the amount of the payment as the receipt's total, unless the items with the adjustments, or the subtotal with the charges below it, come to more. A payment is an amount above 0 on a row that says `EFTPOS`, `EFT`, `Visa`, `Mastercard`, `Amex` or `Purchase`, that says only `Card`, `Credit Card`, `Debit Card`, `Card Payment`, `Total Paid` or `Amount Paid`, or that prints a card's number, whole or masked (LEDGER-518.2); a row about a surcharge, a fee, a balance, a gift card, points, cash taken out or a refund has none, and neither has one that says `Purchase` and what was saved (`You saved on this purchase`), but `EFTPOS Savings`, `Purchase Savings` and `Purchase - Saved Card` are payments. There is none when the receipt says, below its items if it has any, `Declined`, `Cancelled`, `Void`, `Reversal` or that it is a pre-authorisation (`Pre-Auth`). Cash, change, savings and points never state the total.
 
 #### Scenario: the total's amount was not read
 
@@ -657,9 +657,9 @@ A row without an amount is one, too, when it says only such words, `Less` or `Al
 - **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, and `11.25` beside `Visa` and beside `Payment Received`; or `Soup` `6.50`, `Paid` `6.50`, `Amount Due` `6.50` and `EFTPOS` `6.50`
 - **THEN** the items are returned and there is no total each time
 
-### Requirement: LEDGER-508.2 The forms of a date
+### Requirement: LEDGER-508.3 The forms of a date
 
-The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). In the year's place behind the name of a month, two digits up to 24 can be an hour, and two digits in front of the name of a month can be its day: these are the year only at the end of the row, right before a time with a colon, or when the year of another date with the name of a month stands further on in the row (`14 May 24 10:15`, `14 May 24 2015`, `14 May 24 - 28 May 24`; not `14 May 10 am`, `14 May 24 Till 3` or `14 May - 28 May`). Other two digits there are the year unless `%`, `off`, `pts`, `minutes`, or `day`, `min`, `point` or `item`, with an `s` or without, stands right behind them (not `14 May 30 days`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), or two digits for the year stand behind the day and a dash (`May 14 - 28, 2026`; not `May-14-26`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). A date after today is returned as printed.
+The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). In the year's place behind the name of a month, two digits up to 24 can be an hour, and two digits in front of the name of a month can be its day: these are the year only at the end of the row, right before a time with a colon, or when the year of another date with the name of a month stands further on in the row (`14 May 24 10:15`, `14 May 24 2015`, `14 May 24 - 28 May 24`; not `14 May 10 am`, `14 May 24 Till 3` or `14 May - 28 May`). Other two digits there are the year unless `%`, `off`, `pts`, `minutes`, or `day`, `min`, `point` or `item`, with an `s` or without, stands right behind them (not `14 May 30 days`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), or two digits for the year stand behind the day and a dash (`May 14 - 28, 2026`; not `May-14-26`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). The same holds for a year of two digits when the day in front of the name stands right behind the name of another month (`May 3 - May 16`) or behind `Table`, `Till`, `Register`, `Reg`, `Terminal`, `Lane`, `Order`, `No.`, `Number` or `#` (`Table 5 May 26 10 am`; not `Order 14 May 2026`), and when the day and the year behind the name can be a time: with `am` or `pm` right behind them (`May 9 30 am`), or with an hour of one digit and a day in front of the name that none of these words stands before (`14 May 9 30`; not `Table 5 May 9 26`). A date after today is returned as printed.
 
 #### Scenario: one date in several forms
 
@@ -675,6 +675,11 @@ The domain package SHALL read a date printed in numbers with the year first (`20
 
 - **WHEN** a receipt prints `14 May 10 am`, `May 14 10 - 11`, `14 May 24 Till 3`, `14 May 30 days`, `14 May 24 - 28 May 24`, `May 14 - 28, 2026`, or `14 May 10` and, in a line of its own on the same row, `am`; its date is `14 May 26 10 am` or `14 May 26 Till 3`; it is `14 May 24 10:15` or `May 14, 24`; or a receipt with an ABN prints `12/05/2026` and, below the total, `Pick up Thu 14 May 10 am`
 - **THEN** there is no date; the date is 2026-05-14; it is 2024-05-14; and it is 2026-05-12
+
+#### Scenario: a number that may be no day, and a time
+
+- **WHEN** a receipt prints `May 3 - May 16`, `Billing May 14 - Jun 13`, `May 14 - May 28, 2026`, `Table 5 May 26 10 am`, `14 May 9 30 am` or `14 May 9 30`; or its date is `Order 14 May 2026`; or `Table 5 May 9 26`
+- **THEN** there is no date; it is 2026-05-14; and it is 2026-05-09
 
 ### Requirement: LEDGER-509.1 A date that more than one order fits
 
@@ -745,7 +750,7 @@ The domain package SHALL return as the store the first line above the items, or 
 
 ### Requirement: LEDGER-512.1 Which rows are items
 
-The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.2) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
+The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.3) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
 
 #### Scenario: a card's slip above the total
 
@@ -858,9 +863,9 @@ WHEN it read a total and the amount of at least one item, the domain package SHA
 - **WHEN** the only item is `Soup` 6.50, the adjustment is `Weekend Surcharge` 1.00 and the total is 11.50
 - **THEN** the difference is -4.00
 
-### Requirement: LEDGER-518.1 The names returned can be stored, and none is a card's
+### Requirement: LEDGER-518.2 The names returned can be stored, and none is a card's
 
-The domain package SHALL return the names of the store, the items and the adjustments without the characters SYNC-468.1 refuses and without spaces around them, and never a name from a row that prints a card's number, whole or masked. A control character between two words counts as a space.
+The domain package SHALL return the names of the store, the items and the adjustments without the characters SYNC-468.1 refuses and without spaces around them, and never a name from a row that prints a card's number, whole or masked. A control character between two words counts as a space. Four digits alone are a masked number behind `ending in` or `ending with`, and behind `ending` when `Card`, `Visa`, `Mastercard`, `Amex`, `EFTPOS`, `Debit`, `Credit`, `Account` or `Acct`, with `No.` or `Number` or without, stands right before it (`Paid ending in 0000`, `Rail Card ending 2027`; not `Season Pass ending 2027`). But 2020 to 2039 is a year, and no card's number, in a line that says `Subscription`, `Membership`, `Pass`, `Licence`, `License` or `Lease` right before `ending in` or `ending with` (`Subscription ending in 2027`), unless its row says, alone or inside another word, `card`, `visa`, `amex`, `eft`, `debit`, `credit`, `account`, `acct`, `paid`, `pay`, `purchase`, `charge` or `contactless`.
 
 #### Scenario: characters that cannot be stored
 
@@ -871,6 +876,11 @@ The domain package SHALL return the names of the store, the items and the adjust
 
 - **WHEN** a receipt prints `XXXX XXXX XXXX 0000` above its items, again with `10.50` below them, and again below its total, and prints no other line twice
 - **THEN** there is no store, and no item and no adjustment for that row
+
+#### Scenario: a card's last digits, or a year
+
+- **WHEN** a receipt prints `Soup` `6.50`, `4.00` beside `Subscription ending in 2027` or `Season Pass ending 2027`, and `Total` `10.50`; and the same with `Paid ending in 2027`, `Rail Card ending 2027`, `ending in 2027`, or `Subscription` and, in a line of its own on the same row, `ending in 2027`
+- **THEN** that row is an item with its name; and it is none, and there is no total
 
 ### Requirement: LEDGER-519.1 Letters that look alike
 
