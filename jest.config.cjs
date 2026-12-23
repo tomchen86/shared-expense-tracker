@@ -43,6 +43,8 @@ module.exports = {
     './packages/domain/src/ledger/receipt-total.ts': { branches: 99.17 },
     './packages/domain/src/ledger/receipt-ways.ts': { branches: 88.88 },
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
+    // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.1).
+    './packages/domain/src/ledger/invoice.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
