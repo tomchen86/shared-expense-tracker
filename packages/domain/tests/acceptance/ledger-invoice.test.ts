@@ -1,7 +1,7 @@
 import { TextDecoder } from 'node:util';
 import { readInvoice } from '../../src';
 
-// Reading a Taiwan e-invoice from its QR codes (LEDGER-595.1 to LEDGER-598.1). Every invoice here
+// Reading a Taiwan e-invoice from its QR codes (LEDGER-595.1 to LEDGER-598.2). Every invoice here
 // is made up, and the check digits of its tax numbers are wrong. A code that is not read stands
 // beside one that is, in the same test: a reader that reads nothing passes neither.
 
@@ -244,7 +244,7 @@ describe('the items', () => {
     ['Base64, cut between four characters', '2', base64, 16],
     ['Base64, cut anywhere', '2', base64, 17],
     ['Base64, all in the left code', '2', base64, 99],
-  ])('[LEDGER-597.1] reads them in %s', (_, encoding, body, cut) => {
+  ])('[LEDGER-597.2] reads them in %s', (_, encoding, body, cut) => {
     expect(read(...invoice({ encoding, body, cut }))).toEqual(READ);
   });
 
@@ -259,6 +259,10 @@ describe('the items', () => {
       [invoice({ cut: utf8Bytes(text).length })[0]],
     ],
     ['the codes hold fewer than the invoice', invoice({ counts: [3, 4] })],
+    [
+      'they hold fewer, and a note that looks like one stands behind the last',
+      invoice({ counts: [3, 4], body: utf8Bytes(`${text}:歡迎再來:1:5`) }),
+    ],
     ['fewer stand in the codes than they say', invoice({ counts: [4, 4] })],
     ['their number is no number', invoice({ counts: ['x', 'x'] })],
     [
@@ -278,13 +282,21 @@ describe('the items', () => {
       invoice({ lines: ['豆漿:2:35', '蛋餅:3:52', '咖啡:1:99999999999'] }),
     ],
     [
+      'an amount is over the limit only once it is rounded',
+      invoice({ lines: ['豆漿:2:35', '蛋餅:3:52', '咖啡:1:9999999999.5'] }),
+    ],
+    [
+      'an amount below 0 is over the limit',
+      invoice({ lines: [...THREE, '折扣:-1:9999999999.5'] }),
+    ],
+    [
       'a name has a colon in it',
       invoice({ lines: ['豆漿:2:35', '蛋餅:起司:3:52', '咖啡:1:110'] }),
     ],
     ['the encoding is not known', invoice({ encoding: '7' })],
     ['it is no Base64', invoice({ encoding: '2' })],
   ])(
-    '[LEDGER-597.1] gives none of them, and the total and the date all the same, when %s',
+    '[LEDGER-597.2] gives none of them, and the total and the date all the same, when %s',
     (_, codes) => {
       expect(read(...codes)).toEqual(NO_ITEMS);
       expect(read(LEFT, RIGHT)).toEqual(READ);
@@ -306,20 +318,22 @@ describe('the items', () => {
       'spaces fill the right code up behind the Base64 text',
       { encoding: '2', body: [...base64, ...utf8Bytes('      ')] },
     ],
-  ])('[LEDGER-597.1] reads them when %s', (_, changed) => {
+  ])('[LEDGER-597.2] reads them when %s', (_, changed) => {
     expect(read(...invoice(changed))).toEqual(READ);
   });
 
   test.each<[string, string[], object[]]>([
     ['there is none', [], []],
     ['the only one is a gift', ['紙袋:1:0'], []],
+    ['the only one comes to less than half a dollar', ['糖:0.1:4'], []],
+    ['so does the only money off', ['折扣:0.1:-4'], []],
     [
       'the only one was taken back',
       ['豆漿:1:35', '豆漿退貨:-1:35', '折扣:1:-10'],
       [{ name: '折扣', amountMinor: -1000 }],
     ],
   ])(
-    '[LEDGER-597.1] gives no difference without an item: %s',
+    '[LEDGER-597.2] gives no difference without an item: %s',
     (_, lines, adjustments) => {
       expect(read(...invoice({ lines }))).toEqual({ ...NO_ITEMS, adjustments });
       expect(read(...invoice({ lines: ['咖啡:1:110', ...lines] }))).toEqual({
@@ -331,7 +345,7 @@ describe('the items', () => {
     },
   );
 
-  test('[LEDGER-597.1] rounds a weight’s amount, and leaves out a gift and the note behind the last item', () => {
+  test('[LEDGER-597.2] gives a weight’s amount in whole dollars, and leaves out a gift and the note behind the last item', () => {
     const lines = [' 香蕉 :0.15:14.5', '紙袋:1:0', '咖啡:1:110'];
     const note = ':歡迎再來:1:5';
     expect(
@@ -347,9 +361,55 @@ describe('the items', () => {
       totalMinor: 11200,
       date: '2026-10-14',
       // 0.15 of 14.50 is 2.175.
-      items: [{ name: '香蕉', amountMinor: 218 }, coffee],
+      items: [{ name: '香蕉', amountMinor: 200 }, coffee],
       adjustments: [],
-      differenceMinor: 18,
+      differenceMinor: 0,
+    });
+  });
+
+  test.each<[string, string, string, number]>([
+    // 898.495: by way of 898.50 it would come to 899.
+    ['from the exact product, and once', '汽油', '30.05:29.9', 898],
+    ['up from half a dollar', '香蕉', '0.5:25', 13],
+    // In floating point 14.499999999999998.
+    ['up from half a dollar, in whole numbers', '香蕉', '0.145:100', 15],
+    ['also when only the unit price has a part', '咖啡', '3:12.5', 38],
+  ])(
+    '[LEDGER-597.2] rounds an amount to whole dollars %s',
+    (_, name, numbers, dollars) => {
+      const total = dollars.toString(16).padStart(8, '0');
+      expect(
+        read(
+          ...invoice({
+            sales: '00000000',
+            total,
+            lines: [name + ':' + numbers],
+          }),
+        ),
+      ).toEqual({
+        totalMinor: dollars * 100,
+        date: '2026-10-14',
+        items: [{ name, amountMinor: dollars * 100 }],
+        adjustments: [],
+        differenceMinor: 0,
+      });
+    },
+  );
+
+  test('[LEDGER-597.2] rounds each item by itself, and shows as the difference what that is off the total', () => {
+    // 23.4 and 24.4 are 47.8, of which a shop may charge 48.
+    const lines = ['香蕉:0.3:78', '芭樂:0.4:61'];
+    expect(
+      read(...invoice({ sales: '00000000', total: '00000030', lines })),
+    ).toEqual({
+      totalMinor: 4800,
+      date: '2026-10-14',
+      items: [
+        { name: '香蕉', amountMinor: 2300 },
+        { name: '芭樂', amountMinor: 2400 },
+      ],
+      adjustments: [],
+      differenceMinor: -100,
     });
   });
 
@@ -358,7 +418,7 @@ describe('the items', () => {
     ['is no text in Big5', '0', big5Bytes, [0xa4]],
     ['is empty', '1', utf8Bytes, []],
   ])(
-    '[LEDGER-597.1] gives an item without its name when that %s',
+    '[LEDGER-597.2] gives an item without its name when that %s',
     (_, encoding, bytesOf, name) => {
       const body = [
         ...bytesOf('豆漿:2:35:'),
@@ -372,7 +432,7 @@ describe('the items', () => {
     },
   );
 
-  test('[LEDGER-597.1] gives a name without the characters that cannot be stored', () => {
+  test('[LEDGER-597.2] gives a name without the characters that cannot be stored', () => {
     expect(
       read(...invoice({ lines: ['\u0000豆漿\r:2:35', ...THREE.slice(1)] })),
     ).toEqual(READ);
@@ -384,15 +444,18 @@ describe('money off', () => {
     (amountMinor: number) => ({ name: '豆漿', amountMinor }),
     (amountMinor: number) => ({ name: '蛋餅', amountMinor }),
   ];
-  /** An invoice of these two items and then `lines`, with `total` dollars charged in the end. */
-  const readWith = (total: number, ...lines: string[]) =>
+  /** An invoice of these lines, with `total` dollars charged in the end. */
+  const readOnly = (total: number, ...lines: string[]) =>
     read(
       ...invoice({
-        lines: ['豆漿:2:35', '蛋餅:1:55', ...lines],
+        lines,
         sales: '00000000',
         total: total.toString(16).padStart(8, '0'),
       }),
     );
+  /** The same with these two items before the lines. */
+  const readWith = (total: number, ...lines: string[]) =>
+    readOnly(total, '豆漿:2:35', '蛋餅:1:55', ...lines);
   const charged = (
     total: number,
     items: object[],
@@ -421,7 +484,7 @@ describe('money off', () => {
       [soy(3500), egg(5500)],
     ],
     ['for all of an item', 70, '蛋餅退貨:-1:55', [soy(7000)]],
-  ])('[LEDGER-598.1] takes money off an item: %s', (_, total, line, items) => {
+  ])('[LEDGER-598.2] takes money off an item: %s', (_, total, line, items) => {
     expect(readWith(total, line)).toEqual(charged(total, items));
   });
 
@@ -430,7 +493,7 @@ describe('money off', () => {
     ['會員優惠:-1:10', { name: '會員優惠' }],
     [':1:-10', {}],
   ])(
-    '[LEDGER-598.1] gives %s, which names no item, as an adjustment and not as the last item’s',
+    '[LEDGER-598.2] gives %s, which names no item, as an adjustment and not as the last item’s',
     (line, name) => {
       expect(readWith(115, line)).toEqual(
         charged(115, [soy(7000), egg(5500)], [{ ...name, amountMinor: -1000 }]),
@@ -438,7 +501,30 @@ describe('money off', () => {
     },
   );
 
-  test('[LEDGER-598.1] takes several one after another, each by itself, in their order', () => {
+  test.each<[string, number, string, object[], object[]]>([
+    [
+      'before it is taken off an item',
+      122,
+      '豆漿折扣:0.5:-5',
+      [soy(6700), egg(5500)],
+      [],
+    ],
+    [
+      'as an adjustment',
+      124,
+      '折扣:0.5:-1',
+      [soy(7000), egg(5500)],
+      [{ name: '折扣', amountMinor: -100 }],
+    ],
+    ['to nothing at all', 125, '折扣:0.1:-4', [soy(7000), egg(5500)], []],
+  ])(
+    '[LEDGER-598.2] [LEDGER-597.2] rounds money off to whole dollars by its size, %s',
+    (_, total, line, items, adjustments) => {
+      expect(readWith(total, line)).toEqual(charged(total, items, adjustments));
+    },
+  );
+
+  test('[LEDGER-598.2] takes several one after another, each by itself, in their order', () => {
     expect(
       readWith(
         97,
@@ -474,8 +560,15 @@ describe('money off', () => {
       [soy(7000), egg(2500)],
       { name: '蛋餅會員價', amountMinor: -3000 },
     ],
+    [
+      'than the later of two with the name cost, though the earlier cost more',
+      95,
+      ['豆漿:1:30', '豆漿折扣:1:-60'],
+      [soy(7000), egg(5500), soy(3000)],
+      { name: '豆漿折扣', amountMinor: -6000 },
+    ],
   ])(
-    '[LEDGER-598.1] gives money off as an adjustment when it is more %s',
+    '[LEDGER-598.2] gives money off as an adjustment when it is more %s',
     (_, total, lines, items, adjustment) => {
       expect(readWith(total, ...lines)).toEqual(
         charged(total, items, [adjustment]),
@@ -483,13 +576,13 @@ describe('money off', () => {
     },
   );
 
-  test('[LEDGER-598.1] takes it off the later of two items with the name', () => {
+  test('[LEDGER-598.2] takes it off the later of two items with the name', () => {
     expect(readWith(145, '豆漿:1:30', '豆漿折扣:1:-10')).toEqual(
       charged(145, [soy(7000), egg(5500), soy(2000)]),
     );
   });
 
-  test('[LEDGER-598.1] takes it off an item whose name has spaces around it in the code', () => {
+  test('[LEDGER-598.2] takes it off an item whose name has spaces around it in the code', () => {
     expect(readWith(140, ' 紅茶 :1:25', '紅茶折扣:1:-10')).toEqual(
       charged(140, [soy(7000), egg(5500), { name: '紅茶', amountMinor: 1500 }]),
     );
@@ -519,7 +612,7 @@ describe('money off', () => {
       '折扣',
     ],
   ])(
-    '[LEDGER-598.1] gives money off as an adjustment when its line %s',
+    '[LEDGER-598.2] gives money off as an adjustment when its line %s',
     (_, total, lines, more, name) => {
       expect(readWith(total, ...lines)).toEqual(
         charged(
@@ -531,7 +624,51 @@ describe('money off', () => {
     },
   );
 
-  test('[LEDGER-598.1] shows money off that the codes leave out only as the difference', () => {
+  const milkTea = [{ name: '奶茶', amountMinor: 4000 }];
+  test.each<[string, number, string[], object[]]>([
+    [
+      'that was free, and whose name the line holds too',
+      40,
+      ['茶:1:0', '奶茶:1:50', '奶茶折扣:1:-10'],
+      milkTea,
+    ],
+    [
+      'that came to less than half a dollar',
+      40,
+      ['茶:0.1:4', '奶茶:1:50', '奶茶折扣:1:-10'],
+      milkTea,
+    ],
+    [
+      'that was taken back, and whose name the line holds too',
+      40,
+      ['茶:1:20', '奶茶:1:50', '茶退貨:-1:20', '奶茶折扣:1:-10'],
+      milkTea,
+    ],
+    [
+      'that was free, and is the later one of the name',
+      25,
+      ['豆漿:1:35', '豆漿:1:0', '豆漿折扣:1:-10'],
+      [soy(2500)],
+    ],
+  ])(
+    '[LEDGER-598.2] takes money off an item as if there were no other %s',
+    (_, total, lines, items) => {
+      expect(readOnly(total, ...lines)).toEqual(charged(total, items));
+    },
+  );
+
+  test('[LEDGER-598.2] gives neither an item nor an adjustment when both of two with one name were taken back', () => {
+    const bought = ['豆漿:1:35', '豆漿:1:35'];
+    const back = ['豆漿退貨:-1:35', '豆漿退貨:-1:35'];
+    expect(readOnly(10, ...bought, ...back)).toEqual({
+      totalMinor: 1000,
+      date: '2026-10-14',
+      ...NOTHING,
+    });
+    expect(readOnly(35, ...bought, back[0])).toEqual(charged(35, [soy(3500)]));
+  });
+
+  test('[LEDGER-598.2] shows money off that the codes leave out only as the difference', () => {
     expect(readWith(115)).toEqual(
       charged(115, [soy(7000), egg(5500)], [], 1000),
     );
