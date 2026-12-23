@@ -11,12 +11,18 @@ import {
   taylorInvites,
   type Inviting,
 } from './sharing-approval-app';
+import type { SyncStamp } from '@shared-expense/domain';
 import {
+  HOUR,
   MINUTE,
   Prepared,
   answerNext,
+  answerOn,
+  everythingIn,
   goOffline,
   goOnline,
+  loseAnswerOn,
+  memberIds,
   noAnswerTo,
   refusals,
   restart,
@@ -45,6 +51,7 @@ import {
   sync,
   titles,
   type Phone,
+  type Upload,
 } from './sync-loop-app';
 
 // Runs in Node against the real API (sharing-approval-app): a member moves from the
@@ -199,6 +206,8 @@ interface Meanwhile {
   beforeReplace?: () => Promise<void>;
   /** Once Replace is tapped, before the data is replaced. */
   beforeWrite?: () => Promise<void>;
+  /** Once the data is replaced, before the finish request is sent. */
+  afterWrite?: () => Promise<void>;
 }
 
 /**
@@ -211,7 +220,7 @@ interface Meanwhile {
 async function transfers(
   old: Phone,
   fresh: Phone,
-  { beforeReplace, beforeWrite }: Meanwhile = {},
+  { beforeReplace, beforeWrite, afterWrite }: Meanwhile = {},
 ) {
   const pairing = shown<string>();
   const code = shown<string>();
@@ -226,6 +235,7 @@ async function transfers(
       replaceLocalData: async (replace) => {
         await beforeWrite?.();
         await fresh.database.transaction(replace);
+        await afterWrite?.();
       },
     }),
   );
@@ -588,6 +598,341 @@ describe('SHARING-503.1', () => {
     await sync(fresh);
     await sync(taylor);
     expect(await titles(taylor)).toContain('Lunch');
+  });
+});
+
+describe('SHARING-504.1', () => {
+  /** T+60,000 of the scenarios, when the phones move: their T is LATER, when Dana's phone has joined. */
+  const AT = LATER + MINUTE;
+  const MOVED = { outcome: 'moved' };
+  const WAITING = { outcome: 'waiting' };
+
+  /**
+   * Brisbane with Taylor's and Dana's phones, after `before`, and the new phone, with every
+   * clock and the API's time at AT.
+   */
+  async function ready(
+    before: (dana: Phone) => Promise<void> = async () => undefined,
+  ) {
+    const world = await danaIn();
+    await before(world.dana);
+    const fresh = await phoneOf('Newer', world.invite);
+    for (const phone of [world.taylor, world.dana, fresh]) setClock(phone, AT);
+    setApiTime(AT);
+    return { ...world, fresh };
+  }
+
+  /** The finish requests the phone has sent since `from`: the status it got, and each group's event. */
+  async function finishes(
+    phone: Phone,
+    groups: string[] = [phone.brisbane],
+    from = 0,
+  ) {
+    const requests = (await sentBy(phone, from)).filter(({ path }) =>
+      /^\/transfers\/[^/]+\/finish$/.test(path),
+    );
+    return Promise.all(
+      requests.map(async ({ status, body }) => {
+        const { groups: listed } = JSON.parse(
+          Buffer.from(body).toString('utf8'),
+        ) as { groups: (Pick<Upload, 'events'> & { groupId: string })[] };
+        const events = await Promise.all(
+          groups.map(async (groupId) => {
+            const { events: carried } = listed.find(
+              (each) => each.groupId === groupId,
+            )!;
+            expect(carried).toHaveLength(1);
+            const content = await uploadedContent(
+              phone,
+              keyOf(phone, groupId),
+              { epoch: 1, events: carried } as Upload,
+              0,
+              groupId,
+            );
+            return { id: carried[0].id, stamp: content!.stamp };
+          }),
+        );
+        return { status, events };
+      }),
+    );
+  }
+
+  /** The roster entry of the device `N` as the phone's local data has it: whom it represents, and since when. */
+  const entryOn = (phone: Phone, N: string, groupId = phone.brisbane) =>
+    everythingIn(phone)
+      .sync_records.map(
+        (row) =>
+          JSON.parse(row) as Record<
+            'type' | 'id' | 'groupId' | 'record',
+            string
+          >,
+      )
+      .filter(
+        (row) =>
+          row.type === 'device' && row.id === N && row.groupId === groupId,
+      )
+      .map(({ record }) => {
+        const { member } = (
+          JSON.parse(record) as {
+            units: {
+              member: { value: { memberId: string } | null; stamp: SyncStamp };
+            };
+          }
+        ).units;
+        return { memberId: member.value?.memberId, stamp: member.stamp };
+      })[0];
+
+  /** Taylor's phone has applied the new phone's roster entry with this stamp, so that it is Dana's phone there. */
+  async function expectTaken(taylor: Phone, N: string, stamp: SyncStamp) {
+    await sync(taylor);
+    expect(await refusals(taylor)).toEqual([]);
+    expect(entryOn(taylor, N)).toEqual({
+      memberId: (await memberIds(taylor)).Dana,
+      stamp,
+    });
+  }
+
+  test('[SHARING-504.1] sends the event of a phone whose clock was an hour ahead at Replace again with a new stamp, which the phone keeps and the other phone applies', async () => {
+    const { taylor, dana, fresh } = await ready();
+
+    // Both phones run on the clock that was set last, so what the old phone makes of the
+    // hour is not looked at.
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + HOUR),
+    });
+
+    expect(received).toEqual(MOVED);
+    const [first, again, ...more] = await finishes(newer);
+    expect(more).toEqual([]);
+    const { id } = first.events[0];
+    const stamp = { ms: AT, counter: 0, device: N };
+    expect(first).toEqual({
+      status: 401,
+      events: [{ id, stamp: { ms: AT + HOUR, counter: 0, device: N } }],
+    });
+    expect(again).toEqual({ status: 200, events: [{ id, stamp }] });
+    expect(entryOn(newer, N)).toMatchObject({ stamp });
+    // The sync that follows the move ends on the new phone's own clock.
+    await sync(newer);
+    await expectTaken(taylor, N, stamp);
+  });
+
+  test('[SHARING-504.1] sends the new stamp the first time when another request has corrected the clock since Replace', async () => {
+    const { taylor, dana, fresh, brisbane } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + HOUR),
+      beforeWrite: async () => goOffline(),
+    });
+    expect(received).toEqual(WAITING);
+    goOnline();
+    setApiTime(AT + MINUTE);
+    setClock(newer, AT + HOUR + MINUTE);
+    const from = mark();
+    // Refused for the clock, sent again, and refused since the move is not done.
+    await on(newer, () =>
+      newer.sharing.listReceivedJoinRequests(newer.database, brisbane),
+    ).catch(() => undefined);
+    expect((await sentBy(newer, from)).map(({ status }) => status)).toEqual([
+      401, 403,
+    ]);
+
+    await sync(newer);
+
+    const stamp = { ms: AT + MINUTE, counter: 0, device: N };
+    expect(await finishes(newer, [brisbane], from)).toEqual([
+      { status: 200, events: [{ id: expect.any(String), stamp }] },
+    ]);
+    await expectTaken(taylor, N, stamp);
+  });
+
+  test('[SHARING-504.1] keeps the stamp it sent, and checks it again at the next sync, when the request sent again is refused for the clock too', async () => {
+    const { taylor, dana, fresh, brisbane } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + HOUR),
+      afterWrite: async () => {
+        for (const serverTimeMs of [AT + HOUR / 2, AT])
+          answerOn('POST', '/transfers/', 401, {
+            error: 'clock',
+            serverTimeMs,
+          });
+      },
+    });
+    expect(received).toEqual(WAITING);
+    // Every place on the phone has the stamp of the request sent again: the record, the
+    // event that waits, and the latest stamp, which the next change follows.
+    const resent = { ms: AT + HOUR / 2, counter: 0, device: N };
+    expect(entryOn(newer, N)).toMatchObject({ stamp: resent });
+    await addExpense(newer, { title: 'Lunch' });
+    expect(
+      (await unsent(newer, brisbane)).map(({ content }) => content.stamp),
+    ).toEqual([resent, { ...resent, counter: 1 }]);
+    setApiTime(AT + MINUTE);
+    setClock(newer, AT + HOUR + MINUTE);
+
+    await sync(newer);
+
+    const sent = await finishes(newer);
+    expect(sent.map(({ status }) => status)).toEqual([401, 401, 200]);
+    expect(new Set(sent.map(({ events }) => events[0].id)).size).toBe(1);
+    expect(sent.map(({ events }) => events[0].stamp)).toEqual([
+      { ms: AT + HOUR, counter: 0, device: N },
+      resent,
+      { ms: AT + MINUTE, counter: 0, device: N },
+    ]);
+    // Lunch, stamped while the clock was ahead, does not hold the new stamp back.
+    await expectTaken(taylor, N, sent[2].events[0].stamp);
+    expect(await titles(taylor)).toContain('Lunch');
+  });
+
+  test('[SHARING-504.1] replaces the stamp too when the refusal of an earlier request never reached the phone', async () => {
+    const { taylor, dana, fresh } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + HOUR),
+      afterWrite: async () => loseAnswerOn('POST', '/transfers/'),
+    });
+    expect(received).toEqual(WAITING);
+    setApiTime(AT + MINUTE);
+    setClock(newer, AT + HOUR + MINUTE);
+
+    await sync(newer);
+
+    const sent = await finishes(newer);
+    expect(sent.map(({ status }) => status)).toEqual([undefined, 401, 200]);
+    const stamp = { ms: AT + MINUTE, counter: 0, device: N };
+    expect(sent[2].events).toEqual([{ id: sent[0].events[0].id, stamp }]);
+    await expectTaken(taylor, N, stamp);
+  });
+
+  test('[SHARING-504.1] replaces the stamp of every group’s event, one after another', async () => {
+    let tokyo = '';
+    const { dana, fresh, brisbane } = await ready(async (phone) => {
+      await phone.groups.createGroup(phone.database, 'Tokyo', phone.identity);
+      tokyo = (await phone.groups.listGroups(phone.database)).find(
+        ({ name }) => name === 'Tokyo',
+      )!.id;
+      expect(
+        await on(phone, () =>
+          phone.sharing.prepareInvite(phone.database, tokyo),
+        ),
+      ).toMatchObject({ code: expect.any(String) });
+    });
+
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + HOUR),
+    });
+
+    expect(received).toEqual(MOVED);
+    const [first, again] = await finishes(newer, [brisbane, tokyo]);
+    expect([first.status, again.status]).toEqual([401, 200]);
+    expect(again.events.map(({ id }) => id)).toEqual(
+      first.events.map(({ id }) => id),
+    );
+    // In the order the phone wrote them, which their first stamps tell.
+    const later = Number(
+      first.events[1].stamp.counter > first.events[0].stamp.counter,
+    );
+    expect(first.events.map(({ stamp }) => stamp.ms)).toEqual([
+      AT + HOUR,
+      AT + HOUR,
+    ]);
+    expect(again.events[1 - later].stamp).toEqual({
+      ms: AT,
+      counter: 0,
+      device: N,
+    });
+    expect(again.events[later].stamp).toEqual({
+      ms: AT + 1,
+      counter: 0,
+      device: N,
+    });
+  });
+
+  test.each([
+    ['keeps a stamp that is 5 minutes ahead', 5 * MINUTE, 5 * MINUTE],
+    ['replaces one that is a millisecond more', 5 * MINUTE + 1, 0],
+  ])('[SHARING-504.1] %s', async (_case, ahead, sentAhead) => {
+    const { dana, fresh } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + ahead),
+      beforeWrite: async () => goOffline(),
+    });
+    expect(received).toEqual(WAITING);
+    expect(entryOn(newer, N)).toMatchObject({ stamp: { ms: AT + ahead } });
+    goOnline();
+    setClock(newer, AT);
+    const from = mark();
+
+    await sync(newer);
+
+    expect(await finishes(newer, undefined, from)).toEqual([
+      {
+        status: 200,
+        events: [
+          {
+            id: expect.any(String),
+            stamp: { ms: AT + sentAhead, counter: 0, device: N },
+          },
+        ],
+      },
+    ]);
+  });
+
+  test('[SHARING-504.1] sends the same event with the same stamp when the move was finished, its answer was lost, and the clock has jumped ahead since', async () => {
+    const { taylor, dana, fresh, brisbane } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      afterWrite: async () => loseAnswerOn('POST', '/transfers/'),
+    });
+    expect(received).toEqual(WAITING);
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    setApiTime(AT + MINUTE);
+    setClock(newer, AT + HOUR + MINUTE);
+
+    await sync(newer);
+
+    const sent = await finishes(newer);
+    const stamp = { ms: AT, counter: 0, device: N };
+    const events = [{ id: sent[0].events[0].id, stamp }];
+    expect(sent).toEqual([
+      { status: undefined, events },
+      { status: 401, events },
+      { status: 200, events },
+    ]);
+    expect(await copyOn(newer, brisbane)).toBeUndefined();
+    await sync(newer);
+    expect(entryOn(newer, N)).toMatchObject({ stamp });
+    await expectTaken(taylor, N, stamp);
+  });
+
+  test('[SHARING-504.1] leaves both phones with the stamp the API stored when it was between 5 and 10 minutes ahead', async () => {
+    const { taylor, dana, fresh, brisbane } = await ready();
+    const { received, newer, N } = await transfers(dana, fresh, {
+      beforeReplace: async () => setClock(fresh, AT + 9 * MINUTE),
+      afterWrite: async () => {
+        setClock(fresh, AT + 4.5 * MINUTE);
+        loseAnswerOn('POST', '/transfers/');
+      },
+    });
+    expect(received).toEqual(WAITING);
+    const stored = { ms: AT + 9 * MINUTE, counter: 0, device: N };
+    const inTheApi = await storedContents(brisbane, keyOf(newer, brisbane));
+    expect(inTheApi.at(-1)).toMatchObject({ id: N, stamp: stored });
+    setClock(newer, AT + HOUR);
+
+    await sync(newer);
+
+    const last = (await finishes(newer)).at(-1)!;
+    expect(last).toEqual({
+      status: 200,
+      events: [
+        {
+          id: (await finishes(newer))[0].events[0].id,
+          stamp: { ms: AT, counter: 0, device: N },
+        },
+      ],
+    });
+    await sync(newer);
+    expect(entryOn(newer, N)).toMatchObject({ stamp: stored });
+    await expectTaken(taylor, N, stored);
   });
 });
 

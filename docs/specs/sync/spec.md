@@ -6784,7 +6784,7 @@ IF the stamp of an event waiting to upload is more than 300,000 milliseconds ahe
 
 ### Requirement: SYNC-86.2 When a checked stamp stays unchanged
 
-WHILE an event waiting to upload has a checked stamp, the mobile app SHALL send it unchanged on every attempt, also after a relaunch and a change of corrected time, except for a clock refusal (SYNC-87.2), taking the API's own copy (SYNC-96.3) and following that copy before the first upload (SYNC-479.1). A check alone does not mean it was sent.
+WHILE an event waiting to upload has a checked stamp, the mobile app SHALL send it unchanged on every attempt, also after a relaunch and a change of corrected time, except for a clock refusal (SYNC-87.2), the check before each finish request of a move (sharing's SHARING-504.1), taking the API's own copy (SYNC-96.3) and following that copy before the first upload (SYNC-479.1). A check alone does not mean it was sent.
 
 #### Scenario: uploading again after getting no response
 
