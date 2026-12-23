@@ -20,6 +20,7 @@ import {
   openNewExpense,
   restart,
   setAppLanguage,
+  setPhoneLanguage,
   startExpenses,
   titleField,
 } from './ledger-expense-app';
@@ -30,8 +31,11 @@ import {
   groupCardTitles,
 } from './ledger-group-expense-app';
 import { typeSearch } from './ledger-list-find-app';
+import { chooseLanguage, tabTitles } from './language-row-app';
 import {
   apiLosesNextAnswer,
+  goOffline,
+  goOnline,
   mistakes,
   received,
   removeWorld,
@@ -44,6 +48,7 @@ import {
   forgetLinks,
   receiveLink,
 } from './sharing-invite-link-app';
+import { keepAnswersBack } from './sharing-invite-app';
 import {
   NEW_MEMBER,
   asks,
@@ -58,6 +63,7 @@ import {
   handOverOf,
   handOvers,
   handingTheToken,
+  promptsShown,
   pushArrives,
   expectReports,
   resetPush,
@@ -128,6 +134,20 @@ jest.mock('expo-localization', () => {
     getCalendars: () => phone().phoneCalendars(),
     useLocales: () => phone().phoneLocales(),
     useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// The language selected for the app is the phone's, as in interface-language-choice.test.tsx.
+jest.mock('../../src/ui/i18n/system-locales', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    androidLocaleSettings: () => null,
+    chosenAppLanguage: () => phone().appLanguage(),
+    chooseAppLanguage: (language: string | null) =>
+      phone().setAppLanguage(language),
   };
 });
 
@@ -256,7 +276,7 @@ describe('SHARING-412.2', () => {
     });
   });
 
-  test('[SHARING-412.2] [SHARING-413.2] reports English again after losing the answer for Chinese and switching back', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] reports English again after losing the answer for Chinese and switching back', async () => {
     resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
     await startWithInvite();
     await expectReports(english);
@@ -310,6 +330,144 @@ describe('SHARING-412.2', () => {
 
     expect(handOvers()).toHaveLength(1);
     expect(tokenReads()).toBe(read);
+  });
+});
+
+describe('SHARING-436.1', () => {
+  const english = { token: TAYLOR_TOKEN };
+  const chinese = { token: TAYLOR_TOKEN, language: 'zh-Hant' };
+  const ENGLISH = ['Groups', 'Expenses', 'Settings'];
+  const CHINESE = ['群組', '支出', '設定'];
+
+  /** Taylor's phone, with Brisbane and its token confirmed in English, on Settings. */
+  async function reportedInEnglish() {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startWithInvite();
+    await expectReports(english);
+    await tapTab('Settings');
+  }
+
+  const leaveAndReturn = async () => {
+    await goesToBackground();
+    await comesToForeground();
+  };
+
+  test('[SHARING-436.1] hands the token once right after a language is chosen, and not again on return or for a choice that keeps the language', async () => {
+    await reportedInEnglish();
+
+    await chooseLanguage('繁體中文');
+
+    await expectReports(english, chinese);
+    expect(handOvers()[1].deviceId).toBe(handOvers()[0].deviceId);
+    await leaveAndReturn();
+    await expectReports(english, chinese);
+
+    // 依照系統 on a phone whose first language is Traditional Chinese.
+    setPhoneLanguage('zh-Hant-TW');
+    await chooseLanguage('依照系統');
+    expect(tabTitles()).toEqual(CHINESE);
+    await expectReports(english, chinese);
+
+    await chooseLanguage('English');
+    await expectReports(english, chinese, english);
+
+    // System, which changes the language back to the phone's.
+    await chooseLanguage('System');
+    expect(tabTitles()).toEqual(CHINESE);
+    await expectReports(english, chinese, english, chinese);
+    expect(promptsShown()).toBe(0);
+  });
+
+  test('[SHARING-436.1] [SHARING-412.2] hands a token the system has replaced at a choice that keeps the language', async () => {
+    await reportedInEnglish();
+    tokenBecomes(TAYLOR_TOKEN_2);
+
+    await chooseLanguage('English');
+
+    expect(tabTitles()).toEqual(ENGLISH);
+    await expectReports(english, { token: TAYLOR_TOKEN_2 });
+  });
+
+  test('[SHARING-436.1] [SHARING-412.2] [SHARING-413.3] hands English again at a choice after the answer to the one in Chinese was lost', async () => {
+    await reportedInEnglish();
+    apiLosesNextAnswer(handingTheToken);
+    await chooseLanguage('繁體中文');
+    await expectReports(english, chinese);
+
+    await chooseLanguage('English');
+
+    await expectReports(english, chinese, english);
+    await leaveAndReturn();
+    await expectReports(english, chinese, english);
+  });
+
+  test('[SHARING-436.1] [SHARING-413.3] changes the language offline without an alert and hands the token at the next opening, not when the network is back', async () => {
+    await reportedInEnglish();
+    goOffline();
+
+    await chooseLanguage('繁體中文');
+
+    expect(tabTitles()).toEqual(CHINESE);
+    await expectReports(english);
+    goOnline();
+    await settle();
+    expect(alertsShown()).toEqual([]);
+    await expectReports(english);
+
+    await leaveAndReturn();
+    await expectReports(english, chinese);
+  });
+
+  test('[SHARING-436.1] [SHARING-412.2] waits for the answer to the hand-over in progress before it hands the language changed back', async () => {
+    await reportedInEnglish();
+    let held = false;
+    const answer = keepAnswersBack((request) => {
+      if (!handingTheToken(request)) return false;
+      held = true;
+      return true;
+    });
+    await chooseLanguage('繁體中文');
+    await expectReports(english, chinese);
+    await waitFor(() => expect(held).toBe(true));
+
+    await chooseLanguage('English');
+
+    expect(tabTitles()).toEqual(ENGLISH);
+    await expectReports(english, chinese);
+    await answer();
+    await expectReports(english, chinese, english);
+  });
+
+  test.each([
+    ['are not allowed', 'denied'],
+    ['have not been asked about yet', 'undetermined'],
+  ] as const)(
+    '[SHARING-436.1] reads no token and shows no prompt while notifications %s',
+    async (_, permission) => {
+      resetPush({ permission });
+      await startWithInvite();
+      await tapTab('Settings');
+
+      await chooseLanguage('繁體中文');
+
+      expect(tabTitles()).toEqual(CHINESE);
+      await expectReports();
+      expect(tokenReads()).toBe(0);
+      expect(promptsShown()).toBe(0);
+    },
+  );
+
+  test('[SHARING-436.1] reads no token on a phone with no shared ledger and no request', async () => {
+    resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+    await startExpenses();
+    await tapTab('Settings');
+
+    await chooseLanguage('繁體中文');
+
+    expect(tabTitles()).toEqual(CHINESE);
+    await expectReports();
+    expect(tokenReads()).toBe(0);
+    expect(promptsShown()).toBe(0);
   });
 });
 

@@ -24,6 +24,8 @@ export interface MenuFieldProps {
   title: string;
   /** Also show the title above the options of a standard iOS form row. */
   showMenuTitle?: boolean;
+  /** Keeps the options in their order on iOS, where a menu that opens upwards turns it around. */
+  fixedOrder?: boolean;
   disabled?: boolean;
   /** The color of the dot in front of the value, for a category. */
   dot?: string;

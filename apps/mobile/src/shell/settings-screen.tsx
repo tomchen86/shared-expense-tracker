@@ -1,4 +1,9 @@
-import { message as currentMessage, useMessages } from '../ui/i18n/provider';
+import {
+  message as currentMessage,
+  useMessages,
+  useSelectedLanguage,
+} from '../ui/i18n/provider';
+import { chooseLanguage } from '../ui/i18n/language-choice';
 import {
   Fragment,
   useEffect,
@@ -25,6 +30,7 @@ import type { AppearanceOption } from '../ui/appearance';
 import { AppearancePicker } from '../ui/appearance-picker';
 import { DateField } from '../ui/date-field';
 import { GroupedSection } from '../ui/grouped-section';
+import { MenuField } from '../ui/menu-field';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardInset } from '../ui/use-keyboard-inset';
 import { useTabRootBack } from '../ui/use-tab-root-back';
@@ -44,6 +50,11 @@ import { usePeriodPreferences } from './period-preferences';
 import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'shell.nameHint';
+/** Each language under its own name, whichever the interface is in (SHELL-92.1). */
+const LANGUAGES = [
+  { id: 'en', name: 'English' },
+  { id: 'zh-Hant', name: '繁體中文' },
+] as const;
 // ponytail: UIKit's large title row; measure the header instead if a screen's title ever differs.
 const LARGE_TITLE_HEIGHT = 52;
 
@@ -238,6 +249,10 @@ export function SettingsScreen() {
           {t('shell.app')}
         </Text>
         <GroupedSection>
+          <LanguageRow />
+          <View
+            style={[styles.separator, { backgroundColor: colors.separator }]}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('categories.manage')}
@@ -431,6 +446,27 @@ export function SettingsScreen() {
         </Text>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** The language selected for the app, here or in the phone's settings, or System (SHELL-92.1). */
+function LanguageRow() {
+  const t = useMessages();
+  const selected = useSelectedLanguage();
+  const chosen = LANGUAGES.find(({ id }) => id === selected);
+  const system = { id: 'system', name: t('shell.system') };
+  return (
+    <MenuField
+      label={t('shell.language')}
+      title={t('shell.language')}
+      value={(chosen ?? system).name}
+      options={[system, ...LANGUAGES]}
+      selected={[(chosen ?? system).id]}
+      fixedOrder
+      onSelect={(option) =>
+        chooseLanguage(LANGUAGES.find(({ id }) => id === option)?.id ?? null)
+      }
+    />
   );
 }
 

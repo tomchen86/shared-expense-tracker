@@ -59,6 +59,7 @@ import {
 import { resetPhone, setAppLanguage } from './ledger-expense-app';
 import { listCategories, updateCategory } from '../../src/categories';
 import { openCategories } from './categories-icon-app';
+import { chooseLanguage, languageRow, tabTitles } from './language-row-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { isDisabled } from './ledger-group-expense-app';
 import {
@@ -275,6 +276,20 @@ jest.mock('expo-localization', () => {
     getCalendars: () => phone().phoneCalendars(),
     useLocales: () => phone().phoneLocales(),
     useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// The language selected for the app is the phone's, as in interface-language-choice.test.tsx.
+jest.mock('../../src/ui/i18n/system-locales', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    androidLocaleSettings: () => null,
+    chosenAppLanguage: () => phone().appLanguage(),
+    chooseAppLanguage: (language: string | null) =>
+      phone().setAppLanguage(language),
   };
 });
 
@@ -1412,6 +1427,34 @@ describe('SHARING-352.2', () => {
     expect(screen.queryAllByText('購物')).toHaveLength(1);
     expect(screen.queryAllByText('Shopping')).toHaveLength(0);
   });
+
+  test('[SHELL-94.1] leaves the new phone in English, with nothing selected, after a move from a phone on which 繁體中文 was chosen', async () => {
+    const { dana, phone, app } = await ready({
+      exporting: async (danas) => {
+        const danasApp = await startOn(danas);
+        await chooseLanguage('繁體中文');
+        const { copy } = await exportData('匯出資料');
+        await close(danasApp);
+        // The next phone is another one.
+        setAppLanguage(null);
+        return copy;
+      },
+    });
+    await toConfirmation(dana);
+    await replace();
+
+    expect(screen.getByText('Coffee')).toBeOnTheScreen();
+    const inEnglish = async () => {
+      expect(tabTitles()).toEqual(['Groups', 'Expenses', 'Settings']);
+      await tapTab('Settings');
+      expect(languageRow()).toBe('Language, System');
+    };
+    await inEnglish();
+    await close(app);
+    await startOn(phone);
+    await inEnglish();
+  });
+
   test('[SHARING-352.2] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],

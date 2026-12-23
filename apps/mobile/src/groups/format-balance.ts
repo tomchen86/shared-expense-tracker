@@ -30,30 +30,37 @@ export function outstandingBalances(
   locale: string,
 ) {
   const t = translate(locale);
-  const owed = (sign: 1n | -1n) =>
-    amounts
-      .filter(({ members }) => sign * members.get(ownId)!.net > 0n)
-      .map(({ currency, members }) =>
-        formatCurrency(sign * members.get(ownId)!.net, currency, locale),
-      )
+  const nets = yourNets(amounts, ownId, locale);
+  const listed = (owed: boolean) =>
+    nets
+      .filter((net) => net.owed === owed)
+      .map(({ amount }) => amount)
       .join(t('common.listSeparator'));
-  const youOwe = owed(-1n);
-  const youAreOwed = owed(1n);
-  const lines = [
+  const youOwe = listed(false);
+  const youAreOwed = listed(true);
+  return [
     ...(youOwe ? [t('groups.youOwe', { amount: youOwe })] : []),
     ...(youAreOwed ? [t('groups.youAreOwed', { amount: youAreOwed })] : []),
   ];
-  return lines;
 }
 
-/** A line for what you owe and one for what you are owed, or Settled up. */
-export function yourBalanceLines(
-  amounts: GroupAmounts,
-  ownId: string,
-  locale: string,
-) {
-  const lines = outstandingBalances(amounts, ownId, locale);
-  return lines.length > 0 ? lines : [translate(locale)('groups.settled')];
+/**
+ * Your net in each currency where it is not 0, as the card on a group's screen lists them
+ * (GROUPS-69.7): the currencies you owe before those you are owed, each by code.
+ */
+export function yourNets(amounts: GroupAmounts, ownId: string, locale: string) {
+  const nets = amounts.map(({ currency, members }) => ({
+    currency,
+    net: members.get(ownId)!.net,
+  }));
+  return [
+    ...nets.filter(({ net }) => net < 0n),
+    ...nets.filter(({ net }) => net > 0n),
+  ].map(({ currency, net }) => ({
+    currency,
+    owed: net > 0n,
+    amount: formatCurrency(net < 0n ? -net : net, currency, locale),
+  }));
 }
 
 /** The two lines under the name on a group's card; the second can be empty. */
@@ -64,7 +71,11 @@ export function groupCardLines(
 ): [string, string] {
   const t = translate(locale);
   if (amounts.length === 0) return [t('groups.noSpending'), ''];
-  const [first, second] = yourBalanceLines(amounts, ownId, locale);
+  const [first = t('groups.settled'), second] = outstandingBalances(
+    amounts,
+    ownId,
+    locale,
+  );
   if (second) return [first, second];
   const shares = amounts.map(({ currency, members }) =>
     formatCurrency(members.get(ownId)!.share, currency, locale),

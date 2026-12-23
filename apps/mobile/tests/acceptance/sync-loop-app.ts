@@ -1505,7 +1505,7 @@ export async function asRecordedBeforeSync(phone: Phone, id: string) {
 let amounts: typeof import('../../src/groups/group-amounts') | undefined;
 
 /**
- * What Balances reads its amounts from (GROUPS-71.3), loaded the first time a test reads
+ * What Balances reads its amounts from (GROUPS-71.4), loaded the first time a test reads
  * them, once for the file: it loads the app's screens with it, too slow for every start of
  * a phone. It only reads the database it is given. The screens put Expo's `fetch` in place
  * of the one that sends this world's requests: the phones keep the world's.
@@ -1520,7 +1520,7 @@ function groupAmounts() {
   return amounts!;
 }
 
-/** Each member's net in the group's USD as the phone works it out (GROUPS-71.3), by name, in minor units. */
+/** Each member's net in the group's USD as the phone works it out (GROUPS-71.4), by name, in minor units. */
 export async function netsOf(
   phone: Phone,
   groupId = phone.brisbane,

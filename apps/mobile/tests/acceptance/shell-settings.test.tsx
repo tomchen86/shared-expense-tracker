@@ -61,6 +61,7 @@ const LAYOUT = [
   'Your Name',
   'Used to identify you in shared expenses and balances.',
   'APP',
+  'Language',
   'Manage Categories',
   'Archived Groups',
   'Trash',
@@ -176,13 +177,18 @@ const announcements = () =>
       .calls,
   ].map(([message]) => message);
 
-/** The given texts as the screen shows them, top to bottom. */
+/**
+ * The given texts as the screen shows them, top to bottom. The Language row hides its own
+ * from the screen reader, which reads the system menu over them.
+ */
 function inOrder(texts: string[]) {
   const escaped = texts.map((text) =>
     text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
   );
   return screen
-    .getAllByText(new RegExp(`^(${escaped.join('|')})$`))
+    .getAllByText(new RegExp(`^(${escaped.join('|')})$`), {
+      includeHiddenElements: true,
+    })
     .map((element) => element.props.children);
 }
 
@@ -211,7 +217,7 @@ function scrollViewTheTitleFollows() {
   return view;
 }
 
-test('[SHELL-16.2] shows PROFILE with the name field and its note, then APP with three rows', async () => {
+test('[SHELL-16.3] shows PROFILE with the name field and its note, then APP with four rows, Language first', async () => {
   await startSettings();
 
   expect(inOrder(LAYOUT)).toEqual(LAYOUT);

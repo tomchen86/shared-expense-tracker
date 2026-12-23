@@ -14,13 +14,21 @@ tags:
 - scrollUntilVisible:
     element: Fortnight
     direction: DOWN
+# Fortnight stands just above iOS's floating tab bar, too near it to tap.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
 - tapOn: Fortnight
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Quarter
     direction: DOWN
 - assertVisible: Payday.*
-# Payday pushes Quarter under iOS's floating tab bar, which Maestro still counts as visible.
+# On iOS the scroll before Fortnight leaves Quarter, now below Payday, well above the floating tab
+# bar. This one only takes the page to its end.
 - runFlow:
     when:
       platform: iOS

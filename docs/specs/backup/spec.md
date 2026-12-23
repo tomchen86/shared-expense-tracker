@@ -1669,7 +1669,7 @@ The mobile app SHALL make the export file carry every repayment of every group (
 #### Scenario: a new phone
 
 - **WHEN** the phone has Taylor's data with a repayment, and "Export Data" is tapped; on a phone opening the app for the first time, this export file is picked and "Replace" is tapped
-- **THEN** the new phone's local data is exactly the same as at the export; on Brisbane's screen, your net balance is "You owe: $13.34", and the list has the row "You paid Casey"; on Balances, Taylor has "Owes $13.34" and "Repaid $20.00 · Received $0.00", and Casey has "Repaid $0.00 · Received $20.00"
+- **THEN** the new phone's local data is exactly the same as at the export; on Brisbane's screen, your net balance is "You owe $13.34", and the list has the row "You paid Casey"; on Balances, Taylor has "Owes $13.34" and "Repaid $20.00", and Casey has "Received $20.00"
 
 #### Scenario: the summary
 
@@ -1679,12 +1679,12 @@ The mobile app SHALL make the export file carry every repayment of every group (
 #### Scenario: another repayment already on the phone
 
 - **WHEN** after Taylor's phone, which has Taylor's data with a repayment, exports, it also records a repayment of 5.00 USD from Casey to Taylor, then picks its own export file from just now and taps "Replace"
-- **THEN** Brisbane's only repayment is the one from the export, and your net balance goes back to "You owe: $13.34"
+- **THEN** Brisbane's only repayment is the one from the export, and your net balance goes back to "You owe $13.34"
 
 #### Scenario: no repayments in the export file
 
 - **WHEN** the phone has Taylor's data with a repayment, and the export file of Taylor's data, which has no repayment, is picked and "Replace" is tapped
-- **THEN** the local data has no repayments, and on Brisbane's screen your net balance is "You owe: $33.34"
+- **THEN** the local data has no repayments, and on Brisbane's screen your net balance is "You owe $33.34"
 
 ### Requirement: BACKUP-31.1 An export file whose repayments break the rules is not written to the local data
 
@@ -2131,12 +2131,12 @@ The mobile app SHALL make the export file carry whether each repayment is in the
 #### Scenario: a deleted repayment
 
 - **WHEN** the phone has Taylor's data with a repayment, and after this repayment is deleted (ledger's LEDGER-377.1), "Export Data" is tapped; on a phone opening the app for the first time, this export file is picked and "Replace" is tapped
-- **THEN** the new phone's local data is exactly the same as at the export; Brisbane's screen has no row "You paid Casey", and your net balance is "You owe: $33.34"; Brisbane's Deleted Expenses has the row "You paid Casey"
+- **THEN** the new phone's local data is exactly the same as at the export; Brisbane's screen has no row "You paid Casey", and your net balance is "You owe $33.34"; Brisbane's Deleted Expenses has the row "You paid Casey"
 
 #### Scenario: restoring after the import
 
 - **WHEN** after a new phone imports the export file of Taylor's data with a repayment, exported after this repayment was deleted, the row "You paid Casey" is opened on Brisbane's Deleted Expenses on the new phone, and "Restore" is tapped
-- **THEN** Brisbane's screen has the row "You paid Casey", and your net balance is "You owe: $13.34"
+- **THEN** Brisbane's screen has the row "You paid Casey", and your net balance is "You owe $13.34"
 
 #### Scenario: the place on Deleted Expenses
 
@@ -2146,7 +2146,7 @@ The mobile app SHALL make the export file carry whether each repayment is in the
 #### Scenario: a changed repayment
 
 - **WHEN** the phone has Taylor's data with a repayment, and exports after changing this repayment's amount to 10.00 (ledger's LEDGER-374.2); the file is imported on a new phone
-- **THEN** on Brisbane's screen, that row is "You paid Casey" "$10.00", and your net balance is "You owe: $23.34"
+- **THEN** on Brisbane's screen, that row is "You paid Casey" "$10.00", and your net balance is "You owe $23.34"
 
 #### Scenario: a repayment in the trash that breaks the rules
 
