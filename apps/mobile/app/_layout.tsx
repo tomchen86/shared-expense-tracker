@@ -10,7 +10,7 @@ import { sheetScreenLayout } from '../src/ui/in-sheet';
 import { nativeStatusBarStyle } from '../src/ui/appearance';
 import { PhoneLocalData } from '../src/shell/phone-local-data';
 import { TrashProvider } from '../src/ledger/trash-provider';
-import { OpenedNewExpense } from '../src/ledger/use-receipt-scan';
+import { OpenedNewExpenses } from '../src/ledger/use-receipt-scan';
 import { ReadError } from '../src/shell/read-error';
 
 export const unstable_settings = { screenErrorBoundary: ReadError };
@@ -19,11 +19,11 @@ function ThemedStack() {
   const t = useMessages();
 
   const scheme = useColorScheme();
-  const [openedNewExpense, setOpenedNewExpense] = useState<string>();
+  const [openedNewExpenses, setOpened] = useState<readonly string[]>([]);
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <InviteLinkSheet>
-        <OpenedNewExpense value={openedNewExpense}>
+        <OpenedNewExpenses value={openedNewExpenses}>
           <Stack
             screenLayout={sheetScreenLayout}
             screenOptions={{
@@ -36,7 +36,7 @@ function ThemedStack() {
               name="expenses/new"
               options={{ ...formPresentation, title: t('ledger.new') }}
               listeners={({ route }) => ({
-                transitionEnd: () => setOpenedNewExpense(route.key),
+                transitionEnd: () => setOpened((keys) => [...keys, route.key]),
               })}
             />
             <Stack.Screen
@@ -65,7 +65,7 @@ function ThemedStack() {
               }}
             />
           </Stack>
-        </OpenedNewExpense>
+        </OpenedNewExpenses>
       </InviteLinkSheet>
     </ThemeProvider>
   );
