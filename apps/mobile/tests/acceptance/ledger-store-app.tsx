@@ -187,6 +187,11 @@ export const DIN_TAI_FUNG: MapPlace = {
   longitude: 121.529961,
 };
 
+/** The short addresses Apple Maps gives for those places on iOS 26 (LEDGER-483.1). */
+export const XINYI_SHORT = 'No. 68 Xinyi Rd Sec 5, Xinyi District';
+export const NANJING_SHORT = 'No. 133 Nanjing E Rd Sec 3, Zhongshan District';
+export const DIN_TAI_FUNG_SHORT = "No. 194 Xinyi Rd Sec 2, Da'an District";
+
 /** A place the map knows with no address. */
 export const ELEPHANT_MOUNTAIN: MapPlace = {
   name: 'Elephant Mountain',

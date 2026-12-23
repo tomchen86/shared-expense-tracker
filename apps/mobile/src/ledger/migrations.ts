@@ -123,9 +123,10 @@ export const repaymentMigration = `
 `;
 
 /**
- * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and
- * the stamp the app before stores synced kept, as JSON, for a shared ledger's store it did
- * not send (SYNC-411.3). An expense from before this has none.
+ * An expense's store (LEDGER-252.2): a name, which may have an address and a location; the
+ * stamp the app before stores synced kept, as JSON, for a shared ledger's store it did not
+ * send (SYNC-411.4); and the short address one with an address may have (LEDGER-485.1). An
+ * expense from before this has none.
  */
 export const expenseStoreMigration = `
   ALTER TABLE expenses ADD COLUMN storeName TEXT
@@ -138,6 +139,8 @@ export const expenseStoreMigration = `
     (storeLongitude IS NULL) = (storeLatitude IS NULL) AND (storeLongitude IS NULL OR (
       typeof(storeLongitude) = 'real' AND storeLongitude BETWEEN -180 AND 180)));
   ALTER TABLE expenses ADD COLUMN storeStamp TEXT;
+  ALTER TABLE expenses ADD COLUMN storeShortAddress TEXT CHECK (storeShortAddress IS NULL OR (
+    storeAddress IS NOT NULL AND typeof(storeShortAddress) = 'text' AND length(storeShortAddress) > 0));
 `;
 
 /**

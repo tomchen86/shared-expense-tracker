@@ -67,12 +67,13 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.73 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
-    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.21 },
+    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1), and its
+    // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.55 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -139,7 +140,7 @@ module.exports = {
     // What reads a stored record, a received result or an own money change, with JSON.parse
     // as the backup import judges it, for every read of one in sync and in the ledger (#402).
     './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
-    // Stores the app before #314 left unsent (SYNC-411.2). The ledger a test loses mid-sync is one
+    // Stores the app before #314 left unsent (SYNC-411.4). The ledger a test loses mid-sync is one
     // that becomes a read-only copy.
     './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.2), written in the same transaction.
@@ -177,7 +178,7 @@ module.exports = {
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
-    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 86.48 },
+    './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 88.05 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
