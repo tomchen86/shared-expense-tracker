@@ -7,7 +7,7 @@ import VisionKit
 /// What iOS offers for scanning a receipt, a step at a time (ADR-0084). What each step gives is in
 /// apps/mobile/src/ledger/receipt-scanner.ts, and every rule about a scan in scan-receipt.ts there.
 /// All that is decided here is which photo or file cannot be opened, and which of several pictures
-/// in one is the page (LEDGER-548.2).
+/// in one is the page (LEDGER-548.3).
 public class ReceiptScannerModule: Module {
   /// What the user chose last. Read and written on the main thread.
   private var receipt: Receipt?

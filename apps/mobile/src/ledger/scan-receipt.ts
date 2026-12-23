@@ -74,7 +74,7 @@ export type ReceiptScan =
 
 /** LEDGER-549.2 */
 const MOST_PAGES = 10;
-/** LEDGER-541.2 */
+/** LEDGER-541.3 */
 const LANGUAGES = ['en-US'];
 /**
  * How long the parts of a page are, in widths of the page: the longest that LEDGER-545.1 allows, and
@@ -115,7 +115,7 @@ interface Scan {
 let latest: Scan | undefined;
 
 /**
- * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
+ * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.3).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
  * Ends as cancelled, and goes no further, once `signal` is aborted (LEDGER-588.1). Looks for a Taiwan
  * e-invoice's codes first when the expense's `currency` is TWD (LEDGER-599.1). Never rejects.
@@ -512,7 +512,7 @@ function turnsToReadUpright(lines: ScannedLine[], size: Size): QuarterTurns {
  */
 const AMOUNT = /(?<![\d.,])\d+(?:[.,]\d{3})*[.,]\d{2}(?![.,]?\d)/g;
 
-/** Whether the text that a PDF's page holds itself is the receipt's (LEDGER-546.1). */
+/** Whether the text that a PDF's page holds itself is the receipt's (LEDGER-546.2). */
 function isReceiptText(lines: ScannedLine[], size: Size): boolean {
   let [amounts, characters, upright] = [0, 0, 0];
   for (const line of lines) {
@@ -538,7 +538,7 @@ function levelBox(line: ScannedLine) {
   };
 }
 
-/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.2). */
+/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.3). */
 const receiptLines = (lines: ScannedLine[], size: Size): ReceiptLine[] =>
   lines
     .filter(({ text }) => text.trim())

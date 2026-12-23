@@ -171,7 +171,7 @@ const untilInFront = (signal: AbortSignal) =>
 
 type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
 
-/** The title and the message for each reason (LEDGER-583.1). */
+/** The title and the message for each reason (LEDGER-583.2). */
 const NOT_READ = {
   unreadable: ['scan.notRead', 'scan.unreadable'],
   tooLong: ['scan.notRead', 'scan.tooLong'],

@@ -106,7 +106,7 @@ private func scannedLine(
   ]
 }
 
-/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.2).
+/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.3).
 /// Nil when it cannot be opened: it is no picture, it is damaged, or it is a TIFF of several pages.
 func mainPicture(of file: Data) -> ReceiptPage? {
   guard
