@@ -68,7 +68,13 @@ const page = (codes: StandInCode[], ...lines: string[]): StandInPage => ({
 
 const [LEFT, RIGHT] = invoiceCodes();
 const PHOTO = page([LEFT, RIGHT], 'Total 3.36');
-const OTHER = invoiceCodes({ number: 'ZZ10203041', total: '0000010E' });
+/** The two codes of another invoice (LEDGER-596.1). */
+const OTHER = invoiceCodes({
+  number: 'ZZ10203041',
+  date: '1151020',
+  total: '0000010E',
+  right: '**紅茶:1:270',
+});
 
 const INVOICE = { outcome: 'invoice', reading: INVOICE_READ };
 /** An invoice of which nothing was read (LEDGER-596.1). */
@@ -268,6 +274,63 @@ describe('where a scan looks for codes', () => {
       };
       expect(await scan([long])).toEqual(INVOICE);
       expect(steps('recognize')).toEqual([]);
+    },
+  );
+
+  const at = (
+    code: StandInCode,
+    x: number,
+    y: number,
+    foundIn?: 'whole' | 'part',
+  ): StandInCode => ({
+    ...code,
+    foundIn,
+    place: { x, y, width: 0.2, height: 0.08 },
+  });
+  const tall = (...codes: StandInCode[]): StandInPage => ({
+    ...page([], 'Total 3.36'),
+    width: 1000,
+    height: 3000,
+    codes,
+  });
+  const [OTHER_LEFT, OTHER_RIGHT] = OTHER;
+
+  test.each<[string, StandInPage[], StandInPage[]]>([
+    [
+      'its left code, beside both of the first on the whole page',
+      [
+        tall(
+          at(LEFT, 0.2, 0.7),
+          at(RIGHT, 0.6, 0.7),
+          at(OTHER_LEFT, 0.2, 0.2, 'part'),
+        ),
+      ],
+      [tall(at(LEFT, 0.2, 0.7), at(RIGHT, 0.6, 0.7))],
+    ],
+    [
+      'its left code, when the whole page has the first one’s left code and its own right one',
+      [
+        tall(
+          at(LEFT, 0.2, 0.7),
+          at(RIGHT, 0.6, 0.7, 'part'),
+          at(OTHER_LEFT, 0.2, 0.2, 'part'),
+          at(OTHER_RIGHT, 0.6, 0.2),
+        ),
+      ],
+      [tall(at(LEFT, 0.2, 0.7), at(RIGHT, 0.6, 0.7, 'part'))],
+    ],
+    [
+      'its left code on a second photo, behind both codes of the first',
+      [PHOTO, tall(at(OTHER_LEFT, 0.2, 0.2, 'part'))],
+      [PHOTO, tall()],
+    ],
+  ])(
+    '[LEDGER-600.1] gives no total when only a part of a page shows of a second invoice %s',
+    async (_, two, one) => {
+      expect(await scan(two)).toEqual(NO_TOTAL);
+      expect(steps('recognize')).toEqual([]);
+
+      expect(await scan(one)).toEqual(INVOICE);
     },
   );
 

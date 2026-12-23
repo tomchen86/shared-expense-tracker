@@ -440,9 +440,9 @@ test.each([
 
 // A Taiwan e-invoice
 
-/** An invoice with the deli's receipt printed around its codes, whose text says something else. */
-const INVOICE = { ...DELI, codes: invoiceCodes() };
-const INVOICE_FILLED = { title: '', amount: '336.00', date: '2026-10-14' };
+/** An invoice with the deli's receipt printed around its codes: another total and another date. */
+const INVOICE = { ...DELI, codes: invoiceCodes({ date: '1151016' }) };
+const INVOICE_FILLED = { title: '', amount: '336.00', date: '2026-10-16' };
 
 async function openFormIn(currency: string) {
   setRegionCurrency(currency);
@@ -467,7 +467,7 @@ test('[LEDGER-602.1] fills in the total and the date of an invoice, and leaves t
       title: 'Breakfast',
       amountMinor: 33600,
       currency: 'TWD',
-      date: '2026-10-14',
+      date: '2026-10-16',
     }),
   ]);
 });
@@ -499,8 +499,17 @@ test('[LEDGER-602.1] keeps what was typed before an invoice is scanned', async (
   expect(formShows()).toEqual({
     title: 'Lunch',
     amount: '12',
-    date: '2026-10-14',
+    date: '2026-10-16',
   });
+});
+
+test('[LEDGER-602.1] keeps the date that was chosen before an invoice is scanned', async () => {
+  await openFormIn('TWD');
+  await chooseDate('2026-10-28');
+
+  await doScan([INVOICE]);
+
+  expect(formShows()).toEqual({ ...INVOICE_FILLED, date: '2026-10-28' });
 });
 
 test('[LEDGER-602.1] changes nothing for two invoices in one photo, and says that no total was read', async () => {
@@ -510,7 +519,7 @@ test('[LEDGER-602.1] changes nothing for two invoices in one photo, and says tha
 
   const two = [
     { number: 'ZZ10203041', total: '0000010E', date: '1151020' },
-    { number: 'ZZ10203042', total: '0000015E', date: '1151020' },
+    { number: 'ZZ10203042', total: '0000015E', date: '1151021' },
   ];
   await doScan([{ ...DELI, codes: two.flatMap(invoiceCodes) }]);
 
@@ -527,11 +536,11 @@ test('[LEDGER-602.1] changes nothing for two invoices in one photo, and says tha
 
 test('[LEDGER-583.2] says nothing about an invoice, and that a photo without one and without text could not be read', async () => {
   await openFormIn('TWD');
-  await doScan([{ codes: invoiceCodes() }]);
+  await doScan([{ codes: INVOICE.codes }]);
   expect(formShows()).toEqual(INVOICE_FILLED);
   expect(alerts.shown()).toEqual([]);
 
-  await doScan([{ codes: invoiceCodes().slice(1) }]);
+  await doScan([{ codes: INVOICE.codes.slice(1) }]);
 
   expect(formShows()).toEqual(INVOICE_FILLED);
   expect(alerts.shown()).toEqual([

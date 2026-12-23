@@ -67,8 +67,8 @@ let choices: (StandInPage[] | null)[] = [];
 let held: StandInPage[] | undefined;
 /** Copies from before what was chosen last. */
 let leftBehind = false;
-/** The page that was opened last. */
-let opened: StandInPage | undefined;
+/** The page that was opened last, and its number. */
+let opened: { number: number; page: StandInPage } | undefined;
 let gates: Gate[] = [];
 const letGo: (() => void)[] = [];
 /** The number of steps until one fails, the deletion not counted. */
@@ -223,14 +223,15 @@ export async function openPage(page: number): Promise<OpenedPage> {
   await take(`open ${page}`);
   if (!wanted || held?.[page] !== wanted)
     throw new Error('There is no such page');
-  opened = wanted;
+  opened = { number: page, page: wanted };
   return { ...sizeOf(wanted), ownText: wanted.ownText ?? [] };
 }
 
 /** The page of this number, if it is the one that is open. */
 function openPageOf(page: number) {
   const wanted = held?.[page];
-  return wanted === opened ? wanted : undefined;
+  // Two pages may be the same photo, chosen twice.
+  return opened?.number === page && opened.page === wanted ? wanted : undefined;
 }
 
 const MIDDLE: PagePart = { x: 0.4, y: 0.4, width: 0.2, height: 0.16 };

@@ -38,7 +38,7 @@ const head = ({
   total = '00000150',
   buyer = '00000000',
   seller = '50607080',
-  check = 'MADE+UP/MADE+UP/MADEUP==',
+  check = 'MADE+UP/MADE+UP/MADEUA==',
 } = {}) => number + date + random + sales + total + buyer + seller + check;
 type Head = NonNullable<Parameters<typeof head>[0]>;
 
@@ -133,18 +133,30 @@ describe('the total and the date', () => {
     ['a left code cut before its colon', code(head())],
     ['a left code without its first letter', LEFT.slice(1)],
     ['another text before a left code', code(`1${head()}:`)],
-    ['small letters in its number', code(`${head({ number: 'zz10203040' })}:`)],
     ['30 February', code(`${head({ date: '1150230' })}:`)],
     ['29 February 2025', code(`${head({ date: '1140229' })}:`)],
     ['a 13th month', code(`${head({ date: '1151301' })}:`)],
     ['a month 0', code(`${head({ date: '1150010' })}:`)],
-    ['a total that is no number', code(`${head({ total: '0000015G' })}:`)],
     [
       'a total of 0',
       code(`${head({ sales: '00000000', total: '00000000' })}:`),
     ],
     ['a total below the sales amount', code(`${head({ total: '0000013F' })}:`)],
-    ['a letter in a tax number', code(`${head({ seller: '5060708X' })}:`)],
+    ...(
+      [
+        ['small letters in its number', { number: 'zz10203040' }],
+        ['a letter in its date', { date: '115101X' }],
+        ['a letter in its random code', { random: '43X1' }],
+        ['a sales amount that is no number', { sales: '0000014G' }],
+        ['a total that is no number', { total: '0000015G' }],
+        ['a letter in the buyer’s number', { buyer: '2030405X' }],
+        ['a letter in the seller’s number', { seller: '5060708X' }],
+        ['a check that is no Base64', { check: 'MADE-UP/MADE+UP/MADEUA==' }],
+      ] as const
+    ).map(
+      ([what, field]) =>
+        [what, code(`${head(field)}:`)] as [string, Uint8Array],
+    ),
     [
       'a foreign seller',
       code(
@@ -171,8 +183,9 @@ describe('the total and the date', () => {
 describe('more than one invoice', () => {
   const [OTHER] = invoice({
     number: 'ZZ10203041',
-    total: '0000010E',
+    date: '1151020',
     sales: '00000000',
+    total: '0000010E',
   });
   const OTHER_RIGHT = code('**紅茶:1:270');
 
@@ -237,6 +250,14 @@ describe('the items', () => {
 
   test.each<[string, Uint8Array[]]>([
     ['the right code was not read', [LEFT]],
+    [
+      'it was not read, and the left one ends inside the last price',
+      [invoice({ cut: utf8Bytes(text).length - 1 })[0]],
+    ],
+    [
+      'it was not read, and the left one ends behind the last price',
+      [invoice({ cut: utf8Bytes(text).length })[0]],
+    ],
     ['the codes hold fewer than the invoice', invoice({ counts: [3, 4] })],
     ['fewer stand in the codes than they say', invoice({ counts: [4, 4] })],
     ['their number is no number', invoice({ counts: ['x', 'x'] })],
@@ -267,6 +288,38 @@ describe('the items', () => {
     (_, codes) => {
       expect(read(...codes)).toEqual(NO_ITEMS);
       expect(read(LEFT, RIGHT)).toEqual(READ);
+    },
+  );
+
+  test.each<[string, Invoice]>([
+    ['one of their numbers has a zero before it', { counts: ['3', '03'] }],
+    ['their numbers have spaces', { counts: [' 3', '3 '] }],
+    [
+      'a quantity and a unit price have spaces, and spaces fill the right code up',
+      { lines: ['豆漿: 2 : 35', '蛋餅:3:52', '咖啡:1:110      '] },
+    ],
+  ])('[LEDGER-597.1] reads them when %s', (_, changed) => {
+    expect(read(...invoice(changed))).toEqual(READ);
+  });
+
+  test.each<[string, string[], object[]]>([
+    ['there is none', [], []],
+    ['the only one is a gift', ['紙袋:1:0'], []],
+    [
+      'the only one was taken back',
+      ['豆漿:1:35', '豆漿退貨:-1:35', '折扣:1:-10'],
+      [{ name: '折扣', amountMinor: -1000 }],
+    ],
+  ])(
+    '[LEDGER-597.1] gives no difference without an item: %s',
+    (_, lines, adjustments) => {
+      expect(read(...invoice({ lines }))).toEqual({ ...NO_ITEMS, adjustments });
+      expect(read(...invoice({ lines: ['咖啡:1:110', ...lines] }))).toEqual({
+        ...NO_ITEMS,
+        items: [coffee],
+        adjustments,
+        differenceMinor: 11000 - 33600 - (adjustments.length && 1000),
+      });
     },
   );
 
@@ -353,19 +406,26 @@ describe('money off', () => {
       '豆漿退貨:-1:35',
       [soy(3500), egg(5500)],
     ],
+    [
+      'on a line with only the item’s name',
+      90,
+      '豆漿:-1:35',
+      [soy(3500), egg(5500)],
+    ],
     ['for all of an item', 70, '蛋餅退貨:-1:55', [soy(7000)]],
   ])('[LEDGER-598.1] takes money off an item: %s', (_, total, line, items) => {
     expect(readWith(total, line)).toEqual(charged(total, items));
   });
 
   test.each([
-    ['折扣:1:-10', '折扣'],
-    ['會員優惠:-1:10', '會員優惠'],
+    ['折扣:1:-10', { name: '折扣' }],
+    ['會員優惠:-1:10', { name: '會員優惠' }],
+    [':1:-10', {}],
   ])(
     '[LEDGER-598.1] gives %s, which names no item, as an adjustment and not as the last item’s',
     (line, name) => {
       expect(readWith(115, line)).toEqual(
-        charged(115, [soy(7000), egg(5500)], [{ name, amountMinor: -1000 }]),
+        charged(115, [soy(7000), egg(5500)], [{ ...name, amountMinor: -1000 }]),
       );
     },
   );
@@ -421,8 +481,21 @@ describe('money off', () => {
     );
   });
 
+  test('[LEDGER-598.1] takes it off an item whose name has spaces around it in the code', () => {
+    expect(readWith(140, ' 紅茶 :1:25', '紅茶折扣:1:-10')).toEqual(
+      charged(140, [soy(7000), egg(5500), { name: '紅茶', amountMinor: 1500 }]),
+    );
+  });
+
   test.each<[string, number, string[], object[], string]>([
     ['names two items', 115, ['豆漿蛋餅折扣:1:-10'], [], '豆漿蛋餅折扣'],
+    [
+      'names one whose name holds another’s',
+      140,
+      ['冰豆漿:1:25', '冰豆漿折扣:1:-10'],
+      [{ name: '冰豆漿', amountMinor: 2500 }],
+      '冰豆漿折扣',
+    ],
     [
       'names one that stands behind it',
       140,

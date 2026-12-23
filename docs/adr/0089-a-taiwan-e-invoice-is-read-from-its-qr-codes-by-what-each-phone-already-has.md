@@ -7,7 +7,7 @@
 
 A receipt's text is read in English, with amounts of two decimal places (LEDGER-502.1, LEDGER-504.1). A receipt in Taiwan is often an e-invoice, with its labels in Chinese and its amounts in whole dollars, and no total is read of it. By the Ministry of Finance's rules an e-invoice has two QR codes side by side. The left one holds the total and the date in fixed places, and both together hold some or all of the items, with names in Big5 or UTF-8.
 
-The two systems give different things for a code. As text, both lose names in Big5, and both may lose a code that ends in the middle of a character. The bytes in the code can be had exactly on both.
+The two systems give different things for a code. As text, both lose names in Big5, and both may lose a code that ends in the middle of a character. The bytes in the code can be had exactly on both. On iOS that was measured for names in UTF-8, Big5 and Base64, for codes that begin with a mark of their encoding (ECI), that end in the middle of a character, or that mix digits, letters, bytes and Kanji; on Android for the three encodings, without such a mark and cut between two characters.
 
 Other ways considered:
 
@@ -28,7 +28,8 @@ Other ways considered:
 
 - An invoice's total and date are the shop's own figures, read with no network, and the app gets no new package. The module asks for the same version of the library as `expo-camera`, and the two are raised together.
 - An invoice names no store, so the user types the title. Looking up the seller's tax number would need a network or a register in the app.
-- A scan in TWD takes a little longer when there is no invoice's code on it: Core Image took up to 0.3 seconds a picture on a Mac, and ML Kit up to 0.5 on an emulator. A phone may take longer.
+- Every scan in TWD takes longer, and one without an invoice's code goes on to the text only then. Each page is looked at as a whole and in parts of 0.7 of its width: 4 looks at an upright photo, 3 at one on its side, more at a long strip, and a receipt has up to 10 pages. Of a photo of 12 megapixels, Core Image on a Mac took 0.1 to 0.5 seconds for the look at the whole and 0.2 to 1.2 for all the parts together; ML Kit on an emulator took up to 0.5 seconds for one look. No phone was timed.
+- A look that fails, or that finds a code and cannot give its bytes, costs the invoice: the scan goes on to the text (LEDGER-601.1).
 - Google's library reports its use to Google as the others do (ADR-0085). By Google's terms the content of a code is never sent.
 - Small codes are missed. In drawn photos of 12 megapixels both readers read the left code of each strip of 9 and 20 cm and of most of 33 cm; of eight of 50 cm, Core Image read five and ML Kit two. An invoice without a printed list of items is about 9 cm long. The right code is missed more often than the left one, and then there are no items.
 - Jest shows the rules, not the reading. The step can be checked with drawn invoices on a simulator and an emulator. That a phone reads a printed one, folded or faded, is checked by hand (LEDGER-603.1).

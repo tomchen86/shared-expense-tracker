@@ -172,7 +172,9 @@ export const recognizeText = async (
  * They are found whichever way they are turned, the page is not turned for them, and the part
  * counts on the page as it lies. A code that the part's edge cuts, or that is too small or too
  * blurred, is left out without a word; some are found only on the whole page, and some only in a
- * part. Rejects when the system cannot look, which is not the same as finding none.
+ * part. Rejects when the system cannot look, which is not the same as finding none, and when it
+ * finds a code whose bytes cannot be had: left out without a word, that could be a second invoice's
+ * (LEDGER-601.1).
  */
 export const findCodes = async (
   page: number,

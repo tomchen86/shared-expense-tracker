@@ -10,7 +10,7 @@ export const PRIVATE = [
   '4321',
   '20304050',
   '50607080',
-  'MADE+UP/MADE+UP/MADEUP==',
+  'MADE+UP/MADE+UP/MADEUA==',
 ];
 
 export const bytesOf = (text: string) =>
@@ -20,21 +20,26 @@ export const bytesOf = (text: string) =>
 const AT_THE_LEFT = { x: 0.2, y: 0.4, width: 0.2, height: 0.16 };
 const AT_THE_RIGHT = { ...AT_THE_LEFT, x: 0.6 };
 
-/** The left code of an invoice of LEDGER-595.1 and its right one, on a page. */
+/**
+ * The left code of an invoice and its right one, on a page: those of LEDGER-595.1's invoice unless
+ * given, but with a buyer's number, so that a test can look for it (`PRIVATE`), and without a sales
+ * amount, so that any total can be given. A scan gives neither.
+ */
 export function invoiceCodes({
   number = 'ZZ10203040',
   date = '1151014',
   total = '00000150',
   buyer = '20304050',
+  right = '**餅:3:52:咖啡:1:110',
 } = {}): [StandInCode, StandInCode] {
   return [
     {
       place: AT_THE_LEFT,
       bytes: bytesOf(
-        `${number}${date}432100000000${total}${buyer}50607080MADE+UP/MADE+UP/MADEUP==:**********:3:3:1:豆漿:2:35:蛋`,
+        `${number}${date}432100000000${total}${buyer}50607080MADE+UP/MADE+UP/MADEUA==:**********:3:3:1:豆漿:2:35:蛋`,
       ),
     },
-    { place: AT_THE_RIGHT, bytes: bytesOf('**餅:3:52:咖啡:1:110') },
+    { place: AT_THE_RIGHT, bytes: bytesOf(right) },
   ];
 }
 

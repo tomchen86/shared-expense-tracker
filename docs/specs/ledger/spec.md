@@ -898,7 +898,7 @@ The domain package SHALL read a Cyrillic letter that looks like a Latin one as t
 
 ### Requirement: LEDGER-595.1 The total and the date of a Taiwan e-invoice
 
-WHEN it is given the contents of the QR codes on a receipt's pages, the domain package SHALL return the total and the date of the Taiwan e-invoice whose left code is among them, or say that there is no invoice. A left code begins with these 77 characters and a colon:
+WHEN it is given the contents of the QR codes on a receipt's pages, the domain package SHALL return the total and the date of the Taiwan e-invoice whose left code is among them, say that there is no invoice, or do as LEDGER-596.1 says for more than one. A left code begins with these 77 characters and a colon:
 
 - the invoice's number, two capital letters and 8 digits
 - its date, 7 digits: the year of the Republic of China, in which 115 is 2026, the month and the day
@@ -907,9 +907,9 @@ WHEN it is given the contents of the QR codes on a receipt's pages, the domain p
 - the tax numbers of the buyer and the seller, 8 digits each
 - the encrypted check, 24 characters of Base64
 
-It is one only when its date exists, its total is above 0 and not below the sales amount, and the fourth field behind the 77 characters, each of which has a colon before it, is not `3`: that is the encoding, and `3` is a foreign seller's, whose total stands elsewhere and may be in a currency that the code does not name. No other text is a left code, and what stands behind the colon changes neither the total nor the date. The total is in TWD, which has two decimal places (LEDGER-1.1). The codes name no store, so none is returned. A date after today is returned as it is.
+It is one only when its date exists, its total is above 0 and not below the sales amount, and the fourth field behind the 77 characters, each of which has a colon before it, is not `3`: that is the encoding, and `3` is a foreign seller's, whose total stands elsewhere and may be in a currency that the code does not name. No other text is a left code. That encoding apart, what stands behind the colon changes neither the total nor the date. The total is in TWD, which has two decimal places (LEDGER-1.1). The codes name no store, so none is returned. A date after today is returned as it is.
 
-In the scenarios from here to LEDGER-603.1 an invoice has the number `ZZ10203040`, the date `1151014`, the random code `4321`, the sales amount `00000140`, the total `00000150`, the buyer `00000000`, the seller `50607080`, the encrypted check `MADE+UP/MADE+UP/MADEUP==`, and behind them `:**********:3:3:1:` and its items, `豆漿:2:35:蛋餅:3:52:咖啡:1:110`, unless they say otherwise. Its left code ends in the middle of the second name, and its right code is `**` and the rest.
+In the scenarios from here to LEDGER-603.1 an invoice has the number `ZZ10203040`, the date `1151014`, the random code `4321`, the sales amount `00000140`, the total `00000150`, the buyer `00000000`, the seller `50607080`, the encrypted check `MADE+UP/MADE+UP/MADEUA==`, and behind them `:**********:3:3:1:` and its items, `豆漿:2:35:蛋餅:3:52:咖啡:1:110`, unless they say otherwise. Its left code ends in the middle of the second name, and its right code is `**` and the rest.
 
 #### Scenario: an invoice
 
@@ -923,7 +923,12 @@ In the scenarios from here to LEDGER-603.1 an invoice has the number `ZZ10203040
 
 #### Scenario: a code that is not an invoice's
 
-- **WHEN** the only code is the right one, `https://www.harbourdeli.example/ZZ10203040`, or `TWQRP://158/01/V1?D1=33600`; the left one cut behind its first 41 or 77 characters, or without its first; or a left one with the date `1150230`, `1140229`, `1151301` or `1150010`, with `0000015G` or `00000000` as the total, with the total `0000013F`, or with `3` as its encoding
+- **WHEN** the only code is the right one, `https://www.harbourdeli.example/ZZ10203040`, or `TWQRP://158/01/V1?D1=33600`; the left one cut behind its first 41 or 77 characters, or without its first; or a left one with the date `1150230`, `1140229`, `1151301` or `1150010`, with the total `0000013F`, with `00000000` as both amounts, or with `3` as its encoding
+- **THEN** there is no invoice each time
+
+#### Scenario: a wrong character in a field
+
+- **WHEN** the only code is a left one with the number `zz10203040`, the date `115101X`, the random code `43X1`, the sales amount `0000014G`, the total `0000015G`, the buyer `2030405X`, the seller `5060708X`, or a `-` in the encrypted check
 - **THEN** there is no invoice each time
 
 ### Requirement: LEDGER-596.1 Codes of more than one invoice
@@ -932,7 +937,7 @@ IF the codes given are of more than one invoice, THEN the domain package SHALL r
 
 #### Scenario: two invoices
 
-- **WHEN** the left code of the invoice and that of another, `ZZ10203041`, which differs only in its number and its total, `0000010E`, are given; or the invoice's two codes and the right code `**紅茶:1:270`
+- **WHEN** the left code of the invoice and that of another are given, which differs in its number, `ZZ10203041`, its date, `1151020`, its sales amount, `00000000`, and its total, `0000010E`; or the invoice's two codes and the right code `**紅茶:1:270`
 - **THEN** nothing is returned, neither 336.00, 270.00 nor 606.00, and no date
 
 #### Scenario: one invoice twice
@@ -947,9 +952,9 @@ IF the codes given are of more than one invoice, THEN the domain package SHALL r
 
 ### Requirement: LEDGER-597.1 The items in an invoice's codes
 
-WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price. The amount is to the nearest 0.01, and half of that counts as a whole. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
+WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price. The amount is to the nearest 0.01, and half of that counts as a whole. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
 
-The codes hold all items when the second and the third field behind the 77 characters are the same number, that of the items in the codes and that of the items of the invoice, and so many items are there. What stands behind the last of them is none. Otherwise, or when a number of any of them cannot be read or comes to more than LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. An item of 0.00 is left out, as in LEDGER-512.1. Its name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's.
+The codes hold all items only when a right code is among them, the second and the third field behind the 77 characters are the same number (`3` and `03` are), that of the items in the codes and that of the items of the invoice, and so many items are there. Every invoice has a right code, and a left one alone may stop inside the last price. What stands behind the last of the items is none. Otherwise, or when a number of any of them cannot be read or comes to more than LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. An item of 0.00 is left out, as in LEDGER-512.1. Its name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's, so there is none without an item.
 
 #### Scenario: the three encodings
 
@@ -958,13 +963,23 @@ The codes hold all items when the second and the third field behind the 77 chara
 
 #### Scenario: not all of the items
 
-- **WHEN** the right code of the invoice is not given; or the two numbers of items are `3` and `4`, or `4` and `4`; or a quantity is `2個`, a unit price is empty, `1,052` or `99999999999`; or the encoding is `7`; or with the encoding `2` the text is no Base64
+- **WHEN** the right code of the invoice is not given, and the left one ends in the middle of the second name, one character before the end of the last price, or behind it; or the two numbers of items are `3` and `4`, or `4` and `4`; or a quantity is `2個`, a unit price is empty, `1,052` or `99999999999`; or the encoding is `7`; or with the encoding `2` the text is no Base64
 - **THEN** there are no items, no adjustments and no difference, and the total is 336.00 and the date 2026-10-14 each time
+
+#### Scenario: numbers with spaces
+
+- **WHEN** the two numbers of items are `3` and `03`, or ` 3` and `3 `; or the quantity of the first item is ` 2 `, its unit price is ` 35`, and spaces fill the right code up behind the last price
+- **THEN** the items are `豆漿` 70.00, `蛋餅` 156.00 and `咖啡` 110.00, and the difference is 0.00, each time
 
 #### Scenario: a weight, a gift and a note
 
-- **WHEN** the items are ` 香蕉 :0.15:14.5`, `紙袋:1:0` and `咖啡:1:110`, a note `歡迎再來:1:5` stands behind the last, and the total is 112.00
+- **WHEN** the items are ` 香蕉 :0.15:14.5`, `紙袋:1:0` and `咖啡:1:110`, a note `歡迎再來:1:5` stands behind the last, the sales amount is `00000000` and the total 112.00
 - **THEN** the items are `香蕉` 2.18 and `咖啡` 110.00, and the difference is 0.18
+
+#### Scenario: no item
+
+- **WHEN** both numbers of items are `0` and the right code is `**` alone; the only item is `紙袋:1:0`; or the lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10` (LEDGER-598.1)
+- **THEN** the total is 336.00, and there are no items and no difference each time, and no adjustment but `折扣` -10.00 the last time
 
 #### Scenario: a name that was not read
 
@@ -973,34 +988,39 @@ The codes hold all items when the second and the third field behind the 77 chara
 
 ### Requirement: LEDGER-598.1 Money off in an invoice's codes
 
-WHEN a line among the items in an invoice's codes (LEDGER-597.1) comes to less than 0, the domain package SHALL take it off the amount of the item that it names, or else return it as an adjustment (LEDGER-515.1). It names an item when the item stands before it, its own name holds the item's whole name, and it holds that of no item before it with another name; of two items of this name it is the later one. It is an adjustment, too, when it takes off more than is left of that item, and an item with nothing left is left out, as in LEDGER-514.1. A line that names no item (`折扣`) is not taken off the one before it: no field of the code says what money off is for. Several such lines are taken one after another, in the order of the codes. A shop may leave money off out of the codes, and then only the difference shows it (LEDGER-517.1).
+WHEN a line among the items in an invoice's codes (LEDGER-597.1) comes to less than 0, the domain package SHALL take it off the amount of the item that it names, or else return it as an adjustment (LEDGER-515.1). It names an item when the item stands before it, its own name holds the item's whole name, and it holds that of no item before it with another name; of two items of this name it is the later one. It is an adjustment, too, when it takes off more than is left of that item, and an item with nothing left is left out, as in LEDGER-514.1. A line that names no item (`折扣`) is not taken off the one before it: no field of the code says what money off is for. Several such lines are taken one after another, in the order of the codes. A shop may leave money off out of the codes, and nothing is made up for it: when the two numbers of items agree all the same (LEDGER-597.1), only the difference shows it (LEDGER-517.1), and when they do not, no item is returned.
 
-In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines named, all of them counted among the items, and the total is what was charged in the end.
+In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines named, all of them counted among the items; the sales amount is `00000000`, and the total is the one named.
 
 #### Scenario: off one item
 
-- **WHEN** the line is `豆漿折扣:1:-10`; `豆漿退貨:-1:35`; or `蛋餅退貨:-1:55`
+- **WHEN** the line is `豆漿折扣:1:-10`, and the total 115.00; `豆漿退貨:-1:35`, or only the item's name, `豆漿:-1:35`, and 90.00; or `蛋餅退貨:-1:55`, and 70.00
 - **THEN** the items are `豆漿` 60.00 and `蛋餅` 55.00; `豆漿` 35.00 and `蛋餅` 55.00; or only `豆漿` 70.00; there are no adjustments, and the difference is 0.00
 
 #### Scenario: off everything
 
-- **WHEN** the line is `折扣:1:-10`, or `會員優惠:-1:10`
-- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, the adjustment has that name and is -10.00, the total is 115.00, and the difference is 0.00
+- **WHEN** the line is `折扣:1:-10`, `會員優惠:-1:10`, or `:1:-10`, which has no name, and the total 115.00
+- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, the adjustment has that name, or none, and is -10.00, and the difference is 0.00
 
 #### Scenario: several together
 
-- **WHEN** the lines are `折扣:1:-10`, `豆漿折扣:1:-10`, `豆漿會員價:1:-5` and `點數折抵:1:-3`
-- **THEN** the items are `豆漿` 55.00 and `蛋餅` 55.00, the adjustments are `折扣` -10.00 and `點數折抵` -3.00, in this order, the total is 97.00, and the difference is 0.00
+- **WHEN** the lines are `折扣:1:-10`, `豆漿折扣:1:-10`, `豆漿會員價:1:-5` and `點數折抵:1:-3`, and the total 97.00
+- **THEN** the items are `豆漿` 55.00 and `蛋餅` 55.00, the adjustments are `折扣` -10.00 and `點數折抵` -3.00, in this order, and the difference is 0.00
 
 #### Scenario: more than the item
 
-- **WHEN** the line is `蛋餅折扣:1:-60`; or the lines are `蛋餅折扣:1:-30` and `蛋餅會員價:1:-30`
+- **WHEN** the line is `蛋餅折扣:1:-60`; or the lines are `蛋餅折扣:1:-30` and `蛋餅會員價:1:-30`; and the total is 65.00
 - **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, and the adjustment is `蛋餅折扣` -60.00; or they are 70.00 and 25.00, and it is `蛋餅會員價` -30.00; and the difference is 0.00 both times
 
-#### Scenario: which item it is
+#### Scenario: the item it names
 
-- **WHEN** the lines are `豆漿:1:30` and `豆漿折扣:1:-10`; `豆漿蛋餅折扣:1:-10`; `紅茶折扣:1:-10` and `紅茶:1:25`; or an item of 25.00 whose name was not read (LEDGER-597.1) and `折扣:1:-10`
-- **THEN** the two items named `豆漿` are 70.00 and 20.00; and each other time every item keeps its amount, and the money off is an adjustment
+- **WHEN** the lines are `豆漿:1:30` and `豆漿折扣:1:-10`, and the total 145.00; or ` 紅茶 :1:25` and `紅茶折扣:1:-10`, and 140.00
+- **THEN** the two items named `豆漿` are 70.00 and 20.00; or `紅茶` is 15.00; there are no adjustments, and the difference is 0.00
+
+#### Scenario: no single item that it names
+
+- **WHEN** the line is `豆漿蛋餅折扣:1:-10`, and the total 115.00; or the lines are `紅茶折扣:1:-10` and `紅茶:1:25`, `冰豆漿:1:25` and `冰豆漿折扣:1:-10`, or an item of 25.00 whose name was not read (LEDGER-597.1) and `折扣:1:-10`, and the total 140.00
+- **THEN** every item keeps its amount, the money off is an adjustment, and the difference is 0.00, each time
 
 #### Scenario: money off that is not in the codes
 
@@ -1099,7 +1119,7 @@ WHEN the mobile app recognizes a page, it SHALL do so in parts, none of them lon
 
 ### Requirement: LEDGER-546.2 A PDF's own text
 
-WHEN the system gives the app the text that a page of a PDF holds itself, that text reads upright and has at least two amounts in it, and the scan does not end with an invoice (LEDGER-599.1), the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. Any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
+WHEN the system gives the app the text that a page of a PDF holds itself, that text reads upright and has at least two amounts in it, and the scan does not end with an invoice (LEDGER-599.1), the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. In a scan that does not end with an invoice, any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
 
 #### Scenario: a PDF with text on some pages
 
@@ -1147,12 +1167,17 @@ WHEN the user has chosen a receipt for an expense in TWD, and the QR codes on it
 
 ### Requirement: LEDGER-600.1 Where a scan looks for codes
 
-WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page as a whole and, unless that shows a left and a right code, also in parts of the page, those that LEDGER-545.1 has for the page as it lies. The system finds some codes only on the whole page and some only in a part, reads them whichever way they are turned, and does not say when it leaves one out. LEDGER-588.1 holds for a page or a part that is looked at as for one that is recognized.
+WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page, as it lies, as a whole and also in parts, each as wide as the page, 0.7 of that long, and at least half over the next. The system finds some codes only on the whole page and some only in a part, reads them whichever way they are turned, and does not say when it leaves one out: that can be a second invoice's. Once the codes found are of more than one invoice (LEDGER-596.1), the app may leave out the looks still to come. LEDGER-588.1 holds for a page or a part that is looked at as for one that is recognized.
 
 #### Scenario: a code that only one look finds
 
 - **WHEN** a page 1000 wide and 3000 high has the invoice's two codes side by side, each 250 wide and high, 2690, 1350 or 60 above its bottom edge, and the system finds both, only the left one or only the right one on the whole page, and only in a part what it does not find there; or it finds neither in a part, but both on the whole page
 - **THEN** the scan ends with the total 336.00 and the three items each time
+
+#### Scenario: a second invoice that only a part shows
+
+- **WHEN** for an expense in TWD such a page as a whole shows both codes of the invoice, and only a part shows the left one of LEDGER-596.1's other invoice; or the page as a whole shows the left code of the first and the right one of the other, `**紅茶:1:270`, and only parts show the other two; or both codes of the invoice are on a first photo, and only a part of a second one shows the other's left code
+- **THEN** the scan ends with an invoice, but no total, no date and no items, each time
 
 #### Scenario: a scan that is ended
 
@@ -1161,7 +1186,7 @@ WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page 
 
 ### Requirement: LEDGER-601.1 Looking for codes that fails
 
-IF looking for codes fails on a page or in a part of one, THEN the mobile app SHALL use no code of the receipt and go on to the text of its pages (LEDGER-541.3). A code may have been there that says that there is a second invoice.
+IF looking for codes fails on a page or in a part of one, or what is in a code that was found cannot be had, THEN the mobile app SHALL use no code of the receipt and go on to the text of its pages (LEDGER-541.3). A code may have been there that says that there is a second invoice.
 
 #### Scenario: one look of several
 
@@ -1632,10 +1657,12 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 
 WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.1 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.1 leaves it.
 
+In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.1).
+
 #### Scenario: an invoice
 
-- **WHEN** the phone region's currency is TWD, and on New Expense a photo is scanned that shows the invoice of LEDGER-595.1 and prints the deli's receipt (LEDGER-580.1); then "Breakfast" is typed as the title and Add is tapped
-- **THEN** before the title is typed it is empty, the amount is "336.00" and the date `2026-10-14`, there is no message, and the screen reader has read "Finished Reading" once; then one expense is saved, "Breakfast", 33600 TWD, `2026-10-14`
+- **WHEN** on New Expense the invoice is scanned; then "Breakfast" is typed as the title and Add is tapped
+- **THEN** before the title is typed it is empty, the amount is "336.00" and the date `2026-10-16`, there is no message, and the screen reader has read "Finished Reading" once; then one expense is saved, "Breakfast", 33600 TWD, `2026-10-16`
 
 #### Scenario: a date after today
 
@@ -1644,22 +1671,22 @@ WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with w
 
 #### Scenario: what the form holds already
 
-- **WHEN** the deli's receipt was scanned before, without codes on it; and when "Lunch" and "12" were typed as the title and the amount before the invoice is scanned
-- **THEN** the title is empty, the amount "336.00" and the date `2026-10-14`; and they are "Lunch", "12" and `2026-10-14`
+- **WHEN** the deli's receipt was scanned before, without codes on it; and when "Lunch" and "12" were typed as the title and the amount, or `2026-10-28` was chosen as the date, before the invoice is scanned
+- **THEN** the title is empty, the amount "336.00" and the date `2026-10-16`; they are "Lunch", "12" and `2026-10-16`; and they are empty, "336.00" and `2026-10-28`
 
 #### Scenario: two invoices
 
-- **WHEN** the invoice is scanned, and then a photo of two others, whose totals are 270.00 and 350.00 and whose dates are both `1151020`
-- **THEN** the amount is "336.00" and the date `2026-10-14` both times, and after the second scan the alert "Unable to Read Total" says "No total in TWD could be read from the receipt. Check the amount."
+- **WHEN** the invoice is scanned, and then a photo of two others, whose totals are 270.00 and 350.00 and whose dates are `1151020` and `1151021`
+- **THEN** the amount is "336.00" and the date `2026-10-16` both times, and after the second scan the alert "Unable to Read Total" says "No total in TWD could be read from the receipt. Check the amount."
 
 #### Scenario: a form in another currency
 
-- **WHEN** the phone region's currency is USD, and the photo of the first scenario is scanned
+- **WHEN** the phone region's currency is USD, and the invoice is scanned
 - **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`
 
 ### Requirement: LEDGER-603.1 (manual) Scanning a printed e-invoice of Taiwan
 
-WHEN the user scans a printed e-invoice of a shop in Taiwan on New Expense in TWD, on an iPhone or an Android phone, the mobile app SHALL fill in the total and the date that are printed on it, with no network.
+WHEN the user scans a printed e-invoice of a shop in Taiwan on New Expense in TWD, on an iPhone, or on an Android phone that has downloaded the document camera (LEDGER-563.1), the mobile app SHALL fill in the total and the date that are printed on it, with no network.
 
 #### Scenario: a new invoice and a worn one
 
