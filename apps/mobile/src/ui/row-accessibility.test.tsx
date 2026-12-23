@@ -21,6 +21,10 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 0,
   usePreventRemove: () => {},
+  useRoute: () => ({ key: 'members' }),
+  useNavigationState: (
+    select: (state: { index: number; routes: { key: string }[] }) => unknown,
+  ) => select({ index: 0, routes: [{ key: 'members' }] }),
 }));
 jest.mock('./header-actions', () => ({ HeaderActions: () => null }));
 jest.mock('./sheet', () => ({
