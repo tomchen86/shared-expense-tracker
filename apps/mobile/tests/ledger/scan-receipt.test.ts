@@ -449,15 +449,23 @@ test('gives every line of a page that has hundreds', async () => {
 test.each([
   [
     'opens the document camera that is there within five seconds by the clock',
+    'ready',
     5_000,
     { outcome: 'text' },
   ],
   [
     'does not open it when the answer came later than that, though no timer has ended',
+    'ready',
     5_001,
     { outcome: 'notRead', reason: 'unreadable' },
   ],
-])('%s', async (_, passed, result) => {
+  [
+    'does not ask for its download either when the answer came later than that',
+    'notDownloaded',
+    5_001,
+    { outcome: 'notRead', reason: 'unreadable' },
+  ],
+] as const)('%s', async (_, camera, passed, result) => {
   const answer = later<phone.DocumentCamera>();
   steps.findDocumentCamera.mockReturnValueOnce(answer.value);
   const clock = jest.spyOn(Date, 'now');
@@ -467,11 +475,12 @@ test.each([
   await moments();
   expect(steps.findDocumentCamera).toHaveBeenCalledTimes(1);
   clock.mockReturnValue(asked + passed);
-  answer.settle('ready');
+  answer.settle(camera);
   expect(await scan).toMatchObject(result);
   expect(steps.chooseReceipt).toHaveBeenCalledTimes(
     result.outcome === 'text' ? 1 : 0,
   );
+  expect(steps.downloadDocumentCamera).not.toHaveBeenCalled();
   clock.mockRestore();
 });
 
