@@ -2654,7 +2654,6 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 - **WHEN** this phone stores a valid invite of Brisbane; the first event of roster record `phone-b` is applied, in which it represents Casey with this phone's user ID, so Casey stores no user ID (sync's SYNC-251.2)
 - **THEN** this phone sends the request that creates an invite again, and in the new card Casey's `hasDevice` is `true`
 
-
 #### Scenario: a phone leaves whose member has another
 
 - **WHEN** after Brisbane's invite is created, two roster records, `phone-b` and `phone-c`, each represent Casey; another phone's event changing `phone-c` to represent no one, with a stamp earlier than the invite's creation, is applied, and the API answers that the invite is created; then another phone's event adding an expense of Brisbane is applied
@@ -2662,25 +2661,22 @@ WHEN the group name, or the list, order or names of the group's members, or whet
 
 ### Requirement: SHARING-505.1 Deletes an invite that the API says is gone when its card is sent again
 
-IF the API refuses the request that updates the card (SHARING-109.3), with the reason no such invite, THEN the mobile app SHALL delete the invite that this request was for and write the event permanently deleting it (SYNC-80.2) in the same SQLite transaction, without showing any message; when Invite is showing it, it closes Invite and returns to Members. When this phone no longer stores that invite, nothing is written; another invite of this group that this phone has received meanwhile does not change. Such an invite was revoked by the API as a phone left or was removed (SHARING-500.1), or by another member phone (SHARING-82.1). SHARING-284.1 ends the ones created before the leaving; one whose creation stamp is later than the leaving, for example because the clock of the phone that created it was ahead, ends here.
+IF the API refuses the request that updates the card (SHARING-109.3), with the reason no such invite, THEN the mobile app SHALL delete the invite that this request was for and write the event permanently deleting it (SYNC-80.2) in the same SQLite transaction, without showing any message; when Invite is showing it, it closes Invite and returns to Members. When this phone no longer stores that invite, nothing is written; another invite of this group that this phone has received meanwhile does not change. Such an invite was revoked by the API as a phone left or was removed (SHARING-500.1), or by another member phone (SHARING-82.1), or it has just expired by the API's time. SHARING-284.1 ends the ones created before the leaving; one whose creation stamp is later than the leaving, for example because the clock of the phone that created it was ahead, ends here.
 
 #### Scenario: the invite is gone
 
 - **WHEN** Invite shows Brisbane's invite with code A; another phone's event renaming Brisbane "Brissie" is applied, and the API refuses the request that updates the card, with the reason no such invite; then "Invite with Link" is tapped
 - **THEN** no alert shows; the app no longer stores the invite, there is one more event waiting to upload, the one permanently deleting it, and Invite closes and Members is shown; after the tap, the API receives a request that creates an invite with a new code, and Invite shows the QR code for the new link
 
-
 #### Scenario: the invite is gone, and the request got no response
 
 - **WHEN** after Brisbane's invite is created, while the phone has no network, Brisbane is renamed "Bris" and another phone leaves, with which the API revokes the invite (SHARING-500.1); afterwards the phone has a network, and before it syncs, "Invite with Link" is tapped
 - **THEN** Invite first shows the QR code for the original link; the API refuses the request that updates the card, with the reason no such invite, and Invite closes, with no alert; after "Invite with Link" is tapped again, Invite shows the QR code for a new link
 
-
 #### Scenario: an invite stamped later than a removal
 
 - **WHEN** Casey's phone, whose clock is 2 minutes ahead, creates Brisbane's invite with code A; a minute later, before Casey's phone has uploaded that invite's event, Taylor's phone removes Dana; Casey's phone syncs, and then Taylor's phone syncs
 - **THEN** the API has revoked the invite with code A, and neither phone stores it, although its creation stamp is later than the leaving; "Invite with Link" on Taylor's phone creates an invite with a new code
-
 
 #### Scenario: an invite stamped later than the leaving of its member's other phone
 
@@ -2691,6 +2687,12 @@ IF the API refuses the request that updates the card (SHARING-109.3), with the r
 
 - **WHEN** this phone stores Brisbane's invite with code A, which another phone has revoked; Brisbane is renamed "Brissie", and before the API's answer to the request that updates the card reaches this phone, another phone's event creating the invite with code B is applied; then the answer arrives, a refusal with the reason no such invite, and "Invite with Link" is tapped
 - **THEN** the app no longer stores the invite with code A, and there is an event waiting to upload that permanently deletes it; there is none that deletes the invite with code B, and Invite shows the QR code for its link
+
+#### Scenario: another phone's revocation arrives before the answer
+
+- **WHEN** this phone stores Brisbane's invite with code A, which another phone has revoked; Brisbane is renamed "Brissie", and before the API's answer to the request that updates the card reaches this phone, another phone's event permanently deleting the invite with code A is applied; then the answer arrives, a refusal with the reason no such invite
+- **THEN** the app does not store the invite with code A, and there is no event waiting to upload that permanently deletes it
+
 ### Requirement: SHARING-110.2 (manual) Scanning and sharing on real phones
 
 WHEN a user gives someone an invite on a real phone, the mobile app SHALL keep the invite and its actions usable at both QR sizes and deliver the same whole link through a camera scan, the system share sheet, the clipboard and the saved photo. On both iPhone and Android the camera reliably reads each size at several distances in ordinary and poor light (SHARING-431.1, SHARING-435.1).

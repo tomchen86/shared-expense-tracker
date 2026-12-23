@@ -1985,6 +1985,26 @@ test('[SHARING-505.1] deletes only the invite whose card was refused when anothe
   expect(await invited('Brissie')).toBe(LINK_B);
 });
 
+test('[SHARING-505.1] writes nothing when another phone’s revocation of the invite arrives before the answer that says there is no such invite', async () => {
+  await startAt(ALONE);
+  const { code } = partsOf(await invitedAndLeft('Brisbane'));
+  const id = await groupId('Brisbane');
+  revokedByAnotherPhone(code);
+  const release = keepAnswersBack(isPutInvite);
+  await renameGroupTo('Brisbane', 'Brissie');
+  await waitForCards(2);
+
+  await receive(id, inviteRevoked(code));
+  await release();
+  for (let turn = 0; turn < 20; turn += 1) await settle();
+
+  expect(
+    (await unsent()).filter(({ content }) => 'deleted' in content),
+  ).toEqual([]);
+  expect(alertsShown()).toEqual([]);
+  expect(partsOf(await invited('Brissie')).code).not.toBe(code);
+});
+
 test.each([
   { how: 'answers the new card with 500', status: 500, body: '{}' },
   {
