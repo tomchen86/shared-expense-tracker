@@ -1676,7 +1676,7 @@ In these scenarios the phone region's currency, and so the form's, is TWD unless
 
 #### Scenario: two invoices
 
-- **WHEN** the invoice is scanned, and then a photo of two others, whose totals are 270.00 and 350.00 and whose dates are `1151020` and `1151021`
+- **WHEN** the invoice is scanned, and then a photo of two others, whose sales amounts are 0, whose totals are 270.00 and 350.00, and whose dates are `1151020` and `1151021`
 - **THEN** the amount is "336.00" and the date `2026-10-16` both times, and after the second scan the alert "Unable to Read Total" says "No total in TWD could be read from the receipt. Check the amount."
 
 #### Scenario: a form in another currency
