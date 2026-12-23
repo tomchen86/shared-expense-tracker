@@ -18,8 +18,11 @@ export function DateField({
 }: DateFieldProps) {
   const { fontScale } = useWindowDimensions();
   const colors = useThemeColors();
-  const [open, setOpen] = useState(false);
-  const date = new Date(`${value}T12:00:00`);
+  /**
+   * The date the open dialog started from. A scanned receipt can change `value` meanwhile, and the
+   * dialog drops the day the user has tapped when it is given another date.
+   */
+  const [openedAt, setOpenedAt] = useState<string>();
   const formattedDate = formatDay(
     new Date(`${value}T00:00:00Z`),
     useLocale(),
@@ -33,7 +36,7 @@ export function DateField({
         accessibilityValue={{ text: formattedDate }}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
+        onPress={() => setOpenedAt(value)}
         style={
           bare
             ? { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }
@@ -59,14 +62,14 @@ export function DateField({
           {formattedDate}
         </Text>
       </Pressable>
-      {open && !disabled && (
+      {openedAt !== undefined && !disabled && (
         <DateTimePicker
-          value={date}
+          value={new Date(`${openedAt}T12:00:00`)}
           maximumDate={new Date(`${maximumDate}T23:59:59.999`)}
           mode="date"
-          onDismiss={() => setOpen(false)}
+          onDismiss={() => setOpenedAt(undefined)}
           onValueChange={(_, date) => {
-            setOpen(false);
+            setOpenedAt(undefined);
             onChange(
               toLocalDate(
                 date,

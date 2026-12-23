@@ -2,8 +2,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
+import { fireEvent, within } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import {
+  dateFieldView,
   expectFormClosed,
   phoneDatabase,
   pressBack,
@@ -12,11 +14,13 @@ import {
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
 import {
+  DELI,
   DELI_FILLED,
   NO_TOTAL,
   formShows,
   openNewExpenseAtRest,
   scanButton,
+  scanEnds,
   setScanning,
   showsReading,
 } from '../acceptance/ledger-scan-app';
@@ -32,6 +36,7 @@ import {
   goesToBackground,
 } from '../acceptance/sharing-refresh-app';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
+import { nativeViews } from '../acceptance/shell-tabs-app';
 import type { Database } from '../../src/storage';
 
 // As scan-on-new-expense.test.tsx, for what only Android does.
@@ -146,4 +151,20 @@ describe('a scan whose text is there while the app is in the background', () => 
     await comesToForeground();
     expect(alerts.shown()).toEqual([]);
   });
+});
+
+// The dialog starts anew when it is given another date, and drops the day the user has tapped.
+test('the date dialog keeps the day the user is choosing while a scan fills in the date', async () => {
+  const readOn = await startReading([DELI]);
+  await fireEvent.press(
+    within(dateFieldView()).getByRole('button', { name: 'Date' }),
+  );
+  const dialog = () =>
+    nativeViews(/ExpoUI/).find(({ props }) => props.initialDate !== undefined)!;
+  const startsFrom = dialog().props.initialDate;
+
+  readOn();
+  await scanEnds();
+  expect(formShows()).toEqual(DELI_FILLED);
+  expect(dialog().props.initialDate).toBe(startsFrom);
 });
