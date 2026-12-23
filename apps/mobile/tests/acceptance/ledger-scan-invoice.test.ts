@@ -110,6 +110,7 @@ describe('an invoice', () => {
     ['files', 'an iPhone'],
     ['camera', 'an Android phone'],
     ['photos', 'an Android phone'],
+    ['files', 'an Android phone'],
   ] as const)(
     '[LEDGER-599.1] [LEDGER-541.3] ends a scan from %s on %s with what its codes say, and recognizes no text',
     async (source, phone) => {

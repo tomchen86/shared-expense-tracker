@@ -294,7 +294,7 @@ describe('the items', () => {
 
   test.each<[string, string, (text: string) => number[], number[]]>([
     ['is no text in UTF-8', '1', utf8Bytes, [0xff]],
-    ['is no text in Big5', '0', big5Bytes, [0xff]],
+    ['is no text in Big5', '0', big5Bytes, [0xa4]],
     ['is empty', '1', utf8Bytes, []],
   ])(
     '[LEDGER-597.1] gives an item without its name when that %s',
@@ -313,7 +313,7 @@ describe('the items', () => {
 
   test('[LEDGER-597.1] gives a name without the characters that cannot be stored', () => {
     expect(
-      read(...invoice({ lines: ['豆\u0000漿\r:2:35', ...THREE.slice(1)] })),
+      read(...invoice({ lines: ['\u0000豆漿\r:2:35', ...THREE.slice(1)] })),
     ).toEqual(READ);
   });
 });
