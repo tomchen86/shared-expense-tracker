@@ -910,7 +910,7 @@ export async function fillDiscount(text: string) {
 /** The sentences below the items and the discount that the form shows, top to bottom. */
 export const itemSentences = () =>
   inForm().queryAllByText(
-    /^(The items are |The discount is |There's a |Items may be )/,
+    /^(The items are |The discount is |There's a |Items may be |An item has )/,
   );
 export const itemSentenceTexts = () => itemSentences().map(textOf);
 

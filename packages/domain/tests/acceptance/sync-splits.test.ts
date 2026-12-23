@@ -421,13 +421,11 @@ test.each<[string, object]>([
 
     for (const order of bothOrders(first, second)) {
       const kept = unit(merged(order, dinner()), 'money');
-      expect(kept).toEqual({
+      // Strict, so that a discount left behind as undefined shows.
+      expect(kept).toStrictEqual({
         value: { ...DINNER_MONEY, split: later },
         stamp: at(3000, 0, 'phone-b'),
       });
-      expect(Object.keys((kept?.value as SyncMoney).split!)).toEqual(
-        Object.keys(later),
-      );
     }
   },
 );

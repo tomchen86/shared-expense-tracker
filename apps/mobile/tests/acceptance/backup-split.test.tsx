@@ -756,6 +756,28 @@ test("[BACKUP-44.3] imports items that come to the expense's amount once the dis
   expect(dataIn(phone.database)).toEqual(data);
 });
 
+test('[BACKUP-110.1] [BACKUP-44.3] imports a discount that is more than the amount and not more than the items', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addItemLunch({
+    amount: '35',
+    items: [
+      { name: 'Wine', amount: '25' },
+      { name: 'Steak', amount: '70' },
+    ],
+    discount: '60',
+  });
+  await close(app);
+  const { file, data } = await exportFrom(taylors);
+  expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual([1167, 1167, 1166]);
+  await startOn(phone);
+
+  await importFile(file);
+
+  expect(dataIn(phone.database)).toEqual(data);
+});
+
 test('[BACKUP-13.4] [BACKUP-110.1] [LEDGER-287.5] keeps the discount of a split By item through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);

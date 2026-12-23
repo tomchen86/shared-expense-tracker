@@ -388,6 +388,40 @@ test('[LEDGER-284.6] [SYNC-391.2] [SYNC-23.5] Edit Expense shows the shares it r
   expect(await keptSplit(LUNCH)).toEqual(split);
 });
 
+test('[LEDGER-284.6] [SYNC-391.2] Edit Expense works the shares out from the form when only the discount changes, though the items and the discount it received do not give the shares it received, and saves both together', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = {
+    way: 'item',
+    participants: [ids.Taylor, ids.Casey],
+    rows: [row(1000, [ids.Taylor]), row(2000, [ids.Casey])],
+    rest: EVERYONE,
+    discountMinor: 1500,
+  };
+  await haveLunchWith([600, 2400], split);
+  await openEditExpense(LUNCH);
+  expect(discountText()).toBe('15.00');
+  expect(resultShares()).toEqual(['$6.00', '$24.00']);
+
+  await fillDiscount('10');
+  expect(resultShares()).toEqual(['$11.67', '$18.33']);
+  await fillDiscount('15');
+  expect(resultShares()).toEqual(['$6.00', '$24.00']);
+
+  await fillDiscount('10');
+  const events = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+  expect(unitsOfOnly(events).money.value).toMatchObject({
+    shares: [
+      { participant: ids.Taylor, amountMinor: 1167 },
+      { participant: ids.Casey, amountMinor: 1833 },
+    ],
+    split: { ...split, discountMinor: 1000 },
+  });
+});
+
 test('[LEDGER-284.6] [SYNC-23.5] a save that changes who paid keeps the shares it received beside their split, and one that changes the amount works the shares out from the form', async () => {
   await startShared();
   const ids = await members('Brisbane');

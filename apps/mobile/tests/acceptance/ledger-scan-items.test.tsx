@@ -46,6 +46,7 @@ import {
   pressSharers,
   removeItem,
   rowValue,
+  setSplit,
   splitRow,
   startWithGroups,
   textColors,
@@ -76,11 +77,11 @@ import {
   userChooses,
 } from './receipt-scanner-stand-in';
 import { allowWrites, settle } from './shell-appearance-app';
-import { invoiceCodes } from './taiwan-invoice-codes';
+import { bytesOf, invoiceCodes } from './taiwan-invoice-codes';
 
-// The items of a scanned receipt on the form (LEDGER-615.1 to LEDGER-617.1, issue 493): what a
+// The items of a scanned receipt on the form (LEDGER-615.1 to LEDGER-618.1, issue 493): what a
 // scan puts under By item, what makes way for another receipt, and what the form says when the
-// items do not come to the amount. Runs as ledger-scan-fill.test.tsx does: the text of made-up
+// items do not come to the amount, or one of them has no name. Runs as ledger-scan-fill.test.tsx does: the text of made-up
 // receipts goes through the app's own scan and the domain package's readReceipt, on iOS, on a phone
 // database file of its own, in Taipei on 2026-10-30, in a region whose currency is USD unless the
 // test sets another. The discount's own rules are in ledger-group-expense-discount.test.tsx.
@@ -145,7 +146,7 @@ afterEach(async () => {
 type Row = readonly [string, string?];
 
 /** The deli's receipt (LEDGER-580.1) with these rows in place of its items and its total. */
-const deli = (total: string, ...items: Row[]) =>
+const deli = (total: string | undefined, ...items: Row[]) =>
   receipt({
     store: 'Harbour Deli',
     date: '14/10/2026',
@@ -170,6 +171,19 @@ const INVOICE_ITEMS = [
   ['蛋餅', '156.00'],
   ['咖啡', '110.00'],
 ];
+/** The deli's receipt around the codes of an invoice of 336.00 with these lines. */
+function invoiceOf(...lines: string[]) {
+  const [left, right] = invoiceCodes();
+  const [head] = Buffer.from(left.bytes).toString('utf8').split(':3:3:1:');
+  const counts = `${lines.length}:${lines.length}`;
+  return {
+    ...DELI,
+    codes: [
+      { ...left, bytes: bytesOf(`${head}:${counts}:1:${lines.join(':')}`) },
+      { ...right, bytes: bytesOf('**') },
+    ],
+  };
+}
 /** An item's own money off, then a voucher and tax on everything. */
 const VOUCHER_AND_TAX = deli(
   '8.25',
@@ -190,10 +204,27 @@ const TAXED = deli(
   ['Subtotal', '10.50'],
   ['Sales Tax', '0.75'],
 );
+/** The grocer's receipt with these rows below its items. */
+const grocer = (total: string, ...rows: Row[]) =>
+  receipt({
+    store: 'Elm Grocer',
+    date: '20/10/2026',
+    items: [['Olive Oil', '17.00'], ['Pears', '6.00'], ...rows],
+    total,
+  });
+const GROCER_WITH_VOUCHER = grocer('21.00', ['Voucher', '-2.00']);
+const TAXED_GROCER = grocer(
+  '23.50',
+  ['Subtotal', '23.00'],
+  ['Sales Tax', '0.50'],
+);
+/** An item without a name: its row has only a number, and an amount. */
+const NAMELESS: Row = ['400123', '4.00'];
 
 const mismatch = (amount: string) =>
   `There's a ${amount} mismatch. Items may be missing or misread.`;
 const HINT = 'Items may be missing or misread.';
+const NO_NAME = 'An item has no name. Amounts may be on the wrong items.';
 
 // The form
 
@@ -364,19 +395,19 @@ test.each(
     ['only a discount', {}, '1', ['', '']],
   ] as const),
 )(
-  '[LEDGER-615.1] keeps the items and the discount whole that the user typed %s: %s',
+  '[LEDGER-615.1] keeps the items, whom they are for and the discount whole that the user typed %s: %s',
   async (when, _, item, discount, texts) => {
     await openByItem();
 
-    await scanAround(when, [DELI], async () => {
-      await addItem();
-      await fillItem(1, item);
+    await scanAround(when, [SOUP_WITH_VOUCHER], async () => {
+      await addItems(EVERYONE, { ...item, for: ['Casey'] });
       if (discount !== undefined) await fillDiscount(discount);
     });
 
     expect(itemTexts()).toEqual([texts]);
+    expect(itemsFor()).toEqual(['Casey']);
     expect(discountText()).toBe(discount ?? '');
-    expect(formShows()).toEqual(DELI_FILLED);
+    expect(formShows()).toEqual({ ...DELI_FILLED, amount: '4.50' });
   },
 );
 
@@ -425,6 +456,20 @@ test('[LEDGER-615.1] [LEDGER-602.1] fills in the items of an invoice', async () 
   expect(itemsFor()).toEqual(['Everyone', 'Everyone', 'Everyone']);
   expect(discountText()).toBe('');
   expect(leftOver()).toBeUndefined();
+});
+
+test('[LEDGER-615.1] [LEDGER-616.1] fills in no discount of an invoice that has money off and no item', async () => {
+  setRegionCurrency('TWD');
+  await openByItem();
+  await doScan([SOUP_WITH_VOUCHER]);
+  expect(discountText()).toBe('2.00');
+
+  await doScan([invoiceOf('豆漿:1:35', '豆漿退貨:-1:35', '折扣:1:-10')]);
+
+  expect(formShows().amount).toBe('336.00');
+  expect(itemCount()).toBe(0);
+  expect(discountField()).toBeNull();
+  expect(itemSentenceTexts()).toEqual([]);
 });
 
 test('[LEDGER-615.1] [LEDGER-610.1] [LEDGER-66.7] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
@@ -518,11 +563,13 @@ test.each(
       'a name',
       () => fillItem(1, { name: 'Broth' }),
       [['Broth', '6.50'], DELI_ITEMS[1]],
+      ['Everyone', 'Everyone'],
     ],
     [
       'an amount',
       () => fillItem(1, { amount: '7' }),
       [['Soup', '7'], DELI_ITEMS[1]],
+      ['Everyone', 'Everyone'],
     ],
     [
       'an amount, and back',
@@ -531,18 +578,26 @@ test.each(
         await fillItem(1, { amount: '6.50' });
       },
       DELI_ITEMS,
+      ['Everyone', 'Everyone'],
     ],
     [
       'the number of items, with one less',
       () => removeItem(2),
       [DELI_ITEMS[0]],
+      ['Everyone'],
     ],
     [
       'the number of items, with one more',
       () => addItem(),
       [...DELI_ITEMS, ['', '']],
+      ['Everyone', 'Everyone', 'Everyone'],
     ],
-    ['whom one is for', () => pressItemPeople(1, 'Blake'), DELI_ITEMS],
+    [
+      'whom one is for',
+      () => pressItemPeople(1, 'Casey', 'Blake'),
+      DELI_ITEMS,
+      [YOU, 'Everyone'],
+    ],
     [
       'the discount, and back',
       async () => {
@@ -550,20 +605,22 @@ test.each(
         await fillDiscount('');
       },
       DELI_ITEMS,
+      ['Everyone', 'Everyone'],
     ],
-  ] as [string, () => Promise<void>, string[][]][]),
+  ] as [string, () => Promise<void>, string[][], string[]][]),
 )(
   '[LEDGER-616.1] keeps the items of the first receipt as the user left them, and takes none of the second, when the user changed %s: %s',
-  async (when, _, change, texts) => {
+  async (when, _, change, texts, people) => {
     await openByItem();
     await doScan([DELI]);
     expect(itemTexts()).toEqual(DELI_ITEMS);
 
-    await scanAround(when, [GROCER], change);
+    await scanAround(when, [GROCER_WITH_VOUCHER], change);
 
     expect(itemTexts()).toEqual(texts);
+    expect(itemsFor()).toEqual(people);
     expect(discountText()).toBe('');
-    expect(formShows()).toEqual(GROCER_FILLED);
+    expect(formShows()).toEqual({ ...GROCER_FILLED, amount: '21.00' });
   },
 );
 
@@ -587,6 +644,45 @@ test.each<[string, () => Promise<void>]>([
     expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
   },
 );
+
+test.each<[string, () => Promise<void>]>([
+  ['shared with a group', async () => undefined],
+  [
+    'shared, not shared and shared again',
+    async () => {
+      await setSplit(false);
+      await setSplit(true);
+      await inBrisbaneByItem();
+    },
+  ],
+])(
+  '[LEDGER-616.1] takes the items of the second receipt after an expense that was scanned first is %s',
+  async (_, change) => {
+    await scanThenByItem(DELI);
+    await change();
+    expect(itemTexts()).toEqual(DELI_ITEMS);
+
+    await doScan([GROCER]);
+
+    expect(formShows()).toEqual(GROCER_FILLED);
+    expect(itemTexts()).toEqual(GROCER_ITEMS);
+  },
+);
+
+test('[LEDGER-616.1] takes the items of a third receipt in place of the second, though the user changed and removed those of the first', async () => {
+  await openByItem();
+  await doScan([DELI]);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+  await fillItem(1, { name: 'Broth' });
+  await removeItem(2);
+  await removeItem(1);
+  await doScan([GROCER]);
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+
+  await doScan([DELI]);
+
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+});
 
 test.each<[string, () => void]>([
   ['is cancelled', () => userChooses(null)],
@@ -657,6 +753,88 @@ test("[LEDGER-617.1] counts the tax that was read with the items, and goes by th
   await fillForm({ amount: '12' });
   expect(leftOver()).toBe('Left over $1.50, Shared equally');
   expect(itemSentenceTexts()).toEqual([mismatch('$0.75')]);
+});
+
+test.each<[string, () => Promise<void>]>([
+  [
+    'gives the tax an item of its own',
+    () => addItems(EVERYONE, { name: 'Tax', amount: '0.75', for: ['Casey'] }),
+  ],
+  ['takes the tax off the amount', () => fillForm({ amount: '10.50' })],
+])(
+  '[LEDGER-617.1] says nothing once the user %s, and the items come to the amount without it',
+  async (_, change) => {
+    await scanThenByItem(TAXED);
+    expect(leftOver()).toBe('Left over $0.75, Shared equally');
+
+    await change();
+
+    expect(leftOver()).toBeUndefined();
+    expect(itemSentenceTexts()).toEqual([]);
+  },
+);
+
+test.each<[string, () => Promise<void>]>([
+  ['the name of an item', () => fillItem(1, { name: 'Broth' })],
+  ['whom an item is for', () => pressItemPeople(1, 'Blake')],
+  [
+    'the number of items, and back',
+    async () => {
+      await addItem();
+      expect(itemSentenceTexts()).toEqual([]);
+      await removeItem(3);
+    },
+  ],
+  [
+    'the discount, and back',
+    async () => {
+      await fillDiscount('1');
+      expect(itemSentenceTexts()).toEqual([mismatch('$1.00')]);
+      await fillDiscount('');
+    },
+  ],
+  [
+    'the group',
+    async () => {
+      await chooseGroup('Tokyo');
+      await chooseWay('By item');
+    },
+  ],
+])(
+  '[LEDGER-617.1] still counts the tax that was read with the items after the user changed %s',
+  async (_, change) => {
+    await scanThenByItem(TAXED);
+    expect(leftOver()).toBe('Left over $0.75, Shared equally');
+
+    await change();
+    expect(itemCount()).toBe(2);
+    expect(itemSentenceTexts()).toEqual([]);
+
+    await fillItem(1, { amount: '6' });
+    expect(itemSentenceTexts()).toEqual([mismatch('$0.50')]);
+  },
+);
+
+test('[LEDGER-617.1] [LEDGER-616.1] counts only the tax of the second receipt once its items take the place of the first', async () => {
+  await scanThenByItem(TAXED);
+
+  await doScan([TAXED_GROCER]);
+
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+  expect(leftOver()).toBe('Left over $0.50, Shared equally');
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-617.1] [LEDGER-616.1] counts the tax of the first receipt, and not of the second, while the items are those that the user changed', async () => {
+  await scanThenByItem(TAXED);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+  await fillItem(1, { name: 'Broth' });
+
+  await doScan([TAXED_GROCER]);
+
+  expect(itemTexts()).toEqual([['Broth', '6.50'], DELI_ITEMS[1]]);
+  expect(formShows().amount).toBe('23.50');
+  expect(itemSentenceTexts()).toEqual([mismatch('$12.25')]);
 });
 
 test('[LEDGER-617.1] [LEDGER-302.2] says only that items may be missing or misread below the sentence that they are over', async () => {
@@ -769,6 +947,132 @@ test('[LEDGER-617.1] keeps the sentence with the items when another group is cho
   expect(itemSentenceTexts()).toEqual([]);
 });
 
+// LEDGER-618.1: an item that was read with an amount and no name
+
+const NAMELESS_ITEMS = [
+  ['Soup', '6.50'],
+  ['', '4.00'],
+];
+/** Scans Soup for 6.50 and an item of 4.00 without a name on a receipt of `total`, for By item. */
+async function scanNameless(total = '10.50') {
+  await scanThenByItem(deli(total, SOUP, NAMELESS));
+  expect(itemTexts()).toEqual(NAMELESS_ITEMS);
+}
+
+test('[LEDGER-618.1] says below the discount, in the secondary color, that an item has no name, though the items come to the amount, stops nothing, and says it only under By item', async () => {
+  const { secondary } = await textColors();
+  await scanNameless();
+
+  expect(leftOver()).toBeUndefined();
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  expect(colorOf(itemSentences()[0])).toBe(secondary);
+  expect(inTreeOrder(discountField()!, itemSentences()[0])).toBe(true);
+  expect(canAdd()).toBe(true);
+
+  await chooseWay('Equally');
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-618.1] goes on when another item is named, and when that one gets only spaces, until it has a name', async () => {
+  await scanNameless();
+
+  await fillItem(1, { name: 'Broth' });
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  await fillItem(2, { name: '   ' });
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  await fillItem(2, { name: 'Rye Bread' });
+
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test.each<[string, () => Promise<void>]>([
+  ['is removed', () => removeItem(2)],
+  ['has its amount cleared', () => fillItem(2, { amount: '' })],
+  ['has an amount of 0', () => fillItem(2, { amount: '0' })],
+])(
+  '[LEDGER-618.1] says nothing once the item without a name %s',
+  async (_, change) => {
+    await scanNameless();
+    expect(itemSentenceTexts()).toEqual([NO_NAME]);
+
+    await change();
+    // What is left comes to the amount, so LEDGER-617.1 has nothing to say either.
+    await fillForm({ amount: '6.50' });
+
+    expect(itemSentenceTexts()).toEqual([]);
+  },
+);
+
+test.each([
+  ['less than', '11.50', [mismatch('$1.00')], '7.50'],
+  ['more than', '9.50', ['The items are $1.00 over.', HINT], '5.50'],
+])(
+  '[LEDGER-618.1] [LEDGER-617.1] says only that the items are off while they come to %s the amount, and then that one has no name',
+  async (_, total, sentences, amount) => {
+    await scanNameless(total);
+    expect(itemSentenceTexts()).toEqual(sentences);
+
+    await fillItem(1, { amount });
+
+    expect(itemSentenceTexts()).toEqual([NO_NAME]);
+  },
+);
+
+test('[LEDGER-618.1] says it also while there is no amount', async () => {
+  await scanThenByItem(
+    deli(undefined, SOUP, NAMELESS, ['Subtotal', '10.50'], ['Total']),
+  );
+
+  expect(itemTexts()).toEqual(NAMELESS_ITEMS);
+  expect(formShows().amount).toBe('');
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+});
+
+test.each<[string, () => Promise<void>, string[][]]>([
+  [
+    'an item that the user added without a name',
+    () => addItems(EVERYONE, { amount: '0.75' }),
+    [...DELI_ITEMS, ['', '0.75']],
+  ],
+  [
+    'an item whose name the user cleared',
+    () => fillItem(1, { name: '' }),
+    [['', '6.50'], DELI_ITEMS[1]],
+  ],
+])('[LEDGER-618.1] says nothing of %s', async (_, change, texts) => {
+  await scanThenByItem(TAXED);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+
+  await change();
+
+  expect(itemTexts()).toEqual(texts);
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-618.1] [LEDGER-602.1] says nothing of an item of an invoice, whose amount stands with it', async () => {
+  setRegionCurrency('TWD');
+  await scanThenByItem(invoiceOf('豆漿:2:35', ':3:52', '咖啡:1:110'));
+
+  expect(itemTexts()).toEqual([
+    INVOICE_ITEMS[0],
+    ['', '156.00'],
+    INVOICE_ITEMS[2],
+  ]);
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-618.1] says nothing on Edit Expense', async () => {
+  await scanNameless();
+  expect(itemSentenceTexts()).toEqual([NO_NAME]);
+
+  await press('Add');
+  await expectFormClosed();
+  await openEditExpense((await storedExpenses())[0].id);
+
+  expect(itemTexts()).toEqual(NAMELESS_ITEMS);
+  expect(itemSentenceTexts()).toEqual([]);
+});
+
 // The words in Traditional Chinese
 
 // The helpers of the form and the details go by their English names, so these read the screen.
@@ -796,6 +1100,16 @@ test('[LEDGER-612.1] [LEDGER-614.1] [LEDGER-617.1] says in Traditional Chinese w
     '折扣超出品項合計 US$0.50。',
     '可能有品項讀漏或讀錯。',
   ]);
+});
+
+test('[LEDGER-618.1] says in Traditional Chinese that an item has no name', async () => {
+  await scanNameless();
+
+  await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
+
+  expect(linesIn(screen.container)).toContain(
+    '有品項沒有名稱，金額可能配錯品項。',
+  );
 });
 
 test('[LEDGER-66.7] shows the discount on the details in Traditional Chinese', async () => {

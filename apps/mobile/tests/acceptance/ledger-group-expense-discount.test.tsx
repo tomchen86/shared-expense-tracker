@@ -313,6 +313,20 @@ test('[LEDGER-284.6] [LEDGER-293.3] shares the items less the discount when they
   expect(canAdd()).toBe(true);
 });
 
+test('[LEDGER-296.2] [LEDGER-284.6] lets percentages of what is left over stop nothing once the items less the discount come to the amount', async () => {
+  await newByItem({ amount: '40' });
+  await fillDiscount('20');
+  await chooseLeftOver('By percentage');
+  await fillLeftOverPercentages([YOU, '70'], ['Casey', '20']);
+  expect(canAdd()).toBe(false);
+
+  await addItems(EVERYONE, { amount: '80.01' });
+
+  expect(leftOver()).toBeUndefined();
+  expect(resultShares()).toEqual(['$33.34', '$33.34', '$33.33']);
+  expect(canAdd()).toBe(true);
+});
+
 test('[LEDGER-284.6] shares only what is left over when the discount takes all of the items', async () => {
   await newByItem({ amount: '30', for: ['Casey'] });
   await fillDiscount('30');
@@ -386,6 +400,19 @@ test('[LEDGER-614.1] says it whatever the amount is, and says nothing of items t
   expect(itemSentenceTexts()).toEqual([
     'The discount is $10.00 more than the items.',
   ]);
+});
+
+test('[LEDGER-614.1] [LEDGER-302.2] takes a discount of more than the amount, as long as it is not more than the items', async () => {
+  await newByItem({ amount: '95' });
+  await fillForm({ amount: '35' });
+  expect(canAdd()).toBe(false);
+
+  await fillDiscount('60');
+
+  expect(itemSentenceTexts()).toEqual([]);
+  expect(leftOver()).toBeUndefined();
+  expect(resultShares()).toEqual(['$11.67', '$11.67', '$11.66']);
+  expect(canAdd()).toBe(true);
 });
 
 test('[LEDGER-614.1] counts no items as 0 once the last one is removed', async () => {
@@ -487,15 +514,29 @@ test.each(['12abc', '10.999', '-1', '00', '.0', '10000000000.00'])(
   },
 );
 
-test('[LEDGER-613.1] lets what it holds stop nothing once the split is Equally', async () => {
-  await newByItem({ amount: '40' });
-  await fillDiscount('12abc');
-  expect(canAdd()).toBe(false);
+test.each([
+  ['a discount', '5', true],
+  ['a discount of more than the items', '50', false],
+  ['text that is no amount', '12abc', false],
+])(
+  '[LEDGER-613.1] [LEDGER-614.1] [LEDGER-293.3] lets %s in it count for nothing under another split',
+  async (_, typed, byItem) => {
+    await newByItem({ amount: '40' });
+    await fillDiscount(typed);
+    expect(canAdd()).toBe(byItem);
 
-  await chooseWay('Equally');
+    await chooseWay('Equally');
+    expect(canAdd()).toBe(true);
 
-  expect(canAdd()).toBe(true);
-});
+    await chooseWay('By percentage');
+    await fillPercentages([YOU, '50'], ['Casey', '50'], ['Blake', '0']);
+    expect(canAdd()).toBe(true);
+
+    await chooseWay('By amount');
+    expect(leftOver()).toBe('Left over $100.01, Shared equally');
+    expect(canAdd()).toBe(true);
+  },
+);
 
 test('[LEDGER-613.1] [LEDGER-59.5] locks it while the expense is saved', async () => {
   await startWithGroups(BRISBANE);

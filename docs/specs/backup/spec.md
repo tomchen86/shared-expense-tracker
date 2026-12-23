@@ -666,6 +666,11 @@ IF an expense in the export file, in the trash or not, has a discount saved with
 - **WHEN** in the export file, the amount of this Lunch, what Casey paid, the amount of each item and the discount were changed to 999999999999, and each share to 333333333333
 - **THEN** the file is imported, and on Lunch's details screen the discount is "-$9,999,999,999.99"
 
+#### Scenario: more than the amount, but not than the items
+
+- **WHEN** on the exporting phone, Lunch is 35 USD, saved as By item, "Wine" 25 and "Steak" 70, both for everyone, and a discount of 60; and the export file is imported on a new phone
+- **THEN** the local data is the same as at the export
+
 #### Scenario: an expense saved with no discount
 
 - **WHEN** on the exporting phone, Lunch is added By item, with "Wine" 30.01 for Taylor and Casey and "0" filled in "Discount"; or with "5" filled in it, the split then set to By amount before Add is tapped; and the export file is imported on a new phone
