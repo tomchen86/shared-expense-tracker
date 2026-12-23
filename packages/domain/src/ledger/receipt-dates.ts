@@ -1,4 +1,4 @@
-// The dates that a receipt prints, and which of them is its own (LEDGER-508.2 to LEDGER-510.1).
+// The dates that a receipt prints, and which of them is its own (LEDGER-508.3 to LEDGER-510.1).
 import { isLocalDate } from './dates';
 import type { Label } from './receipt-labels';
 
@@ -24,6 +24,8 @@ const NUMBERS =
 /** The day in front of a month's name, but no part of a time or of a longer number. */
 const DAY_IN_FRONT =
   /(?:^|[^a-z\d.:]|(?:^|\D)[.:])(\d{1,2})(?:st|nd|rd|th)?[\s./-]*$/i;
+/** Among the days of a date: it may be none of them, so only another date can tell. */
+const NOT_SURE = '?';
 /** What can be a year: no start of a time or of a longer number. */
 const YEAR = '(\\d{4}|\\d{2})(?![\\d:a-z]|\\.\\d)';
 const YEAR_BEHIND = new RegExp(`^[\\s.,/'-]*${YEAR}`, 'i');
@@ -35,6 +37,17 @@ const DAY_BEHIND = new RegExp(
 
 /** `May 14 - 28`, but not `May-14-26`: the number behind the day is the last day of a stay. */
 const STAY = /^[^-]*\d[^-]*-/;
+/** `May 9 30`: the numbers behind the name can also be an hour and its minutes. */
+const HOUR = /^\D*(?:0?[1-9]|1[0-2])[^a-z\d]+[0-5]\d$/i;
+const HALF_DAY = /^\s*[ap]\.?m(?![a-z])/i;
+/**
+ * `Table 5` or `May 3 - ` in front of the name: the number may be no day of this month. The group
+ * is the other month.
+ */
+const OTHER_NUMBER = new RegExp(
+  `(?:(?<![a-z])(?:(${MONTH})[\\s./-]*|(?:table|till|register|reg|terminal|lane|order|no|number)[\\s.:]*)|#\\s*)\\d{1,2}(?:st|nd|rd|th)?[\\s./-]*$`,
+  'i',
+);
 
 /** What stands right behind a share, a stretch of time or a count. */
 const NO_YEAR =
@@ -98,7 +111,10 @@ export function datesIn(
     for (const { 0: name, index } of [...rest.matchAll(NAMED)].reverse()) {
       const month = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
       const after = rest.slice(index + name.length);
-      const day = DAY_IN_FRONT.exec(rest.slice(0, index));
+      const ahead = rest.slice(0, index);
+      const day = DAY_IN_FRONT.exec(ahead);
+      const other = OTHER_NUMBER.exec(ahead);
+      const isCounted = !!other && !other[1];
       const front = day && YEAR_BEHIND.exec(after);
       const both = DAY_BEHIND.exec(after);
       const read = (
@@ -118,10 +134,19 @@ export function datesIn(
         ? read(both[0], both[2], both[1], hasYear && !isSure)
         : [];
       // The year of a stay may be printed behind it, so its first day is not known.
-      if (days.length && both?.[2].length === 2 && STAY.test(both[0]))
-        days.push(`-${both[2]}`);
+      const isStay = both?.[2].length === 2 && STAY.test(both[0]);
+      const isHour =
+        !!both &&
+        HOUR.test(both[0]) &&
+        (HALF_DAY.test(`${after.slice(both[0].length)} ${behind}`) ||
+          // `14 May 9 30`, but not `Table 5 May 9 26`.
+          (!!day && !isCounted && dayOf('2000', 1, day[1]).length > 0));
+      if (days.length && (isStay || isHour)) days.push(NOT_SURE);
       hasYear ||= days.length > 0;
-      if (front) days.push(...read(front[0], front[1], day[1], hasYear));
+      const inFront = front ? read(front[0], front[1], day[1], hasYear) : [];
+      days.push(...inFront);
+      if (inFront.length && front?.[1].length === 2 && other)
+        days.push(NOT_SURE);
       hasYear ||= days.length > 0;
       dates.push({ printed: name, days });
     }
