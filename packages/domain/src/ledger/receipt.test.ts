@@ -188,11 +188,15 @@ describe('how the photo was taken', () => {
       ['Total', '14.50'],
     ];
     const moved = [0, 0.4, 0.2, 0.3, 0.3, 0.2];
-    expect(read(rows, { off: (index) => moved[index] })).toEqual({
-      date: '2026-05-14',
+    const bent = { off: (index: number) => moved[index] };
+    const reading = {
       items: [soup, { name: 'Rye Bread' }, { name: 'Mineral Water' }],
       adjustments: [],
-    });
+    };
+    expect(read(rows, bent)).toEqual({ ...reading, date: '2026-05-14' });
+    // An hour is no year there either.
+    rows[1] = ['Tax Invoice', '14 May 10 am'];
+    expect(read(rows, bent)).toEqual(reading);
   });
 
   // Bent paper moves a column by less when it stands further left.
@@ -757,6 +761,8 @@ describe('what was paid', () => {
     'Paid 10.50, Visa 10.50, Mastercard 10.50',
     'Visa 20.00, Balance Due -9.50',
     'Member price, 9.50',
+    'Service Charge 10%, Purchase 10.50, Approved, 1.05, Amount 11.55',
+    'Holiday Loading incl GST 0.75',
   ])('leaves the total open: %s', (rows) => {
     expect(after(rows)).toEqual(NO_TOTAL);
   });
@@ -847,6 +853,30 @@ describe('what was paid', () => {
       expect(read([mug, ...rows])).toEqual(NOTHING);
   });
 
+  test.each(
+    (
+      'receipt docket slip invoice order transaction type status approved issued processed ' +
+      'completed successful customer merchant store copy sale sales amount cash return payment ' +
+      'card credit debit'
+    ).split(' '),
+  )('`Refund %s` heads a receipt for a refund', (word) => {
+    const rows = [
+      ['Mug', '12.00'],
+      ['Total', '12.00'],
+      ['Visa', '12.00'],
+    ];
+    expect(read([`Refund ${word}`, ...rows])).toEqual(NOTHING);
+  });
+
+  test('a card fee below a payment of what one item cost leaves the total open', () => {
+    const rows = [
+      ['Soup', '10.50'],
+      ['EFTPOS', '10.50'],
+      ['Card Fee', '0.16'],
+    ];
+    expect(read(rows).totalMinor).toBeUndefined();
+  });
+
   test('only the last amount above what is due may be an old balance', () => {
     expect(
       read([
@@ -909,6 +939,9 @@ describe('the words of a row', () => {
     'Account \u2731\u2731\u2731\u2731 0000',
     'Account **0000',
     'Account \u20260000',
+    'Card ending in 0000',
+    'Visa ending 0000',
+    'Account ending 0000',
   ])("%p prints a card's number and is no name", (name) => {
     expect(named(name)).toEqual(NO_TOTAL);
   });
@@ -921,6 +954,7 @@ describe('the words of a row', () => {
     'Coffee **** 1000ml',
     'Rye ****** 100%',
     'Loyalty 0000 0000 0000',
+    'Season Pass ending 2027',
   ])("%p prints no card's number", (name) => {
     expect(named(name)).toMatchObject({ items: [soup, bread, { name }] });
   });
@@ -955,6 +989,20 @@ describe('the words of a row', () => {
     });
   });
 
+  test('money off below the price of one stays apart from the item above it', () => {
+    const rows: Row[] = [
+      ['Unleaded', '66.84'],
+      '35.20 L @ 189.9 c/L',
+      ['Discount', '-1.41'],
+      ['Total', '65.43'],
+    ];
+    expect(read(rows)).toMatchObject({
+      items: [{ name: 'Unleaded', amountMinor: 6684 }],
+      adjustments: [{ name: 'Discount', amountMinor: -141 }],
+      differenceMinor: 0,
+    });
+  });
+
   test('money off names an item below one whose name was not read', () => {
     expect(
       read([
@@ -979,6 +1027,35 @@ describe('the words of a row', () => {
   test('a month with its name needs no order', () => {
     const rows = ['ABN 12 345 678 901', '14 May 2026', ...BOUGHT];
     expect(read([...rows, ['Total', '10.50']]).date).toBe('2026-05-14');
+  });
+
+  const dated = (row: Row) =>
+    read([row, ...BOUGHT, ['Total', '10.50'], ['Visa', '10.50']]).date;
+
+  test.each<[Row]>([
+    ['May 14, 12 pm'],
+    ['14 May 12 noon'],
+    ['14 May 12 midday'],
+    ['14 May 12 items'],
+    ['14 May 20% off'],
+    ['14 May 50%off'],
+    ['14 May 24 - 20 May 24'],
+    [['14 May 10', '6.50']],
+  ])('%j prints no date with its year', (row) => {
+    expect(dated(row)).toBeUndefined();
+  });
+
+  test.each([
+    ['14 May 26 10 am - 14 May 26 2 pm', '2026-05-14'],
+    ['14 May 10 2026-05-12', '2026-05-12'],
+    [['14 May 10', '2026-05-12'], '2026-05-12'],
+  ])('%j prints one date', (row, date) => {
+    expect(dated(row)).toBe(date);
+  });
+
+  test('a day with a number that may be an hour is no name of a store', () => {
+    const line = '14 May 10 am';
+    expect(read([line, ...BOUGHT, ['Total', '10.50'], line])).toEqual(WHOLE);
   });
 
   test('a day that does not exist is no date of the row that names it', () => {
