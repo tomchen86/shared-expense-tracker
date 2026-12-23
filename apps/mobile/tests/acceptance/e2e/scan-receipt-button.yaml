@@ -1,0 +1,76 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-585.1] Turns on Scan Receipts in Settings, holds the scan button of New Expense for a photo or a file, and starts the camera’s scan with a tap'
+tags:
+  - android
+---
+# Only a device tells a tap from a long press, and shows the menu that iOS draws. A simulator has no
+# document camera, and an emulator without the Play Store cannot download Google's, so the flow ends
+# where the scan with it begins: with the system's question or with the app's message.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
+- tapOn: Add expense
+- waitForAnimationToEnd
+- assertVisible: Expense title
+- assertNotVisible: Scan Receipt
+- tapOn: Cancel
+- waitForAnimationToEnd
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Scan Receipts
+    direction: DOWN
+# The last rows of Settings stand under iOS's floating tab bar, which Maestro counts as visible.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
+- tapOn: Scan Receipts
+- tapOn: Expenses
+- waitForAnimationToEnd
+- tapOn: Add expense
+- waitForAnimationToEnd
+# Held, it offers the two others, and starts nothing.
+- longPressOn: Scan Receipt
+- waitForAnimationToEnd
+- assertVisible: Choose Photo
+- assertVisible: Choose File
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Cancel
+# iOS's menu has no Cancel: a press on the form's margin closes it and reaches nothing. The open
+# menu hides the form, and the simulator can drop such a press, which then runs once more.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn:
+                point: 3%,50%
+            - waitForAnimationToEnd
+            - assertVisible: Expense title
+- waitForAnimationToEnd
+- assertNotVisible: Choose Photo
+- assertVisible: Expense title
+# Tapped, it goes straight to the camera.
+- tapOn: Scan Receipt
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: .*Would Like to Access the Camera|Unable to Read Receipt
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: Unable to Scan
+          timeout: 10000

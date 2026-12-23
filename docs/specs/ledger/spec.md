@@ -1193,6 +1193,221 @@ WHEN the user scans a printed receipt on an Android phone, the mobile app SHALL 
 - **WHEN** the user leaves the document camera and each of the two pickers with Back, the photo picker also by swiping it down, and each of the three by going to the home screen and opening the app by its icon
 - **THEN** the app says nothing each time, and the next scan opens as usual
 
+### Requirement: LEDGER-575.1 Where the scan button is
+
+WHILE the scan setting is on (SHELL-110.1), the phone has said that receipts can be scanned on it (LEDGER-560.1), and the phone region's currency has two decimal places, without which nothing is ever read (LEDGER-501.1), the mobile app SHALL show the scan button "Scan Receipt" ("掃描收據") in New Expense's header (SHELL-114.1). At any other time there is none, and Edit Expense never has one.
+
+#### Scenario: the setting on and off
+
+- **WHEN** the phone region's currency is USD and New Expense is opened from the Expenses tab, and from Brisbane's screen, with the setting off; and with it on
+- **THEN** the header has only "Cancel" and "Add"; and it has "Scan Receipt" too, each time
+
+#### Scenario: Edit Expense
+
+- **WHEN** the setting is on and the Edit Expense of "Coffee run" is opened
+- **THEN** the header has only "Cancel" and "Save"
+
+#### Scenario: a phone that cannot scan
+
+- **WHEN** the setting is on and New Expense is opened on a phone with Android 8.1; and on one that has not answered yet, and then says that it can
+- **THEN** the header has only "Cancel" and "Add"; and it has "Scan Receipt" only once the phone has answered
+
+#### Scenario: a currency without two decimal places
+
+- **WHEN** the setting is on and New Expense is opened where the phone region's currency is JPY, KWD, or `XAU`, which makes the form's currency USD (LEDGER-15.1)
+- **THEN** there is no scan button for JPY and for KWD, and there is one for `XAU`
+
+### Requirement: LEDGER-576.1 Tapping the scan button
+
+WHEN the user taps the scan button, the mobile app SHALL start a scan with the camera (LEDGER-541.2) at once, and offer no choice before it.
+
+#### Scenario: a tap
+
+- **WHEN** "Scan Receipt" is tapped
+- **THEN** the document camera opens, and no menu, photo picker or file picker does
+
+### Requirement: LEDGER-577.1 Holding the scan button
+
+WHEN the user holds the scan button, the mobile app SHALL start no scan and offer "Choose Photo" ("選擇照片") and "Choose File" ("選擇檔案"), in this order: on iOS in the system's menu of the button, on Android in the list dialog of SHELL-48.3, titled "Scan Receipt". Choosing one starts a scan from the photo picker, or from the file picker. A screen reader reaches both too: on iOS as the system offers a button's menu, on Android also as two actions of the button.
+
+#### Scenario: a photo and a file
+
+- **WHEN** "Scan Receipt" is held, and then "Choose Photo" is chosen, or "Choose File"
+- **THEN** nothing opens before the choice; then the photo picker opens, or the file picker, and the document camera never
+
+#### Scenario: leaving Android's dialog
+
+- **WHEN** on Android "Scan Receipt" is held, and "Cancel" is tapped in the dialog
+- **THEN** the dialog has the title "Scan Receipt", the rows "Choose Photo" and "Choose File", and "Cancel" last; no scan starts
+
+#### Scenario: TalkBack's actions
+
+- **WHEN** on Android a screen reader reads "Scan Receipt" and the user runs its action "Choose Photo", or "Choose File"
+- **THEN** the photo picker opens, or the file picker
+
+### Requirement: LEDGER-578.1 No second scan until the first has ended
+
+WHILE a scan started on this form has not ended, or the expense is being saved (LEDGER-25.1), the mobile app SHALL disable the scan button (SHELL-49.1), so that neither a tap nor holding it does anything. A scan started on a form that is closed since does not disable the button of the next one.
+
+#### Scenario: from the tap to the end
+
+- **WHEN** "Scan Receipt" is tapped, the phone takes 4 seconds to say how the document camera stands (LEDGER-561.1), the user scans a receipt, and its text is read; or the scan is cancelled, or says that the receipt could not be read
+- **THEN** the button is disabled from the tap on until the scan has ended, and enabled after it each time
+
+#### Scenario: while saving
+
+- **WHEN** a title and an amount are typed, Add is tapped, and saving has not finished; and then the expense cannot be saved
+- **THEN** the button is disabled; and it is enabled again
+
+#### Scenario: the next form
+
+- **WHEN** New Expense is closed while a receipt is being read, and opened again
+- **THEN** the new form's button is enabled
+
+### Requirement: LEDGER-579.1 While a receipt is being read
+
+WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator and "Reading Receipt…" ("正在讀取收據…") above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says.
+
+#### Scenario: the row comes and goes
+
+- **WHEN** the photo picker is open, a photo is chosen and being read, and then its text is read, or it turns out that it cannot be read; and when the picker is closed, or 11 photos are chosen
+- **THEN** the row is above "Expense title" only while the photo is being read, and gone at each of its two ends, and the screen reader has read "Reading Receipt…" once; and there never is a row
+
+#### Scenario: not waiting for it
+
+- **WHEN** while a receipt is being read, "Coffee run" and "8.75" are typed and Add is tapped
+- **THEN** the form closes, and one expense is saved: "Coffee run", 875 USD
+
+### Requirement: LEDGER-580.1 What a scan fills in
+
+WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when the user has chosen none in the date field on this form, today included, and it is not after today (LEDGER-18.1). Whether a field is empty is decided once the text was read. What the receipt does not say stays as it was, and the app does not say that a receipt was read or checked.
+
+The scenarios from here to LEDGER-583.1 are in USD, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
+
+#### Scenario: an empty form
+
+- **WHEN** the deli's receipt is scanned on New Expense, and Add is tapped
+- **THEN** before Add is tapped the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`, there is no message, and no expense is saved; then one is, "Harbour Deli", 1050 USD, `2026-10-14`
+
+#### Scenario: what the user typed
+
+- **WHEN** before the scan, or while the receipt is being read, the title "Lunch" is typed, the amount "12", or a title and an amount of only spaces; and the deli's receipt is read
+- **THEN** "Lunch" stays, with "10.50" and `2026-10-14`; "12" stays, with "Harbour Deli" and `2026-10-14`; and the spaces give way to "Harbour Deli" and "10.50"
+
+#### Scenario: a date the user chose
+
+- **WHEN** before the scan, or while the receipt is being read, `2026-10-28` is chosen in the date field, or `2026-10-28` and then today; and the deli's receipt is read
+- **THEN** the date stays `2026-10-28`, or today, and the title and the amount are filled in
+
+#### Scenario: a date after today
+
+- **WHEN** the receipt's date is 2026-10-31, or 2026-10-30
+- **THEN** the date stays today both times, and the title and the amount are filled in
+
+#### Scenario: as if typed
+
+- **WHEN** after the first launch, a receipt with the store `Netflix` and the total 15.99 is scanned on New Expense, and then Cancel is tapped
+- **THEN** the category button is "Category, Entertainment" (LEDGER-245.1), and "Discard Changes?" shows (LEDGER-24.1)
+
+#### Scenario: a group's expense
+
+- **WHEN** on New Expense opened from Brisbane, where you and Casey split equally, the deli's receipt is scanned and Add is tapped
+- **THEN** the expense is saved with 525 USD as each one's share
+
+### Requirement: LEDGER-581.1 Scanning another receipt
+
+WHEN a total, a date or a store was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.1), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened. So the form never holds one receipt's store beside another's total.
+
+#### Scenario: a receipt without a store
+
+- **WHEN** the deli's receipt is scanned, and then one with the date 2026-10-20 and the total 23.00 but no store; and the same with a second receipt that has the store and the total but no date
+- **THEN** the title is empty, the amount "23.00" and the date `2026-10-20`; and the title is "Elm Grocer", the amount "23.00" and the date today
+
+#### Scenario: what the user changed in between
+
+- **WHEN** the deli's receipt is scanned, the title is changed to "Lunch", the amount to "12", or the date to `2026-10-28`, and then the grocer's receipt is scanned
+- **THEN** what the user changed stays, and the other two are the grocer's: "Elm Grocer", "23.00" and `2026-10-20`
+
+#### Scenario: nothing read
+
+- **WHEN** the deli's receipt is scanned, and then a second scan is cancelled, says that the receipt could not be read, or gives a text of which nothing is read
+- **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14` each time
+
+### Requirement: LEDGER-582.1 A receipt without a total
+
+IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1), THEN the mobile app SHALL, once the rest is filled in, show an alert with the title "No Total Found" ("找不到總額"), the message "No total in <form currency> was found on the receipt, so the amount was not filled in." ("收據上找不到以 <form currency> 計的總額，因此沒有填入金額。") and the button "OK".
+
+#### Scenario: a total that was not read
+
+- **WHEN** a receipt with the store `Harbour Deli`, the date 2026-10-14 and two items, but no total, is scanned
+- **THEN** the title is "Harbour Deli" and the date `2026-10-14`, the amount is empty, and the alert says "No total in USD was found on the receipt, so the amount was not filled in."
+
+#### Scenario: nothing read
+
+- **WHEN** a receipt in euros, a refund, or a shop's sign (LEDGER-501.1) is scanned
+- **THEN** the form is as it was, and the same alert shows
+
+### Requirement: LEDGER-583.1 A scan that gave no text
+
+IF a scan ended without the text of a receipt and was not cancelled, THEN the mobile app SHALL leave the form as it is and show the alert of its reason:
+
+| Reason | Title | Message |
+| --- | --- | --- |
+| The receipt could not be read (LEDGER-548.2) | "Unable to Read Receipt" ("無法讀取收據") | "Try again, or enter the details yourself." ("請再試一次，或自行輸入。") |
+| Too many pages (LEDGER-549.2) | "Unable to Read Receipt" ("無法讀取收據") | "A receipt can have up to 10 pages." ("一張收據最多可有 10 頁。") |
+| The app may not use the camera (LEDGER-550.1) | "Camera Access Needed" ("需要相機使用權限") | "To scan, allow camera access for this app in the Settings app, or choose a photo or a file." ("如要掃描收據，請在「設定」中允許此應用程式使用相機，或改選照片或檔案。") |
+| The document camera is not downloaded yet (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "The scanner isn't downloaded yet. Connect to the internet and try again in a moment, or choose a photo or a file." ("掃描功能還沒下載好。請連上網路，過一會兒再試，或改選照片或檔案。") |
+| The phone has no scanner (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "This phone can't scan with the camera. Choose a photo or a file instead." ("這支手機不能用相機掃描。請改選照片或檔案。") |
+
+The first two alerts have the button "OK". The other three have "Choose Photo", "Choose File" and "Cancel", and the first two of these start that scan, as in LEDGER-577.1.
+
+#### Scenario: each reason
+
+- **WHEN** a scan ends for each of the five reasons
+- **THEN** its alert shows once, with its title, its message and its buttons, and no field of the form has changed
+
+#### Scenario: another way
+
+- **WHEN** the app may not use the camera, the document camera is not downloaded yet, or the phone has no scanner; and "Choose Photo", "Choose File" or "Cancel" is tapped in the alert
+- **THEN** the photo picker opens, or the file picker, and the deli's receipt chosen there fills the form; or nothing opens
+
+### Requirement: LEDGER-584.1 A scan that has nothing to say
+
+IF a scan was cancelled (LEDGER-547.1), or its form is being saved, is saved or is closed when it ends, THEN the mobile app SHALL change no field and show no message for it, on this form or on one opened later.
+
+#### Scenario: cancelled
+
+- **WHEN** the user closes the document camera, the photo picker or the file picker without choosing anything
+- **THEN** the form is as it was, and there is no message
+
+#### Scenario: closed or saved in the meantime
+
+- **WHEN** a receipt is being read, and the form is closed with Cancel, or "Coffee run" and "8.75" are typed and Add is tapped; New Expense is opened again, or saving has not finished; and then the deli's receipt is read, a receipt without a total is, or it turns out that it cannot be read
+- **THEN** there is no message each time, the new form is empty with today's date, and the expense saved is "Coffee run", 875 USD, today
+
+### Requirement: LEDGER-585.1 (e2e) Tapping and holding the scan button on a phone
+
+WHEN the user turns on "Scan Receipts" and opens New Expense on a phone, the mobile app SHALL show the scan button, start a scan with the camera on a tap, and offer "Choose Photo" and "Choose File" on holding it.
+
+#### Scenario: both gestures
+
+- **WHEN** "Scan Receipts" is turned on in Settings, New Expense is opened, and "Scan Receipt" is held; the menu is closed, and "Scan Receipt" is tapped
+- **THEN** once it is held, "Choose Photo" and "Choose File" show and nothing else happens; on the tap no menu shows, and the scan with the camera begins: the system asks whether the app may use the camera, the camera opens, or, where there is none, a message of LEDGER-583.1 shows
+
+### Requirement: LEDGER-586.1 (manual) Scanning a receipt into the form
+
+WHEN the user scans a printed receipt on New Expense on an iPhone or an Android phone, the mobile app SHALL fill in the form from it, and VoiceOver and TalkBack SHALL reach both gestures of the scan button.
+
+#### Scenario: a printed receipt
+
+- **WHEN** a printed supermarket receipt is scanned with the camera, and then a photo of another is chosen by holding the button
+- **THEN** the amount and the date are those printed on the first, and then those on the second; nothing is saved until Add is tapped
+
+#### Scenario: a screen reader
+
+- **WHEN** VoiceOver or TalkBack is on, "Scan Receipt" is focused, and each of its three ways to scan is used
+- **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once
+
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
 The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.
