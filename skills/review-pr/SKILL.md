@@ -38,7 +38,7 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
    git log --no-merges --oneline <recorded commit>..HEAD ^FETCH_HEAD -- apps/mobile/tests/acceptance/e2e
    ```
 
-   Send a missing or outdated record back to the implementer. A PR that fixes a failed `e2e` run on `main` has a run of all the flows on its last code change; ask no other PR for one.
+   Send a missing or outdated record back to the implementer. A PR that fixes a failed run on `main` has a run on its last code change: of all the flows when `e2e` failed, of all those tagged `android` when `e2e-android` failed. Ask no other PR for one.
 9. Post the report as a PR comment, whether or not CI has finished: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit=<sha> --no-browser` (with a space, `gh` reads the SHA as a second path). Give the owner a brief summary and the comment's link. The Merge commands below wait for CI: once `gh pr checks <N> --watch --fail-fast` shows it green on the reviewed head, give them to the owner, filled in; never put those commands in the comment. When CI fails on that head, tell the implementer, and review what the fix changes as under Merge.
 
 ## Rounds
