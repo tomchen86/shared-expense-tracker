@@ -42,13 +42,37 @@ import {
   groupAddButton,
 } from '../acceptance/ledger-group-expense-app';
 import { typeSearch } from '../acceptance/ledger-list-find-app';
+import { chooseLanguage, tabTitles } from '../acceptance/language-row-app';
 import { mistakes, removeWorld, resetWorld } from '../acceptance/sharing-app';
 import {
   startDecisionApi,
   startWithInvite,
 } from '../acceptance/sharing-decision-app';
 import {
+  expectInviteClosed,
+  inviteBar,
+  keepAnswersBack,
+  pressInvite,
+  startInviteApi,
+} from '../acceptance/sharing-invite-app';
+import { forgetLinks } from '../acceptance/sharing-invite-link-app';
+import {
+  CODE_B,
+  TITLE as JOIN,
+  TOKYO_LINK,
+  WAITING,
+  joinLines,
+  openLink,
+  send,
+  tokyoInvites,
+  typeName,
+} from '../acceptance/sharing-join-app';
+import { turn } from '../acceptance/sharing-notifications-app';
+import {
+  TAYLOR_TOKEN,
   apiTakesPushTokens,
+  expectReports,
+  handingTheToken,
   resetPush,
   tapsNotification,
 } from '../acceptance/sharing-push-app';
@@ -107,6 +131,20 @@ jest.mock('expo-localization', () => {
     getCalendars: () => phone().phoneCalendars(),
     useLocales: () => phone().phoneLocales(),
     useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// The language selected for the app is the phone's, as in sharing-push-members.test.tsx.
+jest.mock('../../src/ui/i18n/system-locales', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('../acceptance/ledger-expense-app')>(
+      '../acceptance/ledger-expense-app',
+    );
+  return {
+    androidLocaleSettings: () => null,
+    chosenAppLanguage: () => phone().appLanguage(),
+    chooseAppLanguage: (language: string | null) =>
+      phone().setAppLanguage(language),
   };
 });
 
@@ -175,6 +213,7 @@ beforeEach(() => {
   mockFiles.root = fs.mkdtempSync(path.join(os.tmpdir(), 'push-files-'));
   mockFiles.exported = '';
   resetWorld();
+  forgetLinks();
   startEventApi();
   startDecisionApi();
   resetPush({ permission: 'denied' });
@@ -280,6 +319,48 @@ test.each([
   },
 );
 
+test('while Invite is open, a tap for a group that is no shared ledger leaves it open, and one for its own group closes it with Members', async () => {
+  const { brisbane } = await startWithInvite({
+    Brisbane: ['Casey', 'Blake'],
+    Paris: ['Casey'],
+  });
+  await showMembers('Brisbane');
+  await pressInvite();
+
+  await tapsNotification({
+    kind: 'new-expense',
+    groupId: await groupId('Paris'),
+  });
+
+  await settle();
+  expect(inviteBar()).toBeDefined();
+  expect(isOpen('Paris')).toBe(false);
+  await tapsNotification({ kind: 'new-expense', groupId: brisbane });
+  await expectInviteClosed();
+  await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
+});
+
+test('a switch turned on while a chosen language is being reported hands the token after it, in that language', async () => {
+  const english = { token: TAYLOR_TOKEN };
+  const chinese = { token: TAYLOR_TOKEN, language: 'zh-Hant' };
+  resetPush({ permission: 'allowed', token: TAYLOR_TOKEN });
+  await startWithInvite();
+  await expectReports(english);
+  await showMembers('Brisbane');
+  await tapTab('Settings');
+  const answer = keepAnswersBack(handingTheToken);
+  await chooseLanguage('繁體中文');
+  await expectReports(english, chinese);
+  await tapTab(tabTitles()[0]);
+  await waitFor(() => expect(isOpen('成員')).toBe(true));
+
+  await turn('新支出', true);
+
+  await expectReports(english, chinese);
+  await answer();
+  await expectReports(english, chinese, chinese);
+});
+
 describe('a tap for a group that waits while Members cannot be closed', () => {
   const expenseTap = (id: string) => ({ kind: 'new-expense', groupId: id });
 
@@ -366,6 +447,30 @@ describe('a tap for a group that waits while Members cannot be closed', () => {
       expect(titles()).toEqual(shown);
     },
   );
+
+  test('a later tap on the answer to a request to join takes its place', async () => {
+    const { brisbane } = await inMembers(async () => {
+      startInviteApi();
+      tokyoInvites();
+      await openLink(TOKYO_LINK);
+      // The card has a Taylor already.
+      await typeName('Quinn');
+      await send();
+      await pressOnBar(JOIN, 'Close');
+      await expectClosed(JOIN);
+      await showMembers('Brisbane');
+    });
+    await removesDana();
+    await tapsNotification(expenseTap(brisbane));
+
+    await tapsNotification({ kind: 'join-declined', code: CODE_B });
+
+    await waitFor(() => expect(isOpen(JOIN)).toBe(true));
+    await releaseRemovals();
+    await settle();
+    expect(joinLines()).toContain(WAITING);
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+  });
 
   test('once the user has left, the screen of the copy stays under that of the group tapped', async () => {
     const { tokyo } = await inMembers();
