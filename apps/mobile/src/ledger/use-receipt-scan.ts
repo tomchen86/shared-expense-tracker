@@ -20,6 +20,7 @@ import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
 import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
+import { ITEM_LIMIT } from './split';
 import type { ExpenseFormEditor } from './use-expense-form';
 
 /**
@@ -88,13 +89,13 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
     if (scan.signal.aborted) return;
     end();
     if (result.outcome === 'text')
-      take(readReceipt(result.pages, editor.currency));
-    else if (result.outcome === 'invoice') take(result.reading);
+      take(readReceipt(result.pages, editor.currency), true);
+    else if (result.outcome === 'invoice') take(result.reading, false);
     else if (result.outcome === 'notRead') alertNotRead(result.reason);
   }
 
-  function take(reading: ReceiptReading) {
-    fillIn(latest.current, reading);
+  function take(reading: ReceiptReading, isReceipt: boolean) {
+    fillIn(latest.current, reading, isReceipt);
     if (reading.totalMinor !== undefined)
       announce(currentMessage('scan.finished'));
     else
@@ -186,12 +187,19 @@ const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 
 /**
- * Puts what was read of a receipt on the form (LEDGER-580.1), in the place of what an earlier one
- * gave it and the user left alone (LEDGER-581.1).
+ * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.1, LEDGER-615.1), in the
+ * place of what an earlier one gave it and the user left alone (LEDGER-581.2, LEDGER-616.1).
  */
 function fillIn(
-  { latestForm, initial, currency, change }: ExpenseFormEditor,
-  { totalMinor, store, date }: ReceiptReading,
+  {
+    latestForm,
+    initial,
+    currency,
+    change,
+    takeScannedItems,
+  }: ExpenseFormEditor,
+  { totalMinor, store, date, items, adjustments }: ReceiptReading,
+  isReceipt: boolean,
 ) {
   const read = {
     title: store,
@@ -200,7 +208,8 @@ function fillIn(
     date: date !== undefined && date <= today() ? date : undefined,
   };
   const fields = ['title', 'amount', 'date'] as const;
-  if (fields.every((field) => read[field] === undefined)) return;
+  const hasItems = items.length > 0;
+  if (!hasItems && fields.every((field) => read[field] === undefined)) return;
   for (const field of fields) {
     const { givenBy, [field]: held } = latestForm.current;
     const isFree =
@@ -210,4 +219,28 @@ function fillIn(
       read[field] ?? (givenBy[field] === 'scan' ? initial[field] : undefined);
     if (isFree && value !== undefined) change(field, value, 'scan');
   }
+  const { givenBy, items: held, discount } = latestForm.current;
+  const isEmpty = [
+    discount,
+    ...held.flatMap(({ name, amount }) => [name, amount]),
+  ].every((text) => !text.trim());
+  if (givenBy.items !== 'scan' && !(hasItems && isEmpty)) return;
+  const off = adjustments.reduce(
+    (sum, { amountMinor }) => sum + Math.max(0, -amountMinor),
+    0,
+  );
+  takeScannedItems({
+    items: items.slice(0, ITEM_LIMIT).map(({ name = '', amountMinor }) => ({
+      name,
+      amount:
+        amountMinor === undefined ? '' : formatAmount(amountMinor, currency)!,
+      isScanned: true,
+      isUnnamed: isReceipt && !name,
+    })),
+    // Money off with nothing to take it off is none.
+    discount: hasItems && off > 0 ? formatAmount(off, currency)! : '',
+    charges: adjustments
+      .map(({ amountMinor }) => amountMinor)
+      .filter((amountMinor) => amountMinor > 0),
+  });
 }

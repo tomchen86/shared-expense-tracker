@@ -164,6 +164,20 @@ export const ledger = {
     ({ amount }) => `The discount is ${amount} more than the items.`,
     ({ amount }) => `折扣超出品項合計 ${amount}。`,
   ),
+  'ledger.itemsMismatch': phrase(
+    { amount: 'text' },
+    ({ amount }) =>
+      `There's a ${amount} mismatch. Items may be missing or misread.`,
+    ({ amount }) => `有 ${amount} 對不上，可能有品項讀漏或讀錯。`,
+  ),
+  'ledger.itemsMisread': label(
+    'Items may be missing or misread.',
+    '可能有品項讀漏或讀錯。',
+  ),
+  'ledger.itemNameless': label(
+    'An item has no name. Amounts may be on the wrong items.',
+    '有品項沒有名稱，金額可能配錯品項。',
+  ),
   'ledger.spent': phrase(
     { period: 'text', amounts: 'text' },
     ({ period, amounts }) => `Spent in ${period} ${amounts}`,

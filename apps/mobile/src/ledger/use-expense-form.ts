@@ -57,6 +57,7 @@ import {
   typedPaid,
   type PayerDraft,
 } from './payer-amounts';
+import { doubtAbout } from './scanned-items';
 import {
   ITEM_LIMIT,
   LEFT_OVER_NAMES,
@@ -197,6 +198,10 @@ export interface ItemDraft {
   name: string;
   amount: string;
   people: string[];
+  /** Whether a scan put it on the form (LEDGER-617.1). */
+  isScanned?: boolean;
+  /** Whether that was the scan of a receipt that read no name for it (LEDGER-618.1). */
+  isUnnamed?: boolean;
 }
 
 /** `people` in the split's order, or none once that is everyone in the split, or nobody (LEDGER-301.1). */
@@ -342,6 +347,9 @@ export function useExpenseForm({
       discount: byItem?.discountMinor
         ? formatAmount(byItem.discountMinor, currency)!
         : '',
+      // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
+      // (LEDGER-617.1).
+      charges: [] as number[],
       // The Left over setting, which By amount and By item share (LEDGER-293.2).
       leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
@@ -369,8 +377,9 @@ export function useExpenseForm({
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
-      // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.1).
-      givenBy: {} as { [field in TextField]?: 'user' | 'scan' },
+      // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the
+      // items go with their discount (LEDGER-616.1).
+      givenBy: {} as { [field in TextField | 'items']?: 'user' | 'scan' },
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -872,6 +881,24 @@ export function useExpenseForm({
             over: true,
           }
         : undefined;
+  // What a scan left in doubt about its items, without the amount below a sentence that says one
+  // (LEDGER-617.1, LEDGER-618.1).
+  const doubt =
+    way === 'item' ? doubtAbout(form, left, initial.currency) : undefined;
+  const scanNotice: TotalNotice | undefined =
+    doubt === undefined
+      ? undefined
+      : {
+          text:
+            doubt === 'nameless'
+              ? t('ledger.itemNameless')
+              : itemsNotice
+                ? t('ledger.itemsMisread')
+                : t('ledger.itemsMismatch', {
+                    amount: formatCurrency(doubt, initial.currency, locale),
+                  }),
+          over: false,
+        };
   /** What the For row of an item says after its label, by the people it is for (LEDGER-301.1). */
   const forValue = (people: string[]) =>
     people.length === 0
@@ -1198,36 +1225,68 @@ export function useExpenseForm({
       amounts: new Map(amounts).set(id, text),
     }));
 
-  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.1). */
+  /** Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1). */
+  const editItems = (next: (previous: Draft) => Partial<Draft>) =>
+    changeByAmount((previous) => ({
+      givenBy: { ...previous.givenBy, items: 'user' },
+      ...next(previous),
+    }));
+
+  /** The key of the next item added to `items`. */
+  const nextKey = (items: ItemDraft[]) =>
+    Math.max(-1, ...items.map((item) => item.key)) + 1;
+
+  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.2). */
   const addItem = () =>
-    changeByAmount(({ items }) => {
+    editItems(({ items }) => {
       if (items.length >= ITEM_LIMIT) return {};
-      const key = Math.max(-1, ...items.map((item) => item.key)) + 1;
+      const key = nextKey(items);
       return {
         items: [...items, { key, name: '', amount: '', people: [] }],
         focusedItem: key,
       };
     });
 
-  /** Takes the item `key` off the form, with what it holds (LEDGER-300.1). */
+  /** Takes the item `key` off the form, with what it holds (LEDGER-300.2). */
   const removeItem = (key: number) =>
-    changeByAmount(({ items }) => ({
+    editItems(({ items }) => ({
       items: items.filter((item) => item.key !== key),
     }));
 
   const changeItem = (key: number, field: 'name' | 'amount', text: string) =>
-    changeByAmount(({ items }) => ({
+    editItems(({ items }) => ({
       items: items.map((item) =>
         item.key === key ? { ...item, [field]: text } : item,
       ),
     }));
 
-  const changeDiscount = (discount: string) =>
-    changeByAmount(() => ({ discount }));
+  const changeDiscount = (discount: string) => editItems(() => ({ discount }));
+
+  /**
+   * Puts what a scan gave in the place of the form's items, their discount and the charges that go
+   * with them, each item for everyone (LEDGER-615.1).
+   */
+  const takeScannedItems = ({
+    items,
+    ...rest
+  }: Pick<Draft, 'discount' | 'charges'> & {
+    items: Omit<ItemDraft, 'key' | 'people'>[];
+  }) =>
+    changeByAmount((previous) => ({
+      ...rest,
+      // As new items: no field or list that is open goes over to another one.
+      items: items.map((item, index) => ({
+        ...item,
+        key: nextKey(previous.items) + index,
+        people: [],
+      })),
+      focusedItem: undefined,
+      givenBy: { ...previous.givenBy, items: 'scan' },
+    }));
 
   /** Takes a sharer out of who shares the item `key`, or puts them back; nobody left is everyone (LEDGER-301.1). */
   const toggleItemPerson = (key: number, id: string) =>
-    changeByAmount(({ items, participants }) => ({
+    editItems(({ items, participants }) => ({
       items: items.map((item) => {
         if (item.key !== key) return item;
         const people = item.people.length > 0 ? item.people : participants;
@@ -1433,6 +1492,7 @@ export function useExpenseForm({
     items,
     itemsFull: form.items.length >= ITEM_LIMIT,
     itemsNotice,
+    scanNotice,
     leftOver,
     result,
     category,
@@ -1457,6 +1517,7 @@ export function useExpenseForm({
     removeItem,
     changeItem,
     changeDiscount,
+    takeScannedItems,
     toggleItemPerson,
     chooseLeftOver,
     toggleLeftOverSharer,
