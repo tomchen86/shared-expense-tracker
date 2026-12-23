@@ -1,13 +1,15 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo, Alert, AppState } from 'react-native';
+import { useRoute } from 'expo-router/react-navigation';
 import {
-  cleanSyncText,
   currencyDecimals,
   formatAmount,
   readReceipt,
@@ -33,11 +35,19 @@ export function useCanScan(currency: string) {
 }
 
 /**
- * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
- * button works once the form is `atRest`, for iOS may refuse a picker before that (LEDGER-578.1).
+ * The key of the New Expense route that finished opening last. The navigator keeps it: a form whose
+ * read failed is a new one after Try Again (SHELL-61.1), and the system says only once that its
+ * route has opened, maybe while the error shows.
  */
-export function useReceiptScan(editor: ExpenseFormEditor, atRest: boolean) {
+export const OpenedNewExpense = createContext<string | undefined>(undefined);
+
+/**
+ * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
+ * button works once the form has opened, for iOS may refuse a picker before that (LEDGER-578.1).
+ */
+export function useReceiptScan(editor: ExpenseFormEditor) {
   const t = useMessages();
+  const atRest = useContext(OpenedNewExpense) === useRoute().key;
   const canScan = useCanScan(editor.currency);
   const isOffered = useScanSetting() && canScan && !editor.isEdit;
   const { saving } = editor;
@@ -72,6 +82,7 @@ export function useReceiptScan(editor: ExpenseFormEditor, atRest: boolean) {
       },
       scan.signal,
     );
+    await untilInFront(scan.signal);
     if (scan.signal.aborted) return;
     end();
     if (result.outcome === 'text') take(result.pages);
@@ -139,6 +150,24 @@ export function useReceiptScan(editor: ExpenseFormEditor, atRest: boolean) {
   };
 }
 
+/**
+ * Until the user has come back to the app, or `signal` is aborted: Android never shows an alert that
+ * comes while the app is in the background.
+ */
+const untilInFront = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted || AppState.currentState !== 'background')
+      return resolve();
+    const goOn = () => {
+      listener.remove();
+      resolve();
+    };
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') goOn();
+    });
+    signal.addEventListener('abort', goOn);
+  });
+
 type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
 
 /** The title and the message for each reason (LEDGER-583.1). */
@@ -163,7 +192,7 @@ function fillIn(
   { totalMinor, store, date }: ReceiptReading,
 ) {
   const read = {
-    title: store && cleanSyncText(store),
+    title: store,
     amount:
       totalMinor === undefined ? undefined : formatAmount(totalMinor, currency),
     date: date !== undefined && date <= today() ? date : undefined,

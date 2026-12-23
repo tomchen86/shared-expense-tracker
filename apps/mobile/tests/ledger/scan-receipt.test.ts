@@ -516,6 +516,27 @@ describe('a scan while another one ends', () => {
     reading.settle([]);
   });
 
+  test('is not held up by one that was ended while it waited, though the camera never answers', async () => {
+    const [first, second] = [new AbortController(), new AbortController()];
+    const deletion = later<void>();
+    steps.giveBack.mockReturnValueOnce(deletion.value);
+    steps.recognizeText.mockReturnValueOnce(later<ScannedLine[]>().value);
+    steps.findDocumentCamera.mockReturnValue(
+      later<phone.DocumentCamera>().value,
+    );
+    void scanReceipt('photos', undefined, first.signal);
+    await moments();
+    first.abort();
+    const ended = scanReceipt('camera', undefined, second.signal);
+    second.abort();
+    const next = scanReceipt('photos');
+    deletion.settle();
+    await moments();
+    expect(steps.findDocumentCamera).not.toHaveBeenCalled();
+    expect(await ended).toEqual(CANCELLED);
+    expect(await textsOf(next)).toEqual(['Soup 6.50']);
+  });
+
   test('takes no step for the next page of a scan whose place was taken', async () => {
     const [firstReading, secondReading] = [
       later<ScannedLine[]>(),
