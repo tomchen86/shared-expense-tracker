@@ -96,7 +96,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `DateField` | 標籤自己畫，日期是系統（SwiftUI） | 未定 | LEDGER-109.3、SHELL-88.1 |
 | `DateRange` | 兩個 `DateField` 中間隔著「–」，並排放不下時上下排 | 未定 | LEDGER-112.2、INSIGHTS-46.2 |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
-| `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
+| `AddButton` | 自己畫，底是 `GlassSurface`；按住時的選單是系統的（SwiftUI 的 `Menu`，疊在按鈕上，看不見） | 按鈕照 Reminders 裡一個空的列表（26.5）。可以掃描收據時，在 Expenses 和群組的畫面按住它，系統選單從按鈕往上打開，三個選項各有系統符號：離按鈕最近的是 Scan Receipt（`doc.viewfinder`），往上是 Choose Photo（`photo.on.rectangle`）和 Choose File（`folder`），順序交給系統排。owner 看過圖決定的樣子（issue 487），沒有截過原廠的圖 | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1、LEDGER-640.1、LEDGER-641.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |

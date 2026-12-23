@@ -73,6 +73,7 @@ import { iconNames } from './shell-actions-app';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 import { linesIn } from './ledger-expense-list-app';
 import { nativeViews } from './shell-tabs-app';
+import { tapAddButton } from './swift-menu-app';
 
 // The scan button on New Expense, what it starts, and what a scan says (LEDGER-575.1 to
 // LEDGER-579.1, LEDGER-582.1 to LEDGER-584.1, LEDGER-587.1). What a scan fills in is in
@@ -308,7 +309,7 @@ test('[LEDGER-578.1] enables the button of a form that came to rest before its d
   reads = new Promise((resolve) => {
     answer = resolve;
   });
-  await fireEvent.press(addExpenseButton());
+  await tapAddButton(addExpenseButton());
   await settle();
 
   for (const view of nativeViews(/^RNS(Modal)?Screen$/))

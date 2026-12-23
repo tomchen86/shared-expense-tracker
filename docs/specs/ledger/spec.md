@@ -1774,6 +1774,139 @@ WHEN the user scans a printed receipt on New Expense on an iPhone or an Android 
 - **WHEN** VoiceOver or TalkBack is on, "Scan Receipt" is focused, and each of its three ways to scan is used
 - **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once, and "Finished Reading" once the form is filled in and no alert shows
 
+### Requirement: LEDGER-640.1 Where + offers to scan
+
+WHILE the scan setting is on and Settings has its switch (SHELL-110.1), the mobile app SHALL offer three ways to scan on the + button of the Expenses tab (LEDGER-11.1) and on that of a group's screen (GROUPS-64.1), as LEDGER-641.1 says. At any other time, and on "Add group", holding + offers nothing, and does when the finger is lifted what a tap does.
+
+#### Scenario: the setting off and on
+
+- **WHEN** the phone region's currency is USD, and + is held and let go on the Expenses tab, on Brisbane's screen, and on the one that a search on the Expenses tab opens (LEDGER-441.1), with the setting off; once it is turned on; and once it is off again
+- **THEN** New Expense opens and nothing is offered; the three ways are offered and no form opens; and New Expense opens again and nothing is offered
+
+#### Scenario: a phone that cannot scan
+
+- **WHEN** the setting is on, and + is held on a phone with Android 8.1; and on one that has not answered yet, and then says that it can
+- **THEN** nothing is offered; and the three ways are offered only once the phone has answered
+
+#### Scenario: a currency without two decimal places
+
+- **WHEN** the setting is on, and + is held where the phone region's currency is JPY, KWD, or `XAU`, or the phone reports none; and where it becomes JPY while the Expenses tab is open
+- **THEN** nothing is offered for JPY and KWD, and the three ways are for `XAU` and for none; and nothing is offered any more
+
+#### Scenario: Add group
+
+- **WHEN** the setting is on, a name is saved (GROUPS-4.1), and "Add group" is held and let go
+- **THEN** New Group opens, and nothing is offered
+
+### Requirement: LEDGER-641.1 Holding +
+
+WHEN the user holds a + button that offers to scan, the mobile app SHALL open no form, also not when the finger is lifted without choosing, and offer "Scan Receipt" (LEDGER-576.1), "Choose Photo" and "Choose File" (LEDGER-577.1), in this order: on iOS in the system's menu of the button, the first one nearest to the button, and on Android in the list dialog of SHELL-48.3, titled with the button's name. A screen reader has the three as actions of the button, on both.
+
+#### Scenario: leaving it again
+
+- **WHEN** + is held on the Expenses tab, the finger is lifted, and the menu is closed with a press outside it, or Android's dialog with "Cancel", with Back, or with a press outside it
+- **THEN** no form opens and no scan starts; Android's dialog has the title "Add expense", the rows "Scan Receipt", "Choose Photo" and "Choose File", and "Cancel" last
+
+#### Scenario: a screen reader
+
+- **WHEN** a screen reader reads "Add expense", and the user runs its action "Scan Receipt", "Choose Photo" or "Choose File"
+- **THEN** the button is one element with these three actions; New Expense opens, and then the document camera, the photo picker or the file picker (LEDGER-642.1)
+
+### Requirement: LEDGER-642.1 Choosing a way to scan on +
+
+WHEN the user chooses one of the three on a + button, the mobile app SHALL open New Expense as a tap on that button does and, once the form's scan button can be used for the first time (LEDGER-578.1), start that scan as if it had been chosen there (LEDGER-576.1, LEDGER-577.1).
+
+#### Scenario: each of the three
+
+- **WHEN** "Scan Receipt", "Choose Photo" or "Choose File" is chosen on the Expenses tab, New Expense is still moving into its place, or its data is not read yet; and then it has come to rest and its data is read
+- **THEN** nothing opens over the form; and then the document camera opens, or the photo picker, or the file picker, and neither of the other two
+
+#### Scenario: nothing chosen in the picker
+
+- **WHEN** "Choose Photo" is chosen on +, the photo picker is closed without choosing anything, and Cancel is tapped
+- **THEN** New Expense stands there empty, without a message (LEDGER-584.1); and it closes, with no alert (LEDGER-23.1)
+
+#### Scenario: a group
+
+- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.1)
+- **THEN** New Expense has "Group, Brisbane", "Harbour Deli", "10.50" and `2026-10-14`
+
+#### Scenario: a phone without a document camera
+
+- **WHEN** "Scan Receipt" is chosen on + on an Android phone that has no scanner
+- **THEN** over the empty form the alert "Unable to Scan" shows (LEDGER-583.1), and its "Choose Photo" opens the photo picker
+
+#### Scenario: Try Again
+
+- **WHEN** "Choose Photo" is chosen on +, and New Expense cannot read its data (SHELL-60.1), before it has come to rest or after; and then the data can be read again, and "Try Again" is tapped (SHELL-61.1)
+- **THEN** no picker opens over the error; and then New Expense shows, and the photo picker opens over it, once
+
+### Requirement: LEDGER-643.1 A scan chosen on + starts once
+
+The mobile app SHALL start a scan by itself only on the New Expense that a choice on + opened (LEDGER-642.1), and only once for each choice. When that form is closed before its scan has started, the scan never does. A New Expense opened in any other way starts none, also when it is opened with the URL that such a form had.
+
+#### Scenario: after the scan has ended
+
+- **WHEN** a scan chosen on + was cancelled, ended with an alert, or filled in the form; and then the Store sheet is opened on the form and closed again
+- **THEN** no other scan starts
+
+#### Scenario: one receipt after another
+
+- **WHEN** "Choose Photo" is chosen on + and the form closed after its scan, and then "Choose File" is chosen on +
+- **THEN** the photo picker opens on the first form, and the file picker on the second
+
+#### Scenario: closed too early
+
+- **WHEN** "Scan Receipt" is chosen on +, New Expense is closed while it is still moving into its place, and "Add expense" is tapped at once
+- **THEN** no camera opens, neither over the list nor over the new form, and none 10 seconds later either
+
+#### Scenario: closed from the error
+
+- **WHEN** "Choose Photo" is chosen on +, New Expense cannot read its data and is closed with "Cancel", and "Add expense" is tapped once the data can be read again
+- **THEN** New Expense opens, and no picker does
+
+#### Scenario: the same URL again
+
+- **WHEN** "Choose Photo" is chosen on +, the form is closed after its scan, and the URL it had is opened
+- **THEN** New Expense opens, and no picker does
+
+### Requirement: LEDGER-644.1 Using + again right after a choice
+
+WHEN the user taps a + button on which a way to scan was just chosen, or chooses again on it, before New Expense covers it, the mobile app SHALL open no second form and start only the scan that was chosen first.
+
+#### Scenario: on a group's screen
+
+- **WHEN** "Choose Photo" is chosen on Brisbane's screen, and "Add expense" is tapped right after it; and then the photo picker is closed without choosing anything, and Cancel is tapped once
+- **THEN** one New Expense opens, with "Group, Brisbane", and then the photo picker, once; and Brisbane's screen shows again
+
+#### Scenario: two choices
+
+- **WHEN** "Choose Photo" is chosen on the Expenses tab, and "Choose File" right after it; and New Expense comes to rest, or is closed before that and "Add expense" is tapped
+- **THEN** one New Expense opens; and the photo picker opens over it, and no file picker, or no picker opens at all
+
+### Requirement: LEDGER-645.1 (e2e) Tapping and holding + on a phone
+
+WHEN the user holds a + button that offers to scan (LEDGER-640.1) on a phone, the mobile app SHALL offer "Scan Receipt", "Choose Photo" and "Choose File" and start the one chosen on New Expense, and on a tap open New Expense without offering them.
+
+#### Scenario: both gestures
+
+- **WHEN** "Scan Receipts" is turned on in Settings, "Add expense" is held, and what it offers is closed; "Add expense" is tapped, and New Expense is closed; and "Add expense" is held again and "Scan Receipt" chosen
+- **THEN** the three show and no form opens; New Expense opens, and neither "Choose Photo" nor "Choose File" shows; and New Expense opens and the scan with the camera begins on it, as LEDGER-585.1 says
+
+### Requirement: LEDGER-646.1 (manual) Scanning from + on a phone
+
+WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the mobile app SHALL start it as LEDGER-642.1 says, over New Expense, also when the choice is made with VoiceOver or TalkBack.
+
+#### Scenario: the camera
+
+- **WHEN** + is held on the Expenses tab, "Scan Receipt" is chosen, and a printed receipt is scanned as in LEDGER-586.1
+- **THEN** New Expense rises, the document camera opens over it, and the form has the receipt's amount and date
+
+#### Scenario: a screen reader
+
+- **WHEN** VoiceOver or TalkBack is on, "Add expense" is focused and double-tapped, the form is closed, and each of the button's three actions is run
+- **THEN** it is read as a button with its name; New Expense opens, without a scan; and then the document camera, the photo picker and the file picker open over it
+
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
 The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.

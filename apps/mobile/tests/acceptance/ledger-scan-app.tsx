@@ -26,6 +26,14 @@ import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 import { nativeViews, navigationBars, tapTab } from './shell-tabs-app';
 import { announcements } from './ledger-trash-app';
+import {
+  swiftButtons,
+  swiftDisabled,
+  swiftLabel,
+  swiftMenus,
+  swiftViews,
+  tapAddButton,
+} from './swift-menu-app';
 
 // Scanning a receipt on New Expense (LEDGER-575.1 to LEDGER-587.1). The tests go through the
 // screens: they turn the setting on in Settings, press or hold the button in the form's header,
@@ -35,8 +43,6 @@ import { announcements } from './ledger-trash-app';
 // On iOS only a device can hold the button, so the tests read the menu that the app gives the
 // system. They find the button whether it is a bar item with an action and a menu, or a SwiftUI
 // menu with a primary action inside the bar; a test never asks which of the two it is.
-
-type HostView = ReturnType<typeof nativeViews>[number];
 
 export const SCAN = 'Scan Receipt';
 export const PHOTO = 'Choose Photo';
@@ -159,7 +165,7 @@ export async function setScanning(on: boolean) {
 export async function openNewExpenseIn(group: string) {
   await tapTab('Groups');
   if (barTitled(group) === undefined) await openGroup(group);
-  await fireEvent.press(groupAddButton(group)!);
+  await tapAddButton(groupAddButton(group)!);
   await expectForm('New Expense');
   await formComesToRest();
 }
@@ -207,11 +213,6 @@ export const GROCER_FILLED = {
 
 // The header
 
-interface Modifier {
-  $type?: string;
-  label?: string;
-  disabled?: boolean;
-}
 interface MenuEntry {
   title?: string;
   menuId?: string;
@@ -228,21 +229,6 @@ interface BarItem {
   icon?: { type?: string; name?: string };
   menu?: { items: MenuEntry[] };
 }
-
-const modifiersOf = (view: HostView) =>
-  (view.props.modifiers ?? []) as Modifier[];
-/** Jest names every SwiftUI view alike, so what it is given tells which one it is. */
-const swiftViews = (prop: string, root: HostView) =>
-  nativeViews(/ExpoUI/, root).filter(({ props }) => props[prop] !== undefined);
-const swiftMenus = (root: HostView) => swiftViews('hasPrimaryAction', root);
-const swiftButtons = (root: HostView) => swiftViews('onButtonPress', root);
-const swiftLabel = (view: HostView) =>
-  modifiersOf(view).find(({ $type }) => $type === 'accessibilityLabel')
-    ?.label ?? (view.props.label as string | undefined);
-const swiftDisabled = (view: HostView) =>
-  modifiersOf(view).some(
-    ({ $type, disabled }) => $type === 'disabled' && disabled !== false,
-  );
 
 /** The titles of the two forms in both languages. */
 const FORM_TITLES = ['New Expense', 'Edit Expense', '新增支出', '編輯支出'];
@@ -303,6 +289,10 @@ export interface ScanButton {
   choose: (entry: string) => Promise<void>;
 }
 
+/** The SwiftUI menu that is the scan button in the header of the open form, if it is one. */
+export const scanMenu = (name = SCAN) =>
+  swiftMenus(formBar()).find((view) => swiftLabel(view) === name);
+
 /** The scan button named `name` in the header of the open form, if there is one. */
 export function findScanButton(name = SCAN): ScanButton | undefined {
   const bar = formBar();
@@ -333,7 +323,7 @@ export function findScanButton(name = SCAN): ScanButton | undefined {
       },
     };
   }
-  const menu = swiftMenus(bar).find((view) => swiftLabel(view) === name);
+  const menu = scanMenu(name);
   if (menu !== undefined) {
     const disabled = swiftDisabled(menu);
     const entries = disabled ? [] : swiftButtons(menu);
