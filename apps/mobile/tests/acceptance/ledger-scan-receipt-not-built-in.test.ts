@@ -8,7 +8,7 @@ import {
 // the real ledger/receipt-scanner behind it.
 
 test.each(['camera', 'photos', 'files'] as const)(
-  '[LEDGER-548.2] says that a scan from %s could not be read in a build that cannot scan',
+  '[LEDGER-548.3] says that a scan from %s could not be read in a build that cannot scan',
   async (source) => {
     const reading = jest.fn();
     expect(await scanReceipt(source, reading)).toEqual({

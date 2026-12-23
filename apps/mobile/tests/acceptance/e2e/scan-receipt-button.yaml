@@ -8,7 +8,7 @@ tags:
 #
 # Only a device tells a tap from a long press, and shows the menu that iOS draws. A simulator has no
 # document camera, and such an emulator cannot download Google's, so the flow ends where the scan
-# with it begins: with the system's question or with a message of LEDGER-583.1.
+# with it begins: with the system's question or with a message of LEDGER-583.2.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:

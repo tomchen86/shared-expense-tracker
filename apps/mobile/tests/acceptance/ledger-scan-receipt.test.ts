@@ -24,7 +24,7 @@ import {
   type StandInPage,
 } from './receipt-scanner-stand-in';
 
-// Scanning a receipt (LEDGER-541.2 to LEDGER-562.1), asked of the entry the expense form will
+// Scanning a receipt (LEDGER-541.3 to LEDGER-562.1), asked of the entry the expense form will
 // call, with the system's camera, pickers and text recognition stood in for. Every receipt is
 // made up. "Cancelled" and "not read" are never expected alone: the same test, or its table,
 // has a receipt that differs in one thing and gives its text. No test may leave a word in the log
@@ -225,7 +225,7 @@ const turnedRight = (corners: readonly Corner[], turns: number): Corner[] =>
 
 describe('what a scan gives', () => {
   test.each(SOURCES)(
-    '[LEDGER-541.2] gives the text of every page chosen from %s, in the order chosen, whichever is read first',
+    '[LEDGER-541.3] gives the text of every page chosen from %s, in the order chosen, whichever is read first',
     async (source) => {
       expectText(
         await scan(
@@ -238,7 +238,7 @@ describe('what a scan gives', () => {
     },
   );
 
-  test('[LEDGER-541.2] recognizes the text as English', async () => {
+  test('[LEDGER-541.3] recognizes the text as English', async () => {
     expectText(await scan([page('Soup 6.50')]), [[lineOf('Soup 6.50')]]);
     expect(scanner.languages).not.toEqual([]);
     for (const languages of scanner.languages)
@@ -557,7 +557,7 @@ describe('a page read in parts', () => {
     );
   });
 
-  test('[LEDGER-548.2] gives no text when any one step of a scan fails, for whatever part of a page', async () => {
+  test('[LEDGER-548.3] gives no text when any one step of a scan fails, for whatever part of a page', async () => {
     const pages: StandInPage[] = [
       { width: 1000, height: 3000, print: [SOUP, TOTAL] },
       {
@@ -603,7 +603,7 @@ describe("a PDF's own text", () => {
     print: page('misread').print,
   });
 
-  test('[LEDGER-546.1] uses the text of each page that has two amounts, and recognizes the page that has none', async () => {
+  test('[LEDGER-546.2] uses the text of each page that has two amounts, and recognizes the page that has none', async () => {
     const amount = (text: string, top: number) =>
       seen(text, [
         [0.7, top],
@@ -655,7 +655,7 @@ describe("a PDF's own text", () => {
     'Version 3.50',
     'Version 3.501 5.12',
   ])(
-    '[LEDGER-546.1] recognizes a page whose own text is only %s, and does not use that text',
+    '[LEDGER-546.2] recognizes a page whose own text is only %s, and does not use that text',
     async (text) => {
       expectText(
         await scan(
@@ -671,7 +671,7 @@ describe("a PDF's own text", () => {
     ['runs up or down it', []],
     ['mostly runs up or down it', page('3.25 3.25').print!],
   ])(
-    '[LEDGER-546.1] recognizes a page whose own text %s',
+    '[LEDGER-546.2] recognizes a page whose own text %s',
     async (_, upright) => {
       const upwards = seen('Soup 6.50 Total 10.50', [
         [0.1, 0.8],
@@ -710,7 +710,7 @@ describe('a scan without text', () => {
     ['open 1', 'the last page cannot be loaded'],
     ['recognize 1', 'the last page cannot be recognized'],
   ])(
-    '[LEDGER-548.2] gives no text, not even that of the other page, when %s fails: %s',
+    '[LEDGER-548.3] gives no text, not even that of the other page, when %s fails: %s',
     async (step) => {
       const pages = [page('Soup 6.50'), page('Bread 4.00')];
       failAt(step);
@@ -731,7 +731,7 @@ describe('a scan without text', () => {
     ['two pages with nothing on them', [{}, {}]],
     ['only spaces', [page('  ')]],
   ])(
-    '[LEDGER-548.2] says that it could not be read when it has %s',
+    '[LEDGER-548.3] says that it could not be read when it has %s',
     async (_, pages) => {
       expect(await scan(pages)).toEqual(UNREADABLE);
 
@@ -742,7 +742,7 @@ describe('a scan without text', () => {
     },
   );
 
-  test('[LEDGER-548.2] gives an empty page in its place for one with nothing on it', async () => {
+  test('[LEDGER-548.3] gives an empty page in its place for one with nothing on it', async () => {
     expectText(await scan([page('Soup 6.50'), {}, page('Bread 4.00')]), [
       [lineOf('Soup 6.50')],
       [],

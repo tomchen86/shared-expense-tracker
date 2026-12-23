@@ -63,6 +63,8 @@ const builtIn = requireOptionalNativeModule<{
     turns: QuarterTurns,
     languages: readonly string[],
   ): Promise<ScannedLine[]>;
+  findCodes(page: number, part: PagePart): Promise<Uint8Array[]>;
+  textOfBig5(bytes: Uint8Array): string | null;
   giveBack(): Promise<void>;
 }>('ReceiptScanner');
 
@@ -163,6 +165,27 @@ export const recognizeText = async (
   turns: QuarterTurns,
   languages: readonly string[],
 ): Promise<ScannedLine[]> => native().recognize(page, part, turns, languages);
+
+/**
+ * The QR codes that the system finds in a part of an opened page, in no order: of each the bytes
+ * that are in it, exactly, as a text in Big5 or one cut in the middle of a character needs them.
+ * They are found whichever way they are turned, the page is not turned for them, and the part
+ * counts on the page as it lies. A code that the part's edge cuts, or that is too small or too
+ * blurred, is left out without a word; some are found only on the whole page, and some only in a
+ * part. Rejects when the system cannot look, which is not the same as finding none.
+ */
+export const findCodes = async (
+  page: number,
+  part: PagePart,
+): Promise<Uint8Array[]> => native().findCodes(page, part);
+
+/**
+ * The text that these bytes are in Big5, which both systems know and the app's JavaScript does
+ * not. Null when they are no text in it. Not a step of a scan: it answers at once, and needs no
+ * page.
+ */
+export const textOfBig5 = (bytes: Uint8Array): string | null =>
+  native().textOfBig5(bytes);
 
 /**
  * Deletes every copy the module holds when this is called, in memory and in files, those that an

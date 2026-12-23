@@ -756,7 +756,7 @@ const REASONS: [string, () => void, string[], string[]][] = [
 ];
 
 test.each(REASONS)(
-  '[LEDGER-583.1] says once, and changes no field, that %s',
+  '[LEDGER-583.2] says once, and changes no field, that %s',
   async (_, prepare, alert, buttons) => {
     await openForm();
     await fillForm({ title: 'Lunch' });
@@ -774,7 +774,7 @@ test.each(REASONS)(
 );
 
 test.each(REASONS.filter(([, , , buttons]) => buttons === OTHER_WAYS))(
-  '[LEDGER-583.1] gets to a photo and to a file from its message that %s',
+  '[LEDGER-583.2] gets to a photo and to a file from its message that %s',
   async (_, prepare, alert) => {
     await openForm();
     prepare();
@@ -856,7 +856,7 @@ test.each(
       ] as const,
   ),
 )(
-  '[LEDGER-583.1] says in Traditional Chinese that %s',
+  '[LEDGER-583.2] says in Traditional Chinese that %s',
   async (_, prepare, alert, buttons) => {
     await openForm();
     await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
