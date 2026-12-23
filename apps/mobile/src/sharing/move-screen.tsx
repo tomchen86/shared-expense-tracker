@@ -51,7 +51,7 @@ function progressOf(stage: MoveStage, t: Translate): string | undefined {
   }
 }
 
-/** Opens the scanner once the system lets the app use the camera (SHARING-376.1). */
+/** Opens the scanner once the system lets the app use the camera (SHARING-376.2). */
 async function openScanner() {
   let permission = await Camera.getCameraPermissionsAsync();
   if (!permission.granted && permission.status === 'undetermined')

@@ -1558,17 +1558,17 @@ WHEN the app returns to the foreground, the mobile app SHALL reread the settings
 
 ### Requirement: SHELL-83.4 (manual) Text supplied to the operating system
 
-The mobile app SHALL supply its own native strings, such as dialog actions and native menu items, in the interface language, and the iOS permission explanations for the camera (SHARING-376.1) and for adding photos (SHARING-427.1) in both interface languages. Which of the two an explanation is shown in is left to iOS, which goes by the phone's languages and not by a language chosen for the app, in the app (SHELL-93.1) or in iOS Settings (SHELL-78.2), also after the next launch. After a language is chosen in the app, what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+The mobile app SHALL supply its own native strings, such as dialog actions and native menu items, in the interface language, and the iOS permission explanations for the camera (SHARING-376.2) and for adding photos (SHARING-427.1) in both interface languages. Which of the two an explanation is shown in is left to iOS, which goes by the phone's languages and not by a language chosen for the app, in the app (SHELL-93.1) or in iOS Settings (SHELL-78.2), also after the next launch. After a language is chosen in the app, what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
 
 #### Scenario: scanning a code for the first time
 
 - **WHEN** an iPhone is in Traditional Chinese, nothing is selected for the app, and the app first asks for camera access to scan the new phone's code
-- **THEN** the explanation reads "移轉資料時，相機會掃描新手機上的 QR 碼。"
+- **THEN** the explanation reads "相機用來掃描收據，移轉資料時也用來掃描新手機上的 QR 碼。"
 
 #### Scenario: a language chosen in the app does not change the explanation
 
 - **WHEN** an iPhone is in English, "繁體中文" is chosen in the app's Language row, and the app is closed and launched again before it first asks for camera access
-- **THEN** the app's own screen is in Traditional Chinese, and the explanation reads "The camera scans the QR code on your new phone when you move your data to it."
+- **THEN** the app's own screen is in Traditional Chinese, and the explanation reads "The camera scans your receipts, and the QR code on your new phone when you move your data to it."
 
 ### Requirement: SHELL-84.1 Language and region for display
 

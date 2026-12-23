@@ -1,0 +1,294 @@
+import type {
+  OpenedPage,
+  PagePart,
+  QuarterTurns,
+  ReceiptSource,
+  ScannedLine,
+  ScanPoint,
+} from '../../src/ledger/receipt-scanner';
+
+// What the acceptance tests put in the place of ledger/receipt-scanner, the one file through
+// which the app reaches the system's document camera, pickers and text recognition (ADR-0059,
+// ADR-0084). A test file stands in for it with
+//
+//   jest.mock('../../src/ledger/receipt-scanner', () =>
+//     jest.requireActual('./receipt-scanner-stand-in'),
+//   );
+//
+// It answers as iOS does (measured with Vision and PDFKit on macOS 27.3): corners count from the
+// bottom left and turn with the text; lines come in no order; recognition leaves print out,
+// without saying so, that is small against the length of the part, sooner when it does not read
+// upright, and all of that in one look at the whole page; a line that the edge of a part cuts
+// comes back wrong, or not at all when little of it is left, and one near an edge may read a
+// little differently. A step can be slow, be held until the test lets it go on, or fail.
+// Every step the app takes is in `scanner.calls`, in order.
+
+export interface StandInPage {
+  /** The page's size as it is shown: 1000 by 1250 unless given. */
+  width?: number;
+  height?: number;
+  /** A PDF's own text. */
+  ownText?: ScannedLine[];
+  /** What is printed on it: what the system recognizes. */
+  print?: ScannedLine[];
+  /** How many milliseconds the system takes to recognize a part of it. */
+  takes?: number;
+}
+
+interface Gate {
+  step: string;
+  passed: Promise<void>;
+}
+
+/** What a user does with the pickers, in turn: chooses these pages, or closes one with null. */
+let choices: (StandInPage[] | null)[] = [];
+let held: StandInPage[] | undefined;
+let opened = new Set<StandInPage>();
+let gates: Gate[] = [];
+const letGo: (() => void)[] = [];
+/** The number of steps until one fails, the deletion not counted. */
+let untilFailure = 0;
+
+export const scanner = {
+  /** Whether the app may use the camera, once the system has asked or before. */
+  camera: true,
+  calls: [] as string[],
+  /** The languages of each recognition. */
+  languages: [] as (readonly string[])[],
+};
+
+export function resetScanner() {
+  choices = [];
+  held = undefined;
+  opened = new Set();
+  gates = [];
+  untilFailure = 0;
+  scanner.camera = true;
+  scanner.calls = [];
+  scanner.languages = [];
+}
+
+/**
+ * Lets every step that is still held go on, so that a scan which a failed test left in the middle
+ * ends instead of standing in the way of the next test's.
+ */
+export function letAllGo() {
+  for (const settle of letGo.splice(0)) settle();
+}
+
+/** The next picker or camera that opens gives these pages, or is closed when null. */
+export const userChooses = (pages: StandInPage[] | null) => {
+  choices.push(pages);
+};
+
+/** An earlier run of the app ended before it gave back what the user had chosen. */
+export function leaveACopy() {
+  held = [{}];
+}
+
+/** Whether the module still has a copy of anything the user chose. */
+export const holdsACopy = () => held !== undefined;
+
+/**
+ * Holds the next step of this name, such as `choose` or `recognize 0`, until the returned
+ * function is called: the step then goes on, or fails with the error given.
+ */
+export function hold(step: string) {
+  let settle: (error?: Error) => void = () => undefined;
+  const passed = new Promise<void>((resolve, reject) => {
+    settle = (error) => (error ? reject(error) : resolve());
+  });
+  // A step that fails before the app gets to it is no error of the test's.
+  passed.catch(() => undefined);
+  gates.push({ step, passed });
+  letGo.push(settle);
+  return settle;
+}
+
+/** The next step of this name fails. */
+export const failAt = (step: string, message = `${step} failed`) =>
+  hold(step)(new Error(message));
+
+/** The step of this number from now on fails, the deletion not counted: 1 is the next one. */
+export const failStep = (number: number) => {
+  untilFailure = number;
+};
+
+async function take(step: string, detail = '') {
+  scanner.calls.push(step + detail);
+  if (step !== 'give back' && untilFailure > 0) {
+    untilFailure -= 1;
+    if (untilFailure === 0) throw new Error(`${step} failed`);
+  }
+  const gate = gates.findIndex((each) => each.step === step);
+  if (gate >= 0) await gates.splice(gate, 1)[0].passed;
+}
+
+const sizeOf = ({ width = 1000, height = 1250 }: StandInPage) => ({
+  width,
+  height,
+});
+
+export async function askForCamera(): Promise<boolean> {
+  await take('ask');
+  return scanner.camera;
+}
+
+export async function chooseReceipt(
+  source: ReceiptSource,
+  limit: number,
+): Promise<number | null> {
+  try {
+    await take('choose', ` ${source} ${limit}`);
+  } catch (error) {
+    // What the user chose had been copied to the app before it turned out not to open.
+    held = choices.shift() ?? held;
+    throw error;
+  }
+  const pages = choices.shift();
+  if (pages === undefined) throw new Error('The test expected no picker');
+  if (pages === null) return null;
+  held = pages;
+  return pages.length;
+}
+
+export async function openPage(page: number): Promise<OpenedPage> {
+  const wanted = held?.[page];
+  await take(`open ${page}`);
+  if (!wanted || held?.[page] !== wanted)
+    throw new Error('There is no such page');
+  opened.add(wanted);
+  return { ...sizeOf(wanted), ownText: wanted.ownText ?? [] };
+}
+
+/** What the system may add to a line that it reads whole, near the edge of a part. */
+export const STRAY_MARK = " '";
+
+const CORNERS = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as const;
+
+export async function recognizeText(
+  page: number,
+  part: PagePart,
+  turns: QuarterTurns,
+  languages: readonly string[],
+): Promise<ScannedLine[]> {
+  const wanted = held?.[page];
+  scanner.languages.push(languages);
+  await take(`recognize ${page}`);
+  if (!wanted) throw new Error('There is no such page');
+  if (!opened.has(wanted)) throw new Error('The page is not open');
+  // A recognition that has started goes on with its picture, also when that is given back.
+  if (wanted.takes)
+    await new Promise((resolve) => setTimeout(resolve, wanted.takes));
+  return seenIn(wanted, part, turns);
+}
+
+const NEARLY = 1e-9;
+
+/** The least height of print, against the length of the part, of which no line goes missing. */
+const LEAST_UPRIGHT = 0.01;
+const LEAST_OTHERWISE = 0.02;
+
+const between = (a: ScanPoint, b: ScanPoint, share: number): ScanPoint => ({
+  x: a.x + (b.x - a.x) * share,
+  y: a.y + (b.y - a.y) * share,
+});
+
+/**
+ * The corners of the piece of a line whose middle is in the part, in fractions of the part, or
+ * nothing when more than half of its height is outside from end to end.
+ */
+function cutToThePart(corners: ScanPoint[]): ScanPoint[] | undefined {
+  const [topLeft, topRight, bottomRight, bottomLeft] = corners;
+  const start = between(topLeft, bottomLeft, 0.5);
+  const end = between(topRight, bottomRight, 0.5);
+  let [from, to] = [0, 1];
+  for (const axis of ['x', 'y'] as const) {
+    const [first, last] = [start[axis], end[axis]];
+    if (Math.abs(last - first) < NEARLY) {
+      if (first < 0 || first > 1) return undefined;
+      continue;
+    }
+    const crossings = [-first / (last - first), (1 - first) / (last - first)];
+    from = Math.max(from, Math.min(...crossings));
+    to = Math.min(to, Math.max(...crossings));
+  }
+  if (from >= to) return undefined;
+  return [
+    between(topLeft, topRight, from),
+    between(topLeft, topRight, to),
+    between(bottomLeft, bottomRight, to),
+    between(bottomLeft, bottomRight, from),
+  ].map(({ x, y }) => ({
+    x: Math.min(1, Math.max(0, x)),
+    y: Math.min(1, Math.max(0, y)),
+  }));
+}
+
+/** What the system says stands in a part of the page, once the page has been turned. */
+function seenIn(
+  page: StandInPage,
+  part: PagePart,
+  turns: QuarterTurns,
+): ScannedLine[] {
+  const size = sizeOf(page);
+  const [width, height] =
+    turns % 2 ? [size.height, size.width] : [size.width, size.height];
+  const inPart = (point: ScanPoint): ScanPoint => {
+    let { x, y } = point;
+    for (let turn = 0; turn < turns; turn += 1) [x, y] = [y, 1 - x];
+    return { x: (x - part.x) / part.width, y: (y - part.y) / part.height };
+  };
+  const apart = (a: ScanPoint, b: ScanPoint): [number, number] => [
+    (b.x - a.x) * part.width * width,
+    (b.y - a.y) * part.height * height,
+  ];
+  const wholePage = part.width > 1 - NEARLY && part.height > 1 - NEARLY;
+  const seen: ScannedLine[] = [];
+  for (const [index, line] of (page.print ?? []).entries()) {
+    const corners = CORNERS.map((name) => inPart(line[name]));
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const [left, right] = [Math.min(...xs), Math.max(...xs)];
+    const [low, high] = [Math.min(...ys), Math.max(...ys)];
+    if (right <= 0 || left >= 1 || high <= 0 || low >= 1) continue;
+    // Of print too small for the part, the system reads every other line; of such print that is
+    // not upright, nothing in one look at the whole page.
+    const [across, up] = apart(corners[0], corners[1]);
+    const upright = across > Math.abs(up);
+    const least = upright ? LEAST_UPRIGHT : LEAST_OTHERWISE;
+    const type = Math.hypot(...apart(corners[3], corners[0]));
+    const tooSmall = type < least * part.height * height - NEARLY;
+    if (tooSmall && (index % 2 || (wholePage && !upright))) continue;
+    const whole =
+      left > -NEARLY &&
+      right < 1 + NEARLY &&
+      low > -NEARLY &&
+      high < 1 + NEARLY;
+    const kept = whole ? corners : cutToThePart(corners);
+    if (!kept) continue;
+    // A piece shorter than it is high is too little to read.
+    if (!whole && Math.hypot(...apart(kept[0], kept[1])) < type) continue;
+    const nearAnEdge =
+      (part.y > NEARLY && low < 0.05) ||
+      (part.y + part.height < 1 - NEARLY && high > 0.95);
+    seen.push({
+      text: !whole
+        ? `${line.text.slice(1)}~`
+        : nearAnEdge
+          ? line.text + STRAY_MARK
+          : line.text,
+      topLeft: kept[0],
+      topRight: kept[1],
+      bottomRight: kept[2],
+      bottomLeft: kept[3],
+    });
+  }
+  return seen.reverse();
+}
+
+export async function giveBack(): Promise<void> {
+  const copies = held;
+  await take('give back');
+  if (held === copies) held = undefined;
+}

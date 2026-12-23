@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { LogBox } from 'react-native';
 import { router, useNavigationContainerRef } from 'expo-router';
+import { giveBack } from '../ledger/receipt-scanner';
 import type { Database } from '../storage';
 import { openPhoneDatabase } from '../storage/expo';
 import { removeTemporaryFiles } from '../storage/expo-files';
@@ -71,6 +72,8 @@ export function PhoneLocalData({ children }: { children: ReactNode }) {
     void Promise.resolve()
       .then(removeTemporaryFiles)
       .catch(() => undefined);
+    // So do the copies that an earlier scan of a receipt left (LEDGER-553.1).
+    giveBack().catch(() => undefined);
   }, []);
   return (
     <LocalDataGate
