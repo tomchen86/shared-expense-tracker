@@ -12,17 +12,20 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - tapOn: Open Brisbane
 - waitForAnimationToEnd
 - assertVisible: .*Dinner.*\$100\.01.*
-# Dragging up from an open card scrolls or bounces this short list, which closes the card.
+# Dragging up from an open card scrolls or bounces this short list, which closes the card. The
+# drags are slow: a quick one can fall into one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: .*Dinner.*\$100\.01.*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Delete Dinner expense
 - swipe:
     from:
       text: .*Dinner.*\$100\.01.*
     direction: UP
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible: Delete Dinner expense
 - assertVisible: .*Dinner.*\$100\.01.*
@@ -33,7 +36,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - swipe:
     start: 85%, 65%
     end: 35%, 65%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: Delete .* expense
@@ -41,7 +44,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - swipe:
     start: 20%, 65%
     end: 90%, 65%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Delete .* expense
@@ -50,7 +53,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 - swipe:
     start: 20%, 65%
     end: 90%, 65%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible: Group actions
 - tapOn: Open Brisbane
@@ -63,6 +66,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
     from:
       text: .*Dinner.*\$100\.01.*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Delete Dinner expense
 - tapOn: Undo deletion of Dinner
@@ -75,6 +79,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
     from:
       text: .*Dinner.*\$50\.01.*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Delete Dinner expense
 - assertVisible: Deleted from Brisbane

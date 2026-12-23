@@ -10,17 +10,20 @@ name: '[CATEGORIES-50.1] Scrolling the list or pressing a row closes a category 
 - tapOn: Manage Categories
 - waitForAnimationToEnd
 # Scrolling, from another row. iOS keeps some offscreen nodes, so a row that has gone is one no
-# longer below the fixed bar.
+# longer below the fixed bar. The swipes are slow: a quick one can fall into one stall of a slow
+# runner and is then lost.
 - swipe:
     from:
       text: Shopping
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Remove
 - swipe:
     from:
       text: Health
     direction: UP
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Food & Dining
@@ -37,12 +40,14 @@ name: '[CATEGORIES-50.1] Scrolling the list or pressing a row closes a category 
     from:
       text: Shopping
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Remove
 - swipe:
     from:
       text: Shopping
     direction: UP
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Food & Dining
@@ -59,6 +64,7 @@ name: '[CATEGORIES-50.1] Scrolling the list or pressing a row closes a category 
     from:
       text: Shopping
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Remove
 - tapOn: Health
@@ -75,6 +81,7 @@ name: '[CATEGORIES-50.1] Scrolling the list or pressing a row closes a category 
     from:
       text: Shopping
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Remove
 - tapOn: Shopping

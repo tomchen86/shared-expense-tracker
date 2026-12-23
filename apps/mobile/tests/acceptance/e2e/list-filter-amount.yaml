@@ -88,11 +88,13 @@ tags:
 - assertNotVisible: Sort By, .*
 # LEDGER-114.3: these words take a sideways swipe as the words of a period with no expense do.
 # Right goes to last month, where Next period can be pressed and the filter still leaves
-# nothing; left comes back to this month, where Next period is disabled.
+# nothing; left comes back to this month, where Next period is disabled. The swipes are slow: a
+# quick one can fall into one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: No Matching Expenses
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: No Matching Expenses
 - assertVisible: Amount, 100 – 10
@@ -103,6 +105,7 @@ tags:
     from:
       text: No Matching Expenses
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: No Matching Expenses
 - assertVisible:

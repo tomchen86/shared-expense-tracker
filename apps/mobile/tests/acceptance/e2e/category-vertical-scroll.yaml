@@ -50,11 +50,13 @@ name: '[CATEGORIES-47.1] Vertical drags scroll long personal and group category 
           text: Food & Dining
           below: Add category
       - takeScreenshot: category-${output.scope}-before-up
-      # This gesture must make a previously offscreen row visible.
+      # This gesture must make a previously offscreen row visible. It is slow: a quick one can
+      # fall into one stall of a slow runner and is then lost.
       - swipe:
           from:
             text: Shopping
           direction: UP
+          duration: 1500
       - waitForAnimationToEnd
       - assertNotVisible:
           text: Food & Dining
