@@ -1,16 +1,50 @@
 import type { ReceiptLine } from '@shared-expense/domain';
 import {
+  androidLevel,
   askForCamera,
   chooseReceipt,
+  downloadDocumentCamera,
+  findDocumentCamera,
   giveBack,
   openPage,
   recognizeText,
+  type DocumentCamera,
   type PagePart,
   type QuarterTurns,
   type ReceiptSource,
   type ScannedLine,
   type ScanPoint,
 } from './receipt-scanner';
+
+/** Android 9 (LEDGER-560.1), by its API level. */
+const OLDEST_ANDROID = 28;
+
+const isNewEnough = (android: number | null) =>
+  android === null || android >= OLDEST_ANDROID;
+
+/**
+ * Whether receipts can be scanned on this phone, for a screen that is to offer it (LEDGER-560.1).
+ * Never rejects.
+ */
+export const canScanReceipts = (): Promise<boolean> =>
+  androidLevel().then(isNewEnough, () => false);
+
+/**
+ * Has the system download the document camera ahead of the first scan with it, where it is not
+ * downloaded yet (LEDGER-562.1). Never rejects, and does not say whether the system will. No screen
+ * waits for it: it may resolve at once, or only when the system has answered, if it ever does.
+ */
+export async function downloadScanner(): Promise<void> {
+  try {
+    if (
+      isNewEnough(await androidLevel()) &&
+      (await findDocumentCamera()) === 'notDownloaded'
+    )
+      await downloadDocumentCamera();
+  } catch {
+    // The first scan with the camera says how it stands.
+  }
+}
 
 /** How a scan ended. */
 export type ReceiptScan =
@@ -23,24 +57,33 @@ export type ReceiptScan =
       /**
        * `camera`: the app may not use it. `tooLong`: more pages than a receipt has.
        * `unreadable`: it could not be opened, a part of it could not be read, or it has no text.
+       * `notDownloaded`: the document camera is not on the phone yet, and the system was asked to
+       * download it. `noScanner`: this phone cannot have it, or cannot scan at all.
        */
-      reason: 'camera' | 'tooLong' | 'unreadable';
+      reason:
+        'camera' | 'tooLong' | 'unreadable' | 'notDownloaded' | 'noScanner';
     };
 
-/** LEDGER-549.1 */
+/** LEDGER-549.2 */
 const MOST_PAGES = 10;
-/** LEDGER-541.1 */
+/** LEDGER-541.2 */
 const LANGUAGES = ['en-US'];
 /**
  * How long the parts of a page are, in widths of the page: the longest that LEDGER-545.1 allows, and
  * shorter ones. A page is read in both, because each loses lines that the other has. Measured on
  * iOS 27.2: of a whole receipt of 33 cm or more in one photo, long parts can lose every amount;
- * short ones lose lines here and there of any receipt that leans.
+ * short ones lose lines here and there of any receipt that leans. On Android 17 long parts alone
+ * are enough for an upright photo of up to 50 cm. In a wide photo they lose lines and misread an
+ * amount from 30 cm on, and of 55 cm in an upright one they lost 104 of 294 lines, both together 22.
  */
 const PART_LENGTHS = [0.7, 0.3];
 
+/** How long the system may take to say how the document camera stands (LEDGER-561.1). */
+const FIND_CAMERA_MS = 5_000;
+
 const CANCELLED: ReceiptScan = { outcome: 'cancelled' };
-const notRead = (reason: 'camera' | 'tooLong' | 'unreadable'): ReceiptScan => ({
+type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>;
+const notRead = (reason: NotRead['reason']): NotRead => ({
   outcome: 'notRead',
   reason,
 });
@@ -60,7 +103,7 @@ interface Scan {
 let latest: Scan | undefined;
 
 /**
- * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.1).
+ * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
  * Never rejects.
  */
@@ -91,7 +134,7 @@ async function untilItEnds(
   onReading: () => void,
 ): Promise<ReceiptScan> {
   const result = await Promise.race([
-    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.1).
+    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.2).
     read(scan, source, onReading).catch(() => notRead('unreadable')),
     new Promise<ReceiptScan>((resolve) => {
       scan.stop = () => resolve(CANCELLED);
@@ -107,7 +150,9 @@ async function read(
   source: ReceiptSource,
   onReading: () => void,
 ): Promise<ReceiptScan> {
-  if (source === 'camera' && !(await askForCamera())) return notRead('camera');
+  if (!isNewEnough(await androidLevel())) return notRead('noScanner');
+  const missing = source === 'camera' && (await whyNoCamera());
+  if (missing) return notRead(missing);
   const count = await chooseReceipt(source, MOST_PAGES);
   scan.choosing = false;
   if (count === null) return CANCELLED;
@@ -120,6 +165,54 @@ async function read(
   return pages.some((lines) => lines.length > 0)
     ? { outcome: 'text', pages }
     : notRead('unreadable');
+}
+
+/** Why the document camera is not to be opened, if it is not (LEDGER-550.1, LEDGER-561.1). */
+async function whyNoCamera(): Promise<NotRead['reason'] | undefined> {
+  const camera = await howTheCameraStands();
+  if (camera === 'none') return 'noScanner';
+  if (camera === 'notDownloaded') {
+    // The scan does not wait for the answer (LEDGER-562.1).
+    downloadDocumentCamera().catch(() => undefined);
+    return 'notDownloaded';
+  }
+  return (await askForCamera()) ? undefined : 'camera';
+}
+
+/**
+ * Rejects when the system does not say in time. What it says later changes nothing, also when the
+ * timer has not ended: Android stops an app's timers while it is in the background.
+ */
+const howTheCameraStands = () =>
+  new Promise<DocumentCamera>((resolve, reject) => {
+    const tooLate = () => reject(new Error('No answer'));
+    const asked = Date.now();
+    const over = setTimeout(tooLate, FIND_CAMERA_MS);
+    findDocumentCamera()
+      .then(
+        (camera) =>
+          Date.now() - asked > FIND_CAMERA_MS ? tooLate() : resolve(camera),
+        reject,
+      )
+      .finally(() => clearTimeout(over));
+  });
+
+/** So many readings are compared with all the others before the app answers a tap again. */
+const AT_ONCE = 200;
+
+/** Does it for each. A page may have thousands, and the app answers no tap while it works. */
+async function forEach(
+  readings: Reading[],
+  scan: Scan,
+  work: (reading: Reading) => void,
+) {
+  for (const [index, reading] of readings.entries()) {
+    if (index % AT_ONCE === AT_ONCE - 1) {
+      await new Promise((resolve) => setTimeout(resolve));
+      goOn(scan);
+    }
+    work(reading);
+  }
 }
 
 /** A step of a scan whose place was taken must not reach the receipt of the one that took it. */
@@ -139,7 +232,7 @@ async function readPage(scan: Scan, page: number): Promise<ReceiptLine[]> {
       const lines = await recognizeText(page, part, turns, LANGUAGES);
       readings.push(...lines.map((line) => readingOf(line, part, size)));
     }
-    return { size, lines: withoutRepeats(readings) };
+    return { size, lines: await withoutRepeats(readings, scan) };
   };
   if (isReceiptText(ownText, { width, height }))
     return receiptLines(ownText, { width, height });
@@ -260,7 +353,13 @@ function lieOf(a: Reading, b: Reading): 'oneLine' | 'twoRows' | undefined {
   return apart < Math.max(long.type, short.type) / 2 ? 'oneLine' : 'twoRows';
 }
 
-const isSameLine = (a: Reading, b: Reading) => lieOf(a, b) === 'oneLine';
+/** Whether one ends above where the other starts, by more than half a line: a quick no for most pairs. */
+const isAbove = (a: Reading, b: Reading) =>
+  Math.min(a.start.y, a.end.y) - Math.max(b.start.y, b.end.y) >
+  Math.max(a.type, b.type) / 2;
+
+const isSameLine = (a: Reading, b: Reading) =>
+  !isAbove(a, b) && !isAbove(b, a) && lieOf(a, b) === 'oneLine';
 
 /**
  * How much of an English receipt is in a reading. Other letters do not count: they are what is left
@@ -278,27 +377,28 @@ const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
  * - the one that most parts agree on;
  * - the one of the shorter part, where small print is read better.
  */
-function withoutRepeats(readings: Reading[]): Reading[] {
-  const agreeing = new Map(
-    readings.map((reading) => [
-      reading,
-      readings.filter(
-        (other) => other.text === reading.text && isSameLine(other, reading),
-      ).length,
-    ]),
-  );
+async function withoutRepeats(
+  readings: Reading[],
+  scan: Scan,
+): Promise<Reading[]> {
+  const agreeing = new Map<Reading, number>();
   const partsThatAgreeOn = (reading: Reading) => agreeing.get(reading) ?? 0;
   // Another part has two rows where these have one line.
-  const overTwoRows = new Set(
-    readings.filter((reading) => {
-      const same = readings.filter(
-        (other) => other.part !== reading.part && isSameLine(other, reading),
-      );
-      return same.some((a) =>
-        same.some((b) => a.part === b.part && lieOf(a, b) === 'twoRows'),
-      );
-    }),
-  );
+  const overTwoRows = new Set<Reading>();
+  await forEach(readings, scan, (reading) => {
+    const same = readings.filter((other) => isSameLine(other, reading));
+    agreeing.set(
+      reading,
+      same.filter((other) => other.text === reading.text).length,
+    );
+    const others = same.filter((other) => other.part !== reading.part);
+    if (
+      others.some((a) =>
+        others.some((b) => a.part === b.part && lieOf(a, b) === 'twoRows'),
+      )
+    )
+      overTwoRows.add(reading);
+  });
   const bestFirst = [...readings].sort(
     (a, b) =>
       Number(b.clear > 0.5) - Number(a.clear > 0.5) ||
@@ -309,13 +409,14 @@ function withoutRepeats(readings: Reading[]): Reading[] {
       a.part.height - b.part.height,
   );
   const kept: Reading[] = [];
-  for (const reading of bestFirst)
+  await forEach(bestFirst, scan, (reading) => {
     if (
       !kept.some(
         (other) => other.part !== reading.part && isSameLine(other, reading),
       )
     )
       kept.push(reading);
+  });
   return kept;
 }
 
@@ -373,7 +474,7 @@ function levelBox(line: ScannedLine) {
   };
 }
 
-/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.1). */
+/** The lines as LEDGER-543.1 has them. A line of spaces is no text (LEDGER-548.2). */
 const receiptLines = (lines: ScannedLine[], size: Size): ReceiptLine[] =>
   lines
     .filter(({ text }) => text.trim())

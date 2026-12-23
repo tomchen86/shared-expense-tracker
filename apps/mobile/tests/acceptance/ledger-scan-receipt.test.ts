@@ -3,13 +3,20 @@ import type {
   ReceiptSource,
   ScannedLine,
 } from '../../src/ledger/receipt-scanner';
-import { scanReceipt, type ReceiptScan } from '../../src/ledger/scan-receipt';
+import {
+  canScanReceipts,
+  downloadScanner,
+  scanReceipt,
+  type ReceiptScan,
+} from '../../src/ledger/scan-receipt';
 import {
   failAt,
   failStep,
   hold,
   holdsACopy,
+  leaveACopy,
   letAllGo,
+  onAndroid,
   resetScanner,
   scanner,
   STRAY_MARK,
@@ -17,17 +24,21 @@ import {
   type StandInPage,
 } from './receipt-scanner-stand-in';
 
-// Scanning a receipt (LEDGER-541.1 to LEDGER-552.1), asked of the entry the expense form will
+// Scanning a receipt (LEDGER-541.2 to LEDGER-562.1), asked of the entry the expense form will
 // call, with the system's camera, pickers and text recognition stood in for. Every receipt is
 // made up. "Cancelled" and "not read" are never expected alone: the same test, or its table,
 // has a receipt that differs in one thing and gives its text. No test may leave a word in the log
-// (LEDGER-552.1).
+// (LEDGER-552.2).
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
 );
 
 const SOURCES = ['camera', 'photos', 'files'] as const;
+
+// Android's API levels
+const ANDROID_8_1 = 27;
+const ANDROID_9 = 28;
 
 let log: jest.SpyInstance[] = [];
 beforeEach(() => {
@@ -124,6 +135,8 @@ const lineOf = (text: string): ReceiptLine => ({
 });
 
 const UNREADABLE = { outcome: 'notRead', reason: 'unreadable' };
+const NOT_DOWNLOADED = { outcome: 'notRead', reason: 'notDownloaded' };
+const NO_SCANNER = { outcome: 'notRead', reason: 'noScanner' };
 const CANCELLED = { outcome: 'cancelled' };
 
 const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
@@ -212,7 +225,7 @@ const turnedRight = (corners: readonly Corner[], turns: number): Corner[] =>
 
 describe('what a scan gives', () => {
   test.each(SOURCES)(
-    '[LEDGER-541.1] gives the text of every page chosen from %s, in the order chosen, whichever is read first',
+    '[LEDGER-541.2] gives the text of every page chosen from %s, in the order chosen, whichever is read first',
     async (source) => {
       expectText(
         await scan(
@@ -225,7 +238,7 @@ describe('what a scan gives', () => {
     },
   );
 
-  test('[LEDGER-541.1] recognizes the text as English', async () => {
+  test('[LEDGER-541.2] recognizes the text as English', async () => {
     expectText(await scan([page('Soup 6.50')]), [[lineOf('Soup 6.50')]]);
     expect(scanner.languages).not.toEqual([]);
     for (const languages of scanner.languages)
@@ -544,7 +557,7 @@ describe('a page read in parts', () => {
     );
   });
 
-  test('[LEDGER-548.1] gives no text when any one step of a scan fails, for whatever part of a page', async () => {
+  test('[LEDGER-548.2] gives no text when any one step of a scan fails, for whatever part of a page', async () => {
     const pages: StandInPage[] = [
       { width: 1000, height: 3000, print: [SOUP, TOTAL] },
       {
@@ -697,7 +710,7 @@ describe('a scan without text', () => {
     ['open 1', 'the last page cannot be loaded'],
     ['recognize 1', 'the last page cannot be recognized'],
   ])(
-    '[LEDGER-548.1] gives no text, not even that of the other page, when %s fails: %s',
+    '[LEDGER-548.2] gives no text, not even that of the other page, when %s fails: %s',
     async (step) => {
       const pages = [page('Soup 6.50'), page('Bread 4.00')];
       failAt(step);
@@ -718,7 +731,7 @@ describe('a scan without text', () => {
     ['two pages with nothing on them', [{}, {}]],
     ['only spaces', [page('  ')]],
   ])(
-    '[LEDGER-548.1] says that it could not be read when it has %s',
+    '[LEDGER-548.2] says that it could not be read when it has %s',
     async (_, pages) => {
       expect(await scan(pages)).toEqual(UNREADABLE);
 
@@ -729,7 +742,7 @@ describe('a scan without text', () => {
     },
   );
 
-  test('[LEDGER-548.1] gives an empty page in its place for one with nothing on it', async () => {
+  test('[LEDGER-548.2] gives an empty page in its place for one with nothing on it', async () => {
     expectText(await scan([page('Soup 6.50'), {}, page('Bread 4.00')]), [
       [lineOf('Soup 6.50')],
       [],
@@ -738,7 +751,7 @@ describe('a scan without text', () => {
   });
 
   test.each(SOURCES)(
-    '[LEDGER-549.1] reads 10 pages from %s, and says of 11 that they are too many without reading one',
+    '[LEDGER-549.2] reads 10 pages from %s, and says of 11 that they are too many without reading one',
     async (source) => {
       const pages = Array.from({ length: 11 }, (_, index) =>
         page(`Item ${index}`),
@@ -770,9 +783,10 @@ describe('a scan without text', () => {
     expectText(await scan([page('Soup 6.50')], 'camera'), [
       [lineOf('Soup 6.50')],
     ]);
-    expect(
-      scanner.calls.filter((call) => call !== 'give back').slice(0, 2),
-    ).toEqual(['ask', 'choose camera 10']);
+    expect(scanner.calls.filter((call) => /^(ask|choose)/.test(call))).toEqual([
+      'ask',
+      'choose camera 10',
+    ]);
   });
 
   test.each(['photos', 'files'] as const)(
@@ -787,15 +801,241 @@ describe('a scan without text', () => {
   );
 });
 
+describe('a phone without the document camera', () => {
+  test.each(SOURCES)(
+    '[LEDGER-560.1] opens nothing for a scan from %s on Android 8.1, and says that the phone has no scanner, and scans on Android 9',
+    async (source) => {
+      const reading = jest.fn();
+      onAndroid('notDownloaded', ANDROID_8_1);
+      userChooses([page('Soup 6.50')]);
+      expect(await soon(scanReceipt(source, reading))).toEqual(NO_SCANNER);
+      for (const step of ['ask', 'choose', 'download'])
+        expect(steps(step)).toEqual([]);
+      expect(reading).not.toHaveBeenCalled();
+
+      resetScanner();
+      onAndroid('ready', ANDROID_9);
+      expectText(await scan([page('Soup 6.50')], source), [
+        [lineOf('Soup 6.50')],
+      ]);
+    },
+  );
+
+  test('[LEDGER-560.1] tells a screen that receipts can be scanned on an iPhone and from Android 9 on, also without a document camera, and not on Android 8.1', async () => {
+    await expect(canScanReceipts()).resolves.toBe(true);
+    for (const documentCamera of ['ready', 'notDownloaded', 'none'] as const) {
+      onAndroid(documentCamera, ANDROID_9);
+      await expect(canScanReceipts()).resolves.toBe(true);
+    }
+    onAndroid('ready', ANDROID_8_1);
+    await expect(canScanReceipts()).resolves.toBe(false);
+    for (const step of ['ask', 'choose', 'download'])
+      expect(steps(step)).toEqual([]);
+  });
+
+  test.each([
+    ['is not downloaded yet', 'notDownloaded', NOT_DOWNLOADED],
+    ['cannot be had on the phone', 'none', NO_SCANNER],
+  ] as const)(
+    '[LEDGER-561.1] opens nothing, does not ask for the camera, and says so when the document camera %s',
+    async (_, documentCamera, ending) => {
+      const reading = jest.fn();
+      onAndroid(documentCamera);
+      userChooses([page('Soup 6.50')]);
+      expect(await soon(scanReceipt('camera', reading))).toEqual(ending);
+      for (const step of ['ask', 'choose']) expect(steps(step)).toEqual([]);
+      expect(reading).not.toHaveBeenCalled();
+
+      resetScanner();
+      onAndroid('ready');
+      expectText(await scan([page('Soup 6.50')], 'camera'), [
+        [lineOf('Soup 6.50')],
+      ]);
+    },
+  );
+
+  test.each(
+    (['photos', 'files'] as const).flatMap((source) =>
+      (['notDownloaded', 'none'] as const).map(
+        (documentCamera) => [source, documentCamera] as const,
+      ),
+    ),
+  )(
+    '[LEDGER-561.1] reads a receipt from %s as usual, and does not look for the document camera, when it is %s',
+    async (source, documentCamera) => {
+      onAndroid(documentCamera);
+      expectText(await scan([page('Soup 6.50')], source), [
+        [lineOf('Soup 6.50')],
+      ]);
+      for (const step of ['find', 'download']) expect(steps(step)).toEqual([]);
+    },
+  );
+
+  describe('and is slow to say so', () => {
+    // On an emulator Google Play services took up to 1.2 seconds.
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+    const pass = (seconds: number) =>
+      jest.advanceTimersByTimeAsync(seconds * 1000);
+
+    test.each([
+      ['it is there', 'ready'],
+      ['it is not downloaded yet', 'notDownloaded'],
+    ] as const)(
+      '[LEDGER-561.1] says that the receipt could not be read when it is not told within 5 seconds how the document camera stands, and does nothing when it is told later that %s',
+      async (_, documentCamera) => {
+        onAndroid(documentCamera);
+        const answer = hold('find camera');
+        const ended = jest.fn();
+        void scanReceipt('camera').then(ended);
+        await pass(4);
+        expect(ended).not.toHaveBeenCalled();
+        await pass(2);
+        expect(ended.mock.calls).toEqual([[UNREADABLE]]);
+
+        answer();
+        await pass(1);
+        for (const step of ['ask', 'choose', 'download'])
+          expect(steps(step)).toEqual([]);
+        jest.useRealTimers();
+        expectText(await scan([page('Soup 6.50')], 'photos'), [
+          [lineOf('Soup 6.50')],
+        ]);
+      },
+    );
+
+    test.each(['photos', 'camera'] as const)(
+      '[LEDGER-561.1] [LEDGER-553.2] has deleted what an earlier scan left, and reads the next receipt from %s, when it is never told how the document camera stands',
+      async (source) => {
+        onAndroid('ready');
+        leaveACopy();
+        // Held until the test is over. The next scan's own question is answered.
+        hold('find camera');
+        const ended = jest.fn();
+        void scanReceipt('camera').then(ended);
+        await pass(6);
+        expect(ended.mock.calls).toEqual([[UNREADABLE]]);
+        expect(holdsACopy()).toBe(false);
+
+        jest.useRealTimers();
+        expectText(await soon(scan([page('Soup 6.50')], source)), [
+          [lineOf('Soup 6.50')],
+        ]);
+      },
+    );
+
+    test('[LEDGER-561.1] opens the document camera when it is told after 4 seconds that it is there, and leaves the user a minute to scan', async () => {
+      onAndroid('ready');
+      const answer = hold('find camera');
+      const choose = hold('choose');
+      const ended = jest.fn();
+      const scanned = scan([page('Soup 6.50')], 'camera');
+      void scanned.then(ended);
+      await pass(4);
+      answer();
+      await pass(60);
+      expect(steps('choose')).toEqual(['choose camera 10']);
+      expect(ended).not.toHaveBeenCalled();
+
+      choose();
+      await pass(60);
+      expectText(await scanned, [[lineOf('Soup 6.50')]]);
+    });
+  });
+
+  test.each([
+    ['takes the request late', undefined],
+    ['refuses the request late', new Error('There is no network')],
+  ])(
+    '[LEDGER-562.1] asks for the download in each scan with the camera, and does not wait for it, when the system %s',
+    async (_, late) => {
+      const answer = hold('download camera');
+      onAndroid('notDownloaded');
+      expect(await soon(scanReceipt('camera'))).toEqual(NOT_DOWNLOADED);
+      expect(steps('download')).toHaveLength(1);
+
+      // Each scan that finds it missing asks, whatever became of the last request.
+      failAt('download camera');
+      expect(await soon(scanReceipt('camera'))).toEqual(NOT_DOWNLOADED);
+      expect(steps('download')).toHaveLength(2);
+      answer(late);
+      await moments();
+      onAndroid('ready');
+      expectText(await scan([page('Soup 6.50')], 'camera'), [
+        [lineOf('Soup 6.50')],
+      ]);
+      expect(steps('download')).toHaveLength(2);
+    },
+  );
+
+  test.each<[string, () => Promise<unknown>, string[]]>([
+    [
+      'a scan with the camera',
+      () => scan(null, 'camera'),
+      ['ask', 'choose camera 10'],
+    ],
+    ['a screen', () => expect(downloadScanner()).resolves.toBeUndefined(), []],
+  ])(
+    '[LEDGER-562.1] asks for the download for %s only where the document camera is missing and the phone can have it, and opens it only to scan',
+    async (_, wants, opensWhenReady) => {
+      const phones = [
+        { documentCamera: 'notDownloaded', level: ANDROID_9, downloads: 1 },
+        { documentCamera: 'ready', level: ANDROID_9, downloads: 0 },
+        { documentCamera: 'none', level: ANDROID_9, downloads: 0 },
+        { documentCamera: 'notDownloaded', level: ANDROID_8_1, downloads: 0 },
+      ] as const;
+      for (const { documentCamera, level, downloads } of phones) {
+        resetScanner();
+        onAndroid(documentCamera, level);
+        await wants();
+        // What a screen asked for may still be under way.
+        await moments();
+        expect({
+          documentCamera,
+          level,
+          downloads: steps('download').length,
+          opens: scanner.calls.filter((call) => /^(ask|choose)/.test(call)),
+        }).toEqual({
+          documentCamera,
+          level,
+          downloads,
+          opens: documentCamera === 'ready' ? opensWhenReady : [],
+        });
+      }
+    },
+  );
+
+  test.each(['android', 'find camera', 'download camera'])(
+    '[LEDGER-562.1] tells a screen nothing when %s fails, and asks for the download the next time',
+    async (step) => {
+      onAndroid('notDownloaded');
+      failAt(step);
+      await expect(downloadScanner()).resolves.toBeUndefined();
+      await moments();
+
+      scanner.calls = [];
+      await downloadScanner();
+      await moments();
+      expect(steps('download')).toHaveLength(1);
+      for (const other of ['ask', 'choose']) expect(steps(other)).toEqual([]);
+    },
+  );
+});
+
 describe('one scan at a time', () => {
-  test.each(['ask', 'choose'])(
+  test.each(['android', 'find camera', 'ask', 'choose'])(
     '[LEDGER-551.1] opens nothing for a second scan during %s, and goes on with the first',
     async (step) => {
+      onAndroid('ready');
       const goOn = hold(step);
       userChooses([page('Soup 6.50')]);
       userChooses([page('Bread 4.00')]);
       const first = scanReceipt('camera');
-      await reaches(step === 'ask' ? 'ask' : 'choose camera 10');
+      await reaches(step === 'choose' ? 'choose camera 10' : step);
       const reading = jest.fn();
       expect(await soon(scanReceipt('photos', reading))).toEqual(CANCELLED);
       expect(reading).not.toHaveBeenCalled();
@@ -803,6 +1043,26 @@ describe('one scan at a time', () => {
       goOn();
       expectText(await first, [[lineOf('Soup 6.50')]]);
       expect(steps('choose')).toEqual(['choose camera 10']);
+    },
+  );
+
+  test.each([
+    ['it is not downloaded yet', 'notDownloaded', ANDROID_9, NOT_DOWNLOADED],
+    ['the phone cannot have it', 'none', ANDROID_9, NO_SCANNER],
+    ['the phone cannot scan', 'ready', ANDROID_8_1, NO_SCANNER],
+  ] as const)(
+    '[LEDGER-551.1] says that the document camera did not open because %s also when another scan is started before it has said so, and opens nothing for that one',
+    async (_, documentCamera, level, ending) => {
+      onAndroid(documentCamera, level);
+      const gone = hold('give back');
+      const first = scanReceipt('camera');
+      await reaches('give back');
+      userChooses([page('Bread 4.00')]);
+      expect(await soon(scanReceipt('photos'))).toEqual(CANCELLED);
+
+      gone();
+      expect(await soon(first)).toEqual(ending);
+      expect(steps('choose')).toEqual([]);
     },
   );
 
@@ -859,7 +1119,7 @@ describe('one scan at a time', () => {
     expectText(await second, [[lineOf('Mug 12.00')]]);
   }
 
-  test('[LEDGER-552.1] ends the scan that is being read when another starts, and opens the picker of the other, only once the copies are gone', async () => {
+  test('[LEDGER-552.2] ends the scan that is being read when another starts, and opens the picker of the other, only once the copies are gone', async () => {
     const step = hold('recognize 0');
     const first = scan([page('Soup 6.50')]);
     await reaches('recognize 0');
@@ -867,7 +1127,7 @@ describe('one scan at a time', () => {
     step();
   });
 
-  test('[LEDGER-552.1] does the same when the first has been read and its copies are being deleted', async () => {
+  test('[LEDGER-552.2] does the same when the first has been read and its copies are being deleted', async () => {
     const { scanned, gone } = await untilTheDeletion(
       [page('Soup 6.50')],
       'photos',
@@ -875,7 +1135,7 @@ describe('one scan at a time', () => {
     await takeThePlaceOf(scanned, gone);
   });
 
-  test('[LEDGER-552.1] goes on with the other scan also when the copies of the first cannot be deleted', async () => {
+  test('[LEDGER-552.2] goes on with the other scan also when the copies of the first cannot be deleted', async () => {
     const step = hold('recognize 0');
     const first = scan([page('Soup 6.50')]);
     await reaches('recognize 0');
@@ -918,7 +1178,7 @@ describe('one scan at a time', () => {
 });
 
 describe('what is left of a scan', () => {
-  test('[LEDGER-552.1] keeps the copies until the last page is read, and none once the text is there', async () => {
+  test('[LEDGER-552.2] keeps the copies until the last page is read, and none once the text is there', async () => {
     const lastPage = hold('recognize 1');
     userChooses([page('Soup 6.50'), page('Bread 4.00')]);
     const scanned = scanReceipt('camera');
@@ -947,7 +1207,7 @@ describe('what is left of a scan', () => {
       SOURCES.map((source) => [source, when, ...rest] as const),
     ),
   )(
-    '[LEDGER-552.1] keeps no copy of a receipt from %s when %s',
+    '[LEDGER-552.2] keeps no copy of a receipt from %s when %s',
     async (source, _, pages, failing, outcome) => {
       if (failing) failAt(failing);
       expect((await scan(pages, source)).outcome).toBe(outcome);
@@ -956,7 +1216,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(endings)(
-    '[LEDGER-552.1] says how the scan ended only once the copies are gone, when %s',
+    '[LEDGER-552.2] says how the scan ended only once the copies are gone, when %s',
     async (_, pages, failing, outcome) => {
       const { scanned, gone } = await untilTheDeletion(pages, 'files', failing);
       expect(await soon(scanned, 50)).toBe('nothing yet');
@@ -967,7 +1227,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(endings)(
-    '[LEDGER-552.1] ends in the same way when the copies cannot be deleted, when %s',
+    '[LEDGER-552.2] ends in the same way when the copies cannot be deleted, when %s',
     async (_, pages, failing, outcome) => {
       if (failing) failAt(failing);
       failAt('give back');
@@ -976,7 +1236,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(['choose', 'open 0', 'recognize 0', 'give back'])(
-    '[LEDGER-552.1] writes nothing to the log, and says nothing, of an error of %s that quotes the receipt',
+    '[LEDGER-552.2] writes nothing to the log, and says nothing, of an error of %s that quotes the receipt',
     async (step) => {
       failAt(step, 'Could not read Soup 6.50.pdf');
       const result = await scan([page('Soup 6.50')], 'files');
@@ -985,4 +1245,73 @@ describe('what is left of a scan', () => {
       expect(log.flatMap((level) => level.mock.calls)).toEqual([]);
     },
   );
+
+  test.each<[string, () => Promise<ReceiptScan>, object]>([
+    [
+      'has given its text',
+      () => scan([page('Bread 4.00')]),
+      { outcome: 'text' },
+    ],
+    ['was cancelled', () => scan(null), CANCELLED],
+    [
+      'could not open anything',
+      () => {
+        failAt('choose');
+        return scanReceipt('files');
+      },
+      UNREADABLE,
+    ],
+    [
+      'may not use the camera',
+      () => {
+        scanner.camera = false;
+        return scanReceipt('camera');
+      },
+      { outcome: 'notRead', reason: 'camera' },
+    ],
+    [
+      'found the document camera missing',
+      () => {
+        onAndroid('notDownloaded');
+        return scanReceipt('camera');
+      },
+      NOT_DOWNLOADED,
+    ],
+    [
+      'found that the phone cannot have the document camera',
+      () => {
+        onAndroid('none');
+        return scanReceipt('camera');
+      },
+      NO_SCANNER,
+    ],
+    [
+      'found that the phone cannot scan',
+      () => {
+        onAndroid('ready', ANDROID_8_1);
+        return scanReceipt('photos');
+      },
+      NO_SCANNER,
+    ],
+  ])(
+    '[LEDGER-553.2] has deleted what an earlier scan left once the next one %s',
+    async (_, next, ending) => {
+      leaveACopy();
+      expect(await next()).toMatchObject(ending);
+      expect(holdsACopy()).toBe(false);
+    },
+  );
+
+  test('[LEDGER-553.2] deletes with the next scan what could not be deleted after the last', async () => {
+    const { scanned, gone } = await untilTheDeletion(
+      [page('Soup 6.50')],
+      'photos',
+    );
+    gone(new Error('It cannot be deleted'));
+    expectText(await scanned, [[lineOf('Soup 6.50')]]);
+    expect(holdsACopy()).toBe(true);
+
+    expect(await scan(null)).toEqual(CANCELLED);
+    expect(holdsACopy()).toBe(false);
+  });
 });

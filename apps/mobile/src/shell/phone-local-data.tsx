@@ -72,7 +72,7 @@ export function PhoneLocalData({ children }: { children: ReactNode }) {
     void Promise.resolve()
       .then(removeTemporaryFiles)
       .catch(() => undefined);
-    // So do the copies that an earlier scan of a receipt left (LEDGER-553.1).
+    // So do the copies that an earlier scan of a receipt left (LEDGER-553.2).
     giveBack().catch(() => undefined);
   }, []);
   return (
