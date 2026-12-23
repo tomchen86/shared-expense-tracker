@@ -1,16 +1,26 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import {
-  phoneDatabase,
+  addExpenseButton,
+  expectForm,
+  expectFormClosed,
+  press,
   resetPhone,
   startExpenses,
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
 import {
+  allowReads,
+  failReads,
+  holdReads,
+  phoneDatabaseWithReads,
+} from '../acceptance/ledger-expense-list-app';
+import {
   DELI,
   EMPTY,
+  formComesToRest,
   formShows,
   openNewExpenseAtRest,
   opened,
@@ -30,10 +40,8 @@ import { allowWrites, settle } from '../acceptance/shell-appearance-app';
 import { nativeViews } from '../acceptance/shell-tabs-app';
 import type { Database } from '../../src/storage';
 
-// A second tap can reach the app before the first one has disabled the button. It must start no
-// scan of its own, and it must not take the first one out of the form's hands: the form then
-// shows a scan it can still stop. Both taps run inside one act(), so that React renders neither
-// before the other.
+// What the acceptance tests of the scan button leave open: orders of events that a user meets
+// seldom. Those that are Android's are in scan-on-new-expense-android.test.tsx.
 
 let mockOpen: () => Promise<Database>;
 
@@ -64,9 +72,10 @@ let directory: string;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-twice-'));
-  mockOpen = async () => phoneDatabase(path.join(directory, 'app.db'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-new-expense-'));
+  mockOpen = async () => phoneDatabaseWithReads(path.join(directory, 'app.db'));
   allowWrites();
+  allowReads();
   resetPhone();
   resetScanner();
   watchAlerts();
@@ -79,6 +88,10 @@ afterEach(async () => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
+// A second tap can reach the app before the first one has disabled the button. It must start no
+// scan of its own, and it must not take the first one out of the form's hands: the form then
+// shows a scan it can still stop. Both taps run inside one act(), so that React renders neither
+// before the other.
 test('two taps before the button is disabled start one scan, which the form can still stop', async () => {
   await startExpenses();
   await setScanning(true);
@@ -103,4 +116,49 @@ test('two taps before the button is disabled start one scan, which the form can 
   reading();
   await settle();
   expect(formShows()).toEqual(EMPTY);
+});
+
+// The form that Try Again shows is a new one, and the system does not say again that it has opened.
+test.each([
+  ['before its data could not be read', true],
+  ['while the read error showed', false],
+])(
+  'a form that finished opening %s can scan after Try Again',
+  async (_, before) => {
+    await startExpenses();
+    await setScanning(true);
+    const reads = holdReads();
+    await fireEvent.press(addExpenseButton());
+    await settle();
+    if (before) await formComesToRest();
+    await reads.fail();
+    await settle();
+    expect(screen.getByText('Unable to Load Local Data')).toBeOnTheScreen();
+    if (!before) await formComesToRest();
+    allowReads();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Try Again' }));
+    await expectForm('New Expense');
+    await settle();
+    expect(scanButton().disabled).toBe(false);
+  },
+);
+
+test('a form that has not finished opening cannot scan after Try Again', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  await press('Cancel');
+  await expectFormClosed();
+  failReads();
+  await fireEvent.press(addExpenseButton());
+  await settle();
+  allowReads();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Try Again' }));
+  await expectForm('New Expense');
+  await settle();
+  expect(scanButton().disabled).toBe(true);
+  await formComesToRest();
+  expect(scanButton().disabled).toBe(false);
 });

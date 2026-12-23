@@ -1,7 +1,7 @@
 import { categoryLabels, displayName } from '../categories/display';
 import type { Translate, LabelKey } from '../ui/i18n';
 import { useMessages } from '../ui/i18n/provider';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,13 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {
-  router,
-  Stack,
-  useLocalSearchParams,
-  useNavigation,
-  type NativeStackNavigationProp,
-} from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { cleanSyncText } from '@shared-expense/domain';
 import { CategoryForm } from '../categories/category-form';
 import { isReadOnlyGroup } from '../groups';
@@ -74,16 +68,6 @@ function ExpenseFormScreen({
     expenseId,
     initialGroupId,
   );
-  // Listened for here, since the screen can come to rest before its data is read, and says so once.
-  const navigation =
-    useNavigation<
-      NativeStackNavigationProp<Record<string, object | undefined>>
-    >();
-  const [atRest, setAtRest] = useState(false);
-  useEffect(
-    () => navigation.addListener('transitionEnd', () => setAtRest(true)),
-    [navigation],
-  );
   if (!loaded)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (expenseId && !loaded.expense)
@@ -105,20 +89,10 @@ function ExpenseFormScreen({
         </ScrollView>
       </>
     );
-  return (
-    <ExpenseEditor
-      {...loaded}
-      latestRead={latestRead}
-      reread={reread}
-      atRest={atRest}
-    />
-  );
+  return <ExpenseEditor {...loaded} latestRead={latestRead} reread={reread} />;
 }
 
-function ExpenseEditor({
-  atRest,
-  ...props
-}: ExpenseFormProps & { atRest: boolean }) {
+function ExpenseEditor(props: ExpenseFormProps) {
   const t = useMessages();
 
   const colors = useThemeColors();
@@ -129,7 +103,7 @@ function ExpenseEditor({
   const reveal = useRevealBelow(keyboardScroll.ref);
   const editor = useExpenseForm(props);
   const { form, saving, currency, financialLocked, change } = editor;
-  const scan = useReceiptScan(editor, atRest);
+  const scan = useReceiptScan(editor);
   const [addingCategory, setAddingCategory] = useState(false);
   const [searchingStore, setSearchingStore] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);

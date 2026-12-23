@@ -1,11 +1,14 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
+import { useRoute } from 'expo-router/react-navigation';
 import {
   cleanSyncText,
   currencyDecimals,
@@ -33,11 +36,19 @@ export function useCanScan(currency: string) {
 }
 
 /**
- * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
- * button works once the form is `atRest`, for iOS may refuse a picker before that (LEDGER-578.1).
+ * The key of the New Expense route that finished opening last. The navigator keeps it: a form whose
+ * read failed is a new one after Try Again (SHELL-61.1), and the system says only once that its
+ * route has opened, maybe while the error shows.
  */
-export function useReceiptScan(editor: ExpenseFormEditor, atRest: boolean) {
+export const OpenedNewExpense = createContext<string | undefined>(undefined);
+
+/**
+ * Scanning a receipt on New Expense: the header's button, and what a scan does to the form. The
+ * button works once the form has opened, for iOS may refuse a picker before that (LEDGER-578.1).
+ */
+export function useReceiptScan(editor: ExpenseFormEditor) {
   const t = useMessages();
+  const atRest = useContext(OpenedNewExpense) === useRoute().key;
   const canScan = useCanScan(editor.currency);
   const isOffered = useScanSetting() && canScan && !editor.isEdit;
   const { saving } = editor;
