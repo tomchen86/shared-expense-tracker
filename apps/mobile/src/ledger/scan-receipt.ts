@@ -189,6 +189,24 @@ const howTheCameraStands = () =>
       .finally(() => clearTimeout(over));
   });
 
+/** So many readings are compared with all the others before the app answers a tap again. */
+const AT_ONCE = 200;
+
+/** Does it for each. A page may have thousands, and the app answers no tap while it works. */
+async function forEach(
+  readings: Reading[],
+  scan: Scan,
+  work: (reading: Reading) => void,
+) {
+  for (const [index, reading] of readings.entries()) {
+    if (index % AT_ONCE === AT_ONCE - 1) {
+      await new Promise((resolve) => setTimeout(resolve));
+      goOn(scan);
+    }
+    work(reading);
+  }
+}
+
 /** A step of a scan whose place was taken must not reach the receipt of the one that took it. */
 function goOn(scan: Scan) {
   if (scan.replaced) throw new Error('Another scan took its place');
@@ -206,7 +224,7 @@ async function readPage(scan: Scan, page: number): Promise<ReceiptLine[]> {
       const lines = await recognizeText(page, part, turns, LANGUAGES);
       readings.push(...lines.map((line) => readingOf(line, part, size)));
     }
-    return { size, lines: withoutRepeats(readings) };
+    return { size, lines: await withoutRepeats(readings, scan) };
   };
   if (isReceiptText(ownText, { width, height }))
     return receiptLines(ownText, { width, height });
@@ -351,27 +369,28 @@ const readable = ({ text }: Reading) => text.match(/[a-z\d.,]/gi)?.length ?? 0;
  * - the one that most parts agree on;
  * - the one of the shorter part, where small print is read better.
  */
-function withoutRepeats(readings: Reading[]): Reading[] {
-  const agreeing = new Map(
-    readings.map((reading) => [
-      reading,
-      readings.filter(
-        (other) => other.text === reading.text && isSameLine(other, reading),
-      ).length,
-    ]),
-  );
+async function withoutRepeats(
+  readings: Reading[],
+  scan: Scan,
+): Promise<Reading[]> {
+  const agreeing = new Map<Reading, number>();
   const partsThatAgreeOn = (reading: Reading) => agreeing.get(reading) ?? 0;
   // Another part has two rows where these have one line.
-  const overTwoRows = new Set(
-    readings.filter((reading) => {
-      const same = readings.filter(
-        (other) => other.part !== reading.part && isSameLine(other, reading),
-      );
-      return same.some((a) =>
-        same.some((b) => a.part === b.part && lieOf(a, b) === 'twoRows'),
-      );
-    }),
-  );
+  const overTwoRows = new Set<Reading>();
+  await forEach(readings, scan, (reading) => {
+    const same = readings.filter((other) => isSameLine(other, reading));
+    agreeing.set(
+      reading,
+      same.filter((other) => other.text === reading.text).length,
+    );
+    const others = same.filter((other) => other.part !== reading.part);
+    if (
+      others.some((a) =>
+        others.some((b) => a.part === b.part && lieOf(a, b) === 'twoRows'),
+      )
+    )
+      overTwoRows.add(reading);
+  });
   const bestFirst = [...readings].sort(
     (a, b) =>
       Number(b.clear > 0.5) - Number(a.clear > 0.5) ||
@@ -382,13 +401,14 @@ function withoutRepeats(readings: Reading[]): Reading[] {
       a.part.height - b.part.height,
   );
   const kept: Reading[] = [];
-  for (const reading of bestFirst)
+  await forEach(bestFirst, scan, (reading) => {
     if (
       !kept.some(
         (other) => other.part !== reading.part && isSameLine(other, reading),
       )
     )
       kept.push(reading);
+  });
   return kept;
 }
 

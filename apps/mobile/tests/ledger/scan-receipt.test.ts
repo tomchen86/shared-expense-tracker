@@ -403,6 +403,37 @@ describe('the way a page reads', () => {
   );
 });
 
+test('lets the app answer a tap while it joins the readings of a long page', async () => {
+  const pause = () => new Promise((resolve) => setTimeout(resolve));
+  steps.openPage.mockResolvedValueOnce({
+    width: 1000,
+    height: 10_000,
+    ownText: [],
+  });
+  const row = (y: number): Line => [
+    `Soup ${y.toFixed(2)}`,
+    [0.1, y],
+    [0.4, y],
+    [0.4, y - 0.05],
+    [0.1, y - 0.05],
+  ];
+  steps.recognizeText.mockImplementation(async (_, { height }) =>
+    height === 1
+      ? [seen(SOUP)]
+      : Array.from({ length: 10 }, (_line, index) =>
+          seen(row(0.1 + index / 12)),
+        ),
+  );
+  const first = scanReceipt('photos');
+  // Every reading is there at once, so the first pause ends in the middle of the join.
+  await pause();
+  expect(steps.recognizeText.mock.calls.length).toBeGreaterThan(50);
+  expect(steps.giveBack).not.toHaveBeenCalled();
+  const second = scanReceipt('files');
+  expect(await first).toEqual(CANCELLED);
+  expect(await textsOf(second)).toEqual(['Soup 6.50']);
+});
+
 describe('a scan while another one ends', () => {
   test('says that the app may not use the camera, also when a scan is started before it has said so', async () => {
     const deletion = later<void>();
