@@ -47,7 +47,7 @@ function photo(
     const slope = lean(index / (rows.length - 1));
     return cells.flatMap((text, at) => {
       if (!text) return [];
-      const width = text.length * LETTER;
+      const width = Math.min(text.length * LETTER, 0.8);
       const x = at ? COLUMNS[cells.length - 1][at - 1] - width : 0.1;
       const place =
         0.05 +
