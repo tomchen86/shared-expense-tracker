@@ -7,7 +7,9 @@ tags:
 # open and longer than the screen. A closed row can keep a Delete that no one can press, so only an enabled one counts.
 - runFlow: common/launch-with-saved-filters.yaml
 # Scrolling, from another row. iOS keeps some offscreen nodes, so a heading that has gone is one no
-# longer below the fixed bar, as in category-row-closes.yaml.
+# longer below the fixed bar, as in category-row-closes.yaml. The swipe up goes slowly: when a busy
+# Android emulator stands still until a swipe's time is over, the rest of its path is lost, and a
+# longer duration leaves room for that.
 - swipe:
     from:
       text: Apply saved filter 1 or more.*
@@ -20,6 +22,7 @@ tags:
     from:
       text: Apply saved filter 11 or more.*
     direction: UP
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: SAVED FILTERS
