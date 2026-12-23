@@ -1117,8 +1117,8 @@ describe('GROUPS-175.3', () => {
   });
 });
 
-describe('LEDGER-50.5', () => {
-  test('[LEDGER-50.5] makes you the payer in a group you joined, where another member comes first', async () => {
+describe('LEDGER-50.6', () => {
+  test('[LEDGER-50.6] makes you the payer in a group you joined, where another member comes first', async () => {
     await waiting('Casey');
     memberApproves();
     await comesBack();

@@ -59,6 +59,8 @@ export interface SplitItem {
 /** What goes with a split By item (LEDGER-287.4): the items, in the form's order. */
 export interface ItemSplit extends LeftOverSplit {
   items: SplitItem[];
+  /** The discount on all the items, over 0; left out when there is none (LEDGER-612.1). */
+  discountMinor?: number;
 }
 
 /**

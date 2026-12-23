@@ -342,19 +342,19 @@ test.each(['0', ''])(
 
 // What each person's share is
 
-test('[LEDGER-284.5] splits the amount evenly in the order of the split while the way is Equally', async () => {
+test('[LEDGER-284.6] splits the amount evenly in the order of the split while the way is Equally', async () => {
   await newDinner();
 
   expect(resultShares()).toEqual(['$33.34', '$33.34', '$33.33']);
 });
 
-test('[LEDGER-284.5] splits the amount by the percentages typed', async () => {
+test('[LEDGER-284.6] splits the amount by the percentages typed', async () => {
   await newDinnerByPercentage('70', '30');
 
   expect(resultShares()).toEqual(['$70.01', '$30.00']);
 });
 
-test('[LEDGER-284.5] gives the cent left over to the largest remainder: neither the first person nor the largest percentage', async () => {
+test('[LEDGER-284.6] gives the cent left over to the largest remainder: neither the first person nor the largest percentage', async () => {
   await newDinner(YOU, 'Casey');
   await fillForm({ amount: '1.11' });
   await chooseWay('By percentage');
@@ -364,7 +364,7 @@ test('[LEDGER-284.5] gives the cent left over to the largest remainder: neither 
   expect(resultShares()).toEqual(['$0.61', '$0.50']);
 });
 
-test('[LEDGER-284.5] keeps the percentages typed and works the shares out again when the amount changes', async () => {
+test('[LEDGER-284.6] keeps the percentages typed and works the shares out again when the amount changes', async () => {
   await newDinnerByPercentage('70', '30');
 
   await fillForm({ amount: '90' });
@@ -373,7 +373,7 @@ test('[LEDGER-284.5] keeps the percentages typed and works the shares out again 
   expect(resultShares()).toEqual(['$63.00', '$27.00']);
 });
 
-test('[LEDGER-284.5] splits an amount of a currency without decimals by percentage', async () => {
+test('[LEDGER-284.6] splits an amount of a currency without decimals by percentage', async () => {
   setRegionCurrency('JPY');
   await startWithGroups(BRISBANE);
   await openNewExpense();
@@ -974,7 +974,7 @@ test('[LEDGER-56.8] splits a changed amount by the stored percentages', async ()
   expect(percentageTexts(YOU, 'Casey')).toEqual(['70', '30']);
 });
 
-test('[LEDGER-56.8] [LEDGER-287.4] splits evenly again, and forgets the percentages, when an expense split by percentage is changed to Equally', async () => {
+test('[LEDGER-56.8] [LEDGER-287.5] splits evenly again, and forgets the percentages, when an expense split by percentage is changed to Equally', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addPercentDinner();
@@ -1053,7 +1053,7 @@ test('[LEDGER-57.2] splits a personal expense turned into a group expense by per
 
 // What the phone keeps of the way
 
-test('[LEDGER-287.4] keeps the way and the percentages when the app starts again', async () => {
+test('[LEDGER-287.5] keeps the way and the percentages when the app starts again', async () => {
   const app = await startWithGroups(BRISBANE);
   const dinner = await addPercentDinner();
 
@@ -1064,7 +1064,7 @@ test('[LEDGER-287.4] keeps the way and the percentages when the app starts again
   expect(percentageTexts(YOU, 'Casey')).toEqual(['70', '30']);
 });
 
-test('[LEDGER-287.4] stores only the way chosen: percentages typed before going back to Equally are not kept', async () => {
+test('[LEDGER-287.5] stores only the way chosen: percentages typed before going back to Equally are not kept', async () => {
   await newDinnerByPercentage('70', '30');
   const ids = await memberIds(file, 'Brisbane');
 
