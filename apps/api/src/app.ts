@@ -5,6 +5,7 @@ import type { AppLinks } from './sharing/app-links';
 import { decisionRoutes } from './sharing/decision-routes';
 import { inviteRoutes, publicInviteRoutes } from './sharing/invite-routes';
 import type { IpHash } from './sharing/ip';
+import { notificationRoutes } from './sharing/notification-routes';
 import { pushRoutes } from './sharing/push-routes';
 import { removalRoutes } from './sharing/removal-routes';
 import { appLinkRoutes } from './sharing/routes';
@@ -80,6 +81,7 @@ export const app = new Hono<AppEnv>()
   .use(signedRequests)
   // The routes that take signed requests: each runs only once its request has passed.
   .route('/', pushRoutes)
+  .route('/', notificationRoutes)
   .route('/', inviteRoutes)
   .route('/', decisionRoutes)
   .route('/', removalRoutes)

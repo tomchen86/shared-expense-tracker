@@ -56,3 +56,24 @@ test('an event that is no JSON does not stop the events of its upload', () => {
   ];
   expect(ids(firstUploadOf(rows, 1))).toEqual(['a', 'b', 'c']);
 });
+
+test('an upload counts what it says its events add, and not what the events it leaves out add', () => {
+  const empty = JSON.stringify({
+    epoch: 1,
+    events: [row('a', ''), row('b', '')],
+  }).length;
+  // Two events that fill a body which says nothing, to its last byte or the one before.
+  const plaintext = Math.floor((1_048_576 - empty) / 4) - 41;
+  const content = JSON.stringify({ id: 'a'.repeat(plaintext - 9) });
+  expect(eventPlaintext(content)).toHaveLength(plaintext);
+  const expense = { ...row('b', content), adds: 'expense' as const };
+  const after = { ...row('c', '{}'), adds: 'repayment' as const };
+
+  expect(ids(firstUploadOf([row('a', content), row('b', content)], 1))).toEqual(
+    ['a', 'b'],
+  );
+  expect(ids(firstUploadOf([row('a', content), expense], 1))).toEqual(['a']);
+  expect(
+    ids(firstUploadOf([row('a', content), row('b', content), after], 1)),
+  ).toEqual(['a', 'b']);
+});

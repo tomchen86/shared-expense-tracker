@@ -236,7 +236,7 @@ test("[GROUPS-25.4] lets Back or a tap outside close a member's dialog without c
   ]);
 });
 
-test('[GROUPS-27.2] keeps Members open when Back is pressed while a member is removed', async () => {
+test('[GROUPS-27.3] keeps Members open when Back is pressed while a member is removed', async () => {
   await startInMembers(['Blake']);
   const writes = holdWrites();
   await removeMember('Blake');
@@ -368,7 +368,7 @@ test('[GROUPS-40.3] opens Rename Group rising from the bottom with Cancel on the
 // On Android the forms are in the Groups tab's stack, so the tab bar stays
 // reachable while one saves.
 
-test('[GROUPS-31.3] adds the member once it is saved, even when Settings was selected while it saved', async () => {
+test('[GROUPS-31.4] adds the member once it is saved, even when Settings was selected while it saved', async () => {
   await startInMembers();
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Blake');

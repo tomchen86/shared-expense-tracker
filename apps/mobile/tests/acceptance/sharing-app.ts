@@ -94,6 +94,13 @@ export type Route = (
   request: Received,
 ) => { status: number; body: string | Uint8Array } | undefined;
 
+/** What a phone has on in one group (SHARING-453.1). */
+export interface NotificationSettings {
+  joinRequests: boolean;
+  newExpenses: boolean;
+  repayments: boolean;
+}
+
 interface World {
   entries: Map<string, StoreEntry>;
   storeReads: 'work' | 'fail';
@@ -118,6 +125,8 @@ interface World {
   answers: Map<string, { status: number; body: string | Uint8Array }>;
   routes: Route[];
   publicRoutes: Route[];
+  /** Each group's notification settings of the phone that asks, once it has changed them. */
+  notifications: Map<string, NotificationSettings>;
   mistakes: string[];
   fetchBefore: typeof fetch | undefined;
   rooms: 'none' | 'open' | 'silent';
@@ -151,6 +160,7 @@ const newWorld = (): World => ({
   answers: new Map(),
   routes: [],
   publicRoutes: [],
+  notifications: new Map(),
   mistakes: [],
   fetchBefore: undefined,
   rooms: 'none',
@@ -604,6 +614,45 @@ const refusalAnswer = (refusal: Refusal) => ({
 /** The API's time now. */
 export const apiTime = () => Date.now() + world().aheadMs;
 
+/** The settings the API has for the phone in a group: those of one that changed none until it does. */
+export const notificationsOn = (group: string): NotificationSettings =>
+  world().notifications.get(group) ?? {
+    joinRequests: true,
+    newExpenses: false,
+    repayments: true,
+  };
+
+/** The phone had changed its settings in the group to these before the test. */
+export function notificationsWere(
+  group: string,
+  settings: NotificationSettings,
+) {
+  world().notifications.set(group, settings);
+}
+
+/**
+ * `GET` and `PUT /groups/<group ID>/notifications` (SHARING-454.1, SHARING-455.1), for a
+ * phone that is a member phone of every group it asks about.
+ */
+function notificationsAnswer({ method, path: asked, body }: Received) {
+  const group = /^\/groups\/([^/?]+)\/notifications$/.exec(asked)?.[1];
+  if (group === undefined || (method !== 'GET' && method !== 'PUT')) {
+    return undefined;
+  }
+  if (method === 'PUT') {
+    const sent = JSON.parse(Buffer.from(body).toString('utf8')) as object;
+    if (
+      Object.keys(sent).sort().join() !==
+        'joinRequests,newExpenses,repayments' ||
+      Object.values(sent).some((value) => typeof value !== 'boolean')
+    ) {
+      return refusalAnswer({ error: 'request' });
+    }
+    notificationsWere(group, sent as NotificationSettings);
+  }
+  return { status: 200, body: JSON.stringify(notificationsOn(group)) };
+}
+
 /**
  * What the API answers when no test has told it otherwise: a public route's answer,
  * whatever the request's four fields say, and for every other request SHARING-31.2 to
@@ -650,7 +699,9 @@ function answerOf(request: Received): {
     state.devices.set(deviceId, publicKey);
     return { status: 200, body: JSON.stringify({ deviceId }) };
   }
-  const told = state.answers.get(`${request.method} ${request.path}`);
+  const told =
+    state.answers.get(`${request.method} ${request.path}`) ??
+    notificationsAnswer(request);
   if (told) return told;
   for (const route of state.routes) {
     const answer = route(request);

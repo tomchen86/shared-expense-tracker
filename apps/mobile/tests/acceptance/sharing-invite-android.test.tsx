@@ -143,7 +143,7 @@ async function press(name: string) {
 
 const shownLink = () => inviteCodes(inviteSheet()!)[0]?.value;
 
-test('[GROUPS-106.2] Invite with Link is an action with no chevron on Android', async () => {
+test('[GROUPS-106.4] Invite with Link is an action with no chevron on Android', async () => {
   await startAt(ALONE);
   await showMembers('Brisbane');
   const action = membersButton('Invite with Link');

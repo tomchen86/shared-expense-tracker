@@ -231,7 +231,7 @@ export async function hasToken(phone: Phone, token: string) {
   expect(await handToken(phone, token)).toEqual({ status: 200, body: {} });
 }
 
-// Messages (SHARING-401.2, SHARING-402.2)
+// Messages (SHARING-401.3, SHARING-402.2, SHARING-450.1)
 
 /** The message a request to join `groupId` sends to `token`. */
 export const joinRequestMessage = (token: string, groupId: string) => ({
@@ -268,4 +268,30 @@ export const declinedMessage = (token: string, code: string) => ({
   ttl: 604_800,
   channelId: 'join-requests',
   data: { kind: 'join-declined', code },
+});
+
+/** The message an upload that adds an expense to `groupId` sends to `token`. */
+export const newExpenseMessage = (token: string, groupId: string) => ({
+  to: token,
+  title: 'New Expense',
+  body: "There's a new expense in your shared group.",
+  sound: 'default',
+  priority: 'high',
+  ttl: 604_800,
+  channelId: 'new-expenses',
+  threadId: groupId,
+  data: { kind: 'new-expense', groupId },
+});
+
+/** The message an upload that adds a repayment to `groupId` sends to `token`. */
+export const repaymentMessage = (token: string, groupId: string) => ({
+  to: token,
+  title: 'Repayment',
+  body: "There's a new repayment in your shared group.",
+  sound: 'default',
+  priority: 'high',
+  ttl: 604_800,
+  channelId: 'repayments',
+  threadId: groupId,
+  data: { kind: 'new-repayment', groupId },
 });
