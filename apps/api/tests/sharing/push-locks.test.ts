@@ -179,7 +179,14 @@ test.each<
   ],
   [
     'Casey’s phone leaving',
-    (sql) => leaveGroup(sql, BRISBANE, casey.deviceId, new RoomNews()),
+    (sql) =>
+      leaveGroup(
+        sql,
+        BRISBANE,
+        casey.deviceId,
+        () => T + 3_000,
+        new RoomNews(),
+      ),
     { deviceId: expect.any(String) },
     undefined,
   ],

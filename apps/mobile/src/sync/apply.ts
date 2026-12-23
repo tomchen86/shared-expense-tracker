@@ -268,7 +268,7 @@ export async function applyReceivedEvents(
     )
       visibleChange = true;
     // Invite cards and Members also read the roster itself, even when the member's
-    // stored user ID did not change (SHARING-109.2).
+    // stored user ID did not change (SHARING-109.3).
     if ((record.type === 'distinct' || record.type === 'device') && changes > 0)
       visibleChange = true;
     if (await project(record, previous?.record, event.stamp.ms))

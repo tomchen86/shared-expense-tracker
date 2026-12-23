@@ -1,10 +1,14 @@
 import type { Database } from '../storage';
-import { subscribeToAppliedEvents } from '../sync/apply';
-import { activeInvite } from '../sync/invites';
-import { subscribeToUnsentEvents } from '../sync/records';
+import { notifyApplied, subscribeToAppliedEvents } from '../sync/apply';
+import {
+  activeInvite,
+  inviteByCode,
+  recordRevokedInvite,
+} from '../sync/invites';
+import { sharedGroup, subscribeToUnsentEvents } from '../sync/records';
 import { apiUrl } from './api-address';
 import { storedDeviceId } from './device-identity';
-import { putInvite } from './invite-api';
+import { InviteRefused, putInvite } from './invite-api';
 import { readCard } from './invite-card';
 
 const updates = new WeakMap<Database, Map<string, Promise<void>>>();
@@ -52,7 +56,25 @@ export function refreshInviteCard(
         return !card.tooLarge;
       });
       if (!send) return;
-      await putInvite(database, groupId, invite, card, signer);
+      try {
+        await putInvite(database, groupId, invite, card, signer);
+      } catch (error) {
+        if (!(error instanceof InviteRefused) || error.reason !== 'no-invite')
+          throw error;
+        // The invite this card was for is gone, as when a phone left (SHARING-505.1).
+        // What arrived since the request stays: another phone's invite, or that phone's
+        // own event that deletes this one.
+        await database.transaction(async (tx) => {
+          if (await inviteByCode(tx, groupId, invite.code))
+            await recordRevokedInvite(
+              tx,
+              (await sharedGroup(tx, groupId))!,
+              invite.code,
+            );
+        });
+        notifyApplied(database, groupId);
+        return;
+      }
       await database.run(
         'UPDATE group_invites SET cardPending = 0 WHERE groupId = ? AND id = ? AND secret = ? AND cardHash = ?',
         [groupId, invite.code, invite.secret, card.hash],
