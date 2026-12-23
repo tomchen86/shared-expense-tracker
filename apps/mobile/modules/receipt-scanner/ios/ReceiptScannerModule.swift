@@ -44,8 +44,18 @@ public class ReceiptScannerModule: Module {
 
     AsyncFunction("recognize") {
       (number: Int, part: PagePart, turns: Int, languages: [String]) async throws -> [[String: Any]] in
-      let place = CGRect(x: part.x, y: part.y, width: part.width, height: part.height)
-      return try await self.chosen().recognize(number, in: place, turns: turns, languages: languages)
+      try await self.chosen().recognize(number, in: part.place, turns: turns, languages: languages)
+    }
+
+    AsyncFunction("findCodes") { (number: Int, part: PagePart) async throws -> [Data] in
+      try await self.chosen().codes(number, in: part.place)
+    }
+
+    // As Windows has it, which knows some characters more than Apple's Big5 does, `碁` and `粧` among them.
+    Function("textOfBig5") { (bytes: Data) -> String? in
+      let encoding = CFStringEncoding(CFStringEncodings.dosChineseTrad.rawValue)
+      return String(
+        data: bytes, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding)))
     }
 
     AsyncFunction("giveBack") { () throws in
@@ -70,6 +80,8 @@ private struct PagePart: Record {
   @Field var y = 0.0
   @Field var width = 0.0
   @Field var height = 0.0
+
+  var place: CGRect { CGRect(x: x, y: y, width: width, height: height) }
 }
 
 /// One page at a time, off the main thread and off the queue that Expo's modules share.
@@ -145,6 +157,11 @@ private final class Receipt {
     return try await whileReading {
       try opened.page.recognize(in: part, turns: turns, languages: languages)
     }
+  }
+
+  func codes(_ number: Int, in part: CGRect) async throws -> [Data] {
+    guard let opened, opened.number == number else { throw ReceiptError.noSuchPage }
+    return try await whileReading { try opened.page.codes(in: part) }
   }
 
   /// Lets go of the page, and neither opens nor keeps another. Only a step that is at work ends
