@@ -24,7 +24,7 @@ export interface HeaderActionsProps {
   edit?: HeaderAction;
   /** A + button, whose accessible name is the action's label. */
   add?: HeaderAction;
-  /** A filter button (SHELL-72.2), whose accessible name is the action's label; left of the menu. */
+  /** A filter button (SHELL-72.3), whose accessible name is the action's label; left of the menu. */
   filter?: HeaderAction & { active?: boolean };
   /**
    * The other actions, any number of them, in a menu named `label`: the accessible name of

@@ -160,7 +160,7 @@ test('[SYNC-36.4] lists a member another phone added, with no user ID, in Member
   ]);
 });
 
-test('[SYNC-36.4] [GROUPS-71.3] lists a member another phone added in Balances that is open, settled up', async () => {
+test('[SYNC-36.4] [GROUPS-71.4] lists a member another phone added in Balances that is open, settled up', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -172,11 +172,7 @@ test('[SYNC-36.4] [GROUPS-71.3] lists a member another phone added in Balances t
 
   await waitFor(() => expect(balancesLines()).toContain('Dana'));
   const lines = balancesLines();
-  expect(lines.slice(lines.indexOf('Dana'))).toEqual([
-    'Dana',
-    'Settled up',
-    'Paid $0.00 · Share $0.00',
-  ]);
+  expect(lines.slice(lines.indexOf('Dana'))).toEqual(['Dana', 'Settled up']);
 });
 
 test('[SYNC-36.4] renames a member another phone renamed, and you too, still as you', async () => {

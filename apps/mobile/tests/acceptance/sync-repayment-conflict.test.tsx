@@ -651,7 +651,7 @@ test('[SYNC-425.1] [LEDGER-386.1] Use Mine writes one event that puts your money
     ROW,
     '$60.00',
   ]);
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
 });
 
 test('[SYNC-425.1] [SYNC-424.2] marks it again when a change that had not seen Use Mine replaces it, with the amount Use Mine stored as yours', async () => {

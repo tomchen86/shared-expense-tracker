@@ -204,7 +204,7 @@ test('[SYNC-440.1] makes a stored repayment what its whole record holds at the s
   );
   await showGroup('Brisbane');
   await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  expect(balanceLines('Brisbane')).toEqual(["You're owed $26.66"]);
   expect(await unsent()).toEqual([]);
   expect(await kept('Brisbane')).toEqual(record);
   await expectRepaymentsToReview('Brisbane', []);

@@ -91,10 +91,29 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..8e2120483b40e935924933194a4015fe
          }
  
 diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
-index c435fdd1dab11f39dc78367860e8f568c953ea8c..00f990e922a003eaed73b0649e2feafc5dea305d 100644
+index c435fdd1dab11f39dc78367860e8f568c953ea8c..359d75c76fbf51f13501350bf633b3d2f223fc7c 100644
 --- a/ios/RNSBarButtonItem.mm
 +++ b/ios/RNSBarButtonItem.mm
-@@ -345,7 +345,10 @@ - (void)setTitleStyleFromConfig:(NSDictionary *)titleStyle
+@@ -151,7 +151,17 @@ + (void)resolveImageFromConfig:(NSDictionary *)dict
+ {
+   NSString *sfSymbolName = dict[@"sfSymbolName"];
+   if (sfSymbolName != nil) {
+-    completionBlock([UIImage systemImageNamed:sfSymbolName]);
++    UIImage *symbol = [UIImage systemImageNamed:sfSymbolName];
++    // One color for each layer of the symbol, where a tint gives all of them the same. A system
++    // color in it follows the appearance and the contrast.
++    NSArray *symbolColors = dict[@"symbolColors"];
++    if (symbolColors != nil) {
++      UIImageSymbolConfiguration *palette =
++          [UIImageSymbolConfiguration configurationWithPaletteColors:[RCTConvert UIColorArray:symbolColors]];
++      symbol = [[symbol imageByApplyingSymbolConfiguration:palette]
++          imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
++    }
++    completionBlock(symbol);
+     return;
+   }
+ 
+@@ -345,7 +355,10 @@ - (void)setTitleStyleFromConfig:(NSDictionary *)titleStyle
  - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
  {
    if (@available(iOS 26.0, *)) {

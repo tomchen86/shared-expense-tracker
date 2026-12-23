@@ -8,6 +8,7 @@ import {
   startExpenses,
 } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
+import { chooseLanguage } from './language-row-app';
 import {
   T,
   apiAnswersNext,
@@ -136,6 +137,20 @@ jest.mock('expo-localization', () => {
       return phone().phoneLocales();
     },
     useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// The language selected for the app is the phone's, as in interface-language-choice.test.tsx.
+jest.mock('../../src/ui/i18n/system-locales', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    androidLocaleSettings: () => null,
+    chosenAppLanguage: () => phone().appLanguage(),
+    chooseAppLanguage: (language: string | null) =>
+      phone().setAppLanguage(language),
   };
 });
 
@@ -472,6 +487,23 @@ describe('SHARING-423.1', () => {
     expect(rowsWith(DANA_TOKEN)).toEqual([]);
   });
 
+  test('[SHARING-436.1] [SHARING-423.1] hands the token once right after a waiting applicant with no group chooses a language', async () => {
+    setPhoneLanguage('en-AU');
+    await waiting();
+    await expectReports(english);
+    await tapTab('Settings');
+
+    await chooseLanguage('繁體中文');
+
+    expect(selectedTab()).toBe('設定');
+    await expectReports(english, chinese);
+    expect(handOvers()[1].deviceId).toBe(handOvers()[0].deviceId);
+    await goesToBackground();
+    await comesToForeground();
+    await expectReports(english, chinese);
+    expect(promptsShown()).toBe(1);
+  });
+
   test('[SHARING-412.2] [SHARING-423.1] on return reports the first supported preference, then the English fallback, once each', async () => {
     await waiting();
     await expectReports(english);
@@ -491,7 +523,7 @@ describe('SHARING-423.1', () => {
     await expectReports(english, chinese, english);
   });
 
-  test('[SHARING-412.2] [SHARING-413.2] [SHARING-423.1] a failed language change waits for the next opening and a confirmed one is not repeated', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] [SHARING-423.1] a failed language change waits for the next opening and a confirmed one is not repeated', async () => {
     const app = await waiting();
     await expectReports(english);
     apiAnswersNext(handingTheToken, 500, 'Internal Server Error');
@@ -565,7 +597,7 @@ describe('SHARING-423.1', () => {
     },
   );
 
-  test('[SHARING-412.2] [SHARING-413.2] a return in English waits for the Chinese report and still reports the switch back', async () => {
+  test('[SHARING-412.2] [SHARING-413.3] a return in English waits for the Chinese report and still reports the switch back', async () => {
     await waiting();
     await expectReports(english);
     let held = false;
@@ -776,8 +808,8 @@ describe('SHARING-412.2', () => {
   });
 });
 
-describe('SHARING-413.2', () => {
-  test('[SHARING-413.2] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
+describe('SHARING-413.3', () => {
+  test('[SHARING-413.3] an answer 50 seconds after the hand-over counts: the next opening hands nothing', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -791,7 +823,7 @@ describe('SHARING-413.2', () => {
     expect(await handOversAtRest()).toBe(1);
   });
 
-  test('[SHARING-413.2] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
+  test('[SHARING-413.3] gives the hand-over up after 60 seconds with no answer, shows nothing, and hands again at the next opening', async () => {
     const answer = keepAnswersBack(handingTheToken);
     const app = await sent();
     await expectHandOvers(1);
@@ -817,7 +849,7 @@ describe('SHARING-413.2', () => {
     ['500', 500, 'Internal Server Error'],
     ['200 with a body it cannot read', 200, 'ok'],
   ])(
-    '[SHARING-413.2] shows nothing when the API answers the hand-over with %s, and the request stays sent',
+    '[SHARING-413.3] shows nothing when the API answers the hand-over with %s, and the request stays sent',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
 
@@ -840,7 +872,7 @@ describe('SHARING-413.2', () => {
     ['400 and the reason malformed request', 400, '{"error":"request"}'],
     ['500', 500, 'Internal Server Error'],
   ])(
-    '[SHARING-412.2] [SHARING-413.2] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
+    '[SHARING-412.2] [SHARING-413.3] a hand-over the API answered with %s is not confirmed: the next opening hands the token again, and the one after does not',
     async (_, status, body) => {
       apiAnswersNext(handingTheToken, status, body);
       const app = await sent();
@@ -855,7 +887,7 @@ describe('SHARING-413.2', () => {
     },
   );
 
-  test('[SHARING-413.2] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
+  test('[SHARING-413.3] sends nothing and shows nothing when the push token cannot be read, and hands it at the next opening', async () => {
     tokenCannotBeRead();
 
     const app = await sent();

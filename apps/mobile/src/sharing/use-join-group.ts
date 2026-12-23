@@ -1,5 +1,6 @@
 import type { LabelKey } from '../ui/i18n';
 import { message as currentMessage } from '../ui/i18n/provider';
+import { onLanguageChosen } from '../ui/i18n/language-choice';
 import { phoneSettings } from '../ui/use-display-locale';
 import {
   createContext,
@@ -403,6 +404,18 @@ export function useJoinGroup() {
     });
     return () => appState.remove();
   }, [db, askAbout, imported]);
+
+  // A language chosen in Settings is reported at once, as at an opening (SHARING-436.1).
+  useEffect(
+    () =>
+      onLanguageChosen(() => {
+        const requests = listJoinRequests(db);
+        // Without an API or the permission nothing awaits the read.
+        requests.catch(() => undefined);
+        refreshPushToken(db, { requests, language: phoneSettings().language });
+      }),
+    [db],
+  );
 
   function send(
     from: Extract<Page, { kind: 'form' | 'request' }>,

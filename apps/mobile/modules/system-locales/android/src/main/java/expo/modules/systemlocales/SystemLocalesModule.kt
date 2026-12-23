@@ -1,7 +1,10 @@
 package expo.modules.systemlocales
 
 import android.app.LocaleManager
+import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
+import android.os.LocaleList
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.Currency
@@ -28,5 +31,30 @@ class SystemLocalesModule : Module() {
         "currency" to currency
       )
     }
+
+    // The choice the app keeps itself before Android 13, which has no app languages (ADR-0076). A
+    // phone upgraded from there starts with nothing selected, so later versions never read it.
+    Function("chosen") {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return@Function null
+      return@Function kept()?.getString(KEY, null)
+    }
+
+    Function("choose") { language: String? ->
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        appContext.reactContext?.getSystemService(LocaleManager::class.java)
+          ?.applicationLocales = LocaleList.forLanguageTags(language ?: "")
+      } else {
+        // Written before this returns: the app can be closed right after a choice.
+        kept()?.edit()?.putString(KEY, language)?.commit()
+      }
+      return@Function Unit
+    }
+  }
+
+  private fun kept(): SharedPreferences? =
+    appContext.reactContext?.getSharedPreferences("SystemLocales", Context.MODE_PRIVATE)
+
+  private companion object {
+    const val KEY = "appLanguage"
   }
 }

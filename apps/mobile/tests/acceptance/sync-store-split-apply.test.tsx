@@ -930,7 +930,7 @@ test('[SYNC-391.2] counts the shares it received, not shares worked out from a s
     expect(balancesLines().slice(0, 3)).toEqual([
       'Taylor (You)',
       'Owes $43.34',
-      'Paid $0.00 · Share $43.34',
+      'Share $43.34',
     ]),
   );
 });
