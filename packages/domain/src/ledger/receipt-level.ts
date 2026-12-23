@@ -57,7 +57,8 @@ const MISREAD = 0.5;
  * or two lines misread at one end of the page would bend it there.
  */
 const ROUNDS = [
-  { reach: Infinity, stiff: 1000 },
+  { reach: Infinity, stiff: 1e5 },
+  { reach: 3 * MISREAD, stiff: 1000 },
   { reach: MISREAD, stiff: 100 },
   { reach: MISREAD, stiff: 100 },
 ];
