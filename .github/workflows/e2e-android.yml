@@ -60,7 +60,7 @@ env:
   # Every step below that runs commands leaves its output in last.log, so after a step that broke
   # or ran out of time this finds that step's output there, and its start in times.
   REPORT: |
-    import json, os, re, sys, time
+    import json, os, re, subprocess, sys, time
     import xml.etree.ElementTree as ET
     from collections import Counter
     from pathlib import Path
@@ -77,21 +77,27 @@ env:
         def escape(value):
             return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
         title = escape(title).replace(":", "%3A").replace(",", "%2C")
-        print(f"::{level} title={title}::{escape(text.strip()[-3900:]) or '(nothing)'}", flush=True)
+        print(f"::{level} title={title}::{escape(text.strip()[:3900]) or '(nothing)'}", flush=True)
 
     def lines(name):
         text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", read(name)).replace("\r", "\n")
         return [line.rstrip()[:400] for line in text.split("\n") if line.strip()]
 
+    def last(log):
+        return "\n".join(log[-40:])[-3700:]
+
     def useful(log):
-        """Gradle's errors and its account of the failure, or else the last lines."""
+        """The errors and Gradle's account of the failure, or else the last lines."""
         start = next((i for i, line in enumerate(log) if line.startswith("FAILURE:")), None)
         if start is None:
-            return "\n".join(log[-40:])
-        errors = [line for line in log[:start] if re.search(r"^e: |\berror\b", line, re.IGNORECASE)]
-        advice = r"\* Try:|> (Run with|Get more help)|\* Get more help|BUILD FAILED"
-        account = [line for line in log[start:] if not re.match(advice, line)]
-        return "\n".join(errors[-12:] + account[:30])
+            return last(log)
+        # Without the native build's progress, [n/m], whose long lines would push out the cause.
+        noise = r"\* Try:|> (Run with|Get more help)|\* Get more help|BUILD FAILED|\[\d+/\d+\] "
+        log = [re.sub(r"^(C/C\+\+: |\s+)+", "", line) for line in log]
+        before, account = ([line for line in part if not re.match(noise, line)] for part in (log[:start], log[start:]))
+        errors = [line for line in before + account if re.search(r"^e: |\berror\b", line, re.IGNORECASE)]
+        errors = list(dict.fromkeys(errors))[-5:]
+        return "\n".join(errors + [line for line in account if line not in errors][:30])
 
     def broken():
         steps = json.loads(os.environ["STEPS"])
@@ -127,9 +133,17 @@ env:
             return "Passed" if len(runs) == 1 else "Passed on the rerun"
         return "Failed twice" if len(runs) > 1 else "Failed without a rerun"
 
-    def told(runs):
-        return "\n".join(f"{'Rerun' if i else 'First try'}, {seconds:.0f} s: {message or 'passed'}"
+    def told(runs, room=1800):
+        return "\n".join(f"{'Rerun' if i else 'First try'}, {seconds:.0f} s: {(message or 'passed')[:room]}"
                          for i, (seconds, message) in enumerate(runs))
+
+    def answers():
+        try:
+            subprocess.run(["adb", "shell", "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=20, check=True)
+            return "The emulator answers."
+        except (OSError, subprocess.SubprocessError):
+            return "The emulator does not answer."
 
     def app():
         note("notice", "App", minutes() + "\n" + read("facts"))
@@ -149,8 +163,8 @@ env:
         if "flows" in names and missing:
             done = [line for line in lines("last.log") if re.match(r"\[(Passed|Failed)\]", line)]
             note("error", "No report from Maestro", "\n".join(["Not reported: " + ", ".join(missing), *done]))
-        if "emulator" in names:
-            note("error", "The emulator's log", "\n".join(lines("emulator.log")[-40:]))
+        if "emulator" in names or "flows" in names:
+            note("error", "The emulator's log", answers() + "\n" + last(lines("emulator.log")))
         if (names or failed) and read("logcat.txt"):
             crash = r"FATAL EXCEPTION|Process: \S+, PID|ANR in |Fatal signal|Abort message|WATCHDOG KILLING"
             seen = Counter(re.sub(r"^.*?[VDIWEFA]/", "", line)
@@ -174,7 +188,7 @@ env:
         count = Counter(verdict(runs) for runs in found.values())
         note("notice", "Round", "\n".join(
             [f"{len(tagged)} flows are tagged android. " + ", ".join(f"{k}: {n}" for k, n in count.items())]
-            + [f"{verdict(runs)}: {flow}\n{told(runs)}"[:600] for flow, runs in found.items() if len(runs) > 1 or runs[0][1]]))
+            + [f"{verdict(runs)}: {flow}\n{told(runs, 250)}" for flow, runs in found.items() if len(runs) > 1 or runs[0][1]]))
         if wrong or not tagged:
             note("error", "Not every tagged flow ran in exactly one shard", "\n".join(wrong))
             sys.exit(1)
@@ -189,7 +203,7 @@ jobs:
     # Pinned, as macos-26 is in e2e.yml. ubuntu-24.04's avdmanager breaks an emulator with
     # Android 17: it writes target=android-0 (actions/runner-images#14484).
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -357,7 +371,7 @@ jobs:
           booted() { [ "$(timeout 20 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
           until booted; do
             kill -0 "$pid" || { echo "The emulator ended"; exit 1; }
-            [ $SECONDS -lt 600 ] || { echo "The emulator did not boot in 10 minutes"; exit 1; }
+            [ $SECONDS -lt 600 ] || { echo "The emulator did not boot in 10 minutes"; timeout 20 adb devices -l; exit 1; }
             sleep 3
           done
           echo "Booted after $SECONDS s: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), $(adb shell getprop ro.product.locale | tr -d '\r')" | tee -a "$RUNNER_TEMP/facts"
@@ -411,7 +425,8 @@ jobs:
 
   trace:
     needs: flows
-    # Also when a flow failed, as in check.sh, but not when no app was ready.
+    # Also when a flow failed, as in check.sh. Not when the shards were skipped: that is after a
+    # failed build, except on a pull request.
     if: ${{ !cancelled() && needs.flows.result != 'skipped' }}
     name: 'round ${{ matrix.round }}: trace'
     runs-on: ubuntu-26.04

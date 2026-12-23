@@ -9,7 +9,7 @@
 
 A local run of 19 of them took 24 minutes on 2026-12-23, plus a Release build. It holds the Mac that all the sessions share, which takes one such job at a time.
 
-ADR-0014 and ADR-0030 left CI out because it was another slow job to keep reliable: only GitHub's Ubuntu runners can run an emulator, on four cores that also draw its screen, and a busy host shortens Maestro's swipes. That was a guess for three flows, and nobody has tried it. In this public repository the runners cost nothing, up to 20 Linux jobs run at a time, and these jobs do not compete with the five macOS jobs that `e2e` uses.
+ADR-0014 and ADR-0030 left CI out because it was another slow job to keep reliable: only GitHub's Ubuntu runners can run an emulator, on four cores that also draw its screen, and a busy host shortens Maestro's swipes. Three flows were tagged at ADR-0014 and 14 at ADR-0030. The short swipe was seen on the Mac (PR #213); nobody had tried the flows on GitHub's runners. In this public repository the runners cost nothing. The account runs 20 jobs at a time, at most 5 of them on macOS (ADR-0055), so these jobs share the 20 with `ci` and leave the macOS ones to `e2e`.
 
 Also considered:
 
@@ -35,9 +35,8 @@ Also considered:
 ## Consequences
 
 - TRIAL: keep the one that fits the decision.
-  - A merge that breaks a tagged flow on Android shows within the hour, and the run names the merge.
+  - A merge that breaks a tagged flow on Android shows within the hour, and the run names the merge. Two builds of the app are tested after a merge, iOS and Android, and either can turn `main` red.
   - A break on Android still shows only before a release, but finding it no longer takes the Mac.
-- Two builds of the app are tested after a merge, iOS and Android, and either can turn `main` red.
 - A flow that fails on GitHub but passes on the Mac may have met a slow runner. The run shows the load, the first tries that failed and Maestro's messages as annotations, which can be read without a login.
 - The flows run on `x86_64`, and a phone has `arm64`. A fault in native code for `arm64` alone still shows only on the Mac or on a phone.
 - Each run builds the app anew. Reusing the native build, as ADR-0017 does for iOS, is the next step if the build takes too long.
