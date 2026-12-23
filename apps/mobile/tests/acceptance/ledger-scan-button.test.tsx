@@ -152,28 +152,31 @@ const NOT_READ = [
 
 // Where the button is
 
-test('[LEDGER-575.1] [SHELL-114.1] shows the scan button left of Add while the setting is on, wherever New Expense is opened from', async () => {
-  await startWithGroups({ Brisbane: ['Casey'] });
-  const add = { name: 'Add', icon: 'checkmark', variant: 'prominent' };
-  const openBoth = async () => {
-    const seen = [];
-    for (const open of [openNewExpense, () => openNewExpenseIn('Brisbane')]) {
+test.each([
+  { from: 'the Expenses tab', open: openNewExpense },
+  { from: 'a group’s screen', open: () => openNewExpenseIn('Brisbane') },
+])(
+  '[LEDGER-575.1] [SHELL-114.1] shows the scan button left of Add while the setting is on, on a form opened from $from',
+  async ({ open }) => {
+    await startWithGroups({ Brisbane: ['Casey'] });
+    const look = async () => {
       await open();
-      seen.push(rightOfHeader());
+      const seen = rightOfHeader();
       await press('Cancel');
       await expectFormClosed();
-    }
-    return seen;
-  };
+      return seen;
+    };
 
-  const off = await openBoth();
-  await setScanning(true);
-  const on = await openBoth();
+    const off = await look();
+    await setScanning(true);
+    const on = await look();
 
-  expect(off).toEqual([[add], [add]]);
-  const both = [{ name: SCAN, icon: 'doc.viewfinder', variant: 'plain' }, add];
-  expect(on).toEqual([both, both]);
-});
+    const add = { name: 'Add', icon: 'checkmark', variant: 'prominent' };
+    const scan = { name: SCAN, icon: 'doc.viewfinder', variant: 'plain' };
+    expect(off).toEqual([add]);
+    expect(on).toEqual([scan, add]);
+  },
+);
 
 test('[LEDGER-575.1] has no scan button on Edit Expense', async () => {
   await openForm();
