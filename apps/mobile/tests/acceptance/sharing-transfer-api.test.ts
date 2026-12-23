@@ -34,6 +34,7 @@ import {
   uploadAs,
   uploads,
   uploadedContent,
+  whenAnswered,
   sealed,
   renameGroup,
   NOW,
@@ -447,6 +448,74 @@ async function danaKAsked() {
   const N = await asks(fresh, world.invite, { memberId: null });
   return { ...world, fresh, N };
 }
+
+describe('SHARING-352.3', () => {
+  test('[SHARING-352.3] leaves the key that a join under way has saved, and no other key of the move, when the replacement fails, and the ledger it joins syncs', async () => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    await dana.groups.createGroup(dana.database, 'Osaka', dana.identity);
+    const osaka = (await dana.groups.listGroups(dana.database)).find(
+      ({ name }) => name === 'Osaka',
+    )!.id;
+    expect(
+      await on(dana, () => dana.sharing.prepareInvite(dana.database, osaka)),
+    ).toMatchObject({ code: expect.any(String) });
+    const joins = (phone: Phone) =>
+      on(phone, () => phone.sharing.askJoinResult(phone.database, invite.code));
+    const evan = await phoneOf('Evan', invite);
+    setClock(evan, LATER);
+    await approves(taylor, brisbane, await asks(evan, invite));
+    expect(await joins(evan)).toMatchObject({ outcome: 'joined' });
+    const fresh = await phoneOf('Dana K.', invite);
+    setClock(fresh, LATER);
+    await approves(
+      taylor,
+      brisbane,
+      await asks(fresh, invite, { memberId: null }),
+    );
+
+    // The join has saved its key, and the snapshot's content is on its way.
+    const downloading = shown<void>();
+    const arrives = shown<void>();
+    whenAnswered('GET', async () => undefined);
+    whenAnswered('GET', () => {
+      downloading.show();
+      return arrives.seen;
+    });
+    const joining = joins(fresh);
+    await downloading.seen;
+    // Evan's phone leaves, so Dana's phone packs a key that the join does not have.
+    await sync(evan);
+    expect(
+      await on(evan, () =>
+        evan.sharing.leaveSharedGroup(evan.database, brisbane),
+      ),
+    ).toMatchObject({ outcome: 'left' });
+    await sync(dana);
+    await sync(dana);
+    expect(secureStoreEntry(dana, keyEntry(brisbane, 2))).toBeDefined();
+    const saved: (string | undefined)[] = [];
+
+    const { received } = await transfers(dana, fresh, {
+      beforeWrite: async () => {
+        for (const entry of [keyEntry(brisbane, 2), keyEntry(osaka, 1)])
+          saved.push(secureStoreEntry(fresh, entry)?.value);
+        throw new Error('No room left on the phone');
+      },
+    });
+
+    expect(received).toEqual({ outcome: 'failed', reason: 'not-written' });
+    expect(saved).toEqual([expect.any(String), expect.any(String)]);
+    expect(secureStoreEntry(fresh, keyEntry(brisbane, 2))).toBeUndefined();
+    expect(secureStoreEntry(fresh, keyEntry(osaka, 1))).toBeUndefined();
+    expect(secureStoreEntry(fresh, keyEntry(brisbane, 1))).toBeDefined();
+    arrives.show();
+    expect(await joining).toEqual({ outcome: 'joined', groupId: brisbane });
+    await addExpense(fresh, { title: 'Lunch' });
+    await sync(fresh);
+    await sync(taylor);
+    expect(await titles(taylor)).toContain('Lunch');
+  });
+});
 
 describe('SHARING-501.1', () => {
   /** Whom each of the group's members on `phone` has a phone as, by name: the user ID, or null. */
