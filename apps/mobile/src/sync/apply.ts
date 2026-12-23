@@ -5,6 +5,8 @@ import {
   type SyncEvent,
   type SyncRecord,
   type SyncRefusal,
+  type SyncStamp,
+  type SyncUnits,
 } from '@shared-expense/domain';
 import { applyMergedCategory } from '../categories/merged-category';
 import { groupUncategorized } from '../categories/repository';
@@ -18,7 +20,7 @@ import { isMarked, markIfOverridden } from './own-money';
 import { markRepaymentIfOverridden } from './own-repayment-money';
 import { pendingMoney } from './pending-money';
 import { orderSyncedRows } from './positions';
-import { applyRoster } from './roster';
+import { applyRoster, readRoster } from './roster';
 import {
   latestStamp,
   mergeRecordEvent,
@@ -27,6 +29,7 @@ import {
   sharedGroup,
   storeSyncRecord,
   updateReceived,
+  writeLocalChange,
 } from './records';
 import { undoRefusedEvent } from './undo-refused';
 
@@ -132,6 +135,11 @@ export async function applyReceivedEvents(
   let visibleChange = false;
   const toOrder = new Set<'member' | 'category'>();
   let rosterChanged = false;
+  /**
+   * Whom this phone's own event about its roster entry says that it represents, and the stamp
+   * of the entry once that event is merged.
+   */
+  let own: { member: SyncUnits['device']['member']; by: SyncStamp } | undefined;
   async function project(
     record: SyncRecord,
     previous: SyncRecord | undefined,
@@ -248,6 +256,16 @@ export async function applyReceivedEvents(
     );
     const { changes } = await storeSyncRecord(tx, groupId, record, created);
     if (
+      event.type === 'device' &&
+      record.type === 'device' &&
+      event.id === group.device &&
+      received.device === group.device
+    )
+      own = {
+        member: event.units.member!.value,
+        by: record.units.member!.stamp,
+      };
+    if (
       (event.type === 'expense' || event.type === 'repayment') &&
       'units' in event &&
       event.units.money
@@ -280,6 +298,22 @@ export async function applyReceivedEvents(
   if (settle) {
     for (const { record, previous, ms } of await settle()) {
       await project(record, previous, ms);
+      visibleChange = true;
+    }
+  }
+  if (own) {
+    const { member, by } = own;
+    const now = (await readRoster(tx, groupId)).get(group.device)!;
+    // The event of a move's finish, when an event before it has a later stamp: an approval of
+    // the request to join that the phone had sent before the move (SHARING-502.1). An event
+    // after it, such as a removal, has the last word: the stamp is another one by then.
+    if (
+      member &&
+      now.value &&
+      now.value.memberId !== member.memberId &&
+      compareSyncStamps(now.stamp, by) === 0
+    ) {
+      await writeLocalChange(tx, group, 'device', group.device, { member });
       visibleChange = true;
     }
   }

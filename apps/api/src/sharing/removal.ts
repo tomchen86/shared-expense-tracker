@@ -28,6 +28,14 @@ import { revokeValidInvite } from './invites';
 type RemovalRefusal = EventApiRefusal | RotationRefusal;
 
 /**
+ * Whether the member device `m`, a row of `group_members`, was approved and has not finished
+ * joining: the handover of its approval is still kept (SHARING-185.1). A part of a statement.
+ */
+export const stillJoining = (tx: TransactionSql) => tx`EXISTS (
+  SELECT FROM invite_handovers h JOIN group_invites i ON i.code = h.code
+  WHERE i.group_id = m.group_id AND h.device_id = m.device_id)`;
+
+/**
  * Deletes what the API keeps for these devices in the group: that they are member
  * devices, with their progress and whether they wait for a snapshot, the snapshots made
  * for them, their boxes and their handovers (SHARING-250.2, SHARING-254.1).

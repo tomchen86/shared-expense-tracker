@@ -40,6 +40,7 @@ import {
   readStoredDevice,
 } from './device-identity';
 import { deleteGroupKey, storeGroupKey } from './group-key';
+import { keysOfJoinsUnderWay } from './join-keys';
 import { renewBeforeCopyConfirmation } from './join-requests';
 import { openSignedSocket } from './signed-socket';
 import { finishTransfer, type FinishOutcome } from './transfer-finish';
@@ -915,13 +916,35 @@ async function receiveThrough(
       await files.replaceWithExportFile(
         database,
         path,
-        steps.replaceLocalData,
+        // Asked once more where no join can come between the answer and the replacement
+        // (SHARING-503.1).
+        (replace) =>
+          steps.replaceLocalData(async (tx) => {
+            if ((await sharedLedgersIn(tx)).length > 0)
+              throw new Error('In a shared ledger since Replace was pressed');
+            await replace(tx);
+          }),
         (tx) => takeOver(tx, own, device.boxKey, transferId),
       );
     } catch {
+      // Whatever stopped it, a ledger the phone has joined since keeps its keys, and a join
+      // under way the ones it saved. The joins are read first: one that ends in between is
+      // in the ledgers read next.
+      const joining = await keysOfJoinsUnderWay(database);
+      const joined = await sharedLedgersIn(database);
       for (const { groupId, epoch } of bundle.keys)
-        await deleteGroupKey(groupId, epoch).catch(() => undefined);
-      return end(failed('not-written'));
+        if (
+          !joined.some((ledger) => ledger.groupId === groupId) &&
+          !joining
+            .filter((join) => join.groupId === groupId)
+            .some((join) => epoch <= join.epoch)
+        )
+          await deleteGroupKey(groupId, epoch).catch(() => undefined);
+      return end(
+        joined.length > 0
+          ? { outcome: 'member', groups: joined.map(({ name }) => name) }
+          : failed('not-written'),
+      );
     }
   } finally {
     if (directory !== undefined)

@@ -64,6 +64,20 @@ export async function dropJoinKeys(database: SqlExecutor, code: string) {
 }
 
 /**
+ * The groups that this phone is joining and has not joined yet, each with the epoch up to
+ * which that saved its keys. A move that replaces nothing leaves them (SHARING-503.1).
+ */
+export async function keysOfJoinsUnderWay(database: SqlExecutor) {
+  const requests = await database.all<{ code: string }>(
+    'SELECT code FROM join_requests WHERE code IS NOT NULL',
+  );
+  const saved = await Promise.all(
+    requests.map(({ code }) => readJoinKeys(code)),
+  );
+  return saved.filter((keys) => keys !== undefined);
+}
+
+/**
  * Delete the manifest last so a retry can find every key that remains (SHARING-321.1).
  */
 export async function discardJoinKeysForIdentityChange(
