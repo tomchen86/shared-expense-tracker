@@ -12,6 +12,7 @@ import {
   DIN_TAI_FUNG,
   NO_STORE,
   SEARCH_STORES,
+  addExpenseAt,
   formText,
   mapSearches,
   openStoreSheet,
@@ -80,6 +81,8 @@ test('[SYNC-390.4] [LEDGER-253.7] lists a new store and a changed address in the
     Brisbane: ['Casey', 'Blake'],
     Tokyo: ['Dana'],
   });
+  // An expense of the user's own: the recent stores are those of every expense.
+  await addExpenseAt('Home Bakery');
   await openNewExpense();
   await fillForm({ title: 'Mocha', amount: '6.00' });
   await chooseGroup('Tokyo');
@@ -92,6 +95,7 @@ test('[SYNC-390.4] [LEDGER-253.7] lists a new store and a changed address in the
     row(STARBUCKS),
     row(DIN_TAI_FUNG),
     row(STALL),
+    ['Home Bakery', null, false],
     SEARCH,
   ]);
   await pressStoreSystemMenuRow(0);
@@ -179,7 +183,7 @@ test('[LEDGER-590.1] lists the stores as they are each time the Store menu opens
   ]);
 });
 
-test('[LEDGER-590.1] [LEDGER-255.2] [LEDGER-256.2] keeps the recent stores the open Store sheet lists while others arrive, for a text typed too, sends no second search, and lists the others the next time it opens', async () => {
+test('[LEDGER-590.1] [LEDGER-255.2] [LEDGER-256.2] keeps the recent stores the open Store sheet lists while others arrive, for a text typed too, sends no second search, centers the next one on the newest store, and lists the others the next time it opens', async () => {
   const { brisbane, dinner } = await startWithStores();
   await openNewExpense();
   await openStoreSystemMenu();
@@ -196,6 +200,16 @@ test('[LEDGER-590.1] [LEDGER-255.2] [LEDGER-256.2] keeps the recent stores the o
 
   expect(storeChoices()).toEqual([...opened, 'Use “ta”']);
   expect(mapSearches()).toHaveLength(1);
+  await typeInSearch('tai');
+  expect(storeChoices()).toEqual([
+    placeName(DIN_TAI_FUNG),
+    placeName(STARBUCKS),
+    'Use “tai”',
+  ]);
+  expect(mapSearches().map(({ text, center }) => [text, center])).toEqual([
+    ['ta', { latitude: 25.033493, longitude: 121.529961 }],
+    ['tai', { latitude: 25.033964, longitude: 121.564468 }],
+  ]);
   await typeInSearch('');
   expect(storeChoices()).toEqual(opened);
   await pressStoreChoice(placeName(STARBUCKS));

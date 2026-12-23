@@ -103,6 +103,7 @@ import { selectedTab } from './shell-tabs-app';
 import {
   at,
   baseOf,
+  categoryOf,
   changed,
   created,
   eventsOf,
@@ -1803,6 +1804,71 @@ test('[SHARING-109.3] sends the card of a change made with no network the next t
   expect(lastCard(link).name).toBe('Bris');
 });
 
+test('[SHARING-109.3] sends the same card once more when a phone leaves whose member has another, and keeps the invite the API still has', async () => {
+  await startAt(BRISBANE);
+  const ids = await members('Brisbane');
+  const link = await invitedAndLeft('Brisbane');
+  const id = await groupId('Brisbane');
+  const phoneB = 'c0000000-0000-4000-8000-0000000000b0';
+  const phoneC = 'c0000000-0000-4000-8000-0000000000c0';
+  const casey = {
+    memberId: ids.Casey,
+    userId: 'c0000000-0000-4000-8000-0000000000ca',
+    boxKey: 'bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75',
+  };
+  for (const [counter, phone] of [phoneB, phoneC].entries())
+    await receive(
+      id,
+      created('device' as never, phone, at(T - 3_000, counter), {
+        member: casey,
+      }),
+    );
+  await waitForCards(2);
+  const before = openedCard(inviteRequests()[1], partsOf(link).secret);
+
+  // Stamped before the invite, so SHARING-284.1 leaves the invite alone.
+  await receive(
+    id,
+    changed(
+      'device' as never,
+      phoneC,
+      at(T - 1_000),
+      { member: null },
+      { member: at(T - 3_000, 1) },
+    ),
+  );
+  await waitForCards(3);
+
+  expect(codeIn(inviteRequests()[2])).toBe(partsOf(link).code);
+  expect(openedCard(inviteRequests()[2], partsOf(link).secret)).toBe(before);
+  expect(lastCard(link).members[1]).toMatchObject({ hasDevice: true });
+  const food = await categoryOf('Brisbane', 'Food & Dining');
+  await receive(
+    id,
+    created('expense', 'e0000000-0000-4000-8000-0000000000e1', at(T - 500), {
+      title: 'Dinner',
+      date: '2026-10-30',
+      note: null,
+      category: { id: food.id, name: food.name, color: food.color },
+      money: {
+        amountMinor: 10_001,
+        currency: 'USD',
+        payments: [{ participant: ids.Casey, amountMinor: 10_001 }],
+        shares: [{ participant: ids.Casey, amountMinor: 10_001 }],
+      },
+      trashed: false,
+    }),
+  );
+  for (let turn = 0; turn < 20; turn += 1) await settle();
+  expect(await expenseTitled('Dinner')).toMatchObject({ amountMinor: 10_001 });
+  expect(inviteRequests()).toHaveLength(3);
+  expect((await unsent()).map(({ content }) => content.type)).toEqual([
+    'invite',
+  ]);
+  expect(alertsShown()).toEqual([]);
+  expect(await invited('Brisbane')).toBe(link);
+});
+
 test('[SHARING-109.3] sends no card when neither the name nor the members changed', async () => {
   await startAt(BRISBANE);
   await invitedAndLeft('Brisbane');
@@ -1844,7 +1910,7 @@ test('[SHARING-109.3] sends no card for a group whose invite was revoked, or has
   expect(asked()).toBe(sent);
 });
 
-test('[SHARING-109.3] deletes the invite without a word when the API says that there is no such invite: Invite closes, and the next one has a new code', async () => {
+test('[SHARING-505.1] deletes the invite without a word when the API says that there is no such invite: Invite closes, and the next one has a new code', async () => {
   await startAt(ALONE);
   const { code } = partsOf(await invited('Brisbane'));
   const id = await groupId('Brisbane');
@@ -1872,7 +1938,7 @@ test('[SHARING-109.3] deletes the invite without a word when the API says that t
   expect(inviteRequests().map(codeIn)).toEqual([code, code, next]);
 });
 
-test('[SHARING-109.3] deletes the invite, which it shows at first, when the card that got no answer goes out as Invite opens and there is no such invite', async () => {
+test('[SHARING-505.1] [SHARING-109.3] deletes the invite, which it shows at first, when the card that got no answer goes out as Invite opens and there is no such invite', async () => {
   await startAt(ALONE);
   const link = await invitedAndLeft('Brisbane');
   goOffline();
@@ -1890,6 +1956,33 @@ test('[SHARING-109.3] deletes the invite, which it shows at first, when the card
   expect(alertsShown()).toEqual([]);
   await pressInvite();
   expect(partsOf(shownLink()!).code).not.toBe(partsOf(link).code);
+});
+
+test('[SHARING-505.1] deletes only the invite whose card was refused when another phone’s invite arrives before that answer', async () => {
+  await startAt(ALONE);
+  const { code } = partsOf(await invitedAndLeft('Brisbane'));
+  const id = await groupId('Brisbane');
+  revokedByAnotherPhone(code);
+  inviteByAnotherPhone(id, CODE_B);
+  const release = keepAnswersBack(isPutInvite);
+  await renameGroupTo('Brisbane', 'Brissie');
+  await waitForCards(2);
+
+  await receive(
+    id,
+    created('invite', CODE_B, at(T + 1_000), {
+      link: { secret: SECRET_B, expiresAtMs: T + WEEK + 1_000 },
+    }),
+  );
+  await release();
+  for (let turn = 0; turn < 20; turn += 1) await settle();
+
+  const deletions = (await unsent())
+    .map(({ content }) => content)
+    .filter((content) => 'deleted' in content);
+  expect(deletions.map(({ id: gone }) => gone)).toEqual([code]);
+  expect(alertsShown()).toEqual([]);
+  expect(await invited('Brissie')).toBe(LINK_B);
 });
 
 test.each([

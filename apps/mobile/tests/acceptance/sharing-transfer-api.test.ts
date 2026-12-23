@@ -18,6 +18,7 @@ import {
   Prepared,
   answerNext,
   answerOn,
+  downloads,
   everythingIn,
   goOffline,
   goOnline,
@@ -565,6 +566,42 @@ describe('SHARING-501.1', () => {
     await settled(newer, taylor);
     await expectStillDana(world, newer);
   });
+
+  test('[SHARING-502.1] goes back to the old phone’s member on every phone when the approval and the finish come on two pages', async () => {
+    const world = await danaKAsked();
+    const { taylor, dana, fresh, brisbane, N } = world;
+    const { received, newer } = await transfers(dana, fresh, {
+      beforeWrite: async () => goOffline(),
+    });
+    expect(received).toEqual({ outcome: 'waiting' });
+    goOnline();
+    setApiTime(LATER + 2 * MINUTE);
+    setClock(taylor, LATER + 2 * MINUTE);
+    await approves(taylor, brisbane, N);
+    const approved = (await storedEvents(brisbane)).length;
+    // More than a page holds (SYNC-57.3), between the approval's events and the finish's.
+    for (const title of ['One', 'Two', 'Three', 'Four', 'Five'])
+      await addExpense(taylor, { title, note: 'a'.repeat(60_000) });
+    await sync(taylor);
+    setApiTime(LATER + 3 * MINUTE);
+    setClock(newer, LATER + 3 * MINUTE);
+    const from = mark();
+
+    await sync(newer);
+
+    await settled(newer, taylor);
+    await expectStillDana(world, newer);
+
+    const finish = (await storedEvents(brisbane)).findIndex(
+      ({ deviceId: by }) => by === N,
+    );
+    const pagesFrom = (await downloads(newer, from)).map((query) =>
+      Number(new URLSearchParams(query).get('after')),
+    );
+    expect(
+      pagesFrom.filter((cursor) => cursor >= approved && cursor <= finish),
+    ).not.toEqual([]);
+  });
 });
 
 describe('SHARING-503.1', () => {
@@ -745,7 +782,7 @@ describe('SHARING-504.1', () => {
     await expectTaken(taylor, N, stamp);
   });
 
-  test('[SHARING-504.1] keeps the stamp it sent, and checks it again at the next sync, when the request sent again is refused for the clock too', async () => {
+  test('[SHARING-504.1] [SYNC-86.3] keeps the stamp it sent, and checks it again at the next sync, when the request sent again is refused for the clock too', async () => {
     const { taylor, dana, fresh, brisbane } = await ready();
     const { received, newer, N } = await transfers(dana, fresh, {
       beforeReplace: async () => setClock(fresh, AT + HOUR),

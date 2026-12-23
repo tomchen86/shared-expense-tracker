@@ -1894,7 +1894,7 @@ describe('SHARING-284.1', () => {
     ).toBe(404);
   });
 
-  test('[SHARING-284.1] keeps the invite, with no deletion written, when its revocation gets no answer, and asks again after the next sync', async () => {
+  test('[SHARING-284.1] [SHARING-109.3] keeps the invite, with no deletion written, when neither its revocation nor its card gets an answer, and asks again after the next sync', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids } = world;
     const invitesHeld = async () =>
@@ -1904,10 +1904,37 @@ describe('SHARING-284.1', () => {
           [brisbane],
         )
       ).map(({ id }) => id);
+    /** The cards sent since `from`, once the first is answered, or is sent if none will be. */
+    const cardsSince = async (from: number, answered: boolean) => {
+      const cards = async () =>
+        (await sentBy(taylor, from)).filter(({ method }) => method === 'PUT');
+      for (let turns = 0; turns < 5_000; turns += 1) {
+        const [first] = await cards();
+        if (first && (first.status !== undefined || !answered)) break;
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      return (await cards()).map(({ status, reached }) => ({
+        status,
+        reached,
+      }));
+    };
+    // In the app the card has followed Dana's phone, so the removal changes it (SHARING-109.3).
+    const joined = mark();
+    taylor.cards.refreshInviteCard(taylor.database, brisbane);
+    expect(await cardsSince(joined, true)).toEqual([
+      { status: 200, reached: true },
+    ]);
     noAnswerTo('DELETE');
+    noAnswerTo('PUT');
+    const removing = mark();
+    const stop = taylor.cards.watchInviteCards(taylor.database);
 
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
 
+    expect(await cardsSince(removing, false)).toEqual([
+      { status: undefined, reached: false },
+    ]);
+    stop();
     expect(await invitesHeld()).toEqual([invite.code]);
     expect(await unsent(taylor)).toEqual([]);
 
@@ -2018,7 +2045,29 @@ describe('SHARING-500.1', () => {
     expect((await reads(taylor, made.code)).status).toBe(200);
   });
 
-  test('[SHARING-500.1] [SHARING-109.3] deletes an invite stamped later than the removal that revoked it, on the phone that made it and on the others', async () => {
+  /** The invites of Brisbane that `phone` holds and that are valid at `now`. */
+  const held = async (phone: Phone, brisbane: string, now: number) =>
+    (
+      await phone.database.all<{ id: string }>(
+        'SELECT id FROM group_invites WHERE groupId = ? AND expiresAtMs > ?',
+        [brisbane, now],
+      )
+    ).map(({ id }) => id);
+
+  /** `phone` syncs with the app open: it sends its invite's card when that is due (SHARING-109.3). */
+  async function syncsInTheApp(phone: Phone, brisbane: string, now: number) {
+    const stop = phone.cards.watchInviteCards(phone.database);
+    await sync(phone);
+    for (
+      let turns = 0;
+      turns < 5_000 && (await held(phone, brisbane, now)).length;
+      turns += 1
+    )
+      await new Promise((resolve) => setImmediate(resolve));
+    stop();
+  }
+
+  test('[SHARING-500.1] [SHARING-505.1] deletes an invite stamped later than the removal that revoked it, on the phone that made it and on the others', async () => {
     const world = await danaIn();
     const { invite, taylor, dana, brisbane, ids } = world;
     const { phone: casey } = await joins(invite, 'Casey', {
@@ -2036,28 +2085,77 @@ describe('SHARING-500.1', () => {
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     expect(await reads(taylor, made.code)).toEqual(NO_INVITE);
     setClock(casey, now + 3 * MINUTE);
-    const stop = casey.cards.watchInviteCards(casey.database);
-    const held = async (phone: Phone) =>
-      (
-        await phone.database.all<{ id: string }>(
-          'SELECT id FROM group_invites WHERE groupId = ? AND expiresAtMs > ?',
-          [brisbane, now],
-        )
-      ).map(({ id }) => id);
 
-    await sync(casey);
-    for (let turns = 0; turns < 5_000 && (await held(casey)).length; turns += 1)
-      await new Promise((resolve) => setImmediate(resolve));
-    stop();
+    await syncsInTheApp(casey, brisbane, now);
 
-    expect(await held(casey)).toEqual([]);
+    expect(await held(casey, brisbane, now)).toEqual([]);
     await sync(casey);
     await sync(taylor);
-    expect(await held(taylor)).toEqual([]);
+    expect(await held(taylor, brisbane, now)).toEqual([]);
     const again = await invites(taylor, brisbane);
     if (typeof again === 'string') throw new Error(`No invite: ${again}`);
     expect(again.code).not.toBe(made.code);
     expect((await reads(casey, again.code)).status).toBe(200);
+  });
+
+  test('[SHARING-505.1] [SHARING-109.3] deletes an invite stamped later than the leaving of its member’s other phone, though the card is the same as before', async () => {
+    const world = await danaIn();
+    const { invite, taylor, dana, brisbane, key, ids } = world;
+    // Another phone's event has Dana's second phone represent Dana too: it joined as Casey.
+    const { phone: second, device: S } = await joins(invite, 'Second', {
+      memberId: ids.Casey,
+    });
+    const now = NOW + 7 * DAY + MINUTE;
+    setApiTime(now);
+    for (const phone of [taylor, dana, second]) setClock(phone, now);
+    await uploadAs(
+      taylor,
+      key,
+      [
+        {
+          version: 1,
+          stamp: await stampOf(taylor, now),
+          type: 'device',
+          id: S,
+          units: {
+            member: {
+              value: {
+                memberId: ids.Dana,
+                userId: dana.identity.userId,
+                boxKey: await boxKeyOf(second),
+              },
+            },
+          },
+        },
+      ],
+      { groupId: brisbane },
+    );
+    for (const phone of [taylor, dana, second]) await sync(phone);
+    // Dana's first phone is 2 minutes ahead, which the API lets pass (SHARING-34.2).
+    setClock(dana, now + 2 * MINUTE);
+    const made = await invites(dana, brisbane);
+    if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+    setApiTime(now + MINUTE);
+    for (const phone of [taylor, second]) setClock(phone, now + MINUTE);
+    expect(await leave(second, brisbane)).toEqual({ outcome: 'left' });
+    await sync(taylor);
+    expect(await reads(taylor, made.code)).toEqual(NO_INVITE);
+    setClock(dana, now + 3 * MINUTE);
+    const from = mark();
+
+    await syncsInTheApp(dana, brisbane, now);
+
+    expect(await held(dana, brisbane, now)).toEqual([]);
+    expect(await createdBy(dana, from)).toEqual([
+      { code: made.code, status: 404 },
+    ]);
+    await sync(dana);
+    await sync(taylor);
+    expect(await held(taylor, brisbane, now)).toEqual([]);
+    const again = await invites(taylor, brisbane);
+    if (typeof again === 'string') throw new Error(`No invite: ${again}`);
+    expect(again.code).not.toBe(made.code);
+    expect((await reads(dana, again.code)).status).toBe(200);
   });
 });
 
