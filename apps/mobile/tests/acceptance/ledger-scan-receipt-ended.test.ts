@@ -81,7 +81,7 @@ test.each([
   ['recognize 0', 'goes on after all', undefined],
   ['recognize 0', 'then fails', new Error('There is no such page')],
 ])(
-  '[LEDGER-588.1] ends at once at the step "%s" of the first of ten pages, and reads no other when that step %s',
+  '[LEDGER-588.1] ends at once at the step "%s" of the first of ten pages, and reads nothing else, no other part of that page either, when that step %s',
   async (step, _, late) => {
     const firstPage = hold(step);
     userChooses(Array.from({ length: 10 }, () => PAGES[0]));
@@ -138,6 +138,28 @@ test('[LEDGER-588.1] opens no picker when it is ended while it waits for the cop
   expect(await soon(before)).toEqual(CANCELLED);
   expect(await soon(scan)).toEqual(CANCELLED);
   expect(steps('choose')).toEqual(['choose photos 10']);
+  firstPage();
+});
+
+test('[LEDGER-588.1] does not stand in the way of a scan started right after it was ended while it waited for those copies', async () => {
+  const firstPage = hold('recognize 0');
+  const gone = hold('give back');
+  userChooses(PAGES);
+  const before = scanReceipt('photos');
+  await reaches('recognize 0');
+  const { scan, end } = start('files');
+  await reaches('give back');
+
+  end();
+  userChooses([PAGES[0]]);
+  const other = scanReceipt('photos');
+  await moments(20);
+  expect(steps('choose')).toEqual(['choose photos 10']);
+  gone();
+  expect(await soon(before)).toEqual(CANCELLED);
+  expect(await soon(scan)).toEqual(CANCELLED);
+  expect(await soon(other)).toEqual(SOUP);
+  expect(steps('choose')).toEqual(['choose photos 10', 'choose photos 10']);
   firstPage();
 });
 

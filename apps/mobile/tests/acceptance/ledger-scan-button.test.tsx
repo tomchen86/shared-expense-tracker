@@ -1,10 +1,13 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import type { Database } from '../../src/storage';
 import {
+  DISCARD_CHANGES,
   addExpense,
+  addExpenseButton,
+  expectForm,
   expectFormClosed,
   fillForm,
   formButton,
@@ -19,6 +22,7 @@ import {
   restart,
   setAppLanguage,
   setRegionCurrency,
+  swipeFormDown,
   startExpenses,
   storedExpenses,
   watchAlerts,
@@ -46,6 +50,7 @@ import {
   openNewExpenseIn,
   opened,
   rightOfHeader,
+  saidFinished,
   scanButton,
   scanEnds,
   setScanning,
@@ -67,6 +72,7 @@ import {
 import { iconNames } from './shell-actions-app';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 import { linesIn } from './ledger-expense-list-app';
+import { nativeViews } from './shell-tabs-app';
 
 // The scan button on New Expense, what it starts, and what a scan says (LEDGER-575.1 to
 // LEDGER-579.1, LEDGER-582.1 to LEDGER-584.1, LEDGER-587.1). What a scan fills in is in
@@ -103,12 +109,24 @@ jest.mock('expo-localization', () => {
 
 let directory: string;
 let alerts: ReturnType<typeof watchAlerts>;
+/** What the database waits for before it answers a read. */
+let reads: Promise<void>;
 
 beforeEach(() => {
   jest.clearAllMocks();
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-button-'));
   const file = path.join(directory, 'app.db');
-  mockOpen = async () => phoneDatabase(file);
+  reads = Promise.resolve();
+  mockOpen = async () => {
+    const database = await phoneDatabase(file);
+    return {
+      ...database,
+      all: async (sql, parameters) => {
+        await reads;
+        return database.all(sql, parameters);
+      },
+    };
+  };
   allowWrites();
   resetPhone();
   resetScanner();
@@ -139,11 +157,12 @@ const lastAlert = () => ({
     .sort(),
 });
 
+const [DISCARD] = DISCARD_CHANGES;
 const OK = ['OK'];
 const OTHER_WAYS = [PHOTO, FILE, 'Cancel'].sort();
-const NO_TOTAL_FOUND = [
-  'No Total Found',
-  'No total in USD was found on the receipt, so the amount was not filled in.',
+const TOTAL_NOT_READ = [
+  'Unable to Read Total',
+  'No total in USD could be read from the receipt. Check the amount.',
 ];
 const NOT_READ = [
   'Unable to Read Receipt',
@@ -212,10 +231,10 @@ test('[LEDGER-575.1] has no scan button on a phone that cannot scan, nor before 
   expect(findScanButton()).toBeDefined();
 });
 
-test('[LEDGER-575.1] has a scan button only where the region’s currency has two decimal places', async () => {
+test('[LEDGER-575.1] has a scan button only where the form’s currency has two decimal places', async () => {
   let app = await openForm();
   const seen: [string, boolean][] = [];
-  for (const currency of ['JPY', 'KWD', 'XAU']) {
+  for (const currency of ['JPY', 'KWD', 'XAU', null]) {
     setRegionCurrency(currency);
     app = await restart(app);
     await openNewExpense();
@@ -225,7 +244,13 @@ test('[LEDGER-575.1] has a scan button only where the region’s currency has tw
     ['JPY', false],
     ['KWD', false],
     ['USD', true],
+    ['USD', true],
   ]);
+
+  // The form that is open stays in USD.
+  await leaveAndComeBack(() => setRegionCurrency('JPY'));
+  expect(formCurrency()).toBe('USD');
+  expect(findScanButton()).toBeDefined();
 });
 
 // The two gestures
@@ -274,6 +299,27 @@ test('[LEDGER-578.1] disables the button until the form has finished opening', a
   userChooses(null);
   await scanButton().choose(PHOTO);
   expect(opened()).toEqual(['photos']);
+});
+
+test('[LEDGER-578.1] enables the button of a form that came to rest before its data was read', async () => {
+  await startExpenses();
+  await setScanning(true);
+  let answer: () => void = () => undefined;
+  reads = new Promise((resolve) => {
+    answer = resolve;
+  });
+  await fireEvent.press(addExpenseButton());
+  await settle();
+
+  for (const view of nativeViews(/^RNS(Modal)?Screen$/))
+    await fireEvent(view, 'appear');
+  await settle();
+  expect(screen.queryByLabelText('Expense title')).toBeNull();
+
+  answer();
+  await expectForm('New Expense');
+  await settle();
+  expect(scanButton().disabled).toBe(false);
 });
 
 test.each([
@@ -374,6 +420,7 @@ test.each([
     picker();
     await settle();
     expect(showsReading()).toBe(true);
+    expect(iconNames(stopButton()!, 'ios')).toEqual(['stop.circle']);
     expect(announcements().filter((text) => /^Reading/.test(text))).toEqual([
       'Reading Receipt…',
     ]);
@@ -454,7 +501,6 @@ test('[LEDGER-587.1] stops reading, and fills in and says nothing when the text 
   const reading = hold('recognize 0');
   await scanButton().choose(PHOTO);
   expect(showsReading()).toBe(true);
-  expect(iconNames(stopButton()!, 'ios')).toEqual(['stop.circle']);
   const copies = hold('give back');
 
   await stopReading();
@@ -470,6 +516,7 @@ test('[LEDGER-587.1] stops reading, and fills in and says nothing when the text 
   expect(showsReading()).toBe(false);
   expect(scanButton().disabled).toBe(false);
   expect(alerts.shown()).toEqual([]);
+  expect(saidFinished()).toBe(0);
   expect(scanner.calls).not.toContain('open 1');
   expect(holdsACopy()).toBe(false);
 });
@@ -517,6 +564,24 @@ test.each([
       return async () => undefined;
     },
   ],
+  [
+    'a changed form is discarded',
+    async () => {
+      await fillForm({ title: 'Lunch' });
+      await press('Cancel');
+      await alerts.choose('Discard');
+      await expectFormClosed();
+      return async () => undefined;
+    },
+  ],
+  [
+    'the form is swiped down',
+    async () => {
+      await swipeFormDown();
+      await expectFormClosed();
+      return async () => undefined;
+    },
+  ],
 ])(
   '[LEDGER-587.1] ends the scan itself once %s, not only what it does to the form',
   async (_, leave) => {
@@ -536,20 +601,71 @@ test.each([
     expect(scanner.calls).not.toContain('open 1');
     await goOn();
     await expectFormClosed();
+    expect(alerts.shown().filter(([title]) => title !== DISCARD)).toEqual([]);
+    expect(saidFinished()).toBe(0);
+  },
+);
+
+test.each([
+  [
+    'Add was tapped',
+    async () => {
+      await fillForm({ title: 'Coffee run', amount: '8.75' });
+      return () => press('Add');
+    },
+  ],
+  ['the form was closed with Cancel', async () => () => press('Cancel')],
+  ['the form was swiped down', async () => swipeFormDown],
+])(
+  '[LEDGER-587.1] opens no camera once %s before the phone has said how it stands',
+  async (_, prepare) => {
+    onAndroid('ready');
+    await openForm();
+    const leave = await prepare();
+    const answer = hold('find camera');
+    await scanButton().tap();
+    expect(scanner.calls).toContain('find camera');
+
+    await leave();
+    await expectFormClosed();
+    answer();
+    await settle();
+    await settle();
+
+    expect(opened()).toEqual([]);
     expect(alerts.shown()).toEqual([]);
   },
 );
 
+test('[LEDGER-587.1] goes on reading when the user taps Cancel and then keeps editing', async () => {
+  await openForm();
+  await fillForm({ title: 'Lunch' });
+  userChooses([DELI]);
+  const reading = hold('recognize 0');
+  await scanButton().tap();
+
+  await press('Cancel');
+  expect(alerts.shown().map(([title]) => title)).toEqual([DISCARD]);
+  await alerts.choose('Keep Editing');
+  expect(showsReading()).toBe(true);
+
+  reading();
+  await scanEnds();
+  expect(formShows()).toEqual({ ...DELI_FILLED, title: 'Lunch' });
+});
+
 // What is said
 
-test('[LEDGER-582.1] fills in the rest and says that no total was found', async () => {
+test('[LEDGER-582.1] fills in the rest and says that no total could be read', async () => {
   await openForm();
 
   await doScan([NO_TOTAL]);
 
   expect(formShows()).toEqual({ ...DELI_FILLED, amount: '' });
-  expect(alerts.shown()).toEqual([NO_TOTAL_FOUND]);
+  expect(alerts.shown()).toEqual([TOTAL_NOT_READ]);
   expect(lastAlert().buttons).toEqual(OK);
+  // The alert says that the reading has ended.
+  expect(saidFinished()).toBe(0);
 });
 
 test.each([
@@ -557,7 +673,7 @@ test.each([
   ['a refund', REFUND],
   ['a shop’s sign', SIGN],
 ])(
-  '[LEDGER-582.1] leaves the form as it is and says that no total was found on %s',
+  '[LEDGER-582.1] leaves the form as it is and says that no total could be read from %s',
   async (_, page) => {
     await openForm();
     await fillForm({ title: 'Lunch' });
@@ -565,7 +681,7 @@ test.each([
     await doScan([page]);
 
     expect(formShows()).toEqual({ ...EMPTY, title: 'Lunch' });
-    expect(alerts.shown()).toEqual([NO_TOTAL_FOUND]);
+    expect(alerts.shown()).toEqual([TOTAL_NOT_READ]);
     expect(lastAlert().buttons).toEqual(OK);
     await alerts.choose('OK');
     expect(formShows()).toEqual({ ...EMPTY, title: 'Lunch' });
@@ -585,8 +701,8 @@ test('[LEDGER-582.1] reads the total in the form’s currency, and names that cu
   expect(formShows()).toEqual({ ...DELI_FILLED, amount: '' });
   expect(alerts.shown()).toEqual([
     [
-      'No Total Found',
-      'No total in EUR was found on the receipt, so the amount was not filled in.',
+      'Unable to Read Total',
+      'No total in EUR could be read from the receipt. Check the amount.',
     ],
   ]);
 });
@@ -709,7 +825,7 @@ test('[LEDGER-575.1] [LEDGER-577.1] [LEDGER-579.1] [LEDGER-582.1] names the butt
   await settle();
 
   expect(alerts.shown()).toEqual([
-    ['找不到總額', '收據上找不到以 USD 計的總額，因此沒有填入金額。'],
+    ['無法讀取總額', '無法從收據讀出以 USD 計的總額，請確認金額。'],
   ]);
   expect(lastAlert().buttons).toEqual(['好']);
 });
@@ -772,6 +888,7 @@ test('[LEDGER-584.1] says nothing and changes nothing when the camera or a picke
   expect(opened()).toEqual(['camera', 'photos', 'files']);
   expect(formShows()).toEqual({ ...EMPTY, title: 'Lunch' });
   expect(alerts.shown()).toEqual([]);
+  expect(saidFinished()).toBe(0);
 });
 
 const LATE_ENDS: [string, typeof DELI, Error | undefined][] = [

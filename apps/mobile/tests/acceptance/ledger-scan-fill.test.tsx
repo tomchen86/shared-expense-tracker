@@ -35,9 +35,11 @@ import {
   openNewExpenseIn,
   receipt,
   scanButton,
+  saidFinished,
   scanEnds,
   setScanning,
   showsReading,
+  stopReading,
 } from './ledger-scan-app';
 import { announcements } from './ledger-trash-app';
 import {
@@ -49,7 +51,8 @@ import {
 } from './receipt-scanner-stand-in';
 import { allowWrites, settle } from './shell-appearance-app';
 
-// What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.1): the text of made-up receipts
+// What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.1), and what stays
+// when the reading is stopped (LEDGER-587.1): the text of made-up receipts
 // goes through the app's own scan and the domain package's readReceipt.
 //
 // Runs on iOS. Each test starts the app on a phone database file of its own, in Taipei on
@@ -118,6 +121,7 @@ test('[LEDGER-580.1] fills in the total, the store and the date, says nothing an
   expect(alerts.shown()).toEqual([]);
   expect(await storedExpenses()).toEqual([]);
   expect(formButton('Add').disabled).toBe(false);
+  expect(saidFinished()).toBe(1);
 
   await press('Add');
   await expectFormClosed();
@@ -181,6 +185,22 @@ test.each(
   expect(formShows()).toEqual({ ...DELI_FILLED, date: dates.at(-1) });
 });
 
+test('[LEDGER-580.1] keeps the note and the category that the user gave while the receipt is read', async () => {
+  await openForm();
+
+  await scanAround('while the receipt is read', () =>
+    fillForm({ note: 'with Casey', category: 'Shopping' }),
+  );
+
+  expect(formShows()).toEqual(DELI_FILLED);
+  expect(formCategory()).toBe('Shopping');
+  await press('Add');
+  await expectFormClosed();
+  expect(await storedExpenses()).toEqual([
+    expect.objectContaining({ title: 'Harbour Deli', note: 'with Casey' }),
+  ]);
+});
+
 test.each([['31/10/2026'], ['30/10/2026']])(
   '[LEDGER-580.1] leaves the date at today for a receipt of %s',
   async (date) => {
@@ -231,6 +251,17 @@ test('[LEDGER-580.1] splits the total it fills in between the group’s members'
 
 // Another receipt
 
+/** Of this one, only the date is read, and it is after today. */
+const ONLY_TOMORROW = receipt({
+  date: '31/10/2026',
+  items: [
+    ['Soup', '6.50'],
+    ['Rye Bread', '4.00'],
+    ['Subtotal', '10.50'],
+    ['Total'],
+  ],
+});
+
 test.each([
   [
     'no store',
@@ -256,22 +287,79 @@ test.each([
   },
 );
 
-test.each([
-  ['the title', () => fillForm({ title: 'Lunch' }), { title: 'Lunch' }],
-  ['the amount', () => fillForm({ amount: '12' }), { amount: '12' }],
-  ['the date', () => chooseDate('2026-10-28'), { date: '2026-10-28' }],
-])(
-  '[LEDGER-581.1] keeps %s that the user changed after the first receipt, and takes the rest from the second',
-  async (_, change, changed) => {
+test('[LEDGER-581.1] has the first category again when the second receipt has no store', async () => {
+  await openForm();
+  const before = formCategory();
+  await doScan([
+    receipt({ store: 'Netflix', items: [['Plan', '15.99']], total: '15.99' }),
+  ]);
+  expect(formCategory()).toBe('Entertainment');
+
+  await doScan([
+    receipt({ date: '20/10/2026', items: GROCER_ITEMS, total: '23.00' }),
+  ]);
+
+  expect(formShows()).toEqual({ ...GROCER_FILLED, title: '' });
+  expect(formCategory()).toBe(before);
+});
+
+test.each(
+  ['before the second scan', 'while the second is read'].flatMap((when) =>
+    (
+      [
+        ['the title', { title: 'Lunch' }, []],
+        ['the amount', { amount: '12' }, []],
+        ['the date', { date: '2026-10-28' }, ['2026-10-28']],
+        // The first receipt's date, but the user's own choice now.
+        [
+          'the date, and back,',
+          { date: '2026-10-14' },
+          ['2026-10-28', '2026-10-14'],
+        ],
+      ] as const
+    ).map((each) => [when, ...each] as const),
+  ),
+)(
+  '[LEDGER-581.1] keeps what the user changed %s, %s and takes the rest from the second receipt',
+  async (when, _, changed, dates) => {
+    const change = async () => {
+      if (dates.length === 0) await fillForm(changed);
+      for (const date of dates) await chooseDate(date);
+    };
     await openForm();
     await doScan([DELI]);
-    await change();
 
-    await doScan([GROCER]);
+    if (when === 'before the second scan') await change();
+    userChooses([GROCER]);
+    const reading = hold('recognize 0');
+    await scanButton().tap();
+    expect(showsReading()).toBe(true);
+    if (when !== 'before the second scan') await change();
+    reading();
+    await scanEnds();
 
     expect(formShows()).toEqual({ ...GROCER_FILLED, ...changed });
   },
 );
+
+test('[LEDGER-587.1] keeps what the first receipt filled in when the reading of the second is stopped', async () => {
+  await openForm();
+  await doScan([DELI]);
+  userChooses([GROCER]);
+  const reading = hold('recognize 0');
+  await scanButton().tap();
+  expect(showsReading()).toBe(true);
+
+  await stopReading();
+  expect(formShows()).toEqual(DELI_FILLED);
+  reading();
+  await settle();
+  await settle();
+
+  expect(formShows()).toEqual(DELI_FILLED);
+  // Once, for the first receipt.
+  expect(saidFinished()).toBe(1);
+});
 
 test.each([
   ['is cancelled', () => userChooses(null), 0],
@@ -284,6 +372,11 @@ test.each([
     1,
   ],
   ['gives a text of which nothing is read', () => userChooses([SIGN]), 1],
+  [
+    'gives a text of which only a date after today is read',
+    () => userChooses([ONLY_TOMORROW]),
+    1,
+  ],
 ])(
   '[LEDGER-581.1] keeps what the first receipt filled in when the second scan %s',
   async (_, prepare, messages) => {

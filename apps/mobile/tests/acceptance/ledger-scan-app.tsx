@@ -25,6 +25,7 @@ import {
 import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 import { nativeViews, navigationBars, tapTab } from './shell-tabs-app';
+import { announcements } from './ledger-trash-app';
 
 // Scanning a receipt on New Expense (LEDGER-575.1 to LEDGER-587.1). The tests go through the
 // screens: they turn the setting on in Settings, press or hold the button in the form's header,
@@ -428,6 +429,11 @@ export async function doScan(pages: StandInPage[]) {
   await scanButton().tap();
   await scanEnds();
 }
+
+/** How often the screen reader was asked to say that the reading has ended (LEDGER-580.1). */
+export const saidFinished = () =>
+  announcements().filter((text) => /^(Finished Reading|讀取完成)$/.test(text))
+    .length;
 
 const READING = /^(Reading Receipt…|正在讀取收據…)$/;
 

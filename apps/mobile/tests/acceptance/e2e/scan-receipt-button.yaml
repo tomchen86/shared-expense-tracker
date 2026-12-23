@@ -3,9 +3,12 @@ name: '[LEDGER-585.1] Turns on Scan Receipts in Settings, holds the scan button 
 tags:
   - android
 ---
+# On Android, run this on an emulator image without the Play Store: one with it downloads Google's
+# scanner, whose own screen may then open, and the flow does not drive that.
+#
 # Only a device tells a tap from a long press, and shows the menu that iOS draws. A simulator has no
-# document camera, and an emulator without the Play Store cannot download Google's, so the flow ends
-# where the scan with it begins: with the system's question or with the app's message.
+# document camera, and such an emulator cannot download Google's, so the flow ends where the scan
+# with it begins: with the system's question or with a message of LEDGER-583.1.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
@@ -72,5 +75,5 @@ tags:
       platform: Android
     commands:
       - extendedWaitUntil:
-          visible: Unable to Scan
+          visible: Unable to Scan|Unable to Read Receipt
           timeout: 10000

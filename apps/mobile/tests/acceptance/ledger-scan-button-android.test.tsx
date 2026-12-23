@@ -10,9 +10,12 @@ import {
   pressInListDialog,
 } from './android-dialog-app';
 import {
+  expectFormClosed,
   formBarSides,
   openNewExpense,
   phoneDatabase,
+  press,
+  pressBack,
   resetPhone,
   restart,
   startExpenses,
@@ -38,20 +41,27 @@ import {
   showsReading,
   stopButton,
 } from './ledger-scan-app';
+import { setShortcut, shortcutOn } from './ledger-list-period-app';
 import { announcements } from './ledger-trash-app';
 import {
+  failAt,
   hold,
+  holdsACopy,
   letAllGo,
   onAndroid,
   resetScanner,
+  scanner,
   userChooses,
 } from './receipt-scanner-stand-in';
 import { iconNames, touchSize } from './shell-actions-app';
 import { allowWrites, settle } from './shell-appearance-app';
+import { tapTab } from './shell-tabs-app';
 
 // Android's own scan button (SHELL-114.1): an icon button whose long press opens the app's list
 // dialog, which TalkBack also offers as actions; and one scan through it, from the switch in
-// Settings to the filled form. The rules that are the same on iOS are tested there.
+// Settings to the filled form; the form closed with Back (LEDGER-587.1); and the document camera
+// that the switch has the system download (SHELL-113.1). The rules that are the same on iOS are
+// tested there.
 //
 // Runs on Android only, in Taipei on 2026-10-30, in a region whose currency is USD.
 
@@ -142,6 +152,11 @@ test('[LEDGER-575.1] [SHELL-110.1] has neither the switch nor the button on Andr
   await restart(app);
   await openNewExpense();
   expect(formBarSides().right).toEqual(['Add']);
+  await press('Cancel');
+  await expectFormClosed();
+  await tapTab('Settings');
+  await settle();
+  expect(screen.getByText('Quarter')).toBeTruthy();
   expect(screen.queryByText('Scan Receipts')).toBeNull();
 });
 
@@ -251,5 +266,72 @@ test.each([
       expect(opened().at(-1)).toBe(source);
     }
     expect(alerts.shown()).toHaveLength(2);
+  },
+);
+
+test('[LEDGER-587.1] ends the scan itself when the form is closed with Back', async () => {
+  await openForm();
+  userChooses([DELI, DELI]);
+  const reading = hold('recognize 0');
+  await scanButton().choose(PHOTO);
+  expect(holdsACopy()).toBe(true);
+
+  await pressBack();
+  await expectFormClosed();
+  await settle();
+  expect(holdsACopy()).toBe(false);
+
+  reading();
+  await settle();
+  await settle();
+  expect(scanner.calls).not.toContain('open 1');
+});
+
+test('[LEDGER-587.1] opens no camera once the form was closed with Back before the phone has said how it stands', async () => {
+  await openForm();
+  const answer = hold('find camera');
+  await scanButton().tap();
+  expect(scanner.calls).toContain('find camera');
+
+  await pressBack();
+  await expectFormClosed();
+  answer();
+  await settle();
+  await settle();
+
+  expect(opened()).toEqual([]);
+});
+
+// The download
+
+const downloads = () =>
+  scanner.calls.filter((call) => call === 'download camera').length;
+
+test.each([
+  ['does not answer', () => hold('download camera')],
+  ['refuses', () => failAt('download camera')],
+])(
+  '[SHELL-113.1] asks once for the document camera as the switch is turned on, and does not wait when the system %s',
+  async (_, prepare) => {
+    onAndroid('notDownloaded');
+    const app = await startExpenses();
+    await tapTab('Settings');
+    await settle();
+    expect(downloads()).toBe(0);
+    prepare();
+
+    await setShortcut('Scan Receipts', true);
+    expect(downloads()).toBe(1);
+    expect(shortcutOn('Scan Receipts')).toBe(true);
+
+    await restart(app);
+    await tapTab('Settings');
+    await settle();
+    expect(shortcutOn('Scan Receipts')).toBe(true);
+    expect(downloads()).toBe(1);
+
+    await setShortcut('Scan Receipts', false);
+    expect(downloads()).toBe(1);
+    expect(alerts.shown()).toEqual([]);
   },
 );

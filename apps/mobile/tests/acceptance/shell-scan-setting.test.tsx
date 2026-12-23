@@ -30,12 +30,10 @@ import {
 } from './ledger-list-period-app';
 import { SCAN, findScanButton } from './ledger-scan-app';
 import {
-  failAt,
   hold,
   letAllGo,
   onAndroid,
   resetScanner,
-  scanner,
 } from './receipt-scanner-stand-in';
 import {
   fakePhoneAppearance,
@@ -44,7 +42,7 @@ import {
 } from './shell-appearance-app';
 import { tab, tapTab } from './shell-tabs-app';
 
-// The switch that puts the scan button on New Expense (SHELL-110.1 to SHELL-113.1). Runs on iOS,
+// The switch that puts the scan button on New Expense (SHELL-110.1 to SHELL-112.1). Runs on iOS,
 // on phones of backup-app, which the tests can export from and import into; the module below the
 // app is the stand-in's, and `onAndroid` makes the phone one whose document camera is Google's.
 
@@ -131,9 +129,6 @@ async function offersToScan() {
   return found;
 }
 
-const downloads = () =>
-  scanner.calls.filter((call) => call === 'download camera').length;
-
 test('[SHELL-110.1] shows the switch, off at first, with what it does, between the period menu and the data', async () => {
   await startOn(phone);
 
@@ -167,18 +162,21 @@ test('[SHELL-110.1] shows nothing of it on a phone that cannot scan, nor before 
   expect(betweenPeriodsAndData()).toEqual(['Quarter', SWITCH, FOOTER, 'DATA']);
 });
 
-test('[SHELL-110.1] shows it only where the region’s currency has two decimal places', async () => {
+test('[SHELL-110.1] shows it only where the currency of New Expense has two decimal places', async () => {
   const seen: Record<string, string[]> = {};
-  for (const currency of ['JPY', 'KWD', 'TWD']) {
+  for (const currency of ['JPY', 'KWD', 'TWD', 'XAU', null]) {
     setRegionCurrency(currency);
     const app = await startOn(phone);
-    seen[currency] = betweenPeriodsAndData();
+    seen[String(currency)] = betweenPeriodsAndData();
     await close(app);
   }
   expect(seen).toEqual({
     JPY: ['Quarter', 'DATA'],
     KWD: ['Quarter', 'DATA'],
     TWD: ['Quarter', SWITCH, FOOTER, 'DATA'],
+    // New Expense is in USD there (LEDGER-15.1).
+    XAU: ['Quarter', SWITCH, FOOTER, 'DATA'],
+    null: ['Quarter', SWITCH, FOOTER, 'DATA'],
   });
 });
 
@@ -269,29 +267,3 @@ test('[SHELL-112.1] says that the switch could not be saved, leaves it as it was
   expect(shortcutOn(SWITCH)).toBe(true);
   expect(await offersToScan()).toBe(true);
 });
-
-test.each([
-  ['does not answer', () => hold('download camera')],
-  ['refuses', () => failAt('download camera')],
-])(
-  '[SHELL-113.1] asks once for the document camera as the switch is turned on, and does not wait when the system %s',
-  async (_, prepare) => {
-    onAndroid('notDownloaded');
-    const app = await startOn(phone);
-    expect(downloads()).toBe(0);
-    prepare();
-
-    await setShortcut(SWITCH, true);
-    expect(downloads()).toBe(1);
-    expect(await offersToScan()).toBe(true);
-    expect(alertsShown()).toEqual([]);
-
-    await close(app);
-    await startOn(phone);
-    expect(shortcutOn(SWITCH)).toBe(true);
-    const before = downloads();
-    await setShortcut(SWITCH, false);
-    expect(downloads()).toBe(before);
-    expect(alertsShown()).toEqual([]);
-  },
-);
