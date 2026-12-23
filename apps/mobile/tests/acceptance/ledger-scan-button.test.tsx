@@ -10,6 +10,7 @@ import {
   formButton,
   formCurrency,
   formTitle,
+  nameOf,
   openEditExpense,
   openNewExpense,
   phoneDatabase,
@@ -29,6 +30,8 @@ import {
   DELI_FILLED,
   EMPTY,
   FILE,
+  GROCER,
+  GROCER_FILLED,
   IN_EUROS,
   NO_TOTAL,
   PHOTO,
@@ -37,7 +40,9 @@ import {
   SIGN,
   doScan,
   findScanButton,
+  formComesToRest,
   formShows,
+  openNewExpenseAtRest,
   openNewExpenseIn,
   opened,
   rightOfHeader,
@@ -45,22 +50,26 @@ import {
   scanEnds,
   setScanning,
   showsReading,
+  stopButton,
+  stopReading,
 } from './ledger-scan-app';
 import { announcements, wait } from './ledger-trash-app';
 import {
   failAt,
   hold,
+  holdsACopy,
   letAllGo,
   onAndroid,
   resetScanner,
   scanner,
   userChooses,
 } from './receipt-scanner-stand-in';
+import { iconNames } from './shell-actions-app';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 import { linesIn } from './ledger-expense-list-app';
 
 // The scan button on New Expense, what it starts, and what a scan says (LEDGER-575.1 to
-// LEDGER-579.1, LEDGER-582.1 to LEDGER-584.1). What a scan fills in is in
+// LEDGER-579.1, LEDGER-582.1 to LEDGER-584.1, LEDGER-587.1). What a scan fills in is in
 // ledger-scan-fill.test.tsx, and Android's own button in ledger-scan-button-android.test.tsx.
 //
 // Runs on iOS. Each test starts the app on a phone database file of its own, in Taipei on
@@ -117,7 +126,7 @@ afterEach(async () => {
 async function openForm() {
   const app = await startExpenses();
   await setScanning(true);
-  await openNewExpense();
+  await openNewExpenseAtRest();
   return app;
 }
 
@@ -245,7 +254,24 @@ test('[LEDGER-577.1] offers a photo and a file when it is held, and opens the on
   expect(opened()).toEqual(['photos', 'files']);
 });
 
-// One scan at a time
+// When it is disabled
+
+test('[LEDGER-578.1] disables the button until the form has finished opening', async () => {
+  await startExpenses();
+  await setScanning(true);
+
+  await openNewExpense();
+  expect(scanButton().disabled).toBe(true);
+  await scanButton().tap();
+  expect(await scanButton().hold()).toEqual([]);
+  expect(opened()).toEqual([]);
+
+  await formComesToRest();
+  expect(scanButton().disabled).toBe(false);
+  userChooses(null);
+  await scanButton().choose(PHOTO);
+  expect(opened()).toEqual(['photos']);
+});
 
 test.each([
   ['its text was read', () => userChooses([DELI])],
@@ -312,7 +338,7 @@ test('[LEDGER-578.1] gives the next form a button that works, while the closed o
   await press('Cancel');
   await expectFormClosed();
 
-  await openNewExpense();
+  await openNewExpenseAtRest();
   expect(scanButton().disabled).toBe(false);
 
   userChooses(null);
@@ -397,6 +423,116 @@ test('[LEDGER-579.1] lets the user fill in the form and add the expense while it
     }),
   ]);
 });
+
+test('[LEDGER-579.1] goes on reading while the user is in another app', async () => {
+  await openForm();
+  userChooses([DELI]);
+  const reading = hold('recognize 0');
+  await scanButton().tap();
+
+  await leaveAndComeBack();
+  expect(showsReading()).toBe(true);
+  expect(scanButton().disabled).toBe(true);
+
+  reading();
+  await scanEnds();
+  expect(formShows()).toEqual(DELI_FILLED);
+});
+
+// Ending it
+
+test('[LEDGER-587.1] stops reading, and fills in and says nothing when the text comes after all', async () => {
+  await openForm();
+  await fillForm({ title: 'Lunch' });
+  userChooses([DELI, GROCER]);
+  const reading = hold('recognize 0');
+  await scanButton().choose(PHOTO);
+  expect(showsReading()).toBe(true);
+  expect(iconNames(stopButton()!, 'ios')).toEqual(['stop.circle']);
+  const copies = hold('give back');
+
+  await stopReading();
+  // At once, also while the copies are still being deleted.
+  expect(showsReading()).toBe(false);
+  expect(scanButton().disabled).toBe(false);
+
+  copies();
+  reading();
+  await settle();
+  await settle();
+  expect(formShows()).toEqual({ ...EMPTY, title: 'Lunch' });
+  expect(showsReading()).toBe(false);
+  expect(scanButton().disabled).toBe(false);
+  expect(alerts.shown()).toEqual([]);
+  expect(scanner.calls).not.toContain('open 1');
+  expect(holdsACopy()).toBe(false);
+});
+
+test('[LEDGER-587.1] scans another receipt after the reading of the first was stopped', async () => {
+  await openForm();
+  userChooses([DELI]);
+  const reading = hold('recognize 0');
+  await scanButton().tap();
+  await stopReading();
+
+  userChooses([GROCER]);
+  const second = hold('recognize 0');
+  await scanButton().choose(PHOTO);
+  expect(showsReading()).toBe(true);
+  // The first one's text comes while the second is being read.
+  reading();
+  await settle();
+  expect(showsReading()).toBe(true);
+  expect(scanButton().disabled).toBe(true);
+  expect(formShows()).toEqual(EMPTY);
+
+  second();
+  await scanEnds();
+  expect(formShows()).toEqual(GROCER_FILLED);
+  expect(alerts.shown()).toEqual([]);
+});
+
+test.each([
+  [
+    'the expense is being saved',
+    async () => {
+      await fillForm({ title: 'Coffee run', amount: '8.75' });
+      const writes = holdWrites();
+      await press('Add');
+      expect(showsReading()).toBe(false);
+      return writes.release;
+    },
+  ],
+  [
+    'the form is closed with Cancel',
+    async () => {
+      await press('Cancel');
+      await expectFormClosed();
+      return async () => undefined;
+    },
+  ],
+])(
+  '[LEDGER-587.1] ends the scan itself once %s, not only what it does to the form',
+  async (_, leave) => {
+    await openForm();
+    userChooses([DELI, GROCER]);
+    const reading = hold('recognize 0');
+    await scanButton().choose(PHOTO);
+    expect(holdsACopy()).toBe(true);
+
+    const goOn = await leave();
+    await settle();
+    expect(holdsACopy()).toBe(false);
+
+    reading();
+    await settle();
+    await settle();
+    expect(scanner.calls).not.toContain('open 1');
+    await goOn();
+    await expectFormClosed();
+    expect(alerts.shown()).toEqual([]);
+  },
+);
 
 // What is said
 
@@ -551,7 +687,7 @@ test.each(REASONS.filter(([, , , buttons]) => buttons === OTHER_WAYS))(
 
 // Traditional Chinese
 
-test('[LEDGER-575.1] [LEDGER-577.1] [LEDGER-579.1] [LEDGER-582.1] names the button, what it offers, the reading and the missing total in Traditional Chinese', async () => {
+test('[LEDGER-575.1] [LEDGER-577.1] [LEDGER-579.1] [LEDGER-582.1] names the button, what it offers, the reading, its end and the missing total in Traditional Chinese', async () => {
   await openForm();
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
   userChooses([IN_EUROS]);
@@ -560,6 +696,7 @@ test('[LEDGER-575.1] [LEDGER-577.1] [LEDGER-579.1] [LEDGER-582.1] names the butt
   expect(await scanButton('掃描收據').hold()).toEqual(['選擇照片', '選擇檔案']);
   await scanButton('掃描收據').tap();
   expect(linesIn(screen.container)).toContain('正在讀取收據…');
+  expect(nameOf(stopButton()!)).toBe('停止讀取');
   expect(announcements()).toContain('正在讀取收據…');
   reading();
   await settle();

@@ -9,7 +9,6 @@ import {
   fillForm,
   formButton,
   formCategory,
-  openNewExpense,
   phoneDatabase,
   press,
   resetPhone,
@@ -32,6 +31,7 @@ import {
   SIGN,
   doScan,
   formShows,
+  openNewExpenseAtRest,
   openNewExpenseIn,
   receipt,
   scanButton,
@@ -105,7 +105,7 @@ afterEach(async () => {
 async function openForm() {
   await startExpenses();
   await setScanning(true);
-  await openNewExpense();
+  await openNewExpenseAtRest();
 }
 
 test('[LEDGER-580.1] fills in the total, the store and the date, says nothing and saves nothing until Add is tapped', async () => {

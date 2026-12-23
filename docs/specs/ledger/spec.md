@@ -1245,9 +1245,14 @@ WHEN the user holds the scan button, the mobile app SHALL start no scan and offe
 - **WHEN** on Android a screen reader reads "Scan Receipt" and the user runs its action "Choose Photo", or "Choose File"
 - **THEN** the photo picker opens, or the file picker
 
-### Requirement: LEDGER-578.1 No second scan until the first has ended
+### Requirement: LEDGER-578.1 When the scan button is disabled
 
-WHILE a scan started on this form has not ended, or the expense is being saved (LEDGER-25.1), the mobile app SHALL disable the scan button (SHELL-49.1), so that neither a tap nor holding it does anything. A scan started on a form that is closed since does not disable the button of the next one.
+WHILE the form has not finished opening, a scan started on it has not ended, or the expense is being saved (LEDGER-25.1), the mobile app SHALL disable the scan button (SHELL-49.1), so that neither a tap nor holding it does anything. A scan that the user stopped (LEDGER-587.1), or whose form is closed since, disables nothing.
+
+#### Scenario: the form opens
+
+- **WHEN** New Expense is opened, and it is still moving into its place; and then it has come to rest
+- **THEN** the button is disabled; and it is enabled
 
 #### Scenario: from the tap to the end
 
@@ -1266,7 +1271,7 @@ WHILE a scan started on this form has not ended, or the expense is being saved (
 
 ### Requirement: LEDGER-579.1 While a receipt is being read
 
-WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator and "Reading Receipt…" ("正在讀取收據…") above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says.
+WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取") above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says. Going to another app and back does not end the scan.
 
 #### Scenario: the row comes and goes
 
@@ -1277,6 +1282,59 @@ WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mob
 
 - **WHEN** while a receipt is being read, "Coffee run" and "8.75" are typed and Add is tapped
 - **THEN** the form closes, and one expense is saved: "Coffee run", 875 USD
+
+#### Scenario: another app
+
+- **WHEN** while the deli's receipt (LEDGER-580.1) is being read, the user goes to another app and comes back, and then its text is read
+- **THEN** the row is there after coming back, and then the form is filled in from the receipt
+
+### Requirement: LEDGER-587.1 Ending a scan from the form
+
+WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, or closes the form, the mobile app SHALL end the scan started on this form (LEDGER-588.1). "Stop Reading" is a button with only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android. After it is tapped the row is gone and the scan button can be used at once, and the form is as it was.
+
+#### Scenario: Stop Reading
+
+- **WHEN** "Lunch" is typed as the title, two photos are chosen, "Stop Reading" is tapped while the first is being read, and that photo's text comes after all
+- **THEN** once it is tapped, the row is gone, the scan button is enabled, and the second photo is never read; at the end the title is "Lunch", the amount is empty, the date is today, and there is no message
+
+#### Scenario: another receipt instead
+
+- **WHEN** "Stop Reading" is tapped while the deli's receipt is being read, and the grocer's (LEDGER-580.1) is scanned
+- **THEN** the form has "Elm Grocer", "23.00" and `2026-10-20`
+
+#### Scenario: Add and Cancel
+
+- **WHEN** two photos are chosen, and while the first is being read, "Coffee run" and "8.75" are typed and Add is tapped; or the form is closed with Cancel
+- **THEN** the second photo is never read, and no copy of the photos is left, also while the first is still being read
+
+### Requirement: LEDGER-588.1 A scan that its screen ends
+
+WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize no page after the one it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that page. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed. The copies are deleted as LEDGER-552.2 says.
+
+#### Scenario: the first of ten pages
+
+- **WHEN** ten photos are chosen, and the scan is ended while the first is being loaded, or recognized
+- **THEN** the scan was cancelled and no copy is left, before the first photo is through; and when it is, no other is loaded or recognized
+
+#### Scenario: before anything opens
+
+- **WHEN** on Android a scan with the camera is ended while the phone has not said how the document camera stands (LEDGER-561.1); or a scan from the photos is ended while it waits for the copies of the one before it (LEDGER-551.1)
+- **THEN** the scan was cancelled, and another that is started right away opens its picker; when the phone then answers `ready`, or that it is not downloaded yet, no camera opens and nothing is downloaded; and when the copies are gone, no picker opens for the ended scan
+
+#### Scenario: a picker that is open
+
+- **WHEN** the scan is ended while the system asks for the camera, or while the photo picker is open; and the user then allows the camera, or chooses a photo, or closes the picker
+- **THEN** the scan was cancelled each time, but not before that; no camera opens after the question, no photo is loaded, the screen was not told that one is read, and no copy is left
+
+#### Scenario: the text is there
+
+- **WHEN** the scan is ended after its last page was recognized, while its copies are being deleted; or after it has given its text
+- **THEN** the scan was cancelled, once the copies are gone; and nothing changes
+
+#### Scenario: another scan
+
+- **WHEN** a scan is ended while its first page is being read, and another is started right away, for which a photo of `Soup 6.50` is chosen
+- **THEN** the first was cancelled, and the other gives `Soup 6.50`
 
 ### Requirement: LEDGER-580.1 What a scan fills in
 
@@ -1378,7 +1436,7 @@ The first two alerts have the button "OK". The other three have "Choose Photo", 
 
 ### Requirement: LEDGER-584.1 A scan that has nothing to say
 
-IF a scan was cancelled (LEDGER-547.1), or its form is being saved, is saved or is closed when it ends, THEN the mobile app SHALL change no field and show no message for it, on this form or on one opened later.
+IF a scan was cancelled (LEDGER-547.1, LEDGER-588.1), THEN the mobile app SHALL change no field and show no message for it, on this form or on one opened later.
 
 #### Scenario: cancelled
 
@@ -1387,7 +1445,7 @@ IF a scan was cancelled (LEDGER-547.1), or its form is being saved, is saved or 
 
 #### Scenario: closed or saved in the meantime
 
-- **WHEN** a receipt is being read, and the form is closed with Cancel, or "Coffee run" and "8.75" are typed and Add is tapped; New Expense is opened again, or saving has not finished; and then the deli's receipt is read, a receipt without a total is, or it turns out that it cannot be read
+- **WHEN** a receipt is being read, and the form is closed with Cancel, or "Coffee run" and "8.75" are typed and Add is tapped; New Expense is opened again, or saving has not finished; and then the text of the deli's receipt comes after all, that of a receipt without a total does, or it turns out that it cannot be read
 - **THEN** there is no message each time, the new form is empty with today's date, and the expense saved is "Coffee run", 875 USD, today
 
 ### Requirement: LEDGER-585.1 (e2e) Tapping and holding the scan button on a phone

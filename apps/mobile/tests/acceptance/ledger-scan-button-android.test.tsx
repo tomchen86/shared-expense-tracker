@@ -28,6 +28,7 @@ import {
   doScreenReaderAction,
   formShows,
   headerIcons,
+  openNewExpenseAtRest,
   opened,
   scanButton,
   scanButtonView,
@@ -35,6 +36,7 @@ import {
   screenReaderOffers,
   setScanning,
   showsReading,
+  stopButton,
 } from './ledger-scan-app';
 import { announcements } from './ledger-trash-app';
 import {
@@ -44,7 +46,7 @@ import {
   resetScanner,
   userChooses,
 } from './receipt-scanner-stand-in';
-import { touchSize } from './shell-actions-app';
+import { iconNames, touchSize } from './shell-actions-app';
 import { allowWrites, settle } from './shell-appearance-app';
 
 // Android's own scan button (SHELL-114.1): an icon button whose long press opens the app's list
@@ -112,7 +114,7 @@ afterEach(async () => {
 async function openForm() {
   await startExpenses();
   await setScanning(true);
-  await openNewExpense();
+  await openNewExpenseAtRest();
 }
 
 test('[LEDGER-575.1] [SHELL-114.1] shows document_scanner left of Add, in the usual color of header icons and large enough to touch', async () => {
@@ -153,6 +155,7 @@ test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.1] scans with the camera on a ta
   expect(listDialog()).toBeUndefined();
   expect(opened()).toEqual(['camera']);
   expect(showsReading()).toBe(true);
+  expect(iconNames(stopButton()!, 'android')).toEqual(['stop_circle']);
   expect(announcements()).toEqual(['Reading Receipt…']);
   reading();
   await scanEnds();

@@ -37,9 +37,10 @@ export type ReceiptScan =
 /**
  * Lets the user choose a receipt from `source` and reads its text on the phone (LEDGER-541.2).
  * Calls `onReading` once something was chosen and its text is still to be read (LEDGER-542.1).
- * Never rejects.
+ * Ends as cancelled, and goes no further, once `ended` is aborted (LEDGER-588.1). Never rejects.
  */
 export const scanReceipt: (
   source: ReceiptSource,
   onReading?: () => void,
+  ended?: AbortSignal,
 ) => Promise<ReceiptScan> = async () => ({ outcome: 'cancelled' }); // a stub: nothing is scanned yet

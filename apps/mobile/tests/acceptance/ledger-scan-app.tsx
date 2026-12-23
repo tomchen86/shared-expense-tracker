@@ -11,6 +11,7 @@ import {
   expectForm,
   inTreeOrder,
   namesWithAction,
+  openNewExpense,
   presentedScreen,
   titleField,
 } from './ledger-expense-app';
@@ -26,7 +27,7 @@ import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 import { nativeViews, navigationBars, tapTab } from './shell-tabs-app';
 
-// Scanning a receipt on New Expense (LEDGER-575.1 to LEDGER-584.1). The tests go through the
+// Scanning a receipt on New Expense (LEDGER-575.1 to LEDGER-587.1). The tests go through the
 // screens: they turn the setting on in Settings, press or hold the button in the form's header,
 // and read the form. Under them stands receipt-scanner-stand-in, so ledger/scan-receipt and the
 // domain package's readReceipt run as they do on a phone.
@@ -160,6 +161,27 @@ export async function openNewExpenseIn(group: string) {
   if (barTitled(group) === undefined) await openGroup(group);
   await fireEvent.press(groupAddButton(group)!);
   await expectForm('New Expense');
+  await formComesToRest();
+}
+
+/**
+ * The form has finished opening. The system says so to each screen that came with it, from the
+ * form's own to the sheet, and no test's navigation does it by itself.
+ */
+export async function formComesToRest() {
+  const sheet = presentedScreen(formBar())!;
+  for (let view = formBar().parent; view; view = view.parent) {
+    if (/^RNS(Modal)?Screen$/.test(String(view.type)))
+      await fireEvent(view, 'appear');
+    if (view === sheet) break;
+  }
+  await settle();
+}
+
+/** Opens New Expense from the Expenses tab and waits until it has finished opening. */
+export async function openNewExpenseAtRest() {
+  await openNewExpense();
+  await formComesToRest();
 }
 
 /** The title, the amount and the date that the form shows. */
@@ -401,16 +423,29 @@ export async function doScan(pages: StandInPage[]) {
 
 const READING = /^(Reading Receipt…|正在讀取收據…)$/;
 
-/** Whether the form shows that it reads a receipt: the words, with the system's indicator, above its title field. */
+/** The button of the reading row that ends the scan (LEDGER-587.1). */
+export const stopButton = () =>
+  within(presentedScreen(formBar())!).queryByRole('button', {
+    name: /^(Stop Reading|停止讀取)$/,
+  });
+export async function stopReading() {
+  await fireEvent.press(stopButton()!);
+  await settle();
+}
+
+/** Whether the form shows that it reads a receipt: the words, the system's indicator and the button to stop, above its title field. */
 export function showsReading() {
   const sheet = presentedScreen(formBar())!;
   const words = within(sheet).queryAllByText(READING);
   const [indicator] = nativeViews(/ActivityIndicator|ProgressBar/, sheet);
-  if (words.length === 0 && indicator === undefined) return false;
-  // One of the two alone, or in another place, is not what LEDGER-579.1 asks for.
+  const stop = stopButton();
+  if (words.length === 0 && indicator === undefined && stop === null)
+    return false;
+  // One of the three alone, or in another place, is not what LEDGER-579.1 asks for.
   expect(words).toHaveLength(1);
   expect(indicator).toBeDefined();
-  expect(inTreeOrder(words[0], titleField())).toBe(true);
-  expect(inTreeOrder(indicator, titleField())).toBe(true);
+  expect(stop).not.toBeNull();
+  for (const view of [words[0], indicator, stop!])
+    expect(inTreeOrder(view, titleField())).toBe(true);
   return true;
 }
