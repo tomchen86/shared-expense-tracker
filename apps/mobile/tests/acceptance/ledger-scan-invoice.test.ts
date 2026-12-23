@@ -48,13 +48,6 @@ afterEach(async () => {
 const moments = (count = 5) =>
   new Promise((resolve) => setTimeout(resolve, count));
 
-/** Waits until the app has taken `step`, and fails when it does not within half a second. */
-async function reaches(step: string) {
-  for (let left = 50; left > 0 && !scanner.calls.includes(step); left -= 1)
-    await moments(10);
-  expect(scanner.calls).toContain(step);
-}
-
 const steps = (name: string) =>
   scanner.calls.filter((call) => call.startsWith(name));
 
@@ -282,22 +275,37 @@ describe('where a scan looks for codes', () => {
     ['goes on after all', undefined],
     ['then fails', new Error('ZZ10203040 cannot be read')],
   ])(
-    '[LEDGER-600.1] looks at, loads and recognizes nothing more once the scan is ended while it looks, when that look %s',
+    '[LEDGER-600.1] looks at, loads and recognizes nothing more once the scan is ended during any one look, when that look %s',
     async (_, late) => {
-      const looking = hold('codes 0');
-      const ending = new AbortController();
-      userChooses([page([], 'Soup 6.50'), PHOTO]);
-      const ended = scanReceipt('photos', undefined, ending.signal, 'TWD');
-      await reaches('codes 0');
+      const pages = [page([], 'Soup 6.50'), page([], 'Bread 4.00')];
+      expect(await scan(pages)).toEqual(textOf('Soup 6.50', 'Bread 4.00'));
+      const looks = steps('codes');
+      expect(new Set(looks)).toEqual(new Set(['codes 0', 'codes 1']));
 
-      ending.abort();
-      expect(await ended).toEqual(CANCELLED);
-      expect(holdsACopy()).toBe(false);
+      for (const look of looks.keys()) {
+        resetScanner();
+        const goOn = looks.map((step) => hold(step));
+        const ending = new AbortController();
+        userChooses(pages);
+        const ended = scanReceipt('photos', undefined, ending.signal, 'TWD');
+        for (const letGo of goOn.slice(0, look)) letGo();
+        for (
+          let left = 50;
+          left > 0 && steps('codes').length <= look;
+          left -= 1
+        )
+          await moments(1);
+        expect(steps('codes')).toHaveLength(look + 1);
 
-      const before = scanner.calls.length;
-      looking(late);
-      await moments(20);
-      expect(scanner.calls).toHaveLength(before);
+        ending.abort();
+        expect(await ended).toEqual(CANCELLED);
+        expect(holdsACopy()).toBe(false);
+
+        const before = scanner.calls.length;
+        goOn[look](late);
+        await moments(10);
+        expect(scanner.calls).toHaveLength(before);
+      }
     },
   );
 });

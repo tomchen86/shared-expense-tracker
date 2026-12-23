@@ -1156,7 +1156,7 @@ WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page 
 
 #### Scenario: a scan that is ended
 
-- **WHEN** two photos are chosen for an expense in TWD, and the scan is ended while the first is being looked at
+- **WHEN** two photos, with `Soup 6.50` and `Bread 4.00` printed on them and no code, are chosen for an expense in TWD, and the scan is ended during any one look at either of them
 - **THEN** the scan was cancelled, no copy is left, and nothing else is looked at, loaded or recognized
 
 ### Requirement: LEDGER-601.1 Looking for codes that fails
