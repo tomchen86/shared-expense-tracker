@@ -657,9 +657,9 @@ A row without an amount is one, too, when it says only such words, `Less` or `Al
 - **WHEN** a receipt prints `Soup` `6.50`, `Rye Bread` `4.00`, `Total` `10.50`, and `11.25` beside `Visa` and beside `Payment Received`; or `Soup` `6.50`, `Paid` `6.50`, `Amount Due` `6.50` and `EFTPOS` `6.50`
 - **THEN** the items are returned and there is no total each time
 
-### Requirement: LEDGER-508.1 The forms of a date
+### Requirement: LEDGER-508.2 The forms of a date
 
-The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). A date after today is returned as printed.
+The domain package SHALL read a date printed in numbers with the year first (`2026-05-14`), with the English name of the month, its first three letters or `Sept` (`14 May 2026`, `14-MAY-2026`, `May 14th, 2026`), or in numbers with the year last (`14/05/2026`, `14.5.2026`; LEDGER-509.1). A year of two digits is one from 2000 to 2099. A day that does not exist and a date without its year are not dates, and a part of a time is no day (`12:31 May 14, 2026`). In the year's place behind the name of a month, two digits up to 24 can be an hour, and two digits in front of the name of a month can be its day: these are the year only at the end of the row, right before a time with a colon, or when the year of another date with the name of a month stands further on in the row (`14 May 24 10:15`, `14 May 24 2015`, `14 May 24 - 28 May 24`; not `14 May 10 am`, `14 May 24 Till 3` or `14 May - 28 May`). Other two digits there are the year unless `%`, `off`, `pts`, `minutes`, or `day`, `min`, `point` or `item`, with an `s` or without, stands right behind them (not `14 May 30 days`). When the numbers before and behind the name of a month make two dates between 1900 and 2099 (`14 May 26 2015`, `Table 12 May 14, 2026`), or two digits for the year stand behind the day and a dash (`May 14 - 28, 2026`; not `May-14-26`), none is read, unless another date on the receipt is one of them (LEDGER-510.1). A date after today is returned as printed.
 
 #### Scenario: one date in several forms
 
@@ -670,6 +670,11 @@ The domain package SHALL read a date printed in numbers with the year first (`20
 
 - **WHEN** a receipt prints `31/02/2026`, `14 May 12:31`, `14 May 9.26 am`, `14 May - 20 May`, `14 May 26 2015`, `Table 12 May 14, 2026` or `12 Marks 2026`; or `31/12/2099`
 - **THEN** there is no date; and the date is 2099-12-31
+
+#### Scenario: two digits behind the name of a month
+
+- **WHEN** a receipt prints `14 May 10 am`, `May 14 10 - 11`, `14 May 24 Till 3`, `14 May 30 days`, `14 May 24 - 28 May 24`, `May 14 - 28, 2026`, or `14 May 10` and, in a line of its own on the same row, `am`; its date is `14 May 26 10 am` or `14 May 26 Till 3`; it is `14 May 24 10:15` or `May 14, 24`; or a receipt with an ABN prints `12/05/2026` and, below the total, `Pick up Thu 14 May 10 am`
+- **THEN** there is no date; the date is 2026-05-14; it is 2024-05-14; and it is 2026-05-12
 
 ### Requirement: LEDGER-509.1 A date that more than one order fits
 
@@ -740,7 +745,7 @@ The domain package SHALL return as the store the first line above the items, or 
 
 ### Requirement: LEDGER-512.1 Which rows are items
 
-The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.1) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
+The domain package SHALL return as items, in the order printed and however many there are, the rows that charge an amount for something bought, down to the first subtotal, total, count of items (`2 Items`, `Total number of items`) or payment below them, and no items when none of these is printed below them. An item's name is as printed, without the item's number or barcode (five digits or more), the count before it (`2 x`) and marks such as `*`, `^` and `#` around it; when the row with the amount prints no name, it is that of the row right above, if that row has no amount; but a line above the first item is a name only when the row with the amount prints more than the amount, such as the item's number. Below the first item, a row of which only the name or only the amount was read is an item without the other, but a name alone is not one when everything else comes to the total. A row is not an item when it charges 0.00, prints a date (LEDGER-508.2) or a time, prints the headings of the columns (`Item`, `Price`), says only `Amount`, `Sale`, `Cash`, `Change`, `Void`, `Declined`, `Tax Invoice` or `Tax Receipt`, or says what was saved (`You Saved`), what a price was reduced by (`Price reduced by`), points, tax or a charge (LEDGER-515.1).
 
 #### Scenario: a card's slip above the total
 
