@@ -1,9 +1,9 @@
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { utf8Text } from '@shared-expense/domain';
 import type { UploadedEvent } from '@shared-expense/domain/api';
 import { encrypt } from '@shared-expense/domain/crypto';
 import { getRandomValues } from 'expo-crypto';
 import { GROUP_KEY_HEX, readGroupKeyEntry } from '../sharing/group-key';
-import { utf8Text } from './utf8';
 
 /** How long a request of a sync may take to be answered in full (SYNC-97.1). */
 export const GIVE_UP_AFTER_MS = 60_000;
