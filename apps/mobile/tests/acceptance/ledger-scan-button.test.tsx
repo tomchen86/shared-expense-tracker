@@ -790,7 +790,7 @@ test.each(LATE_ENDS)(
     await settle();
     await settle();
 
-    expect(scanner.calls.at(-1)).toBe('give back');
+    expect(holdsACopy()).toBe(false);
     expect(formShows()).toEqual(EMPTY);
     expect(showsReading()).toBe(false);
     expect(
@@ -822,7 +822,7 @@ test.each(
     reading(error);
     await settle();
     await settle();
-    expect(scanner.calls.at(-1)).toBe('give back');
+    expect(holdsACopy()).toBe(false);
     if (writes)
       expect(formShows()).toEqual({
         ...EMPTY,
