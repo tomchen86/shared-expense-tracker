@@ -65,7 +65,7 @@ export async function dropJoinKeys(database: SqlExecutor, code: string) {
 
 /**
  * The groups that this phone is joining and has not joined yet, each with the epoch up to
- * which that saved its keys. A move that replaces nothing leaves them (SHARING-503.1).
+ * which that saved its keys. A move that replaces nothing leaves them (SHARING-352.3).
  */
 export async function keysOfJoinsUnderWay(database: SqlExecutor) {
   const requests = await database.all<{ code: string }>(

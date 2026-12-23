@@ -69,7 +69,7 @@ export interface ReceiveMoveSteps {
   showCode(code: string): void;
   /** Asks the user whether the bundle's data may replace this phone's (SHARING-351.2). */
   confirm(summary: TransferSummary): Promise<boolean>;
-  /** Runs the replacement in one transaction of the phone's database (SHARING-352.2). */
+  /** Runs the replacement in one transaction of the phone's database (SHARING-352.3). */
   replaceLocalData(
     replace: (transaction: SqlExecutor) => Promise<void>,
   ): Promise<void>;
@@ -631,7 +631,7 @@ async function sendThrough(
 // The new phone's side
 
 /**
- * In the transaction that replaces the local data (SHARING-352.2, SHARING-353.1): keeps
+ * In the transaction that replaces the local data (SHARING-352.3, SHARING-353.1): keeps
  * this phone's device identity, drops the old phone's join requests, and makes each
  * shared ledger this device's, waiting to finish the transfer with the roster event that
  * says this phone stands for you.
@@ -909,7 +909,7 @@ async function receiveThrough(
     if (groups.length > 0) return end({ outcome: 'member', groups });
     steps.progress?.('finishing');
 
-    // The keys come first: replaced data never lacks them (SHARING-352.2).
+    // The keys come first: replaced data never lacks them (SHARING-352.3).
     try {
       for (const { groupId, epoch, key } of bundle.keys)
         await storeGroupKey(groupId, epoch, key);
