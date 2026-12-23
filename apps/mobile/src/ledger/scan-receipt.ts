@@ -1,13 +1,19 @@
-import type { ReceiptLine, ReceiptReading } from '@shared-expense/domain';
+import {
+  readInvoice,
+  type ReceiptLine,
+  type ReceiptReading,
+} from '@shared-expense/domain';
 import {
   androidLevel,
   askForCamera,
   chooseReceipt,
   downloadDocumentCamera,
+  findCodes,
   findDocumentCamera,
   giveBack,
   openPage,
   recognizeText,
+  textOfBig5,
   type DocumentCamera,
   type PagePart,
   type QuarterTurns,
@@ -79,6 +85,8 @@ const LANGUAGES = ['en-US'];
  * amount from 30 cm on, and of 55 cm in an upright one they lost 104 of 294 lines, both together 22.
  */
 const PART_LENGTHS = [0.7, 0.3];
+/** The same for codes, which are looked for on the whole page too, however long it is (LEDGER-600.1). */
+const CODE_PART_LENGTHS = [Infinity, 0.7];
 
 /** How long the system may take to say how the document camera stands (LEDGER-561.1). */
 const FIND_CAMERA_MS = 5_000;
@@ -118,8 +126,6 @@ export async function scanReceipt(
   signal?: AbortSignal,
   currency?: string,
 ): Promise<ReceiptScan> {
-  // A stub: no code is looked for yet.
-  void currency;
   const before = latest;
   if (before && (before.open || (before.choosing && !before.over)))
     return CANCELLED;
@@ -127,7 +133,7 @@ export async function scanReceipt(
   latest = scan;
   signal?.addEventListener('abort', () => end(scan));
   scan.ended = takeThePlaceOf(before).then(() =>
-    untilItEnds(scan, source, onReading),
+    untilItEnds(scan, source, onReading, currency),
   );
   return scan.ended;
 }
@@ -148,10 +154,11 @@ async function untilItEnds(
   scan: Scan,
   source: ReceiptSource,
   onReading: () => void,
+  currency?: string,
 ): Promise<ReceiptScan> {
   const result = await Promise.race([
     // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.2).
-    read(scan, source, onReading).catch(() => notRead('unreadable')),
+    read(scan, source, onReading, currency).catch(() => notRead('unreadable')),
     new Promise<ReceiptScan>((resolve) => {
       scan.stop = () => resolve(CANCELLED);
     }),
@@ -165,6 +172,7 @@ async function read(
   scan: Scan,
   source: ReceiptSource,
   onReading: () => void,
+  currency?: string,
 ): Promise<ReceiptScan> {
   // It may have been ended while it waited for the one before.
   goOn(scan);
@@ -178,6 +186,8 @@ async function read(
   if (count === null) return CANCELLED;
   if (count > MOST_PAGES) return notRead('tooLong');
   onReading();
+  const reading = currency === 'TWD' ? await readCodes(scan, count) : undefined;
+  if (reading) return { outcome: 'invoice', reading };
   const pages: ReceiptLine[][] = [];
   // One after another: the module holds one open page at a time.
   for (let page = 0; page < count; page += 1)
@@ -252,6 +262,25 @@ function goOn(scan: Scan) {
   if (scan.over) throw new Error('The scan was ended');
 }
 
+/** What the codes on the pages say when they are an invoice's, or those of more than one (LEDGER-599.1). */
+async function readCodes(
+  scan: Scan,
+  count: number,
+): Promise<ReceiptReading | undefined> {
+  const codes: Uint8Array[] = [];
+  for (let page = 0; page < count; page += 1) {
+    goOn(scan);
+    for (const part of partsOf(await openPage(page), CODE_PART_LENGTHS)) {
+      goOn(scan);
+      const found = await findCodes(page, part).catch(() => undefined);
+      // It may have missed a second invoice's (LEDGER-601.1).
+      if (!found) return undefined;
+      codes.push(...found);
+    }
+  }
+  return readInvoice(codes, textOfBig5);
+}
+
 async function readPage(scan: Scan, page: number): Promise<ReceiptLine[]> {
   goOn(scan);
   const { width, height, ownText } = await openPage(page);
@@ -259,7 +288,7 @@ async function readPage(scan: Scan, page: number): Promise<ReceiptLine[]> {
     const size =
       turns % 2 ? { width: height, height: width } : { width, height };
     const readings: Reading[] = [];
-    for (const part of partsOf(size)) {
+    for (const part of partsOf(size, PART_LENGTHS)) {
       goOn(scan);
       const lines = await recognizeText(page, part, turns, LANGUAGES);
       readings.push(...lines.map((line) => readingOf(line, part, size)));
@@ -280,11 +309,14 @@ interface Size {
 }
 
 /**
- * The parts a page is recognized in (LEDGER-545.1), those of each length from the top. Each lies
+ * The parts a page is looked at in (LEDGER-545.1), those of each length from the top. Each lies
  * half over the next, so a line that one of them cuts stands whole in another.
  */
-function partsOf({ width, height }: Size): PagePart[] {
-  const lengths = PART_LENGTHS.map((length) =>
+function partsOf(
+  { width, height }: Size,
+  inWidths: readonly number[],
+): PagePart[] {
+  const lengths = inWidths.map((length) =>
     Math.min(1, (length * width) / height),
   );
   // A page so low that it is one part either way is read once.
