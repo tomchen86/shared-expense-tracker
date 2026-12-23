@@ -3135,7 +3135,7 @@ WHILE the card has 20 or more members, the mobile app SHALL not show the "New Me
 
 ### Requirement: SHARING-130.2 A phone that is already a member opens that group directly
 
-IF the system hands over a well-formed link, and this phone's local data stores, for a shared ledger that is not a read-only copy, an invite whose code and secret are the same as the link's, whether or not it has expired, THEN the mobile app SHALL not open Join Group, send no network request, and open that group's screen directly. IF, after the invite is read and the card is decrypted, a member on the card has the member ID of a member or a former member of a shared ledger on this phone that is not a read-only copy, THEN it SHALL close Join Group and open that group's screen, without showing the form. Opening that group's screen is the same as the system handing over the link of that screen: `shared-expense-tracker://groups/<group ID>` for an unarchived group (GROUPS-14.1), and `shared-expense-tracker://settings/archived-groups/<group ID>` for an archived group (GROUPS-54.1). In each of the two cases, no device identity is created and no request is stored. When this phone is a member but does not store this link's invite locally, and the invite is no longer valid either—for example, the phone deleted the invite locally after it was revoked, or this phone joined through a snapshot, which does not carry expired invites—there is no card to recognize the group by, and it shows that this link cannot be used, as SHARING-132.1 says. A read-only copy does not count: this phone is no longer in that shared ledger; for the link of an invite the copy stores, the invite is read as for any other link, and when the card has that ledger's members, the form shows as usual, so that this phone can request to join again (SHARING-226.4, SHARING-289.6).
+IF the system hands over a well-formed link, and this phone's local data stores, for a shared ledger that is not a read-only copy, an invite whose code and secret are the same as the link's, whether or not it has expired, THEN the mobile app SHALL not open Join Group, send no network request, and open that group's screen directly. IF, after the invite is read and the card is decrypted, a member on the card has the member ID of a member or a former member of a shared ledger on this phone that is not a read-only copy, THEN it SHALL close Join Group and open that group's screen, without showing the form. Opening that group's screen is the same as the system handing over the link of that screen: `shared-expense-tracker://groups/<group ID>` for an unarchived group (GROUPS-14.1), and `shared-expense-tracker://settings/archived-groups/<group ID>` for an archived group (GROUPS-54.1). In each of the two cases, no device identity is created and no request is stored. When this phone is a member but does not store this link's invite locally, and the invite is no longer valid either—for example, the phone deleted the invite locally after it was revoked, or this phone joined through a snapshot, which does not carry expired invites—there is no card to recognize the group by, and it shows that this link cannot be used, as SHARING-132.2 says. A read-only copy does not count: this phone is no longer in that shared ledger; for the link of an invite the copy stores, the invite is read as for any other link, and when the card has that ledger's members, the form shows as usual, so that this phone can request to join again (SHARING-226.4, SHARING-289.6).
 
 #### Scenario: an invite this phone created
 
@@ -3155,7 +3155,7 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 #### Scenario: a different secret
 
 - **WHEN** Taylor's phone has created an invite for Brisbane, and the system hands over a link with this invite's code and the secret S2
-- **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
+- **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.2)
 
 #### Scenario: an invite not yet synced
 
@@ -3185,7 +3185,7 @@ IF the system hands over a well-formed link, and this phone's local data stores,
 #### Scenario: an invite a read-only copy stores
 
 - **WHEN** the read-only copy Brisbane still stores an invite with code A in the local data; the system hands over its link
-- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
+- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.2)
 
 ### Requirement: SHARING-131.2 A link already requested shows that request
 
@@ -3206,9 +3206,9 @@ IF Join Group opens for a well-formed link, and the local data stores a request 
 - **WHEN** while the API has not yet answered the request that sends a request, Join Group is closed, then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers that the request is sent
 - **THEN** Join Group's content is at first only "Sending request…", and the API receives no further request that sends a request, nor any request that asks for the result; once the answer arrives, it shows "Waiting for Approval"
 
-### Requirement: SHARING-132.1 An invite that cannot be used leaves no data
+### Requirement: SHARING-132.2 An invite that cannot be used leaves no data
 
-IF reading the invite is refused, with the reason no such invite or invalid body; or the card read cannot be decrypted with the link's secret; or the decrypted content is not card content, THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again."; IF the card is of an unsupported format version (SHARING-4.2), THEN the content is only "Update the app to use this invite link.". Neither of the two cases creates a device identity, and the local data and the secure store are each as they were before the link was received. Card content is a JSON object: `name` is a string that is not an empty string, `members` is an array with at least one item, and in each item `id` is a lowercase version 4 UUID, `name` is a string that is not an empty string, and `hasDevice` is a boolean; extra fields are not looked at.
+IF, when a link is opened, reading the invite is refused, with the reason no such invite or invalid body; or the card read cannot be decrypted with the link's secret; or the decrypted content is not card content, THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again."; IF the card is of an unsupported format version (SHARING-4.2), THEN the content is only "Update the app to use this invite link.". Neither of the two cases creates a device identity, and the local data and the secure store are each as they were before the link was received. Card content is a JSON object: `name` is a string that is not an empty string and has, nowhere in it, a character that sync's SYNC-468.1 does not accept in a group's name: no group has such a name, and a request stores this one; `members` is an array with at least one item, and in each item `id` is a lowercase version 4 UUID, `name` is a string that is not an empty string, whatever characters it has, because no request stores it, and `hasDevice` is a boolean; extra fields are not looked at, whatever their names. When the invite is read again for a request (SHARING-211.1, SHARING-212.2), content that is not card content is a response the phone cannot read.
 
 #### Scenario: expired, revoked and unseen codes
 
@@ -3225,10 +3225,40 @@ IF reading the invite is refused, with the reason no such invite or invalid body
 - **WHEN** the card the API stores can be decrypted with S, and its content is `{"name":"Brisbane"}`, `{"name":"Brisbane","members":[]}`, `{"name":"","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"taylor","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":"yes"}]}`, or text that is not JSON
 - **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."
 
+#### Scenario: a group name with characters no group's name has
+
+- **WHEN** the card is Brisbane's, except that the group name is `Bris` followed by NUL (U+0000) and then `bane`, or by an unpaired surrogate (U+D800) and then `bane`; or `Brisbane` followed by a newline (U+000A), a carriage return (U+000D), U+001F, DEL (U+007F), U+0080, U+009F or an unpaired surrogate (U+D800); or `Brisbane` preceded by a tab (U+0009) or an unpaired U+DC00; its link is opened
+- **THEN** each time Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and no data is left on this phone
+
+#### Scenario: a group name with other characters
+
+- **WHEN** the card is Brisbane's, except that the group name is "Zoë 🍜 👨‍👩‍👧", joined with zero width joiners, then a line separator (U+2028) and "晚餐"; its link is opened, and "Send Request" is tapped
+- **THEN** Join Group shows "Waiting for Approval", and the request in the local data has that group name, unchanged
+
+#### Scenario: a member's name with such a character
+
+- **WHEN** the card is Brisbane's, except that Casey's name on it is `Cas` followed by a tab (U+0009) and then `ey`; its link is opened
+- **THEN** Join Group shows the form
+
+#### Scenario: such a group name when the invite is read again
+
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the group name on it `Bris` followed by NUL and then `bane`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
+- **THEN** the request does not change: its card is still "Brisbane" and "Waiting for approval"
+
+#### Scenario: such a group name when choosing again
+
+- **WHEN** a sent request must choose again (SHARING-212.2); afterwards the group name on the card becomes `Brisbane` followed by an unpaired surrogate (U+D800), the app is relaunched, and the request card is tapped; afterwards the group name on the card is "Brisbane" again, and "Try Again" is tapped
+- **THEN** first Join Group's content is only "Something went wrong. Try again later." and "Try Again"; after the tap, it is the form for choosing again, with the group name "Brisbane"
+
 #### Scenario: extra fields
 
-- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, and each member has an extra `"color":"#D81B60"`
+- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, an extra `"kind":"notice"` and an extra `"message":"Hello"`, and each member has an extra `"color":"#D81B60"`
 - **THEN** Join Group shows the form
+
+#### Scenario: extra fields when the invite is read again
+
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`, and the card has an extra `"kind":"notice"` and an extra `"message":"Hello"`; the app returns to the foreground, and the API answers `{"state":"waiting"}`
+- **THEN** the request must choose again (SHARING-212.2): its card is "Brisbane" and "Choose again"
 
 #### Scenario: an unsupported format version
 
@@ -3237,7 +3267,7 @@ IF reading the invite is refused, with the reason no such invite or invalid body
 
 ### Requirement: SHARING-133.1 Explains that joining needs a connection when the API cannot be reached
 
-IF reading the invite gets no response—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Join Group "Connect to the internet to join this group." and a button with the role button and the accessibility label "Try Again"; IF the response it gets is one the phone cannot read—not an invite, and not one of the two refusals of SHARING-132.1; a refusal that carries another reason counts too—THEN it shows "Something went wrong. Try again later." and "Try Again". Tapping "Try Again" reads the invite again. Neither of the two cases leaves any data; bookkeeping is not affected: personal and group data can still be added and changed as usual (ADR-0005).
+IF reading the invite gets no response—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Join Group "Connect to the internet to join this group." and a button with the role button and the accessibility label "Try Again"; IF the response it gets is one the phone cannot read—not an invite, and not one of the two refusals of SHARING-132.2; a refusal that carries another reason counts too—THEN it shows "Something went wrong. Try again later." and "Try Again". Tapping "Try Again" reads the invite again. Neither of the two cases leaves any data; bookkeeping is not affected: personal and group data can still be added and changed as usual (ADR-0005).
 
 #### Scenario: no network
 
@@ -5796,6 +5826,40 @@ WHEN a sync of a shared ledger ends, and the download at the start of this sync 
 
 - **WHEN** Brisbane's roster has no entry that represents no one; Taylor's phone syncs
 - **THEN** the API receives no request that revokes an invite
+
+### Requirement: SHARING-490.1 After a move, revokes the invite of an old phone that has no roster record
+
+WHILE the roster of a shared ledger on this phone has a record of this phone, and this phone stores an invite of that ledger whose creation stamp (sync) has the device ID of a phone with no record in that roster, the mobile app SHALL apply SHARING-284.1 and SHARING-194.2 to that invite as if the roster also had an entry for that phone that represents no one, with a stamp later than the invite's creation stamp. That phone is the old phone of the move that brought the ledger to this phone (SHARING-353.1), or of an earlier one, and it knows that link. It created the shared ledger and had approved no request when it moved, so the roster has no record of it (SHARING-196.2): none comes to represent no one after the move (SHARING-271.1). An invite it creates after it has sent its data, while it is still a member phone, is such an invite too. An invite this phone creates is not: the move gives this phone a record.
+
+#### Scenario: the group's only phone moves
+
+- **WHEN** Taylor's phone created Brisbane and its invite with code A, and has approved no one; Taylor moves to a new phone, and the new phone syncs until Brisbane needs no key rotation
+- **THEN** the API receives from the new phone a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/3q2-7wEjRWeJq83vEjRWeA`; the new phone no longer stores that invite, and the event permanently deleting it is uploaded at the next sync; reading the invite with code A is refused, with the reason no such invite
+
+#### Scenario: inviting from the new phone afterwards
+
+- **WHEN** after the move and the revocation of the scenario above, the new phone creates an invite, and then syncs twice
+- **THEN** the new invite has a new code; the API receives no request that revokes it, and the new phone still stores it
+
+#### Scenario: the old phone invites after it has sent its data
+
+- **WHEN** Taylor's phone created Brisbane, which has no valid invite, and has approved no one; Taylor moves to a new phone; after the new phone has received the data and before the move is finished, an invite is created on the old phone, its creation stamp later than the stamp of the new phone's roster record; the move is then finished, and the new phone syncs until Brisbane needs no key rotation
+- **THEN** the API receives from the new phone the request that revokes that invite, and the new phone stores no invite
+
+#### Scenario: another member's phone invites after a move
+
+- **WHEN** Taylor's phone, which created Brisbane and its invite with code A, has approved Dana's phone; Dana moves to a new phone, and it rotates Brisbane's key; Taylor's phone then creates an invite, and Dana's new phone syncs twice
+- **THEN** the API receives from Dana's new phone the request that revokes the invite with code A, as SHARING-284.1 says, and no request that revokes the next invite, which the new phone still stores: the roster has a record of Taylor's phone
+
+#### Scenario: the revocation gets no response
+
+- **WHEN** Taylor's phone created Brisbane and its invite with code A, and has approved no one; Taylor moves to a new phone, and the request that revokes the invite with code A gets no response; afterwards the app is relaunched, and the new phone syncs again
+- **THEN** before the relaunch, the new phone still stores that invite, and has written no event permanently deleting it; after the syncs that follow, the API has answered that the invite is revoked, and the new phone no longer stores it
+
+#### Scenario: a request under that invite
+
+- **WHEN** Evan has requested, with the invite with code A, to be a new member; Taylor's phone, which created Brisbane and that invite and has approved no one, moves to a new phone; the requests that revoke the invite get no response, and the row of Evan's request is tapped on the new phone
+- **THEN** the menu's message is "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.", and the only buttons are "Decline" and "Cancel"; Evan's phone is not a member phone
 
 ### Requirement: SHARING-285.1 The new and old group keys and the member who left leave the phone only as ciphertext
 

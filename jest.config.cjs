@@ -234,7 +234,7 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.9 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 93.75 },
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
