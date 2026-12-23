@@ -1,5 +1,13 @@
 import { processColor, type ColorValue } from 'react-native';
 import { Stack } from 'expo-router';
+import { Button, Host, Image, Menu } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  contentShape,
+  disabled,
+  frame,
+  shapes,
+} from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'expo-symbols';
 import type { HeaderActionsProps } from './header-actions';
 import { useThemeColors } from './theme';
@@ -13,12 +21,16 @@ const filterOn = (accent: ColorValue) => ({
   symbolColors: [processColor('white'), processColor(accent)],
 });
 
+/** The size of the bar's own buttons. */
+const BAR_BUTTON = { width: 36, height: 36 };
+
 export function HeaderActions({
   cancel,
   confirm,
   edit,
   add,
   filter,
+  scan,
   menu,
   choices,
 }: HeaderActionsProps) {
@@ -107,6 +119,40 @@ export function HeaderActions({
               </Stack.Toolbar.MenuAction>
             ))}
           </Stack.Toolbar.Menu>
+        )}
+        {/* No bar item of Expo Router's takes both an action and a menu; SwiftUI's menu does. */}
+        {scan && (
+          <Stack.Toolbar.View>
+            <Host style={BAR_BUTTON}>
+              <Menu
+                label={
+                  <Image
+                    systemName="doc.viewfinder"
+                    size={22}
+                    color={colors.text}
+                    modifiers={[
+                      frame(BAR_BUTTON),
+                      contentShape(shapes.rectangle()),
+                    ]}
+                  />
+                }
+                onPrimaryAction={scan.onPress}
+                modifiers={[
+                  accessibilityLabel(scan.label),
+                  disabled(!!scan.disabled),
+                ]}
+              >
+                {scan.held.map(({ label, icon, onPress }) => (
+                  <Button
+                    key={label}
+                    label={label}
+                    systemImage={icon as SFSymbol}
+                    onPress={onPress}
+                  />
+                ))}
+              </Menu>
+            </Host>
+          </Stack.Toolbar.View>
         )}
         {confirm && (
           <Stack.Toolbar.Button
