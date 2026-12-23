@@ -227,6 +227,13 @@ const touch = () => ({
 
 /** Puts a finger on `view` and keeps it there. */
 export async function holdDown(view: HostView) {
+  // Android's ripple sends commands to the native view, which Jest's view does not have.
+  Object.assign(
+    jest.requireMock<object>(
+      'react-native/Libraries/Components/View/ViewNativeComponent',
+    ),
+    { Commands: { hotspotUpdate() {}, setPressed() {} } },
+  );
   await fireEvent(view, 'responderGrant', touch());
 }
 

@@ -1,0 +1,78 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-645.1] Holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
+tags:
+  - android
+---
+# On Android, run this on an emulator image without the Play Store, for the reason given in
+# scan-receipt-button.yaml.
+#
+# Only a device tells a tap on + from a long press, and shows the menu that iOS lays over it. The
+# flow ends where the scan with the camera begins, as scan-receipt-button.yaml does.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Scan Receipts
+    direction: DOWN
+# The last rows of Settings stand under iOS's floating tab bar, which Maestro counts as visible.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
+- tapOn: Scan Receipts
+- tapOn: Expenses
+- waitForAnimationToEnd
+# Held, + offers the three ways, and opens nothing.
+- longPressOn: Add expense
+- waitForAnimationToEnd
+- assertVisible: Choose Photo
+- assertVisible: Choose File
+- assertVisible: Scan Receipt
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Cancel
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+    file: common/press-outside.yaml
+- assertVisible: Add expense
+- assertNotVisible: Choose Photo
+- assertNotVisible: Expense title
+# Tapped, it opens the form at once, with none of the three over it.
+- tapOn: Add expense
+- waitForAnimationToEnd
+- assertVisible: Expense title
+- assertNotVisible: Choose Photo
+- tapOn: Cancel
+- waitForAnimationToEnd
+- assertNotVisible: Expense title
+# The way chosen starts by itself once the form is there. The texts are those of
+# scan-receipt-button.yaml, which says where each one comes from.
+- longPressOn: Add expense
+- waitForAnimationToEnd
+- tapOn: Scan Receipt
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Unable to capture media|Position the document in view.*|Allow .* to access your camera\?|.*Would Like to Access the Camera|Unable to Read Receipt
+          timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: Unable to Scan|Unable to Read Receipt
+          timeout: 15000
+      # The form stands under the message, empty.
+      - tapOn: (?i)(Cancel|OK)
+      - waitForAnimationToEnd
+      - assertVisible: Expense title
