@@ -1339,7 +1339,7 @@ WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, 
 
 ### Requirement: LEDGER-588.1 A scan that its screen ends
 
-WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed. The copies are deleted as LEDGER-552.2 says.
+WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.2 says.
 
 #### Scenario: the first of ten pages
 
@@ -1355,6 +1355,11 @@ WHEN the screen that started a scan ends it, the mobile app SHALL open nothing m
 
 - **WHEN** the scan is ended while the system asks for the camera, or while the photo picker is open; and the user then allows the camera, or chooses a photo, or closes the picker
 - **THEN** the scan was cancelled each time, but not before that; no camera opens after the question, no photo is loaded, the screen was not told that one is read, and no copy is left
+
+#### Scenario: a file that is still on its way
+
+- **WHEN** on Android a file is chosen, and the scan is ended while the app that keeps the file is still handing it over; another scan is started before that is over, and one after the file has come, or cannot be handed over
+- **THEN** the first scan was cancelled, but not before that; the second opens nothing and was cancelled; and the third opens its picker
 
 #### Scenario: the text is there
 
