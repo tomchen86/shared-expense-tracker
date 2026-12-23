@@ -32,77 +32,102 @@ function placeOf({ x, y, width, height }: ReceiptLine, lean: Lean): number {
   return place;
 }
 
-/** How much of the page around a row says how far it leans. */
-const AROUND = 0.12;
-/** So many heights have a lean of their own; it goes evenly from one to the next. */
-const STEPS = 17;
+/** How tall the text of a line is: the box of one that leans is taller. */
+const tallOf = ({ slope, width, height }: ReceiptLine) =>
+  Math.max(height - Math.abs(slope) * width, height * 0.4);
 
 /**
- * The lean of a page, from the slopes of its lines. At each height it is on the straight line that
- * fits the slopes around there best: wide lines count most, and a slope far off was misread.
+ * How long a line is, in heights of its text. Recognition misses the end of a line by about a tenth
+ * of such a height, so that it knows the slope of a long line better than that of a short one. To
+ * most that fall by less than 0.002 of the page it gives a slope of 0, however small their text is:
+ * a 0 says no more than if the text were 0.02 tall.
+ */
+const lengthOf = (line: ReceiptLine) =>
+  line.width / Math.max(tallOf(line), line.slope ? 0.001 : 0.02);
+
+/** From the first line of a page to its last the lean may bend at so many steps. */
+const STEPS = 10;
+
+/**
+ * How the lean is found, round after round: by how many heights of its text the end of a line may
+ * miss it, or else its slope was misread and does not count, and what a bend costs. At first the
+ * lean hardly bends, or two lines misread at one end of the page would bend it there.
+ */
+const ROUNDS = [
+  { reach: Infinity, stiff: 1e5 },
+  { reach: 1.5, stiff: 1000 },
+  { reach: 0.5, stiff: 100 },
+  { reach: 0.5, stiff: 100 },
+];
+
+/** The unknowns of as many equations: the last number of each is what the others add up to. */
+function solve(equations: readonly number[][]): number[] {
+  const sum = equations.length;
+  equations.forEach((one, at) => {
+    for (const other of equations) {
+      const times = other === one ? 0 : other[at] / one[at];
+      for (let index = at; index <= sum; index += 1)
+        other[index] -= times * one[index];
+    }
+  });
+  return equations.map((one, at) => one[sum] / one[at]);
+}
+
+/**
+ * The lean of a page: the one that fits the slopes of its lines best and changes as smoothly as
+ * paper curls. The lines around a row are not enough to say it. On a narrow receipt all of them are
+ * short, and one slope misread there would set the names beside the amounts of the next rows.
  */
 function leanOf(lines: readonly ReceiptLine[]): Lean {
-  const slopes = lines.map(({ slope }) => slope);
-  const least = Math.min(...slopes);
-  if (!lines.length || Math.max(...slopes) - least < 1e-4)
-    return () => (lines.length ? least : 0);
-  // Recognition says 0 for a short line whose slope it cannot tell.
-  const telling = lines.filter(
-    ({ slope, width }) => slope !== 0 || width > 0.12,
-  );
+  const heights = lines.map(({ y, height }) => y + height / 2);
+  const top = Math.min(...heights);
+  const extent = Math.max(0.01, Math.max(...heights) - top);
+  // Over the height of a page the lean of paper changes by a few tenths at most. So what changes
+  // between lines that are close together is mostly what recognition missed.
+  const steady = (0.03 * STEPS) / extent ** 2;
+  const stepOf = (height: number) =>
+    Math.min(Math.max((height - top) / extent, 0), 0.9999) * STEPS;
   let leans: readonly number[] = Array.from({ length: STEPS + 1 }, () => 0);
   const lean: Lean = (height) => {
-    const at = Math.min(Math.max(height, 0), 0.9999) * STEPS;
+    const at = stepOf(height);
     const from = Math.floor(at);
     return leans[from] + (leans[from + 1] - leans[from]) * (at - from);
   };
-  for (let round = 0; round < 3; round += 1) {
-    const points = telling.map((line) => ({
-      place: placeOf(line, lean),
-      slope: line.slope,
-      weight: line.width ** 2,
-    }));
-    leans = leans.map((_, step) => leanAt(points, step / STEPS));
+  for (const { reach, stiff } of ROUNDS) {
+    const equations = leans.map(() => [...leans, 0].fill(0));
+    /** That the leans from this step on, each times its share, should add up to `sum`. */
+    const want = (
+      weight: number,
+      sum: number,
+      from: number,
+      ...shares: readonly number[]
+    ) =>
+      shares.forEach((share, row) => {
+        const equation = equations[from + row];
+        shares.forEach((other, column) => {
+          equation[from + column] += weight * share * other;
+        });
+        equation[STEPS + 1] += weight * share * sum;
+      });
+    for (const line of lines) {
+      const length = lengthOf(line);
+      const place = placeOf(line, lean);
+      const miss = (Math.abs(line.slope - lean(place)) * length) / reach;
+      if (miss >= 1) continue;
+      const at = stepOf(place);
+      const from = Math.floor(at);
+      const weight = (length * (1 - miss ** 2)) ** 2;
+      want(weight, line.slope, from, 1 - (at - from), at - from);
+    }
+    leans.forEach((last, step) => {
+      if (step > 0) want(steady, 0, step - 1, -1, 1);
+      if (step > 1) want(stiff, 0, step - 2, 1, -2, 1);
+      // When no slope counts, the lean stays about what it was.
+      want(1e-6, last, step, 1);
+    });
+    leans = solve(equations);
   }
   return lean;
-}
-
-/** The lean at one height, from the slopes of the lines at their places. */
-function leanAt(
-  points: readonly { place: number; slope: number; weight: number }[],
-  height: number,
-): number {
-  const near = points.map(({ place, slope, weight }) => {
-    const away = Math.min(1, Math.abs(place - height) / AROUND);
-    // The rest of the page counts a little, for a height without lines.
-    return {
-      x: place - height,
-      slope,
-      weight: weight * ((1 - away ** 3) ** 3 + 0.002),
-    };
-  });
-  let level = 0;
-  let change = 0;
-  // Three rounds, each without the slopes too far from the line of the last.
-  for (const reach of [Infinity, 0.03, 0.015]) {
-    let [sum, sumX, sumY, sumXX, sumXY] = [0, 0, 0, 0, 0];
-    for (const { x, slope, weight } of near) {
-      const miss = Math.abs(slope - level - change * x) / reach;
-      if (miss >= 1) continue;
-      const counts = weight * (1 - miss ** 2) ** 2;
-      sum += counts;
-      sumX += counts * x;
-      sumY += counts * slope;
-      sumXX += counts * x * x;
-      sumXY += counts * x * slope;
-    }
-    if (!sum) break;
-    // Lines at about one height do not say how the lean changes: then it hardly does.
-    const steady = sum * (0.06 * AROUND) ** 2;
-    change = (sum * sumXY - sumX * sumY) / (sum * (sumXX + steady) - sumX ** 2);
-    level = (sumY - change * sumX) / sum;
-  }
-  return level;
 }
 
 /** In whatever order they come, the same lines are read the same way. */
@@ -128,11 +153,7 @@ export function levelled(page: readonly ReceiptLine[]): Placed[] {
       left: line.x,
       right: line.x + line.width,
       place: placeOf(line, lean),
-      // The box of a line that leans is taller than its text.
-      tall: Math.max(
-        line.height - Math.abs(line.slope) * line.width,
-        line.height * 0.4,
-      ),
+      tall: tallOf(line),
     }))
     .sort((a, b) => a.place - b.place);
 }

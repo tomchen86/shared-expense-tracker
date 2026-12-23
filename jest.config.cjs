@@ -35,7 +35,7 @@ module.exports = {
     './packages/domain/src/ledger/receipt-items.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-labels.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-layout.ts': { branches: 96.25 },
-    './packages/domain/src/ledger/receipt-level.ts': { branches: 73.68 },
+    './packages/domain/src/ledger/receipt-level.ts': { branches: 76.47 },
     './packages/domain/src/ledger/receipt-row.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-store.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-sum.ts': { branches: 100 },
