@@ -98,22 +98,31 @@ export function datesIn(
     for (const { 0: name, index } of [...rest.matchAll(NAMED)].reverse()) {
       const month = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
       const after = rest.slice(index + name.length);
-      const days: string[] = [];
-      const add = (found: RegExpExecArray, year: string, day: string) => {
-        const next = `${after.slice(found[0].length)} ${behind}`;
-        if (!isYear(year, next, hasYear)) return;
-        days.push(...dayOf(year, month, day));
-        hasYear ||= days.length > 0;
-      };
-      // Behind another number `14 May 26 2015` may be a day of 2015, and else one of 2026.
+      const day = DAY_IN_FRONT.exec(rest.slice(0, index));
+      const front = day && YEAR_BEHIND.exec(after);
       const both = DAY_BEHIND.exec(after);
-      if (both) add(both, both[2], both[1]);
+      const read = (
+        found: string,
+        year: string,
+        first: string,
+        isBefore: boolean,
+      ) =>
+        isYear(year, `${after.slice(found.length)} ${behind}`, isBefore)
+          ? dayOf(year, month, first)
+          : [];
+      // Behind another number `14 May 26 2015` may be a day of 2015, and else one of 2026. But when
+      // 26 is the year for sure, an hour or another day behind it makes no second date.
+      const isSure =
+        !!front && read(front[0], front[1], day[1], false).length > 0;
+      const days = both
+        ? read(both[0], both[2], both[1], hasYear && !isSure)
+        : [];
       // The year of a stay may be printed behind it, so its first day is not known.
       if (days.length && both?.[2].length === 2 && STAY.test(both[0]))
         days.push(`-${both[2]}`);
-      const day = DAY_IN_FRONT.exec(rest.slice(0, index));
-      const year = day && YEAR_BEHIND.exec(after);
-      if (year) add(year, year[1], day[1]);
+      hasYear ||= days.length > 0;
+      if (front) days.push(...read(front[0], front[1], day[1], hasYear));
+      hasYear ||= days.length > 0;
       dates.push({ printed: name, days });
     }
   return dates.filter(({ days }) => days.length);

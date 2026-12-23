@@ -1040,6 +1040,7 @@ describe('the words of a row', () => {
     ['14 May 20% off'],
     ['14 May 50%off'],
     ['14 May 24 - 20 May 24'],
+    ['14 May 27 - 27 May 27'],
     [['14 May 10', '6.50']],
   ])('%j prints no date with its year', (row) => {
     expect(dated(row)).toBeUndefined();
