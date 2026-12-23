@@ -147,7 +147,8 @@ export const chooseReceipt = async (
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
  * page's own mark says, and cut to what a PDF shows of it. Of a photo or a file with several
  * pictures, it loads the one that the file names as its main one, which need not be the first.
- * Rejects when the page cannot be loaded, and for a photo that is such a TIFF.
+ * The page that is still open is given again, not loaded a second time. Rejects when the page cannot
+ * be loaded, and for a photo that is such a TIFF.
  */
 export const openPage = async (page: number): Promise<OpenedPage> =>
   native().open(page);

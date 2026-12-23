@@ -129,6 +129,7 @@ private final class Receipt {
 
   func open(_ number: Int) async throws -> ReceiptPage {
     guard (0..<pageCount).contains(number) else { throw ReceiptError.noSuchPage }
+    if let opened, opened.number == number { return opened.page }
     // Before the next one is loaded: a photo that is still in iCloud can take long.
     opened = nil
     let load: () -> ReceiptPage?
