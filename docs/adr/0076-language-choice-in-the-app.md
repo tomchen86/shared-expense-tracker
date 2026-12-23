@@ -27,6 +27,8 @@ There is one choice to understand and none to reconcile. Two separate choices, o
 
 `AppleLanguages` is the key the system's own setting uses, but Apple documents no way for an app to write it. App Review may object to it; we found no rejection for it. If it does, or if a later iOS stops honoring the key, the way back is a choice the app keeps itself on iOS too, as on Android 12, and SHELL-78.2 then no longer holds there.
 
-What iOS takes from the app's resources, such as the reason for a permission request and the names of its own controls in the app, follows the language the app was launched in, so after a choice it can keep the earlier one until the next launch (SHELL-83.4). The app does not restart itself to change that.
+The names iOS gives its own controls in the app follow the language the app was launched in, so after a choice they can keep the earlier one until the next launch (SHELL-83.4). The app does not restart itself to change that.
+
+The reason iOS shows with a permission request goes by the phone's languages, not by the app's, wherever the app's language was chosen: with an iPhone in English and Traditional Chinese chosen for the app, the reason for the camera stayed in English after the next launch and after a restart of the phone (measured on iOS 27.2). The app supplies the reason in both languages and cannot change which one iOS takes.
 
 A phone upgraded from Android 12 to 13 starts at System: the choice the app kept there is not handed to the system and is not used again.
