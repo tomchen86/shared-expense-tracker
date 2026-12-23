@@ -59,7 +59,7 @@ export async function restoreMergedExpenseCategories(
 
 /**
  * The expense stores `store`, or no store, unless it keeps a stamp for its own store, which
- * SYNC-411.3 settles instead (SYNC-390.3). It counts as an edit at `eventMs`. Returns
+ * SYNC-411.4 settles instead (SYNC-390.4). It counts as an edit at `eventMs`. Returns
  * whether it stored it: not when it holds that store already, which leaves the time it was
  * last edited alone.
  */
@@ -73,13 +73,15 @@ export async function takeStore(
   const value = syncStore(store);
   const [row] = await tx.all<{ storeStamp: string | null; holds: number }>(
     `SELECT storeStamp, storeName IS ?2 AND storeAddress IS ?3 AND storeLatitude IS ?4
-       AND storeLongitude IS ?5 AS holds FROM expenses WHERE id = ?1`,
+       AND storeLongitude IS ?5 AND storeShortAddress IS ?6 AS holds
+     FROM expenses WHERE id = ?1`,
     [
       id,
       value?.name ?? null,
       value?.address ?? null,
       value?.latitude ?? null,
       value?.longitude ?? null,
+      value?.shortAddress ?? null,
     ],
   );
   if (!row || row.holds || (!keptStampToo && keptStoreStamp(row.storeStamp)))
@@ -116,7 +118,7 @@ export async function applyMergedExpense(
   }
   // The store goes to the stored expense when the merge gave its unit another value, or its
   // first one: a store the expense holds while its record has none gives way to it, also to
-  // "no store" (SYNC-390.3, SYNC-411.3).
+  // "no store" (SYNC-390.4, SYNC-411.4).
   const store = values.store ?? null;
   const storeChanged =
     previous?.type !== 'expense' ||
@@ -203,7 +205,7 @@ export async function applyMergedExpense(
         !!existing,
         existing ? editedAt(edited) : eventMs,
       );
-      // A new expense stores its store unit's value, whenever that arrived (SYNC-390.3).
+      // A new expense stores its store unit's value, whenever that arrived (SYNC-390.4).
       if (!existing) {
         await writeStore(tx, id, store);
         return true;

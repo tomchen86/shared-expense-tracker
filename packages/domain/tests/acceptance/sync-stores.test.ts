@@ -33,8 +33,9 @@ import {
 } from './sync-fixtures';
 
 // An expense's store is its seventh unit (ADR-0058): a name, an address and a location
-// together, or no store. An expense may never have the unit. These tests judge events that
-// hold it and merge them, as events and through snapshots, with no phone and no server.
+// together, with a short address when the store has one (ADR-0078), or no store. An expense
+// may never have the unit. These tests judge events that hold it and merge them, as events
+// and through snapshots, with no phone and no server.
 
 const structure = refused('structure');
 
@@ -63,9 +64,9 @@ const absorbedStore = (held: SyncRecord, incoming: SyncRecord) =>
 const dinnerStoredAt = (stamp: SyncStamp, value: unknown) =>
   merged([storeChange(stamp, value)], dinner());
 
-// SYNC-5.2: the store unit's value
+// SYNC-5.3: the store unit's value
 
-test('[SYNC-5.2] a first event with a store, a change of the store alone, and a change to no store are valid', () => {
+test('[SYNC-5.3] a first event with a store, a change of the store alone, and a change to no store are valid', () => {
   const contents = [
     dinnerWithStore(),
     storeChange(at(2000), STALL, CREATED),
@@ -105,7 +106,7 @@ test.each<[string, unknown]>([
     'an infinite longitude',
     store('Cafe', { latitude: 0, longitude: Infinity }),
   ],
-])('[SYNC-5.2] refuses a store with %s for its structure', (_name, value) => {
+])('[SYNC-5.3] refuses a store with %s for its structure', (_name, value) => {
   expect(judge(storeChange(at(2000), STALL))).toMatchObject({
     status: 'valid',
   });
@@ -391,3 +392,182 @@ test.each<[string, unknown]>([
     invalid: { status: 'refused' },
   });
 });
+
+// SYNC-540.1: the value of a store's short address
+
+const SHORT = 'No. 7 Xinyi Rd Sec 5, Xinyi District';
+
+/** Starbucks Taipei 101 with its short address. */
+const STARBUCKS_SHORT = store(STARBUCKS.name, {
+  ...STARBUCKS,
+  shortAddress: SHORT,
+});
+
+/** The Cafe on Queen Street with a short address. */
+const cafe = (shortAddress: string) => ({ ...QUEEN, shortAddress });
+
+/** What the domain package says of an event: valid, or the reason it is refused. */
+function verdictOn(content: unknown) {
+  const verdict = judge(content);
+  return verdict.status === 'refused' ? verdict.reason : verdict.status;
+}
+
+/** Checks that a store may carry a short address, which the merges below start from. */
+const expectShortAddressTaken = () =>
+  expect(verdictOn(storeChange(at(2000), STARBUCKS_SHORT))).toBe('valid');
+
+test('[SYNC-5.3] [SYNC-540.1] a store may carry a short address besides its four items', () => {
+  const contents = [
+    dinnerWithStore(STARBUCKS_SHORT),
+    storeChange(at(2000), STARBUCKS_SHORT, CREATED),
+    storeChange(at(2000), STARBUCKS_SHORT),
+    storeChange(at(2000), cafe('1 Queen St')),
+    storeChange(at(2000), cafe('信義區 信義路五段7號')),
+    storeChange(at(2000), cafe(' ')),
+    storeChange(at(2000), cafe('a'.repeat(1000))),
+  ];
+
+  for (const content of contents) {
+    expect(judge(content)).toEqual({ status: 'valid', event: content });
+  }
+});
+
+/** Stores whose short address breaks SYNC-540.1. */
+const BROKEN_SHORT_ADDRESSES: [string, unknown][] = [
+  ['null for a short address', { ...STARBUCKS, shortAddress: null }],
+  ['an empty short address', { ...STARBUCKS, shortAddress: '' }],
+  ['a number for a short address', { ...STARBUCKS, shortAddress: 7 }],
+  ['true for a short address', { ...STARBUCKS, shortAddress: true }],
+  ['an array for a short address', { ...STARBUCKS, shortAddress: ['No. 7'] }],
+  [
+    'an object for a short address',
+    { ...STARBUCKS, shortAddress: { text: 'No. 7' } },
+  ],
+  [
+    'a short address and no address',
+    store('Cafe', { shortAddress: '1 Queen St' }),
+  ],
+  [
+    'a short address and a location, but no address',
+    store('Cafe', {
+      latitude: 25.027222,
+      longitude: 121.576944,
+      shortAddress: '1 Queen St',
+    }),
+  ],
+  ['a NUL in its short address', cafe('No. 7\u0000')],
+  ['a newline in its short address', cafe('No. 7\n')],
+  ['a tab in its short address', cafe('No. 7\t')],
+  ['a DEL in its short address', cafe('No. 7\u007f')],
+  ['a C1 control character in its short address', cafe('No. 7\u0085')],
+  ['an unpaired surrogate in its short address', cafe('No. 7\ud800')],
+];
+
+test.each<[string, unknown]>([
+  ...BROKEN_SHORT_ADDRESSES,
+  ['a field too many beside it', { ...STARBUCKS_SHORT, phone: '555' }],
+])('[SYNC-540.1] refuses for its structure a store with %s', (_case, value) => {
+  expectShortAddressTaken();
+
+  // Only the reasons are compared: the characters above belong in no failure message.
+  expect(verdictOn(storeChange(at(2000), value))).toBe('structure');
+  expect(verdictOn(dinnerWithStore(value))).toBe('structure');
+});
+
+test('[SYNC-540.1] [SYNC-98.9] a snapshot may hold a store with its short address', () => {
+  const content = snapshotWith(
+    always('expense', 'dinner', { ...DINNER, store: STARBUCKS_SHORT }),
+  );
+
+  expect(checkSyncSnapshot(content)).toEqual({
+    status: 'valid',
+    snapshot: content,
+  });
+});
+
+test.each(BROKEN_SHORT_ADDRESSES)(
+  '[SYNC-540.1] [SYNC-98.9] refuses a snapshot that holds a store with %s',
+  (_case, value) => {
+    const statusWith = (held: unknown) =>
+      checkSyncSnapshot(
+        snapshotWith(always('expense', 'dinner', { ...DINNER, store: held })),
+      ).status;
+
+    expect([statusWith(STARBUCKS_SHORT), statusWith(value)]).toEqual([
+      'valid',
+      'refused',
+    ]);
+  },
+);
+
+// SYNC-541.1: the short address goes with its store
+
+test.each<[string, unknown, unknown]>([
+  ['the same store with no short address', STARBUCKS_SHORT, STARBUCKS],
+  ['the same store with a short address', STARBUCKS, STARBUCKS_SHORT],
+  [
+    // The earlier text is the greater one, which SYNC-542.1 keeps at one stamp.
+    'the same store with another short address',
+    cafe('1 Queen St, Spring Hill'),
+    cafe('1 Queen St, Brisbane'),
+  ],
+  ['a store with only a name', STARBUCKS_SHORT, STALL],
+  ['a store with an address and no short one', STARBUCKS_SHORT, QUEEN],
+])(
+  '[SYNC-541.1] the later store is kept as it is, whichever is merged first: %s',
+  (_case, earlier, later) => {
+    expectShortAddressTaken();
+    const first = storeChange(at(2000, 0, 'phone-a'), earlier);
+    const second = storeChange(at(3000, 0, 'phone-b'), later);
+
+    for (const order of bothOrders(first, second)) {
+      expect(unit(merged(order, dinner()), 'store')).toEqual({
+        value: later,
+        stamp: at(3000, 0, 'phone-b'),
+      });
+    }
+  },
+);
+
+test('[SYNC-541.1] a snapshot keeps the later store with no short address of the other, and a store only it holds with its own', () => {
+  expectShortAddressTaken();
+  const earlier = dinnerStoredAt(at(2000, 0, 'phone-a'), STARBUCKS_SHORT);
+  const later = dinnerStoredAt(at(3000, 0, 'phone-b'), STARBUCKS);
+  const kept = { value: STARBUCKS, stamp: at(3000, 0, 'phone-b') };
+
+  expect(absorbedStore(later, earlier)).toEqual(kept);
+  expect(absorbedStore(earlier, later)).toEqual(kept);
+  expect(absorbedStore(dinner(), earlier)).toEqual({
+    value: STARBUCKS_SHORT,
+    stamp: at(2000, 0, 'phone-a'),
+  });
+});
+
+// SYNC-542.1: equal stamps, and stores that differ only in the short address
+
+test.each<[string, unknown, unknown]>([
+  ['a short address over none', STARBUCKS, STARBUCKS_SHORT],
+  [
+    'the later short address',
+    cafe('1 Queen St, Brisbane'),
+    cafe('1 Queen St, Spring Hill'),
+  ],
+  // By code units, not by a language's order: a small letter comes after every capital.
+  ['a short address in small letters', cafe('Zillmere'), cafe('albion')],
+  [
+    'the later address, before any short address',
+    cafe('9 Queen St'),
+    store('Cafe', { address: '2 Queen St' }),
+  ],
+  [
+    'a location over none, before any short address',
+    cafe('9 Queen St'),
+    { ...QUEEN, latitude: -27.47, longitude: 153.02 },
+  ],
+])(
+  '[SYNC-542.1] at one stamp the store unit keeps %s',
+  (_case, smaller, larger) => {
+    expectShortAddressTaken();
+    expect(tiedWinner(smaller, larger)).toEqual(larger);
+  },
+);
