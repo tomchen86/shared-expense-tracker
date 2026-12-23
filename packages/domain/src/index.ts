@@ -3,6 +3,7 @@ export * from './ledger/money';
 export * from './ledger/percentage';
 export * from './ledger/proportion';
 export * from './ledger/parts';
+export * from './ledger/receipt';
 export * from './ledger/format-currency';
 export * from './insights/insights';
 export * from './categories/categories';
