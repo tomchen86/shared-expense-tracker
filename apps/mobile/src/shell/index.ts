@@ -8,6 +8,7 @@ export {
   useStartedOnImport,
   useReplaceLocalData,
   useSaveChartType,
+  useScanSetting,
 } from './local-data-gate';
 export type { LocalDataGateProps } from './local-data-gate';
 export type { LocalIdentity } from './identity';

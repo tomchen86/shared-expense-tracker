@@ -35,9 +35,11 @@ import {
   ensureLocalIdentity,
   readLocalAppearance,
   readLocalChartType,
+  readLocalScanSetting,
   saveLocalAppearance,
   saveLocalChartType,
   saveLocalName,
+  saveLocalScanSetting,
   type LocalIdentity,
 } from './identity';
 import { appMigrations } from './migrations';
@@ -48,6 +50,8 @@ interface LocalData {
   identity: LocalIdentity;
   appearance: AppearanceOption;
   chartType: InsightChartPreference;
+  /** Whether New Expense offers to scan a receipt (SHELL-110.1). */
+  scansReceipts: boolean;
   listOrders: Map<string, ListOrder>;
 }
 
@@ -69,6 +73,7 @@ async function readLocalData(transaction: SqlExecutor) {
     identity: await ensureLocalIdentity(transaction),
     appearance: await readLocalAppearance(transaction),
     chartType: await readLocalChartType(transaction),
+    scansReceipts: await readLocalScanSetting(transaction),
     listOrders: await readListOrders(transaction),
   };
 }
@@ -95,6 +100,7 @@ interface LocalDataContextValue extends LocalData {
   saveName: (name: string) => Promise<void>;
   saveAppearance: (appearance: AppearanceOption) => Promise<void>;
   saveChartType: (chartType: InsightChartPreference) => Promise<void>;
+  saveScanSetting: (scansReceipts: boolean) => Promise<void>;
   changeListOrder: (spaceId: string, order: ListOrder) => Promise<void>;
 }
 
@@ -268,6 +274,14 @@ export function LocalDataGate({
           : current,
       );
     }
+    async function saveScanSetting(scansReceipts: boolean) {
+      await saveLocalScanSetting(database, scansReceipts);
+      setStartup((current) =>
+        current.status === 'ready' && current.data.database === database
+          ? { ...current, data: { ...current.data, scansReceipts } }
+          : current,
+      );
+    }
     async function changeListOrder(spaceId: string, order: ListOrder) {
       await saveListOrder(database, spaceId, order);
       setStartup((current) =>
@@ -296,6 +310,7 @@ export function LocalDataGate({
             saveName,
             saveAppearance,
             saveChartType,
+            saveScanSetting,
             changeListOrder,
           }}
         >
@@ -372,6 +387,12 @@ export function useListOrder(groupId?: string) {
 }
 export function useSaveChartType(): LocalDataContextValue['saveChartType'] {
   return useLocalData().saveChartType;
+}
+export function useScanSetting(): boolean {
+  return useLocalData().scansReceipts;
+}
+export function useSaveScanSetting(): LocalDataContextValue['saveScanSetting'] {
+  return useLocalData().saveScanSetting;
 }
 
 const styles = StyleSheet.create({
