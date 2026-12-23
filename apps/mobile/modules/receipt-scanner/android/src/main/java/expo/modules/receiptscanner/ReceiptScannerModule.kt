@@ -128,13 +128,14 @@ class ReceiptScannerModule : Module() {
   private fun chosen() = receipt ?: throw ReceiptException()
 
   /** Null when the user chose nothing. */
-  private suspend fun choose(source: ReceiptSource, limit: Int): Receipt? {
-    val activity = appContext.throwingActivity
-    return when (source) {
+  private suspend fun choose(source: ReceiptSource, limit: Int): Receipt? =
+    when (source) {
       ReceiptSource.CAMERA -> {
-        val camera = withTimeout(HANDING_OVER_MS) { DocumentCamera.opening(activity, limit) }
-        val chosen = pick {
-          ActivityCompat.startIntentSenderForResult(activity, camera, it, null, 0, 0, 0, null)
+        val camera = withTimeout(OPENING_MS) {
+          DocumentCamera.opening(appContext.throwingActivity, limit)
+        }
+        val chosen = pick { activity, code ->
+          ActivityCompat.startIntentSenderForResult(activity, camera, code, null, 0, 0, 0, null)
         } ?: return null
         val pages = GmsDocumentScanningResult.fromActivityResultIntent(chosen)?.pages
         if (pages.isNullOrEmpty()) throw ReceiptException()
@@ -147,7 +148,7 @@ class ReceiptScannerModule : Module() {
           .setMediaType(PickVisualMedia.ImageOnly)
           .setOrderedSelection(true)
           .build()
-        val chosen = pick(activity, picker.createIntent(activity, photos)) ?: return null
+        val chosen = pick(picker.createIntent(context, photos)) ?: return null
         picker.parseResult(Activity.RESULT_OK, chosen).takeIf { it.isNotEmpty() }?.let(::pictures)
       }
 
@@ -156,21 +157,20 @@ class ReceiptScannerModule : Module() {
           .addCategory(Intent.CATEGORY_OPENABLE)
           .setType("*/*")
           .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "image/*"))
-        val chosen = pick(activity, picker) ?: return null
+        val chosen = pick(picker) ?: return null
         receiptIn(copyOf(chosen.data ?: throw ReceiptException()))
       }
     }
-  }
 
-  private suspend fun pick(activity: Activity, picker: Intent) =
-    pick { ActivityCompat.startActivityForResult(activity, picker, it, null) }
+  private suspend fun pick(picker: Intent) =
+    pick { activity, code -> ActivityCompat.startActivityForResult(activity, picker, code, null) }
 
   /** Opens a camera or a picker, and gives what the user chose there. Null when it went without. */
-  private suspend fun pick(open: (code: Int) -> Unit): Intent? {
+  private suspend fun pick(open: (Activity, code: Int) -> Unit): Intent? {
     val now = Picking()
     picking = now
     try {
-      withContext(Dispatchers.Main) { open(now.code) }
+      withContext(Dispatchers.Main) { open(appContext.throwingActivity, now.code) }
       val answer = now.answer.await()
       return when (answer.resultCode) {
         Activity.RESULT_OK -> answer.data ?: throw ReceiptException()
@@ -178,7 +178,7 @@ class ReceiptScannerModule : Module() {
         else -> throw ReceiptException()
       }
     } finally {
-      picking = null
+      if (picking === now) picking = null
     }
   }
 
@@ -219,6 +219,8 @@ class ReceiptScannerModule : Module() {
       try {
         val source = context.contentResolver.openAssetFileDescriptor(file, "r", signal)
           ?: throw ReceiptException()
+        // Less than nothing when it is not known.
+        var missing = source.length
         source.createInputStream().use { from ->
           ensureActive()
           ownCopies.mkdirs()
@@ -230,9 +232,12 @@ class ReceiptScannerModule : Module() {
               ensureActive()
               if (length < 0) break
               to.write(piece, 0, length)
+              missing -= length
             }
           }
         }
+        // Of a PDF that breaks off, a reader may find some of the pages.
+        if (missing > 0) throw ReceiptException()
       } catch (error: Throwable) {
         copy.delete()
         throw error
@@ -249,7 +254,10 @@ class ReceiptScannerModule : Module() {
   }
 }
 
-/** How long another app, or Google Play services, may take to hand over what a choice needs. */
+/** How long Google Play services may take to give what opens the document camera. */
+private const val OPENING_MS = 10_000L
+
+/** How long another app may take to hand over a chosen file. */
 private const val HANDING_OVER_MS = 60_000L
 
 /** One page at a time, off the main thread and off the queue that Expo's modules share. */
@@ -301,7 +309,10 @@ private class Receipt(
   var isGivenBack = false
 
   init {
-    if (pageCount == 0) throw ReceiptException()
+    if (pageCount == 0) {
+      closing?.close()
+      throw ReceiptException()
+    }
   }
 
   suspend fun open(number: Int): ReceiptPage {
