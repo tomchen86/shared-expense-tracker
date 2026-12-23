@@ -2,6 +2,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOnAddButton } from '../acceptance/add-button-app';
+import { showGroup } from '../acceptance/group-balances-app';
 import {
   addExpenseButton,
   expectForm,
@@ -19,10 +21,16 @@ import {
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
 import {
+  groupAddButton,
+  startWithGroups,
+} from '../acceptance/ledger-group-expense-app';
+import {
   DELI,
   EMPTY,
+  FILE,
   GROCER,
   GROCER_FILLED,
+  PHOTO,
   formComesToRest,
   formShows,
   openNewExpenseAtRest,
@@ -42,8 +50,12 @@ import {
   userChooses,
 } from '../acceptance/receipt-scanner-stand-in';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
-import { push } from '../acceptance/shell-tabs-app';
-import { tapAddButton } from '../acceptance/swift-menu-app';
+import { push, tapTab } from '../acceptance/shell-tabs-app';
+import {
+  menuOver,
+  swiftButtons,
+  tapAddButton,
+} from '../acceptance/swift-menu-app';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the scan button leave open: orders of events that a user meets
@@ -202,4 +214,42 @@ test('a form can scan again once a second one over it has closed', async () => {
   await press('Cancel');
   await waitFor(() => expect(formCount()).toBe(1));
   expect(scanButton().disabled).toBe(false);
+});
+
+// Both choices wait for the same read, so New Expense is not there yet when the second one is made.
+test('the first of two choices on + counts also while the group’s screen reads', async () => {
+  await startWithGroups({ Brisbane: [] });
+  await setScanning(true);
+  await showGroup('Brisbane');
+  await tapTab('Expenses');
+  const reads = holdReads();
+  await tapTab('Groups');
+  const button = groupAddButton('Brisbane')!;
+  userChooses(null);
+
+  await chooseOnAddButton(button, PHOTO);
+  await chooseOnAddButton(button, FILE);
+  allowReads();
+  await reads.release();
+  await expectForm('New Expense');
+  await formComesToRest();
+  await scanEnds();
+
+  expect(formCount()).toBe(1);
+  expect(opened()).toEqual(['photos']);
+  await press('Cancel');
+  await expectFormClosed();
+  await tapTab('Expenses');
+  await openNewExpenseAtRest();
+  expect(opened()).toEqual(['photos']);
+});
+
+test('each way to scan has its symbol in the menu of +', async () => {
+  await startExpenses();
+  await setScanning(true);
+  expect(
+    swiftButtons(menuOver(addExpenseButton())!).map(
+      ({ props }) => props.systemImage,
+    ),
+  ).toEqual(['doc.viewfinder', 'photo.on.rectangle', 'folder']);
 });

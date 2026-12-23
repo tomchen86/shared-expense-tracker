@@ -11,6 +11,7 @@ import { ExpenseCard } from './expense-card';
 import { PeriodList, useListPeriod } from './list-period-ui';
 import { formatItemCount } from './list-search';
 import { useTrashActions } from './trash-provider';
+import { useAddExpense } from './use-add-expense';
 import { fontSizes } from '../ui/sizes';
 
 export function ExpensesScreen() {
@@ -22,6 +23,7 @@ export function ExpensesScreen() {
   // The expenses you are involved in (LEDGER-28.1).
   const periods = useListPeriod(undefined);
   const { summary } = periods;
+  const add = useAddExpense();
   // The total includes every matching card in the period, including those outside the viewport
   // (LEDGER-35.7, LEDGER-118.2).
   const amounts = (summary?.totals ?? [])
@@ -87,7 +89,7 @@ export function ExpensesScreen() {
           />
         )}
       />
-      <AddButton onPress={() => router.navigate('/expenses/new')} />
+      <AddButton {...add} />
       {periods.filters}
     </SafeAreaView>
   );
