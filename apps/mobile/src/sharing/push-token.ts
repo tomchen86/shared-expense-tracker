@@ -24,6 +24,14 @@ const confirmed = 'join-notifications.confirmed';
 let prompt: Promise<PushPermission> | undefined;
 let lastHandOver: Promise<void> | undefined;
 
+const promptListeners = new Set<() => void>();
+
+/** Calls `listener` each time the user has answered the system's prompt, whatever showed it. */
+export function onPromptAnswered(listener: () => void): () => void {
+  promptListeners.add(listener);
+  return () => void promptListeners.delete(listener);
+}
+
 type Opening = {
   requests: Promise<readonly (JoinRequest | EndedJoinRequest)[]>;
   language: Language;
@@ -34,6 +42,7 @@ async function eligible(db: Database, opening?: Opening) {
   if (!opening && permission === 'undetermined') {
     prompt ??= askPushPermission().finally(() => {
       prompt = undefined;
+      promptListeners.forEach((listener) => listener());
     });
     permission = await prompt;
   }
@@ -134,12 +143,18 @@ function enqueue(db: Database, opening?: Opening) {
   });
 }
 
-/** A sent request, a visible invite, or a finished move. Never holds up the screen. */
+/**
+ * A sent request, a visible invite, a finished move, or notifications turned on in Members
+ * (SHARING-410.2). Never holds up the screen.
+ */
 export function offerNotifications(db: Database) {
   enqueue(db);
 }
 
-/** On opening, use the requests as they were before the app asked for results. */
+/**
+ * On opening, with the requests as they were before the app asked for results, and right after a
+ * language is chosen in the app (SHARING-436.1).
+ */
 export function refreshPushToken(db: Database, opening: Opening) {
   enqueue(db, opening);
 }

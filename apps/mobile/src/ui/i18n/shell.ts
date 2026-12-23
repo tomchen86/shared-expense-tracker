@@ -30,4 +30,5 @@ export const shell = {
     ({ option }) => `${option}，已選取`,
   ),
   'shell.app': label('APP', '應用程式'),
+  'shell.language': label('Language', '語言'),
 };

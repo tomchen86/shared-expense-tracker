@@ -21,7 +21,7 @@ import {
 // An event this phone uploads, waiting or confirmed and still kept, is no more than 65,495
 // bytes as the phone sends it, counted with room for its stamps, or the file is not
 // imported (BACKUP-62.2): its plaintext is what its content holds written as JSON
-// (SYNC-67.1), which an altered file can store another way, and an event of more than
+// (SYNC-67.2), which an altered file can store another way, and an event of more than
 // 65,536 bytes encrypted, 41 bytes more than its plaintext, is one the API refuses with its
 // whole upload. The room is SYNC-27.3's: the digits the milliseconds and the counter of the
 // event's stamp and of each version a unit is based on lack to 16 each, so that a longer

@@ -344,7 +344,7 @@ test('[SYNC-27.3] [GROUPS-17.2] puts no limit on the names of a group that is no
 
 // The limit of 20 members
 
-test('[GROUPS-105.1] shows no Add Member, and says why, while a shared ledger has 20 members', async () => {
+test('[GROUPS-105.2] shows no Add Member, and says why, while a shared ledger has 20 members', async () => {
   await startShared({ Brisbane: names(19) });
 
   await showMembers('Brisbane');
@@ -354,7 +354,7 @@ test('[GROUPS-105.1] shows no Add Member, and says why, while a shared ledger ha
   expect(memberField()).toBeUndefined();
 });
 
-test('[GROUPS-105.1] closes the name field once the 20th member is added, and offers Add Member again once one is removed', async () => {
+test('[GROUPS-105.2] closes the name field once the 20th member is added, and offers Add Member again once one is removed', async () => {
   await startShared({ Brisbane: names(18) });
   await showMembers('Brisbane');
   await expectMembers([YOU, ...names(18), 'Add Member']);
@@ -374,7 +374,7 @@ test('[GROUPS-105.1] closes the name field once the 20th member is added, and of
   expect(linesIn(screenOf('Members'))).not.toContain(MEMBER_LIMIT_NOTE);
 });
 
-test('[GROUPS-105.1] closes the name field when the 20th member is a former member added back', async () => {
+test('[GROUPS-105.2] closes the name field when the 20th member is a former member added back', async () => {
   await startWithGroups({ Brisbane: names(19) });
   await removeFromGroup('Brisbane', 'Member 19');
   await share('Brisbane');
@@ -392,7 +392,7 @@ test('[GROUPS-105.1] closes the name field when the 20th member is a former memb
   expect(linesIn(screenOf('Members')).at(-1)).toBe(MEMBER_LIMIT_NOTE);
 });
 
-test('[GROUPS-105.1] counts the members of a shared ledger, not its former members', async () => {
+test('[GROUPS-105.2] counts the members of a shared ledger, not its former members', async () => {
   await startWithGroups({ Brisbane: names(20) });
   await removeFromGroup('Brisbane', 'Member 1');
   await removeFromGroup('Brisbane', 'Member 2');

@@ -410,8 +410,8 @@ test('[GROUPS-170.3] counts the changes that were not applied above the requests
   );
 });
 
-describe('GROUPS-131.2', () => {
-  test('[GROUPS-131.2] lists each request above the members, with who asks and as whom', async () => {
+describe('GROUPS-131.3', () => {
+  test('[GROUPS-131.3] lists each request above the members, with who asks and as whom', async () => {
     await startWithInvite();
     const { Casey } = await members('Brisbane');
     await asks();
@@ -432,9 +432,12 @@ describe('GROUPS-131.2', () => {
       lines.indexOf('Invite with Link'),
     );
     expect(lines.indexOf('Requests')).toBeLessThan(lines.indexOf('Dana'));
+    expect(lines.indexOf('Notifications')).toBeGreaterThan(
+      lines.indexOf('Add Member'),
+    );
   });
 
-  test('[GROUPS-131.2] follows the member a request picked when they are renamed, and when they are removed', async () => {
+  test('[GROUPS-131.3] follows the member a request picked when they are renamed, and when they are removed', async () => {
     await startWithInvite();
     const { Casey } = await members('Brisbane');
     await asks({
@@ -458,7 +461,7 @@ describe('GROUPS-131.2', () => {
     await waitFor(() => expect(membersShown()[0]).toBe(`Evan, ${LEFT}`));
   });
 
-  test('[GROUPS-131.2] says of a request that takes a member over whom it takes over, and that the member left once they have', async () => {
+  test('[GROUPS-131.3] says of a request that takes a member over whom it takes over, and that the member left once they have', async () => {
     const { brisbane, ids } = await inMembersWithATakeover();
 
     expect(linesIn(screenOf('Members'))).toEqual(
@@ -483,7 +486,7 @@ describe('GROUPS-131.2', () => {
     expect(received().filter(isRevoke)).toHaveLength(1);
   });
 
-  test('[GROUPS-131.2] [SHARING-194.2] lists a request that takes a member over no more once that member’s phone has left and the invite is revoked', async () => {
+  test('[GROUPS-131.3] [SHARING-194.2] lists a request that takes a member over no more once that member’s phone has left and the invite is revoked', async () => {
     const { brisbane, ids } = await inMembersWithATakeover();
     expect(membersShown()[0]).toBe(takeoverRow('Casey'));
 
@@ -505,13 +508,18 @@ describe('GROUPS-131.2', () => {
     );
   });
 
-  test('[GROUPS-131.2] has no Requests while nobody has asked', async () => {
+  test('[GROUPS-131.3] has no Requests while nobody has asked', async () => {
     await startWithInvite();
 
     await showMembers('Brisbane');
 
     await expectMembers(MEMBERS);
-    expect(linesIn(screenOf('Members'))).not.toContain('Requests');
+    const lines = linesIn(screenOf('Members')).filter((line) => line !== '›');
+    expect(lines).toContain('Notifications');
+    expect(lines.slice(0, lines.indexOf('Notifications'))).toEqual([
+      'Invite with Link',
+      ...MEMBERS,
+    ]);
   });
 });
 
@@ -1850,6 +1858,39 @@ describe('SHARING-194.2, an invite that is due to be revoked', () => {
     expect(takeovers(from)).toHaveLength(1);
     // The API still holds the other request: the invite is not revoked.
     expect(requestsOn(brisbane)).toEqual([E]);
+  });
+});
+
+describe('SHARING-490.1', () => {
+  test('[SHARING-490.1] [SHARING-194.2] offers no Approve for a request under the invite of a phone the roster does not name, on a phone it names, while the invite is not revoked', async () => {
+    const { brisbane } = await startWithInvite();
+    const { Taylor } = await members('Brisbane');
+    revokingFails(3);
+    // What a move leaves (SHARING-353.1): an entry for this phone, and none for the one
+    // that made the invite.
+    otherPhoneUploads(
+      brisbane,
+      created('device' as never, await deviceId(), otherStamp(LATER + 1_000), {
+        member: {
+          memberId: Taylor,
+          userId: ownUserId(),
+          boxKey: someBoxKey(),
+        },
+      }),
+    );
+    await asks();
+    await syncs();
+    await showMembers('Brisbane');
+    await waitFor(() => expect(membersShown()[0]).toBe(DANA_ROW));
+
+    const menu = await tapMember(DANA_ROW);
+
+    expect(menu).toMatchObject({
+      message: INVITE_ENDING,
+      items: [DECLINE, CANCEL],
+    });
+    // The API still holds the request: the invite is not revoked.
+    expect(requestsOn(brisbane)).toEqual([D]);
   });
 });
 

@@ -495,7 +495,7 @@ test('[LEDGER-56.8] splits evenly, as the form says, once the amount of shares t
 
 // What an event carries of the way
 
-test('[LEDGER-287.4] [SYNC-22.3] [SYNC-435.1] writes an expense split by percentage in its first event with its shares and its way: the sharers and the percentage of each', async () => {
+test('[LEDGER-287.4] [SYNC-22.4] [SYNC-435.1] writes an expense split by percentage in its first event with its shares and its way: the sharers and the percentage of each', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -604,7 +604,7 @@ test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] keeps new percentages, and writes 
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['80', '20']);
 });
 
-test('[LEDGER-287.4] [SYNC-22.3] [SYNC-435.1] writes an expense split By amount in its first event with its shares and its way: a row for each amount, and nothing left over shared equally by everyone', async () => {
+test('[LEDGER-287.4] [SYNC-22.4] [SYNC-435.1] writes an expense split By amount in its first event with its shares and its way: a row for each amount, and nothing left over shared equally by everyone', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -651,7 +651,7 @@ test('[LEDGER-287.4] [SYNC-22.3] [SYNC-435.1] writes an expense split By amount 
   ]);
 });
 
-test('[LEDGER-287.4] [SYNC-22.3] [SYNC-435.1] writes an expense split By item in its first event with its shares and its items: the name, the amount and the people of each', async () => {
+test('[LEDGER-287.4] [SYNC-22.4] [SYNC-435.1] writes an expense split By item in its first event with its shares and its items: the name, the amount and the people of each', async () => {
   await startShared();
   const ids = await members('Brisbane');
 

@@ -35,6 +35,16 @@ export const repayments = {
   'repayments.edit': label('Edit Repayment', '編輯還款'),
   'repayments.from': label('From', '還款人'),
   'repayments.to': label('To', '收款人'),
+  'repayments.youPaid': phrase(
+    { receiver: 'text' },
+    ({ receiver }) => `You paid ${receiver}`,
+    ({ receiver }) => `你已還款給 ${receiver}`,
+  ),
+  'repayments.paidYou': phrase(
+    { payer: 'text' },
+    ({ payer }) => `${payer} paid you`,
+    ({ payer }) => `${payer} 已還款給你`,
+  ),
   'repayments.paid': phrase(
     { payer: 'text', receiver: 'text' },
     ({ payer, receiver }) => `${payer} paid ${receiver}`,

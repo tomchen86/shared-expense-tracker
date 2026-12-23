@@ -109,8 +109,8 @@ tags:
     text: Next period
     enabled: false
 # On the small Android screen the + button covers the notice's Clear Filters until the list is
-# scrolled, so there the filter is cleared in Filters; ledger-list-filter-android.test.tsx presses
-# the notice's button (LEDGER-138.1).
+# scrolled, so there Remove Filters in Filters clears the filter (LEDGER-139.2);
+# ledger-list-filter-android.test.tsx presses the notice's button (LEDGER-138.1).
 - runFlow:
     when:
       platform: iOS
@@ -122,7 +122,9 @@ tags:
     commands:
       - tapOn: Filters.*
       - waitForAnimationToEnd
-      - tapOn: Clear Filters
+      - scrollUntilVisible:
+          element: Remove Filters
+      - tapOn: Remove Filters
       - tapOn: Done
 - waitForAnimationToEnd
 - assertNotVisible: No Matching Expenses

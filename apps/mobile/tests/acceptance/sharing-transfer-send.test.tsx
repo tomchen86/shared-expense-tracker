@@ -899,9 +899,27 @@ describe('SHARING-341.3', () => {
 
   test('[SHARING-341.3][SHARING-284.1] goes on without an alert when the first sync writes the deletion of an invite and the second uploads it', async () => {
     const dana = await startDana({
-      then: (database, { groups }) =>
-        applySyncEvents(database, groups.Brisbane, [
-          // An invite another member's phone made before a phone left.
+      then: async (database, { groups }) => {
+        const [taylor] = await database.all<{ id: string }>(
+          "SELECT id FROM group_members WHERE groupId = ? AND name = 'Taylor'",
+          [groups.Brisbane],
+        );
+        await applySyncEvents(database, groups.Brisbane, [
+          relayed(
+            created(
+              'device' as never,
+              OTHER_DEVICE,
+              { ms: T - 55_000, counter: 0, device: OTHER_DEVICE },
+              {
+                member: {
+                  memberId: taylor.id,
+                  userId: randomUUID(),
+                  boxKey: hex(new Uint8Array(randomBytes(32))),
+                },
+              },
+            ),
+          ),
+          // An invite that phone, Taylor's, made before another phone left.
           relayed(
             created(
               'invite',
@@ -910,7 +928,8 @@ describe('SHARING-341.3', () => {
               { link: { secret: S, expiresAtMs: T + WEEK } },
             ),
           ),
-        ]),
+        ]);
+      },
     });
     const { brisbane } = dana;
     // After the sync at app open, a phone of Dana's that had joined leaves: its roster entry

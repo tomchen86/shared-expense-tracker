@@ -46,7 +46,7 @@ function cannotApproveText({ reason, member }: JoinDecision) {
 }
 
 /**
- * The Requests section of an unarchived shared ledger's Members (GROUPS-131.2): the join
+ * The Requests section of an unarchived shared ledger's Members (GROUPS-131.3): the join
  * requests the phone has listed, each with the menu that approves or declines it
  * (GROUPS-132.2). Members refreshes the list on opening (SHARING-190.2).
  * Invite reads the same live list, with its own menu and dismissal lifetime.

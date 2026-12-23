@@ -126,7 +126,7 @@ export async function shareGroup(
         // with none gets no icon unit, not a null one (SYNC-473.1).
         ...(category.icon !== undefined && { icon: category.icon }),
       });
-    // An expense with a store gets its store unit too; one without gets none (SYNC-410.1).
+    // An expense with a store gets its store unit too; one without gets none (SYNC-410.2).
     // Its money carries the split its way is written as, with no check of its size
     // (SYNC-436.1).
     for (const { expense, split } of await listExpensesWithSplits(tx, groupId))

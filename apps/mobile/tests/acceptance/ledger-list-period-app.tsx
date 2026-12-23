@@ -280,7 +280,7 @@ export function rightOfBar(barTitle: string) {
 
 /**
  * What a screen reader reads for the Filters action of the bar titled `barTitle`: Filters, or
- * Filters, on while the list has a filter (LEDGER-132.1). Undefined while the bar has none.
+ * Filters, on while the list has a filter (LEDGER-132.2). Undefined while the bar has none.
  */
 export function filtersActionName(barTitle: string) {
   const { items, buttons } = rightOfBar(barTitle);

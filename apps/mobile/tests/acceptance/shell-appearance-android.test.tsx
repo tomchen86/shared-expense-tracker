@@ -112,9 +112,9 @@ test('[SHELL-1.2] shows the app on Android without waiting for Reduce Transparen
 test('[SHELL-26.1] shows System, Light and Dark between PROFILE and APP', async () => {
   await startSettings();
 
-  expect(
-    inOrder(['PROFILE', 'APPEARANCE', 'System', 'Light', 'Dark', 'APP']),
-  ).toEqual(['PROFILE', 'APPEARANCE', 'System', 'Light', 'Dark', 'APP']);
+  const layout = ['PROFILE', 'APPEARANCE', 'System', 'Light', 'Dark', 'APP'];
+  // Under APP, the Language row can show System too (SHELL-92.1).
+  expect(inOrder(layout).slice(0, layout.length)).toEqual(layout);
   expect(appearanceOptions()).toEqual([
     appearanceOption('System'),
     appearanceOption('Light'),

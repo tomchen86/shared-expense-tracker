@@ -43,6 +43,10 @@ const copy =
 const structured =
   /^(?:options|items|buttons|actions|action|menu|headerRightItems|headerLeftItems|headerSearchBarOptions|unstable_headerRightItems|unstable_headerLeftItems)$/;
 const hasWords = (text) => /\p{L}/u.test(text);
+// The two interface languages are written this way in both of them (SHELL-92.1). Nothing else is.
+const languageNames = new Set(['English', '繁體中文']);
+const needsTranslation = (text) =>
+  hasWords(text) && !languageNames.has(text.trim());
 const property = (node) => node?.name?.text;
 const code = /\.[cm]?[jt]sx?$/;
 
@@ -225,7 +229,8 @@ function leaks(files) {
       const read = (child) => inspect(child, mode, fields);
       const field = (child, name) => inspect(child, mode, [name, ...fields]);
       if (ts.isStringLiteralLike(node) || ts.isJsxText(node)) {
-        if (!fields.length && hasWords(node.text)) flag(node, 'literal');
+        if (!fields.length && needsTranslation(node.text))
+          flag(node, 'literal');
       } else if (ts.isTemplateExpression(node)) {
         if (
           !fields.length &&
@@ -532,7 +537,7 @@ function leaks(files) {
             ? value.text.trim()
             : undefined;
         });
-        if (values[0] && values[0] === values[1])
+        if (values[0] && values[0] === values[1] && needsTranslation(values[0]))
           flag(node, 'identical translations');
       }
       for (const item of forms) {
@@ -991,6 +996,25 @@ test('data, non-display strings, symbols and translated actions are legitimate',
    Alert.alert(word,reason,[{style:"cancel",text:cancel},{text:word,onPress:save}])`,
     }),
   ).toEqual([]);
+});
+
+test("the two languages' own names are the same in both, and no other text goes with them", () => {
+  const row = (names) =>
+    leaks({
+      '/mobile/src/language.tsx': `const names=${names};
+ <Row label={translate('settings.language')} options={names.map(name=>({name}))}/>;
+ <Text>{names[0]}</Text>`,
+    });
+  expect(row("['English','繁體中文']")).toEqual([]);
+  expect(row("['English','Chinese']")).not.toEqual([]);
+  expect(row("['English (UK)','繁體中文']")).not.toEqual([]);
+  const pair = (en, zh) =>
+    leaks({
+      '/mobile/src/pair.tsx': `<Text>{pick({en:'${en}','zh-Hant':'${zh}'})}</Text>`,
+    });
+  expect(pair('English', 'English')).toEqual([]);
+  expect(pair('繁體中文', '繁體中文')).toEqual([]);
+  expect(pair('Close', 'Close')).not.toEqual([]);
 });
 
 test('the permission and new nested native messages need both languages', () => {

@@ -9,6 +9,16 @@ export interface MapPlace {
   address: string | null;
   latitude: number;
   longitude: number;
+  /**
+   * The short address the map gives for the place, on iOS 26 and later only (LEDGER-483.1):
+   * missing or empty when it gives none.
+   */
+  shortAddress?: string;
+  /**
+   * What the map gives for the place's number, road and locality, before iOS 26 only, for
+   * the short address built from them (LEDGER-484.1): each missing or empty when it gives none.
+   */
+  placemark?: { number?: string; road?: string; locality?: string };
 }
 
 /** Where a search of the map is centred (LEDGER-256.2). */

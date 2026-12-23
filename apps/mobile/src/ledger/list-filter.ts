@@ -52,7 +52,7 @@ function sameChoices<T>(left: T[], right: T[]) {
   return left.length === right.length && left.every((id) => right.includes(id));
 }
 
-/** Selection order and equivalent spellings of a bound do not distinguish saved filters (LEDGER-143.5). */
+/** Selection order and equivalent spellings of a bound do not distinguish saved filters (LEDGER-143.6). */
 export function sameFilter(left: ListFilter, right: ListFilter) {
   return (
     left.paidByMe === right.paidByMe &&

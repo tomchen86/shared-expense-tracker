@@ -160,7 +160,7 @@ test('[SYNC-36.4] lists a member another phone added, with no user ID, in Member
   ]);
 });
 
-test('[SYNC-36.4] [GROUPS-71.3] lists a member another phone added in Balances that is open, settled up', async () => {
+test('[SYNC-36.4] [GROUPS-71.4] lists a member another phone added in Balances that is open, settled up', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -172,11 +172,7 @@ test('[SYNC-36.4] [GROUPS-71.3] lists a member another phone added in Balances t
 
   await waitFor(() => expect(balancesLines()).toContain('Dana'));
   const lines = balancesLines();
-  expect(lines.slice(lines.indexOf('Dana'))).toEqual([
-    'Dana',
-    'Settled up',
-    'Paid $0.00 · Share $0.00',
-  ]);
+  expect(lines.slice(lines.indexOf('Dana'))).toEqual(['Dana', 'Settled up']);
 });
 
 test('[SYNC-36.4] renames a member another phone renamed, and you too, still as you', async () => {
@@ -415,7 +411,7 @@ test("[SYNC-32.1] leaves another group's member as they are when a shared ledger
 
 // The limit of 20 members
 
-test('[GROUPS-105.1] keeps every member when another phone takes a shared ledger past 20, and offers Add Member only once it has fewer than 20 again', async () => {
+test('[GROUPS-105.2] keeps every member when another phone takes a shared ledger past 20, and offers Add Member only once it has fewer than 20 again', async () => {
   await startShared({ Brisbane: names(19) });
   const brisbane = await groupId('Brisbane');
   await showMembers('Brisbane');
@@ -434,7 +430,7 @@ test('[GROUPS-105.1] keeps every member when another phone takes a shared ledger
   expect(linesIn(screenOf('Members'))).not.toContain(MEMBER_LIMIT_NOTE);
 });
 
-test('[GROUPS-105.1] [GROUPS-29.2] closes a name field that holds a name when another phone adds the 20th member, and opens an empty one later', async () => {
+test('[GROUPS-105.2] [GROUPS-29.2] closes a name field that holds a name when another phone adds the 20th member, and opens an empty one later', async () => {
   await startShared({ Brisbane: names(18) });
   const brisbane = await groupId('Brisbane');
   await showMembers('Brisbane');
