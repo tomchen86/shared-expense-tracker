@@ -73,7 +73,8 @@ const LANGUAGES = ['en-US'];
  * shorter ones. A page is read in both, because each loses lines that the other has. Measured on
  * iOS 27.2: of a whole receipt of 33 cm or more in one photo, long parts can lose every amount;
  * short ones lose lines here and there of any receipt that leans. On Android 17 long parts alone
- * are enough up to 50 cm; of 55 cm they lost 104 of 294 lines, and both together 22.
+ * are enough for an upright photo of up to 50 cm. In a wide photo they lose lines and misread an
+ * amount from 30 cm on, and of 55 cm in an upright one they lost 104 of 294 lines, both together 22.
  */
 const PART_LENGTHS = [0.7, 0.3];
 
