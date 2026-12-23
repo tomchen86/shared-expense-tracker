@@ -557,11 +557,12 @@ function isSplitRest(value: unknown, people: string[]): value is SyncSplitRest {
 /** The structure of a split, the table of its four ways included (SYNC-381.2). */
 function isSplit(value: unknown): boolean {
   if (!isObject(value)) return false;
-  const fields = ['way', 'participants', 'rows', 'rest'];
   // Only a split By item may carry a discount, and leaves it out when it has none (SYNC-565.1).
-  if (value.way === 'item' && Object.hasOwn(value, 'discountMinor'))
-    fields.push('discountMinor');
-  if (!hasFields(value, fields)) return false;
+  const isDiscounted =
+    value.way === 'item' && Object.hasOwn(value, 'discountMinor');
+  const fields = ['way', 'participants', 'rows', 'rest'];
+  if (!hasFields(value, isDiscounted ? [...fields, 'discountMinor'] : fields))
+    return false;
   const { way, participants: people, rows, rest, discountMinor } = value;
   if (
     !Array.isArray(people) ||
@@ -569,7 +570,7 @@ function isSplit(value: unknown): boolean {
     new Set(people).size !== people.length ||
     !Array.isArray(rows) ||
     !isSplitRest(rest, people) ||
-    (fields.length > 4 && !(isAmount(discountMinor) && discountMinor > 0))
+    (isDiscounted && !(isAmount(discountMinor) && discountMinor > 0))
   ) {
     return false;
   }
