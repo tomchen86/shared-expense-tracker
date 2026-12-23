@@ -1,14 +1,68 @@
 import { Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
-import { Button, Text, TextButton } from '@expo/ui/jetpack-compose';
+import {
+  Button,
+  RNHostView,
+  Text,
+  TextButton,
+  useMaterialColors,
+} from '@expo/ui/jetpack-compose';
+import { fillMaxWidth, padding } from '@expo/ui/jetpack-compose/modifiers';
+import { SymbolView } from 'expo-symbols';
 import type { InviteActionProps } from './invite-action';
 import { MaterialHost } from './material.android';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 import { fontSizes } from './sizes';
+
+function ShareSymbol() {
+  const colors = useMaterialColors();
+  return (
+    <RNHostView matchContents modifiers={[padding(0, 0, 8, 0)]}>
+      <SymbolView
+        name={{ android: 'share' }}
+        tintColor={colors.onPrimary}
+        style={materialSymbolFrame}
+        size={20}
+      />
+    </RNHostView>
+  );
+}
+
+export function ShareInvite({
+  label,
+  onPress,
+}: Pick<InviteActionProps, 'label' | 'onPress'>) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      {/* Touch and TalkBack use the same target. Only that target opens the share sheet. */}
+      <View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+      >
+        <MaterialHost matchContents={{ vertical: true }}>
+          <Button
+            modifiers={[fillMaxWidth()]}
+            contentPadding={{ top: 14, bottom: 14 }}
+          >
+            <ShareSymbol />
+            <Text style={{ typography: 'labelLarge' }}>{label}</Text>
+          </Button>
+        </MaterialHost>
+      </View>
+    </Pressable>
+  );
+}
 
 export function InviteAction({
   label,
   destructive,
   inline,
+  inRow,
   disabled = false,
   onPress,
 }: InviteActionProps) {
@@ -40,16 +94,27 @@ export function InviteAction({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={styles.button}
+      style={inRow ? undefined : styles.button}
     >
       <View importantForAccessibility="no-hide-descendants">
-        <MaterialHost matchContents>
+        <MaterialHost matchContents={inRow ? { vertical: true } : true}>
           <Action
             onClick={onPress}
             enabled={!disabled}
+            modifiers={inRow ? [fillMaxWidth()] : undefined}
+            contentPadding={
+              inRow ? { start: 4, end: 4, top: 10, bottom: 10 } : undefined
+            }
             colors={destructive ? { contentColor: colors.error } : undefined}
           >
-            <Text style={{ typography: 'labelLarge' }}>{label}</Text>
+            <Text
+              style={{
+                typography: 'labelLarge',
+                textAlign: inRow ? 'center' : undefined,
+              }}
+            >
+              {label}
+            </Text>
           </Action>
         </MaterialHost>
       </View>
@@ -58,6 +123,7 @@ export function InviteAction({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.7 },
   button: { alignSelf: 'center' },
   inline: {
     minHeight: 48,
