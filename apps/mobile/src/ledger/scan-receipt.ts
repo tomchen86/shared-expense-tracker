@@ -72,7 +72,8 @@ const LANGUAGES = ['en-US'];
  * How long the parts of a page are, in widths of the page: the longest that LEDGER-545.1 allows, and
  * shorter ones. A page is read in both, because each loses lines that the other has. Measured on
  * iOS 27.2: of a whole receipt of 33 cm or more in one photo, long parts can lose every amount;
- * short ones lose lines here and there of any receipt that leans.
+ * short ones lose lines here and there of any receipt that leans. On Android 17 long parts alone
+ * are enough up to 50 cm; of 55 cm they lost 104 of 294 lines, and both together 22.
  */
 const PART_LENGTHS = [0.7, 0.3];
 
