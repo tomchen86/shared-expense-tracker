@@ -2,6 +2,7 @@ import type { LabelKey } from '../ui/i18n';
 import {
   sameSyncUnitValue,
   splitByPercentage,
+  splitDiscountedParts,
   splitEvenly,
   splitInParts,
   splitInProportion,
@@ -163,45 +164,51 @@ function amountShares(
 }
 
 /**
- * Each person's share of a split By item (LEDGER-284.5): the items and what they leave, rounded
+ * Each person's share of a split By item (LEDGER-284.6): the items and what they leave, rounded
  * once across all of them. Each item is a part for its people; what is left is one more
  * part, Shared equally or By percentage, and In proportion is none, so the whole amount
- * scales to the items, or splits evenly between everyone when they come to 0. Undefined when
- * the items come to more than `amountMinor`, or the percentages do not add up to 100.
+ * scales to the items, or splits evenly between everyone when they come to 0. A discount
+ * comes off the items' parts alone. Undefined when the items, less the discount, come to more
+ * than `amountMinor`, the discount to more than the items, or the percentages do not add up
+ * to 100.
  */
 function itemShares(
   amountMinor: number,
   participants: string[],
-  { items, leftOver, between, percentages }: ItemSplit,
+  { items, discountMinor = 0, leftOver, between, percentages }: ItemSplit,
 ): Share<string>[] | undefined {
   const typed = items.reduce((sum, item) => sum + item.amountMinor, 0);
-  const rest = amountMinor - typed;
+  const rest = amountMinor - typed + discountMinor;
   const even = (people: string[]) =>
     people.map((participant) => ({ participant, weight: 1 }));
   const parts: PartOf<string>[] = items.map((item) => ({
     amountMinor: item.amountMinor,
     weights: even(item.people ?? participants),
   }));
+  let restWeights: PartOf<string>['weights'] | undefined;
   if (rest > 0 && leftOver === 'equally')
-    parts.push({
-      amountMinor: rest,
-      weights: even(
-        between
-          ? participants.filter((id) => between.includes(id))
-          : participants,
-      ),
-    });
+    restWeights = even(
+      between
+        ? participants.filter((id) => between.includes(id))
+        : participants,
+    );
   if (rest > 0 && leftOver === 'percentage') {
     if (percentages!.reduce((sum, part) => sum + part, 0) !== 100)
       return undefined;
-    parts.push({
-      amountMinor: rest,
-      weights: participants.map((participant, index) => ({
-        participant,
-        weight: percentages![index],
-      })),
-    });
+    restWeights = participants.map((participant, index) => ({
+      participant,
+      weight: percentages![index],
+    }));
   }
+  if (discountMinor > 0)
+    return splitDiscountedParts(
+      amountMinor,
+      participants,
+      parts,
+      discountMinor,
+      restWeights,
+    );
+  if (restWeights) parts.push({ amountMinor: rest, weights: restWeights });
   return typed === 0 && leftOver === 'proportion'
     ? splitEvenly(amountMinor, participants)
     : splitInParts(amountMinor, participants, parts);
@@ -263,6 +270,7 @@ export const SPLIT_COLUMNS = `
     WHERE expenseId = e.id) AS splitPercentages,
   (SELECT leftOver FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitLeftOver,
   (SELECT way FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitByAmountWay,
+  (SELECT discountMinor FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitDiscount,
   (SELECT json_group_array(json_object('name', item.name, 'amountMinor', item.amountMinor,
       'people', json((SELECT json_group_array(participant) FROM expense_split_item_people
         WHERE expenseId = item.expenseId AND position = item.position))))
@@ -280,6 +288,7 @@ export interface SplitColumns {
   splitPercentages: string;
   splitLeftOver: LeftOverWay | null;
   splitByAmountWay: 'amount' | 'item' | null;
+  splitDiscount: number | null;
   splitItems: string;
   splitAmounts: string;
   splitLeftOverPeople: string;
@@ -389,6 +398,9 @@ export function storedSplit(
               people: sharers.filter((id) => those.includes(id)),
             }),
           })),
+          ...(stored.splitDiscount !== null && {
+            discountMinor: stored.splitDiscount,
+          }),
         },
       };
     }
@@ -470,7 +482,11 @@ export function syncSplit(
           name: item.name?.trim() || null,
         }))
         .filter((row) => row.name !== null || row.amountMinor !== 0);
-  const left = rows.reduce((rest, row) => rest - row.amountMinor, amountMinor);
+  const discount = byItem?.discountMinor;
+  const left = rows.reduce(
+    (rest, row) => rest - row.amountMinor,
+    amountMinor + (discount ?? 0),
+  );
   const between = participants.filter((id) => kept.between?.includes(id));
   return {
     way: byAmount ? 'amount' : 'item',
@@ -486,6 +502,7 @@ export function syncSplit(
             : between.length > 0 && between.length < participants.length
               ? { kind: 'equally', participants: between }
               : EVERYONE,
+    ...(discount !== undefined && { discountMinor: discount }),
   };
 }
 
@@ -517,7 +534,7 @@ export function wayOfMoney({
     split.participants.some((id, index) => id !== shares[index].participant)
   )
     return undefined;
-  const { participants, rows } = split;
+  const { participants, rows, discountMinor } = split;
   // The rest, whatever its kind: the people it names, and its percentages in the order of
   // the split's people, which is the format's (SYNC-381.1).
   const rest: {
@@ -530,7 +547,10 @@ export function wayOfMoney({
   );
   if (split.way === 'percentage') return { way: 'percentage', percentages };
   const between = rest.participants ?? [];
-  const left = rows.reduce((sum, row) => sum - row.amountMinor, amountMinor);
+  const left = rows.reduce(
+    (sum, row) => sum - row.amountMinor,
+    amountMinor + (discountMinor ?? 0),
+  );
   if (
     (left === 0 && !(rest.kind === 'equally' && between.length === 0)) ||
     (split.way === 'item' && rows.length > ITEM_LIMIT) ||
@@ -565,6 +585,7 @@ export function wayOfMoney({
         amountMinor: row.amountMinor,
         ...(row.participants.length > 0 && { people: row.participants }),
       })),
+      ...(discountMinor !== undefined && { discountMinor }),
     },
   };
 }
@@ -610,8 +631,13 @@ export async function writeSplit(
   }
   const kept = (byAmount ?? byItem)!;
   await transaction.run(
-    'INSERT INTO expense_splits_by_amount (expenseId, leftOver, way) VALUES (?, ?, ?)',
-    [id, kept.leftOver, byItem ? 'item' : 'amount'],
+    'INSERT INTO expense_splits_by_amount (expenseId, leftOver, way, discountMinor) VALUES (?, ?, ?, ?)',
+    [
+      id,
+      kept.leftOver,
+      byItem ? 'item' : 'amount',
+      byItem?.discountMinor ?? null,
+    ],
   );
   // An amount of 0 is not kept: typed or not, it is the same (LEDGER-287.4).
   if (byAmount)

@@ -196,13 +196,15 @@ export const expenseAmountSplitMigration = `
  * it has no amounts there. Its items, in the form's order from 1, each with a name or none
  * and an amount, and the people of an item that is not for everyone in the split. The rules
  * the import checks beyond these (no more than 100 items, no empty name, people in the
- * split) are BACKUP-44.2's. Without rowids, as the tables before. The discount on all the
+ * split) are BACKUP-44.3's. Without rowids, as the tables before. The discount on all the
  * items is null when there is none (ADR-0090).
  */
 export const expenseItemSplitMigration = `
   ALTER TABLE expense_splits_by_amount ADD COLUMN way TEXT NOT NULL DEFAULT 'amount'
     CHECK (way IN ('amount', 'item'));
-  ALTER TABLE expense_splits_by_amount ADD COLUMN discountMinor INTEGER;
+  ALTER TABLE expense_splits_by_amount ADD COLUMN discountMinor INTEGER
+    CHECK (discountMinor IS NULL OR (
+      way = 'item' AND typeof(discountMinor) = 'integer' AND discountMinor BETWEEN 1 AND 999999999999));
   CREATE TABLE expense_split_items (
     expenseId TEXT NOT NULL REFERENCES expense_splits_by_amount(expenseId) ON DELETE CASCADE,
     position INTEGER NOT NULL CHECK (typeof(position) = 'integer' AND position > 0),
