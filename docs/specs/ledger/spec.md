@@ -1282,7 +1282,7 @@ WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mob
 
 WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when the user has chosen none in the date field on this form, today included, and it is not after today (LEDGER-18.1). Whether a field is empty is decided once the text was read. What the receipt does not say stays as it was, and the app does not say that a receipt was read or checked.
 
-The scenarios from here to LEDGER-583.1 are in USD, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
+The scenarios from here to LEDGER-583.1 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
 
 #### Scenario: an empty form
 
