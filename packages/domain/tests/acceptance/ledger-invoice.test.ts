@@ -298,6 +298,14 @@ describe('the items', () => {
       'a quantity and a unit price have spaces, and spaces fill the right code up',
       { lines: ['豆漿: 2 : 35', '蛋餅:3:52', '咖啡:1:110      '] },
     ],
+    [
+      'spaces fill up a right code that holds none of them',
+      { body: utf8Bytes(`${text}      `), cut: utf8Bytes(text).length },
+    ],
+    [
+      'spaces fill the right code up behind the Base64 text',
+      { encoding: '2', body: [...base64, ...utf8Bytes('      ')] },
+    ],
   ])('[LEDGER-597.1] reads them when %s', (_, changed) => {
     expect(read(...invoice(changed))).toEqual(READ);
   });

@@ -293,7 +293,24 @@ describe('where a scan looks for codes', () => {
     height: 3000,
     codes,
   });
+  const onItsSide = (...codes: StandInCode[]): StandInPage => ({
+    ...tall(...codes),
+    width: 4000,
+  });
   const [OTHER_LEFT, OTHER_RIGHT] = OTHER;
+  const LINK = { bytes: bytesOf('https://www.harbourdeli.example') };
+  /**
+   * On a tall page, where parts that lie less than half over the next may all cut it: the first
+   * when they are laid from the bottom edge, the second from the top, and both when evenly.
+   */
+  const FAR_BELOW = {
+    ...place(OTHER_LEFT, 0.2, 455),
+    foundIn: 'part',
+  } as const;
+  const FAR_ABOVE = {
+    ...place(OTHER_LEFT, 0.2, 2295),
+    foundIn: 'part',
+  } as const;
 
   test.each<[string, StandInPage[], StandInPage[]]>([
     [
@@ -323,6 +340,32 @@ describe('where a scan looks for codes', () => {
       'its left code on a second photo, behind both codes of the first',
       [PHOTO, tall(at(OTHER_LEFT, 0.2, 0.2, 'part'))],
       [PHOTO, tall()],
+    ],
+    [
+      'the only left code, on a second photo, behind the right codes of both',
+      [page([RIGHT, OTHER_RIGHT]), tall(at(LEFT, 0.2, 0.2, 'part'))],
+      [page([RIGHT]), tall(at(LEFT, 0.2, 0.2, 'part'))],
+    ],
+    [
+      'its left code, far below the first one’s and a shop’s link',
+      [tall(at(LEFT, 0.2, 0.9), at(RIGHT, 0.6, 0.9), LINK, FAR_BELOW)],
+      [tall(at(LEFT, 0.2, 0.9), at(RIGHT, 0.6, 0.9), LINK)],
+    ],
+    [
+      'its left code, far above the first one’s and a shop’s link',
+      [tall(at(LEFT, 0.2, 0.02), at(RIGHT, 0.6, 0.02), LINK, FAR_ABOVE)],
+      [tall(at(LEFT, 0.2, 0.02), at(RIGHT, 0.6, 0.02), LINK)],
+    ],
+    [
+      'its left code, on a photo on its side',
+      [
+        onItsSide(
+          at(LEFT, 0.2, 0.7),
+          at(RIGHT, 0.6, 0.7),
+          at(OTHER_LEFT, 0.2, 0.2, 'part'),
+        ),
+      ],
+      [onItsSide(at(LEFT, 0.2, 0.7), at(RIGHT, 0.6, 0.7))],
     ],
   ])(
     '[LEDGER-600.1] gives no total when only a part of a page shows of a second invoice %s',

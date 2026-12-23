@@ -952,7 +952,7 @@ IF the codes given are of more than one invoice, THEN the domain package SHALL r
 
 ### Requirement: LEDGER-597.1 The items in an invoice's codes
 
-WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price. The amount is to the nearest 0.01, and half of that counts as a whole. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
+WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price. The amount is to the nearest 0.01, and half of that counts as a whole. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter, nor do those behind the last item or behind the Base64 text, with which a shop may fill the right code up. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
 
 The codes hold all items only when a right code is among them, the second and the third field behind the 77 characters are the same number (`3` and `03` are), that of the items in the codes and that of the items of the invoice, and so many items are there. Every invoice has a right code, and a left one alone may stop inside the last price. What stands behind the last of the items is none. Otherwise, or when a number of any of them cannot be read or comes to more than LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. An item of 0.00 is left out, as in LEDGER-512.1. Its name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's, so there is none without an item.
 
@@ -968,7 +968,7 @@ The codes hold all items only when a right code is among them, the second and th
 
 #### Scenario: numbers with spaces
 
-- **WHEN** the two numbers of items are `3` and `03`, or ` 3` and `3 `; or the quantity of the first item is ` 2 `, its unit price is ` 35`, and spaces fill the right code up behind the last price
+- **WHEN** the two numbers of items are `3` and `03`, or ` 3` and `3 `; or the quantity of the first item is ` 2 `, its unit price is ` 35`, and spaces fill the right code up behind the last price; or they do so behind its `**` alone, or behind the Base64 text
 - **THEN** the items are `豆漿` 70.00, `蛋餅` 156.00 and `咖啡` 110.00, and the difference is 0.00, each time
 
 #### Scenario: a weight, a gift and a note
@@ -1167,7 +1167,7 @@ WHEN the user has chosen a receipt for an expense in TWD, and the QR codes on it
 
 ### Requirement: LEDGER-600.1 Where a scan looks for codes
 
-WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page, as it lies, as a whole and also in parts, each as wide as the page, 0.7 of that long, and at least half over the next. The system finds some codes only on the whole page and some only in a part, reads them whichever way they are turned, and does not say when it leaves one out: that can be a second invoice's. Once the codes found are of more than one invoice (LEDGER-596.1), the app may leave out the looks still to come. LEDGER-588.1 holds for a page or a part that is looked at as for one that is recognized.
+WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page, as it lies, as a whole and also in parts, each as wide as the page, 0.7 of that long, and at least half over the next. The system finds some codes only on the whole page and some only in a part, reads them whichever way they are turned, and does not say when it leaves one out: that can be a second invoice's. Once the codes found are of more than one invoice (LEDGER-596.1), the app may leave out the looks, and the pages, still to come; whether one of those pages can be opened (LEDGER-548.3) does not matter then. LEDGER-588.1 holds for a page or a part that is looked at as for one that is recognized.
 
 #### Scenario: a code that only one look finds
 
@@ -1176,7 +1176,7 @@ WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page,
 
 #### Scenario: a second invoice that only a part shows
 
-- **WHEN** for an expense in TWD such a page as a whole shows both codes of the invoice, and only a part shows the left one of LEDGER-596.1's other invoice; or the page as a whole shows the left code of the first and the right one of the other, `**紅茶:1:270`, and only parts show the other two; or both codes of the invoice are on a first photo, and only a part of a second one shows the other's left code
+- **WHEN** for an expense in TWD such a page as a whole shows both codes of the invoice, and only a part shows the left one of LEDGER-596.1's other invoice; or the page as a whole shows the left code of the first and the right one of the other, `**紅茶:1:270`, and only parts show the other two; or both codes of the invoice are on a first photo, and only a part of a second one shows the other's left code; or both right codes are on a first photo, and only a part of a second one shows a left code; or a page 1000 wide and 3000 high has both codes of the invoice and a shop's link, and only a part shows the other's left code, 250 wide and high, 455 or 2295 above the bottom edge; or only a part shows it beside both codes of the invoice on a page 4000 wide and 3000 high
 - **THEN** the scan ends with an invoice, but no total, no date and no items, each time
 
 #### Scenario: a scan that is ended
@@ -1690,7 +1690,7 @@ WHEN the user scans a printed e-invoice of a shop in Taiwan on New Expense in TW
 
 #### Scenario: a new invoice and a worn one
 
-- **WHEN** in airplane mode, where the phone region is Taiwan, an invoice is scanned with the document camera; a photo is chosen in which the whole strip stands upright, and one in which it lies on its side; and an invoice that was folded in a wallet is scanned
+- **WHEN** in airplane mode, where the phone region is Taiwan, an invoice is scanned with the document camera; a photo is chosen in which a whole strip of about 9 cm stands upright, and one in which it lies on its side; and an invoice that was folded in a wallet is scanned
 - **THEN** the amount and the date are those printed on the first three; and for the last they are those printed too, or a message of LEDGER-582.1 or LEDGER-583.2 shows, never another amount or date
 
 ### Requirement: LEDGER-583.2 A scan that gave no text

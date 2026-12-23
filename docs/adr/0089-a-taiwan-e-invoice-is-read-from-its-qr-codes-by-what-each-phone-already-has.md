@@ -7,7 +7,7 @@
 
 A receipt's text is read in English, with amounts of two decimal places (LEDGER-502.1, LEDGER-504.1). A receipt in Taiwan is often an e-invoice, with its labels in Chinese and its amounts in whole dollars, and no total is read of it. By the Ministry of Finance's rules an e-invoice has two QR codes side by side. The left one holds the total and the date in fixed places, and both together hold some or all of the items, with names in Big5 or UTF-8.
 
-The two systems give different things for a code. As text, both lose names in Big5, and both may lose a code that ends in the middle of a character. The bytes in the code can be had exactly on both. On iOS that was measured for names in UTF-8, Big5 and Base64, for codes that begin with a mark of their encoding (ECI), that end in the middle of a character, or that mix digits, letters, bytes and Kanji; on Android for the three encodings, without such a mark and cut between two characters.
+The two systems give different things for a code. As text, both lose names in Big5, and both may lose a code that ends in the middle of a character. The bytes in the code can be had on both, and in trials with drawn codes they were exact. With Core Image that was tried on an iOS simulator for names in UTF-8, Big5 and Base64, and on a Mac also for codes that begin with a mark of their encoding (ECI), that end in the middle of a character, that mix letters, digits and bytes, or that hold Kanji. With ML Kit it was tried on an Android emulator for names in the three encodings, in codes without such a mark that were cut between two characters.
 
 Other ways considered:
 
