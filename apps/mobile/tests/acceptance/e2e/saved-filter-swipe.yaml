@@ -34,11 +34,14 @@ tags:
 - assertVisible: Apply saved filter 1 or more.*
 - assertVisible: Done
 # Up from the row scrolls Filters. iOS keeps some offscreen nodes, so a heading that has gone is one
-# no longer below the fixed bar, as in category-row-closes.yaml.
+# no longer below the fixed bar, as in category-row-closes.yaml. This swipe and the one all the way
+# left below go slowly: when a busy Android emulator stands still until a swipe's time is over, the
+# rest of its path is lost, and a longer duration leaves room for that.
 - swipe:
     from:
       text: Apply saved filter 1 or more.*
     direction: UP
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible:
     text: SAVED FILTERS
@@ -64,7 +67,7 @@ tags:
 - swipe:
     start: 90%, 30%
     end: 3%, 30%
-    duration: 500
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Apply saved filter .*
