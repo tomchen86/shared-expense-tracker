@@ -1,4 +1,4 @@
-// The dates that a receipt prints, and which of them is its own (LEDGER-508.1 to LEDGER-510.1).
+// The dates that a receipt prints, and which of them is its own (LEDGER-508.2 to LEDGER-510.1).
 import { isLocalDate } from './dates';
 import type { Label } from './receipt-labels';
 
@@ -24,17 +24,35 @@ const NUMBERS =
 /** The day in front of a month's name, but no part of a time or of a longer number. */
 const DAY_IN_FRONT =
   /(?:^|[^a-z\d.:]|(?:^|\D)[.:])(\d{1,2})(?:st|nd|rd|th)?[\s./-]*$/i;
-/**
- * A year, but not the hour of a time, nor the start of a longer number, nor the day in front of
- * another month's name.
- */
-const YEAR = `(\\d{4}|\\d{2}(?![\\s,-]+(?:${MONTH})(?![a-z])))(?![\\d:a-z]|\\.\\d)`;
+/** What can be a year: no start of a time or of a longer number. */
+const YEAR = '(\\d{4}|\\d{2})(?![\\d:a-z]|\\.\\d)';
 const YEAR_BEHIND = new RegExp(`^[\\s.,/'-]*${YEAR}`, 'i');
 /** `May 14, 2026`. In `May 9.26` a time stands behind the name. */
 const DAY_BEHIND = new RegExp(
   `^[\\s.-]*(\\d{1,2})(?:st|nd|rd|th)?(?:[\\s,/'-]|\\.(?!\\d\\d(?!\\d)))+${YEAR}`,
   'i',
 );
+
+/** `May 14 - 28`, but not `May-14-26`: the number behind the day is the last day of a stay. */
+const STAY = /^[^-]*\d[^-]*-/;
+
+/** What stands right behind a share, a stretch of time or a count. */
+const NO_YEAR =
+  /^\s*(?:%|(?:off|days?|mins?|minutes|points?|pts|items?)(?![a-z]))/i;
+const MONTH_BEHIND = new RegExp(`^[\\s,-]+(?:${MONTH})(?![a-z])`, 'i');
+const END_OR_TIME = /^[\s,]*(?:[.)]?\s*$|(?:[01]?\d|2[0-3]):[0-5]\d(?!\d))/;
+
+/**
+ * Whether the digits at the year's place behind the name of a month are the year. Two of them can
+ * also be an hour or the day of another month: what stands `behind` them on the row tells, or a
+ * year further on in it.
+ */
+function isYear(digits: string, behind: string, hasYear: boolean): boolean {
+  if (digits.length > 2) return true;
+  return Number(digits) < 25 || MONTH_BEHIND.test(behind)
+    ? hasYear || END_OR_TIME.test(behind)
+    : !NO_YEAR.test(behind);
+}
 
 /** The day, or nothing when it does not exist. */
 function dayOf(year: string, month: string | number, day: string): string[] {
@@ -53,8 +71,15 @@ function inOrder([first, second, third]: Numbers, order: Order): string[] {
     : [];
 }
 
-/** Every date in `text`. */
-export function datesIn(text: string): PrintedDate[] {
+/**
+ * Every date in `text`, with what stands `behind` it on its row. When no other year stands further
+ * on in the row, `hasYear` is false; otherwise two digits that can be an hour are taken for a year.
+ */
+export function datesIn(
+  text: string,
+  behind = '',
+  hasYear = true,
+): PrintedDate[] {
   if (!/\d/.test(text) || text.length < 6) return [];
   const dates: PrintedDate[] = [];
   let rest = text;
@@ -65,25 +90,45 @@ export function datesIn(text: string): PrintedDate[] {
         inOrder(numbers, order),
       );
       dates.push({ printed, days, numbers });
-      return ' ';
+      // What stands in front of it is not at the end of the row.
+      return ' | ';
     });
   if (/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(rest))
-    for (const { 0: name, index } of rest.matchAll(NAMED)) {
+    // From right to left, because a year says that the digits in front of it are one too.
+    for (const { 0: name, index } of [...rest.matchAll(NAMED)].reverse()) {
       const month = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
-      const behind = rest.slice(index + name.length);
+      const after = rest.slice(index + name.length);
+      const days: string[] = [];
+      const add = (found: RegExpExecArray, year: string, day: string) => {
+        const next = `${after.slice(found[0].length)} ${behind}`;
+        if (!isYear(year, next, hasYear)) return;
+        days.push(...dayOf(year, month, day));
+        hasYear ||= days.length > 0;
+      };
       // Behind another number `14 May 26 2015` may be a day of 2015, and else one of 2026.
+      const both = DAY_BEHIND.exec(after);
+      if (both) add(both, both[2], both[1]);
+      // The year of a stay may be printed behind it, so its first day is not known.
+      if (days.length && both?.[2].length === 2 && STAY.test(both[0]))
+        days.push(`-${both[2]}`);
       const day = DAY_IN_FRONT.exec(rest.slice(0, index));
-      const year = day && YEAR_BEHIND.exec(behind);
-      const both = DAY_BEHIND.exec(behind);
-      dates.push({
-        printed: name,
-        days: [
-          ...(year ? dayOf(year[1], month, day[1]) : []),
-          ...(both ? dayOf(both[2], month, both[1]) : []),
-        ],
-      });
+      const year = day && YEAR_BEHIND.exec(after);
+      if (year) add(year, year[1], day[1]);
+      dates.push({ printed: name, days });
     }
   return dates.filter(({ days }) => days.length);
+}
+
+/** Every date on a row, whose `texts` stand from left to right. */
+export function datesOf(texts: readonly string[]): PrintedDate[] {
+  const dates: PrintedDate[] = [];
+  let behind = '';
+  for (const text of [...texts].reverse()) {
+    const hasYear = dates.some(({ numbers }) => !numbers);
+    dates.push(...datesIn(text, behind, hasYear));
+    behind = `${text} ${behind}`;
+  }
+  return dates;
 }
 
 /** What the date of a receipt is read from: its rows from top to bottom, page by page. */

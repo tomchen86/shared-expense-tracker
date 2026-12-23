@@ -1,5 +1,5 @@
 // One printed row of a receipt: what the lines on it say together.
-import { datesIn, type PrintedDate } from './receipt-dates';
+import { datesOf, type PrintedDate } from './receipt-dates';
 import { labelOf, type Label } from './receipt-labels';
 import { isCard, isQuantity, isTime, type Cell } from './receipt-text';
 
@@ -127,7 +127,7 @@ export function rowOf(
     name: hasCard ? undefined : name || undefined,
     amounts,
     minor: last && label.discount ? -Math.abs(last) : last,
-    dates: lines.flatMap((line) => datesIn(line.text)),
+    dates: datesOf(lines.map((line) => line.text)),
     hasTime: isTime(text),
     hasCard,
     currencies,

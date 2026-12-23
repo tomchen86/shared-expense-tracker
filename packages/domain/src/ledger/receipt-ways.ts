@@ -1,5 +1,5 @@
 // The ways to set the amounts that stand between two rows beside them (LEDGER-503.1).
-import { datesIn, type DatedRow } from './receipt-dates';
+import { datesOf, type DatedRow } from './receipt-dates';
 import { layOut, overlap, type Layout, type Loose } from './receipt-layout';
 import type { ReceiptLine } from './receipt';
 import { rowOf, type Line, type Row } from './receipt-row';
@@ -263,7 +263,7 @@ export function datedRowsOf(
       ...dates,
       ...loose
         .filter(({ row }) => row === at)
-        .flatMap(({ date }) => datesIn(date.line.text)),
+        .flatMap(({ date }) => datesOf([date.line.text])),
     ],
   }));
 }
