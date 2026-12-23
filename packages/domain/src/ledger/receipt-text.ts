@@ -384,7 +384,8 @@ function isWhen(text: string): boolean {
 /** A digit, or a letter that is read for one. */
 const DIGIT = '[\\doil]';
 /** What is printed for a digit that is hidden, or what recognition makes of it. */
-const MASK = 'x\u00d7*#+\u00b7\u2022\u2217-\u2219\u22c5\u25a0-\u25ff';
+const MASK =
+  'x\u00d7*#+\u00b7\u2022\u2027\u2217-\u2219\u22c5\u2500-\u27bf\u30fb';
 /** A card's number: whole, in one piece or in groups, or with marks for all but its last digits. */
 const CARD = new RegExp(
   [

@@ -905,6 +905,8 @@ describe('the words of a row', () => {
     'Account XXXX0000C',
     'Account \u00d7\u00d7\u00d7\u00d7 0000',
     'Account \uff0a\uff0a\uff0a\uff0a 0000',
+    'Account \u30fb\u30fb\u30fb\u30fb 0000',
+    'Account \u2731\u2731\u2731\u2731 0000',
     'Account **0000',
     'Account \u20260000',
   ])("%p prints a card's number and is no name", (name) => {
