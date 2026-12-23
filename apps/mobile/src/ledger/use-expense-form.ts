@@ -90,7 +90,7 @@ export interface LoadedForm {
   recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
-  /** The way `expense` has (LEDGER-287.4), read with it. */
+  /** The way `expense` has (LEDGER-287.5), read with it. */
   split?: ExpenseSplit;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
@@ -246,7 +246,7 @@ export function useExpenseForm({
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
   /**
-   * You as the only payer of a group's expense (LEDGER-50.5), or nobody outside a group.
+   * You as the only payer of a group's expense (LEDGER-50.6), or nobody outside a group.
    * `among` are the groups as they were read last.
    */
   function yourPayer(
@@ -258,7 +258,7 @@ export function useExpenseForm({
       ?.members.find((member) => member.userId === identity.userId);
     return yours ? [{ id: yours.id, paid: '' }] : [];
   }
-  /** Every member the group has in `among`, in the order of Members (LEDGER-50.5). */
+  /** Every member the group has in `among`, in the order of Members (LEDGER-50.6). */
   const everyone = (groupId: string | undefined, among = groups) =>
     among
       .find((item) => item.id === groupId)
@@ -318,10 +318,10 @@ export function useExpenseForm({
       ),
       // Whether the user has begun on the percentage fields (LEDGER-285.3): Edit Expense's
       // own percentages count, and so does any change to a field since the form opened or
-      // since LEDGER-50.5 last dropped their text. Nothing undoes it but that drop.
+      // since LEDGER-50.6 last dropped their text. Nothing undoes it but that drop.
       percentagesBegun: groupLocked && !!split && split.percentages.length > 0,
       // By amount: the text of each sharer's amount field (LEDGER-291.1), how what the
-      // amounts leave is split (LEDGER-293.2), the sharers who do not share it, nobody at
+      // amounts leave is split (LEDGER-293.3), the sharers who do not share it, nobody at
       // first (LEDGER-294.1), and the text of each sharer's field for a percentage of it
       // (LEDGER-295.1). An amount of 0 was not stored, and its field is empty.
       amounts: new Map(
@@ -350,7 +350,7 @@ export function useExpenseForm({
       // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
       // (LEDGER-617.1).
       charges: [] as number[],
-      // The Left over setting, which By amount and By item share (LEDGER-293.2).
+      // The Left over setting, which By amount and By item share (LEDGER-293.3).
       leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
         (id) => kept?.between && !kept.between.includes(id),
@@ -440,7 +440,7 @@ export function useExpenseForm({
   }
   /**
    * The Left over setting a save keeps when the amounts or the items leave `left`
-   * (LEDGER-287.4): none of it unless they leave some, and undefined while a percentage
+   * (LEDGER-287.5): none of it unless they leave some, and undefined while a percentage
    * field of it holds text that is no percentage.
    */
   function leftOverOf(
@@ -467,7 +467,7 @@ export function useExpenseForm({
   }
   /**
    * A split By amount as the form holds it: `left`, what the amounts leave of the form's
-   * amount; and `byAmount`, what a save keeps with the way (LEDGER-287.4), undefined while a
+   * amount; and `byAmount`, what a save keeps with the way (LEDGER-287.5), undefined while a
    * field it would keep holds text that is no amount or no percentage.
    */
   function amountSplitOf(draft: Draft): {
@@ -531,9 +531,9 @@ export function useExpenseForm({
     };
   }
   /**
-   * What LEDGER-284.5 compares with what the form opened with, as text: the amount, the
+   * What LEDGER-284.6 compares with what the form opened with, as text: the amount, the
    * sharers in their order, the way, and the numbers a save keeps with that way
-   * (LEDGER-287.4), as LEDGER-59.5 compares them. Each item a save keeps counts with its
+   * (LEDGER-287.5), as LEDGER-59.5 compares them. Each item a save keeps counts with its
    * amount and its people, not its name; what a save does not keep does not count.
    */
   function numbersOf(draft: Draft) {
@@ -552,7 +552,7 @@ export function useExpenseForm({
     ]);
   }
   /**
-   * What the form splits the amount by (LEDGER-284.5): undefined while a field of its way
+   * What the form splits the amount by (LEDGER-284.6): undefined while a field of its way
    * holds text that is no percentage or no amount.
    */
   function splitBy(
@@ -564,7 +564,7 @@ export function useExpenseForm({
     const { participants } = draft;
     const way = wayOf(draft);
     // The shares the expense stores, while the form's numbers are the ones it opened with
-    // and do not give them (LEDGER-284.5).
+    // and do not give them (LEDGER-284.6).
     const kept =
       keeps !== undefined && keeps === numbersOf(draft)
         ? { keptShares: opened.expense!.shares }
@@ -621,7 +621,7 @@ export function useExpenseForm({
   }
   // A group's expense whose way and numbers do not give the shares it stores, as money
   // received with such a split (SYNC-391.2): the form keeps those shares until one of the
-  // numbers differs from what it opened with (LEDGER-284.5).
+  // numbers differs from what it opened with (LEDGER-284.6).
   const [keeps] = useState(() => {
     const first = splitOf(initial);
     return groupLocked &&
@@ -911,7 +911,7 @@ export function useExpenseForm({
               first: names.get(people[0])!,
               second: names.get(people[1])!,
             });
-  // The items of a split By item, numbered from 1 (LEDGER-300.1), each with who shares it
+  // The items of a split By item, numbered from 1 (LEDGER-300.2), each with who shares it
   // (LEDGER-301.1).
   const items = form.items.map((item, index) => ({
     key: item.key,
@@ -1070,7 +1070,7 @@ export function useExpenseForm({
 
   /**
    * Takes the group Select Group chose, or none. The form first reads the members the group
-   * has now, which an event applied since its last read may have changed (LEDGER-50.5,
+   * has now, which an event applied since its last read may have changed (LEDGER-50.6,
    * LEDGER-412.1).
    */
   async function chooseGroup(groupId?: string) {
@@ -1195,7 +1195,7 @@ export function useExpenseForm({
     });
   }
 
-  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.1). */
+  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.2). */
   function chooseWay(chosen: SplitWay) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({
@@ -1302,7 +1302,7 @@ export function useExpenseForm({
       }),
     }));
 
-  /** Chooses a way from the Left Over list (LEDGER-293.2). */
+  /** Chooses a way from the Left Over list (LEDGER-293.3). */
   const chooseLeftOver = (leftOver: LeftOverWay) =>
     changeByAmount(() => ({ leftOver }));
 

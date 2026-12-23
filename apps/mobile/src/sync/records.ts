@@ -213,13 +213,13 @@ export function moneyWithoutSplit(money: Omit<SyncMoney, 'split'>): SyncMoney {
   return { amountMinor, currency, payments, shares };
 }
 
-/** The same money carrying `split`, or no split (SYNC-435.1). */
+/** The same money carrying `split`, or no split (SYNC-435.2). */
 export const moneyWithSplit = (
   money: Omit<SyncMoney, 'split'>,
   split: SyncSplit | undefined,
 ): SyncMoney => ({ ...moneyWithoutSplit(money), ...(split && { split }) });
 
-/** The six units of an expense, its money carrying `split` when its way is written as one (SYNC-435.1). */
+/** The six units of an expense, its money carrying `split` when its way is written as one (SYNC-435.2). */
 export function expenseSyncValues(
   expense: Expense,
   split?: SyncSplit,

@@ -836,7 +836,7 @@ export async function readExportFile(
 
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
-    // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.2).
+    // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.3).
     const names = await file.all<{ name: string }>(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
