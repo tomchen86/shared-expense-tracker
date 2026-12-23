@@ -278,7 +278,13 @@ function lieOf(a: Reading, b: Reading): 'oneLine' | 'twoRows' | undefined {
   return apart < Math.max(long.type, short.type) / 2 ? 'oneLine' : 'twoRows';
 }
 
-const isSameLine = (a: Reading, b: Reading) => lieOf(a, b) === 'oneLine';
+/** Whether one ends above where the other starts, by more than half a line: a quick no for most pairs. */
+const isAbove = (a: Reading, b: Reading) =>
+  Math.min(a.start.y, a.end.y) - Math.max(b.start.y, b.end.y) >
+  Math.max(a.type, b.type) / 2;
+
+const isSameLine = (a: Reading, b: Reading) =>
+  !isAbove(a, b) && !isAbove(b, a) && lieOf(a, b) === 'oneLine';
 
 /**
  * How much of an English receipt is in a reading. Other letters do not count: they are what is left
