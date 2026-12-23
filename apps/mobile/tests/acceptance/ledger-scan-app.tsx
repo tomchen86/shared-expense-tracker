@@ -1,4 +1,4 @@
-import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import {
   listDialog,
   listDialogRows,
@@ -7,7 +7,6 @@ import {
 import {
   amountField,
   dateField,
-  doAction,
   expectForm,
   inTreeOrder,
   namesWithAction,
@@ -397,8 +396,17 @@ export const screenReaderOffers = () =>
   [PHOTO, FILE].filter((entry) =>
     namesWithAction(formBar(), entry).includes(SCAN),
   );
-export const doScreenReaderAction = (entry: string) =>
-  doAction(formBar(), SCAN, entry);
+/** The system reports an action also for a disabled button, which `fireEvent` would not do. */
+export async function doScreenReaderAction(entry: string) {
+  const { accessibilityActions, onAccessibilityAction } =
+    scanButtonView().props;
+  const action = (accessibilityActions as { name: string; label?: string }[])
+    .filter(({ name, label }) => (label ?? name) === entry)
+    .map(({ name }) => ({ nativeEvent: { actionName: name } }));
+  expect(action).toHaveLength(1);
+  await act(async () => onAccessibilityAction(action[0]));
+  await settle();
+}
 
 // A scan
 

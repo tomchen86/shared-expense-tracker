@@ -335,14 +335,17 @@ test('[LEDGER-578.1] gives the next form a button that works, while the closed o
   const reading = hold('recognize 0');
   await scanButton().tap();
   expect(scanButton().disabled).toBe(true);
+  const copies = hold('give back');
   await press('Cancel');
   await expectFormClosed();
 
+  // Also while the closed one's copies are still being deleted.
   await openNewExpenseAtRest();
   expect(scanButton().disabled).toBe(false);
 
   userChooses(null);
   await scanButton().choose(PHOTO);
+  copies();
   reading();
   await scanEnds();
   expect(opened()).toEqual(['camera', 'photos']);
