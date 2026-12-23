@@ -97,6 +97,7 @@ import {
   expectUpgraded,
   groupSocket,
   someoneAsks,
+  someoneAsksUnderANewInvite,
   storingNothingElse,
   takenOutWithNoRequest,
   threeWithAnInvite,
@@ -472,7 +473,7 @@ describe('SYNC-361.1', () => {
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
 
     expect(await caseys.next()).toBe(LEDGER);
-    await someoneAsks();
+    await someoneAsksUnderANewInvite(taylor);
     // The device that rotated is not told of its own events.
     expect(await taylors.next()).toBe(REQUESTS);
   });
@@ -546,7 +547,7 @@ describe('SYNC-362.1', () => {
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, []);
 
     await expectClosedAfter(danas, [LEDGER]);
-    await someoneAsks();
+    await someoneAsksUnderANewInvite(taylor);
     expect(await caseys.next()).toBe(REQUESTS);
   });
 

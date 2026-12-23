@@ -39,7 +39,10 @@ import {
 import {
   DANA,
   expectLeft,
+  expectRotated,
   leave,
+  removingDana,
+  rotate,
   threeInBrisbane,
 } from './sharing-removal-api';
 import {
@@ -73,6 +76,7 @@ import {
   expectUpgraded,
   inviteSocket,
   someoneAsks,
+  threeWithAnInvite,
   upgradeOn,
   useRoomSockets,
 } from './sync-rooms-api';
@@ -661,4 +665,44 @@ describe('SHARING-391.1', () => {
       NO_INVITE,
     );
   });
+});
+
+describe('SHARING-500.1', () => {
+  type World = Awaited<ReturnType<typeof threeWithAnInvite>>;
+
+  test.each([
+    [
+      'is removed',
+      async ({ taylor, casey }: World) => {
+        const rotation = removingDana(taylor, casey);
+        expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
+      },
+    ],
+    [
+      'leaves',
+      async ({ dana }: World) => expectLeft(await leave(dana, BRISBANE), dana),
+    ],
+  ])(
+    '[SHARING-500.1] tells every device with a request, and then closes its connection, when a member device %s, and tells the member devices of no change to the requests',
+    async (_, goes) => {
+      const world = await threeWithAnInvite();
+      const { phone: evan } = await someoneAsks();
+      const { phone: fay } = await someoneAsks();
+      const evans = await asApplicant(evan, CODE_A);
+      const fays = await asApplicant(fay, CODE_A);
+      const caseys = await asMember(world.casey, BRISBANE);
+
+      await goes(world);
+
+      await expectClosedAfter(evans, [REQUESTS]);
+      await expectClosedAfter(fays, [REQUESTS]);
+      expectNotUpgraded(
+        await upgradeOn(evan, inviteSocket(CODE_A)),
+        404,
+        NO_INVITE,
+      );
+      expect(await caseys.next()).toBe(LEDGER);
+      await expectStillOpen(caseys);
+    },
+  );
 });

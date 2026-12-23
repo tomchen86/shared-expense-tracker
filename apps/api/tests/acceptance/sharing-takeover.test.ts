@@ -43,6 +43,7 @@ import {
 } from './sharing-invites-api';
 import {
   DANA,
+  asksUnderANewInvite,
   bytesOf,
   box,
   expectKeys,
@@ -310,6 +311,7 @@ describe('SHARING-300.1', () => {
     await addMember(BRISBANE, other);
     const first = rotationOf([taylor, DANA], { remove: [other.deviceId] });
     expectRotated(await rotate(taylor, BRISBANE, first), first, [1]);
+    await asksUnderANewInvite(taylor, casey, P);
     const forDana = snapshotOf(taylor, DANA, { epoch: 2, sequence: 1 });
     await uploadAll(BRISBANE, forDana);
     const forCasey = snapshotOf(taylor, casey, { epoch: 2, sequence: 1 });
@@ -574,6 +576,7 @@ describe('SHARING-302.1', () => {
     const x = await registered();
     await addMember(BRISBANE, x);
     expectLeft(await leave(x, BRISBANE), x);
+    await asksUnderANewInvite(taylor, casey, P);
 
     const answer = await leavingGroupsAsTheyWere(() =>
       takeOver(taylor, BRISBANE, casey, caseyForDana(world)),
@@ -954,7 +957,7 @@ describe('SHARING-304.1', () => {
     await addMember(BRISBANE, x);
     expectLeft(await leave(x, BRISBANE), x);
     const Q = joinRequest();
-    expectRequestAnswered(await sendRequest(casey, CODE_A, Q), CODE_A);
+    await asksUnderANewInvite(taylor, casey, Q);
     const never = snapshotOf(taylor, casey, { sequence: 3 });
     const attempt = (content: Uint8Array, cursor: number) =>
       leavingGroupsAsTheyWere(() =>
@@ -1146,6 +1149,7 @@ describe('SHARING-305.1', () => {
     // The control: a device a takeover removed is told.
     const rotation = rotationOf([taylor, dana], { epoch: 3 });
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [2]);
+    await asksUnderANewInvite(taylor, world.casey, world.P);
     const S = snapshotOf(taylor, world.casey, { epoch: 3, sequence: 2 });
     await uploadAll(BRISBANE, S);
     const takeover = takeoverOf(
@@ -1430,7 +1434,7 @@ describe('SHARING-307.1', () => {
   });
 });
 
-describe('SHARING-308.1', () => {
+describe('SHARING-308.2', () => {
   /**
    * A group of `phones`, the first of which created it, with an invite and a request and a
    * complete snapshot from the first phone for each of `applicants` new devices.
@@ -1455,7 +1459,7 @@ describe('SHARING-308.1', () => {
     return { groupId, code, asked };
   }
 
-  test('[SHARING-308.1] lets exactly one of two takeovers that replace the same device at the same moment through', async () => {
+  test('[SHARING-308.2] lets exactly one of two takeovers that replace the same device at the same moment through', async () => {
     const [first, second, third] = [
       await registered(),
       await registered(),
@@ -1506,7 +1510,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] lets exactly one of a takeover and an approval of the same request through', async () => {
+  test('[SHARING-308.2] lets exactly one of a takeover and an approval of the same request through', async () => {
     const [first, second, third] = [
       await registered(),
       await registered(),
@@ -1568,7 +1572,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] stores no event of the replaced device after the takeover: its upload comes first, or is refused', async () => {
+  test('[SHARING-308.2] stores no event of the replaced device after the takeover: its upload comes first, or is refused', async () => {
     const [first, second] = [await registered(), await registered()];
     const servers = [await ownServer(), await ownServer()];
 
@@ -1608,7 +1612,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] takes a device out whichever of its leave and its takeover comes first, and admits the new device only with the takeover', async () => {
+  test('[SHARING-308.2] takes a device out whichever of its leave and its takeover comes first, and admits the new device only with the takeover', async () => {
     const [first, second, third] = [
       await registered(),
       await registered(),
@@ -1644,14 +1648,18 @@ describe('SHARING-308.1', () => {
         expect(await stateOf(first, groupId)).toEqual(wrongEpoch(2));
       } else {
         expectLeft(left, third);
-        expectTakeoverRefused(tookOver, rotationNeeded(first, second));
+        // The leave revoked the invite, and the request went with it (SHARING-500.1).
+        expectTakeoverRefused(tookOver, NO_REQUEST);
         expect(await isMemberDevice(groupId, applicant)).toBe(false);
-        expect(await timesStored(content)).toBe(1);
+        expect(await timesStored(content)).toBe(0);
+        expect(await stateOf(first, groupId)).toEqual(
+          rotationNeeded(first, second),
+        );
       }
       aMinuteLater();
     }
   });
-  test('[SHARING-308.1] lets exactly one of two takeovers of the same request through, and tells the other that the request is gone', async () => {
+  test('[SHARING-308.2] lets exactly one of two takeovers of the same request through, and tells the other that the request is gone', async () => {
     const [first, second, third] = [
       await registered(),
       await registered(),
@@ -1705,7 +1713,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] lets one of two member devices replace the other when each sends a takeover that removes the other, and refuses the other as no member device', async () => {
+  test('[SHARING-308.2] lets one of two member devices replace the other when each sends a takeover that removes the other, and refuses the other as no member device', async () => {
     const [first, second] = [await registered(), await registered()];
     const servers = [await ownServer(), await ownServer()];
 
@@ -1754,7 +1762,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] lets exactly one of a takeover and a rejection of the same request through', async () => {
+  test('[SHARING-308.2] lets exactly one of a takeover and a rejection of the same request through', async () => {
     const [first, second, third] = [
       await registered(),
       await registered(),
@@ -1808,7 +1816,7 @@ describe('SHARING-308.1', () => {
     ['one event', 1],
     ['no event', 0],
   ])(
-    '[SHARING-308.1] lets exactly one of a takeover and a rotation with %s that remove the same device through',
+    '[SHARING-308.2] lets exactly one of a takeover and a rotation with %s that remove the same device through',
     async (_, events) => {
       const [first, second, third] = [
         await registered(),
@@ -1841,7 +1849,6 @@ describe('SHARING-308.1', () => {
           callOn(servers[1], second, rotationRequest(groupId, rotation)),
         ]);
 
-        expect([tookOver.status, rotated.status].sort()).toEqual([200, 409]);
         expect(await isMemberDevice(groupId, third)).toBe(false);
         expect(await stateOf(first, groupId)).toEqual(wrongEpoch(2));
         if (tookOver.status === 200) {
@@ -1856,13 +1863,10 @@ describe('SHARING-308.1', () => {
           ).toEqual([takeover.events[0].id]);
         } else {
           expectRotated(rotated, rotation, events === 0 ? [] : [1]);
-          // With an event the takeover's cursor is behind; with none, its devices are not the group's.
-          expectTakeoverRefused(
-            tookOver,
-            events === 0 ? otherDevices(first, second) : BEHIND,
-          );
+          // The removal revoked the invite, and the request went with it (SHARING-500.1).
+          expectTakeoverRefused(tookOver, NO_REQUEST);
           expect(await isMemberDevice(groupId, applicant)).toBe(false);
-          expect(await timesStored(content)).toBe(1);
+          expect(await timesStored(content)).toBe(0);
           expect(
             (await everyEvent(first, groupId)).map(({ id }) => id),
           ).toEqual(rotation.events.map(({ id }) => id));
@@ -1871,7 +1875,7 @@ describe('SHARING-308.1', () => {
       }
     },
   );
-  test('[SHARING-308.1] takes a device over while it sends an event the group already has again: the upload is answered with the number it had, or refused', async () => {
+  test('[SHARING-308.2] takes a device over while it sends an event the group already has again: the upload is answered with the number it had, or refused', async () => {
     const [first, second] = [await registered(), await registered()];
     const servers = [await ownServer(), await ownServer()];
 
@@ -1909,7 +1913,7 @@ describe('SHARING-308.1', () => {
     }
   });
 
-  test('[SHARING-308.1] refuses the approval of a device that the takeover of the same request has just removed as no member device', async () => {
+  test('[SHARING-308.2] refuses the approval of a device that the takeover of the same request has just removed as no member device', async () => {
     const [first, second] = [await registered(), await registered()];
     const servers = [await ownServer(), await ownServer()];
 

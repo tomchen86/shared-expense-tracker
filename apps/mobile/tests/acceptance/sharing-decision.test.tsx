@@ -235,6 +235,9 @@ const revokingFails = (times = 1) => {
     apiAnswersNext(isRevoke, 500, '{}');
 };
 
+/** The API fails the phone's next request to list requests, so those it knows stay (SHARING-190.2). */
+const listingFails = () => apiAnswersDecision('list', 500, {});
+
 /** The API revokes the invite of code A when the phone asks next, and holds its requests no more (SHARING-82.1, SHARING-174.1). */
 function revokingWorks(group: string, ...devices: string[]) {
   apiAnswersNext(isRevoke, 200, JSON.stringify({ code: CODE_A }));
@@ -465,9 +468,11 @@ describe('GROUPS-131.2', () => {
       expect.arrayContaining(['Dana K.', wantsToTakeOver('Casey')]),
     );
 
-    // Casey's phone leaves, and Casey with it. The invite is older than that, so this
-    // phone revokes it (SHARING-284.1); while that has not worked, the request is listed.
+    // Casey's phone leaves, and Casey with it. The API revoked the invite with that
+    // (SHARING-500.1); while this phone can neither revoke it too (SHARING-284.1) nor list
+    // the requests, the row stays.
     revokingFails();
+    listingFails();
     otherPhoneUploads(
       brisbane,
       changed('member', ids.Casey, otherStamp(LATER + 2_000), {
@@ -1077,6 +1082,7 @@ describe('SHARING-194.2', () => {
   test('[SHARING-194.2] offers no Approve for a request that takes over a member who has left since, and says that the member is gone, while the invite is not revoked yet', async () => {
     const { brisbane, ids } = await inMembersWithATakeover();
     revokingFails();
+    listingFails();
     otherPhoneUploads(
       brisbane,
       changed('member', ids.Casey, otherStamp(LATER + 2_000), {

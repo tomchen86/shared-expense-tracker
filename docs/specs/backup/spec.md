@@ -1353,7 +1353,7 @@ IF any secret in the export file kept for a group's invite, a pending invite or 
 
 ### Requirement: BACKUP-72.1 The digest kept for an invite card must be 64 lowercase hexadecimal digits
 
-IF the digest kept for a group's invite card (SHARING-109.2) in the export file is anything other than exactly 64 lowercase hexadecimal digits, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. This checks only the form of the stored digest, even for an expired invite, a read-only copy or a card awaiting upload. The digest need not match the current card.
+IF the digest kept for a group's invite card (SHARING-109.3) in the export file is anything other than exactly 64 lowercase hexadecimal digits, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. This checks only the form of the stored digest, even for an expired invite, a read-only copy or a card awaiting upload. The digest need not match the current card.
 
 #### Scenario: a short digest
 

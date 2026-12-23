@@ -2437,8 +2437,8 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 
 #### Scenario: the member to be taken over has left
 
-- **WHEN** the roster has another phone's entry representing Dana, and the received requests include one with the name "Dana K." to take over Dana; afterwards Dana's phone leaves, Dana becomes a former member, and this phone syncs those events; that invite is older than this leaving, and this phone revokes it (sharing's SHARING-284.1)
-- **THEN** while the revoke request has not yet succeeded, the second line of that row is "Wants to join as a member who left"; once the revoke succeeds, that request is gone along with the invite, and Members has no "Requests" section
+- **WHEN** the roster has another phone's entry representing Dana, and the received requests include one with the name "Dana K." to take over Dana; afterwards Dana's phone leaves, which revokes that invite on the API (sharing's SHARING-500.1), Dana becomes a former member, and this phone syncs those events; that invite is older than this leaving, so this phone also sends the request that revokes it (sharing's SHARING-284.1)
+- **THEN** while neither that request nor the one that lists requests has been answered, the second line of that row is "Wants to join as a member who left"; afterwards that request is gone along with the invite, and Members has no "Requests" section
 
 ### Requirement: GROUPS-132.2 Tapping a request's row pops up a menu to approve or decline
 

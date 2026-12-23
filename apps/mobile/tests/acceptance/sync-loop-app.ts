@@ -410,6 +410,20 @@ export const answerNext = (
     headers,
   });
 
+/** The tests answer the next such request whose path starts with `path`, with `body` as JSON. */
+export const answerOn = (
+  method: Method,
+  path: string,
+  status: number,
+  body: unknown,
+) => {
+  world().rules.push({
+    method,
+    act: { kind: 'answer', status, body: JSON.stringify(body), headers: {} },
+    path,
+  });
+};
+
 /** The API handles the next such request whose path starts with `path`, and its answer never reaches the phone. */
 export const loseAnswerOn = (method: Method, path: string) => {
   world().rules.push({ method, act: { kind: 'lose-answer' }, path });
@@ -439,7 +453,7 @@ export interface Phone {
   /** The phone's own sync loop, which keeps in memory what a sync's end decided (SYNC-315.1, SYNC-316.2). */
   loop: typeof import('../../src/sync/loop');
   sharing: typeof import('../../src/sharing');
-  /** What the app's shell runs when a ledger's members change (SHARING-109.2); nothing here starts its watcher. */
+  /** What the app's shell runs when a ledger's members change (SHARING-109.3); nothing here starts its watcher. */
   cards: typeof import('../../src/sharing/refresh-invite-card');
   groups: typeof import('../../src/groups');
   expenses: typeof import('../../src/ledger/expenses');

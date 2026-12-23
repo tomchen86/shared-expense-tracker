@@ -27,6 +27,7 @@ import {
   NOW,
   addExpense,
   answerNext,
+  answerOn,
   asRecordedBeforeSync,
   apiSql,
   copyOfData,
@@ -202,6 +203,29 @@ async function invitesAgain({
   );
   if (typeof again === 'string') throw new Error(`No invite: ${again}`);
   return { ...invite, code: again.code, secret: again.secret };
+}
+
+/**
+ * A new phone asks through the invite to take `memberId` over, and Taylor's phone approves
+ * it. The API revokes no invite for that (SHARING-500.1), and Taylor's phone gets no answer
+ * when it revokes the invite next (SHARING-284.1): the invite is valid still.
+ */
+async function isTakenOver(
+  { invite, taylor, brisbane }: Joined,
+  memberId: string,
+) {
+  const newer = await phoneOf('Newer', invite);
+  const device = await asks(newer, invite, { memberId, takeover: true });
+  const request = await listedFor(invite, device);
+  noAnswerTo('DELETE', 20);
+  expect(
+    await on(taylor, () =>
+      taylor.sharing.approveJoinRequest(taylor.database, brisbane, request),
+    ),
+  ).toEqual({ outcome: 'approved' });
+  expect((await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status).toBe(
+    200,
+  );
 }
 
 const remove = ({ taylor, brisbane }: Joined, memberId: string) =>
@@ -1599,10 +1623,9 @@ describe('SHARING-281.1', () => {
  * Evan's phone, approved at key epoch 1, has not joined, and Dana and then Fay have been
  * removed since: Brisbane is at key epoch 3, and the snapshot the API holds for Evan's phone
  * is under key epoch 2. The one the approval left is gone: the test dates it 31 days back,
- * and the cleanup takes it. The invite is revoked by then, unless it `staysActive`: Taylor's
- * phone then gets no answer when it revokes it.
+ * and the cleanup takes it. The invite is revoked by then (SHARING-500.1).
  */
-async function evanBehindTwoRotations({ staysActive = false } = {}) {
+async function evanBehindTwoRotations() {
   const joined = await danaIn();
   const { invite, taylor, brisbane } = joined;
   await joins(invite, 'Fay');
@@ -1612,7 +1635,6 @@ async function evanBehindTwoRotations({ staysActive = false } = {}) {
     memberId: ids.Casey,
     join: false,
   });
-  if (staysActive) noAnswerTo('DELETE', 20);
   expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
   await sync(taylor);
   await apiSql()`
@@ -1646,10 +1668,10 @@ async function evanBehindTwoRotations({ staysActive = false } = {}) {
 const NO_ANSWER = { outcome: 'approved', reason: 'no-answer' };
 
 describe('SHARING-282.1', () => {
-  test('[SHARING-282.1] takes a request that was approved for declined once the API holds no handover for it, and keeps none of its keys', async () => {
+  test('[SHARING-282.1] takes a request that was approved for declined once another phone took its member over, under the same invite, and keeps none of its keys', async () => {
     const world = await danaIn();
-    const { invite, taylor, brisbane, A, D, ids } = world;
-    const { phone: evan, device: E } = await joins(invite, 'Evan', {
+    const { invite, brisbane, ids } = world;
+    const { phone: evan } = await joins(invite, 'Evan', {
       memberId: ids.Casey,
       join: false,
     });
@@ -1661,24 +1683,7 @@ describe('SHARING-282.1', () => {
       ),
     ).toMatchObject({ outcome: 'approved' });
     expect(secureStoreEntry(evan, keyEntry(brisbane, 1))).toBeDefined();
-    // Another member's phone removes it, and the invite is still active: the test sends
-    // that rotation itself, since Taylor's own phone would revoke the invite next.
-    const removed = await sendAs(
-      taylor,
-      'POST',
-      `/groups/${brisbane}/rotation`,
-      {
-        epoch: 2,
-        remove: [E],
-        senderKey: await boxKeyOf(taylor),
-        boxes: [A, D].map((deviceId) => ({
-          deviceId,
-          box: randomBytes(120).toString('hex'),
-        })),
-        events: [],
-      },
-    );
-    expect(removed.status).toBe(200);
+    await isTakenOver(world, ids.Casey);
 
     expect(
       await on(evan, () =>
@@ -1691,12 +1696,12 @@ describe('SHARING-282.1', () => {
   });
 
   test('[SHARING-282.1] keeps no key of a later epoch either, which the first of two unfinished tries had fetched', async () => {
-    const world = await evanBehindTwoRotations({ staysActive: true });
-    const { evan, ids, ask, epochsHeld, triesInVain } = world;
+    const { evan, invite, ask, epochsHeld, triesInVain } =
+      await evanBehindTwoRotations();
     await triesInVain(evan);
     await triesInVain(evan);
 
-    expect(await remove(world, ids.Casey)).toEqual({ outcome: 'removed' });
+    answerOn('GET', `/invites/${invite.code}/request`, 200, { state: 'none' });
     expect(await ask(evan)).toEqual({ outcome: 'declined' });
 
     expect(epochsHeld(evan)).toEqual([]);
@@ -1859,7 +1864,7 @@ describe('SHARING-284.1', () => {
     expect(await isMemberDevice(brisbane, E)).toBe(false);
   });
 
-  test('[SHARING-284.1] keeps the invite, with no deletion written, when the API does not revoke it, and revokes it after the next sync', async () => {
+  test('[SHARING-284.1] keeps the invite, with no deletion written, when the API does not answer that it is revoked, and asks again after the next sync', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids } = world;
     const invitesHeld = async () =>
@@ -1875,9 +1880,6 @@ describe('SHARING-284.1', () => {
 
     expect(await invitesHeld()).toEqual([invite.code]);
     expect(await unsent(taylor)).toEqual([]);
-    expect(
-      (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
-    ).toBe(200);
 
     const from = mark();
     await sync(taylor);
@@ -1892,7 +1894,7 @@ describe('SHARING-284.1', () => {
     ).toBe(404);
   });
 
-  test('[SHARING-284.1] keeps the invite, with no deletion written, when its revocation gets no answer, and revokes it after the next sync', async () => {
+  test('[SHARING-284.1] keeps the invite, with no deletion written, when its revocation gets no answer, and asks again after the next sync', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids } = world;
     const invitesHeld = async () =>
@@ -1908,9 +1910,6 @@ describe('SHARING-284.1', () => {
 
     expect(await invitesHeld()).toEqual([invite.code]);
     expect(await unsent(taylor)).toEqual([]);
-    expect(
-      (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
-    ).toBe(200);
 
     const from = mark();
     await sync(taylor);
@@ -1923,6 +1922,142 @@ describe('SHARING-284.1', () => {
     expect(
       (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
     ).toBe(404);
+  });
+});
+
+describe('SHARING-500.1', () => {
+  /** Dana's phone is in, and the invite it came through has expired: Brisbane has none. */
+  async function danaInWithNoInvite() {
+    const world = await danaIn();
+    const now = NOW + 7 * DAY + MINUTE;
+    setApiTime(now);
+    setClock(world.taylor, now);
+    setClock(world.dana, now);
+    return { ...world, now };
+  }
+
+  const invites = (phone: Phone, brisbane: string) =>
+    on(phone, () => phone.sharing.prepareInvite(phone.database, brisbane));
+  /** The codes of the invites `phone` has asked the API to create since `from`, each with the answer it got. */
+  const createdBy = async (phone: Phone, from: number) =>
+    (await sentBy(phone, from))
+      .filter(({ method }) => method === 'PUT')
+      .map(({ path, status }) => ({ code: path.split('/').at(-1)!, status }));
+  /** What the API answers a phone that reads the invite `code`: the card, or why not. */
+  const reads = (phone: Phone, code: string) =>
+    sendAs(phone, 'GET', `/invites/${code}`);
+  const NO_INVITE = { status: 404, body: { error: 'no-invite' } };
+
+  /** `phone` creates an invite, and the API's answer is lost: nobody has its link. Resolves with its code. */
+  async function createsWithNoAnswer(phone: Phone, brisbane: string) {
+    const from = mark();
+    loseAnswerOn('PUT', `/groups/${brisbane}/invites/`);
+    expect(await invites(phone, brisbane)).toBe('offline');
+    const [{ code }] = await createdBy(phone, from);
+    expect((await reads(phone, code)).status).toBe(200);
+    return code;
+  }
+
+  test.each<[string, (world: Joined) => Promise<void>]>([
+    [
+      'is removed',
+      async (world) =>
+        expect(await remove(world, world.ids.Dana)).toEqual({
+          outcome: 'removed',
+        }),
+    ],
+    [
+      'leaves',
+      async ({ taylor, dana, brisbane }) => {
+        expect(await leave(dana, brisbane)).toEqual({ outcome: 'left' });
+        await sync(taylor);
+      },
+    ],
+  ])(
+    '[SHARING-500.1] once the phone whose invite nobody else knows of %s, another makes one at once, whose link works and goes on working, and the old code reads nothing',
+    async (_, goes) => {
+      const world = await danaInWithNoInvite();
+      const { taylor, dana, brisbane } = world;
+      const code = await createsWithNoAnswer(dana, brisbane);
+      expect(await invites(taylor, brisbane)).toBe('exists');
+
+      await goes(world);
+      const made = await invites(taylor, brisbane);
+
+      expect(made).not.toBe('exists');
+      if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+      expect(made.code).not.toBe(code);
+      expect(await reads(dana, code)).toEqual(NO_INVITE);
+      await sync(taylor);
+      await sync(taylor);
+      expect((await reads(taylor, made.code)).status).toBe(200);
+      expect(await invites(taylor, brisbane)).toMatchObject(made);
+    },
+  );
+
+  test('[SHARING-500.1] [SHARING-106.4] a phone whose own invite got no answer makes another with a new code, once a third phone has left', async () => {
+    const world = await danaIn();
+    const { invite, taylor, dana, brisbane, ids } = world;
+    const { phone: evan } = await joins(invite, 'Evan', {
+      memberId: ids.Casey,
+    });
+    const now = NOW + 7 * DAY + MINUTE;
+    setApiTime(now);
+    for (const phone of [taylor, dana, evan]) setClock(phone, now);
+    const code = await createsWithNoAnswer(dana, brisbane);
+    expect(await leave(evan, brisbane)).toEqual({ outcome: 'left' });
+    const from = mark();
+
+    const made = await invites(dana, brisbane);
+
+    if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+    expect(await createdBy(dana, from)).toEqual([
+      { code, status: 404 },
+      { code: made.code, status: 200 },
+    ]);
+    expect((await reads(taylor, made.code)).status).toBe(200);
+  });
+
+  test('[SHARING-500.1] [SHARING-109.3] deletes an invite stamped later than the removal that revoked it, on the phone that made it and on the others', async () => {
+    const world = await danaIn();
+    const { invite, taylor, dana, brisbane, ids } = world;
+    const { phone: casey } = await joins(invite, 'Casey', {
+      memberId: ids.Casey,
+    });
+    const now = NOW + 7 * DAY + MINUTE;
+    setApiTime(now);
+    for (const phone of [taylor, dana]) setClock(phone, now);
+    // Casey's phone is 2 minutes ahead, which the API lets pass (SHARING-34.2).
+    setClock(casey, now + 2 * MINUTE);
+    const made = await invites(casey, brisbane);
+    if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+    setApiTime(now + MINUTE);
+    setClock(taylor, now + MINUTE);
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+    expect(await reads(taylor, made.code)).toEqual(NO_INVITE);
+    setClock(casey, now + 3 * MINUTE);
+    const stop = casey.cards.watchInviteCards(casey.database);
+    const held = async (phone: Phone) =>
+      (
+        await phone.database.all<{ id: string }>(
+          'SELECT id FROM group_invites WHERE groupId = ? AND expiresAtMs > ?',
+          [brisbane, now],
+        )
+      ).map(({ id }) => id);
+
+    await sync(casey);
+    for (let turns = 0; turns < 5_000 && (await held(casey)).length; turns += 1)
+      await new Promise((resolve) => setImmediate(resolve));
+    stop();
+
+    expect(await held(casey)).toEqual([]);
+    await sync(casey);
+    await sync(taylor);
+    expect(await held(taylor)).toEqual([]);
+    const again = await invites(taylor, brisbane);
+    if (typeof again === 'string') throw new Error(`No invite: ${again}`);
+    expect(again.code).not.toBe(made.code);
+    expect((await reads(casey, again.code)).status).toBe(200);
   });
 });
 
@@ -2457,24 +2592,10 @@ describe('SHARING-289.6', () => {
     return { ...world, keys, copy, before, ask };
   }
 
-  test('[SHARING-289.6] [SHARING-282.1] a phone that was approved again and removed before it joined keeps none of the group’s keys, and its copy as it was', async () => {
-    const { taylor, A, D, brisbane, keys, copy, before, ask } =
-      await danaStopsAtTheSnapshot();
-    // Taylor's phone removes it again while the invite is still active: the test sends that
-    // rotation itself, since the phone would revoke the invite next.
-    const removed = await sendAs(
-      taylor,
-      'POST',
-      `/groups/${brisbane}/rotation`,
-      {
-        epoch: 3,
-        remove: [D],
-        senderKey: await boxKeyOf(taylor),
-        boxes: [{ deviceId: A, box: randomBytes(120).toString('hex') }],
-        events: [],
-      },
-    );
-    expect(removed.status).toBe(200);
+  test('[SHARING-289.6] [SHARING-282.1] a phone that was approved again and taken over before it joined keeps none of the group’s keys, and its copy as it was', async () => {
+    const world = await danaStopsAtTheSnapshot();
+    const { ids, keys, copy, before, ask } = world;
+    await isTakenOver(world, ids.Dana);
 
     expect(await ask()).toEqual({ outcome: 'declined' });
 
@@ -2485,8 +2606,7 @@ describe('SHARING-289.6', () => {
   test('[SHARING-289.6] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
     const world = await danaStopsAtTheSnapshot();
     const { taylor, ids, invite, keys, copy, before, ask } = world;
-    // Taylor's phone removes it as the app does: it rotates, and its sync then revokes
-    // the invite the removed phone knows (SHARING-284.1).
+    // The removal revokes the invite on the API (SHARING-500.1).
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     await sync(taylor);
     expect(

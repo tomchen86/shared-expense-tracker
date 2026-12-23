@@ -403,8 +403,9 @@ export function addMemberDevice(groupId: string, deviceId: string) {
 }
 
 /**
- * A member removes the device from the group (SHARING-250.1): the API counts it as a
- * member device no more, and holds its handover no longer.
+ * A member removes the device from the group (SHARING-250.2): the API counts it as a
+ * member device no more, and holds its handover no longer. The real one revokes the invite
+ * with that (SHARING-500.1); here it stays, so that a test can ask again through one link.
  */
 export function removedOnApi(groupId: string, deviceId: string) {
   api().groups.get(groupId)?.delete(deviceId);
