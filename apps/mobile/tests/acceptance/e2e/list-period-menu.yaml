@@ -101,11 +101,13 @@ tags:
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
-# LEDGER-110.2: and once a swipe has slid one in.
+# LEDGER-110.2: and once a swipe has slid one in. The swipe is slow: a quick one can fall into one
+# stall of a slow runner and is then lost.
 - swipe:
     from:
       text: Choose period\..*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - tapOn: Choose period\..*

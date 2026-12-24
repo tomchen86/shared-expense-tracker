@@ -7,9 +7,20 @@ import {
   signedBy,
   timesStored,
   type Answer,
+  type Phone,
   type RequestInput,
 } from './sharing-api';
-import { expectRequests, listRequests } from './sharing-decisions-api';
+import {
+  NO_REQUEST,
+  approvalOf,
+  approvalRequest,
+  askResult,
+  bytesOf,
+  expectApproved as expectJoinApproved,
+  expectDecisionRefused,
+  expectRequests,
+  listRequests,
+} from './sharing-decisions-api';
 import {
   gatedClient,
   openOnce,
@@ -47,9 +58,10 @@ import {
   expectCreated,
   useSyncApi,
 } from './sync-api';
+import { snapshotOf, uploadAll as uploadSnapshot } from './sync-snapshot-api';
 
-// The new phone sends a request to join a group while its own finish moves it into that
-// group (SHARING-337.3). Requests of one phone take turns at the checks on signed requests,
+// The new phone sends a request to join a group, or has one approved, while its own finish
+// moves it into that group (SHARING-337.4). Requests of one phone take turns at the checks on signed requests,
 // so two sent together hardly ever meet. Here one of the two goes to the app through a gate
 // (sharing-gate-api.ts) that holds it before one of its turns on the database, and the
 // other is sent to the API meanwhile; the gate opens once that one is answered or waits
@@ -58,14 +70,21 @@ import {
 useGates();
 useSyncApi();
 
-type Held = 'request' | 'finish';
+type Rival = 'request' | 'approval';
+type Held = Rival | 'finish';
 
 /**
  * A group of three phones with a valid invite and another phone's request Q, and a move
- * the old phone approved for a new phone. The new phone's request P or its finish is held
- * before its turn numbered `before`, and the other of the two runs meanwhile.
+ * the old phone approved for a new phone. The new phone's finish meets its `rival`: its
+ * request P, or Taylor's phone's approval of P. The one `held` is held before its turn
+ * numbered `before`, and the other of the two runs meanwhile.
  */
-async function meeting(round: number, held: Held, before: number) {
+async function meeting(
+  round: number,
+  rival: Rival,
+  held: Held,
+  before: number,
+) {
   // Two hours a round: the rounds' registrations do not add up against the address.
   setTime(T + round * 2 * HOUR);
   const [old, comer, other, taylor, casey] = [
@@ -91,16 +110,26 @@ async function meeting(round: number, held: Held, before: number) {
   );
   const P = joinRequest();
   const sent = finishOf(groupId);
-  const inputs: Record<Held, RequestInput> = {
-    request: { method: 'PUT', path: requestPath(code), body: requestBody(P) },
-    finish: finishRequest(id, sent),
+  const snapshot = snapshotOf(taylor, comer);
+  const approval = approvalOf(P, snapshot);
+  if (rival === 'approval') {
+    expectRequestAnswered(await sendRequest(comer, code, P), code);
+    await uploadSnapshot(groupId, snapshot);
+  }
+  const inputs: Record<Held, [Phone, RequestInput]> = {
+    request: [
+      comer,
+      { method: 'PUT', path: requestPath(code), body: requestBody(P) },
+    ],
+    approval: [taylor, approvalRequest(groupId, comer, approval)],
+    finish: [comer, finishRequest(id, sent)],
   };
-  const free: Held = held === 'request' ? 'finish' : 'request';
+  const free: Held = held === 'finish' ? rival : 'finish';
 
   const gate = await gatedClient();
   try {
     gate.closeBefore(before);
-    const heldAnswer = sendThrough(gate, signedBy(comer, inputs[held]), {
+    const heldAnswer = sendThrough(gate, signedBy(...inputs[held]), {
       now,
       tell: async () => undefined,
     });
@@ -111,7 +140,7 @@ async function meeting(round: number, held: Held, before: number) {
         () => false,
       ),
     ]);
-    const freeAnswer = call(comer, inputs[free]);
+    const freeAnswer = call(...inputs[free]);
     await openOnce(gate, freeAnswer);
     const answers = {
       [held]: await heldAnswer,
@@ -120,25 +149,35 @@ async function meeting(round: number, held: Held, before: number) {
     const turns = gate.queries();
 
     // Whichever came first: the move is done, and the new phone has no request.
-    expectFinished(answers.finish, sent, [[1]]);
-    expect([
-      { status: 200, body: { code } },
-      { status: 409, body: ALREADY_A_MEMBER },
-    ]).toContainEqual(answers.request);
+    const met = answers[rival];
+    const first = met.status === 200;
+    expectFinished(answers.finish, sent, [
+      [rival === 'approval' && first ? 2 : 1],
+    ]);
+    if (rival === 'approval') {
+      if (first) expectJoinApproved(met, comer, approval, [1]);
+      else expectDecisionRefused(met, NO_REQUEST);
+    } else if (first) expectRequestAnswered(met, code);
+    else expect(met).toEqual({ status: 409, body: ALREADY_A_MEMBER });
     const devices = await call(comer, { path: `/groups/${groupId}/devices` });
     const expected = listed(taylor, casey, comer).map((deviceId) => ({
       deviceId,
       syncedAtMs: deviceId === comer.deviceId ? now() : null,
     }));
-    const stored = await timesStored(P);
+    // What would be left: the request, or the box of its approval. The scan is slow.
+    const left = await timesStored(
+      rival === 'approval' ? bytesOf(approval.box) : P,
+    );
+    const result = await askResult(comer, code);
     const requests = await listRequests(comer, groupId);
     return {
       reached,
       turns,
-      asked: answers.request.status,
+      asked: met.status,
       check() {
         expect(devices).toEqual({ status: 200, body: { devices: expected } });
-        expect(stored).toBe(0);
+        expect(left).toBe(0);
+        expect(result).toEqual({ status: 409, body: ALREADY_A_MEMBER });
         expectRequests(requests, [[code, other, Q]]);
       },
     };
@@ -148,14 +187,14 @@ async function meeting(round: number, held: Held, before: number) {
 }
 
 /** Check both serial orders and every overlap before inspecting retained data. */
-async function atEachTurn(held: Held) {
-  const control = await meeting(0, held, Infinity);
+async function atEachTurn(rival: Rival, held: Held, refusal = 409) {
+  const control = await meeting(0, rival, held, Infinity);
   expect(control.reached).toBe(false);
   expect(control.turns).toBeGreaterThan(0);
   const asked = [control.asked];
   const checks: (() => void)[] = [];
   for (let turn = 0; turn < control.turns; turn += 1) {
-    const met = await meeting(turn + 1, held, turn);
+    const met = await meeting(turn + 1, rival, held, turn);
     // The held one was really stopped before this turn while the other ran.
     expect(met.reached).toBe(true);
     asked.push(met.asked);
@@ -164,19 +203,27 @@ async function atEachTurn(held: Held) {
   // Without a hold the first request finishes before the second starts.
   // Holding it before the first query reverses the order.
   expect(asked.slice(0, 2)).toEqual(
-    held === 'request' ? [200, 409] : [409, 200],
+    held === 'finish' ? [refusal, 200] : [200, refusal],
   );
   // A failure in a serial control must not mask the actual overlaps.
   for (const check of checks) check();
   control.check();
 }
 
-describe('SHARING-337.3', () => {
-  test("[SHARING-337.3] [SHARING-420.1] the new phone's request to join, held before each of its turns on the database while its finish runs, leaves the move done and no request of that phone", async () => {
-    await atEachTurn('request');
+describe('SHARING-337.4', () => {
+  test("[SHARING-337.4] [SHARING-420.1] the new phone's request to join, held before each of its turns on the database while its finish runs, leaves the move done and no request of that phone", async () => {
+    await atEachTurn('request', 'request');
   });
 
-  test("[SHARING-337.3] [SHARING-420.1] the finish, held before each of its turns on the database while the new phone's request to join runs, leaves the move done and no request of that phone", async () => {
-    await atEachTurn('finish');
+  test("[SHARING-337.4] [SHARING-420.1] the finish, held before each of its turns on the database while the new phone's request to join runs, leaves the move done and no request of that phone", async () => {
+    await atEachTurn('request', 'finish');
   });
+
+  test("[SHARING-337.4] [SHARING-501.1] the approval of the new phone's request, held before each of its turns on the database while the finish runs, leaves the move done and nothing of that approval", async () => {
+    await atEachTurn('approval', 'approval', 404);
+  }, 60_000);
+
+  test("[SHARING-337.4] [SHARING-501.1] the finish, held before each of its turns on the database while the new phone's request is approved, leaves the move done and nothing of that approval", async () => {
+    await atEachTurn('approval', 'finish', 404);
+  }, 60_000);
 });

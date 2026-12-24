@@ -14,7 +14,7 @@ import {
 // The screen tests of removing a member's phone, of leaving and of a read-only copy start
 // the whole app on a phone whose Brisbane is a shared ledger that syncs
 // (sync-screens-app, sharing-decision-app). In front of those APIs they put the requests
-// of docs/specs/sharing/spec.md (SHARING-250.1 to 264.1) for a member's phone, kept in
+// of docs/specs/sharing/spec.md (SHARING-250.2 to 264.1) for a member's phone, kept in
 // memory: the rotation, the leave, the question for keys, and the revocation of an
 // invite. The real API is tested elsewhere (apps/api), and the phone against it in
 // sharing-removal-api.test.ts.

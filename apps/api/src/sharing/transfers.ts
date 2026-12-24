@@ -12,7 +12,7 @@ import type { TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
 import { storeLockedGroupEvents, type LockedGroup } from '../sync/groups';
 import { RoomNews } from '../sync/room-news';
-import { forgetDevices } from './removal';
+import { forgetDevices, stillJoining } from './removal';
 
 // A transfer (ADR-0051): a new device opens it, an old device approves it, naming its
 // groups, and the new device takes the old one's place in every one of them with one
@@ -27,7 +27,7 @@ export type TransferApiRefusal =
 
 // A device's opening of a transfer, its approval of one, and the finish of a transfer it
 // approved take turns on a lock of that device: a device has one transfer open and one
-// approved, and a finish sees the approval it read (SHARING-337.3).
+// approved, and a finish sees the approval it read (SHARING-337.4).
 const TRANSFER_LOCKS = 3;
 /** A lock's number for an ID written in hexadecimal: a device's, or a transfer's. */
 const lockKey = (id: string) => Number.parseInt(id.slice(0, 8), 16) | 0;
@@ -292,12 +292,13 @@ class Undone {
 type FinishResult = FinishTransferResponse | TransferApiRefusal;
 
 /**
- * Finishes a transfer in one transaction (SHARING-314.2 to 316.2): for each of its
+ * Finishes a transfer in one transaction (SHARING-314.3 to 316.2): for each of its
  * groups it stores the request's events, replaces the device that approved it with the
  * one that opened it and sends this, and marks the group as needing a rotation; it keeps
- * what a repeat of the request is answered with. It deletes the requests to join that
- * the device has in those groups, and has the connections kept for them closed
- * (SHARING-420.1, SHARING-422.1).
+ * what a repeat of the request is answered with. An approval to join that the device has
+ * not finished joining by gives way to the transfer (SHARING-501.1). It deletes the
+ * requests to join that the device has in those groups, and has the connections kept for
+ * them closed (SHARING-420.1, SHARING-422.1).
  */
 export async function finishTransfer(
   sql: Sql,
@@ -351,7 +352,7 @@ export async function finishTransfer(
           SELECT ${stale(tx)} AS stale,
             EXISTS (SELECT FROM group_members m JOIN live_transfer_groups tg
               ON tg.group_id = m.group_id AND tg.transfer_id = t.id
-              WHERE m.device_id = ${deviceId}) AS member
+              WHERE m.device_id = ${deviceId} AND NOT ${stillJoining(tx)}) AS member
           FROM live_transfers t WHERE t.id = ${transferId}`;
         if (state.stale) return { error: 'transfer-stale' };
         if (
@@ -366,7 +367,7 @@ export async function finishTransfer(
         // from its first statement to its commit. The finish takes that row too, after
         // its groups as an approval to join does: the request is stored before the
         // delete below reads, or it waits and finds the device a member device
-        // (SHARING-337.3).
+        // (SHARING-337.4).
         const entered = tx`SELECT jsonb_array_elements_text(
           ${JSON.stringify([...cursors.keys()])}::text::jsonb)::uuid`;
         await tx`
@@ -387,6 +388,9 @@ export async function finishTransfer(
           });
           if ('error' in stored) throw new Undone({ error: 'group-full' });
           answer.groups.push({ groupId, events: stored.events });
+          // Nothing of an approval the new device has not finished joining by stays, its
+          // settings and the times of its last pushes included (SHARING-501.1).
+          await forgetDevices(tx, groupId, [deviceId], 'leave');
           // The new device takes over the old one's notification settings, and not the
           // times of its last pushes (SHARING-458.1). The old one's row is locked, so a
           // change of its settings is in it by now, or finds it gone. Admission also

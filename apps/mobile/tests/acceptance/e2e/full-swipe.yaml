@@ -10,10 +10,12 @@ tags:
     env:
       SEED: '{"name":"Taylor","groups":[{"name":"Group 1"},{"name":"Group 2"},{"name":"Group 3"},{"name":"Group 4"},{"name":"Group 5"},{"name":"Group 6"},{"name":"Group 7"}],"expenses":[{"title":"Card 1","amount":"1"},{"title":"Card 2","amount":"1"},{"title":"Card 3","amount":"1"},{"title":"Card 4","amount":"1"},{"title":"Card 5","amount":"1"},{"title":"Card 6","amount":"1"},{"title":"Card 7","amount":"1"},{"title":"Card 8","amount":"1"}]}'
 # A short swipe only reveals the action. It stays short of 60% of the card on a 360 dp screen too.
+# The swipes are slow: a quick one can fall into one stall of a slow runner and is then lost. On an
+# Android emulator, a stall that lasts until a swipe's time is over also loses the rest of its path.
 - swipe:
     start: 85%, 50%
     end: 35%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - copyTextFrom:
     text: Delete .* expense
@@ -24,28 +26,28 @@ tags:
 - swipe:
     start: 28%, 50%
     end: 60%, 50%
-    duration: 250
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Delete .* expense
     enabled: true
-# All the way to the left runs it. Its notice closes after 5 seconds, which a slow runner can use
-# up before it presses Undo, so this only checks that Undo shows; other flows press it. The swipes
-# all the way left go slowly: when a busy Android emulator stands still until a swipe's time is
-# over, the rest of its path is lost, and a longer duration leaves room for that.
+# All the way to the left runs it. Its notice goes 5 seconds after the move is saved, however late a
+# slow runner draws it, so a single reading of the screen may hold it: one step finds both its text
+# and its Undo. Other flows press Undo.
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
     duration: 1500
-- assertVisible: Undo deletion of ${output.card}
-- assertVisible: Moved to Trash
+- assertVisible:
+    text: Moved to Trash
+    leftOf: Undo deletion of ${output.card}
 - assertNotVisible: ${output.card}, .*
 - tapOn: Groups
 - waitForAnimationToEnd
 - swipe:
     start: 85%, 50%
     end: 35%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - copyTextFrom:
     text: Archive .*
@@ -54,7 +56,7 @@ tags:
 - swipe:
     start: 28%, 50%
     end: 60%, 50%
-    duration: 250
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*

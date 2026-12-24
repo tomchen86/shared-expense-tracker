@@ -13,11 +13,12 @@ tags:
 - waitForAnimationToEnd
 # Every swipe here starts from this point, which seeing Archive proves is on a card. Left and up,
 # far enough that a list moving with the finger would bring another card under the point, and
-# short of SHELL-69.1's 60% of the card, which would run the action.
+# short of SHELL-69.1's 60% of the card, which would run the action. The sideways drags are slow: a
+# quick one can fall into one stall of a slow runner and is then lost.
 - swipe:
     start: 85%, 50%
     end: 35%, 33%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - copyTextFrom:
     text: Archive .*
@@ -27,7 +28,7 @@ tags:
 - swipe:
     start: 28%, 50%
     end: 60%, 50%
-    duration: 250
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -35,7 +36,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.open}
@@ -44,7 +45,7 @@ tags:
 - swipe:
     start: 28%, 50%
     end: 58%, 59%
-    duration: 250
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -52,7 +53,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.open}
@@ -61,7 +62,7 @@ tags:
 - swipe:
     start: 15%, 50%
     end: 90%, 25%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -69,7 +70,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.open}
@@ -78,7 +79,7 @@ tags:
 - swipe:
     start: 76%, 50%
     end: 99%, 50%
-    duration: 250
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -87,18 +88,19 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.open}
     enabled: true
 # More up than right is scrolling, which moves the list. These upward drags go far enough that it
-# moves a whole card even if it starts a moment late, and slowly: on a busy Android emulator a
-# 250 ms drag of 288 dp has moved the list as little as 64 dp, and a 1000 ms one at least 232.
+# moves a whole card even if it starts a moment late, and take 2000 ms, since the list can miss the
+# part of a drag that falls into a stall: on a busy Android emulator a 250 ms drag of 288 dp has
+# moved it as little as 64 dp, and a 1000 ms one at least 232.
 - swipe:
     start: 28%, 55%
     end: 58%, 10%
-    duration: 1000
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -106,7 +108,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 # The list moved, so the point can now fall between two cards.
 - runFlow:
@@ -118,7 +120,7 @@ tags:
       - swipe:
           start: 70%, 56%
           end: 20%, 56%
-          duration: 300
+          duration: 1500
       - waitForAnimationToEnd
 - copyTextFrom:
     text: Archive .*
@@ -137,7 +139,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.open}
@@ -146,7 +148,7 @@ tags:
 - swipe:
     start: 30%, 75%
     end: 30%, 30%
-    duration: 1000
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -154,7 +156,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 # The list moved, so the point can now fall between two cards.
 - runFlow:
@@ -166,7 +168,7 @@ tags:
       - swipe:
           start: 70%, 56%
           end: 20%, 56%
-          duration: 300
+          duration: 1500
       - waitForAnimationToEnd
 - copyTextFrom:
     text: Archive .*
@@ -185,7 +187,7 @@ tags:
 - swipe:
     start: 70%, 55%
     end: 40%, 10%
-    duration: 1000
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Archive .*
@@ -193,7 +195,7 @@ tags:
 - swipe:
     start: 70%, 50%
     end: 20%, 50%
-    duration: 300
+    duration: 1500
 - waitForAnimationToEnd
 # The list moved, so the point can now fall between two cards.
 - runFlow:
@@ -205,7 +207,7 @@ tags:
       - swipe:
           start: 70%, 56%
           end: 20%, 56%
-          duration: 300
+          duration: 1500
       - waitForAnimationToEnd
 - copyTextFrom:
     text: Archive .*

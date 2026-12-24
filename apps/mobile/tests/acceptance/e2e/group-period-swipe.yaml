@@ -64,11 +64,14 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
 - assertNotVisible: Last month, .*
-# On a month, right on the period's name goes back a month and stays on the group's screen.
+# On a month, right on the period's name goes back a month and stays on the group's screen. The
+# swipes that change the period are slow: a quick one can fall into one stall of a slow runner and
+# is then lost.
 - swipe:
     from:
       text: Choose period\..*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - assertVisible: Last month, .*
@@ -80,6 +83,7 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
     from:
       text: '${output.lastMonth} ${output.lastMonthsYear}: .*'
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*
@@ -87,6 +91,7 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
     from:
       text: '${output.thisMonth} ${output.thisYear}: .*'
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - assertVisible: Last month, .*
@@ -97,6 +102,7 @@ name: "[LEDGER-114.3] Opens no Insights and no Balances with a swipe to the left
     from:
       text: "Balances, You're owed .*"
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Today, .*

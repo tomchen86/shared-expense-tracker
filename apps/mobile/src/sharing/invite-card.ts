@@ -8,7 +8,7 @@ import { deriveKey, encrypt } from '@shared-expense/domain/crypto';
 import { fromByteArray, toByteArray } from 'base64-js';
 import { getRandomValues } from 'expo-crypto';
 import type { SqlExecutor } from '../storage';
-import { otherMemberPhones } from '../sync/roster';
+import { readRoster } from '../sync/roster';
 
 const PURPOSE = 'shared-expense/invite/card/v1';
 
@@ -35,8 +35,9 @@ export async function readCard(tx: SqlExecutor, groupId: string) {
     name: string;
     unavailable: number;
     cursor: number | null;
+    device: string | null;
   }>(
-    `SELECT g.name, g.archived OR s.readOnly IS NOT NULL AS unavailable, s.cursor
+    `SELECT g.name, g.archived OR s.readOnly IS NOT NULL AS unavailable, s.cursor, s.device
      FROM groups g LEFT JOIN sync_groups s ON s.groupId = g.id WHERE g.id = ?`,
     [groupId],
   );
@@ -48,22 +49,27 @@ export async function readCard(tx: SqlExecutor, groupId: string) {
     'SELECT id, name, userId FROM group_members WHERE groupId = ? AND removed = 0 ORDER BY position',
     [groupId],
   );
-  const represented = new Set(
-    (await otherMemberPhones(tx, groupId)).map((phone) => phone.memberId),
+  const others = [...(await readRoster(tx, groupId))].filter(
+    ([deviceId]) => deviceId !== group.device,
   );
-  const bytes = utf8ToBytes(
-    JSON.stringify({
-      name: group.name,
-      members: members.map(({ id, name, userId }) => ({
-        id,
-        name,
-        hasDevice: userId !== null || represented.has(id),
-      })),
-    }),
-  );
+  const represented = new Set(others.map(([, { value }]) => value?.memberId));
+  const gone = others.filter(([, { value }]) => !value).map(([id]) => id);
+  const card = {
+    name: group.name,
+    members: members.map(({ id, name, userId }) => ({
+      id,
+      name,
+      hasDevice: userId !== null || represented.has(id),
+    })),
+  };
+  const bytes = utf8ToBytes(JSON.stringify(card));
   return {
     bytes,
-    hash: bytesToHex(sha256(bytes)),
+    /**
+     * Decides whether the card is sent again. A phone that leaves changes it even where the
+     * card stays the same: the API may have revoked the invite with that (SHARING-109.3).
+     */
+    hash: bytesToHex(sha256(utf8ToBytes(JSON.stringify([card, gone.sort()])))),
     cursor: group.cursor ?? 0,
     shared: group.cursor !== null,
     unavailable: !!group.unavailable,
