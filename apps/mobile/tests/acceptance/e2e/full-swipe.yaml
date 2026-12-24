@@ -31,14 +31,16 @@ tags:
 - assertNotVisible:
     text: Delete .* expense
     enabled: true
-# All the way to the left runs it. Its notice closes after 5 seconds, which a slow runner can use
-# up before it presses Undo, so this only checks that Undo shows; other flows press it.
+# All the way to the left runs it. Its notice goes 5 seconds after the move is saved, however late a
+# slow runner draws it, so a single reading of the screen may hold it: one step finds both its text
+# and its Undo. Other flows press Undo.
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
     duration: 1500
-- assertVisible: Undo deletion of ${output.card}
-- assertVisible: Moved to Trash
+- assertVisible:
+    text: Moved to Trash
+    leftOf: Undo deletion of ${output.card}
 - assertNotVisible: ${output.card}, .*
 - tapOn: Groups
 - waitForAnimationToEnd

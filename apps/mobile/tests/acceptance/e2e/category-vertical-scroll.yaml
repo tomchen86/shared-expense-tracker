@@ -99,11 +99,13 @@ name: '[CATEGORIES-47.1] Vertical drags scroll long personal and group category 
       - takeScreenshot: category-${output.scope}-before-down
       # Travel can expose Delete and can be restored by a tap, so this checks
       # both accidental actions while proving that the list actually moves.
+      # It is as slow as the drag up, so the list does not glide on afterwards. On the
+      # Settings page the drag alone is longer than a row.
       - swipe:
           from:
             text: Restore Travel
           direction: DOWN
-          duration: 200
+          duration: 1500
       - waitForAnimationToEnd
       # In the full-height group sheet Travel ends up near the bottom of the screen,
       # with too little room to drag past one row, so a row higher up finishes the job.
@@ -116,7 +118,7 @@ name: '[CATEGORIES-47.1] Vertical drags scroll long personal and group category 
                 from:
                   text: Scroll 8
                 direction: DOWN
-                duration: 200
+                duration: 1500
             - waitForAnimationToEnd
       - assertVisible:
           text: ${output.aboveHeader}
