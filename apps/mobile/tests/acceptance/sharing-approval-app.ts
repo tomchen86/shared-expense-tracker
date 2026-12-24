@@ -121,7 +121,7 @@ export async function phoneOf(name: string, invite: Inviting): Promise<Phone> {
  * The phone sends its request through the app, as Send Request does, and resolves with its
  * device ID. `memberId` is the member it picks; a new member unless given. `copyGroupId`
  * is the phone's copy of the invite's group, which Join Group finds from the card and hands
- * over with the request (SHARING-226.4); none unless given. With `takeover` it asks to take
+ * over with the request (SHARING-226.5); none unless given. With `takeover` it asks to take
  * the member over, who has a phone (SHARING-320.1).
  */
 export async function asks(
