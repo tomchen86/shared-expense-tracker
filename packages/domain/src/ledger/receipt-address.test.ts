@@ -1,0 +1,79 @@
+import { compareReceiptAddress, readReceipt } from '..';
+
+// Cases of LEDGER-662.1 and of the addresses of LEDGER-511.1 that the acceptance tests leave open.
+// Every address is made up.
+
+/** Pages with these rows, from the top down. */
+const pages = (...printed: string[][]) =>
+  printed.map((rows) =>
+    rows.map((text, index) => ({
+      text,
+      x: 0.1,
+      y: 0.05 + index * 0.05,
+      width: Math.min(0.8, text.length * 0.012),
+      height: 0.02,
+      slope: 0,
+    })),
+  );
+const QUAY = '12 Quay St, Northcote VIC 3070, Australia';
+
+test.each([
+  ['a range that shares its last number', ['12-14 Quay St'], '10-14 Quay St'],
+  ['a range with a longer dash', ['12\u201314 Quay St'], '14 Quay St'],
+  ['a unit before a range', ['Shop 5/12-14 Quay St'], '3/12 Quay St'],
+  ['marks within a name', ["12, O'Neil St. "], '12 O\u2019NEIL STREET'],
+  ['letters with accents', ['12 Rosé Ave'], '12 ROSÉ AV'],
+  ['a level with a number of its own', ['Level 2 12 Quay St'], QUAY],
+])('compares %s', (_, printed, address) => {
+  expect(compareReceiptAddress(pages(printed), address)).toBe('same');
+  const elsewhere = address.replace(/^\S+/, '99');
+  expect(compareReceiptAddress(pages(printed), elsewhere)).toBe('another');
+});
+
+test('reads the first house of all the pages, and of the rows below it only the next', () => {
+  expect(
+    compareReceiptAddress(
+      pages(
+        ['Harbour Deli', 'Soup 6.50'],
+        ['12 Quay St', 'Thank you', 'Fernhill NSW 2999'],
+      ),
+      QUAY,
+    ),
+  ).toBe('same');
+  expect(
+    compareReceiptAddress(pages(['12 Quay St'], ['Fernhill Nsw 2999']), QUAY),
+  ).toBe('another');
+});
+
+test.each([['call in 62701'], ['Room 5 or 97201'], ['Order AB 12345']])(
+  'takes no postcode from %s',
+  (row) => {
+    const address = '123 Main St, Springfield, IL 62702, United States';
+    expect(compareReceiptAddress(pages(['123 Main St', row]), address)).toBe(
+      'same',
+    );
+    expect(
+      compareReceiptAddress(pages(['123 Main St', 'IL 62701']), address),
+    ).toBe('another');
+  },
+);
+
+// U+017F is a small s to a pattern that takes no notice of capitals.
+test('answers for an address with a letter that is no s', () => {
+  expect(
+    compareReceiptAddress(pages(['12 Quay St']), '12 Quay \u017ft'),
+  ).toBeUndefined();
+});
+
+test.each([['300 W 34TH ST'], ['12 St. Georges Rd, Upper Level']])(
+  'does not take the address %s for the store',
+  (address) => {
+    const read = (first: string) =>
+      readReceipt(
+        pages([first, 'Soup 6.50', 'Rye Bread 4.00', 'Total 10.50', first]),
+        'USD',
+      ).store;
+    expect(read('Harbour Deli')).toBe('Harbour Deli');
+    expect(read(address)).toBeUndefined();
+  },
+);
