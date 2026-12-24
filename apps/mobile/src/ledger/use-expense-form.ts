@@ -418,8 +418,8 @@ export function useExpenseForm({
       // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the
       // items go with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
       givenBy: {} as {
-        [field in TextField | 'items' | 'store']?: 'user' | 'scan';
-      },
+        [field in TextField | 'items']?: 'user' | 'scan';
+      } & { store?: 'user' },
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -1074,16 +1074,14 @@ export function useExpenseForm({
    * Whether the form's category still follows the title (LEDGER-246.1). A category
    * deleted while it is on the form has been replaced with Uncategorized, which ends it.
    */
-  function followsTitle(draft: Draft) {
-    return (
-      draft.follows && categories.some((item) => item.id === draft.categoryId)
-    );
+  function followsTitle(draft: Draft, among = categories) {
+    return draft.follows && among.some((item) => item.id === draft.categoryId);
   }
 
   /** `draft` with the category that its scanned store or its title gives it, while they decide it. */
-  function withCategory(draft: Draft): Draft {
-    return followsTitle(draft)
-      ? { ...draft, categoryId: categoryForTitle(draft).id }
+  function withCategory(draft: Draft, among = categories): Draft {
+    return followsTitle(draft, among)
+      ? { ...draft, categoryId: categoryForTitle(draft, among).id }
       : draft;
   }
 
@@ -1096,8 +1094,8 @@ export function useExpenseForm({
   }
 
   /** The category the scanned store of `draft` gives the form, or else its title (LEDGER-245.2, LEDGER-664.1). */
-  function categoryForTitle(draft: Draft) {
-    const inSpace = categories.filter(
+  function categoryForTitle(draft: Draft, among = categories) {
+    const inSpace = among.filter(
       (item) => item.spaceId === (draft.groupId ?? identity.personalSpaceId),
     );
     // Not found while it is the answer for a space that the form has left.
@@ -1148,6 +1146,7 @@ export function useExpenseForm({
    * used before is the form's unless the user has chosen one (LEDGER-661.1, LEDGER-666.1).
    */
   function takeScannedStore(scannedStore: ScannedStore | undefined) {
+    if (savingRef.current) return;
     const before = latestForm.current;
     updateWithCategory({
       ...before,
@@ -1158,15 +1157,21 @@ export function useExpenseForm({
     });
   }
 
-  /** Looks the scanned store's category up again, in the space that the form has changed to (LEDGER-664.1). */
-  async function updateStoreCategory() {
+  /**
+   * Looks the scanned store's category up again, in the space that the form has changed to, among
+   * the categories that were read for the change (LEDGER-664.1).
+   */
+  async function updateStoreCategory(among: Category[]) {
     const asked = latestForm.current.scannedStore;
     if (!asked) return;
     const categoryId = await categoryOfStore(asked.printed);
     // Another receipt brought its own meanwhile.
     if (latestForm.current.scannedStore !== asked) return;
     update((previous) =>
-      withCategory({ ...previous, scannedStore: { ...asked, categoryId } }),
+      withCategory(
+        { ...previous, scannedStore: { ...asked, categoryId } },
+        among,
+      ),
     );
   }
 
@@ -1175,21 +1180,21 @@ export function useExpenseForm({
   }
 
   /**
-   * Takes the group Select Group chose, or none. The form first reads the members the group
-   * has now, which an event applied since its last read may have changed (LEDGER-50.6,
-   * LEDGER-412.1).
+   * Takes the group Select Group chose, or none. The form first reads the members and the
+   * categories the group has now, which an event applied since its last read may have changed
+   * (LEDGER-50.6, LEDGER-412.1).
    */
   async function chooseGroup(groupId?: string) {
-    let now = groups;
+    let now: Pick<LoadedForm, 'groups' | 'categories'> = { groups, categories };
     try {
-      if (groupId !== undefined) now = (await reread()).groups;
+      if (groupId !== undefined) now = await reread();
     } catch {
       // The form shows the read error (SHELL-60.1).
       return;
     }
     const before = latestForm.current;
     if (savingRef.current || groupLocked || groupId === before.groupId) return;
-    const target = categories.filter(
+    const target = now.categories.filter(
       (item) => item.spaceId === (groupId ?? identity.personalSpaceId),
     );
     // The category of the same name in the new space (LEDGER-51.2). While the category
@@ -1210,11 +1215,11 @@ export function useExpenseForm({
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
-      listedMembers: everyone(groupId, now),
-      payers: yourPayer(groupId, now),
+      listedMembers: everyone(groupId, now.groups),
+      payers: yourPayer(groupId, now.groups),
       // Everyone shares it equally, and nothing typed for another group is kept but what is the
       // receipt's: the items, each for everyone, and their discount (LEDGER-50.6).
-      participants: everyone(groupId, now),
+      participants: everyone(groupId, now.groups),
       way: 'equally',
       percentages: new Map(),
       amounts: new Map(),
@@ -1228,9 +1233,9 @@ export function useExpenseForm({
       percentagesBegun: false,
       leftOverBegun: false,
     };
-    if (follows) next.categoryId = categoryForTitle(next).id;
+    if (follows) next.categoryId = categoryForTitle(next, now.categories).id;
     update(() => next);
-    void updateStoreCategory();
+    void updateStoreCategory(now.categories);
   }
 
   function changeSplit(enabled: boolean) {

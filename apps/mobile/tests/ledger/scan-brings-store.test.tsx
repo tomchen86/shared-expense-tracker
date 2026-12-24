@@ -10,6 +10,7 @@ import {
   formCategory,
   menuField,
   phoneDatabase,
+  press,
   resetPhone,
   startExpenses,
   watchAlerts,
@@ -64,6 +65,7 @@ import {
   userChooses,
   type StandInPage,
 } from '../acceptance/receipt-scanner-stand-in';
+import { announcements } from '../acceptance/ledger-trash-app';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
 import type { Database } from '../../src/storage';
 
@@ -362,6 +364,49 @@ test('keeps the category that the user chose while the store’s was looked up i
   await settle();
 
   expect(formCategory()).toBe('Travel');
+});
+
+test('gives the store’s category in a group that a sync brought it to after the form was opened', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  await doScan([DELI]);
+  // As a sync brings them.
+  await groupHasCategory(file, 'Brisbane', 'Flights');
+  await phoneHas(file, {
+    ...AT_THE_DELI,
+    category: 'Flights',
+    group: 'Brisbane',
+  });
+
+  await chooseGroup('Brisbane');
+  await settle();
+  expect(formCategory()).toBe('Flights');
+
+  await fillForm({ title: 'Lunch' });
+  expect(formCategory()).toBe('Flights');
+});
+
+test('changes nothing, and says nothing, when Add is tapped as the store’s category is found', async () => {
+  await openFormAfter(AT_THE_DELI);
+  await fillForm({ title: 'Coffee run', amount: '8.75' });
+
+  const lookUps = holdStoreLookups();
+  userChooses([DELI]);
+  await scanButton().tap();
+  await settle();
+  await settle();
+  const said = announcements().length;
+  await act(async () => {
+    const adding = press('Add');
+    await lookUps.release();
+    await adding;
+  });
+  await settle();
+
+  expect(announcements().slice(said)).not.toContainEqual(
+    expect.stringContaining('Category set to'),
+  );
 });
 
 test('lets the title decide when the store’s category came to the phone after the form was opened', async () => {
