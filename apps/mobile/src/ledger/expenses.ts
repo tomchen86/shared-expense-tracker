@@ -282,7 +282,7 @@ export async function readExpense(
 }
 
 /**
- * The expense as Edit Expense opens with it, the way it has (LEDGER-287.4) and, for a shared
+ * The expense as Edit Expense opens with it, the way it has (LEDGER-287.5) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
  * event is applied between them: a save bases on these stamps and compares with this way
  * (SYNC-23.5).
@@ -311,7 +311,7 @@ export async function readExpenseToEdit(
 }
 
 /**
- * The way the expense has (LEDGER-287.4). With `money`, the way it has while its record's
+ * The way the expense has (LEDGER-287.5). With `money`, the way it has while its record's
  * money is that value, or while it has no record's money when that is null: what a merge
  * reads of the money it has just replaced.
  */
@@ -342,7 +342,7 @@ export async function readWay(
   );
 }
 
-/** The split the money of `expense` carries for `way`, the way it has (SYNC-435.1). */
+/** The split the money of `expense` carries for `way`, the way it has (SYNC-435.2). */
 export const splitOfWay = (
   expense: Pick<Expense, 'amountMinor' | 'shares'>,
   way: ExpenseSplit | undefined,
@@ -421,7 +421,7 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
-  /** Also read the way each expense has (LEDGER-287.4), which the details show. */
+  /** Also read the way each expense has (LEDGER-287.5), which the details show. */
   split?: boolean;
 }
 
@@ -881,7 +881,7 @@ export async function saveExpense(
       shares,
       trashOrder: existing?.trashOrder,
     };
-    // The form's way, unless it has none, and the split the money carries for it (SYNC-435.1).
+    // The form's way, unless it has none, and the split the money carries for it (SYNC-435.2).
     const way =
       split && !('locked' in split) && !('shares' in split) ? split : undefined;
     const units: Partial<SyncUnits['expense']> = expenseSyncValues(

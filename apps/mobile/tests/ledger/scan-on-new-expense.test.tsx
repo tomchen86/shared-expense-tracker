@@ -21,7 +21,9 @@ import {
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
 import {
+  chooseWay,
   groupAddButton,
+  itemTexts,
   startWithGroups,
 } from '../acceptance/ledger-group-expense-app';
 import {
@@ -214,6 +216,32 @@ test('a form can scan again once a second one over it has closed', async () => {
   await press('Cancel');
   await waitFor(() => expect(formCount()).toBe(1));
   expect(scanButton().disabled).toBe(false);
+});
+
+test('the items of a scan chosen on + go to the form it opened, also while a second one covers it', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await setScanning(true);
+  await showGroup('Brisbane');
+  userChooses([DELI]);
+  const reading = hold('recognize 0');
+  await chooseOnAddButton(groupAddButton('Brisbane')!, FILE);
+  await expectForm('New Expense');
+  await formComesToRest();
+  await push('/expenses/new');
+  await settle();
+  expect(formCount()).toBe(2);
+
+  reading();
+  await settle();
+  expect(formShows()).toEqual(EMPTY);
+
+  await press('Cancel');
+  await waitFor(() => expect(formCount()).toBe(1));
+  await chooseWay('By item');
+  expect(itemTexts()).toEqual([
+    ['Soup', '6.50'],
+    ['Rye Bread', '4.00'],
+  ]);
 });
 
 // Both choices wait for the same read, so New Expense is not there yet when the second one is made.
