@@ -40,6 +40,7 @@ import {
 import {
   CODE_A,
   CODE_B,
+  CODE_C,
   NO_INVITE,
   ALREADY_A_MEMBER,
   bothInBrisbane,
@@ -548,8 +549,12 @@ describe('SHARING-400.3', () => {
     await tokyoInvitesFrom(dana);
     const removal = removingDana(taylor, casey);
     expectRotated(await rotate(taylor, BRISBANE, removal), removal, [1]);
+    // The removal revoked Brisbane's invite (SHARING-500.1).
+    expect((await putInvite(taylor, BRISBANE, CODE_C, card())).status).toBe(
+      200,
+    );
 
-    const forBrisbane = await pushedBy(() => someoneAsks(CODE_A));
+    const forBrisbane = await pushedBy(() => someoneAsks(CODE_C));
     const forTokyo = await pushedBy(() => someoneAsks(CODE_B));
 
     expect(forBrisbane).toEqual([]);
@@ -557,12 +562,16 @@ describe('SHARING-400.3', () => {
   });
 
   test('[SHARING-400.3] a phone that leaves a group keeps its token', async () => {
-    const [, , dana] = await threeInBrisbaneInviting();
+    const [taylor, , dana] = await threeInBrisbaneInviting();
     await hasToken(dana, DANA_TOKEN);
     await tokyoInvitesFrom(dana);
     expectLeft(await leave(dana, BRISBANE), dana);
+    // The leave revoked Brisbane's invite (SHARING-500.1).
+    expect((await putInvite(taylor, BRISBANE, CODE_C, card())).status).toBe(
+      200,
+    );
 
-    expect(await pushedBy(() => someoneAsks(CODE_A))).toEqual([]);
+    expect(await pushedBy(() => someoneAsks(CODE_C))).toEqual([]);
     expect(await stillPushedTo(DANA_TOKEN, CODE_B)).toBe(true);
   });
 

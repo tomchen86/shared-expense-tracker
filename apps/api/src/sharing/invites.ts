@@ -5,6 +5,7 @@ import type {
   ReadInviteResponse,
   RevokeInviteResponse,
 } from '@shared-expense/domain/api';
+import type { TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
 import { lockMemberGroup } from '../sync/groups';
 import type { RoomNews } from '../sync/room-news';
@@ -72,6 +73,30 @@ export function putInvite(
   );
 }
 
+/**
+ * Revokes the group's valid invite, or only the one of `code`, and has the devices with a
+ * request under it told and their connections closed (SHARING-391.1). Revoking deletes
+ * those requests (sharing/0003). The caller holds the group's lock. Resolves with whether
+ * there was such an invite.
+ */
+export async function revokeValidInvite(
+  tx: TransactionSql,
+  groupId: string,
+  now: number,
+  news: RoomNews,
+  code?: string,
+): Promise<boolean> {
+  const [revoked] = await tx<{ code: string }[]>`
+    UPDATE group_invites SET revoked = true, card = NULL, cursor = NULL
+    WHERE group_id = ${groupId} AND card IS NOT NULL AND expires_at_ms > ${now}
+      ${code === undefined ? tx`` : tx`AND code = ${code}`}
+    RETURNING code`;
+  if (!revoked) return false;
+  news.toApplicants(groupId, { code: revoked.code });
+  news.closeApplicants(groupId, { code: revoked.code });
+  return true;
+}
+
 export function revokeInvite(
   sql: Sql,
   groupId: string,
@@ -87,15 +112,8 @@ export function revokeInvite(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      const revoked = await tx`
-        UPDATE group_invites SET revoked = true, card = NULL, cursor = NULL
-        WHERE group_id = ${groupId} AND code = ${code}
-          AND card IS NOT NULL AND expires_at_ms > ${now()}
-        RETURNING code`;
-      if (revoked.length > 0) {
+      if (await revokeValidInvite(tx, groupId, now(), news, code)) {
         await news.toMembers(tx, groupId, 'requests', deviceId);
-        news.toApplicants(groupId, { code });
-        news.closeApplicants(groupId, { code });
       }
       return { code };
     },

@@ -67,7 +67,8 @@ function menuDetail(store: Store, listed: Store[]) {
  * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
  * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.7).
  * Only the option that is the form's store is marked. The menu is a system menu on iOS and
- * a sheet on Android (LEDGER-274.6).
+ * a sheet on Android (LEDGER-274.6). While it is open, it keeps the stores it opened with
+ * (LEDGER-590.1).
  */
 export function StoreField({
   editor: {
@@ -85,7 +86,11 @@ export function StoreField({
   const t = useMessages();
 
   const colors = useThemeColors();
-  const recent = stores.slice(0, 8);
+  // The recent stores the open menu lists, whatever a sync brings meanwhile. iOS does not say
+  // that a press outside the menu closed it: there they stay until the next touch on the row.
+  const [held, setHeld] = useState<Store[]>();
+  const release = () => setHeld(undefined);
+  const recent = (held ?? stores).slice(0, 8);
   const listed = [
     ...(store && !recent.some((item) => sameStore(item, store)) ? [store] : []),
     ...recent,
@@ -106,13 +111,26 @@ export function StoreField({
           ...(store ? [{ id: NONE, name: t('ledger.noStore') }] : []),
         ]}
         selected={store ? [optionId(store)] : []}
+        onOpen={() => setHeld(stores)}
+        onClose={release}
         onSelect={(id) => {
+          release();
           // The marked option is the store on the form, which stays as it is: the menu may
           // list it with another short address, or with none (LEDGER-486.1).
           if (store && optionId(store) === id) return;
-          chooseStore(listed.find((item) => optionId(item) === id));
+          // An option that is not listed any more, as one a screen reader presses while a sync
+          // takes it out, chooses nothing.
+          if (id === NONE) chooseStore(undefined);
+          for (const item of listed)
+            if (optionId(item) === id) chooseStore(item);
         }}
-        action={{ label: t('ledger.searchStores'), onPress: onSearch }}
+        action={{
+          label: t('ledger.searchStores'),
+          onPress: () => {
+            release();
+            onSearch();
+          },
+        }}
       />
       {store?.address && (
         <Text
@@ -182,10 +200,11 @@ function listedPlace(place: MapPlace, searched: string): Store {
  * The Store sheet (LEDGER-254.1 to LEDGER-257.1): the stores used recently, and for a text
  * typed, those it names, what Apple Maps finds for it on iOS (LEDGER-275.1), and the text
  * itself as a store. On iOS it has one height, the full available one, whatever it lists
- * (LEDGER-420.1).
+ * (LEDGER-420.1). It keeps the recent stores it opened with: only the center of the next
+ * search follows a sync (LEDGER-590.1).
  */
 export function StoreSheet({
-  recent: { stores, center },
+  recent,
   onPick,
   onCancel,
 }: {
@@ -199,8 +218,11 @@ export function StoreSheet({
   const [typed, setTyped] = useState('');
   const [places, setPlaces] = useState<Store[]>([]);
   const query = typed.trim();
-  const latitude = center?.latitude;
-  const longitude = center?.longitude;
+  const [stores] = useState(recent.stores);
+  const center = useRef(recent.center);
+  useEffect(() => {
+    center.current = recent.center;
+  }, [recent.center]);
 
   // One search once the field's text has stood for 0.35 seconds, spaces at its ends included
   // (LEDGER-256.2). An answer is listed only while the text is the one it was sent for; a
@@ -211,12 +233,7 @@ export function StoreSheet({
     if (!hasAppleMaps || characters(text) < 2) return;
     let current = true;
     const timer = setTimeout(() => {
-      searchMapPlaces(
-        text,
-        latitude === undefined || longitude === undefined
-          ? undefined
-          : { latitude, longitude },
-      ).then(
+      searchMapPlaces(text, center.current).then(
         (found) => {
           if (current)
             setPlaces(
@@ -232,7 +249,7 @@ export function StoreSheet({
       current = false;
       clearTimeout(timer);
     };
-  }, [typed, latitude, longitude]);
+  }, [typed]);
 
   const lower = query.toLowerCase();
   const known = query

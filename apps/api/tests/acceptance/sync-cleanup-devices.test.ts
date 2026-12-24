@@ -24,7 +24,10 @@ import {
   NO_INVITE,
   card,
   expectInviteRefused,
+  expectRequestAnswered,
+  joinRequest,
   putInvite,
+  sendRequest,
 } from './sharing-invites-api';
 import {
   DANA,
@@ -190,6 +193,30 @@ describe('SYNC-152.1', () => {
     expectPage(await download(casey, BRISBANE, 1), EMPTY_PAGE);
     const next = [event()];
     expectUploaded(await upload(taylor, BRISBANE, next), next, [2]);
+  });
+
+  test('[SYNC-152.1] leaves a device that has downloaded a page a member device when it takes out another one, which was approved and has not', async () => {
+    const asked = await caseyAsked();
+    const { taylor, casey } = asked;
+    await approved(asked);
+    await reach(casey, 0);
+    const dana = await registered(DANA);
+    const P = joinRequest();
+    expectRequestAnswered(await sendRequest(dana, CODE_A, P), CODE_A);
+    const S = snapshotOf(taylor, dana, { sequence: 1 });
+    await uploadAll(BRISBANE, S);
+    const approval = approvalOf(P, S, { cursor: 1 });
+    expectApproved(
+      await approve(taylor, BRISBANE, dana, approval),
+      dana,
+      approval,
+      [2],
+    );
+
+    await cleanUpAt(T + THIRTY_DAYS + 1);
+
+    expect(await isMemberDevice(BRISBANE, dana)).toBe(false);
+    expect(await isMemberDevice(BRISBANE, casey)).toBe(true);
   });
 
   test('[SYNC-152.1] takes out a device that was approved to take over, without saying that it was replaced, and still says so to the device it replaced', async () => {
