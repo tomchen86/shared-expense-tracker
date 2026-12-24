@@ -169,7 +169,7 @@ The mobile app SHALL use the URL `/` for the Expenses tab, `/groups` for the Gro
 
 ### Requirement: SHELL-12.1 Screens pushed from Settings stay in the Settings tab
 
-WHEN Archived Groups (`/settings/archived-groups`) or Manage Categories (`/settings/manage-categories`) is pushed from the Settings root screen, the mobile app SHALL push it onto the Settings tab's stack, titled "Archived Groups" or "Manage Categories", with Settings still selected in the tab bar.
+WHEN Archived Groups (`/settings/archived-groups`) or Manage Categories (`/settings/manage-categories`) is pushed from the Settings root screen, the mobile app SHALL push it onto the Settings tab's stack, titled "Archived Groups" or "Manage Categories", with Settings still selected in the tab bar. The rows that push them: SHELL-23.2.
 
 #### Scenario: pushing Archived Groups
 
@@ -334,7 +334,7 @@ WHILE the name is being saved, the mobile app SHALL make the name field not edit
 
 ### Requirement: SHELL-22.1 Shows an alert when saving fails
 
-IF the name cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the name at its original value, and have the field keep the typed text and become editable again.
+IF the name cannot be saved, THEN the mobile app SHALL show SHELL-33.1's alert, keep the name at its original value, and have the field keep the typed text and become editable again.
 
 #### Scenario: the write fails
 
@@ -348,7 +348,7 @@ IF the name cannot be saved, THEN the mobile app SHALL show an alert with the ti
 
 ### Requirement: SHELL-23.2 Tapping an entry row pushes a screen in the Settings tab
 
-WHEN the user taps "Manage Categories", "Archived Groups" or "Trash" on the Settings root screen, the mobile app SHALL push the matching screen in the Settings tab.
+WHEN the user taps "Manage Categories", "Archived Groups" or "Trash" on the Settings root screen, the mobile app SHALL push the matching screen in the Settings tab. The URLs and titles of the first two: SHELL-12.1.
 
 #### Scenario: tapping Manage Categories
 
@@ -390,7 +390,7 @@ WHERE iOS, WHEN the content of a tab's root screen is longer than the screen and
 
 ### Requirement: SHELL-26.1 The APPEARANCE section of the Settings root screen
 
-The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System.
+The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. What VoiceOver reads of it on iOS: SHELL-40.1.
 
 #### Scenario: opening Settings
 
@@ -483,7 +483,7 @@ WHILE the appearance option is being saved, the mobile app SHALL make the Appear
 
 ### Requirement: SHELL-33.1 Shows an alert when the appearance option cannot be saved
 
-IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again.
+IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again. Its counterpart for the name: SHELL-22.1.
 
 #### Scenario: the write fails
 
@@ -572,7 +572,7 @@ WHERE iOS, WHEN the user taps an option of the Appearance segmented control on t
 
 ### Requirement: SHELL-40.1 (e2e) Accessibility of the iOS appearance picker
 
-WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out.
+WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out. The options are those of SHELL-26.1.
 
 #### Scenario: opening Settings
 
@@ -806,7 +806,7 @@ WHERE Android, WHEN the user taps an icon button in the header that is not disab
 
 ### Requirement: SHELL-51.1 The Android menu's dialog can be closed directly
 
-WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses the back button or taps outside the dialog, the mobile app SHALL close the dialog and run no action.
+WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses the back button or taps outside the dialog, the mobile app SHALL close the dialog and run no action. Its counterpart for the dialog of an options menu: SHELL-55.1.
 
 #### Scenario: pressing the back button
 
@@ -862,7 +862,7 @@ WHERE iOS, the mobile app SHALL put the options menu the screen gives on the rig
 
 ### Requirement: SHELL-55.1 Android options menus
 
-WHERE Android, the mobile app SHALL put the options menu the screen gives on the right of the header, as an icon button of at least 48×48 dp whose icon is the Material Symbols icon the screen gives, with the accessibility label "<menu name>, <current option> selected"; when it is tapped, a dialog titled with the menu's name pops up, listing the options in order, with ", selected" after the current option, and with no "Cancel"; choosing an option runs its action once; pressing the back button or tapping outside the dialog closes the dialog and runs no action.
+WHERE Android, the mobile app SHALL put the options menu the screen gives on the right of the header, as an icon button of at least 48×48 dp whose icon is the Material Symbols icon the screen gives, with the accessibility label "<menu name>, <current option> selected"; when it is tapped, a dialog titled with the menu's name pops up, listing the options in order, with ", selected" after the current option, and with no "Cancel"; choosing an option runs its action once; pressing the back button or tapping outside the dialog closes the dialog and runs no action, as with the dialog of `more_vert` (SHELL-51.1).
 
 #### Scenario: the button
 
@@ -881,7 +881,7 @@ WHERE Android, the mobile app SHALL put the options menu the screen gives on the
 
 ### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
 
-IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only "Unable to Load Local Data", "Your data was not changed." and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
+IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
 
 #### Scenario: the Groups root screen
 
@@ -1132,7 +1132,7 @@ The mobile app SHALL make text that takes only one line and does not fit fade ou
 
 ### Requirement: SHELL-69.1 (e2e) Cards and category rows can be swiped all the way left
 
-WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or a category row (CATEGORIES-32.3) all the way left, more than 60% of the width, and then releases it, the mobile app SHALL treat it as tapping the action it reveals; when it is released after a swipe of fewer than 60%, the action is only revealed, not triggered.
+WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or a category row (CATEGORIES-32.3) all the way left, more than 60% of the width, and then releases it, the mobile app SHALL treat it as tapping the action it reveals; when it is released after a swipe of fewer than 60%, the action is only revealed, not triggered. For a swipe past that point and back before the release, see SHELL-70.1.
 
 #### Scenario: an expense card
 

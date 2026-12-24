@@ -335,7 +335,7 @@ The mobile app SHALL show the group's name on the group's card in only one line,
 
 ### Requirement: GROUPS-19.1 The name field's keyboard
 
-The mobile app SHALL make the keyboard of New Group's name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key.
+The mobile app SHALL make the keyboard of New Group's name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key. Its counterpart for the name forms and Members' name field: GROUPS-45.2.
 
 #### Scenario: typing a name
 
@@ -924,7 +924,7 @@ WHILE a name form or Members' name field is saving, the mobile app SHALL not let
 
 ### Requirement: GROUPS-45.2 The keyboard of the name forms and the name field
 
-The mobile app SHALL make the keyboard of the name forms and of Members' name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key.
+The mobile app SHALL make the keyboard of the name forms and of Members' name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key. Its counterpart for New Group's name field: GROUPS-19.1.
 
 #### Scenario: typing a name
 
@@ -3170,7 +3170,7 @@ The mobile app SHALL put the messages on a group's screen in one place, arranged
 
 ### Requirement: GROUPS-196.1 Balances also lists IDs in repayments that are not members
 
-WHILE, among a group's repayments in one currency that are not in the trash, the payer or the receiver is neither a member nor a former member of this group (repayments a shared ledger receives can be like this, sync's SYNC-389.3), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, after the former members (GROUPS-71.4), in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting: the name's place shows that ID (ledger's LEDGER-389.1), and the other lines are calculated and written the same as in the other rows, so the nets of all rows in each currency still add up to 0. These rows also count for GROUPS-181.1. Such an ID that appears only in repayments in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.4 says, with their name, without Balances being reopened. Your net (GROUPS-69.7) and the group's card (GROUPS-73.4) do not change because of this: they count only yourself.
+WHILE, among a group's repayments in one currency that are not in the trash, the payer or the receiver is neither a member nor a former member of this group (repayments a shared ledger receives can be like this, sync's SYNC-389.3), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, after the former members (GROUPS-71.4), in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting: the name's place shows that ID (ledger's LEDGER-389.1), and the other lines are calculated and written the same as in the other rows, so the nets of all rows in each currency still add up to 0. These rows also count for GROUPS-181.1. Such an ID that appears only in repayments in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.4 says, with their name, without Balances being reopened. Your net (GROUPS-69.7) and the group's card (GROUPS-73.4) do not change because of this: they count only yourself. Its counterpart for IDs in expenses: GROUPS-204.1.
 
 #### Scenario: the payer is not a member
 

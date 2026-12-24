@@ -274,7 +274,7 @@ IF a donut chart has more than 5 categories, THEN the domain package SHALL draw 
 
 ### Requirement: INSIGHTS-12.1 Refuses to calculate when a total exceeds the largest safe integer
 
-IF a currency's total in any period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate and return no periods.
+IF a currency's total in any period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate and return no periods. Its counterparts: INSIGHTS-44.1 for a date range, INSIGHTS-55.1 for the expenses each row counts.
 
 #### Scenario: exactly at the limit
 
@@ -624,7 +624,7 @@ WHILE Insights shows a chart, the mobile app SHALL put in the header an options 
 
 ### Requirement: INSIGHTS-27.1 Shows an alert when the chart type cannot be saved
 
-IF the chart type cannot be saved in the local data, THEN the mobile app SHALL show an alert titled "Unable to Save Settings" with the message "Your settings could not be saved. Please try again.", and the chart and the marked option both go back to the previous chart type.
+IF the chart type cannot be saved in the local data, THEN the mobile app SHALL show SHELL-33.1's alert, and the chart and the marked option both go back to the previous chart type.
 
 #### Scenario: the write fails
 
@@ -742,7 +742,7 @@ The mobile app SHALL decide as soon as the finger starts moving whether it is ch
 
 ### Requirement: INSIGHTS-44.1 A date range's period
 
-WHEN given start and end dates, the domain package SHALL take the counted expenses (INSIGHTS-1.1 to INSIGHTS-3.1) dated from the start date to the end date (the two days included) as one period, and work out each currency's total, categories and chart by INSIGHTS-5.1 to INSIGHTS-8.1, INSIGHTS-10.1 and INSIGHTS-11.1; this period has no comparison (INSIGHTS-9.1), and it has no currencies when the range has no counted expenses. IF a currency's total in the range is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this range.
+WHEN given start and end dates, the domain package SHALL take the counted expenses (INSIGHTS-1.1 to INSIGHTS-3.1) dated from the start date to the end date (the two days included) as one period, and work out each currency's total, categories and chart by INSIGHTS-5.1 to INSIGHTS-8.1, INSIGHTS-10.1 and INSIGHTS-11.1; this period has no comparison (INSIGHTS-9.1), and it has no currencies when the range has no counted expenses. IF a currency's total in the range is more than the limit of INSIGHTS-12.1, THEN the domain package SHALL refuse to calculate this range.
 
 #### Scenario: the two end days included
 
@@ -1153,7 +1153,7 @@ The mobile app SHALL keep the category expenses screen's amount, count and cards
 
 ### Requirement: INSIGHTS-53.1 (e2e) Changes the period, and does not open the category expenses screen, when a swipe starts on a category's row
 
-WHEN the user swipes right or left starting from a category's row, the mobile app SHALL select the previous or next period by INSIGHTS-33.3, and not open the category expenses screen; only a tap on the row opens it.
+WHEN the user swipes right or left starting from a category's row, the mobile app SHALL select the previous or next period by INSIGHTS-33.3, and not open the category expenses screen; only a tap on the row opens it. Its counterpart on Android: INSIGHTS-56.1.
 
 #### Scenario: swiping right on a category's row
 
@@ -1176,7 +1176,7 @@ WHEN the user swipes a card on the category expenses screen to the left, the mob
 
 ### Requirement: INSIGHTS-55.1 Which expenses each row counts
 
-WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1), the domain package SHALL list for each currency of this period, ordered by currency code (INSIGHTS-5.1) and then by the order of its categories (INSIGHTS-8.1), the expenses each category counts: the very objects among the given expenses that count in this category, in the order given. Each counted expense (INSIGHTS-1.1 to INSIGHTS-3.1) is only in the one category of its currency it was merged into (INSIGHTS-6.2), an expense that is not counted is in no category, and this category's amount is the sum of these expenses' counted amounts. Each category also has a key that depends only on the basis of INSIGHTS-6.2's merging: the name the matched category was merged into, or, with no match, the `categoryId` or the stored category name; the same basis gives the same key, whatever the amounts and the other expenses, and a different basis gives a different key, so the same category is found even after expenses change or the order of the categories changes. When the period has no counted expenses, there are no currencies. IF a currency's total in this period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this period.
+WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1), the domain package SHALL list for each currency of this period, ordered by currency code (INSIGHTS-5.1) and then by the order of its categories (INSIGHTS-8.1), the expenses each category counts: the very objects among the given expenses that count in this category, in the order given. Each counted expense (INSIGHTS-1.1 to INSIGHTS-3.1) is only in the one category of its currency it was merged into (INSIGHTS-6.2), an expense that is not counted is in no category, and this category's amount is the sum of these expenses' counted amounts. Each category also has a key that depends only on the basis of INSIGHTS-6.2's merging: the name the matched category was merged into, or, with no match, the `categoryId` or the stored category name; the same basis gives the same key, whatever the amounts and the other expenses, and a different basis gives a different key, so the same category is found even after expenses change or the order of the categories changes. When the period has no counted expenses, there are no currencies. IF a currency's total in this period is more than the limit of INSIGHTS-12.1, THEN the domain package SHALL refuse to calculate this period.
 
 #### Scenario: currency and category order
 
