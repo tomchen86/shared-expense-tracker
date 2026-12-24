@@ -300,7 +300,8 @@ export function useJoinGroup() {
       )
         return;
       active.current = link;
-      // Capture an operation before the local reads in case its answer arrives during them.
+      // Capture a sending before the local reads in case its answer arrives during them. A
+      // cancellation whose answer does leaves nothing to show: the request is gone by then.
       const {
         sending: put,
         cancelling: del,

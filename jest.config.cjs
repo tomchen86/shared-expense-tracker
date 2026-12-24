@@ -188,7 +188,7 @@ module.exports = {
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-requests.ts': { branches: 95.18 },
+    './apps/mobile/src/sharing/join-requests.ts': { branches: 96.38 },
     './apps/mobile/src/sharing/own-requests.ts': { branches: 100 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
     './apps/mobile/src/sharing/use-join-group.ts': { branches: 92.3 },
