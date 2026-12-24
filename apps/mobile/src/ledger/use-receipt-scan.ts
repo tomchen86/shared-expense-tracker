@@ -17,6 +17,7 @@ import {
 } from '@shared-expense/domain';
 import { useScanSetting } from '../shell';
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
+import { takeScan, waysToScan } from './chosen-scan';
 import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
 import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
@@ -48,7 +49,8 @@ export const OpenedNewExpenses = createContext<readonly string[]>([]);
  */
 export function useReceiptScan(editor: ExpenseFormEditor) {
   const t = useMessages();
-  const atRest = useContext(OpenedNewExpenses).includes(useRoute().key);
+  const { key } = useRoute();
+  const atRest = useContext(OpenedNewExpenses).includes(key);
   const canScan = useCanScan(editor.currency);
   const isOffered = useScanSetting() && canScan && !editor.isEdit;
   const { saving } = editor;
@@ -82,24 +84,25 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
         announce(currentMessage('scan.reading'));
       },
       scan.signal,
+      editor.currency,
     );
     await untilInFront(scan.signal);
     if (scan.signal.aborted) return;
     end();
-    if (result.outcome === 'text') take(result.pages);
+    if (result.outcome === 'text')
+      take(readReceipt(result.pages, editor.currency));
+    else if (result.outcome === 'invoice') take(result.reading);
     else if (result.outcome === 'notRead') alertNotRead(result.reason);
   }
 
-  function take(pages: Parameters<typeof readReceipt>[0]) {
-    const { currency } = editor;
-    const reading = readReceipt(pages, currency);
+  function take(reading: ReceiptReading) {
     fillIn(latest.current, reading);
     if (reading.totalMinor !== undefined)
       announce(currentMessage('scan.finished'));
     else
       Alert.alert(
         currentMessage('scan.noTotal'),
-        currentMessage('scan.checkAmount', { currency }),
+        currentMessage('scan.checkAmount', { currency: editor.currency }),
         [{ text: currentMessage('common.ok') }],
       );
   }
@@ -125,27 +128,18 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
     );
   }
 
+  const disabled = !atRest || saving || stage !== undefined;
+  // The scan chosen on + starts as soon as the button can be used (LEDGER-642.1).
+  useEffect(() => {
+    if (!isOffered || disabled) return;
+    const source = takeScan(key);
+    if (source) void start(source);
+  });
+
+  const [camera, ...held] = waysToScan(t, (source) => void start(source));
   return {
     /** The header's scan button, where New Expense has one (LEDGER-575.1). */
-    button: isOffered
-      ? {
-          label: t('scan.receipt'),
-          disabled: !atRest || saving || stage !== undefined,
-          onPress: () => void start('camera'),
-          held: [
-            {
-              label: t('scan.photo'),
-              icon: 'photo.on.rectangle',
-              onPress: () => void start('photos'),
-            },
-            {
-              label: t('scan.file'),
-              icon: 'folder',
-              onPress: () => void start('files'),
-            },
-          ],
-        }
-      : undefined,
+    button: isOffered ? { ...camera, disabled, held } : undefined,
     reading: stage === 'reading',
     stop: end,
   };
@@ -171,7 +165,7 @@ const untilInFront = (signal: AbortSignal) =>
 
 type NotRead = Extract<ReceiptScan, { outcome: 'notRead' }>['reason'];
 
-/** The title and the message for each reason (LEDGER-583.1). */
+/** The title and the message for each reason (LEDGER-583.2). */
 const NOT_READ = {
   unreadable: ['scan.notRead', 'scan.unreadable'],
   tooLong: ['scan.notRead', 'scan.tooLong'],

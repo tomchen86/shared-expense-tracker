@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react-native';
 import type { HeaderActionsProps } from '../../src/ui/header-actions';
 import { useThemeColors } from '../../src/ui/theme';
+import { elementsAt, holdAddButton } from './add-button-app';
 import {
   IN_A_TAB,
   OUTSIDE_THE_TABS,
@@ -232,6 +233,40 @@ test('[SHELL-46.1] shows a ripple and gives no haptic when the + button is press
 
   expect(addButtonBox('Add group').ripple).toBe(true);
   await fireEvent.press(probeButton('Add group'));
+  expect(haptics.impactAsync).not.toHaveBeenCalled();
+  expect(haptics.notificationAsync).not.toHaveBeenCalled();
+  expect(haptics.selectionAsync).not.toHaveBeenCalled();
+});
+
+test('[SHELL-41.1] [SHELL-42.1] [SHELL-43.1] [SHELL-46.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press, without a haptic', async () => {
+  const onPress = jest.fn();
+  const held = [
+    { label: 'Scan Receipt', icon: 'doc.viewfinder', onPress: jest.fn() },
+    { label: 'Choose Photo', icon: 'photo.on.rectangle', onPress: jest.fn() },
+  ];
+  await showAddButton(IN_A_TAB, { label: 'Add group', onPress, held });
+  await reportBottomInsets(24);
+  const button = probeButton('Add group');
+
+  expect(await holdAddButton(button)).toEqual(['Scan Receipt', 'Choose Photo']);
+  expect(listDialogTitle()).toBe('Add group');
+  expect(onPress).not.toHaveBeenCalled();
+  await pressInListDialog('Cancel');
+  expect(elementsAt(button)).toEqual(['Add group']);
+  expect(addButtonBox('Add group')).toMatchObject({
+    floats: true,
+    bottom: 16,
+    size: '60×60',
+    round: true,
+    centered: true,
+    ripple: true,
+  });
+
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  expect(onPress).toHaveBeenCalledTimes(2);
+  expect(listDialog()).toBeUndefined();
+  for (const entry of held) expect(entry.onPress).not.toHaveBeenCalled();
   expect(haptics.impactAsync).not.toHaveBeenCalled();
   expect(haptics.notificationAsync).not.toHaveBeenCalled();
   expect(haptics.selectionAsync).not.toHaveBeenCalled();

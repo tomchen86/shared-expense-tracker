@@ -11,6 +11,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'expo-symbols';
 import type { HeaderActionsProps } from './header-actions';
+import type { HeldAction } from './held-actions';
 import { useThemeColors } from './theme';
 
 /**
@@ -24,6 +25,17 @@ const filterOn = (accent: ColorValue) => ({
 
 /** The size of the bar's own buttons. */
 const BAR_BUTTON = { width: 36, height: 36 };
+
+/** The entries of the system menu that holding a button opens. */
+export const HeldEntries = ({ held }: { held: HeldAction[] }) =>
+  held.map(({ label, icon, onPress }) => (
+    <Button
+      key={label}
+      label={label}
+      systemImage={icon as SFSymbol}
+      onPress={onPress}
+    />
+  ));
 
 export function HeaderActions({
   cancel,
@@ -144,14 +156,7 @@ export function HeaderActions({
                   tint(colors.text),
                 ]}
               >
-                {scan.held.map(({ label, icon, onPress }) => (
-                  <Button
-                    key={label}
-                    label={label}
-                    systemImage={icon as SFSymbol}
-                    onPress={onPress}
-                  />
-                ))}
+                <HeldEntries held={scan.held} />
               </Menu>
             </Host>
           </Stack.Toolbar.View>

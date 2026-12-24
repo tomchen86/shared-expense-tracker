@@ -2,6 +2,12 @@ import { PlatformColor } from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
 import type { HeaderActionsProps } from '../../src/ui/header-actions';
 import {
+  elementsAt,
+  holdAddButton,
+  liftFromAddButton,
+  touchAddButton,
+} from './add-button-app';
+import {
   IN_A_TAB,
   OUTSIDE_THE_TABS,
   addButtonBox,
@@ -26,6 +32,7 @@ import {
   switchPhoneTo,
   translucentViews,
 } from './shell-appearance-app';
+import { tapAddButton } from './swift-menu-app';
 
 // Runs on iOS; shell-actions-android.test.tsx checks Android.
 
@@ -174,6 +181,57 @@ test('[SHELL-44.1] gives one light haptic when the + button runs its action, not
   expect(haptics.impactAsync).not.toHaveBeenCalled();
   await liftFinger(button);
 
+  expect(haptics.impactAsync.mock.calls).toEqual([
+    [haptics.ImpactFeedbackStyle.Light],
+  ]);
+  expect(haptics.notificationAsync).not.toHaveBeenCalled();
+  expect(haptics.selectionAsync).not.toHaveBeenCalled();
+});
+
+// A + button that offers something when it is held (LEDGER-641.1)
+
+const scans = () => [
+  { label: 'Scan Receipt', icon: 'doc.viewfinder', onPress: jest.fn() },
+  { label: 'Choose Photo', icon: 'photo.on.rectangle', onPress: jest.fn() },
+];
+
+test('[SHELL-41.1] [SHELL-42.1] [SHELL-43.1] [LEDGER-641.1] keeps a + button that offers something when held one button, which runs its action once for each tap and never for a long press', async () => {
+  const onPress = jest.fn();
+  const held = scans();
+  await showAddButton(IN_A_TAB, { onPress, held });
+  await reportBottomInsets(83, 34);
+  const button = probeButton('Add expense');
+
+  expect(await holdAddButton(button)).toEqual(['Scan Receipt', 'Choose Photo']);
+  expect(onPress).not.toHaveBeenCalled();
+  expect(elementsAt(button)).toEqual(['Add expense']);
+  expect(addButtonBox('Add expense')).toMatchObject({
+    floats: true,
+    bottom: 99,
+    size: '60×60',
+    round: true,
+    centered: true,
+  });
+
+  await tapAddButton(button);
+  await tapAddButton(button);
+  expect(onPress).toHaveBeenCalledTimes(2);
+  for (const entry of held) expect(entry.onPress).not.toHaveBeenCalled();
+});
+
+test('[SHELL-44.1] [LEDGER-641.1] shrinks a + button that offers something when held, and gives one light haptic on a tap and none on a long press', async () => {
+  await showAddButton(IN_A_TAB, { onPress: jest.fn(), held: scans() });
+  const button = probeButton('Add expense');
+  expect(await holdAddButton(button)).toHaveLength(2);
+  expect(haptics.impactAsync).not.toHaveBeenCalled();
+  expect(addButtonBox('Add expense').scale).toBe(1);
+
+  await touchAddButton(button);
+  expect(addButtonBox('Add expense').scale).toBeCloseTo(0.96);
+  expect(haptics.impactAsync).not.toHaveBeenCalled();
+  await liftFromAddButton(button);
+
+  expect(addButtonBox('Add expense').scale).toBe(1);
   expect(haptics.impactAsync.mock.calls).toEqual([
     [haptics.ImpactFeedbackStyle.Light],
   ]);

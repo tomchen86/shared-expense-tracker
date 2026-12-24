@@ -22,6 +22,7 @@ import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { searchHandoff } from '../ledger/list-handoff';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
+import { useAddExpense } from '../ledger/use-add-expense';
 import { useUnseenDeletions } from '../ledger/use-deleted-expenses';
 import {
   useGroupReview,
@@ -90,6 +91,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       () => undefined,
     );
   }
+  const addExpense = useAddExpense(id, whenUnarchived);
   // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
@@ -356,18 +358,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
         />
       )}
       {periods.filters}
-      {group && !readOnly && (
-        <AddButton
-          onPress={() =>
-            whenUnarchived(() =>
-              router.navigate({
-                pathname: '/expenses/new',
-                params: { groupId: id },
-              }),
-            )
-          }
-        />
-      )}
+      {group && !readOnly && <AddButton {...addExpense} />}
     </View>
   );
 }

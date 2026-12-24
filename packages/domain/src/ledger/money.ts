@@ -1,6 +1,6 @@
 import { CURRENCY_DECIMALS } from './currencies';
 
-const MAX_AMOUNT_MINOR = 999_999_999_999;
+export const MAX_AMOUNT_MINOR = 999_999_999_999;
 
 export interface Share<P> {
   participant: P;
