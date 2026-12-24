@@ -253,8 +253,8 @@ describe('SHARING-360.2', () => {
   });
 });
 
-describe('SHARING-352.3', () => {
-  test('[SHARING-352.3] leaves the keys up to the last one that a join under way has saved, and no other key of the move, when the replacement fails, and the ledger it joins syncs', async () => {
+describe('SHARING-352.4', () => {
+  test('[SHARING-352.4] leaves the keys up to the last one that a join under way has saved, and no other key of the move, when the replacement fails, and the ledger it joins syncs', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
     await dana.groups.createGroup(dana.database, 'Osaka', dana.identity);
     const osaka = (await dana.groups.listGroups(dana.database)).find(
