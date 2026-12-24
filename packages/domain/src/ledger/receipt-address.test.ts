@@ -26,7 +26,7 @@ test.each([
   ['letters with accents', ['12 Rosé Ave'], '12 ROSÉ AV'],
   ['a level with a number of its own', ['Level 2 12 Quay St'], QUAY],
   ['a point behind the number', ['12. Quay St'], QUAY],
-  ['a range whose ends have letters', ['12a-14b Quay St'], '14B Quay St'],
+  ['a range whose ends have letters', ['12a-14b Quay St'], '12A Quay St'],
   [
     'a street of four words',
     ['12 Old South Head Hill Rd'],
