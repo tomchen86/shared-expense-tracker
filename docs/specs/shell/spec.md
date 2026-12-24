@@ -338,8 +338,8 @@ IF the name cannot be saved, THEN the mobile app SHALL show SHELL-33.1's alert, 
 
 #### Scenario: the write fails
 
-- **WHEN** while the database cannot be written, "Taylor" is typed, and the field loses focus
-- **THEN** "Unable to Save Settings" shows with the message "Your settings could not be saved. Please try again.", the name is still its original value, and the field shows "Taylor" and can be edited
+- **WHEN** the name "Taylor" was saved, and while the database cannot be written, "Sam" is typed, and the field loses focus
+- **THEN** "Unable to Save Settings" shows with the message "Your settings could not be saved. Please try again.", the name is still "Taylor", and the field shows "Sam" and can be edited
 
 #### Scenario: trying again
 

@@ -1740,7 +1740,7 @@ WHEN the user adds an expense in a shared ledger (LEDGER-54.3), or changes a per
 
 #### Scenario: a personal expense changed to a shared ledger's expense
 
-- **WHEN** the personal expense "Coffee run" of 875 USD is changed to an expense of Brisbane, Taylor paying, Taylor and Casey selected, in that order, to share, and Save is tapped
+- **WHEN** the personal expense "Coffee run" of 875 USD, of Food & Dining, is changed to an expense of Brisbane, Taylor paying, Taylor and Casey selected, in that order, to share, and Save is tapped
 - **THEN** there was no event when the personal expense was added; now one event is written, whose record ID is Coffee run's original ID, carrying six units, none with a version it is based on: the category is Brisbane's Food & Dining, and the money unit is 875 USD, Taylor paying 875, the shares, in order, Taylor 438, Casey 437
 
 #### Scenario: adding Dinner with a store
@@ -2064,7 +2064,7 @@ WHEN the mobile app applies the events a shared ledger has received, the mobile 
 
 #### Scenario: received again
 
-- **WHEN** after Lunch's first event, `T+60000/0/phone-b`, the event `T+60001/0/phone-b` changing its title to "Brunch", the first event of another expense, Taxi, and the event permanently deleting Taxi are applied, these four events are applied again as they are, and then again in a different order
+- **WHEN** after Lunch's first event, `T+60000/0/phone-b`, the event `T+60001/0/phone-b` changing its title to "Brunch", the first event of another expense, Taxi, and the event permanently deleting Taxi are applied, these four events are applied again as they are, and then the second, the first and the fourth of them again, in that order
 - **THEN** the local data is the same as after the first time they were applied, and the expense list has only Brunch
 
 #### Scenario: a category's events received again
@@ -8702,12 +8702,12 @@ WHEN a download at the start of a sync gets the answer to continue from here, th
 
 #### Scenario: there are events after that sequence number
 
-- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone; at this point a copy of the local data is kept. It adds Dinner and syncs two times; then it adds Lunch and syncs, the upload is confirmed, and the download after the upload gets no response. The cleanup deletes Dinner's event, Lunch's event is still there, and the sequence number Tokyo is cleared to is 1. The local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone; at this point a copy of the local data is kept. It adds Dinner in Tokyo and syncs two times; then it adds Lunch and syncs, the upload is confirmed, and the download after the upload gets no response. The cleanup deletes Dinner's event, Lunch's event is still there, and the sequence number Tokyo is cleared to is 1. The local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
 - **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1, bringing back Lunch's event), and an upload and a download (after=2); Tokyo on Taylor's phone has Lunch and Coffee, and not Dinner
 
 #### Scenario: an uploaded event the cursor does not cover yet
 
-- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone. It adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; 31 days later the cleanup deletes Dinner's event; it syncs again
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone. It adds Dinner in Tokyo and then syncs, the upload is confirmed, and the download after the upload gets no response; 31 days later the cleanup deletes Dinner's event; it syncs again
 - **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1), and an upload and a download (after=1); what is uploaded is Dinner's event, with the same event ID and content as at the first upload, and the API stores it as a new event, with sequence number 2; Taylor's phone has only one Dinner, and no events waiting to upload
 
 #### Scenario: every phone has fallen behind

@@ -899,8 +899,8 @@ WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch
 
 #### Scenario: the range's total exceeds the limit
 
-- **WHEN** neither 2025's nor 2026's USD expenses add up to more than 9,007,199,254,740,991 on their own, but together they do, and From and To include these two years
-- **THEN** below From and To are only "Totals Too Large" and "These totals are too large to show."; after the range is narrowed to 2026, 2026's total shows
+- **WHEN** today is `2026-10-30`, there are 4,504 personal expenses of $9,999,999,999.99 dated `2025-06-15` and 4,504 more dated `2026-06-15`, so each year is below the limit of INSIGHTS-12.1 and the two together are above it, and From is `2025-01-01` and To is `2026-10-30`
+- **THEN** below From and To are only "Totals Too Large" and "These totals are too large to show."; after From is changed to `2026-01-01`, the total is "$45,039,999,999,954.96"
 
 ### Requirement: INSIGHTS-47.1 Tapping a category's row opens the category expenses screen
 
