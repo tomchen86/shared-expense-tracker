@@ -73,6 +73,7 @@ import { iconNames } from './shell-actions-app';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 import { linesIn } from './ledger-expense-list-app';
 import { nativeViews } from './shell-tabs-app';
+import { tapAddButton } from './swift-menu-app';
 
 // The scan button on New Expense, what it starts, and what a scan says (LEDGER-575.1 to
 // LEDGER-579.1, LEDGER-582.1 to LEDGER-584.1, LEDGER-587.1). What a scan fills in is in
@@ -308,7 +309,7 @@ test('[LEDGER-578.1] enables the button of a form that came to rest before its d
   reads = new Promise((resolve) => {
     answer = resolve;
   });
-  await fireEvent.press(addExpenseButton());
+  await tapAddButton(addExpenseButton());
   await settle();
 
   for (const view of nativeViews(/^RNS(Modal)?Screen$/))
@@ -756,7 +757,7 @@ const REASONS: [string, () => void, string[], string[]][] = [
 ];
 
 test.each(REASONS)(
-  '[LEDGER-583.1] says once, and changes no field, that %s',
+  '[LEDGER-583.2] says once, and changes no field, that %s',
   async (_, prepare, alert, buttons) => {
     await openForm();
     await fillForm({ title: 'Lunch' });
@@ -774,7 +775,7 @@ test.each(REASONS)(
 );
 
 test.each(REASONS.filter(([, , , buttons]) => buttons === OTHER_WAYS))(
-  '[LEDGER-583.1] gets to a photo and to a file from its message that %s',
+  '[LEDGER-583.2] gets to a photo and to a file from its message that %s',
   async (_, prepare, alert) => {
     await openForm();
     prepare();
@@ -856,7 +857,7 @@ test.each(
       ] as const,
   ),
 )(
-  '[LEDGER-583.1] says in Traditional Chinese that %s',
+  '[LEDGER-583.2] says in Traditional Chinese that %s',
   async (_, prepare, alert, buttons) => {
     await openForm();
     await leaveAndComeBack(() => setAppLanguage('zh-Hant'));

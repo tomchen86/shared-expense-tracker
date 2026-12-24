@@ -1,9 +1,15 @@
 import * as phone from '../../src/ledger/receipt-scanner';
 import type { ScannedLine } from '../../src/ledger/receipt-scanner';
 import { scanReceipt } from '../../src/ledger/scan-receipt';
+import {
+  bytesOf,
+  INVOICE_READ,
+  invoiceCodes,
+} from '../acceptance/taiwan-invoice-codes';
 
 // What the stand-in of the acceptance tests does not show: how the readings are joined that Vision
-// gave for drawn receipts, and what a scan does while another one ends.
+// gave for drawn receipts, what a scan does while another one ends, and that no page's codes end the
+// look for more.
 
 jest.mock('../../src/ledger/receipt-scanner');
 const steps = jest.mocked(phone);
@@ -557,5 +563,44 @@ describe('a scan while another one ends', () => {
     expect(steps.openPage.mock.calls).toEqual([[0], [0]]);
     secondReading.settle([seen(SOUP)]);
     expect(await textsOf(second)).toEqual(['Soup 6.50']);
+  });
+});
+
+describe('codes on two photos', () => {
+  const [left, right] = invoiceCodes().map(({ bytes }) => bytes);
+  const [otherLeft, otherRight] = invoiceCodes({
+    number: 'ZZ10203041',
+    right: '**紅茶:1:270',
+  }).map(({ bytes }) => bytes);
+  const shops = bytesOf('https://www.harbourdeli.example/ZZ10203040');
+  const read = (reading: object) => ({ outcome: 'invoice', reading });
+
+  test.each([
+    [
+      'two invoices, though the first photo has three codes',
+      [[left, right, shops], [otherLeft]],
+      read({ items: [], adjustments: [] }),
+    ],
+    [
+      'one invoice, though the first photo has three codes',
+      [[left, right, shops], []],
+      read(INVOICE_READ),
+    ],
+    [
+      'two invoices, though the first photo has two right codes alone',
+      [[right, otherRight], [left]],
+      read({ items: [], adjustments: [] }),
+    ],
+    [
+      'no invoice, for all their two right codes',
+      [[right, otherRight], []],
+      { outcome: 'text' },
+    ],
+  ])('are those of %s', async (_, photos, result) => {
+    steps.chooseReceipt.mockResolvedValue(photos.length);
+    steps.findCodes.mockImplementation(async (page) => photos[page]);
+    expect(
+      await scanReceipt('photos', undefined, undefined, 'TWD'),
+    ).toMatchObject(result);
   });
 });

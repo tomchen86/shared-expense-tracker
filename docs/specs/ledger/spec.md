@@ -896,14 +896,165 @@ The domain package SHALL read a Cyrillic letter that looks like a Latin one as t
 - **WHEN** an item's line is `Soup 10` with a Cyrillic `o` and `p`, or is `TOMATO HAM BAP CHEX COKE` or `peace oxy` with every letter Cyrillic
 - **THEN** the item's name is the same text with Latin letters
 
-### Requirement: LEDGER-541.2 A scan gives the text of every page chosen
+### Requirement: LEDGER-595.1 The total and the date of a Taiwan e-invoice
 
-WHEN the user has chosen a receipt on the system's document camera, in its photo picker or, as one PDF or picture, in its file picker, the mobile app SHALL give the text of every page of it, as LEDGER-500.1 takes it, in this order, whichever is read first: scanned pages as the document camera gives them, where the user can reorder them; the pages of a PDF as they stand in the file; and photos as they were chosen where the system tells that order, otherwise as the picker gives them. A scan goes from the moment a screen asks for it until the app says how it ended; a page is one page scanned, one photo, one page of a PDF or the picture in a file. The app recognizes the text of a page on the phone, as English, or on Android as any language in Latin letters.
+WHEN it is given the contents of the QR codes on a receipt's pages, the domain package SHALL return the total and the date of the Taiwan e-invoice whose left code is among them, say that there is no invoice, or do as LEDGER-596.1 says for more than one. A left code begins with these 77 characters and a colon:
+
+- the invoice's number, two capital letters and 8 digits
+- its date, 7 digits: the year of the Republic of China, in which 115 is 2026, the month and the day
+- its random code, 4 digits or 4 spaces
+- the sales amount, which is 0 where the shop does not work out the tax, and then the total, each as 8 hexadecimal digits, in capitals or not, that count whole dollars
+- the tax numbers of the buyer and the seller, 8 digits each
+- the encrypted check, 24 characters of Base64
+
+It is one only when its date exists, its total is above 0 and not below the sales amount, and the fourth field behind the 77 characters, each of which has a colon before it, is not `3`: that is the encoding, and `3` is a foreign seller's, whose total stands elsewhere and may be in a currency that the code does not name. No other text is a left code. That encoding apart, what stands behind the colon changes neither the total nor the date. The total is in TWD, which has two decimal places (LEDGER-1.1). The codes name no store, so none is returned. A date after today is returned as it is.
+
+In the scenarios from here to LEDGER-603.1 an invoice has the number `ZZ10203040`, the date `1151014`, the random code `4321`, the sales amount `00000140`, the total `00000150`, the buyer `00000000`, the seller `50607080`, the encrypted check `MADE+UP/MADE+UP/MADEUA==`, and behind them `:**********:3:3:1:` and its items, `豆漿:2:35:蛋餅:3:52:咖啡:1:110`, unless they say otherwise. Its left code ends in the middle of the second name, and its right code is `**` and the rest.
+
+#### Scenario: an invoice
+
+- **WHEN** the two codes of that invoice are given, in either order; its left code alone; or its first 77 characters and a colon
+- **THEN** the total is 336.00, which is 33600 minor units, the date is 2026-10-14, and there is no store, each time
+
+#### Scenario: other forms of an invoice
+
+- **WHEN** the sales amount is `00000000`; or the random code is 4 spaces, and the buyer is `20304050`; or the total is `0000015e`; or the date is `1130229`, or `1151231`
+- **THEN** the total is 336.00; it is 336.00; it is 350.00; and the date is 2024-02-29, or 2026-12-31
+
+#### Scenario: a code that is not an invoice's
+
+- **WHEN** the only code is the right one, `https://www.harbourdeli.example/ZZ10203040`, or `TWQRP://158/01/V1?D1=33600`; the left one cut behind its first 41 or 77 characters, or without its first; or a left one with the date `1150230`, `1140229`, `1151301` or `1150010`, with the total `0000013F`, with `00000000` as both amounts, or with `3` as its encoding
+- **THEN** there is no invoice each time
+
+#### Scenario: a wrong character in a field
+
+- **WHEN** the only code is a left one with the number `zz10203040`, the date `115101X`, the random code `43X1`, the sales amount `0000014G`, the total `0000150G`, the buyer `2030405X`, the seller `5060708X`, or a `-` in the encrypted check
+- **THEN** there is no invoice each time
+
+### Requirement: LEDGER-596.1 Codes of more than one invoice
+
+IF the codes given are of more than one invoice, THEN the domain package SHALL return nothing of them, neither a total nor a date, and not say that there is no invoice. They are when two different left codes (LEDGER-595.1) are among them, or a left code and two different right ones, which begin with `**`: the second left one was not read then. The same code given twice, as from two photos of one invoice, counts once.
+
+#### Scenario: two invoices
+
+- **WHEN** the left code of the invoice and that of another are given, which differs in its number, `ZZ10203041`, its date, `1151020`, its sales amount, `00000000`, and its total, `0000010E`; or the invoice's two codes and the right code `**紅茶:1:270`
+- **THEN** nothing is returned, neither 336.00, 270.00 nor 606.00, and no date
+
+#### Scenario: one invoice twice
+
+- **WHEN** both codes of the invoice are given twice
+- **THEN** the total is 336.00, the date is 2026-10-14, and each of its three items is there once
+
+#### Scenario: right codes alone
+
+- **WHEN** the invoice's right code and `**紅茶:1:270` are given
+- **THEN** there is no invoice
+
+### Requirement: LEDGER-597.2 The items in an invoice's codes
+
+WHEN the codes of an invoice hold all of its items, the domain package SHALL return them in the order of the codes, each with its name and, as its amount, its quantity times its unit price to the nearest whole dollar. The exact product is rounded, once, and half a dollar counts as a whole one; a line below 0 (LEDGER-598.2) is rounded in the same way by its size, without the sign, before it is taken off anything. Behind the encoding, each item is a name, a quantity and a unit price with a colon before each, both numbers in decimal, such as `2`, `0.35` or `-10`. Spaces around a number do not matter, nor do those behind the last item or behind the Base64 text, with which a shop may fill the right code up. The right code goes on behind its `**` where the left one stops, which can be in the middle of an item or of a character. The encoding of the names is `0` for Big5 and `1` for UTF-8; with `2`, all that follows it is one Base64 text over both codes, of the same in UTF-8.
+
+The codes hold all items only when a right code is among them, the second and the third field behind the 77 characters are the same number (`3` and `03` are), that of the items in the codes and that of the items of the invoice, and so many items are there. Every invoice has a right code, and a left one alone may stop inside the last price. What stands behind the last of the items is none. Otherwise, or when a number of any of them cannot be read or an amount so rounded is, by its size, over LEDGER-4.1's limit, no item and no adjustment is returned, and the total and the date are returned all the same. A line that comes to 0.00 once it is rounded, from above 0 or from below, is neither an item nor money off, as a row that charges 0.00 is no item in LEDGER-512.1. An item's name is given without the characters SYNC-468.1 refuses and without spaces around it; one that is no text in its encoding, or is empty, was not read, and the item has none. The difference is LEDGER-517.1's, so there is none without an item. Where a shop rounds only the sum, the items may miss its total by a dollar or more: nothing is made up for it, and the difference shows it.
+
+#### Scenario: the three encodings
+
+- **WHEN** the items of the invoice are in UTF-8, in Big5 or in Base64, and its left code ends between two items, in the middle of a name, in the middle of a character, or behind the last item, where the right code is `**` alone
+- **THEN** the items are `豆漿` 70.00, `蛋餅` 156.00 and `咖啡` 110.00, and the difference is 0.00, each time
+
+#### Scenario: not all of the items
+
+- **WHEN** the right code of the invoice is not given, and the left one ends in the middle of the second name, one character before the end of the last price, or behind it; or the two numbers of items are `3` and `4`, also with a note `歡迎再來:1:5` behind the last item, or `4` and `4`; or a quantity is `2個`, a unit price is empty, `1,052`, `99999999999` or, for a quantity of 1 or -1, `9999999999.5`; or the encoding is `7`; or with the encoding `2` the text is no Base64
+- **THEN** there are no items, no adjustments and no difference, and the total is 336.00 and the date 2026-10-14 each time
+
+#### Scenario: numbers with spaces
+
+- **WHEN** the two numbers of items are `3` and `03`, or ` 3` and `3 `; or the quantity of the first item is ` 2 `, its unit price is ` 35`, and spaces fill the right code up behind the last price; or they do so behind its `**` alone, or behind the Base64 text
+- **THEN** the items are `豆漿` 70.00, `蛋餅` 156.00 and `咖啡` 110.00, and the difference is 0.00, each time
+
+#### Scenario: a weight, a gift and a note
+
+- **WHEN** the items are ` 香蕉 :0.15:14.5`, `紙袋:1:0` and `咖啡:1:110`, a note `歡迎再來:1:5` stands behind the last, the sales amount is `00000000` and the total 112.00
+- **THEN** the items are `香蕉` 2.00 and `咖啡` 110.00, and the difference is 0.00
+
+#### Scenario: amounts that are not whole dollars
+
+- **WHEN** the sales amount is `00000000`, and the only item and the total are `汽油:30.05:29.9`, which is 898.495, and 898.00; `香蕉:0.5:25` and 13.00; `香蕉:0.145:100` and 15.00; or `咖啡:3:12.5` and 38.00; or the items are `香蕉:0.3:78` and `芭樂:0.4:61`, and the total is 48.00
+- **THEN** the item is 898.00, and not 899.00 by way of 898.50; it is 13.00; it is 15.00; or it is 38.00; and the difference is 0.00 each time; or they are 23.00 and 24.00, and the difference is -1.00
+
+#### Scenario: no item
+
+- **WHEN** both numbers of items are `0` and the right code is `**` alone; the only line is `紙袋:1:0`, `糖:0.1:4` or `折扣:0.1:-4`; or the lines are `豆漿:1:35`, `豆漿退貨:-1:35` and `折扣:1:-10` (LEDGER-598.2)
+- **THEN** the total is 336.00, and there are no items and no difference each time, and no adjustment but `折扣` -10.00 the last time
+
+#### Scenario: a name that was not read
+
+- **WHEN** the name of the second item is one byte that is no text in the encoding, in UTF-8 or in Big5, or is empty
+- **THEN** the items are `豆漿` 70.00, 156.00 without a name and `咖啡` 110.00, and the difference is 0.00
+
+### Requirement: LEDGER-598.2 Money off in an invoice's codes
+
+WHEN a line among the items in an invoice's codes (LEDGER-597.2) comes to less than 0, the domain package SHALL take it off the amount of the item that it names, or else return it as an adjustment (LEDGER-515.1). It names an item when the item stands before it, its own name holds the item's whole name, and it holds that of no item before it with another name; of two items of this name it is the later one. It is an adjustment, too, when it takes off more than is left of that item. An item of 0.00, whether it came to that by itself (LEDGER-597.2) or money off has taken all of it, is left out and is not there for the lines behind it, as in LEDGER-512.1 and LEDGER-514.1: a line never names it, and it keeps no line from naming another item. A line that names no item (`折扣`) is not taken off the one before it: no field of the code says what money off is for. Several such lines are taken one after another, in the order of the codes. A shop may leave money off out of the codes, and nothing is made up for it: when the two numbers of items agree all the same (LEDGER-597.2), only the difference shows it (LEDGER-517.1), and when they do not, no item is returned.
+
+In these scenarios the items are `豆漿:2:35` and `蛋餅:1:55`, then the lines named, all of them counted among the items; the sales amount is `00000000`, and the total is the one named.
+
+#### Scenario: off one item
+
+- **WHEN** the line is `豆漿折扣:1:-10`, and the total 115.00; `豆漿退貨:-1:35`, or only the item's name, `豆漿:-1:35`, and 90.00; or `蛋餅退貨:-1:55`, and 70.00
+- **THEN** the items are `豆漿` 60.00 and `蛋餅` 55.00; `豆漿` 35.00 and `蛋餅` 55.00; or only `豆漿` 70.00; there are no adjustments, and the difference is 0.00
+
+#### Scenario: off everything
+
+- **WHEN** the line is `折扣:1:-10`, `會員優惠:-1:10`, or `:1:-10`, which has no name, and the total 115.00
+- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, the adjustment has that name, or none, and is -10.00, and the difference is 0.00
+
+#### Scenario: money off that is not whole dollars
+
+- **WHEN** the line is `豆漿折扣:0.5:-5`, and the total 122.00; `折扣:0.5:-1`, and 124.00; or `折扣:0.1:-4`, and 125.00
+- **THEN** the items are `豆漿` 67.00 and `蛋餅` 55.00, and there are no adjustments; they are 70.00 and 55.00, and the adjustment is `折扣` -1.00; or they are 70.00 and 55.00, and there are none; and the difference is 0.00 each time
+
+#### Scenario: several together
+
+- **WHEN** the lines are `折扣:1:-10`, `豆漿折扣:1:-10`, `豆漿會員價:1:-5` and `點數折抵:1:-3`, and the total 97.00
+- **THEN** the items are `豆漿` 55.00 and `蛋餅` 55.00, the adjustments are `折扣` -10.00 and `點數折抵` -3.00, in this order, and the difference is 0.00
+
+#### Scenario: more than the item
+
+- **WHEN** the line is `蛋餅折扣:1:-60`, or the lines are `蛋餅折扣:1:-30` and `蛋餅會員價:1:-30`, and the total is 65.00; or they are `豆漿:1:30` and `豆漿折扣:1:-60`, and it is 95.00
+- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, and the adjustment is `蛋餅折扣` -60.00; they are 70.00 and 25.00, and it is `蛋餅會員價` -30.00; or the items are `豆漿` 70.00, `蛋餅` 55.00 and `豆漿` 30.00, and it is `豆漿折扣` -60.00; and the difference is 0.00 each time
+
+#### Scenario: the item it names
+
+- **WHEN** the lines are `豆漿:1:30` and `豆漿折扣:1:-10`, and the total 145.00; or ` 紅茶 :1:25` and `紅茶折扣:1:-10`, and 140.00
+- **THEN** the two items named `豆漿` are 70.00 and 20.00; or `紅茶` is 15.00; there are no adjustments, and the difference is 0.00
+
+#### Scenario: no single item that it names
+
+- **WHEN** the line is `豆漿蛋餅折扣:1:-10`, and the total 115.00; or the lines are `紅茶折扣:1:-10` and `紅茶:1:25`, `冰豆漿:1:25` and `冰豆漿折扣:1:-10`, or an item of 25.00 whose name was not read (LEDGER-597.2) and `折扣:1:-10`, and the total 140.00
+- **THEN** every item keeps its amount, the money off is an adjustment, and the difference is 0.00, each time
+
+#### Scenario: an item of 0.00 before it
+
+- **WHEN** the only lines are `茶:1:0` or `茶:0.1:4`, then `奶茶:1:50` and `奶茶折扣:1:-10`, and the total is 40.00; they are `茶:1:20`, `奶茶:1:50`, `茶退貨:-1:20` and `奶茶折扣:1:-10`, and it is 40.00; they are `豆漿:1:35`, `豆漿:1:0` and `豆漿折扣:1:-10`, and it is 25.00; or they are `豆漿:1:35` twice and then `豆漿退貨:-1:35` twice, and it is 10.00
+- **THEN** the only item is `奶茶` 40.00, `奶茶` 40.00 or `豆漿` 25.00, there are no adjustments, and the difference is 0.00; or there is no item, no adjustment and no difference
+
+#### Scenario: money off that is not in the codes
+
+- **WHEN** no line follows the two items, and the total is 115.00
+- **THEN** the items are `豆漿` 70.00 and `蛋餅` 55.00, there are no adjustments, and the difference is 10.00
+
+### Requirement: LEDGER-541.3 A scan gives the text of every page chosen
+
+WHEN the user has chosen a receipt on the system's document camera, in its photo picker or, as one PDF or picture, in its file picker, the mobile app SHALL, unless the scan ends with an invoice (LEDGER-599.1), give the text of every page of it, as LEDGER-500.1 takes it, in this order, whichever is read first: scanned pages as the document camera gives them, where the user can reorder them; the pages of a PDF as they stand in the file; and photos as they were chosen where the system tells that order, otherwise as the picker gives them. A scan goes from the moment a screen asks for it until the app says how it ended; a page is one page scanned, one photo, one page of a PDF or the picture in a file. The app recognizes the text of a page on the phone, as English, or on Android as any language in Latin letters.
 
 #### Scenario: two pages from each source
 
 - **WHEN** the user scans two pages with the document camera, chooses two photos, or chooses a PDF with two pages; `Soup 6.50` is printed on the first and `Bread 4.00` on the second, and the second is recognized sooner
 - **THEN** the scan gives two pages each time, the first with the line `Soup 6.50` and the second with the line `Bread 4.00`
+
+#### Scenario: a receipt without an invoice's code
+
+- **WHEN** for an expense in TWD the user chooses two photos, with `Soup 6.50` and `Bread 4.00` printed on them, and on the second the QR code of `https://www.harbourdeli.example/menu`, the right code of LEDGER-595.1's invoice alone, or no code
+- **THEN** the scan gives the two pages with these lines each time
 
 ### Requirement: LEDGER-542.1 A scan says when it starts to read
 
@@ -911,7 +1062,7 @@ WHEN the user has chosen a receipt that the app goes on to read, the mobile app 
 
 #### Scenario: a photo that takes long to load
 
-- **WHEN** two photos are chosen and the first has not been loaded yet
+- **WHEN** two photos are chosen, for an expense in TWD (LEDGER-599.1) or in another currency, and the first has not been loaded yet
 - **THEN** the screen has been told once, and is not told again when the text is there; it was not told while the photo picker was open
 
 #### Scenario: nothing to read
@@ -981,9 +1132,9 @@ WHEN the mobile app recognizes a page, it SHALL do so in parts, none of them lon
 - **WHEN** `Harbour Deli` runs up the edge of the long receipt over nine tenths of its height
 - **THEN** the scan gives at least one piece of it, where it stands, and the 80 other lines as before
 
-### Requirement: LEDGER-546.1 A PDF's own text
+### Requirement: LEDGER-546.2 A PDF's own text
 
-WHEN the system gives the app the text that a page of a PDF holds itself, and that text reads upright and has at least two amounts in it, the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. Any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
+WHEN the system gives the app the text that a page of a PDF holds itself, that text reads upright and has at least two amounts in it, and the scan does not end with an invoice (LEDGER-599.1), the mobile app SHALL give that text and not recognize the page. An amount here is a number with a point or a comma and exactly two digits at its end, and not a date such as `14.05.26`. Text reads upright when most of its characters are in lines wider than high. In a scan that does not end with an invoice, any other page is recognized as a picture, and the text it holds itself is not used: a line that an app added to a scan is not the receipt.
 
 #### Scenario: a PDF with text on some pages
 
@@ -1000,6 +1151,63 @@ WHEN the system gives the app the text that a page of a PDF holds itself, and th
 - **WHEN** the text a page holds itself is `Soup 6.50 Total 10.50` in a box 0.03 wide and 0.40 high, alone or with `3.25 3.25` in a box wider than high, and the page is recognized as `Soup` and `Total`
 - **THEN** the page has the lines `Soup` and `Total`
 
+#### Scenario: a PDF with an invoice's codes
+
+- **WHEN** a page of a PDF holds the line `Rent 1,234.50 10,50` and shows the two codes of LEDGER-595.1's invoice, for an expense in TWD; and for one in USD
+- **THEN** the scan ends with the invoice and gives no text; and it gives the page's text
+
+### Requirement: LEDGER-599.1 A Taiwan e-invoice is read from its QR codes
+
+WHEN the user has chosen a receipt for an expense in TWD, and the QR codes on its pages are a Taiwan e-invoice's or those of more than one (LEDGER-595.1, LEDGER-596.1), the mobile app SHALL end the scan with what LEDGER-595.1 to LEDGER-598.2 return, and recognize no page. The codes of all pages count together. The scan gives nothing else that is in the codes, neither the invoice's number, its random code, a tax number nor the encrypted check. For an expense in another currency the app does not look for codes.
+
+#### Scenario: a photo of an invoice
+
+- **WHEN** for an expense in TWD the user scans the invoice of LEDGER-595.1 with the document camera, chooses a photo of it, or a PDF of one page, and the page also prints `Total 3.36`
+- **THEN** the scan ends each time with the total 336.00, the date 2026-10-14, the three items, no adjustments and the difference 0.00, and with nothing else, and the page is not recognized
+
+#### Scenario: codes on two pages
+
+- **WHEN** the left code is on the first photo and the right one on the second, or the other way round; or the first photo prints `Soup 6.50` and has no code, and the second has both
+- **THEN** the scan ends with the same each time
+
+#### Scenario: two invoices
+
+- **WHEN** the invoice and that of LEDGER-596.1 with the number `ZZ10203041` are in one photo, or in two
+- **THEN** the scan ends with an invoice, but no total, no date and no items, and no page is recognized
+
+#### Scenario: an expense in another currency
+
+- **WHEN** the same photo of the invoice, with `Total 3.36` printed on it, is chosen for an expense in USD
+- **THEN** the scan gives the page's text, `Total 3.36`, and no code was looked for
+
+### Requirement: LEDGER-600.1 Where a scan looks for codes
+
+WHEN the mobile app looks for codes (LEDGER-599.1), it SHALL look at every page, as it lies, as a whole and also in parts, each as wide as the page, 0.7 of that long, and at least half over the next. The system finds some codes only on the whole page and some only in a part, reads them whichever way they are turned, and does not say when it leaves one out: that can be a second invoice's. Once the codes found are of more than one invoice (LEDGER-596.1), the app may leave out the looks, and the pages, still to come; whether one of those pages can be opened (LEDGER-548.3) does not matter then. LEDGER-588.1 holds for a page or a part that is looked at as for one that is recognized.
+
+#### Scenario: a code that only one look finds
+
+- **WHEN** a page 1000 wide and 3000 high has the invoice's two codes side by side, each 250 wide and high, 2690, 1350 or 60 above its bottom edge, and the system finds both, only the left one or only the right one on the whole page, and only in a part what it does not find there; or it finds neither in a part, but both on the whole page
+- **THEN** the scan ends with the total 336.00 and the three items each time
+
+#### Scenario: a second invoice that only a part shows
+
+- **WHEN** for an expense in TWD such a page as a whole shows both codes of the invoice, and only a part shows the left one of LEDGER-596.1's other invoice; or the page as a whole shows the left code of the first and the right one of the other, `**紅茶:1:270`, and only parts show the other two; or both codes of the invoice are on a first photo, and only a part of a second one shows the other's left code; or both right codes are on a first photo, and only a part of a second one shows a left code; or a page 1000 wide and 3000 high has both codes of the invoice and a shop's link, and only a part shows the other's left code, 250 wide and high, 455 or 2295 above the bottom edge; or only a part shows it beside both codes of the invoice on a page 4000 wide and 3000 high
+- **THEN** the scan ends with an invoice, but no total, no date and no items, each time
+
+#### Scenario: a scan that is ended
+
+- **WHEN** two photos, with `Soup 6.50` and `Bread 4.00` printed on them and no code, are chosen for an expense in TWD, and the scan is ended during any one look at either of them
+- **THEN** the scan was cancelled, no copy is left, and nothing else is looked at, loaded or recognized
+
+### Requirement: LEDGER-601.1 Looking for codes that fails
+
+IF looking for codes fails on a page or in a part of one, or what is in a code that was found cannot be had, THEN the mobile app SHALL use no code of the receipt and go on to the text of its pages (LEDGER-541.3). A code may have been there that says that there is a second invoice.
+
+#### Scenario: one look of several
+
+- **WHEN** for an expense in TWD the first of two photos has the invoice's two codes and prints `Soup 6.50`, the second prints `Bread 4.00`, and any one of the looks at the two fails, with the message `ZZ10203040 cannot be read`; and when none does
+- **THEN** the scan gives the lines `Soup 6.50` and `Bread 4.00`, and the message is neither in the log nor in what the scan says; and it ends with the total 336.00
+
 ### Requirement: LEDGER-547.1 A cancelled scan
 
 WHEN the user closes the document camera, the photo picker or the file picker without choosing anything, the mobile app SHALL say that the scan was cancelled, and not that a receipt could not be read.
@@ -1009,9 +1217,9 @@ WHEN the user closes the document camera, the photo picker or the file picker wi
 - **WHEN** the user closes the document camera, the photo picker or the file picker
 - **THEN** the scan was cancelled each time
 
-### Requirement: LEDGER-548.2 A receipt that is not read whole is not read
+### Requirement: LEDGER-548.3 A receipt that is not read whole is not read
 
-IF the camera, the picker, the file or any page of the receipt cannot be opened, other than as LEDGER-560.1 and LEDGER-561.1 say, a page or a part of one cannot be recognized, or no page has any text, THEN the mobile app SHALL say that the receipt could not be read, and give none of its text. What failed is not tried again. A line of spaces is no text. A page without text among others that have some is given as an empty page in its place. A photo or a file cannot be opened when it is damaged, empty or locked with a password, is neither a PDF nor a picture, or is a TIFF of several pages, or on Android any TIFF. Of any other that holds several pictures, such as an animation or a photo for both eyes, the main one counts. A build without the app's own module cannot open anything.
+IF the camera, the picker, the file or any page of the receipt cannot be opened, other than as LEDGER-560.1 and LEDGER-561.1 say, a page or a part of one cannot be recognized, or, in a scan that does not end with an invoice (LEDGER-599.1), no page has any text, THEN the mobile app SHALL say that the receipt could not be read, and give none of its text. What failed is not tried again. A line of spaces is no text. A page without text among others that have some is given as an empty page in its place. A photo or a file cannot be opened when it is damaged, empty or locked with a password, is neither a PDF nor a picture, or is a TIFF of several pages, or on Android any TIFF. Of any other that holds several pictures, such as an animation or a photo for both eyes, the main one counts. A build without the app's own module cannot open anything.
 
 #### Scenario: one page of two
 
@@ -1027,6 +1235,16 @@ IF the camera, the picker, the file or any page of the receipt cannot be opened,
 
 - **WHEN** the three pages of a scan have `Soup 6.50`, nothing, and `Bread 4.00`; and when a scan has two pages with nothing on them
 - **THEN** the scan gives three pages, the second without a line; and the receipt could not be read
+
+#### Scenario: a photo of the codes alone
+
+- **WHEN** a photo shows the two codes of LEDGER-595.1's invoice and no text, for an expense in TWD; and for one in USD
+- **THEN** the scan ends with the invoice; and the receipt could not be read
+
+#### Scenario: an invoice, and a page that cannot be opened
+
+- **WHEN** for an expense in TWD the first of two photos shows the two codes of LEDGER-595.1's invoice, and the second cannot be opened
+- **THEN** the receipt could not be read, and no total is given
 
 #### Scenario: a build that cannot scan
 
@@ -1139,7 +1357,7 @@ WHEN the user scans a printed receipt on an iPhone, the mobile app SHALL read it
 
 ### Requirement: LEDGER-560.1 A phone that is too old to scan
 
-WHILE the phone's Android is older than 9, the mobile app SHALL tell a screen that asks before any scan that receipts cannot be scanned on this phone, and end a scan from any source by saying that the phone has no scanner, as in LEDGER-561.1, without opening anything or asking for the camera. On any other phone it tells the screen that they can be scanned, also on one without the document camera (LEDGER-561.1). In a build without the app's own module (LEDGER-548.2) it tells the screen that they cannot.
+WHILE the phone's Android is older than 9, the mobile app SHALL tell a screen that asks before any scan that receipts cannot be scanned on this phone, and end a scan from any source by saying that the phone has no scanner, as in LEDGER-561.1, without opening anything or asking for the camera. On any other phone it tells the screen that they can be scanned, also on one without the document camera (LEDGER-561.1). In a build without the app's own module (LEDGER-548.3) it tells the screen that they cannot.
 
 #### Scenario: Android 8.1 and 9
 
@@ -1148,7 +1366,7 @@ WHILE the phone's Android is older than 9, the mobile app SHALL tell a screen th
 
 ### Requirement: LEDGER-561.1 A phone without the document camera
 
-IF an Android phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. The document camera there is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner; one where they are out of date or being updated has not downloaded it yet. The app finds out which before it asks whether it may use the camera (LEDGER-550.1). When it cannot find out, or has no answer after 5 seconds, it says that the receipt could not be read (LEDGER-548.2), and an answer that comes later opens nothing and downloads nothing. For a scan from the photos or of a file it does not try to find out: such a phone reads them as any other does.
+IF an Android phone does not have the document camera when a receipt is to be scanned with it, THEN the mobile app SHALL open nothing and say which of two it is: the document camera is not downloaded yet, or the phone has no scanner. The document camera there is Google's, and Google Play services download it. A phone where they are missing or turned off, or that has too little memory for it, has no scanner; one where they are out of date or being updated has not downloaded it yet. The app finds out which before it asks whether it may use the camera (LEDGER-550.1). When it cannot find out, or has no answer after 5 seconds, it says that the receipt could not be read (LEDGER-548.3), and an answer that comes later opens nothing and downloads nothing. For a scan from the photos or of a file it does not try to find out: such a phone reads them as any other does.
 
 #### Scenario: each of the two
 
@@ -1234,7 +1452,7 @@ WHILE the scan setting is on (SHELL-110.1), the phone has said that receipts can
 
 ### Requirement: LEDGER-576.1 Tapping the scan button
 
-WHEN the user taps the scan button, the mobile app SHALL start a scan with the camera (LEDGER-541.2) at once, and offer no choice before it.
+WHEN the user taps the scan button, the mobile app SHALL start a scan with the camera (LEDGER-541.3) at once, and offer no choice before it.
 
 #### Scenario: a tap
 
@@ -1375,7 +1593,7 @@ WHEN the screen that started a scan ends it, the mobile app SHALL open nothing m
 
 WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided once the text was read. What the receipt does not say stays as LEDGER-581.1 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
 
-The scenarios from here to LEDGER-583.1 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
+The scenarios from here to LEDGER-583.2 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
 
 #### Scenario: an empty form
 
@@ -1455,13 +1673,53 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 - **WHEN** the phone region's currency is EUR, and the receipt in euros is scanned, whose total is EUR 10.50; and then one without a total
 - **THEN** the amount is "10.50" and there is no message; and then the alert says "No total in EUR could be read from the receipt. Check the amount."
 
-### Requirement: LEDGER-583.1 A scan that gave no text
+### Requirement: LEDGER-602.1 What an invoice fills in
 
-IF a scan ended without the text of a receipt and was not cancelled, THEN the mobile app SHALL leave the form as it is and show the alert of its reason:
+WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.1 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.1 leaves it.
+
+In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.1).
+
+#### Scenario: an invoice
+
+- **WHEN** on New Expense the invoice is scanned; then "Breakfast" is typed as the title and Add is tapped
+- **THEN** before the title is typed it is empty, the amount is "336.00" and the date `2026-10-16`, there is no message, and the screen reader has read "Finished Reading" once; then one expense is saved, "Breakfast", 33600 TWD, `2026-10-16`
+
+#### Scenario: a date after today
+
+- **WHEN** the invoice's date is `1151031`
+- **THEN** the amount is "336.00" and the date stays today, `2026-10-30`
+
+#### Scenario: what the form holds already
+
+- **WHEN** the deli's receipt was scanned before, without codes on it; and when "Lunch" and "12" were typed as the title and the amount, or `2026-10-28` was chosen as the date, before the invoice is scanned
+- **THEN** the title is empty, the amount "336.00" and the date `2026-10-16`; they are "Lunch", "12" and `2026-10-16`; and they are empty, "336.00" and `2026-10-28`
+
+#### Scenario: two invoices
+
+- **WHEN** the invoice is scanned, and then a photo of two others, whose sales amounts are 0, whose totals are 270.00 and 350.00, and whose dates are `1151020` and `1151021`
+- **THEN** the amount is "336.00" and the date `2026-10-16` both times, and after the second scan the alert "Unable to Read Total" says "No total in TWD could be read from the receipt. Check the amount."
+
+#### Scenario: a form in another currency
+
+- **WHEN** the phone region's currency is USD, and the invoice is scanned
+- **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`
+
+### Requirement: LEDGER-603.1 (manual) Scanning a printed e-invoice of Taiwan
+
+WHEN the user scans a printed e-invoice of a shop in Taiwan on New Expense in TWD, on an iPhone, or on an Android phone that has downloaded the document camera (LEDGER-563.1), the mobile app SHALL fill in the total and the date that are printed on it, with no network.
+
+#### Scenario: a new invoice and a worn one
+
+- **WHEN** in airplane mode, where the phone region is Taiwan, an invoice is scanned with the document camera; a photo is chosen in which a whole strip of about 9 cm stands upright, and one in which it lies on its side; and an invoice that was folded in a wallet is scanned
+- **THEN** the amount and the date are those printed on the first three; and for the last they are those printed too, or a message of LEDGER-582.1 or LEDGER-583.2 shows, never another amount or date
+
+### Requirement: LEDGER-583.2 A scan that gave no text
+
+IF a scan ended without the text of a receipt and without an invoice (LEDGER-599.1), and was not cancelled, THEN the mobile app SHALL leave the form as it is and show the alert of its reason:
 
 | Reason | Title | Message |
 | --- | --- | --- |
-| The receipt could not be read (LEDGER-548.2) | "Unable to Read Receipt" ("無法讀取收據") | "Try again, or enter the details yourself." ("請再試一次，或自行輸入。") |
+| The receipt could not be read (LEDGER-548.3) | "Unable to Read Receipt" ("無法讀取收據") | "Try again, or enter the details yourself." ("請再試一次，或自行輸入。") |
 | Too many pages (LEDGER-549.2) | "Unable to Read Receipt" ("無法讀取收據") | "A receipt can have up to 10 pages." ("一張收據最多可有 10 頁。") |
 | The app may not use the camera (LEDGER-550.1) | "Camera Access Needed" ("需要相機使用權限") | "To scan, allow camera access for this app in the Settings app, or choose a photo or a file." ("如要掃描收據，請在「設定」中允許此應用程式使用相機，或改選照片或檔案。") |
 | The document camera is not downloaded yet (LEDGER-561.1) | "Unable to Scan" ("無法掃描") | "The scanner isn't downloaded yet. Connect to the internet and try again in a moment, or choose a photo or a file." ("掃描功能還沒下載好。請連上網路，過一會兒再試，或改選照片或檔案。") |
@@ -1500,7 +1758,7 @@ WHEN the user turns on "Scan Receipts" and opens New Expense on a phone, the mob
 #### Scenario: both gestures
 
 - **WHEN** "Scan Receipts" is turned on in Settings, New Expense is opened, and "Scan Receipt" is held; the menu is closed, and "Scan Receipt" is tapped
-- **THEN** once it is held, "Choose Photo" and "Choose File" show and nothing else happens; on the tap no menu shows, and the scan with the camera begins: the system asks whether the app may use the camera, the camera opens, or, where there is none, a message of LEDGER-583.1 shows
+- **THEN** once it is held, "Choose Photo" and "Choose File" show and nothing else happens; on the tap no menu shows, and the scan with the camera begins: the system asks whether the app may use the camera, the camera opens, or, where there is none, a message of LEDGER-583.2 shows
 
 ### Requirement: LEDGER-586.1 (manual) Scanning a receipt into the form
 
@@ -1515,6 +1773,139 @@ WHEN the user scans a printed receipt on New Expense on an iPhone or an Android 
 
 - **WHEN** VoiceOver or TalkBack is on, "Scan Receipt" is focused, and each of its three ways to scan is used
 - **THEN** it is read as a button with its name; the document camera, the photo picker and the file picker open; "Reading Receipt…" is read once, and "Finished Reading" once the form is filled in and no alert shows
+
+### Requirement: LEDGER-640.1 Where + offers to scan
+
+WHILE the scan setting is on and Settings has its switch (SHELL-110.1), the mobile app SHALL offer three ways to scan on the + button of the Expenses tab (LEDGER-11.1) and on that of a group's screen (GROUPS-64.1), as LEDGER-641.1 says. At any other time, and on "Add group", holding + offers nothing, and does when the finger is lifted what a tap does.
+
+#### Scenario: the setting off and on
+
+- **WHEN** the phone region's currency is USD, and + is held and let go on the Expenses tab, on Brisbane's screen, and on the one that a search on the Expenses tab opens (LEDGER-441.1), with the setting off; once it is turned on; and once it is off again
+- **THEN** New Expense opens and nothing is offered; the three ways are offered and no form opens; and New Expense opens again and nothing is offered
+
+#### Scenario: a phone that cannot scan
+
+- **WHEN** the setting is on, and + is held on a phone with Android 8.1; and on one that has not answered yet, and then says that it can
+- **THEN** nothing is offered; and the three ways are offered only once the phone has answered
+
+#### Scenario: a currency without two decimal places
+
+- **WHEN** the setting is on, and + is held where the phone region's currency is JPY, KWD, or `XAU`, or the phone reports none; and where it becomes JPY while the Expenses tab is open
+- **THEN** nothing is offered for JPY and KWD, and the three ways are for `XAU` and for none; and nothing is offered any more
+
+#### Scenario: Add group
+
+- **WHEN** the setting is on, a name is saved (GROUPS-4.1), and "Add group" is held and let go
+- **THEN** New Group opens, and nothing is offered
+
+### Requirement: LEDGER-641.1 Holding +
+
+WHEN the user holds a + button that offers to scan, the mobile app SHALL open no form, also not when the finger is lifted without choosing, and offer "Scan Receipt" (LEDGER-576.1), "Choose Photo" and "Choose File" (LEDGER-577.1), in this order: on iOS in the system's menu of the button, the first one nearest to the button, and on Android in the list dialog of SHELL-48.3, titled with the button's name. A screen reader has the three as actions of the button, on both.
+
+#### Scenario: leaving it again
+
+- **WHEN** + is held on the Expenses tab, the finger is lifted, and the menu is closed with a press outside it, or Android's dialog with "Cancel", with Back, or with a press outside it
+- **THEN** no form opens and no scan starts; Android's dialog has the title "Add expense", the rows "Scan Receipt", "Choose Photo" and "Choose File", and "Cancel" last
+
+#### Scenario: a screen reader
+
+- **WHEN** a screen reader reads "Add expense", and the user runs its action "Scan Receipt", "Choose Photo" or "Choose File"
+- **THEN** the button is one element with these three actions; New Expense opens, and then the document camera, the photo picker or the file picker (LEDGER-642.1)
+
+### Requirement: LEDGER-642.1 Choosing a way to scan on +
+
+WHEN the user chooses one of the three on a + button, the mobile app SHALL open New Expense as a tap on that button does and, once the form's scan button can be used for the first time (LEDGER-578.1), start that scan as if it had been chosen there (LEDGER-576.1, LEDGER-577.1).
+
+#### Scenario: each of the three
+
+- **WHEN** "Scan Receipt", "Choose Photo" or "Choose File" is chosen on the Expenses tab, New Expense is still moving into its place, or its data is not read yet; and then it has come to rest and its data is read
+- **THEN** nothing opens over the form; and then the document camera opens, or the photo picker, or the file picker, and neither of the other two
+
+#### Scenario: nothing chosen in the picker
+
+- **WHEN** "Choose Photo" is chosen on +, the photo picker is closed without choosing anything, and Cancel is tapped
+- **THEN** New Expense stands there empty, without a message (LEDGER-584.1); and it closes, with no alert (LEDGER-23.1)
+
+#### Scenario: a group
+
+- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.1)
+- **THEN** New Expense has "Group, Brisbane", "Harbour Deli", "10.50" and `2026-10-14`
+
+#### Scenario: a phone without a document camera
+
+- **WHEN** "Scan Receipt" is chosen on + on an Android phone that has no scanner
+- **THEN** over the empty form the alert "Unable to Scan" shows (LEDGER-583.2), and its "Choose Photo" opens the photo picker
+
+#### Scenario: Try Again
+
+- **WHEN** "Choose Photo" is chosen on +, and New Expense cannot read its data (SHELL-60.1), before it has come to rest or after; and then the data can be read again, and "Try Again" is tapped (SHELL-61.1)
+- **THEN** no picker opens over the error; and then New Expense shows, and the photo picker opens over it, once
+
+### Requirement: LEDGER-643.1 A scan chosen on + starts once
+
+The mobile app SHALL start a scan by itself only on the New Expense that a choice on + opened (LEDGER-642.1), and only once for each choice. When that form is closed before its scan has started, the scan never does. A New Expense opened in any other way starts none, also when it is opened with the URL that such a form had.
+
+#### Scenario: after the scan has ended
+
+- **WHEN** a scan chosen on + was cancelled, ended with an alert, or filled in the form; and then the Store sheet is opened on the form and closed again
+- **THEN** no other scan starts
+
+#### Scenario: one receipt after another
+
+- **WHEN** "Choose Photo" is chosen on + and the form closed after its scan, and then "Choose File" is chosen on +
+- **THEN** the photo picker opens on the first form, and the file picker on the second
+
+#### Scenario: closed too early
+
+- **WHEN** "Scan Receipt" is chosen on +, New Expense is closed while it is still moving into its place, and "Add expense" is tapped at once
+- **THEN** no camera opens, neither over the list nor over the new form, and none 10 seconds later either
+
+#### Scenario: closed from the error
+
+- **WHEN** "Choose Photo" is chosen on +, New Expense cannot read its data and is closed with "Cancel", and "Add expense" is tapped once the data can be read again
+- **THEN** New Expense opens, and no picker does
+
+#### Scenario: the same URL again
+
+- **WHEN** "Choose Photo" is chosen on +, the form is closed after its scan, and the URL it had is opened
+- **THEN** New Expense opens, and no picker does
+
+### Requirement: LEDGER-644.1 Using + again right after a choice
+
+WHEN the user taps a + button on which a way to scan was just chosen, or chooses again on it, before New Expense covers it, the mobile app SHALL open no second form and start only the scan that was chosen first.
+
+#### Scenario: on a group's screen
+
+- **WHEN** "Choose Photo" is chosen on Brisbane's screen, and "Add expense" is tapped right after it; and then the photo picker is closed without choosing anything, and Cancel is tapped once
+- **THEN** one New Expense opens, with "Group, Brisbane", and then the photo picker, once; and Brisbane's screen shows again
+
+#### Scenario: two choices
+
+- **WHEN** "Choose Photo" is chosen on the Expenses tab, and "Choose File" right after it; and New Expense comes to rest, or is closed before that and "Add expense" is tapped
+- **THEN** one New Expense opens; and the photo picker opens over it, and no file picker, or no picker opens at all
+
+### Requirement: LEDGER-645.1 (e2e) Tapping and holding + on a phone
+
+WHEN the user holds a + button that offers to scan (LEDGER-640.1) on a phone, the mobile app SHALL offer "Scan Receipt", "Choose Photo" and "Choose File" and start the one chosen on New Expense, and on a tap open New Expense without offering them.
+
+#### Scenario: both gestures
+
+- **WHEN** "Scan Receipts" is turned on in Settings, "Add expense" is held, and what it offers is closed; "Add expense" is tapped, and New Expense is closed; and "Add expense" is held again and "Scan Receipt" chosen
+- **THEN** the three show and no form opens; New Expense opens, and neither "Choose Photo" nor "Choose File" shows; and New Expense opens and the scan with the camera begins on it, as LEDGER-585.1 says
+
+### Requirement: LEDGER-646.1 (manual) Scanning from + on a phone
+
+WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the mobile app SHALL start it as LEDGER-642.1 says, over New Expense, also when the choice is made with VoiceOver or TalkBack.
+
+#### Scenario: the camera
+
+- **WHEN** + is held on the Expenses tab, "Scan Receipt" is chosen, and a printed receipt is scanned as in LEDGER-586.1
+- **THEN** New Expense rises, the document camera opens over it, and the form has the receipt's amount and date
+
+#### Scenario: a screen reader
+
+- **WHEN** VoiceOver or TalkBack is on, "Add expense" is focused and double-tapped, the form is closed, and each of the button's three actions is run
+- **THEN** it is read as a button with its name; New Expense opens, without a scan; and then the document camera, the photo picker and the file picker open over it
 
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
