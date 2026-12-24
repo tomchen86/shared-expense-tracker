@@ -328,7 +328,7 @@ async function sendOnce(
   try {
     const kept = await db.transaction(async (tx) => {
       // A move may have cancelled it behind the screen that sends it again: sent, it could
-      // be approved with no request left here (SHARING-516.1).
+      // be approved with no request left here (SHARING-525.1).
       if (!isNew) return requestByCode(tx, request.code);
       // Not into other data than it was asked for on. The user ID need not tell: an import
       // can have brought the old phone's before a move does.
