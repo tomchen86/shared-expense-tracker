@@ -24,12 +24,14 @@ import {
   keyEntry,
   loseSeed,
   memberIds,
+  loseAnswerOn,
   noAnswerOn,
   restart,
   secureStoreEntries,
   secureStoreEntry,
   sentBy,
   setClock,
+  sync,
   takeKey,
   whenAnswered,
   type Phone,
@@ -71,12 +73,18 @@ jest.mock(
   { virtual: true },
 );
 
-/** The titles of the alerts that a phone has shown by itself. */
+/** The titles of the alerts that a phone has shown by itself, and what each says. */
 const mockTold: string[] = [];
+const mockSaid: string[] = [];
 
 jest.mock('react-native/Libraries/Alert/Alert', () => ({
   __esModule: true,
-  default: { alert: (title: string) => mockTold.push(title) },
+  default: {
+    alert: (title: string, text: string) => {
+      mockTold.push(title);
+      mockSaid.push(text);
+    },
+  },
 }));
 
 jest.mock('../../src/storage/expo', () => ({}));
@@ -93,6 +101,7 @@ inAWorldOfMoves();
 beforeEach(() => {
   mockBeforeRead = undefined;
   mockTold.length = 0;
+  mockSaid.length = 0;
 });
 
 const NOT_MOVED = { outcome: 'failed', reason: 'not-written' };
@@ -133,22 +142,25 @@ const sends = (phone: Phone, { code, secret }: Invite) =>
 const asksForResult = (phone: Phone, { code }: Invite) =>
   on(phone, () => phone.sharing.askJoinResult(phone.database, code));
 
-/** The phone joins until it waits for the content of the snapshot, which comes with `arrives`. */
+/**
+ * The phone joins until it waits for the content of the snapshot, which comes with
+ * `arrives`, or never does when that is called with false.
+ */
 async function startsToJoin(phone: Phone, invite: Invite) {
   const asked = shown<void>();
-  const arrived = shown<void>();
+  const arrived = shown<boolean>();
   whenAnswered(
     'GET',
     async () => {
       asked.show();
-      await arrived.seen;
+      if (!(await arrived.seen)) throw new TypeError('Network request failed');
     },
     `/groups/${invite.brisbane}/snapshots/`,
   );
   const joining = asksForResult(phone, invite);
   await asked.seen;
-  return () => {
-    arrived.show();
+  return (comes = true) => {
+    arrived.show(comes);
     return joining;
   };
 }
@@ -468,6 +480,52 @@ test.each([
     expect(await toldBy(phone)).toEqual([]);
     expect(entriesOf(phone, brisbane, invite.code)).toEqual([
       keyEntry(brisbane, 1),
+    ]);
+  },
+);
+
+test.each([
+  ['was done before the request', false],
+  ['is said to be done again after an import has brought it back', true],
+])(
+  'the phone says to open the same link again when an import has replaced the data and an earlier move %s',
+  async (_, again) => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    const osaka = await sharesGroup(taylor, 'Osaka');
+    const fresh = await phoneOf('Dana K.', invite);
+    setClock(fresh, LATER);
+    const { received, newer } = await transfers(dana, fresh, {
+      afterWrite: async () => {
+        if (again) loseAnswerOn('POST', '/transfers/');
+      },
+    });
+    expect(received).toEqual({ outcome: again ? 'waiting' : 'moved' });
+    const waiting = () =>
+      newer.database.all<{ groupId: string }>(
+        'SELECT groupId FROM sync_groups WHERE transferId IS NOT NULL',
+      );
+    expect(await waiting()).toEqual(again ? [{ groupId: brisbane }] : []);
+    const copy = await copyOfData(newer);
+    // The next sync sends the finish once more, if it has had no answer.
+    await sync(newer, brisbane);
+    expect(await waiting()).toEqual([]);
+    await approves(
+      taylor,
+      osaka.brisbane,
+      await asks(newer, osaka, { groupName: 'Osaka' }),
+    );
+    setClock(newer, LATER);
+    const arrives = await startsToJoin(newer, osaka);
+    await imports(newer, copy);
+    await sync(newer, brisbane);
+    expect(await waiting()).toEqual([]);
+
+    await arrives(false);
+
+    await toldBy(newer);
+    // The API still counts the phone in Osaka: a new link would say so, and lead nowhere.
+    expect(mockSaid).toEqual([
+      'The data on this phone was replaced before this phone finished joining Osaka. To join, open the invite link again.',
     ]);
   },
 );

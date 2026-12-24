@@ -163,8 +163,12 @@ async function tellNotJoined(
     );
   });
   if (told) return;
-  // A finished move has taken the phone out of the group, which ends the invite too.
-  const isOut = transfersOf(database).done !== question.transfers.done;
+  // A finished move has taken the phone out of the group, which ends the invite too. An
+  // import can bring back an earlier move, whose finish the API answers once more.
+  const { replaced, done } = transfersOf(database);
+  const isOut =
+    replaced !== question.transfers.replaced &&
+    done !== question.transfers.done;
   Alert.alert(
     currentMessage('join.replacedTitle'),
     currentMessage(isOut ? 'join.replacedByMove' : 'join.replaced', {
