@@ -1,4 +1,4 @@
-import { processColor, type ColorValue } from 'react-native';
+import { processColor, View, type ColorValue } from 'react-native';
 import { Stack } from 'expo-router';
 import { Button, Host, Image, Menu } from '@expo/ui/swift-ui';
 import {
@@ -10,6 +10,7 @@ import {
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'expo-symbols';
+import { useTip } from './button-hint.ios';
 import type { HeaderActionsProps } from './header-actions';
 import type { HeldAction } from './held-actions';
 import { useThemeColors } from './theme';
@@ -48,6 +49,7 @@ export function HeaderActions({
   choices,
 }: HeaderActionsProps) {
   const colors = useThemeColors();
+  const scanButton = useTip(scan?.hint);
   return (
     <>
       <Stack.Toolbar placement="left">
@@ -136,29 +138,31 @@ export function HeaderActions({
         {/* No bar item of Expo Router's takes both an action and a menu; SwiftUI's menu does. */}
         {scan && (
           <Stack.Toolbar.View>
-            <Host style={BAR_BUTTON}>
-              <Menu
-                label={
-                  <Image
-                    systemName="doc.viewfinder"
-                    size={22}
-                    modifiers={[
-                      frame(BAR_BUTTON),
-                      contentShape(shapes.rectangle()),
-                    ]}
-                  />
-                }
-                onPrimaryAction={scan.onPress}
-                modifiers={[
-                  accessibilityLabel(scan.label),
-                  disabled(!!scan.disabled),
-                  // Not a color on the icon, which would stay as it is on a disabled button.
-                  tint(colors.text),
-                ]}
-              >
-                <HeldEntries held={scan.held} />
-              </Menu>
-            </Host>
+            <View ref={scanButton} collapsable={false}>
+              <Host style={BAR_BUTTON}>
+                <Menu
+                  label={
+                    <Image
+                      systemName="doc.viewfinder"
+                      size={22}
+                      modifiers={[
+                        frame(BAR_BUTTON),
+                        contentShape(shapes.rectangle()),
+                      ]}
+                    />
+                  }
+                  onPrimaryAction={scan.onPress}
+                  modifiers={[
+                    accessibilityLabel(scan.label),
+                    disabled(!!scan.disabled),
+                    // Not a color on the icon, which would stay as it is on a disabled button.
+                    tint(colors.text),
+                  ]}
+                >
+                  <HeldEntries held={scan.held} />
+                </Menu>
+              </Host>
+            </View>
           </Stack.Toolbar.View>
         )}
         {confirm && (

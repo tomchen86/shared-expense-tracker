@@ -1,6 +1,7 @@
 export {
   LocalDataGate,
   useChartType,
+  useHintShown,
   useListOrder,
   useLocalIdentity,
   useLocalDatabase,
@@ -11,5 +12,5 @@ export {
   useScanSetting,
 } from './local-data-gate';
 export type { LocalDataGateProps } from './local-data-gate';
-export type { LocalIdentity } from './identity';
+export type { HoldHint, LocalIdentity } from './identity';
 export { appMigrations } from './migrations';

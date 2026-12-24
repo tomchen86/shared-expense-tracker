@@ -1,0 +1,127 @@
+import { act, fireEvent } from '@testing-library/react-native';
+import { formComesToRest, scanMenu } from './ledger-scan-app';
+import { wait } from './ledger-trash-app';
+import { settle } from './shell-appearance-app';
+import {
+  isHintContent,
+  nativeViews,
+  navigationBars,
+  selectedTab,
+  tab,
+} from './shell-tabs-app';
+import { menuOver } from './swift-menu-app';
+import { closeTip, tipsShown, touchBesideTip } from './tip-stand-in';
+import { pressOutsideTooltip } from './tooltip-stand-in';
+
+// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-677.1). The system draws
+// them: on iOS as a tip, for which tip-stand-in stands in, and on Android as a tooltip of Compose, for
+// which tooltip-stand-in does. No other test file knows how a hint is drawn.
+
+type HostView = ReturnType<typeof nativeViews>[number];
+
+export const PLUS_HINT = 'Touch and hold to scan a receipt.';
+export const SCAN_HINT = 'Touch and hold to choose a photo or a file.';
+
+/** The form's title in both languages. */
+const NEW_EXPENSE = ['New Expense', '新增支出'];
+
+// Android's tooltips
+
+/** What the app put in this slot of each tooltip that shows. Compose draws nothing beside the slots. */
+const inSlot = (name: 'text' | 'action') =>
+  nativeViews(/ExpoUI/)
+    .filter(({ props }) => props.tooltipShown === true)
+    .flatMap((tooltip) => nativeViews(/ExpoUI/, tooltip).filter(isHintContent))
+    .flatMap((content) => nativeViews(/ExpoUI/, content))
+    .filter(({ props }) => props.slotName === name);
+
+const wordsIn = (root: HostView) =>
+  nativeViews(/ExpoUI/, root)
+    .map(({ props }) => props.text)
+    .filter((text): text is string => typeof text === 'string')
+    .join(' ');
+
+const buttons = () =>
+  inSlot('action').flatMap((slot) =>
+    nativeViews(/ExpoUI/, slot).filter(
+      ({ props }) => props.onButtonPressed !== undefined,
+    ),
+  );
+
+/** The names of the buttons on Android's hint. The one on iOS is the system's own. */
+export const hintButtons = () => buttons().map(wordsIn);
+
+// Both systems' hints
+
+/** The words of each hint that shows. */
+export const hints = () => [...tipsShown(), ...inSlot('text').map(wordsIn)];
+
+/** Presses the hint's own button. */
+export async function closeHint() {
+  expect(hints()).toHaveLength(1);
+  if (tipsShown().length > 0) await act(async () => closeTip());
+  else {
+    expect(buttons()).toHaveLength(1);
+    await fireEvent(buttons()[0], 'buttonPressed');
+  }
+  await settle();
+}
+
+/** Presses a place that is neither the hint nor its button: the system closes it. */
+export async function pressBesideHint() {
+  await act(async () => {
+    closeTip();
+    pressOutsideTooltip();
+  });
+  await settle();
+}
+
+/** Whether what the app has a ref to, in Jest the component that draws a view, is around `view`. */
+function isAround(ref: unknown, view: HostView) {
+  for (let fiber = view.unstable_fiber; fiber; fiber = fiber.return)
+    if (fiber.stateNode === ref) return true;
+  return false;
+}
+
+/**
+ * A finger goes down on the button beside the hint, `button` or the menu that lies over it. Android
+ * closes the hint, as for any press outside it. On iOS it is the app that has to.
+ */
+async function fingerDownOn(button: HostView) {
+  if (tipsShown().length === 0)
+    return void (await act(async () => pressOutsideTooltip()));
+  let isLetThrough = false;
+  await act(async () => {
+    isLetThrough = touchBesideTip((view) => isAround(view, button));
+  });
+  // Else the touch does not reach the button: it only closes the hint.
+  expect(isLetThrough).toBe(true);
+  await settle();
+}
+
+/** The finger goes down on this + button. What it does there comes after. */
+export const fingerDownOnPlus = (button: HostView) =>
+  fingerDownOn(menuOver(button) ?? button);
+
+/** The finger goes down on the scan button. */
+export const fingerDownOnScan = (button = scanMenu()!) => fingerDownOn(button);
+
+/** Time passes in which a hint can show, and the system says nothing of any screen. */
+export async function timePasses() {
+  await wait(1000);
+  await settle();
+}
+
+/**
+ * The screen in front has come to rest: the system says so to it, and time passes. No test's
+ * navigation does it by itself. A screen from which only a form or a sheet has gone is told nothing.
+ */
+export async function comesToRest() {
+  if (navigationBars().some(({ props }) => NEW_EXPENSE.includes(props.title)))
+    await formComesToRest();
+  else {
+    const screens = nativeViews(/^RNSScreen$/, tab(selectedTab()));
+    await fireEvent(screens.at(-1)!, 'appear');
+  }
+  await timePasses();
+}

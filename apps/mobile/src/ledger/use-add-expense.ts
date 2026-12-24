@@ -3,6 +3,7 @@ import { useScanSetting } from '../shell';
 import { useMessages } from '../ui/i18n/provider';
 import { chooseScan, waysToScan } from './chosen-scan';
 import { defaultCurrency } from './use-expense-form';
+import { useHoldHint } from './use-hold-hint';
 import { useCanScan } from './use-receipt-scan';
 
 /**
@@ -18,6 +19,7 @@ export function useAddExpense(
   const navigation = useNavigation();
   const canScan = useCanScan(defaultCurrency());
   const isOffered = useScanSetting() && canScan;
+  const hint = useHoldHint('add', t('scan.holdAdd'), isOffered);
   const open = () =>
     router.navigate({ pathname: '/expenses/new', params: { groupId } });
   return {
@@ -32,5 +34,6 @@ export function useAddExpense(
           }),
         )
       : undefined,
+    hint,
   };
 }

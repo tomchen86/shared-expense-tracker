@@ -29,5 +29,16 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     },
     ...expoUI,
   };
-  return jest.requireActual('@expo/ui/jetpack-compose');
+  const compose = jest.requireActual('@expo/ui/jetpack-compose');
+  // Only a phone can show a tooltip, so a screen that does would fail here.
+  const { standInFor } = jest.requireActual(
+    './tests/acceptance/tooltip-stand-in',
+  );
+  return Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(compose),
+      TooltipBox: { enumerable: true, value: standInFor(compose) },
+    },
+  );
 });
