@@ -24,7 +24,7 @@ import {
 // Scanning a Taiwan e-invoice (LEDGER-599.1 to LEDGER-601.1), asked of the entry the expense form
 // calls, with the system's camera, pickers, text recognition and reader of codes stood in for. A
 // scan that ends without an invoice is never expected alone: the same test, or its table, has one
-// that differs in one thing and ends with it. No test may leave a word in the log (LEDGER-552.2).
+// that differs in one thing and ends with it. No test may leave a word in the log (LEDGER-552.3).
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),

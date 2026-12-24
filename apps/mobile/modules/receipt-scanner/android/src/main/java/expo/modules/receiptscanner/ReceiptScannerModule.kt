@@ -297,7 +297,7 @@ private val reading = Dispatchers.IO.limitedParallelism(1)
 
 /**
  * Why a step failed. It never says what the system said, which can quote the receipt or the name of
- * its file (LEDGER-552.2).
+ * its file (LEDGER-552.3).
  */
 internal class ReceiptException : CodedException("The receipt cannot be read")
 

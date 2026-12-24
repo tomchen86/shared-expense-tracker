@@ -800,7 +800,7 @@ test("[LEDGER-253.7] lists the form's store first when the stores used recently 
 
 // The Store sheet
 
-test('[LEDGER-254.1] opens a sheet titled Store over the form from Search Stores…, with Cancel, a disabled Done and the search field focused', async () => {
+test('[LEDGER-254.2] opens a sheet titled Store over the form from Search Stores…, with Cancel, a disabled Done and the search field focused', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -821,7 +821,7 @@ test('[LEDGER-254.1] opens a sheet titled Store over the form from Search Stores
   expect(storeChoices()).toEqual([]);
 });
 
-test('[LEDGER-254.1] lists the first 12 stores used recently, each with its address', async () => {
+test('[LEDGER-254.2] lists the first 12 stores used recently, each with its address', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   for (let shop = 1; shop <= 12; shop += 1)
@@ -834,7 +834,7 @@ test('[LEDGER-254.1] lists the first 12 stores used recently, each with its addr
   );
 });
 
-test('[LEDGER-254.1] [LEDGER-253.7] lists two branches of one name as two rows of the Store sheet, and chooses the one pressed', async () => {
+test('[LEDGER-254.2] [LEDGER-253.7] lists two branches of one name as two rows of the Store sheet, and chooses the one pressed', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
   await addExpenseAt(STARBUCKS_NANJING, { title: 'Latte' });
@@ -854,7 +854,7 @@ test('[LEDGER-254.1] [LEDGER-253.7] lists two branches of one name as two rows o
   expect(storeColumnsOf('Mocha')).toEqual(columnsOf(STARBUCKS_XINYI));
 });
 
-test('[LEDGER-254.1] chooses a store used recently with its address and its location', async () => {
+test('[LEDGER-254.2] chooses a store used recently with its address and its location', async () => {
   await startExpenses();
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
   await openNewExpense();
@@ -876,7 +876,7 @@ test('[LEDGER-254.1] chooses a store used recently with its address and its loca
   );
 });
 
-test('[LEDGER-254.1] chooses the text typed, without its spaces, as a store with a name and no address or location on Done', async () => {
+test('[LEDGER-254.2] chooses the text typed, without its spaces, as a store with a name and no address or location on Done', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Snack', amount: '2.00' });
@@ -897,7 +897,7 @@ test('[LEDGER-254.1] chooses the text typed, without its spaces, as a store with
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
 });
 
-test('[LEDGER-254.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location', async () => {
+test('[LEDGER-254.2] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location', async () => {
   await startExpenses();
   await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
   mapFinds(DIN_TAI_FUNG.name, []);
@@ -919,7 +919,7 @@ test('[LEDGER-254.1] chooses only the name on Done when the text typed is the na
   });
 });
 
-test('[LEDGER-254.1] chooses the text typed when return is pressed on the keyboard', async () => {
+test('[LEDGER-254.2] chooses the text typed when return is pressed on the keyboard', async () => {
   await startExpenses();
   await openStoreOnNewExpense();
   await typeInSearch('Night market stall');
@@ -930,7 +930,7 @@ test('[LEDGER-254.1] chooses the text typed when return is pressed on the keyboa
   expect(storeRowValue()).toBe('Night market stall');
 });
 
-test('[LEDGER-254.1] closes the Store sheet and keeps the store when return is pressed with nothing typed', async () => {
+test('[LEDGER-254.2] closes the Store sheet and keeps the store when return is pressed with nothing typed', async () => {
   await startExpenses();
   await openNewExpense();
   await chooseStore(STARBUCKS_XINYI);
@@ -943,7 +943,7 @@ test('[LEDGER-254.1] closes the Store sheet and keeps the store when return is p
   expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
 });
 
-test('[LEDGER-254.1] leaves the store as it was when the Store sheet is cancelled after typing', async () => {
+test('[LEDGER-254.2] leaves the store as it was when the Store sheet is cancelled after typing', async () => {
   await startExpenses();
   await openNewExpense();
   await chooseStore(STARBUCKS_XINYI);
@@ -957,7 +957,7 @@ test('[LEDGER-254.1] leaves the store as it was when the Store sheet is cancelle
   expect(formText(STARBUCKS_XINYI.address!)).not.toBeNull();
 });
 
-test('[LEDGER-254.1] leaves the store as it was when the Store sheet is swiped down', async () => {
+test('[LEDGER-254.2] leaves the store as it was when the Store sheet is swiped down', async () => {
   await startExpenses();
   await openNewExpense();
   await chooseStore(STARBUCKS_XINYI);

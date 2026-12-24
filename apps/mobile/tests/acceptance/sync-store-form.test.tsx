@@ -106,7 +106,7 @@ test('[SYNC-390.4] [LEDGER-253.7] lists a new store and a changed address in the
   expect(await storeOf('Mocha')).toEqual(STARBUCKS_MOVED);
 });
 
-test('[SYNC-390.4] [LEDGER-254.1] [LEDGER-256.2] lists a new store on the Store sheet of a New Expense that was open when it arrived, and centers the search on it', async () => {
+test('[SYNC-390.4] [LEDGER-254.2] [LEDGER-256.2] lists a new store on the Store sheet of a New Expense that was open when it arrived, and centers the search on it', async () => {
   const { brisbane } = await startWithStores();
   await openNewExpense();
 

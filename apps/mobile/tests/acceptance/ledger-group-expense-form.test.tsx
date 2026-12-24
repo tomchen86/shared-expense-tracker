@@ -1285,7 +1285,7 @@ test("[LEDGER-51.2] switches the category the form had before the title set one,
   );
 });
 
-test("[LEDGER-245.1] sets the group's category of the merchant on a new expense of the group", async () => {
+test("[LEDGER-245.2] sets the group's category of the merchant on a new expense of the group", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await newExpenseIn('Brisbane');
@@ -1301,7 +1301,7 @@ test("[LEDGER-245.1] sets the group's category of the merchant on a new expense 
   );
 });
 
-test('[LEDGER-245.1] decides the category again in each space the form changes to', async () => {
+test('[LEDGER-245.2] decides the category again in each space the form changes to', async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   const identity = await readIdentity();
@@ -1322,7 +1322,7 @@ test('[LEDGER-245.1] decides the category again in each space the form changes t
   );
 });
 
-test("[LEDGER-245.1] sets the group's category of the merchant when the group is chosen after the title is typed", async () => {
+test("[LEDGER-245.2] sets the group's category of the merchant when the group is chosen after the title is typed", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await editCategory('Entertainment', 'Fun');
@@ -1433,7 +1433,7 @@ test("[LEDGER-246.1] [LEDGER-51.2] keeps the group's Uncategorized when the spac
   );
 });
 
-test('[LEDGER-245.1] goes back to Uncategorized when the category the form opened with was deleted while the title set another', async () => {
+test('[LEDGER-245.2] goes back to Uncategorized when the category the form opened with was deleted while the title set another', async () => {
   await startWithGroups(BRISBANE);
   const identity = await readIdentity();
   await openNewExpense();
@@ -1452,7 +1452,7 @@ test('[LEDGER-245.1] goes back to Uncategorized when the category the form opene
   );
 });
 
-test('[LEDGER-245.1] goes back to the category the form opened with when it was archived while the title set another', async () => {
+test('[LEDGER-245.2] goes back to the category the form opened with when it was archived while the title set another', async () => {
   await startWithGroups(BRISBANE);
   await addExpense();
   const coffee = await onlyExpense();
