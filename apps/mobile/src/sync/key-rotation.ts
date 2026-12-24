@@ -158,10 +158,11 @@ function keyIn(
 /**
  * Asks the API for the boxes it keeps for this phone after `after` and opens them one
  * after another, the lowest epoch first, each with the key of the epoch before it, which
- * the secure store holds (SHARING-278.2, SHARING-279.1). `save` stores the key of each
- * box that passes; the first that does not ends it. Resolves with how many were saved.
+ * the secure store holds (SHARING-278.2, SHARING-279.1), also for a group that it was
+ * approved for and has not joined yet (SHARING-281.1). `save` stores the key of each box
+ * that passes; the first that does not ends it. Resolves with how many were saved.
  */
-async function fetchBoxes(
+export async function fetchBoxes(
   database: Database,
   { apiUrl, groupId, onOutcome }: SyncTarget,
   device: SigningDevice,
@@ -248,22 +249,6 @@ export async function fetchGroupKeys(
     (of, key) => saveGroupKey(database, { groupId, epoch: of, key }),
     stoppedAt,
   );
-}
-
-/**
- * Fetches the keys after `after` for a group this phone was approved for and has not
- * joined (SHARING-281.1): its handover gave it the keys up to `after`, and the group has
- * rotated since. `save` stores each key, as it did the handover's.
- */
-export async function fetchKeysToJoin(
-  database: Database,
-  target: SyncTarget,
-  after: number,
-  save: (epoch: number, key: Uint8Array) => Promise<void>,
-): Promise<number> {
-  const device = await signingDevice(database);
-  if (device === 'lost') return 0;
-  return fetchBoxes(database, target, device, after, save);
 }
 
 // Rotating

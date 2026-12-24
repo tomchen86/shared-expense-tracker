@@ -16,6 +16,7 @@ import {
   endWorld,
   fromHex,
   keyOf,
+  loseAnswerOn,
   newPhone,
   opened,
   send,
@@ -119,28 +120,33 @@ export async function phoneOf(name: string, invite: Inviting): Promise<Phone> {
 
 /**
  * The phone sends its request through the app, as Send Request does, and resolves with its
- * device ID. `memberId` is the member it picks; a new member unless given. `copyGroupId`
+ * device ID. `groupName` is the name on the invite's card, Brisbane unless given.
+ * `memberId` is the member it picks; a new member unless given. `copyGroupId`
  * is the phone's copy of the invite's group, which Join Group finds from the card and hands
  * over with the request (SHARING-226.4); none unless given. With `takeover` it asks to take
- * the member over, who has a phone (SHARING-320.1).
+ * the member over, who has a phone (SHARING-320.1). Unless `answered`, the API takes the
+ * request and its answer is lost, so the phone keeps the request as unsent (SHARING-139.2).
  */
 export async function asks(
   phone: Phone,
   invite: Inviting,
   {
+    groupName = 'Brisbane',
     name = phone.identity.name,
     memberId = null as string | null,
     copyGroupId = null as string | null,
     takeover = false,
+    answered = true,
   } = {},
 ): Promise<string> {
+  if (!answered) loseAnswerOn('PUT', `/invites/${invite.code}/request`);
   const result = await on(phone, () =>
     phone.sharing.sendJoinRequest(
       phone.database,
       {
         code: invite.code,
         secret: invite.secret,
-        groupName: 'Brisbane',
+        groupName,
         name,
         memberId,
         ...(takeover && { takeover }),
@@ -152,8 +158,11 @@ export async function asks(
       () => undefined,
     ),
   );
-  if (result.kind !== 'request' || !result.request.sent) {
-    throw new Error(`The request was not sent: ${JSON.stringify(result)}`);
+  if (result.kind !== 'request' || Boolean(result.request.sent) !== answered) {
+    const wrong = answered
+      ? 'The request was not sent'
+      : 'The answer was not lost';
+    throw new Error(`${wrong}: ${JSON.stringify(result)}`);
   }
   return deviceId(phone);
 }

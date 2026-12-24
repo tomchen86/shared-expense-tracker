@@ -1,18 +1,29 @@
 import {
   approvalsBy,
   asks,
-  endApprovalWorld,
   isMemberDevice,
   membersOn,
   on,
   phoneOf,
   sendAs,
-  startApprovalWorld,
   taylorInvites,
   type Inviting,
 } from './sharing-approval-app';
 import type { SyncStamp } from '@shared-expense/domain';
 import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  LATER,
+  approves,
+  copyOn,
+  danaIn,
+  danaKAsked,
+  epochOf,
+  inAWorldOfMoves,
+  movesTo,
+  personalTitles,
+  shown,
+  transfers,
+} from './sharing-move-app';
 import {
   HOUR,
   MINUTE,
@@ -38,10 +49,8 @@ import {
   whenAnswered,
   sealed,
   renameGroup,
-  NOW,
   addExpense,
   addPersonalExpense,
-  apiSql,
   deviceId,
   keyEntry,
   keyOf,
@@ -61,10 +70,8 @@ import {
 // Runs in Node against the real API (sharing-approval-app): a member moves from the
 // phone they have to a new one that shows its QR code (ADR-0015, ADR-0051). Taylor's
 // phone made Brisbane, Dana's phone joined it and is the one that is moved, and the new
-// phone is one that has the app and nothing else. The two phones run at once, each
-// through what the sharing capability gives its side of the screen: `receiveMove` and
-// `sendMove`. Their messages go through the real API's room, over Node's own WebSocket.
-// No test here adds or removes a member device by hand.
+// phone is one that has the app and nothing else. The two phones run at once
+// (sharing-move-app). No test here adds or removes a member device by hand.
 
 jest.mock(
   'expo-secure-store',
@@ -85,208 +92,15 @@ jest.mock(
 
 jest.mock('../../src/storage/expo', () => ({}));
 
-// The phone's files, on this machine: what a move packs and what it receives.
-jest.mock('../../src/storage/expo-files', () => {
-  const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
-  const os = jest.requireActual<typeof import('node:os')>('node:os');
-  const path = jest.requireActual<typeof import('node:path')>('node:path');
-  const made: string[] = [];
-  return {
-    async createTemporaryDirectory() {
-      made.push(fs.mkdtempSync(path.join(os.tmpdir(), 'transfer-api-')));
-      return made.at(-1);
-    },
-    async removePath(target: string) {
-      fs.rmSync(target, { recursive: true, force: true });
-    },
-    async removeTemporaryFiles() {
-      for (const directory of made.splice(0))
-        fs.rmSync(directory, { recursive: true, force: true });
-    },
-    async openDatabaseFile(file: string) {
-      return jest
-        .requireActual<typeof import('../../src/storage/node')>(
-          '../../src/storage/node',
-        )
-        .openNodeDatabase(file);
-    },
-    async readFileBytes(file: string) {
-      return new Uint8Array(fs.readFileSync(file));
-    },
-    async writeFileBytes(file: string, bytes: Uint8Array) {
-      fs.writeFileSync(file, bytes);
-    },
-  };
-});
-
-const NodeWebSocket = globalThis.WebSocket;
-
-/**
- * `WebSocket` as React Native gives it to the app, over Node's: the third argument
- * carries the headers of the upgrade, which the phone signs (SHARING-373.1, 377.1).
- */
-class PhoneWebSocket extends NodeWebSocket {
-  constructor(
-    url: string | URL,
-    protocols?: string | string[] | null,
-    options?: { headers?: Record<string, string> },
-  ) {
-    super(url, {
-      protocols: protocols ?? [],
-      headers: options?.headers ?? {},
-    } as unknown as string[]);
-  }
-}
-
-beforeEach(async () => {
-  await startApprovalWorld();
-  globalThis.WebSocket = PhoneWebSocket as typeof WebSocket;
-});
-afterEach(async () => {
-  globalThis.WebSocket = NodeWebSocket;
-  await endApprovalWorld();
-});
-
-const LATER = NOW + MINUTE;
-
-interface Joined {
-  invite: Inviting;
-  taylor: Phone;
-  dana: Phone;
-  /** Dana's device ID. */
-  D: string;
-  brisbane: string;
-}
-
-/** `member` approves the request of the device `applicant` as Requests does. */
-async function approves(member: Phone, brisbane: string, applicant: string) {
-  // Nothing unsent, and the cursor at the group's last number: an approval needs both.
-  await sync(member);
-  await sync(member);
-  const request = (
-    await on(member, () =>
-      member.sharing.listReceivedJoinRequests(member.database, brisbane),
+jest.mock('../../src/storage/expo-files', () =>
+  jest
+    .requireActual<typeof import('./files-on-this-machine')>(
+      './files-on-this-machine',
     )
-  ).find(({ deviceId: by }) => by === applicant)!;
-  expect(
-    await on(member, () =>
-      member.sharing.approveJoinRequest(member.database, brisbane, request),
-    ),
-  ).toEqual({ outcome: 'approved' });
-}
+    .filesOnThisMachine(),
+);
 
-/** Taylor's phone with Brisbane, and Dana's phone, which joined it as a new member. Every clock is at LATER. */
-async function danaIn(): Promise<Joined> {
-  const invite = await taylorInvites();
-  const { taylor, brisbane } = invite;
-  setApiTime(LATER);
-  setClock(taylor, LATER);
-  const dana = await phoneOf('Dana', invite);
-  const D = await asks(dana, invite, { memberId: null });
-  await approves(taylor, brisbane, D);
-  expect(
-    await on(dana, () =>
-      dana.sharing.askJoinResult(dana.database, invite.code),
-    ),
-  ).toMatchObject({ outcome: 'joined' });
-  setClock(dana, LATER);
-  await sync(dana);
-  await sync(taylor);
-  return { invite, taylor, dana, D, brisbane };
-}
-
-/** A promise and the function that settles it, for what one phone's screen shows the other's user. */
-function shown<V>() {
-  let show!: (value: V) => void;
-  const seen = new Promise<V>((resolve) => {
-    show = resolve;
-  });
-  return { show, seen };
-}
-
-/** What a test has happen while the data is on its way to the new phone. */
-interface Meanwhile {
-  /** Once the data has arrived, before Replace is tapped. */
-  beforeReplace?: () => Promise<void>;
-  /** Once Replace is tapped, before the data is replaced. */
-  beforeWrite?: () => Promise<void>;
-  /** Once the data is replaced, before the finish request is sent. */
-  afterWrite?: () => Promise<void>;
-}
-
-/**
- * The old phone moves to `fresh`, as the two sides of Move to a New Phone do it: the new
- * phone shows its pairing code and then its digits, the old phone is given the one as its
- * scanner reads it and the other as its user types them, and the new phone's user agrees
- * to replace its data. Resolves with how it ended on each side, and with the new phone as
- * it is once its data is replaced: its local identity is the old phone's.
- */
-async function transfers(
-  old: Phone,
-  fresh: Phone,
-  { beforeReplace, beforeWrite, afterWrite }: Meanwhile = {},
-) {
-  const pairing = shown<string>();
-  const code = shown<string>();
-  const receiving = on(fresh, () =>
-    fresh.sharing.receiveMove(fresh.database, {
-      showPairing: pairing.show,
-      showCode: code.show,
-      confirm: async () => {
-        await beforeReplace?.();
-        return true;
-      },
-      replaceLocalData: async (replace) => {
-        await beforeWrite?.();
-        await fresh.database.transaction(replace);
-        await afterWrite?.();
-      },
-    }),
-  );
-  const sending = pairing.seen.then((read) =>
-    on(old, () =>
-      old.sharing.sendMove(old.database, read, { askCode: () => code.seen }),
-    ),
-  );
-  const received = await receiving;
-  const sent = await sending;
-  const newer: Phone = { ...fresh, identity: { ...old.identity } };
-  return { received, sent, newer, N: await deviceId(newer) };
-}
-
-/**
- * The old phone moves to a phone that has the app and nothing else, after `beforeReplace`
- * if a test has something happen first.
- */
-async function movesTo(
-  old: Phone,
-  invite: Inviting,
-  beforeReplace: (fresh: Phone) => Promise<void> = async () => undefined,
-): Promise<{ newer: Phone; N: string }> {
-  const fresh = await phoneOf('Newer', invite);
-  setClock(fresh, LATER);
-  const { received, sent, newer, N } = await transfers(old, fresh, {
-    beforeReplace: () => beforeReplace(fresh),
-  });
-  expect(received).toEqual({ outcome: 'moved' });
-  expect(sent).toEqual({ outcome: 'moved' });
-  return { newer, N };
-}
-
-const epochOf = async (group: string) =>
-  Number(
-    (await apiSql()`SELECT epoch FROM groups WHERE id = ${group}`)[0].epoch,
-  );
-
-const copyOn = (phone: Phone, brisbane: string) =>
-  phone.sync.readOnlyCopyOf(phone.database, brisbane);
-
-const personalTitles = async (phone: Phone) =>
-  (
-    await phone.database.all<{ title: string }>(
-      'SELECT title FROM expenses WHERE spaceId NOT IN (SELECT id FROM groups)',
-    )
-  ).map(({ title }) => title);
+inAWorldOfMoves();
 
 describe('SHARING-341.3', () => {
   test('[SHARING-341.3] moves another member’s phone after a move: its sync gets the key the new phone rotated to before it packs', async () => {
@@ -439,20 +253,8 @@ describe('SHARING-360.2', () => {
   });
 });
 
-/**
- * Brisbane with Taylor's and Dana's phones, and the new phone, which has asked to join it
- * as a new member. It has the invite link, and nobody has answered yet.
- */
-async function danaKAsked() {
-  const world = await danaIn();
-  const fresh = await phoneOf('Dana K.', world.invite);
-  setClock(fresh, LATER);
-  const N = await asks(fresh, world.invite, { memberId: null });
-  return { ...world, fresh, N };
-}
-
-describe('SHARING-352.3', () => {
-  test('[SHARING-352.3] leaves the keys up to the last one that a join under way has saved, and no other key of the move, when the replacement fails, and the ledger it joins syncs', async () => {
+describe('SHARING-352.4', () => {
+  test('[SHARING-352.4] leaves the keys up to the last one that a join under way has saved, and no other key of the move, when the replacement fails, and the ledger it joins syncs', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
     await dana.groups.createGroup(dana.database, 'Osaka', dana.identity);
     const osaka = (await dana.groups.listGroups(dana.database)).find(

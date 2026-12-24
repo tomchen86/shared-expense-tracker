@@ -10,7 +10,8 @@ import { subscribeToSyncEnds, syncGroup } from '../sync/loop';
 import { signatureHeaders } from './api-request';
 import { ensureDevice, readStoredDevice } from './device-identity';
 import { listenForDoorbell } from './doorbell-signal';
-import { askAgain, questionsOf } from './join-questions';
+import { askAgain } from './join-questions';
+import { stateOf } from './own-requests';
 import { listsEnded, refreshReceivedRequests } from './received-requests';
 
 // The doorbell (ADR-0052): while the app is in front, a connection to the room of each
@@ -114,9 +115,7 @@ export function startDoorbell(
   };
 
   const ask = async (code: string) => {
-    await questionsOf(database)
-      .get(code)
-      ?.catch(() => undefined);
+    await stateOf(database, code).asking?.catch(() => undefined);
     const [waits] = await database.all(
       `SELECT 1 FROM join_requests WHERE code = ? AND sent = 1
        AND (outcome IS NULL OR outcome = 'choose-again')`,

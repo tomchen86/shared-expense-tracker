@@ -6,6 +6,7 @@ import {
   approve as approveJoin,
   expectDecisionRefused,
   expectRequests,
+  isMemberDevice,
   listRequests,
   reject,
 } from './sharing-decisions-api';
@@ -36,6 +37,7 @@ import { takeOver, takeoverOf } from './sharing-takeover-api';
 import {
   brisbane,
   danaApproved,
+  expectFinished,
   expectTransferRefused,
   fillGroup,
   finish,
@@ -54,6 +56,7 @@ import {
   download,
   event,
   expectCreated,
+  expectUploaded,
   leavingGroupsAsTheyWere,
   upload,
   useSyncApi,
@@ -72,9 +75,9 @@ import {
 } from './sync-rooms-api';
 import { snapshotOf, uploadAll } from './sync-snapshot-api';
 
-// A phone that has a request waiting in a group can still move into that group from a
-// member's phone. The finish then deletes its request there (SHARING-420.1) and closes
-// the connection it kept for that request, telling nobody of a request (SHARING-422.1).
+// A phone that has requests waiting can still be moved to, into the groups it asked to join
+// or into others. The finish then deletes its requests in every group (SHARING-420.2) and
+// closes the connections it kept for them, telling nobody of a request (SHARING-422.2).
 
 useRoomSockets();
 useSyncApi();
@@ -109,31 +112,66 @@ async function requestsInTwoGroups() {
   return { world, P, Q };
 }
 
-test("[SHARING-420.1] removes the finishing phone's requests in both groups, leaving its request in a third group alone", async () => {
+test("[SHARING-420.2] removes the finishing phone's requests in the groups of the move and in another group, where the other phone's request stays and the removed one can no longer be approved", async () => {
   const { world, P, Q } = await requestsInTwoGroups();
   const { taylor, fresh } = world;
   const paris = randomUUID();
   expectCreated(await createGroup(taylor, paris), paris);
   const { content: R } = await requestIn(paris, CODE_C, taylor, fresh);
+  const other = await registered();
+  const theirs = joinRequest();
+  expectRequestAnswered(await sendRequest(other, CODE_C, theirs), CODE_C);
+  const snapshot = snapshotOf(taylor, fresh);
+  await uploadAll(paris, snapshot);
 
   await freshFinished(twoGroups, world);
 
-  expectRequests(await listRequests(taylor, paris), [[CODE_C, fresh, R]]);
   const first = await listRequests(taylor, BRISBANE);
   const second = await listRequests(taylor, TOKYO);
+  const third = await listRequests(taylor, paris);
+  const approval = await approveJoin(
+    taylor,
+    paris,
+    fresh,
+    approvalOf(R, snapshot),
+  );
   const empty = { status: 200, body: { requests: [], more: false } };
   expect({
     first,
     second,
-    stored: [await timesStored(P), await timesStored(Q)],
+    approval,
+    stored: [await timesStored(P), await timesStored(Q), await timesStored(R)],
   }).toEqual({
     first: empty,
     second: empty,
-    stored: [0, 0],
+    approval: { status: 404, body: NO_REQUEST },
+    stored: [0, 0, 0],
   });
+  expectRequests(third, [[CODE_C, other, theirs]]);
+  // Taylor's phone is the group's only member device, and nobody left: it takes an upload.
+  const sent = [event()];
+  expectUploaded(await upload(taylor, paris, sent), sent, [1]);
+  expect(await isMemberDevice(paris, fresh)).toBe(false);
 });
 
-test('[SHARING-420.1] [SHARING-315.3] a refusal leaves the requests, including one in a group processed before a full group', async () => {
+test('[SHARING-420.2] [SHARING-316.2] leaves a request the phone has sent since when the same finish is sent again', async () => {
+  const world = await transferWorld();
+  const { taylor, fresh, X } = world;
+  const paris = randomUUID();
+  expectCreated(await createGroup(taylor, paris), paris);
+  await requestIn(BRISBANE, CODE_A, taylor, fresh);
+  await requestIn(paris, CODE_C, taylor, fresh);
+  const { sent } = await freshFinished([brisbane()], world);
+  const later = joinRequest();
+  expectRequestAnswered(await sendRequest(fresh, CODE_C, later), CODE_C);
+
+  const again = await finish(fresh, X, sent);
+
+  expectFinished(again, sent, [[1]]);
+  expectRequests(await listRequests(taylor, paris), [[CODE_C, fresh, later]]);
+});
+
+test('[SHARING-420.2] [SHARING-315.3] a refusal leaves the requests, including one in a group processed before a full group', async () => {
   const { world, P, Q } = await requestsInTwoGroups();
   const { taylor, fresh, X } = world;
   await fillGroup(taylor, TOKYO);
@@ -157,7 +195,7 @@ test.each([
   { when: 'after rotation', rotated: true, cancelled: false },
   { when: 'after cancellation and rotation', rotated: true, cancelled: true },
 ])(
-  '[SHARING-420.1] [SHARING-174.1] [SHARING-302.1] no request to list, approve or take over for the finishing phone $when',
+  '[SHARING-420.2] [SHARING-174.1] [SHARING-302.1] no request to list, approve or take over for the finishing phone $when',
   async ({ rotated, cancelled }) => {
     const world = await transferWorld();
     const { taylor, casey, fresh, dana } = world;
@@ -244,7 +282,7 @@ test.each([
   },
 );
 
-test('[SHARING-422.1] closes the connection the finishing phone kept for its request, with no notice, and tells the member phones of the ledger only', async () => {
+test('[SHARING-422.2] closes the connection the finishing phone kept for its request, with no notice, and tells the member phones of the ledger only', async () => {
   const world = await transferWorld();
   const { taylor, fresh } = world;
   await requestIn(BRISBANE, CODE_A, taylor, fresh);
@@ -286,7 +324,7 @@ test('[SHARING-422.1] closes the connection the finishing phone kept for its req
   await expectStillOpen(otherWaiting);
 });
 
-test('[SHARING-422.1] closes, with no notice, the connection the finishing phone kept in each of the two groups of the move', async () => {
+test('[SHARING-422.2] closes, with no notice, the connection the finishing phone kept in each of the two groups of the move', async () => {
   const { world } = await requestsInTwoGroups();
   const { fresh } = world;
   const first = await asApplicant(fresh, CODE_A);
@@ -310,20 +348,49 @@ test('[SHARING-422.1] closes, with no notice, the connection the finishing phone
   });
 });
 
-test('[SHARING-422.1] leaves open the connection the finishing phone keeps for a request in a group the move does not list', async () => {
+test('[SHARING-422.2] closes, with no notice, the connection the finishing phone kept for a request in a group the move does not list, and tells nobody there', async () => {
   const world = await transferWorld();
   const { taylor, fresh } = world;
   const paris = randomUUID();
   expectCreated(await createGroup(taylor, paris), paris);
   await requestIn(paris, CODE_C, taylor, fresh);
+  const other = await registered();
+  expectRequestAnswered(
+    await sendRequest(other, CODE_C, joinRequest()),
+    CODE_C,
+  );
   const waiting = await asApplicant(fresh, CODE_C);
+  const otherWaiting = await asApplicant(other, CODE_C);
+  const member = await asMember(taylor, paris);
 
   await freshFinished([brisbane()], world);
 
-  await expectStillOpen(waiting);
+  const closed = await waiting.closed;
+  const unread = waiting.unread;
+  // A notice that the finish sent would come before the pong, or be taken for the next
+  // applicant's.
+  member.sendText('ping');
+  const told = [await member.next()];
+  await someoneAsks(CODE_C);
+  told.push(await member.next());
+  member.sendText('ping');
+  told.push(await member.next());
+  const again = await upgradeOn(fresh, inviteSocket(CODE_C));
+  expect({
+    closed,
+    unread,
+    told,
+    again: { status: again.status, body: again.body },
+  }).toEqual({
+    closed: true,
+    unread: [],
+    told: ['pong', REQUESTS, 'pong'],
+    again: { status: 404, body: NO_REQUEST },
+  });
+  await expectStillOpen(otherWaiting);
 });
 
-test('[SHARING-422.1] [SHARING-315.3] keeps connections open without notices on refusal, including rollback when the second group is full', async () => {
+test('[SHARING-422.2] [SHARING-315.3] keeps connections open without notices on refusal, including rollback when the second group is full', async () => {
   const { world } = await requestsInTwoGroups();
   const { taylor, fresh, X } = world;
   await fillGroup(taylor, TOKYO);

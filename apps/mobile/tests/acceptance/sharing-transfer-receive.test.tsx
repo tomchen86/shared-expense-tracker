@@ -68,6 +68,7 @@ import {
   addSecureStoreEntry,
   apiAnswersNext,
   apiLosesNextAnswer,
+  apiRefusesNext,
   emptySecureStore,
   failSecureStoreDeletes,
   failSecureStoreWrites,
@@ -97,19 +98,33 @@ import {
 } from './sharing-decision-app';
 import {
   keepAnswersBack,
+  rejectedOnApi,
   requestsHold,
+  secondsPass,
   startInviteApi,
 } from './sharing-invite-app';
 import { forgetLinks } from './sharing-invite-link-app';
 import {
+  BRISBANE_CARD,
   BRISBANE_ID as INVITED_ID,
   BRISBANE_LINK,
   CODE_A,
+  NOT_SENT,
+  S,
   WAITING as WAITING_FOR_APPROVAL,
   brisbaneInvites,
+  brisbaneInvitesWithTwoPhones,
+  cancellations,
+  invites,
+  isCancelling,
+  isSending,
   joinLines,
+  joined as joinedAs,
   openLink,
+  pressInJoin,
+  requestCard,
   send as sendRequest,
+  sendings,
   typeName,
 } from './sharing-join-app';
 import { closeJoin, memberApproves } from './sharing-outcome-app';
@@ -1275,7 +1290,7 @@ describe('SHARING-349.3', () => {
     });
   });
 
-  test('[SHARING-349.3] [SHARING-352.3] asks to replace for an export file of an older version, and moves it upgraded', async () => {
+  test('[SHARING-349.3] [SHARING-352.4] asks to replace for an export file of an older version, and moves it upgraded', async () => {
     const { dana, brisbane, phone } = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1396,7 +1411,7 @@ describe('SHARING-351.2', () => {
   });
 });
 
-describe('SHARING-352.3', () => {
+describe('SHARING-352.4', () => {
   test('[BACKUP-79.2] a manual Shopping remains literal next to a translated Travel after moving', async () => {
     const { dana, brisbane } = await ready({
       then: async (database, { groups }) => {
@@ -1456,7 +1471,7 @@ describe('SHARING-352.3', () => {
     await inEnglish();
   });
 
-  test('[SHARING-352.3] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
+  test('[SHARING-352.4] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
     });
@@ -1487,7 +1502,7 @@ describe('SHARING-352.3', () => {
     await release();
   });
 
-  test('[SHARING-352.3] has the group key in the secure store before it writes the local data', async () => {
+  test('[SHARING-352.4] has the group key in the secure store before it writes the local data', async () => {
     const { dana, brisbane, phone } = await ready();
     await toConfirmation(dana);
     const alerts = alertsShown().length;
@@ -1507,7 +1522,7 @@ describe('SHARING-352.3', () => {
     expect(dataIn(phone.database)).toEqual(before);
   });
 
-  test('[SHARING-352.3] says the data could not be moved, changes nothing and tells the old phone to stop, when the secure store takes nothing', async () => {
+  test('[SHARING-352.4] says the data could not be moved, changes nothing and tells the old phone to stop, when the secure store takes nothing', async () => {
     const { dana, phone } = await ready(undefined, { expenses: [TEA] });
     await toConfirmation(dana);
     const before = alertsShown().length;
@@ -1527,7 +1542,7 @@ describe('SHARING-352.3', () => {
     expect(typesSent().at(-1)).toBe('stop');
   });
 
-  test('[SHARING-352.3] removes the key it stored when the second key cannot be stored, and changes nothing', async () => {
+  test('[SHARING-352.4] removes the key it stored when the second key cannot be stored, and changes nothing', async () => {
     const { dana, brisbane, phone } = await ready({
       change: ({ keys }) => ({
         keys: [
@@ -1559,7 +1574,7 @@ describe('SHARING-352.3', () => {
     expect(finishes()).toEqual([]);
   });
 
-  test('[SHARING-352.3] leaves the local data as it was, and no key in the secure store, when the replacement fails at its third statement', async () => {
+  test('[SHARING-352.4] leaves the local data as it was, and no key in the secure store, when the replacement fails at its third statement', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
     });
@@ -1579,7 +1594,7 @@ describe('SHARING-352.3', () => {
     expect(finishes()).toEqual([]);
   });
 
-  test('[SHARING-352.3] keeps a read-only copy of the old phone a copy for its reason, and brings none of its join requests', async () => {
+  test('[SHARING-352.4] keeps a read-only copy of the old phone a copy for its reason, and brings none of its join requests', async () => {
     const { dana, phone } = await ready({
       shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
       then: async (database, { groups }) => {
@@ -3142,63 +3157,69 @@ describe('SYNC-370.2', () => {
   });
 });
 
+const LEAVE_FIRST = 'Leave Shared Groups First';
+const leaveFirst = (name: string) =>
+  `This phone is still a member of ${name}, and moving the data here would remove that group from it. Leave the group first, then try again.`;
+
+/** The titles of the expenses and the names of the groups the phone's local data holds. */
+function heldOn(phone: Phone) {
+  const data = dataIn(phone.database);
+  const field = (table: string, name: string) =>
+    data[table].map(
+      (row) => (JSON.parse(row) as Record<string, unknown>)[name],
+    );
+  return {
+    expenses: field('expenses', 'title'),
+    groups: field('groups', 'name'),
+  };
+}
+
+/**
+ * Dana's data holds the shared ledger Osaka. The new phone sends a request to join
+ * Brisbane of the invite tests, which waits for approval, and shows the QR code; the API
+ * has rooms, so the phone keeps a doorbell for its request. It asks to be a new member, or
+ * to take over the member `takesOver`, who has a phone.
+ */
+async function asksThenShowsQr(
+  seed?: Parameters<typeof startNewPhone>[0],
+  takesOver?: string,
+) {
+  roomsAre('open');
+  const made = await ready(
+    { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
+    seed,
+  );
+  startInviteApi();
+  if (takesOver === undefined) brisbaneInvites();
+  else brisbaneInvitesWithTwoPhones();
+  await openLink(BRISBANE_LINK);
+  // A phone that is new has no name yet, and a request needs one.
+  if (seed?.name === undefined) await typeName('Sam');
+  if (takesOver !== undefined) await pressInJoin(joinedAs(takesOver));
+  await sendRequest();
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+  await closeJoin();
+  await showMove();
+  const pairing = await showQr();
+  return { ...made, pairing };
+}
+
+/** A member approves the request, its room says so, and the phone joins Brisbane. */
+async function joinsBrisbane(phone: Phone) {
+  memberApproves();
+  await roomTells(CODE_A, REQUESTS);
+  await waitFor(async () =>
+    expect(
+      (await onPhone(phone, (database) => listGroups(database), true)).map(
+        ({ id }) => id,
+      ),
+    ).toContain(INVITED_ID),
+  );
+  await settle();
+  expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+}
+
 describe('SHARING-394.1', () => {
-  const LEAVE_FIRST = 'Leave Shared Groups First';
-  const leaveFirst = (name: string) =>
-    `This phone is still a member of ${name}, and moving the data here would remove that group from it. Leave the group first, then try again.`;
-
-  /** The titles of the expenses and the names of the groups the phone's local data holds. */
-  function heldOn(phone: Phone) {
-    const data = dataIn(phone.database);
-    const field = (table: string, name: string) =>
-      data[table].map(
-        (row) => (JSON.parse(row) as Record<string, unknown>)[name],
-      );
-    return {
-      expenses: field('expenses', 'title'),
-      groups: field('groups', 'name'),
-    };
-  }
-
-  /**
-   * Dana's data holds the shared ledger Osaka. The new phone sends a request to join
-   * Brisbane of the invite tests, which waits for approval, and shows the QR code; the API
-   * has rooms, so the phone keeps a doorbell for its request.
-   */
-  async function asksThenShowsQr(seed?: Parameters<typeof startNewPhone>[0]) {
-    roomsAre('open');
-    const made = await ready(
-      { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
-      seed,
-    );
-    startInviteApi();
-    brisbaneInvites();
-    await openLink(BRISBANE_LINK);
-    // A phone that is new has no name yet, and a request needs one.
-    if (seed?.name === undefined) await typeName('Sam');
-    await sendRequest();
-    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
-    await closeJoin();
-    await showMove();
-    const pairing = await showQr();
-    return { ...made, pairing };
-  }
-
-  /** A member approves the request, its room says so, and the phone joins Brisbane. */
-  async function joinsBrisbane(phone: Phone) {
-    memberApproves();
-    await roomTells(CODE_A, REQUESTS);
-    await waitFor(async () =>
-      expect(
-        (await onPhone(phone, (database) => listGroups(database), true)).map(
-          ({ id }) => id,
-        ),
-      ).toContain(INVITED_ID),
-    );
-    await settle();
-    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
-  }
-
   test('[SHARING-394.1] ends the move without asking, and says to leave first, when the phone joined a shared ledger before the data came in', async () => {
     const { dana, phone } = await asksThenShowsQr();
     await joinsBrisbane(phone);
@@ -3329,6 +3350,593 @@ describe('SHARING-394.1', () => {
     await danaSendsData(dana);
 
     expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  });
+});
+
+describe('SHARING-517.1, 518.1 and 525.1', () => {
+  /**
+   * The new phone, which has the personal expense Tea, has asked to take over Casey in
+   * Brisbane, and asks whether to replace its data with Dana's.
+   */
+  async function asksToTakeOver() {
+    const { dana, phone } = await asksThenShowsQr(
+      { name: 'Sam', expenses: [TEA] },
+      'Casey',
+    );
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    return { dana, phone, before: before + 1 };
+  }
+
+  test('[SHARING-517.1] leaves no key, replaces nothing and says to leave first when a member has approved the takeover and nobody has told the phone, which then joins the group', async () => {
+    const { dana, phone, before } = await asksToTakeOver();
+    memberApproves();
+    const snapshotComes = keepAnswersBack(
+      ({ method, path: asked }) =>
+        method === 'GET' &&
+        asked.startsWith(`/groups/${INVITED_ID}/snapshots/`),
+    );
+
+    await pressAlertButton('Replace');
+
+    expect(await alertNumber(before + 1)).toEqual([
+      LEAVE_FIRST,
+      leaveFirst('Brisbane'),
+    ]);
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+    expect(theConnection().state).toBe('closed by the app');
+    expect(temporaryFiles(phone)).toEqual([]);
+    // It has not joined yet, so this is still the new phone's side (SHARING-340.2).
+    expect(heldOn(phone)).toEqual({ expenses: ['Tea'], groups: [] });
+    expect(moveButton(SHOW)).toBeDefined();
+    await snapshotComes();
+    await waitFor(() =>
+      expect(heldOn(phone)).toEqual({
+        expenses: ['Tea'],
+        groups: ['Brisbane'],
+      }),
+    );
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+    expect(alertsShown()).toHaveLength(before + 1);
+  });
+
+  test.each([
+    ['gets no response', () => noNetworkFor(isCancelling), CONNECT],
+    [
+      'gets 500',
+      () => apiAnswersNext(isCancelling, 500, 'Internal Server Error'),
+      NOT_WRITTEN,
+    ],
+  ])(
+    '[SHARING-518.1] leaves no key, replaces nothing and keeps the request when its cancellation %s',
+    async (_, fails, message) => {
+      const { dana, phone, before } = await asksToTakeOver();
+      const data = dataIn(phone.database);
+      expect(data.join_requests).toHaveLength(1);
+      fails();
+
+      await pressAlertButton('Replace');
+
+      expect(await alertNumber(before + 1)).toEqual([UNABLE_TO_MOVE, message]);
+      expect(dataIn(phone.database)).toEqual(data);
+      expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+      expect(finishes()).toEqual([]);
+      expect(typesSent().at(-1)).toBe('stop');
+      expect(theConnection().state).toBe('closed by the app');
+    },
+  );
+
+  test('[SHARING-518.1] leaves no key, replaces nothing and keeps the request when the phone asks to take over a member while the group keys are being saved', async () => {
+    roomsAre('open');
+    const { dana, phone } = await ready(
+      { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
+      { name: 'Sam', expenses: [TEA] },
+    );
+    startInviteApi();
+    brisbaneInvitesWithTwoPhones();
+    await showMove();
+    await showQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    const keysAreSaved = holdSecureStoreWrites();
+    await pressAlertButton('Replace');
+
+    await openLink(BRISBANE_LINK);
+    await pressInJoin(joinedAs('Casey'));
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    keysAreSaved();
+
+    expect(await alertNumber(before + 2)).toEqual([
+      UNABLE_TO_MOVE,
+      NOT_WRITTEN,
+    ]);
+    expect(heldOn(phone)).toEqual({ expenses: ['Tea'], groups: [] });
+    expect(dataIn(phone.database).join_requests).toHaveLength(1);
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+  });
+
+  /**
+   * The new phone shows its QR code, and its user has filled in Join Group to take over
+   * Casey in Brisbane; Dana's data comes once `sends` has run, and "Replace" is tapped.
+   * `whileAsked` runs before that tap, while the app asks whether to replace the data.
+   */
+  async function replacesAfter(
+    sends: () => Promise<unknown>,
+    whileAsked?: () => Promise<unknown>,
+  ) {
+    roomsAre('open');
+    const { dana, phone } = await ready(
+      { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
+      { name: 'Sam', expenses: [TEA] },
+    );
+    startInviteApi();
+    brisbaneInvitesWithTwoPhones();
+    await showMove();
+    await showQr();
+    await openLink(BRISBANE_LINK);
+    await pressInJoin(joinedAs('Casey'));
+    await sends();
+    await closeJoin();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    await whileAsked?.();
+    await pressAlertButton('Replace');
+    return { phone, before: before + 1 };
+  }
+
+  test('[SHARING-525.1] waits for a takeover that is being sent until its 60 seconds are over, then cancels it and moves', async () => {
+    const { phone, before } = await replacesAfter(async () => {
+      keepAnswersBack(isSending);
+      await pressInJoin('Send Request');
+    });
+
+    await secondsPass(50);
+    expect(sendings()).toHaveLength(1);
+    expect(moveLines()).toContain(FINISHING);
+    expect(cancellations()).toEqual([]);
+    expect(finishes()).toEqual([]);
+    await secondsPass(15);
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    expect(cancellations()).toHaveLength(1);
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(alertsShown()).toHaveLength(before);
+  });
+
+  test('[SHARING-525.1] waits on, past 60 seconds, for a takeover that the API has asked to send again 30 seconds later, and cancels it once that one is given up', async () => {
+    let asked = 0;
+    const { phone, before } = await replacesAfter(async () => {
+      apiRefusesNext(isSending, {
+        error: 'too-many-requests',
+        retryAfterMs: 30_000,
+      });
+      // The refusal arrives, and the answer to the second sending never does.
+      keepAnswersBack((request) => isSending(request) && (asked += 1) > 1);
+      await pressInJoin('Send Request');
+    });
+
+    await secondsPass(75);
+    expect(sendings()).toHaveLength(2);
+    expect(cancellations()).toEqual([]);
+    expect(finishes()).toEqual([]);
+    expect(moveLines()).toContain(FINISHING);
+    await secondsPass(20);
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    expect(sendings()).toHaveLength(2);
+    expect(cancellations()).toHaveLength(1);
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(alertsShown()).toHaveLength(before);
+  });
+
+  test('[SHARING-525.1] sends nothing for Try Again on Join Group while the move cancels that request', async () => {
+    let online!: () => void;
+    let cancelled!: () => Promise<void>;
+    const { phone } = await replacesAfter(async () => {
+      online = noNetworkFor(isSending);
+      cancelled = keepAnswersBack(isCancelling);
+      await sendRequest();
+    });
+    online();
+    await until(() => cancellations().length > 0, 'the cancellation');
+    await openLink(BRISBANE_LINK);
+
+    await pressInJoin('Try Again');
+
+    expect(sendings()).toEqual([]);
+    await cancelled();
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(sendings()).toEqual([]);
+  });
+
+  test('[SHARING-525.1] sends nothing for Try Again on a Join Group that is still open once the move has cancelled that request, and says that it could not be sent', async () => {
+    let online!: () => void;
+    let finished!: () => Promise<void>;
+    const { phone, before } = await replacesAfter(
+      async () => {
+        online = noNetworkFor(isSending);
+        await sendRequest();
+      },
+      async () => {
+        online();
+        finished = keepAnswersBack(isFinish);
+        await openLink(BRISBANE_LINK);
+        await waitFor(() => expect(joinLines()).toContain('Try Again'));
+      },
+    );
+    // The move asks to finish only once the takeover is cancelled and gone.
+    await until(() => finishes().length > 0, 'the finish request');
+    expect(cancellations()).toHaveLength(1);
+    const shown = joinLines();
+    expect(shown).toEqual(
+      expect.arrayContaining([NOT_SENT, 'Try Again', 'Cancel Request']),
+    );
+
+    await pressInJoin('Try Again');
+
+    expect(sendings()).toEqual([]);
+    expect(await alertNumber(before + 1)).toEqual([
+      'Unable to Send Request',
+      TRY_LATER,
+    ]);
+    expect(joinLines()).toEqual(shown);
+    await finished();
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(sendings()).toEqual([]);
+  });
+});
+
+describe('SHARING-520.1', () => {
+  const notJoined = (how: string) => [
+    'Unable to Join Group',
+    `The data on this phone was replaced before this phone finished joining Brisbane. To join, ${how}.`,
+  ];
+  /** The API has answered that the move is done: this phone is out of the group. */
+  const ASK_FOR_A_LINK = notJoined('ask a member for a new link');
+  const OPEN_THE_LINK = notJoined('open the invite link again');
+  const gets = (paths: RegExp) => (request: { method: string; path: string }) =>
+    request.method === 'GET' && paths.test(request.path);
+  const asksForResult = gets(/^\/invites\/[^/?]+\/request$/);
+  const asksForSnapshot = gets(/^\/groups\/[^/]+\/snapshot$/);
+  const downloadsSnapshot = gets(/^\/groups\/[^/]+\/snapshots\//);
+
+  /**
+   * A member approves the phone's request and its room says so. The phone asks what became
+   * of it, and joins, but gets no answer to the requests `held` picks until the function
+   * this resolves with is called, which gives joining the time to end. Called with false,
+   * the answers never come, and the phone gives the request up (SHARING-145.1).
+   */
+  async function startsToJoin(held = downloadsSnapshot, groupId = INVITED_ID) {
+    memberApproves({ groupId });
+    return hearsOfIt(held);
+  }
+
+  /** The room tells the phone of its request, and it asks: what startsToJoin says, without an approval. */
+  async function hearsOfIt(held = asksForResult) {
+    const from = received().length;
+    const answered = keepAnswersBack(held);
+    await roomTells(CODE_A, REQUESTS);
+    await until(() => received().slice(from).some(held), 'the request');
+    return async (arrives = true) => {
+      await (arrives ? answered() : secondsPass(61));
+      for (let turns = 0; turns < 4; turns += 1) await settle();
+    };
+  }
+
+  /** The alerts shown after the first `before`, but for the question that Replace answers. */
+  const toldSince = (before: number) =>
+    alertsShown()
+      .slice(before)
+      .filter(([title]) => title !== REPLACE);
+
+  /** Those alerts are `alerts`, each shown once, whichever came first. */
+  async function expectTold(before: number, alerts: string[][]) {
+    await waitFor(() =>
+      expect(toldSince(before).length).toBeGreaterThanOrEqual(alerts.length),
+    );
+    await settle();
+    const told = toldSince(before);
+    expect(told).toHaveLength(alerts.length);
+    expect(told).toEqual(expect.arrayContaining(alerts));
+  }
+
+  /** Neither the group nor a request for it is on the Groups root screen. */
+  async function expectNothingOfBrisbane(phone: Phone) {
+    expect(heldOn(phone).groups).not.toContain('Brisbane');
+    await tapTab('Groups');
+    expect(screen.queryByText('Brisbane')).toBeNull();
+  }
+
+  /** A phone with no device identity yet exports its data, and asks to join Brisbane then. */
+  async function exportsThenAsks() {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    const exported = await exportData();
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    return { phone, exported };
+  }
+
+  test('[SHARING-520.1] says that the phone has not joined once the app is back after a move, when joining ended before the finish request was answered', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    const snapshotComes = await startsToJoin();
+    const finishAnswered = keepAnswersBack(isFinish);
+    await pressAlertButton('Replace');
+    await until(() => finishes().length > 0, 'the request that finishes');
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before + 1);
+    await finishAnswered();
+    expect(await alertNumber(before + 2)).toEqual(ASK_FOR_A_LINK);
+    expect(lastAlertButtons().map(([text]) => text)).toEqual(['OK']);
+    expect(selectedTab()).toBe('Expenses');
+    expect(heldOn(phone).groups).toEqual(['Osaka']);
+    await expectNothingOfBrisbane(phone);
+  });
+
+  test.each([
+    ['that it is approved arrives', asksForResult, true],
+    ['whether there is a snapshot arrives', asksForSnapshot, true],
+    ['with the snapshot arrives', downloadsSnapshot, true],
+    ['with the snapshot, which never comes', downloadsSnapshot, false],
+  ])(
+    '[SHARING-520.1] says so once joining has ended, when the app is back after a move before the answer %s',
+    async (_, held, arrives) => {
+      const { dana, phone } = await asksThenShowsQr();
+      const before = alertsShown().length;
+      await danaSendsData(dana);
+      expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+      const answerComes = await startsToJoin(held);
+      await replace();
+      // Until that answer comes, the phone does not know that it was approved.
+      if (held === asksForResult) expect(toldSince(before)).toEqual([]);
+
+      await answerComes(arrives);
+
+      await expectTold(before, [ASK_FOR_A_LINK]);
+      await expectNothingOfBrisbane(phone);
+    },
+  );
+
+  test.each([
+    [
+      'the API has refused to finish',
+      () =>
+        apiAnswersNext(
+          isFinish,
+          409,
+          JSON.stringify({ error: 'transfer-stale' }),
+        ),
+      [NOT_MOVED],
+    ],
+    ['that has no answer yet', () => noNetworkFor(isFinish), []],
+  ])(
+    '[SHARING-520.1] says to open the same link again after a move %s',
+    async (_, fails, others) => {
+      const { dana, phone } = await asksThenShowsQr();
+      const before = alertsShown().length;
+      await danaSendsData(dana);
+      expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+      const snapshotComes = await startsToJoin();
+      fails();
+      await replace();
+
+      await snapshotComes();
+
+      await expectTold(before, [...others, OPEN_THE_LINK]);
+      await expectNothingOfBrisbane(phone);
+    },
+  );
+
+  test.each([
+    ['still waits', () => undefined],
+    [
+      'is not there any more',
+      () => rejectedOnApi(CODE_A, sendings().at(-1)!.deviceId!),
+    ],
+  ])(
+    '[SHARING-520.1] says nothing when the answer that comes after the move is that the request %s',
+    async (_, happens) => {
+      const { dana } = await asksThenShowsQr();
+      const before = alertsShown().length;
+      await danaSendsData(dana);
+      expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+      happens();
+      const answerComes = await hearsOfIt();
+      await replace();
+
+      await answerComes();
+
+      expect(finishes()).toHaveLength(1);
+      expect(alertsShown()).toHaveLength(before + 1);
+    },
+  );
+
+  test.each([
+    ['arrives', true],
+    ['never comes', false],
+  ])(
+    '[SHARING-520.1] says to open the same link again after an import, when the snapshot %s',
+    async (_, arrives) => {
+      const { phone, exported } = await exportsThenAsks();
+      const snapshotComes = await startsToJoin();
+      await tapTab('Settings');
+      const before = alertsShown().length;
+      await importFile(exported.copy);
+
+      await snapshotComes(arrives);
+
+      await expectTold(before, [OPEN_THE_LINK]);
+      await expectNothingOfBrisbane(phone);
+    },
+  );
+
+  test('[SHARING-520.1] says so when the phone knew that it was approved, and the question it asked before the import gets no response', async () => {
+    const { phone, exported } = await exportsThenAsks();
+    const online = noNetworkFor(asksForSnapshot);
+    memberApproves();
+    await roomTells(CODE_A, REQUESTS);
+    await waitFor(() =>
+      expect(dataIn(phone.database).join_requests).toEqual([
+        expect.stringContaining('"approved"'),
+      ]),
+    );
+    await comesToRest();
+    online();
+    const from = received().length;
+    keepAnswersBack(asksForResult);
+    await syncs();
+    await until(
+      () => received().slice(from).some(asksForResult),
+      'the question',
+    );
+    await tapTab('Settings');
+    const before = alertsShown().length;
+    await importFile(exported.copy);
+
+    await secondsPass(61);
+    await settle();
+
+    await expectTold(before, [OPEN_THE_LINK]);
+    await expectNothingOfBrisbane(phone);
+  });
+
+  test('[SHARING-520.1] [SHARING-521.1] says nothing when the user has asked again with the same link meanwhile', async () => {
+    const { exported } = await exportsThenAsks();
+    const snapshotComes = await startsToJoin();
+    await tapTab('Settings');
+    await importFile(exported.copy);
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    const before = alertsShown().length;
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before);
+    await tapTab('Groups');
+    expect(requestCard('Brisbane')).toBeDefined();
+  });
+
+  test('[SHARING-521.1] joins by the request the user has sent again with the same link, though the snapshot of the earlier one is still on its way', async () => {
+    const { phone, exported } = await exportsThenAsks();
+    let earlier: string | undefined;
+    const snapshotComes = await startsToJoin(
+      (request) =>
+        downloadsSnapshot(request) &&
+        (earlier ??= request.path) === request.path,
+    );
+    await tapTab('Settings');
+    await importFile(exported.copy);
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    const before = alertsShown().length;
+    memberApproves();
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    await snapshotComes();
+    expect(heldOn(phone).groups).toEqual(['Brisbane']);
+    expect(keyEntry(INVITED_ID)).toBeDefined();
+    expect(alertsShown()).toHaveLength(before);
+  });
+
+  test('[SHARING-520.1] says nothing when the move has brought the group as a shared ledger', async () => {
+    roomsAre('open');
+    const { dana, brisbane, phone } = await ready();
+    startInviteApi();
+    invites(CODE_A, S, BRISBANE_CARD, brisbane);
+    await openLink(BRISBANE_LINK);
+    await typeName('Sam');
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await showMove();
+    await toConfirmation(dana);
+    const before = alertsShown().length;
+    const snapshotComes = await startsToJoin(downloadsSnapshot, brisbane);
+    await replace();
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before);
+    expect(heldOn(phone).groups).toEqual(['Brisbane']);
+    expect(await copyOn(phone, brisbane)).toBeUndefined();
+    expect(keyEntry(brisbane)).toBe(hex(dana.keys[brisbane]));
+  });
+
+  test('[SHARING-520.1] says nothing when the export file has the request, and the phone joins by it', async () => {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await tapTab('Settings');
+    const exported = await exportData();
+    const snapshotComes = await startsToJoin();
+    const before = alertsShown().length;
+    await importFile(exported.copy);
+
+    await snapshotComes();
+
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    expect(toldSince(before)).toEqual([]);
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+  });
+
+  test('[SHARING-520.1] [SHARING-524.1] says nothing, and leaves the group there, when the export file has the request and a group that the request does not record', async () => {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await tapTab('Settings');
+    const withoutParis = await exportData();
+    await writeData(phone, { groups: [{ name: 'Paris' }] });
+    const withParis = await exportData();
+    const [paris] = await onPhone(phone, listGroups, true);
+    await importFile(withoutParis.copy);
+    expect(heldOn(phone).groups).toEqual([]);
+    // The phone connects for the request once the app opens again (SYNC-370.2).
+    await syncs();
+    const snapshotComes = await startsToJoin(downloadsSnapshot, paris.id);
+    await tapTab('Settings');
+    const before = alertsShown().length;
+    await importFile(withParis.copy);
+
+    await snapshotComes();
+
+    expect(toldSince(before)).toEqual([]);
+    expect(await onPhone(phone, listGroups, true)).toEqual([paris]);
+    expect(keyEntry(paris.id)).toBeUndefined();
+    await tapTab('Groups');
+    expect(requestCard('Brisbane')).toBeDefined();
   });
 });
 

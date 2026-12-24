@@ -41,7 +41,12 @@ import {
   placeKeptRepayments,
   readKeptRepaymentPlaces,
 } from '../ledger/repayments';
-import { createUuid, type Database, type SqlExecutor } from '../storage';
+import {
+  createUuid,
+  type Database,
+  type SqlExecutor,
+  type SqlValue,
+} from '../storage';
 import {
   GIVE_UP_AFTER_MS,
   encryptEvents,
@@ -51,7 +56,7 @@ import {
 import { isWaitingForSnapshot } from '../sync';
 import {
   departingEntries,
-  fetchKeysToJoin,
+  fetchBoxes,
   inviteDueForRevocation,
   rotationDevices,
   saveGroupKey,
@@ -79,7 +84,7 @@ import { prepareSigningDevice, sendApiRequest } from './api-request';
 import {
   readClockOffsetMs,
   readCorrectedTime,
-  storedDeviceId,
+  readSigningDevice,
   type SigningDevice,
 } from './device-identity';
 import { tellDoorbell } from './doorbell-signal';
@@ -87,15 +92,21 @@ import { storeGroupKey } from './group-key';
 import type { InviteCredentials } from './invite-card';
 import { readInviteCard, type CardUnread, type JoinCard } from './join-invite';
 import { dropJoinKeys, forgetJoinKeys, rememberJoinKeys } from './join-keys';
+import type { JoinRequest } from './join-requests';
+import { REQUEST_PURPOSE, stateOf, type RequestState } from './own-requests';
 import {
-  REQUEST_PURPOSE,
-  requestByCode,
-  type JoinRequest,
-} from './join-requests';
+  endWithoutJoining,
+  joinsOver,
+  questionAbout,
+  standing,
+  type Question,
+} from './replaced-while-joining';
 
 // Approving and rejecting join requests on a member's phone, and learning the answer on
 // the phone that asked (docs/specs/sharing/spec.md, SHARING-190.2 to 229.1; ADR-0039).
-// Nothing here shows anything: the screens of `groups` and Join Group call these.
+// Nothing here shows anything: the screens of `groups` and Join Group call these. Only a
+// join whose data was replaced has no screen left, and is told of by itself
+// (replaced-while-joining.ts).
 
 /** A join request a member's phone listed and could read (SHARING-191.3). It is kept in memory only. */
 export interface ReceivedJoinRequest {
@@ -987,7 +998,7 @@ export async function approveJoinRequest(
 
 const ended = (outcome: 'declined' | 'invalid') =>
   `UPDATE join_requests SET code = NULL, secret = NULL, name = NULL, memberId = NULL,
-     takeover = NULL, copyGroupId = NULL, sent = 0, outcome = '${outcome}' WHERE code = ? AND secret = ?`;
+     takeover = NULL, copyGroupId = NULL, sent = 0, outcome = '${outcome}'`;
 
 /** Whether the request still fits the invite's card, so that a member can approve it (SHARING-212.2). */
 function fitsCard(
@@ -1049,14 +1060,14 @@ type Handover = Extract<JoinResultResponse, { state: 'approved' }>;
 
 /**
  * Whether the snapshot's roster names the device that approved with the key that sealed
- * the box, and this phone with its own user ID and key as a member the snapshot holds
- * (SHARING-218.1).
+ * the box, and this phone with its own key as a member the snapshot holds. The user ID
+ * there is the one the phone had when it asked, which its data may have no more
+ * (SHARING-218.2).
  */
 function rosterFits(
   { records }: SyncSnapshot,
   handover: Handover,
   device: SigningDevice,
-  userId: string,
 ): boolean {
   const entry = (deviceId: string) => {
     const record = records.find(
@@ -1067,8 +1078,7 @@ function rosterFits(
   const own = entry(device.deviceId);
   return (
     entry(handover.deviceId)?.boxKey === handover.senderKey &&
-    own?.userId === userId &&
-    own.boxKey === device.boxKey &&
+    own?.boxKey === device.boxKey &&
     records.some(
       (each) =>
         each.type === 'member' &&
@@ -1086,44 +1096,26 @@ const unfinished = (reason: Unfinished['reason']): Unfinished => ({
 });
 
 /**
- * What the phone holds under a group ID: nothing, a copy that an approval may replace,
- * which is a read-only copy or a group that is no shared ledger, or a shared ledger it
- * is in (SHARING-217.2).
- */
-async function heldGroup(
-  database: SqlExecutor,
-  groupId: string,
-): Promise<'none' | 'copy' | 'ledger'> {
-  const [group] = await database.all<{ ledger: number }>(
-    `SELECT s.groupId IS NOT NULL AND s.readOnly IS NULL AS ledger
-     FROM groups g LEFT JOIN sync_groups s ON s.groupId = g.id WHERE g.id = ?`,
-    [groupId],
-  );
-  if (!group) return 'none';
-  return group.ledger ? 'ledger' : 'copy';
-}
-
-/**
  * Joins the group this phone was approved for (SHARING-216.1 to 219.2): opens the box,
  * saves its keys, takes the snapshot in with the request deleted in the same transaction,
  * and syncs. A copy of the group that the request recorded is replaced in that
  * transaction (SHARING-289.6); any other group of that ID stops the join before a key is
- * saved.
+ * saved, and so does data that has the request no more (SHARING-519.1).
  */
 async function join(
   database: Database,
-  request: JoinRequest,
+  question: Question,
   handover: Handover,
 ): Promise<JoinResult> {
   const url = apiUrl();
-  const device = await signingDevice(database);
-  if (!url || device === 'lost') return unfinished('failed');
+  const { request, signer } = question;
+  // Never another identity than the one it was approved for: data that an import has
+  // brought may have none, and gets none for this.
+  const device =
+    signer &&
+    (await readSigningDevice(database, signer).catch(() => undefined));
+  if (!url || !device || device === 'lost') return unfinished('failed');
   const { groupId, epoch } = handover;
-  // Whoever sealed the box hands over the invite's group, not any group whose ID it
-  // knows: only the copy the user agreed to replace may be replaced.
-  const held = await heldGroup(database, groupId);
-  if (held === 'ledger' || (held === 'copy' && request.copyGroupId !== groupId))
-    return unfinished('failed');
   const opened = openBox({
     recipientSecretKey: device.boxSecretKey,
     senderPublicKey: hexToBytes(handover.senderKey),
@@ -1143,28 +1135,32 @@ async function join(
     // Straight to the secure store: the group is no shared ledger here until the
     // snapshot is in, and the snapshot is what these keys have to open (SHARING-217.2).
     // The entry beside them says first whose each is, for a phone that is removed before
-    // it joins (SHARING-282.1).
-    const save = async (of: number, key: Uint8Array) => {
-      await rememberJoinKeys(request.code, groupId, of);
-      await storeGroupKey(groupId, of, key);
-    };
+    // it joins (SHARING-282.1). In a transaction with the check, so that no data comes in
+    // between with a ledger of that ID, whose key this would be written over.
+    const save = (of: number, key: Uint8Array) =>
+      database.transaction(async (tx) => {
+        if (!(await joinsOver(tx, database, question, groupId)))
+          throw new Error('Not to be joined');
+        await rememberJoinKeys(request.code, groupId, of);
+        await storeGroupKey(groupId, of, key);
+      });
     for (const { epoch: of, key } of keys) await save(of, hexToBytes(key));
-    const [{ userId }] = await database.all<{ userId: string }>(
-      'SELECT userId FROM local_identity',
-    );
     // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.6),
     // and where its repayments were saved among its expenses (LEDGER-393.1).
     let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
     let places: Awaited<ReturnType<typeof readKeptRepaymentPlaces>> = [];
     const taken = await fetchSnapshot(database, ledger, {
-      accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),
+      deviceId: device.deviceId,
+      accepts: (snapshot) => rosterFits(snapshot, handover, device),
       // The group rotated since the approval: the keys after the handover's come from
       // the boxes of those rotations, opened from the handover's key on (SHARING-281.1).
       missingKey: async () => {
-        await fetchKeysToJoin(database, ledger, epoch, save);
+        await fetchBoxes(database, ledger, device, epoch, save);
       },
       replaces: async (tx) => {
-        if ((await heldGroup(tx, groupId)) === 'copy') {
+        const over = await joinsOver(tx, database, question, groupId);
+        if (!over) throw new Error('Not to be joined any more');
+        if (over === 'copy') {
           stores = await readKeptStores(tx, groupId);
           // The phone's own copy, a group that is not shared, goes with its repayments; a
           // read-only copy's stay, for the snapshot to merge or to be sent later
@@ -1210,32 +1206,48 @@ export interface JoinProgress {
 /**
  * Asks the API what became of this phone's request for the invite `code`, and acts on
  * the answer: joins when it was approved (SHARING-210.2 to 222.1). Only an answer to this
- * question ends a request.
+ * question ends a request. A question about it that is on its way already is this one.
  */
-export async function askJoinResult(
+export function askJoinResult(
   database: Database,
   code: string,
   progress: JoinProgress = {},
 ): Promise<JoinResult> {
-  try {
-    return await askOnce(database, code, progress);
-  } finally {
+  const state = stateOf(database, code);
+  state.asking ??= askAndEnd(database, code, state, progress).finally(() => {
+    state.asking = undefined;
     // The request may have ended, and the phone may have joined its group.
     tellDoorbell(database);
+  });
+  return state.asking;
+}
+
+async function askAndEnd(
+  database: Database,
+  code: string,
+  state: RequestState,
+  progress: JoinProgress,
+): Promise<JoinResult> {
+  // The request is asked about for the identity it was read with (SHARING-321.1).
+  const question = await questionAbout(database, code, state);
+  if (!question) return { outcome: 'no-answer' };
+  let joined = false;
+  try {
+    const result = await askOnce(database, question, progress);
+    joined = result.outcome === 'joined';
+    return result;
+  } finally {
+    if (!joined) await endWithoutJoining(database, question);
   }
 }
 
 async function askOnce(
   database: Database,
-  code: string,
+  question: Question,
   progress: JoinProgress,
 ): Promise<JoinResult> {
-  // The request is asked about for the identity it was read with (SHARING-321.1).
-  const { request, signer } = await database.transaction(async (tx) => ({
-    request: await requestByCode(tx, code),
-    signer: await storedDeviceId(tx),
-  }));
-  if (!request) return { outcome: 'no-answer' };
+  const { request, signer, state } = question;
+  const { code } = request;
   const answer = await send(
     database,
     'GET',
@@ -1244,19 +1256,26 @@ async function askOnce(
     signer,
   );
   if (!answer) return { outcome: 'no-answer' };
-  const mine = [code, request.secret];
+  /**
+   * Writes what the answer says of the request, if the data still has it: all of it can
+   * have been replaced, and the user have asked again under the invite (SHARING-521.1).
+   */
+  const write = (change: string, parameters: SqlValue[] = [], ends = false) =>
+    database.transaction(async (tx) => {
+      if (!(await standing(tx, database, question)).here) return false;
+      // Whatever joining saved for a request goes before it does: an app that is killed
+      // in between still has the request, whose next answer ends it.
+      if (ends) await dropJoinKeys(tx, code).catch(() => undefined);
+      await tx.run(`${change} WHERE code = ?`, [...parameters, code]);
+      return true;
+    });
   const refusal = refusalIn(answer);
   if (refusal === 'no-invite') {
-    // Whatever joining saved for it goes with it.
-    await dropJoinKeys(database, code).catch(() => undefined);
-    await database.run(ended('invalid'), mine);
+    question.ended = await write(ended('invalid'), [], true);
     return { outcome: 'invalid' };
   }
   if (refusal === 'already-a-member') {
-    await database.run(
-      'DELETE FROM join_requests WHERE code = ? AND secret = ?',
-      mine,
-    );
+    question.ended = await write('DELETE FROM join_requests', [], true);
     return { outcome: 'already-a-member' };
   }
   if (answer.status !== 200 || !isJoinResultResponse(answer.said))
@@ -1264,29 +1283,21 @@ async function askOnce(
   const result = answer.said;
 
   if (result.state === 'approved') {
-    await database.run(
-      `UPDATE join_requests SET sent = 1, outcome = 'approved'
-       WHERE code = ? AND secret = ?`,
-      mine,
-    );
+    state.groupId = result.groupId;
+    await write("UPDATE join_requests SET sent = 1, outcome = 'approved'");
     progress.onApproved?.();
-    return join(database, request, result);
-  }
-  if (request.outcome === 'approved') {
-    // The API holds no handover for a phone that this phone's data says was approved.
-    if (result.state !== 'none') return unfinished('failed');
-    // Another phone took its member over before it joined (SHARING-282.1): the keys it
-    // saved go too.
-    await dropJoinKeys(database, code).catch(() => undefined);
-    await database.run(ended('declined'), mine);
-    return { outcome: 'declined' };
+    return join(database, question, result);
   }
   if (result.state === 'none') {
     // The API never took a request that is not sent, and nothing sends it again.
     if (!request.sent) return { outcome: 'not-sent' };
-    await database.run(ended('declined'), mine);
+    // Declined; or another phone took the member it was approved for over before it
+    // joined (SHARING-282.1).
+    question.ended = await write(ended('declined'), [], true);
     return { outcome: 'declined' };
   }
+  // The API holds no handover for a phone that this phone's data says was approved.
+  if (request.outcome === 'approved') return unfinished('failed');
 
   // It waits: the API has it, whatever this phone knew. A member can approve it only
   // while it fits the card, so the person is asked to choose again when it does not.
@@ -1301,9 +1312,6 @@ async function askOnce(
       : fitsCard(card, request)
         ? null
         : 'choose-again';
-  await database.run(
-    'UPDATE join_requests SET sent = 1, outcome = ? WHERE code = ? AND secret = ?',
-    [outcome, ...mine],
-  );
+  await write('UPDATE join_requests SET sent = 1, outcome = ?', [outcome]);
   return { outcome: outcome ?? 'waiting' };
 }

@@ -181,6 +181,21 @@ export const join = {
     '再次申請時需要邀請連結。',
   ),
   'join.keepWaiting': label('Keep Waiting', '繼續等待'),
+  'join.replacedTitle': label('Unable to Join Group', '無法加入群組'),
+  'join.replacedByMove': phrase(
+    { group: 'text' },
+    ({ group }) =>
+      `The data on this phone was replaced before this phone finished joining ${group}. To join, ask a member for a new link.`,
+    ({ group }) =>
+      `這部手機完成加入「${group}」之前，手機上的資料已被取代。如要加入，請向群組成員索取新連結。`,
+  ),
+  'join.replaced': phrase(
+    { group: 'text' },
+    ({ group }) =>
+      `The data on this phone was replaced before this phone finished joining ${group}. To join, open the invite link again.`,
+    ({ group }) =>
+      `這部手機完成加入「${group}」之前，手機上的資料已被取代。如要加入，請再次開啟邀請連結。`,
+  ),
   'join.replaceYours': label('Replace Your Copy?', '要取代你的副本嗎？'),
   'join.replaceCopy': label('Replace This Copy?', '要取代這份副本嗎？'),
   'join.requestsCount.one': label('1 person wants to join', '有 1 人想加入'),
