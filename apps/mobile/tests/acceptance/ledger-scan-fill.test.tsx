@@ -55,7 +55,7 @@ import {
 import { allowWrites, settle } from './shell-appearance-app';
 import { invoiceCodes } from './taiwan-invoice-codes';
 
-// What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.1), and what stays
+// What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.2), and what stays
 // when the reading is stopped (LEDGER-587.1): the text of made-up receipts
 // goes through the app's own scan and the domain package's readReceipt. So do the codes of made-up
 // Taiwan e-invoices (LEDGER-602.1), through its readInvoice.
@@ -281,15 +281,7 @@ const NETFLIX = receipt({
   total: '15.99',
 });
 /** Of this one, only the date is read, and it is after today. */
-const ONLY_TOMORROW = receipt({
-  date: '31/10/2026',
-  items: [
-    ['Soup', '6.50'],
-    ['Rye Bread', '4.00'],
-    ['Subtotal', '10.50'],
-    ['Total'],
-  ],
-});
+const ONLY_TOMORROW = receipt({ date: '31/10/2026', items: [['Total']] });
 
 test.each([
   ['no store', NO_STORE, { ...GROCER_FILLED, title: '' }],
@@ -309,7 +301,7 @@ test.each([
     { ...GROCER_FILLED, date: '2026-10-30' },
   ],
 ])(
-  '[LEDGER-581.1] keeps nothing of the first receipt when the second has %s',
+  '[LEDGER-581.2] keeps nothing of the first receipt when the second has %s',
   async (_, second, shown) => {
     await openForm();
     await doScan([DELI]);
@@ -324,7 +316,17 @@ test.each([
   },
 );
 
-test('[LEDGER-581.1] has the first category again when the second receipt has no store', async () => {
+test('[LEDGER-581.2] keeps nothing of the first receipt when only an item is read of the second', async () => {
+  await openForm();
+  await doScan([DELI]);
+  expect(formShows()).toEqual(DELI_FILLED);
+
+  await doScan([receipt({ items: [['Soup', '6.50'], ['Total']] })]);
+
+  expect(formShows()).toEqual(EMPTY);
+});
+
+test('[LEDGER-581.2] has the first category again when the second receipt has no store', async () => {
   await openForm();
   const before = formCategory();
   await doScan([NETFLIX]);
@@ -336,7 +338,7 @@ test('[LEDGER-581.1] has the first category again when the second receipt has no
   expect(formCategory()).toBe(before);
 });
 
-test('[LEDGER-581.1] keeps the category that the user chose between two receipts', async () => {
+test('[LEDGER-581.2] keeps the category that the user chose between two receipts', async () => {
   await openForm();
   await doScan([NETFLIX]);
   await fillForm({ category: 'Shopping' });
@@ -364,7 +366,7 @@ test.each(
     ).map((each) => [when, ...each] as const),
   ),
 )(
-  '[LEDGER-581.1] keeps what the user changed %s, %s and takes the rest from the second receipt',
+  '[LEDGER-581.2] keeps what the user changed %s, %s and takes the rest from the second receipt',
   async (when, _, changed, dates) => {
     const change = async () => {
       if (dates.length === 0) await fillForm(changed);
@@ -422,7 +424,7 @@ test.each([
     1,
   ],
 ])(
-  '[LEDGER-581.1] keeps what the first receipt filled in when the second scan %s',
+  '[LEDGER-581.2] keeps what the first receipt filled in when the second scan %s',
   async (_, prepare, messages) => {
     await openForm();
     await doScan([DELI]);

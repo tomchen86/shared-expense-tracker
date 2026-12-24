@@ -1056,7 +1056,7 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 ### Requirement: INSIGHTS-50.1 Tapping a card on the category expenses screen pushes its details screen
 
-WHEN the user taps a card on the category expenses screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.6) in the same tab, the same as when opened from the expense list or the group's screen, with the title and the URL LEDGER-36.1 and GROUPS-63.1 give for that tab, and with the same tab still selected in the tab bar; tapping two times in a row also pushes only one details screen, and going back or pressing Android's back button returns to the category expenses screen.
+WHEN the user taps a card on the category expenses screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.7) in the same tab, the same as when opened from the expense list or the group's screen, with the title and the URL LEDGER-36.1 and GROUPS-63.1 give for that tab, and with the same tab still selected in the tab bar; tapping two times in a row also pushes only one details screen, and going back or pressing Android's back button returns to the category expenses screen.
 
 #### Scenario: personal Insights
 

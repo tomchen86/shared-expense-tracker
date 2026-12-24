@@ -415,10 +415,10 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
 }
 
 /**
- * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.6):
- * each stored amount, or each stored item with who shares it, then, while they leave some
- * of the expense's amount, what is left over with its way and the people who share it,
- * when not everyone does, or each sharer's percentage of it.
+ * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.7):
+ * each stored amount, or each stored item with who shares it and the discount on all of them,
+ * then, while they leave some of the expense's amount, what is left over with its way and the
+ * people who share it, when not everyone does, or each sharer's percentage of it.
  */
 function amountRows(
   t: Translate,
@@ -443,14 +443,19 @@ function amountRows(
           ? item.people.map(name).join(t('common.listSeparator'))
           : t('ledger.everyone'),
       ]);
+  const discountMinor = byItem?.discountMinor ?? 0;
   const left =
-    expense.amountMinor -
+    expense.amountMinor +
+    discountMinor -
     (byAmount?.amounts ?? byItem!.items.map((item) => item.amountMinor)).reduce(
       (sum, amount) => sum + amount,
       0,
     );
   return [
     ...rows,
+    ...(discountMinor > 0
+      ? [[t('ledger.discount'), `-${money(discountMinor)}`] as [string, string]]
+      : []),
     ...(left > 0
       ? [
           [

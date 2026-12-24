@@ -476,7 +476,7 @@ async function importOnNewPhone(file: string) {
   return app;
 }
 
-/** The lines of the details open on the tab that name a way an expense is split (LEDGER-287.4). */
+/** The lines of the details open on the tab that name a way an expense is split (LEDGER-287.5). */
 const waysOn = (tabName: string) =>
   detailLinesOn(tabName).filter((line) =>
     ['Equally', 'By percentage', 'By amount', 'By item'].includes(line),
@@ -625,7 +625,7 @@ test.each([
   },
 );
 
-test('[BACKUP-14.1] [LEDGER-287.4] shows the way the money of an expense gives after an import whose expense record writes the value of its money unit twice, the last with no split', async () => {
+test('[BACKUP-14.1] [LEDGER-287.5] shows the way the money of an expense gives after an import whose expense record writes the value of its money unit twice, the last with no split', async () => {
   const taylors = await taylorsFile();
   const [taylor, casey] = ['Taylor', 'Casey'].map((name) =>
     idIn(taylors, 'group_members', `name = '${name}'`),

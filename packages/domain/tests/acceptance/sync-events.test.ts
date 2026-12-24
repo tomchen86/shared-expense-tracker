@@ -403,7 +403,7 @@ test.each<[string, object]>([
   ['a payment that falls short', { payments: [share('casey', 10000)] }],
   ['no payments', { payments: [] }],
   ['no shares', { shares: [] }],
-])('[SYNC-8.2] refuses 10001 with %s for its sum', (_case, changes) => {
+])('[SYNC-8.3] refuses 10001 with %s for its sum', (_case, changes) => {
   expect(judge(dinnerMoney(changes))).toEqual(refused('sum'));
 });
 
@@ -428,7 +428,7 @@ test.each<[string, object]>([
       shares: [share('blake', LIMIT - 1), share('taylor', 1)],
     },
   ],
-])('[SYNC-8.2] accepts money with %s', (_case, changes) => {
+])('[SYNC-8.3] accepts money with %s', (_case, changes) => {
   const content = dinnerMoney(changes);
 
   expect(judge(content)).toEqual(VALID(content));

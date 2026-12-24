@@ -4882,7 +4882,7 @@ WHEN the box is opened, the mobile app SHALL write each group key in it to the e
 
 ### Requirement: SHARING-218.1 Confirms the snapshot's roster before importing
 
-WHEN a snapshot downloaded while joining is judged one that can be imported (SYNC-98.9), the mobile app SHALL confirm its roster records before importing it (SYNC-250.2): it has the record of the approving phone, that is, the one whose ID is the response's `deviceId`, and its box public key is the `senderKey` used to open the box; it has this phone's own record, whose user ID is your user ID, whose box public key is this phone's, and whose member it represents is a member in the snapshot whose two units have arrived and who is not removed from the group. IF any one of these does not hold, THEN the mobile app SHALL not import, and write nothing to the local data, and joining is not done, with the reason that something went wrong.
+WHEN a snapshot downloaded while joining is judged one that can be imported (SYNC-98.10), the mobile app SHALL confirm its roster records before importing it (SYNC-250.2): it has the record of the approving phone, that is, the one whose ID is the response's `deviceId`, and its box public key is the `senderKey` used to open the box; it has this phone's own record, whose user ID is your user ID, whose box public key is this phone's, and whose member it represents is a member in the snapshot whose two units have arrived and who is not removed from the group. IF any one of these does not hold, THEN the mobile app SHALL not import, and write nothing to the local data, and joining is not done, with the reason that something went wrong.
 
 #### Scenario: the roster matches
 

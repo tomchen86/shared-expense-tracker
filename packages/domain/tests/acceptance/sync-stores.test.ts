@@ -315,7 +315,7 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.9: a snapshot that holds stores
+// SYNC-98.10: a snapshot that holds stores
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -343,7 +343,7 @@ const snapshotWith = (...records: unknown[]) => ({
   ],
 });
 
-test('[SYNC-98.9] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
+test('[SYNC-98.10] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
   const contents = [
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: STARBUCKS })),
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: null })),
@@ -381,7 +381,7 @@ test.each<[string, unknown]>([
     'a store on a member',
     always('member', BLAKE_ID, { name: 'Blake', removed: false, store: STALL }),
   ],
-])('[SYNC-98.9] refuses a snapshot with %s', (_name, record) => {
+])('[SYNC-98.10] refuses a snapshot with %s', (_name, record) => {
   expect({
     valid: checkSyncSnapshot(
       snapshotWith(always('expense', 'dinner', { ...DINNER, store: STALL })),
@@ -474,7 +474,7 @@ test.each<[string, unknown]>([
   expect(verdictOn(dinnerWithStore(value))).toBe('structure');
 });
 
-test('[SYNC-540.1] [SYNC-98.9] a snapshot may hold a store with its short address', () => {
+test('[SYNC-540.1] [SYNC-98.10] a snapshot may hold a store with its short address', () => {
   const content = snapshotWith(
     always('expense', 'dinner', { ...DINNER, store: STARBUCKS_SHORT }),
   );
@@ -486,7 +486,7 @@ test('[SYNC-540.1] [SYNC-98.9] a snapshot may hold a store with its short addres
 });
 
 test.each(BROKEN_SHORT_ADDRESSES)(
-  '[SYNC-540.1] [SYNC-98.9] refuses a snapshot that holds a store with %s',
+  '[SYNC-540.1] [SYNC-98.10] refuses a snapshot that holds a store with %s',
   (_case, value) => {
     const statusWith = (held: unknown) =>
       checkSyncSnapshot(

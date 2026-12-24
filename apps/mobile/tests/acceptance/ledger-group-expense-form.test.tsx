@@ -699,7 +699,7 @@ test('[LEDGER-49.2] leaves former members out of Split Between', async () => {
 
 // Choosing another group
 
-test('[LEDGER-50.5] makes you the only payer and splits between everyone, equally, when a group is first chosen', async () => {
+test('[LEDGER-50.6] makes you the only payer and splits between everyone, equally, when a group is first chosen', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -723,7 +723,7 @@ test('[LEDGER-50.5] makes you the only payer and splits between everyone, equall
   ]);
 });
 
-test('[LEDGER-50.5] [LEDGER-54.3] splits between everyone in the order of Members when Add is pressed right after the group is chosen', async () => {
+test('[LEDGER-50.6] [LEDGER-54.3] splits between everyone in the order of Members when Add is pressed right after the group is chosen', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await openNewExpense();
@@ -744,7 +744,7 @@ test('[LEDGER-50.5] [LEDGER-54.3] splits between everyone in the order of Member
   );
 });
 
-test('[LEDGER-50.5] goes back to you as the only payer, everyone in the split and Equally, with no percentage kept, when another group is chosen', async () => {
+test('[LEDGER-50.6] goes back to you as the only payer, everyone in the split and Equally, with no percentage kept, when another group is chosen', async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
   await newExpenseIn('Brisbane');
   await choosePayers('Casey');
@@ -771,7 +771,7 @@ test('[LEDGER-50.5] goes back to you as the only payer, everyone in the split an
   expect(percentageTexts(YOU, 'Casey')).toEqual(['', '']);
 });
 
-test('[LEDGER-50.5] keeps the payers, what was typed for them, the split, the way and the percentages when the same group is chosen again', async () => {
+test('[LEDGER-50.6] keeps the payers, what was typed for them, the split, the way and the percentages when the same group is chosen again', async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: [] });
   await newExpenseIn('Brisbane');
   await fillForm({ amount: '100.01' });
@@ -798,7 +798,7 @@ test('[LEDGER-50.5] keeps the payers, what was typed for them, the split, the wa
   expect(percentageTexts('Casey', YOU)).toEqual(['30', '70']);
 });
 
-test('[LEDGER-50.5] clears the group, the payers, the split and the way when the switch is turned off', async () => {
+test('[LEDGER-50.6] clears the group, the payers, the split and the way when the switch is turned off', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
   await choosePayers('Casey', 'Blake');
