@@ -24,6 +24,7 @@ import {
   addExpense,
   addPersonalExpense,
   apiSql,
+  beforeReaching,
   copyOfData,
   deviceId,
   keyEntry,
@@ -31,6 +32,7 @@ import {
   loseAnswerOn,
   mark,
   memberIds,
+  noAnswerOn,
   secureStoreEntries,
   secureStoreEntry,
   sentBy,
@@ -105,6 +107,192 @@ async function membersAndYou(phone: Phone, groupId: string) {
   };
 }
 
+/** Taylor's phone makes an invite for Brisbane, which has none that is valid. */
+async function newLink(taylor: Phone, invite: Inviting): Promise<Inviting> {
+  const made = await on(taylor, () =>
+    taylor.sharing.prepareInvite(taylor.database, invite.brisbane),
+  );
+  if (typeof made === 'string') throw new Error(`No invite: ${made}`);
+  return { ...invite, code: made.code, secret: made.secret };
+}
+
+/**
+ * Taylor's phone approves the phone's request, unless it declines it or has approved it
+ * already, and the phone asks what became of it, and joins. One answer stays on its way
+ * until `arrives` is called, which resolves with how that ended: the content of the
+ * snapshot, the last thing the phone asks for, or the result of the request, the first.
+ */
+async function startsToJoin(
+  phone: Phone,
+  invite: Inviting,
+  {
+    held = 'snapshot' as 'snapshot' | 'result',
+    taylor = 'approves' as 'approves' | 'declines' | 'has approved',
+  } = {},
+) {
+  const N = await deviceId(phone);
+  if (taylor === 'approves') await approves(invite.taylor, invite.brisbane, N);
+  if (taylor === 'declines')
+    expect(
+      await on(invite.taylor, async () =>
+        invite.taylor.sharing.rejectJoinRequest(
+          invite.taylor.database,
+          invite.brisbane,
+          await requestOf(invite.taylor, invite.brisbane, N),
+        ),
+      ),
+    ).toMatchObject({ outcome: 'rejected' });
+  setClock(phone, LATER);
+  const asked = shown<void>();
+  const arrived = shown<void>();
+  whenAnswered(
+    'GET',
+    async () => {
+      asked.show();
+      await arrived.seen;
+    },
+    held === 'result'
+      ? `/invites/${invite.code}/request`
+      : `/groups/${invite.brisbane}/snapshots/`,
+  );
+  const joining = on(phone, () =>
+    phone.sharing.askJoinResult(phone.database, invite.code),
+  );
+  await Promise.race([
+    asked.seen,
+    joining.then((ended) => {
+      throw new Error(`Joining has ended: ${JSON.stringify(ended)}`);
+    }),
+  ]);
+  return {
+    arrives: () => {
+      arrived.show();
+      return joining;
+    },
+  };
+}
+
+/** The entries of the phone's secure store that are neither its seed nor a key of `ledgers`. */
+const strayEntries = async (phone: Phone, ledgers: string[]) => {
+  const id = await deviceId(phone);
+  return secureStoreEntries(phone).filter(
+    (name) =>
+      !name.includes(id) &&
+      !ledgers.some((ledger) => name.startsWith(`group-key.${ledger}.`)),
+  );
+};
+
+/**
+ * The phone imports the copy of the data. It is the phone started last, so these modules
+ * are its own: what they keep in memory of its data hears of the import too.
+ */
+async function imports(phone: Phone, copy: string) {
+  expect(jest.requireActual('../../src/sharing')).toBe(phone.sharing);
+  const { importData } = jest.requireActual<
+    typeof import('../../src/backup/import')
+  >('../../src/backup/import');
+  await on(phone, () =>
+    importData(phone.database, copy, (replace) =>
+      phone.database.transaction(replace),
+    ),
+  );
+}
+
+/** The request of `device` as the member's phone lists it. */
+const requestOf = async (member: Phone, groupId: string, device: string) =>
+  (
+    await on(member, () =>
+      member.sharing.listReceivedJoinRequests(member.database, groupId),
+    )
+  ).find((request) => request.deviceId === device)!;
+
+/** The codes of the requests the API holds for the device. */
+const requestsAtTheApi = async (device: string) =>
+  (
+    await apiSql()<{ code: string }[]>`
+      SELECT code FROM invite_join_requests WHERE device_id = ${device}`
+  ).map(({ code }) => code);
+
+/** Tokyo, which Taylor and Casey have on their phones and Dana's phone is not in. */
+async function tokyoWithCasey(taylor: Phone) {
+  const tokyo = await sharesGroup(taylor, 'Tokyo');
+  const casey = await phoneOf('Casey', tokyo);
+  setClock(casey, LATER);
+  await approves(taylor, tokyo.brisbane, await asks(casey, tokyo));
+  expect(
+    await on(casey, () =>
+      casey.sharing.askJoinResult(casey.database, tokyo.code),
+    ),
+  ).toMatchObject({ outcome: 'joined' });
+  await sync(casey, tokyo.brisbane);
+  const { Casey } = await memberIds(taylor, tokyo.brisbane);
+  return { tokyo, Casey };
+}
+
+/** What of a request the phone sends under the invite, as a new member unless told otherwise. */
+type Asking = Parameters<typeof asks>[2];
+
+/**
+ * The phone opens the link and sends a request, whatever the API makes of it: resolves
+ * with how that ended. `asks` is for one that the API takes.
+ */
+const sends = (
+  phone: Phone,
+  invite: Inviting,
+  { name = 'Dana K.', copyGroupId = null }: Asking = {},
+) =>
+  on(phone, () =>
+    phone.sharing.sendJoinRequest(
+      phone.database,
+      {
+        code: invite.code,
+        secret: invite.secret,
+        groupName: 'Brisbane',
+        name,
+        memberId: null,
+        sent: 0,
+        copyGroupId,
+      },
+      phone.identity.userId,
+      true,
+      () => undefined,
+    ),
+  );
+
+/** The phone cancels its request under the invite. It is the phone started last. */
+async function cancels(phone: Phone, { code }: Inviting) {
+  expect(jest.requireActual('../../src/sharing')).toBe(phone.sharing);
+  const { cancelJoinRequest } = jest.requireActual<
+    typeof import('../../src/sharing/join-requests')
+  >('../../src/sharing/join-requests');
+  const request = (await phone.sharing.listJoinRequests(phone.database)).find(
+    (each) => each.code === code,
+  );
+  if (!request || request.code === null) throw new Error('No such request');
+  return on(phone, () => cancelJoinRequest(phone.database, request));
+}
+
+/** Whether the group is a shared ledger on the phone, which the phone is in. */
+const isLedger = async (phone: Phone, groupId: string) =>
+  (await hasGroup(phone, groupId)) &&
+  (await copyOn(phone, groupId)) === undefined;
+
+const asksForResult = (phone: Phone, { code }: Inviting) =>
+  on(phone, () => phone.sharing.askJoinResult(phone.database, code));
+
+/** Lunch, added to the group on one phone, reaches the other. */
+async function expectLunchReaches(from: Phone, to: Phone, groupId: string) {
+  await addExpense(from, {
+    title: 'Lunch',
+    payer: 'Taylor',
+    sharers: ['Taylor'],
+    group: groupId,
+  });
+  await sync(from, groupId);
+  await sync(to, groupId);
+  expect(await titles(to, groupId)).toContain('Lunch');
+}
+
 describe('SHARING-515.1', () => {
   test('[SHARING-515.1] [SHARING-271.1] leaves neither the API nor any phone with the new phone in a group its old phone is not in, when its request there is approved before Replace', async () => {
     const { taylor, dana } = await danaIn();
@@ -136,7 +324,7 @@ describe('SHARING-515.1', () => {
   });
 });
 
-describe('SHARING-516.1 to 518.1', () => {
+describe('requests that a takeover could answer', () => {
   /**
    * Dana's phone, which is in Brisbane and in Osaka, and the new phone, which has the
    * personal expense Tea and has asked to take over Dana in Brisbane. Unless `answered`,
@@ -158,37 +346,6 @@ describe('SHARING-516.1 to 518.1', () => {
     });
     return { ...world, osaka, fresh, N };
   }
-
-  /** Tokyo, which Taylor and Casey have on their phones and Dana's phone is not in. */
-  async function tokyoWithCasey(taylor: Phone) {
-    const tokyo = await sharesGroup(taylor, 'Tokyo');
-    const casey = await phoneOf('Casey', tokyo);
-    setClock(casey, LATER);
-    await approves(taylor, tokyo.brisbane, await asks(casey, tokyo));
-    expect(
-      await on(casey, () =>
-        casey.sharing.askJoinResult(casey.database, tokyo.code),
-      ),
-    ).toMatchObject({ outcome: 'joined' });
-    await sync(casey, tokyo.brisbane);
-    const { Casey } = await memberIds(taylor, tokyo.brisbane);
-    return { tokyo, Casey };
-  }
-
-  /** The request of `device` as the member's phone lists it. */
-  const requestOf = async (member: Phone, groupId: string, device: string) =>
-    (
-      await on(member, () =>
-        member.sharing.listReceivedJoinRequests(member.database, groupId),
-      )
-    ).find((request) => request.deviceId === device)!;
-
-  /** The codes of the requests the API holds for the device. */
-  const requestsAtTheApi = async (device: string) =>
-    (
-      await apiSql()<{ code: string }[]>`
-        SELECT code FROM invite_join_requests WHERE device_id = ${device}`
-    ).map(({ code }) => code);
 
   test.each([
     ['which the new phone does not know', false],
@@ -294,12 +451,19 @@ describe('SHARING-516.1 to 518.1', () => {
     },
   );
 
-  test('[SHARING-516.1] cancels a request that must choose again, which the API may hold as a takeover though the phone never got its answer', async () => {
-    const { invite, taylor, dana, brisbane } = await danaIn();
+  /**
+   * The new phone, which has the personal expense Tea, has asked to join Brisbane as Casey,
+   * and Casey has got a phone since, as the invite's card says: once the new phone asks for
+   * the result, its request must choose again.
+   */
+  async function caseyIsTaken() {
+    const world = await danaIn();
+    const { invite, taylor, dana, brisbane } = world;
     const osaka = (await sharesGroup(dana, 'Osaka')).brisbane;
     const { Casey } = await memberIds(taylor, brisbane);
     const fresh = await phoneOf('Dana K.', invite);
     setClock(fresh, LATER);
+    await addPersonalExpense(fresh, 'Tea');
     const N = await asks(fresh, invite, { memberId: Casey });
     const casey = await phoneOf('Casey', invite);
     setClock(casey, LATER);
@@ -308,11 +472,9 @@ describe('SHARING-516.1 to 518.1', () => {
       brisbane,
       await asks(casey, invite, { memberId: Casey }),
     );
-    expect(
-      await on(casey, () =>
-        casey.sharing.askJoinResult(casey.database, invite.code),
-      ),
-    ).toMatchObject({ outcome: 'joined' });
+    expect(await asksForResult(casey, invite)).toMatchObject({
+      outcome: 'joined',
+    });
     // The invite's card says from now on that Casey has a phone (SHARING-109.3).
     const from = mark();
     await on(taylor, async () =>
@@ -327,11 +489,15 @@ describe('SHARING-516.1 to 518.1', () => {
       ),
     );
     setClock(fresh, LATER);
-    expect(
-      await on(fresh, () =>
-        fresh.sharing.askJoinResult(fresh.database, invite.code),
-      ),
-    ).toEqual({ outcome: 'choose-again' });
+    return { ...world, osaka, fresh, N };
+  }
+
+  test('[SHARING-516.1] cancels a request that must choose again, which the API may hold as a takeover though the phone never got its answer', async () => {
+    const { invite, taylor, dana, brisbane, osaka, fresh, N } =
+      await caseyIsTaken();
+    expect(await asksForResult(fresh, invite)).toEqual({
+      outcome: 'choose-again',
+    });
     const [stored] = await fresh.sharing.listJoinRequests(fresh.database);
     if (stored.code === null) throw new Error('The request has ended');
     loseAnswerOn('PUT', `/invites/${invite.code}/request`);
@@ -468,6 +634,133 @@ describe('SHARING-516.1 to 518.1', () => {
     expect(await devicesIn(brisbane)).toContain(D);
   });
 
+  test('[SHARING-518.1] replaces nothing when a request comes to need choosing again while the group keys are being saved', async () => {
+    const { invite, dana, osaka, fresh } = await caseyIsTaken();
+    let found: unknown;
+
+    const { received, sent } = await transfers(dana, fresh, {
+      beforeWrite: async () => {
+        found = await asksForResult(fresh, invite);
+      },
+    });
+
+    expect(found).toEqual({ outcome: 'choose-again' });
+    expect(received).toMatchObject({ outcome: 'failed' });
+    expect(sent).toEqual(STOPPED);
+    expect(await finishesOf(fresh)).toEqual([]);
+    expect(await personalTitles(fresh)).toEqual(['Tea']);
+    expect(secureStoreEntry(fresh, keyEntry(osaka, 1))).toBeUndefined();
+    expect(await fresh.sharing.listJoinRequests(fresh.database)).toMatchObject([
+      { code: invite.code, outcome: 'choose-again' },
+    ]);
+  });
+
+  /** How long an answer that Replace meets on its way still takes: longer than a move without it. */
+  const STILL_ON_ITS_WAY = 1_000;
+
+  test('[SHARING-525.1] [SHARING-516.1] cancels a takeover that is still being sent only once the API has answered, so that nothing is left to approve', async () => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    const osaka = (await sharesGroup(dana, 'Osaka')).brisbane;
+    const { Dana } = await memberIds(taylor, brisbane);
+    const fresh = await phoneOf('Dana K.', invite);
+    setClock(fresh, LATER);
+    const onItsWay = shown<void>();
+    const reaches = shown<void>();
+    const path = `/invites/${invite.code}/request`;
+    beforeReaching('PUT', path, async () => {
+      onItsWay.show();
+      await reaches.seen;
+    });
+    let sending: Promise<unknown> = Promise.resolve();
+    let cancelledEarly: unknown;
+    let left: unknown;
+    let approval: unknown;
+    const arrives = async () => {
+      cancelledEarly ??= (await pathsOf(fresh, 'DELETE')).filter(
+        (each) => each === path,
+      );
+      reaches.show();
+      await sending;
+    };
+
+    const { received, sent, newer } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        sending = asks(fresh, invite, { memberId: Dana, takeover: true });
+        await onItsWay.seen;
+        setTimeout(() => void arrives(), STILL_ON_ITS_WAY);
+      },
+      afterWrite: async () => {
+        await arrives();
+        await sync(taylor);
+        const N = await deviceId(fresh);
+        const listed = await requestOf(taylor, brisbane, N);
+        left = listed;
+        if (listed)
+          approval = await on(taylor, () =>
+            taylor.sharing.approveJoinRequest(
+              taylor.database,
+              brisbane,
+              listed,
+            ),
+          );
+        setClock(fresh, LATER);
+      },
+    });
+
+    expect({ cancelledEarly, left, approval }).toEqual({
+      cancelledEarly: [],
+      left: undefined,
+      approval: undefined,
+    });
+    expect([received, sent]).toEqual([MOVED, MOVED]);
+    for (const group of [brisbane, osaka])
+      expect(await copyOn(newer, group)).toBeUndefined();
+    await expectLunchReaches(newer, taylor, brisbane);
+  });
+
+  test.each([
+    ['finishes the move once the API answers', true],
+    ['replaces nothing when the answer never comes', false],
+  ])(
+    '[SHARING-525.1] cancels no request twice that the user is cancelling at Replace, and %s',
+    async (_, answered) => {
+      const { invite, dana, fresh } = await danaAskedFor();
+      const onItsWay = shown<void>();
+      let cancelling: Promise<unknown> = Promise.resolve();
+      whenAnswered(
+        'DELETE',
+        async () => {
+          onItsWay.show();
+          await sleep(STILL_ON_ITS_WAY);
+          if (!answered) throw new TypeError('Network request failed');
+        },
+        `/invites/${invite.code}/request`,
+      );
+
+      const { received, sent } = await transfers(dana, fresh, {
+        beforeReplace: async () => {
+          cancelling = cancels(fresh, invite);
+          await onItsWay.seen;
+        },
+      });
+
+      expect(await cancelling).toMatchObject({
+        kind: answered ? 'cancelled' : 'failed',
+      });
+      if (answered) expect([received, sent]).toEqual([MOVED, MOVED]);
+      else {
+        expect(received).toMatchObject({ outcome: 'failed' });
+        expect(sent).toEqual(STOPPED);
+        expect(await personalTitles(fresh)).toEqual(['Tea']);
+      }
+      expect(
+        (await pathsOf(fresh, 'DELETE')).filter((path) =>
+          path.startsWith('/invites/'),
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
   test('[SHARING-516.1] cancels no request to join as a new member, and none that a member has declined', async () => {
     const { taylor, dana, fresh, N } = await danaKAsked();
     const { tokyo, Casey } = await tokyoWithCasey(taylor);
@@ -502,7 +795,7 @@ describe('SHARING-516.1 to 518.1', () => {
   });
 });
 
-describe('SHARING-519.1', () => {
+describe('data replaced while the phone joins', () => {
   /**
    * Dana's phone is in Osaka, and has a read-only copy of Brisbane, whose expense Snack it
    * never sent. Taylor's phone, which removed it, has invited with a new link since.
@@ -522,15 +815,6 @@ describe('SHARING-519.1', () => {
     return { ...world, osaka, link: await newLink(taylor, invite) };
   }
 
-  /** Taylor's phone makes an invite for Brisbane, which has none that is valid. */
-  async function newLink(taylor: Phone, invite: Inviting): Promise<Inviting> {
-    const made = await on(taylor, () =>
-      taylor.sharing.prepareInvite(taylor.database, invite.brisbane),
-    );
-    if (typeof made === 'string') throw new Error(`No invite: ${made}`);
-    return { ...invite, code: made.code, secret: made.secret };
-  }
-
   /** On the phone, Brisbane is a read-only copy with Snack, which still waits to be sent. */
   async function expectSnackInACopy(phone: Phone, brisbane: string) {
     expect(await copyOn(phone, brisbane)).toMatchObject({
@@ -540,79 +824,11 @@ describe('SHARING-519.1', () => {
     expect(await unsent(phone, brisbane)).toHaveLength(1);
   }
 
-  /**
-   * Taylor's phone approves the phone's request, and the phone asks what became of it, and
-   * joins. One answer stays on its way until `arrives` is called, which resolves with how
-   * joining ended: the content of the snapshot, the last thing the phone asks for, or the
-   * approval itself, the first.
-   */
-  async function startsToJoin(
-    phone: Phone,
-    invite: Inviting,
-    held: 'snapshot' | 'approval' = 'snapshot',
-  ) {
-    await approves(invite.taylor, invite.brisbane, await deviceId(phone));
-    setClock(phone, LATER);
-    const asked = shown<void>();
-    const arrived = shown<void>();
-    whenAnswered(
-      'GET',
-      async () => {
-        asked.show();
-        await arrived.seen;
-      },
-      held === 'approval'
-        ? `/invites/${invite.code}/request`
-        : `/groups/${invite.brisbane}/snapshots/`,
-    );
-    const joining = on(phone, () =>
-      phone.sharing.askJoinResult(phone.database, invite.code),
-    );
-    await Promise.race([
-      asked.seen,
-      joining.then((ended) => {
-        throw new Error(`Joining has ended: ${JSON.stringify(ended)}`);
-      }),
-    ]);
-    return {
-      arrives: () => {
-        arrived.show();
-        return joining;
-      },
-    };
-  }
-
-  /** The entries of the phone's secure store that are neither its seed nor a key of `ledgers`. */
-  const strayEntries = async (phone: Phone, ledgers: string[]) => {
-    const id = await deviceId(phone);
-    return secureStoreEntries(phone).filter(
-      (name) =>
-        !name.includes(id) &&
-        !ledgers.some((ledger) => name.startsWith(`group-key.${ledger}.`)),
-    );
-  };
-
-  /**
-   * The phone imports the copy of the data. It is the phone started last, so these modules
-   * are its own: what they keep in memory of its data hears of the import too.
-   */
-  async function imports(phone: Phone, copy: string) {
-    expect(jest.requireActual('../../src/sharing')).toBe(phone.sharing);
-    const { importData } = jest.requireActual<
-      typeof import('../../src/backup/import')
-    >('../../src/backup/import');
-    await on(phone, () =>
-      importData(phone.database, copy, (replace) =>
-        phone.database.transaction(replace),
-      ),
-    );
-  }
-
   test.each([
     ['before the finish request is sent', true],
     ['once the move is done', false],
   ])(
-    '[SHARING-519.1] [SHARING-515.1] leaves the read-only copy that the move brings, with its unsent expense, and keeps nothing of joining, when the snapshot arrives %s',
+    '[SHARING-519.1] [SHARING-523.1] [SHARING-515.1] leaves the read-only copy that the move brings, with its unsent expense, and keeps nothing of joining, when the snapshot arrives %s',
     async (_, early) => {
       const { taylor, dana, brisbane, osaka, link } = await danaWithACopy();
       const fresh = await phoneOf('Dana K.', link);
@@ -692,7 +908,7 @@ describe('SHARING-519.1', () => {
 
   test.each([
     ['snapshot', 'before the finish request is sent', true],
-    ['approval', 'once the move is done', false],
+    ['result', 'once the move is done', false],
   ] as const)(
     '[SHARING-519.1] [SHARING-515.1] joins no group that the data moved in has nothing of, when the %s arrives %s: neither the phone nor the API has the phone in it',
     async (held, _, early) => {
@@ -701,7 +917,7 @@ describe('SHARING-519.1', () => {
       const fresh = await phoneOf('Dana K.', tokyo);
       setClock(fresh, LATER);
       const N = await asks(fresh, tokyo);
-      const { arrives } = await startsToJoin(fresh, tokyo, held);
+      const { arrives } = await startsToJoin(fresh, tokyo, { held });
       let ended: unknown;
 
       const { received, sent, newer } = await transfers(dana, fresh, {
@@ -722,7 +938,7 @@ describe('SHARING-519.1', () => {
     },
   );
 
-  test('[SHARING-519.1] leaves a group that is moved in as a shared ledger its group key, and nothing else of joining', async () => {
+  test('[SHARING-519.1] [SHARING-523.1] leaves a group that is moved in as a shared ledger its group key, and nothing else of joining', async () => {
     const { invite, taylor, dana, fresh, brisbane } = await danaKAsked();
     const { arrives } = await startsToJoin(fresh, invite);
     let ended: unknown;
@@ -749,42 +965,253 @@ describe('SHARING-519.1', () => {
     expect(await titles(taylor)).toContain('Lunch');
   });
 
-  test('[SHARING-519.1] keeps nothing of joining when a download gets no response after the data is replaced', async () => {
+  /** The only request of the phone, sent under the invite, waits; the copy has Snack. */
+  async function expectAskedAgain(phone: Phone, { code, brisbane }: Inviting) {
+    expect(await phone.sharing.listJoinRequests(phone.database)).toMatchObject([
+      { code, sent: 1, outcome: null },
+    ]);
+    expect(await requestsAtTheApi(await deviceId(phone))).toEqual([code]);
+    await expectSnackInACopy(phone, brisbane);
+  }
+
+  test.each([
+    ['is answered', true],
+    ['has no answer yet', false],
+  ])(
+    '[SHARING-521.1] joins by no earlier approval once the user has asked again with the same link, when the finish request %s: the copy and the request stay',
+    async (_, answered) => {
+      const { taylor, dana, brisbane, link } = await danaWithACopy();
+      const fresh = await phoneOf('Dana K.', link);
+      setClock(fresh, LATER);
+      await asks(fresh, link);
+      const { arrives } = await startsToJoin(fresh, link);
+      const { received, newer } = await transfers(dana, fresh, {
+        afterWrite: async () => {
+          if (!answered) loseAnswerOn('POST', '/transfers/');
+        },
+      });
+      expect(received).toEqual(answered ? MOVED : { outcome: 'waiting' });
+      expect(await devicesIn(brisbane)).toEqual([await deviceId(taylor)]);
+      expect(await sends(newer, link, { copyGroupId: brisbane })).toMatchObject(
+        { kind: 'request', request: { sent: 1 } },
+      );
+
+      expect(await arrives()).not.toMatchObject({ outcome: 'joined' });
+
+      await expectAskedAgain(newer, link);
+    },
+  );
+
+  test.each([
+    ['approved', 'approves'],
+    ['declined', 'declines'],
+  ] as const)(
+    '[SHARING-521.1] leaves the request that the user has sent again with the same link as it is when the phone hears that the earlier one was %s',
+    async (_, taylor) => {
+      const { dana, brisbane, link } = await danaWithACopy();
+      const fresh = await phoneOf('Dana K.', link);
+      setClock(fresh, LATER);
+      await asks(fresh, link);
+      const { arrives } = await startsToJoin(fresh, link, {
+        held: 'result',
+        taylor,
+      });
+      const { received, newer } = await transfers(dana, fresh);
+      expect(received).toEqual(MOVED);
+      expect(await sends(newer, link, { copyGroupId: brisbane })).toMatchObject(
+        { kind: 'request', request: { sent: 1 } },
+      );
+
+      await arrives();
+
+      await expectAskedAgain(newer, link);
+    },
+  );
+
+  test.each([
+    ['sending', 'PUT'],
+    ['cancelling', 'DELETE'],
+  ] as const)(
+    '[SHARING-521.1] keeps the request that the user has made again with the same link, unsent as it is, when the answer to %s the earlier one arrives',
+    async (_, method) => {
+      const { taylor, dana } = await danaIn();
+      const tokyo = await sharesGroup(taylor, 'Tokyo');
+      const fresh = await phoneOf('Dana K.', tokyo);
+      setClock(fresh, LATER);
+      if (method === 'DELETE') await asks(fresh, tokyo);
+      const path = `/invites/${tokyo.code}/request`;
+      const onItsWay = shown<void>();
+      const arrived = shown<void>();
+      whenAnswered(
+        method,
+        async () => {
+          onItsWay.show();
+          await arrived.seen;
+        },
+        path,
+      );
+      const earlier =
+        method === 'PUT' ? sends(fresh, tokyo) : cancels(fresh, tokyo);
+      await onItsWay.seen;
+      const { received, newer } = await transfers(dana, fresh);
+      expect(received).toEqual(MOVED);
+      noAnswerOn('PUT', path);
+      expect(await sends(newer, tokyo)).toMatchObject({
+        kind: 'request',
+        request: { sent: 0 },
+      });
+
+      arrived.show();
+      await earlier;
+
+      expect(
+        await newer.sharing.listJoinRequests(newer.database),
+      ).toMatchObject([{ code: tokyo.code, sent: 0 }]);
+    },
+  );
+
+  test('[SHARING-521.1] [SHARING-523.1] joins by the later request, with its group key, when the snapshot of the earlier one arrives meanwhile', async () => {
+    const { taylor, dana } = await danaIn();
+    const tokyo = await sharesGroup(taylor, 'Tokyo');
+    const exported = await copyOfData(dana);
+    await asks(dana, tokyo);
+    const earlier = await startsToJoin(dana, tokyo);
+    await imports(dana, exported);
+    expect(await sends(dana, tokyo)).toMatchObject({ kind: 'member' });
+    const later = await startsToJoin(dana, tokyo, { taylor: 'has approved' });
+
+    expect(await earlier.arrives()).not.toMatchObject({ outcome: 'joined' });
+    expect(await hasGroup(dana, tokyo.brisbane)).toBe(false);
+
+    expect(await later.arrives()).toMatchObject({ outcome: 'joined' });
+    expect(await dana.sharing.listJoinRequests(dana.database)).toEqual([]);
+    expect(secureStoreEntry(dana, keyEntry(tokyo.brisbane, 1))).toBeDefined();
+    await expectLunchReaches(dana, taylor, tokyo.brisbane);
+  });
+
+  test('[SHARING-522.1] goes on to join after an import that has nothing of the group: a takeover has ended the invite, and no link would lead into the group any more', async () => {
+    const { taylor, dana } = await danaIn();
+    const { tokyo, Casey } = await tokyoWithCasey(taylor);
+    // The phone that imports is the one started last.
+    const third = await phoneOf('Dana K.', tokyo);
+    setClock(third, LATER);
+    const osaka = (await sharesGroup(third, 'Osaka')).brisbane;
+    const exported = await copyOfData(third);
+    await asks(third, tokyo, { memberId: Casey, takeover: true });
+    const { arrives } = await startsToJoin(third, tokyo);
+
+    await imports(third, exported);
+
+    expect(await arrives()).toMatchObject({ outcome: 'joined' });
+    expect(await isLedger(third, tokyo.brisbane)).toBe(true);
+    expect(await isLedger(third, osaka)).toBe(true);
+    expect((await membersAndYou(third, tokyo.brisbane)).you).toEqual(['Casey']);
+    await expectLunchReaches(third, taylor, tokyo.brisbane);
+    expect(await hasGroup(dana, tokyo.brisbane)).toBe(false);
+  });
+
+  test('[SHARING-522.1] [SHARING-523.1] does not join after an import from before the phone had a device identity, and joins with the same link once a member approves it again', async () => {
+    const { invite, taylor, brisbane } = await danaIn();
+    const fresh = await phoneOf('Dana K.', invite);
+    setClock(fresh, LATER);
+    const exported = await copyOfData(fresh);
+    const N = await asks(fresh, invite);
+    const { arrives } = await startsToJoin(fresh, invite);
+
+    await imports(fresh, exported);
+    expect(await arrives()).not.toMatchObject({ outcome: 'joined' });
+
+    expect(await hasGroup(fresh, brisbane)).toBe(false);
+    expect(secureStoreEntry(fresh, keyEntry(brisbane, 1))).toBeUndefined();
+    // The member that the first approval made has a phone, for everyone: this one.
+    const { 'Dana K.': own } = await memberIds(taylor, brisbane);
+    const again = await asks(fresh, invite, { memberId: own, takeover: true });
+    expect(again).not.toBe(N);
+    await approves(taylor, brisbane, again);
+    setClock(fresh, LATER);
+    expect(await asksForResult(fresh, invite)).toMatchObject({
+      outcome: 'joined',
+    });
+    expect((await membersAndYou(fresh, brisbane)).you).toEqual(['Dana K.']);
+  });
+
+  test('[SHARING-522.1] [SHARING-519.1] joins nothing after a move, though the data moved in has the user ID that the phone had', async () => {
     const { taylor, dana, brisbane } = await danaIn();
     const tokyo = await sharesGroup(taylor, 'Tokyo');
-    const fresh = await phoneOf('Dana K.', tokyo);
-    setClock(fresh, LATER);
-    await asks(fresh, tokyo);
-    await approves(taylor, tokyo.brisbane, await deviceId(fresh));
-    setClock(fresh, LATER);
-    const asked = shown<void>();
-    const replaced = shown<void>();
-    whenAnswered(
-      'GET',
-      async () => {
-        asked.show();
-        await replaced.seen;
-      },
-      `/groups/${tokyo.brisbane}/snapshot`,
-    );
-    loseAnswerOn('GET', `/groups/${tokyo.brisbane}/snapshots/`);
-    const joining = on(fresh, () =>
-      fresh.sharing.askJoinResult(fresh.database, tokyo.code),
-    );
-    await asked.seen;
+    const started = await phoneOf('Dana K.', tokyo);
+    setClock(started, LATER);
+    // Dana's data was on this phone before, by an import, which made its ledger a copy.
+    await imports(started, await copyOfData(dana));
+    const fresh: Phone = { ...started, identity: { ...dana.identity } };
+    await asks(fresh, tokyo, { name: 'Dana K.' });
+    const { arrives } = await startsToJoin(fresh, tokyo);
     let ended: unknown;
 
-    const { newer } = await transfers(dana, fresh, {
+    const { received, newer } = await transfers(dana, fresh, {
       afterWrite: async () => {
-        replaced.show();
-        ended = await joining;
+        ended = await arrives();
       },
     });
 
+    expect(received).toEqual(MOVED);
     expect(ended).not.toMatchObject({ outcome: 'joined' });
     expect(await hasGroup(newer, tokyo.brisbane)).toBe(false);
     expect(await strayEntries(newer, [brisbane])).toEqual([]);
   });
+
+  test.each([['a move'], ['an import']])(
+    '[SHARING-523.1] keeps nothing of joining when a download gets no response after %s has replaced the data',
+    async (by) => {
+      const { taylor, dana, brisbane } = await danaIn();
+      const tokyo = await sharesGroup(taylor, 'Tokyo');
+      let phone = dana;
+      if (by === 'a move') {
+        phone = await phoneOf('Dana K.', tokyo);
+        setClock(phone, LATER);
+      }
+      const exported = await copyOfData(phone);
+      await asks(phone, tokyo);
+      await approves(taylor, tokyo.brisbane, await deviceId(phone));
+      setClock(phone, LATER);
+      const asked = shown<void>();
+      const replaced = shown<void>();
+      whenAnswered(
+        'GET',
+        async () => {
+          asked.show();
+          await replaced.seen;
+        },
+        `/groups/${tokyo.brisbane}/snapshot`,
+      );
+      loseAnswerOn('GET', `/groups/${tokyo.brisbane}/snapshots/`);
+      const joining = asksForResult(phone, tokyo);
+      await asked.seen;
+      let ended: unknown;
+
+      if (by === 'a move')
+        await transfers(dana, phone, {
+          afterWrite: async () => {
+            replaced.show();
+            ended = await joining;
+          },
+        });
+      else {
+        await imports(phone, exported);
+        replaced.show();
+        ended = await joining;
+      }
+
+      expect(ended).not.toMatchObject({ outcome: 'joined' });
+      expect(await hasGroup(phone, tokyo.brisbane)).toBe(false);
+      expect(await strayEntries(phone, [brisbane])).toEqual([]);
+      if (by === 'a move') return;
+      // The approval still stands: the same link leads into the group (SHARING-520.1).
+      expect(await sends(phone, tokyo)).toMatchObject({ kind: 'member' });
+      expect(await asksForResult(phone, tokyo)).toMatchObject({
+        outcome: 'joined',
+      });
+    },
+  );
 
   /** Dana's phone deletes its copy of Brisbane, as Delete Group does. */
   async function deletesItsCopy(dana: Phone, brisbane: string) {
@@ -836,26 +1263,48 @@ describe('SHARING-519.1', () => {
     );
   });
 
-  test('[SHARING-519.1] leaves the read-only copy when the import comes once the whole snapshot is there, before the phone writes it', async () => {
+  test('[SHARING-519.1] leaves the read-only copy when the import comes once the whole snapshot is there, just before any of the transactions that follow, until the phone has joined', async () => {
     const { dana, brisbane, osaka, link } = await danaWithACopy();
     const exported = await copyOfData(dana);
-    await deletesItsCopy(dana, brisbane);
-    await asks(dana, link);
-    const { arrives } = await startsToJoin(dana, link);
-    // The next transaction of the phone is the one that writes the ledger.
     const { database } = dana;
     const transaction = database.transaction.bind(database);
-    database.transaction = async (work) => {
+    /**
+     * Joins, and imports before the transaction number `nth` that the phone opens from the
+     * last download on. Says whether it had joined by then, and nothing was imported.
+     */
+    const hadJoinedBefore = async (nth: number) => {
+      await deletesItsCopy(dana, brisbane);
+      await sends(dana, link);
+      const { arrives } = await startsToJoin(dana, link, {
+        taylor: nth === 1 ? 'approves' : 'has approved',
+      });
+      let opened = 0;
+      let joined = false;
+      database.transaction = async (work) => {
+        opened += 1;
+        if (opened === nth) {
+          database.transaction = transaction;
+          joined = await isLedger(dana, brisbane);
+          if (!joined) await imports(dana, exported);
+        }
+        return transaction(work);
+      };
+      const ended = await arrives();
       database.transaction = transaction;
-      await imports(dana, exported);
-      return transaction(work);
+      // Fewer transactions than that: the phone has joined, and none is left to try.
+      if (joined || opened < nth) return true;
+      expect(ended).not.toMatchObject({ outcome: 'joined' });
+      await expectSnackInACopy(dana, brisbane);
+      expect(await strayEntries(dana, [osaka])).toEqual([]);
+      return false;
     };
 
-    expect(await arrives()).not.toMatchObject({ outcome: 'joined' });
+    let nth = 1;
+    while (!(await hadJoinedBefore(nth))) nth += 1;
 
-    await expectSnackInACopy(dana, brisbane);
-    expect(await strayEntries(dana, [osaka])).toEqual([]);
-  });
+    expect(nth).toBeGreaterThan(1);
+    expect(await isLedger(dana, brisbane)).toBe(true);
+  }, 60_000);
 
   test('[SHARING-519.1] [SHARING-289.6] goes on to join, and replaces the copy as agreed, when the export file has the request', async () => {
     const { dana, brisbane, link } = await danaWithACopy();
@@ -875,7 +1324,7 @@ describe('SHARING-519.1', () => {
     expect(await titles(link.taylor)).toContain('Lunch');
   });
 
-  test('[SHARING-519.1] leaves a copy that the request in the export file does not record', async () => {
+  test('[SHARING-519.1] [SHARING-524.1] leaves a copy that the request in the export file does not record, and keeps the request', async () => {
     const { dana, brisbane, osaka, link } = await danaWithACopy();
     // As when none of the copy's members is on the invite's card (SHARING-226.4).
     await asks(dana, link, { copyGroupId: null });
@@ -912,5 +1361,66 @@ describe('SHARING-519.1', () => {
     expect(await fresh.sharing.listJoinRequests(fresh.database)).toMatchObject([
       { code: invite.code, name: 'Casey' },
     ]);
+  });
+});
+
+describe('the same link after a refused finish', () => {
+  test('[SHARING-218.2] [SHARING-219.2] joins by the approval that still stands, as the member it was given for, though the data moved in has another user ID', async () => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    const casey = await phoneOf('Casey', invite);
+    setClock(casey, LATER);
+    const { Casey } = await memberIds(taylor, brisbane);
+    await approves(
+      taylor,
+      brisbane,
+      await asks(casey, invite, { memberId: Casey }),
+    );
+    await asksForResult(casey, invite);
+    await sync(casey);
+    const tokyo = await sharesGroup(taylor, 'Tokyo');
+    const fresh = await phoneOf('Dana K.', tokyo);
+    setClock(fresh, LATER);
+    const N = await asks(fresh, tokyo);
+
+    const { received, newer } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        await approves(taylor, tokyo.brisbane, N);
+        setClock(fresh, LATER);
+      },
+      // The key of Brisbane changes, so the API takes the move for stale.
+      afterWrite: async () => {
+        expect(
+          await on(taylor, () =>
+            taylor.sharing.removeMemberDevices(
+              taylor.database,
+              brisbane,
+              Casey,
+            ),
+          ),
+        ).toMatchObject({ outcome: 'removed' });
+        setClock(fresh, LATER);
+      },
+    });
+    expect(received).toEqual({ outcome: 'not-moved' });
+    expect(await hasGroup(newer, tokyo.brisbane)).toBe(false);
+    expect(await devicesIn(tokyo.brisbane)).toContain(N);
+
+    expect(await sends(newer, tokyo, { name: 'Dana' })).toMatchObject({
+      kind: 'member',
+    });
+    expect(await asksForResult(newer, tokyo)).toMatchObject({
+      outcome: 'joined',
+    });
+
+    await expectLunchReaches(newer, taylor, tokyo.brisbane);
+    await sync(newer, tokyo.brisbane);
+    expect(await membersAndYou(newer, tokyo.brisbane)).toEqual({
+      members: ['Taylor', 'Dana K.'],
+      you: ['Dana K.'],
+    });
+    expect(await membersAndYou(taylor, tokyo.brisbane)).toEqual({
+      members: ['Taylor', 'Dana K.'],
+      you: ['Taylor'],
+    });
   });
 });

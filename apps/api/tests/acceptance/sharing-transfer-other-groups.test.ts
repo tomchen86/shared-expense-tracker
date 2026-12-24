@@ -112,7 +112,7 @@ async function expectTokyoNeedsRotation(
 describe('SHARING-515.1', () => {
   test('[SHARING-515.1] takes the phone that finishes a move out of every other group it was approved into and has not joined, as if it had left: one group needs a rotation and keeps its invite, and one that has no other phone is deleted', async () => {
     const world = await withTokyo();
-    const { taylor, casey, dana, fresh } = world;
+    const { taylor, casey, fresh } = world;
     const paris = randomUUID();
     expectCreated(await createGroup(taylor, paris), paris);
     const { approval, snapshot, shown } = await approvedToJoin(
@@ -125,7 +125,7 @@ describe('SHARING-515.1', () => {
     await freshFinished([brisbane()], world);
 
     expect(await isMemberDevice(BRISBANE, fresh)).toBe(true);
-    expect(await isMemberDevice(TOKYO, dana)).toBe(false);
+    expect(await isMemberDevice(TOKYO, fresh)).toBe(false);
     await expectTokyoNeedsRotation(taylor, [taylor, casey]);
     expect(await chunksStored(snapshot)).toBe(0);
     expect(await timesStored(bytesOf(approval.box))).toBe(0);

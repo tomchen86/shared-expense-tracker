@@ -37,6 +37,7 @@ import { takeOver, takeoverOf } from './sharing-takeover-api';
 import {
   brisbane,
   danaApproved,
+  expectFinished,
   expectTransferRefused,
   fillGroup,
   finish,
@@ -151,6 +152,23 @@ test("[SHARING-420.2] removes the finishing phone's requests in the groups of th
   const sent = [event()];
   expectUploaded(await upload(taylor, paris, sent), sent, [1]);
   expect(await isMemberDevice(paris, fresh)).toBe(false);
+});
+
+test('[SHARING-420.2] [SHARING-316.2] leaves a request the phone has sent since when the same finish is sent again', async () => {
+  const world = await transferWorld();
+  const { taylor, fresh, X } = world;
+  const paris = randomUUID();
+  expectCreated(await createGroup(taylor, paris), paris);
+  await requestIn(BRISBANE, CODE_A, taylor, fresh);
+  await requestIn(paris, CODE_C, taylor, fresh);
+  const { sent } = await freshFinished([brisbane()], world);
+  const later = joinRequest();
+  expectRequestAnswered(await sendRequest(fresh, CODE_C, later), CODE_C);
+
+  const again = await finish(fresh, X, sent);
+
+  expectFinished(again, sent, [[1]]);
+  expectRequests(await listRequests(taylor, paris), [[CODE_C, fresh, later]]);
 });
 
 test('[SHARING-420.2] [SHARING-315.3] a refusal leaves the requests, including one in a group processed before a full group', async () => {

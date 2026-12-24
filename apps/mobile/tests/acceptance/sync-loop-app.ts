@@ -101,7 +101,8 @@ type Act =
       body: string;
       headers: Record<string, string>;
     }
-  | { kind: 'then'; hook: () => Promise<void> };
+  | { kind: 'then'; hook: () => Promise<void> }
+  | { kind: 'first'; hook: () => Promise<void> };
 
 interface Rule {
   method: string;
@@ -354,6 +355,7 @@ async function fetchThroughTheTests(
         headers: act.headers,
       });
     }
+    if (act?.kind === 'first') await act.hook();
     sent.reached = true;
     const answer = await reach(sent);
     if (act?.kind === 'lose-answer') throw noNetwork();
@@ -439,6 +441,20 @@ export const whenAnswered = (
   path?: string,
 ) => {
   world().rules.push({ method, act: { kind: 'then', hook }, path });
+};
+
+/** `hook` runs before the next such request, whose path starts with `path`, reaches the API. */
+export const beforeReaching = (
+  method: Method,
+  path: string,
+  hook: () => Promise<void>,
+) => {
+  world().rules.push({ method, act: { kind: 'first', hook }, path });
+};
+
+/** The next such request whose path starts with `path` gets no answer and never reaches the API. */
+export const noAnswerOn = (method: Method, path: string) => {
+  world().rules.push({ method, act: { kind: 'no-answer' }, path });
 };
 
 /** Every request the phones have handed to `fetch`, in order. */

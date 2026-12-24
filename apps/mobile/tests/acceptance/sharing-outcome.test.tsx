@@ -1551,15 +1551,11 @@ describe('SYNC-477.1', () => {
   });
 });
 
-describe('SHARING-218.1', () => {
+describe('SHARING-218.2', () => {
   test.each<[string, Parameters<typeof memberApproves>[0]]>([
     [
       'no entry for the phone that approved',
       { without: [`device ${TAYLORS_PHONE}`] },
-    ],
-    [
-      "another user's ID in the phone's own entry",
-      { ownEntry: { userId: '00000000-0000-4000-8000-000000000001' } },
     ],
     [
       "another box key in the phone's own entry",
@@ -1578,7 +1574,7 @@ describe('SHARING-218.1', () => {
       { memberRemoved: true },
     ],
   ])(
-    '[SHARING-218.1] does not take in a snapshot whose roster has %s',
+    '[SHARING-218.2] does not take in a snapshot whose roster has %s',
     async (_case, changes) => {
       await waiting();
       memberApproves(changes);
@@ -1590,6 +1586,18 @@ describe('SHARING-218.1', () => {
       expect(hasBrisbane()).toBe(false);
     },
   );
+
+  test("[SHARING-218.2] joins when the phone's own entry has the user ID it had before a move replaced its data", async () => {
+    await waiting();
+    memberApproves({
+      ownEntry: { userId: '00000000-0000-4000-8000-000000000001' },
+    });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+  });
 });
 
 describe('SHARING-143.2', () => {
