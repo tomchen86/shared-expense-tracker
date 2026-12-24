@@ -171,7 +171,7 @@ test('[LEDGER-590.1] [LEDGER-274.6] lists the stores as they are each time the S
   ]);
 });
 
-test('[LEDGER-590.1] [LEDGER-254.1] keeps the recent stores the open Store sheet lists on Android while others arrive, for a text typed too, and lists the others the next time it opens', async () => {
+test('[LEDGER-590.1] [LEDGER-254.2] keeps the recent stores the open Store sheet lists on Android while others arrive, for a text typed too, and lists the others the next time it opens', async () => {
   const { brisbane, dinner } = await startWithStores();
   await openNewExpense();
   await openMenu();
