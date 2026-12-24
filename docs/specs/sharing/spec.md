@@ -5038,6 +5038,11 @@ WHEN this phone stores a request under an invite after its data was replaced by 
 - **WHEN** the new phone has asked to join Tokyo, which Dana's phone is not in, as a new member; the answer to the request that sends that request, or to one that cancels it, is still on its way when the new phone's data is replaced with Dana's; the move is done; Tokyo's link is opened again, and "Send Request" is tapped, but that request does not reach the API; then the answer to the earlier one arrives
 - **THEN** in each of the two cases, the local data has the later request, still unsent
 
+#### Scenario: the later request is approved while the earlier one's snapshot is on its way
+
+- **WHEN** the phone, which has never had a device identity, exports its data, and then asks to join Brisbane, which a member approves; while the phone downloads the snapshot, that export file is imported, Brisbane's link is opened again, and "Send Request" is tapped; a member approves that request too, and it is opened on the Groups root screen; only then does the snapshot of the earlier request arrive
+- **THEN** the phone joins Brisbane before that snapshot arrives; afterwards Brisbane and its group key are still there, and no alert shows
+
 #### Scenario: joining by the later request while the earlier one's snapshot is on its way
 
 - **WHEN** the phone has exported its data, which has nothing of Brisbane, and asks to join Brisbane; Taylor's phone approves the request; while the phone downloads the snapshot, that export file is imported; Brisbane's link is opened again, and "Send Request" is tapped; the API answers that the phone is already a member, and that the request is approved; the snapshot that the phone downloads for the earlier request arrives while it downloads the one for the later request, which then arrives
@@ -5056,6 +5061,11 @@ WHEN only imports have replaced the data since this phone asked for the result o
 
 - **WHEN** the phone, which has never had a device identity, exports its data; it asks to join Brisbane, and Taylor's phone approves the request; while the phone downloads the snapshot, that export file is imported; afterwards Brisbane's link is opened again, and the request is sent, under a new device identity, and approved
 - **THEN** once the snapshot has arrived, the phone has no group Brisbane, and no group key of it; after the second approval, the phone has fully joined
+
+#### Scenario: another phone's export file
+
+- **WHEN** the phone has asked to join Tokyo, and Taylor's phone approves the request; while the phone downloads the snapshot, an export file of Dana's phone, which is in Brisbane and not in Tokyo, is imported
+- **THEN** the phone has a read-only copy of Brisbane, no group Tokyo, and no group key of Tokyo
 
 #### Scenario: a move whose data has the same user ID
 

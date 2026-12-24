@@ -1135,6 +1135,25 @@ describe('data replaced while the phone joins', () => {
     expect((await membersAndYou(fresh, brisbane)).you).toEqual(['Dana K.']);
   });
 
+  test("[SHARING-522.1] [SHARING-523.1] does not join after an import of another phone's file that has nothing of the group: the API counts this phone, and the data is another one's", async () => {
+    const { taylor, dana, brisbane } = await danaIn();
+    const tokyo = await sharesGroup(taylor, 'Tokyo');
+    const exported = await copyOfData(dana);
+    const fresh = await phoneOf('Dana K.', tokyo);
+    setClock(fresh, LATER);
+    await asks(fresh, tokyo);
+    const { arrives } = await startsToJoin(fresh, tokyo);
+
+    await imports(fresh, exported);
+    expect(await arrives()).not.toMatchObject({ outcome: 'joined' });
+
+    expect(await hasGroup(fresh, tokyo.brisbane)).toBe(false);
+    expect(
+      secureStoreEntry(fresh, keyEntry(tokyo.brisbane, 1)),
+    ).toBeUndefined();
+    expect(await copyOn(fresh, brisbane)).toBeDefined();
+  });
+
   test('[SHARING-522.1] [SHARING-519.1] joins nothing after a move, though the data moved in has the user ID that the phone had', async () => {
     const { taylor, dana, brisbane } = await danaIn();
     const tokyo = await sharesGroup(taylor, 'Tokyo');

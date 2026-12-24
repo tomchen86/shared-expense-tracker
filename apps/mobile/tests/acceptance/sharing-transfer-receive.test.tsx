@@ -3753,6 +3753,33 @@ describe('SHARING-520.1', () => {
     expect(requestCard('Brisbane')).toBeDefined();
   });
 
+  test('[SHARING-521.1] joins by the request the user has sent again with the same link, though the snapshot of the earlier one is still on its way', async () => {
+    const { phone, exported } = await exportsThenAsks();
+    let earlier: string | undefined;
+    const snapshotComes = await startsToJoin(
+      (request) =>
+        downloadsSnapshot(request) &&
+        (earlier ??= request.path) === request.path,
+    );
+    await tapTab('Settings');
+    await importFile(exported.copy);
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    const before = alertsShown().length;
+    memberApproves();
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    await snapshotComes();
+    expect(heldOn(phone).groups).toEqual(['Brisbane']);
+    expect(keyEntry(INVITED_ID)).toBeDefined();
+    expect(alertsShown()).toHaveLength(before);
+  });
+
   test('[SHARING-520.1] says nothing when the move has brought the group as a shared ledger', async () => {
     roomsAre('open');
     const { dana, brisbane, phone } = await ready();
