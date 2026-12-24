@@ -1,4 +1,10 @@
-import { ActionSheetIOS, Alert, type AlertOptions } from 'react-native';
+import {
+  ActionSheetIOS,
+  Alert,
+  AppState,
+  type AlertOptions,
+  type AppStateStatus,
+} from 'react-native';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
@@ -9,6 +15,7 @@ import {
   pressAlertButton,
   removePhones,
   resetPhones,
+  startOn,
   type Phone,
 } from '../acceptance/backup-app';
 import { isOpen } from '../acceptance/group-details-app';
@@ -65,23 +72,38 @@ import {
 import { apiTakesPushTokens, resetPush } from '../acceptance/sharing-push-app';
 import { startRemovalApi } from '../acceptance/sharing-removal-app';
 import {
+  CODE_FIELD,
+  CONNECT,
+  CONTINUE,
   FINISHING,
+  MOVE,
+  MOVE_COMPLETE,
+  PASTE_FIELD,
   REPLACE,
   SHOW,
+  UNABLE_TO_MOVE,
+  WAITING_FOR_NEW,
   alertNumber,
   canPress,
   danaSendsData,
   danasBundle,
+  danasPhone,
   finishes,
   isFinish,
+  moveField,
   moveLines,
+  newPhoneShowsQr,
   noNetworkFor,
   openMove,
+  peerLeaves,
+  peerSends,
   pressInMove,
   qrCodes,
+  receiving,
   roomMistakes,
   startNewPhone,
   startTransferApi,
+  typeIn,
   until,
 } from '../acceptance/sharing-transfer-app';
 import {
@@ -96,8 +118,8 @@ import { startEventApi } from '../acceptance/sync-screens-app';
 // How the screens of the new phone meet a request to join that is under way when all its
 // data is replaced, beyond the acceptance tests of docs/specs/sharing/spec.md: how long a
 // move waits, what Join Group may still do while the move goes on, and what it shows of a
-// join that an import did not end; also when the alert about a join shows on Android, and
-// what the cards on Groups show of what no screen has started. The phone and the API are those of
+// join that an import did not end; also when an alert that no tap raises shows on Android,
+// and what the cards on Groups show of what no screen has started. The phone and the API are those of
 // sharing-transfer-receive.test.tsx.
 
 /** What an import's last statement, which takes the file off the app's connection, waits for. */
@@ -190,6 +212,8 @@ const apiUrlBefore = process.env.EXPO_PUBLIC_API_URL;
 
 beforeEach(() => {
   mockDetaches = undefined;
+  // A test that failed may have left the app in the background.
+  (AppState as { currentState: AppStateStatus }).currentState = 'active';
   jest.clearAllMocks();
   jest.useFakeTimers({ now: T });
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -610,6 +634,75 @@ test('a phone whose move is refused in the background says so once the user is b
   expect((await alertNumber(before + 1))[0]).toBe(
     "Shared Groups Weren't Moved",
   );
+});
+
+test('a phone that gets the last of the data in the background asks once the user is back, though the old phone has gone meanwhile', async () => {
+  roomsAre('open');
+  const dana = await danasBundle({ shared: { Osaka: ['Taylor', 'Casey'] } });
+  const { phone } = await startNewPhone({ name: 'Sam' });
+  await openMove();
+  await pressInMove(SHOW);
+  await waitFor(() => expect(qrCodes()).toHaveLength(1));
+  const before = alertsShown().length;
+  await goesToBackground();
+
+  await danaSendsData(dana);
+  await waitFor(() => expect(moveLines()).toContain(receiving(100)));
+  await peerLeaves();
+
+  expect(alertsShown()).toHaveLength(before);
+  await comesToForeground();
+  expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  await pressAlertButton('Replace');
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Osaka']));
+  expect(alertsShown()).toHaveLength(before + 1);
+});
+
+test('a move that stops in the background after Replace says so once the user is back, and not before', async () => {
+  const { phone, before } = await asksWhetherToReplace(async () => {
+    await send();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  });
+  // The cancellation gets no answer, so the move stops at the time limit.
+  keepAnswersBack(isCancelling);
+  await pressAlertButton('Replace');
+  await until(() => cancellations().length > 0, 'the cancellation');
+  await goesToBackground();
+
+  await secondsPass(65);
+
+  // The move is over already: only what it says waits.
+  expect(moveLines()).not.toContain(FINISHING);
+  expect(alertsShown()).toHaveLength(before);
+  await comesToForeground();
+  expect(await alertNumber(before + 1)).toEqual([UNABLE_TO_MOVE, CONNECT]);
+  await waitFor(() => expect(canPress(SHOW)).toBe(true));
+  expect(groupsOn(phone)).toEqual([]);
+});
+
+test('an old phone whose move is done in the background says so once the user is back, and not before', async () => {
+  roomsAre('open');
+  const dana = await danasPhone();
+  await startOn(dana.phone);
+  await settle();
+  await openMove();
+  const peer = newPhoneShowsQr();
+  await typeIn(PASTE_FIELD, peer.pairing);
+  await pressInMove(CONTINUE);
+  await waitFor(() => expect(moveField(CODE_FIELD)).toBeDefined());
+  await typeIn(CODE_FIELD, peer.code);
+  await pressInMove(MOVE);
+  await waitFor(() => expect(moveLines()).toEqual([WAITING_FOR_NEW]));
+  const before = alertsShown().length;
+  await goesToBackground();
+
+  await peerSends({ type: 'done' });
+  await waitFor(() => expect(moveLines()).not.toContain(WAITING_FOR_NEW));
+  await settle();
+
+  expect(alertsShown()).toHaveLength(before);
+  await comesToForeground();
+  expect(await alertNumber(before + 1)).toEqual(MOVE_COMPLETE);
 });
 
 test('the card of a takeover goes from an open Groups when the move cancels it, though the move then replaces nothing', async () => {

@@ -16,6 +16,7 @@ import {
 import { confirmReplace, exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
 import { holdUntilLoaded } from '../sync/replacements';
+import { untilInFront } from '../ui/back-in-app';
 import type { LabelKey } from '../ui/i18n';
 import { currentLocale } from '../ui/i18n/current';
 import { message as currentMessage } from '../ui/i18n/provider';
@@ -151,7 +152,8 @@ export function MoveProvider({ children }: { children: ReactNode }) {
 
   /**
    * A move, from the press that starts it to its end: the screen stays on for as long
-   * (SHARING-385.1), and what `work` resolves with is done once the move is over.
+   * (SHARING-385.1), and what `work` resolves with is done once the move is over and
+   * the user is in the app.
    */
   const move = useCallback(
     (work: (cancelled: AbortSignal) => Promise<(() => void) | void>) =>
@@ -168,7 +170,9 @@ export function MoveProvider({ children }: { children: ReactNode }) {
           setStage(undefined);
           void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
         }
-        after?.();
+        if (!after) return;
+        await untilInFront();
+        after();
       }),
     [run],
   );

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { useLocalDatabase, useReplaceLocalData } from '../shell';
 import { pickFile, removePath } from '../storage/expo-files';
 import { holdUntilLoaded } from '../sync/replacements';
+import { untilInFront } from '../ui/back-in-app';
 import { formatDay, shortTime } from '../ui/i18n/formats';
 import { translate, type Translate } from '../ui/i18n';
 import { currentLocale } from '../ui/i18n/current';
@@ -62,11 +63,13 @@ export function listed(names: string[]) {
 }
 
 /**
- * Asks whether to replace all the data, for an import or a move. On Android an alert that
- * shows by itself closes this question, which then counts as "Cancel".
+ * Asks whether to replace all the data, for an import or a move, once the user is in the
+ * app. On Android an alert that shows by itself closes this question, which then counts as
+ * "Cancel".
  */
-export const confirmReplace = (message: string) =>
-  new Promise<boolean>((resolve) =>
+export async function confirmReplace(message: string) {
+  await untilInFront();
+  return new Promise<boolean>((resolve) =>
     Alert.alert(
       currentMessage('backup.replaceTitle'),
       message,
@@ -85,6 +88,7 @@ export const confirmReplace = (message: string) =>
       { onDismiss: () => resolve(false) },
     ),
   );
+}
 
 /** Export Data and Import Data of the Settings root; `busy` while either is in progress. */
 export function useBackup() {
