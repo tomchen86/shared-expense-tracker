@@ -1275,7 +1275,8 @@ async function askOnce(
   if (request.outcome === 'approved') {
     // The API holds no handover for a phone that this phone's data says was approved.
     if (result.state !== 'none') return unfinished('failed');
-    // A member removed it before it joined (SHARING-282.1): the keys it saved go too.
+    // Another phone took its member over before it joined (SHARING-282.1): the keys it
+    // saved go too.
     await dropJoinKeys(database, code).catch(() => undefined);
     await database.run(ended('declined'), mine);
     return { outcome: 'declined' };

@@ -25,9 +25,9 @@ tags:
     text: Next period
     enabled: false
 # Right on the period's name goes back a month, left comes forward again, and left on this
-# month does nothing. Each swipe from the name or the total takes a second and a half: on a
-# slow runner the simulator's touches sometimes stop for half a second, and all of a quicker
-# swipe then reaches the app at once, which changes no period.
+# month does nothing. Each swipe takes a second and a half: on a slow runner the simulator's
+# touches sometimes stop for half a second, and all of a quicker swipe then reaches the app at
+# once, which changes no period and may open no card.
 - swipe:
     from:
       text: Choose period\..*
@@ -87,6 +87,7 @@ tags:
     from:
       text: Today, .*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: Delete Today expense

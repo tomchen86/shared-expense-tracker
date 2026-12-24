@@ -133,7 +133,7 @@ test("[SHARING-420.1] removes the finishing phone's requests in both groups, lea
   });
 });
 
-test('[SHARING-420.1] [SHARING-315.2] a refusal leaves the requests, including one in a group processed before a full group', async () => {
+test('[SHARING-420.1] [SHARING-315.3] a refusal leaves the requests, including one in a group processed before a full group', async () => {
   const { world, P, Q } = await requestsInTwoGroups();
   const { taylor, fresh, X } = world;
   await fillGroup(taylor, TOKYO);
@@ -323,7 +323,7 @@ test('[SHARING-422.1] leaves open the connection the finishing phone keeps for a
   await expectStillOpen(waiting);
 });
 
-test('[SHARING-422.1] [SHARING-315.2] keeps connections open without notices on refusal, including rollback when the second group is full', async () => {
+test('[SHARING-422.1] [SHARING-315.3] keeps connections open without notices on refusal, including rollback when the second group is full', async () => {
   const { world } = await requestsInTwoGroups();
   const { taylor, fresh, X } = world;
   await fillGroup(taylor, TOKYO);

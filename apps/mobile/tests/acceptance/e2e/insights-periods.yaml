@@ -27,11 +27,13 @@ tags:
     text: Next period
     enabled: false
 # INSIGHTS-33.3: right on the period name goes back a month, left comes forward again,
-# and left on the latest month does nothing.
+# and left on the latest month does nothing. The swipes on a month are slow: a quick one can fall
+# into one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: Choose period\..*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - assertVisible:
@@ -41,12 +43,14 @@ tags:
     from:
       text: Choose period\..*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - swipe:
     from:
       text: Choose period\..*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible:
@@ -57,18 +61,21 @@ tags:
     from:
       text: Total spent.*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - swipe:
     from:
       text: Total spent.*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - swipe:
     from:
       text: Total spent.*
     direction: UP
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 # Select the same month last year with just two taps after opening the picker.

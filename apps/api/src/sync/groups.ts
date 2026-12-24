@@ -325,7 +325,7 @@ export const storedNew = (group: LockedGroup, stored: UploadEventsResponse) =>
 /**
  * What `storeEvents` does once its transaction holds the group's lock, for an approval
  * and a rotation to store their events in a transaction of their own (SHARING-173.2,
- * SHARING-250.1).
+ * SHARING-250.2).
  */
 export async function storeLockedGroupEvents(
   transaction: TransactionSql,
