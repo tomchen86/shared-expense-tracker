@@ -9117,7 +9117,7 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: By percentage selected
 
-- **WHEN** on iPhone 17, the text is made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height (at the default text size the sheet holds the content and cannot be dragged to the full available height), with the keyboard dismissed, Brisbane is selected on New Expense, the people sharing are Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, and By percentage is selected in the Split list
+- **WHEN** on iPhone 17, the text is made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane is selected on New Expense, the people sharing are Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, and By percentage is selected in the Split list
 - **THEN** the form scrolls up, and "Blake percentage" is visible in full and is the lowest field in the visible area; the "Split" row is still visible; the form does not jump to the top
 
 #### Scenario: already visible
@@ -9130,10 +9130,10 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 - **WHEN** on iPhone 17, with the text made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height, with the keyboard dismissed, Brisbane selected on New Expense and the people sharing Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
 - **THEN** the form only moves with the finger, and after the release it stays there, without scrolling up by itself; when "Blake percentage" is not visible yet, scrolling up shows it
 
-#### Scenario: the sheet can still grow
+#### Scenario: at the default text size
 
-- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the people sharing are Taylor, Casey and Blake, the sheet is shorter than the full available height, and By percentage is selected in the Split list
-- **THEN** the sheet grows, as when a group is selected, and the three percentage fields are all visible; when the sheet still cannot hold them once at the full available height, the form then scrolls up until "Blake percentage" is visible
+- **WHEN** on iPhone 17, at the default text size, New Expense is opened from the screen of Brisbane, whose members are Taylor, Casey and Blake, so that the sheet is at the full available height from the start, and By percentage is selected in the Split list
+- **THEN** the form scrolls up, and the three percentage fields are all visible, with "Blake percentage" the lowest field in the visible area; the "Split" row is still visible
 
 #### Scenario: By amount selected
 
@@ -9172,8 +9172,8 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: a group selected, the sheet can still grow
 
-- **WHEN** on iPhone 17 at the default text size, New Expense is opened, "Split with others" is turned on, and Brisbane is selected in Select Group
-- **THEN** the sheet grows, and "Paid by", "Split between" and "Split" are all visible; the form does not scroll up
+- **WHEN** on iPhone 17 at the default text size, New Expense is opened on the Expenses tab, and "Split with others" is turned on, with no group selected yet, so that the sheet is shorter than the full available height; Brisbane is selected in Select Group
+- **THEN** the sheet grows to the full available height, which still cannot hold the whole form, and the form scrolls up; "Paid by", "Split between" and "Split" are all visible, and "Split" is the lowest row in the visible area
 
 #### Scenario: a group selected, the sheet at the full available height
 
@@ -12855,7 +12855,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 #### Scenario: a read-only copy
 
-- **WHEN** Casey's phone adds Lunch with no network; then Brisbane becomes a read-only copy
+- **WHEN** this phone adds Lunch to the shared ledger Brisbane with no network; then Brisbane becomes a read-only copy
 - **THEN** Lunch's card has no clock; Brisbane's screen says "1 change made on this phone was never sent to the group."
 
 #### Scenario: relaunching
@@ -14028,10 +14028,10 @@ WHERE iOS, WHEN the user opens the details screen of an expense whose store has 
 
 IF the store map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space of LEDGER-267.1's height in the card, and the store card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the Store row and the other buttons on the details screen can be tapped as usual.
 
-#### Scenario: no network
+#### Scenario: the map cannot be drawn
 
-- **WHEN** the phone has no network, the details screen of "Coffee", whose store is Starbucks Taipei 101, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn
-- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.3, LEDGER-264.5)
+- **WHEN** on an iPhone with iOS 18 or later that has a network, the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened, and the map cannot be drawn; then the store name is tapped, and the map search finds Starbucks Taipei 101 at that location
+- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101" and the address; there is no alert; after the tap, Starbucks Taipei 101's place card shows (LEDGER-269.3)
 
 #### Scenario: taking a long time to draw
 
@@ -14408,7 +14408,7 @@ WHILE the user chooses a store and opens the map on an Android phone, the mobile
 
 #### Scenario: all in one go
 
-- **WHEN** on an Android phone with Google Maps installed that has never given the app location permission, a ledger an iPhone exported is imported, with three expenses in it whose stores all have a location: Starbucks Taipei 101, "Din Tai Fung (Taipei 101)" and "鼎泰豐 信義店"; the details screens of these three are opened in order and the store card tapped, going back to the app each time; on New Expense, the Store row is tapped and "Search Stores…" chosen, "Night market stall" is typed and "Done" tapped, then the expense is saved, and its details screen opened and the store card tapped; last, the back button is pressed on the Store menu, and on the Store sheet, while the keyboard is shown, the back button is pressed two times
+- **WHEN** on an Android phone with Google Maps installed that has never given the app location permission, a ledger an iPhone exported is imported, with three expenses in it whose stores all have the location of Taipei 101 (latitude 25.033964, longitude 121.564468): Starbucks Taipei 101, "Din Tai Fung (Taipei 101)" and "鼎泰豐 信義店"; the details screens of these three are opened in order and the store card tapped, going back to the app each time; on New Expense, the Store row is tapped and "Search Stores…" chosen, "Night market stall" is typed and "Done" tapped, then the expense is saved, and its details screen opened and the store card tapped; last, the back button is pressed on the Store menu, and on the Store sheet, while the keyboard is shown, the back button is pressed two times
 - **THEN** while a card is held down, it has the ripple effect; the first three times, Google Maps opens at the location of Taipei 101, with the marker's names, in order, the full "Starbucks Taipei 101", "Din Tai Fung (Taipei 101)" and "鼎泰豐 信義店", no parenthesis or Chinese character missing or turned into another character; the fourth time, it searches for "Night market stall"; there is no location permission alert throughout; pressing the back button on the Store menu goes back to the form; on the Store sheet, the first press of the back button only dismisses the keyboard, and the second goes back to the form
 
 ### Requirement: LEDGER-430.1 Calendar period names in Traditional Chinese

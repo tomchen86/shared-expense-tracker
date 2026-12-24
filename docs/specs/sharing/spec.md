@@ -3132,7 +3132,7 @@ IF, when the user taps "Send Request", "New Member" is chosen, and the name in t
 
 #### Scenario: the same name as a member with a phone
 
-- **WHEN** on Brisbane's form, the name field is changed to "TAYLOR", and "Send Request" is tapped
+- **WHEN** on Brisbane's form, the name field is changed to "TAYLOR", with "New Member" chosen, and "Send Request" is tapped
 - **THEN** "A member with this name already exists." shows, and nothing is sent
 
 #### Scenario: changing the name
@@ -4106,7 +4106,7 @@ WHEN a sync of an unarchived shared ledger ends, and the download at the start o
 
 #### Scenario: no invite that has not yet expired
 
-- **WHEN** a sync after Brisbane's invite is revoked; or a sync after the phone's clock reaches the invite's expiry time; or another shared ledger, Tokyo, has never received any event other than others' invites, and this phone stores no invite of it
+- **WHEN** a sync after Brisbane's invite is revoked; or a sync after the phone's clock reaches the invite's expiry time; or a sync of another shared ledger, Tokyo, which has never had an invite, after which its Members is opened
 - **THEN** the API receives no request that lists that group's requests; its screen has no requests button
 
 #### Scenario: listing does not succeed
@@ -5483,7 +5483,7 @@ WHEN the user taps "Remove" in the confirmation for removing (GROUPS-150.1), the
 #### Scenario: before the API answers
 
 - **WHEN** the API has not yet answered the key rotation request
-- **THEN** Members still lists Dana, and Dana's row has "Joined"; the local data has no events waiting to upload, and the secure store has no group key of Brisbane's key epoch 2
+- **THEN** Members still lists Dana, and Dana's row has "Removing…" (GROUPS-151.2); the local data has no events waiting to upload, and the secure store has no group key of Brisbane's key epoch 2
 
 #### Scenario: another phone that stays
 
