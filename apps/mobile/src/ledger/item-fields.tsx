@@ -24,7 +24,7 @@ import type { ExpenseFormEditor } from './use-expense-form';
  */
 export function ItemFields({
   editor: {
-    form: { discount, itemScans },
+    form: { discount },
     items,
     itemsFull,
     itemsNotice,
@@ -137,8 +137,6 @@ export function ItemFields({
       )}
       {(items.length > 0 || discount !== '') && (
         <AmountRow
-          // As new with each scan's items, as their own fields are.
-          key={itemScans}
           label={t('ledger.discount')}
           amount={discount}
           hint={formatAmount(0, currency)}

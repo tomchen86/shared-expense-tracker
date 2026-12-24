@@ -1244,8 +1244,11 @@ export function useExpenseForm({
     }));
   }
 
-  /** Changes what the form holds of a split By amount or By item, unless it is saving or its money is locked. */
-  function changeByAmount(next: (previous: Draft) => Partial<Draft>) {
+  /**
+   * Changes what the form holds of a split By amount or By item, unless it is saving or its money
+   * is locked, or `next` gives nothing to change.
+   */
+  function changeByAmount(next: (previous: Draft) => Partial<Draft> | false) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({ ...previous, ...next(previous) }));
   }
@@ -1257,16 +1260,16 @@ export function useExpenseForm({
 
   /**
    * Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1).
-   * What was typed or pressed before a scan replaced them, and arrives after, changes nothing.
+   * What was typed or pressed before a scan replaced them, and arrives after, changes nothing:
+   * it comes from fields that were drawn for the items before (ItemFields' key).
    */
   const editItems = (next: (previous: Draft) => Partial<Draft>) =>
-    changeByAmount((previous) =>
-      previous.itemScans === form.itemScans
-        ? {
-            givenBy: { ...previous.givenBy, items: 'user' },
-            ...next(previous),
-          }
-        : {},
+    changeByAmount(
+      (previous) =>
+        previous.itemScans === form.itemScans && {
+          givenBy: { ...previous.givenBy, items: 'user' },
+          ...next(previous),
+        },
     );
 
   /** The key of the next item added to `items`. */
@@ -1311,13 +1314,9 @@ export function useExpenseForm({
   }) =>
     changeByAmount((previous) => ({
       ...rest,
-      // As new items: no field or list that is open goes over to another one.
-      items: items.map((item, index) => ({
-        ...item,
-        key: nextKey(previous.items) + index,
-        people: [],
-      })),
+      items: items.map((item, index) => ({ ...item, key: index, people: [] })),
       focusedItem: undefined,
+      // Draws ItemFields as new: no field or list that is open goes over to another item.
       itemScans: previous.itemScans + 1,
       givenBy: { ...previous.givenBy, items: 'scan' },
     }));

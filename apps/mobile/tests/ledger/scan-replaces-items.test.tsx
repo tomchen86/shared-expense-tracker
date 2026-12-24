@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import {
   formButton,
   menuFields,
@@ -15,14 +15,17 @@ import {
   addGroupExpense,
   addItem,
   chooseGroup,
+  chooseLeftOver,
   chooseWay,
   discountField,
   discountText,
   fillDiscount,
   itemAmountField,
+  itemButton,
   itemNameField,
   itemTexts,
   itemsFor,
+  leftOverPercentageText,
   pressItemPeople,
   removeItem,
   startWithGroups,
@@ -182,6 +185,41 @@ test("takes nothing typed in a receipt's discount or items for the next one's", 
   await doScan([withVoucher(DELI_ITEMS, '-2.00', '8.50')]);
   expect(itemTexts()).toEqual(DELI_ITEMS);
   expect(discountText()).toBe('2.00');
+});
+
+test('adds no item to the next receipt when Add Item was pressed on the one before', async () => {
+  await openByItem();
+  await doScan([DELI]);
+  const add = itemButton('Add Item')!;
+
+  await doScan([GROCER]);
+  await fireEvent.press(add);
+  await settle();
+
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+  // Nor are they the user's now.
+  await doScan([DELI]);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+});
+
+// What is left over is the expense's, not an item's, so a late key in it still counts.
+test("keeps a percentage of what is left over that was typed as the next receipt's items came", async () => {
+  const withTax = (items: [string, string][], total: string) =>
+    receipt({ items: [...items, ['Sales Tax', '1.00']], total });
+  await openByItem();
+  await doScan([withTax(DELI_ITEMS, '11.50')]);
+  await chooseLeftOver('By percentage');
+  // Of the drawing before the next receipt's items, as a late key has it.
+  const { onChangeText } = screen.getByLabelText(
+    'Casey percentage of left over',
+  ).props;
+
+  await doScan([withTax(GROCER_ITEMS, '24.00')]);
+  await act(async () => onChangeText('30'));
+  await settle();
+
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+  expect(leftOverPercentageText('Casey')).toBe('30');
 });
 
 // Wine is the only item and what is left over follows the items, so each owes half either way.
