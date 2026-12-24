@@ -8,7 +8,11 @@ import { cleanUp } from '../../src/cleanup';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
 import { leaveGroup } from '../../src/sharing/removal';
-import { approveTransfer, openTransfer } from '../../src/sharing/transfers';
+import {
+  approveTransfer,
+  finishTransfer,
+  openTransfer,
+} from '../../src/sharing/transfers';
 import { RoomNews } from '../../src/sync/room-news';
 import { T, newPhone } from '../acceptance/sharing-api';
 import { HOUR, newId } from '../acceptance/sharing-transfers-api';
@@ -401,7 +405,7 @@ async function staleGroups(groups: string[], rows: string[], other?: string) {
         VALUES (${id}, ${position}, ${group}, 1, 0, false)`;
     }
   }
-  return { opener, older, now };
+  return { stale, opener, older, now };
 }
 
 /**
@@ -531,4 +535,91 @@ test('a cleanup that deletes the opener’s expired approval and the opening of 
     SELECT id, (SELECT count(*)::int FROM live_transfer_groups) AS rows
     FROM live_transfers`;
   expect(kept).toEqual([{ id: openedId, rows: 0 }]);
+});
+
+// A finish whose new phone has not finished joining other groups, the last member device
+// of each, and an approval by a device whose older one named them, at once. The finish
+// deletes those groups and marks the older move's rows; the approval deletes that move,
+// rows included. It names none of the groups, which its device has left since, so it waits
+// for the finish at those rows only.
+test('a finish that deletes three groups and an approval that replaces an older one naming them both end', async () => {
+  const [first, middle, last] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ].sort();
+  const {
+    stale: joining,
+    opener,
+    older,
+    now,
+  } = await staleGroups([first, middle, last], [last, first, middle]);
+  const [approver, sender] = [newPhone(), newPhone()];
+  for (const { deviceId, publicKey } of [approver, sender]) {
+    await database.sql`
+      INSERT INTO devices (id, public_key)
+      VALUES (${deviceId}, decode(${publicKey}, 'hex'))`;
+  }
+  await database.sql`
+    UPDATE live_transfers SET approved_by = ${approver.deviceId}
+    WHERE id = ${older}`;
+  // The move to the phone that still joins, of an old phone with no shared ledger, and the
+  // one that is approved now.
+  const [moving, newer] = [newId(), newId()];
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms, approved_by, approved_at_ms)
+    VALUES (${moving}, ${joining.deviceId}, ${now - 2_000}, ${sender.deviceId},
+      ${now - 1_000})`;
+  await database.sql`
+    INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+    VALUES (${newer}, ${opener.deviceId}, ${now})`;
+  // The approval reads the rows in the order they were stored, as a sequential scan does.
+  const [approving, finishing] = [
+    await client({ enable_indexscan: 'off', enable_bitmapscan: 'off' }),
+    await client(),
+  ];
+
+  let approved = outcome(Promise.resolve());
+  let finished = outcome(Promise.resolve());
+  await database.sql.begin(async (tx) => {
+    const [{ pid }] = await tx<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+    // Holds the finish back once it has the first group's row.
+    await tx`
+      SELECT FROM live_transfer_groups
+      WHERE transfer_id = ${older} AND group_id = ${middle} FOR UPDATE`;
+    finished = outcome(
+      finishTransfer(
+        finishing.sql,
+        moving,
+        joining.deviceId,
+        { groups: [] },
+        () => now,
+        new RoomNews(),
+      ),
+    );
+    await waitsFor(tx, finishing.pid, pid);
+    approved = outcome(
+      approveTransfer(
+        approving.sql,
+        newer,
+        approver.deviceId,
+        { groups: [] },
+        () => now,
+      ),
+    );
+    await waitsFor(tx, approving.pid, finishing.pid);
+  });
+
+  expect({ approved: await approved, finished: await finished }).toEqual({
+    approved: {
+      status: 'fulfilled',
+      value: { expiresAtMs: now + TRANSFER_APPROVED_MS },
+    },
+    finished: { status: 'fulfilled', value: { groups: [] } },
+  });
+  const [kept] = await database.sql<{ groups: number; rows: number }[]>`
+    SELECT (SELECT count(*)::int FROM groups) AS groups,
+      (SELECT count(*)::int FROM live_transfer_groups) AS rows`;
+  expect(kept).toEqual({ groups: 0, rows: 0 });
 });

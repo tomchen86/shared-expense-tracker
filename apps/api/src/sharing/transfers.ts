@@ -247,6 +247,11 @@ export function approveTransfer(
           AND (SELECT count(*) FROM sent) = ${held.length}::bigint AS fresh`;
       if (!check.fresh) return { error: 'transfer-stale' };
 
+      // The rows of the approval it replaces go with it: locked first, as in `openTransfer`.
+      await tx`
+        SELECT FROM live_transfer_groups tg JOIN live_transfers t ON t.id = tg.transfer_id
+        WHERE t.approved_by = ${deviceId} AND t.finished_at_ms IS NULL
+        ORDER BY tg.transfer_id, tg.group_id FOR UPDATE OF tg`;
       await tx`
         DELETE FROM live_transfers
         WHERE approved_by = ${deviceId} AND finished_at_ms IS NULL`;
