@@ -19,11 +19,19 @@ const QUAY = '12 Quay St, Northcote VIC 3070, Australia';
 
 test.each([
   ['a range that shares its last number', ['12-14 Quay St'], '10-14 Quay St'],
+  ['a range that holds the number', ['12-14 Quay St'], '12 Quay St'],
   ['a range with a longer dash', ['12\u201314 Quay St'], '12 Quay St'],
   ['a unit before a range', ['Shop 5/12-14 Quay St'], '3/12 Quay St'],
   ['marks within a name', ["12, O'Neil St. "], '12 O\u2019NEIL STREET'],
   ['letters with accents', ['12 Rosé Ave'], '12 ROSÉ AV'],
   ['a level with a number of its own', ['Level 2 12 Quay St'], QUAY],
+  ['a point behind the number', ['12. Quay St'], QUAY],
+  ['a range whose ends have letters', ['12a-14b Quay St'], '14B Quay St'],
+  [
+    'a street of four words',
+    ['12 Old South Head Hill Rd'],
+    '12 Old South Head Hill Road',
+  ],
 ])('compares %s', (_, printed, address) => {
   expect(compareReceiptAddress(pages(printed), address)).toBe('same');
   const elsewhere = address.replace(/^\S+/, '99');
@@ -60,6 +68,21 @@ test.each([['call in 62701'], ['Room 5 or 97201'], ['Order AB 12345']])(
     ).toBe('another');
   },
 );
+
+test.each([
+  ['12 The Old South Head Hill Rd'],
+  ['12 Quay St Sec 5'],
+  ['12 Quay St, Alley 5'],
+])('finds no house in %s', (row) => {
+  expect(compareReceiptAddress(pages([row]), row)).toBeUndefined();
+});
+
+test('knows a postcode of the capital of the United States', () => {
+  const address = '123 Main St, Washington, DC 20001, United States';
+  expect(
+    compareReceiptAddress(pages(['123 Main St', 'DC 20002']), address),
+  ).toBe('another');
+});
 
 // U+017F is a small s to a pattern that takes no notice of capitals.
 test('answers for an address with a letter that is no s', () => {

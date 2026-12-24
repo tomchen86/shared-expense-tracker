@@ -27,7 +27,7 @@ const STREET_ENDS = [
  * `300 W 34th St`. The street goes to the first word that ends one, with a word before it.
  */
 const STREET = new RegExp(
-  '\\b(?:\\d+[a-z]?/)?(\\d+[a-z]?)(?:[-\\u2013](\\d+[a-z]?))?[\\s.,]+' +
+  '\\b(\\d+[a-z]?)(?:[-\\u2013](\\d+[a-z]?))?[\\s.,]+' +
     "((?:(?:\\p{L}[\\p{L}'\\u2019-]*|\\d+(?:st|nd|rd|th))[\\s.,]+){1,4}?)" +
     `(${STREET_ENDS.flat().join('|')})\\b`,
   'u',
