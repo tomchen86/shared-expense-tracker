@@ -24,6 +24,7 @@ test.each([
   ['a unit before a range', ['Shop 5/12-14 Quay St'], '3/12 Quay St'],
   ['marks within a name', ["12, O'Neil St. "], '12 O\u2019NEIL STREET'],
   ['letters with accents', ['12 Rosé Ave'], '12 ROSÉ AV'],
+  ['a hyphen within a name', ['12 Smith-Jones Ct'], '12 Smith-Jones Court'],
   ['a level with a number of its own', ['Level 2 12 Quay St'], QUAY],
   ['a point behind the number', ['12. Quay St'], QUAY],
   ['a range whose ends have letters', ['12a-14b Quay St'], '12A Quay St'],
@@ -103,3 +104,18 @@ test.each([['300 W 34TH ST'], ['12 St. Georges Rd, Upper Level']])(
     expect(read(address)).toBeUndefined();
   },
 );
+
+// An address names only the places from its house number on, not what is printed in front of it.
+test('gives the store whose name is also printed in front of its address', () => {
+  const { store } = readReceipt(
+    pages([
+      'Harbour Deli',
+      'Soup 6.50',
+      'Total 6.50',
+      'Harbour Deli 12 Quay St',
+      'www.harbourdeli.example',
+    ]),
+    'USD',
+  );
+  expect(store).toBe('Harbour Deli');
+});
