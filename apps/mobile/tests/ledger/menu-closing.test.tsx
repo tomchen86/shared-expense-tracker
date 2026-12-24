@@ -95,7 +95,7 @@ test('a menu that nobody listens to keeps the plain style alone', async () => {
   expect(names).not.toContain('onMenuClose');
 });
 
-test('no option tells that it goes, as one does that is taken out of the open menu', async () => {
+test('no option of the menu asks iOS to tell when it goes', async () => {
   await render(menu({ multiple: true, onClose: () => {} }));
 
   const [, blake] = swiftViews('isOn', screen.container);
