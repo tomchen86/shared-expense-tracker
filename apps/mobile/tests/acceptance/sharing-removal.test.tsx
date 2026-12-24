@@ -694,6 +694,37 @@ describe('GROUPS-133.2', () => {
     },
   );
 
+  /** After the lock, a request with a former member's name asks as usual. */
+  async function approveAsksAgain() {
+    const again = await tapMember(EVAN_ROW);
+    expect(again).toMatchObject({ title: 'Evan' });
+    const before = alertsShown().length;
+    await again!.choose(APPROVE);
+    expect(
+      alertsShown()
+        .slice(before)
+        .map(([title]) => title),
+    ).toEqual(['Add Evan Back?']);
+  }
+
+  test('[GROUPS-133.2] [SHARING-288.1] does not ask whether to add a former member back when Approve is chosen, while Members is locked, in a menu that was open before', async () => {
+    await inMembersWithDanaAndARequest();
+    await addMember('Evan');
+    await removeMember('Evan');
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    const menu = await tapMember(EVAN_ROW);
+    const { from, alertsBefore } = await leaveWaits();
+
+    await menu!.choose(APPROVE);
+    await settle();
+
+    expect(alertsShown().slice(alertsBefore)).toEqual([]);
+    expect(answersTo(from)).toEqual([]);
+    await leaveFails(alertsBefore);
+    expect(answersTo(from)).toEqual([]);
+    await approveAsksAgain();
+  });
+
   test('[GROUPS-133.2] [SHARING-288.1] does not approve a request when Add Back is pressed, while Members is locked, in an alert that was open before', async () => {
     await inMembersWithDanaAndARequest();
     await addMember('Evan');
@@ -712,7 +743,7 @@ describe('GROUPS-133.2', () => {
     expect(answersTo(from)).toEqual([]);
     await leaveFails(alertsBefore);
     expect(answersTo(from)).toEqual([]);
-    expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
+    await approveAsksAgain();
   });
 });
 
