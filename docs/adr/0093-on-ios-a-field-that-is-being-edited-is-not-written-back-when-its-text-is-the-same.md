@@ -1,0 +1,35 @@
+# ADR-0093: On iOS, a field that is being edited is not written back when its text is the same
+
+- Date: 2026-12-24
+- Status: Accepted
+
+## Context
+
+On iOS a key typed right after the first one into an empty field could be lost. `12.34` became `134`, in the field and in the saved expense. A few times the field was right and the saved amount was not: the field showed `3` and the expense was saved as 34.00.
+
+React Native 0.88.1 causes it. After each key it compares the text it holds for the field with what the field shows, and writes its own back into the field when they differ (`_setAttributedString:` in `RCTTextInputComponentView.mm`). It compares the looks as well as the characters, and after the first key into an empty field the looks differ by a paragraph style that only the field has. So it writes the same characters again. Meanwhile UIKit waits for the keyboard, which is a program of its own, and delivers the keys that wait. React Native ignores every change while it writes. Such a key is then overwritten, or it stays in the field and no JavaScript hears of it.
+
+The write took 5 to 8 ms on a simulator with iOS 26.5, and 25 ms at most, so a finger hardly ever types into it: 11 words typed at a finger's speed lost nothing. It lasts as long as the keyboard makes it wait. One word typed by a test tool right after the simulator's start lost two of four digits. With the keyboard stopped for 150 ms from the first character on, every amount lost digits. No real phone was measured.
+
+React Native has it as issue 58904 of `react/react-native`. Pull request 59197 there says the same cause and mends it, and had no review on 2026-12-24.
+
+Other ways considered:
+
+- A patch of the `react-native` package, as `patches/` has for other packages. It changes nothing: the app links React Native's core as React Native built it, and compiles none of its files. Compiling them ourselves makes every build of the app longer.
+- Fields that get no `value` from React. The write is React Native's own and stays: 4 of 4 amounts lost digits.
+- Waiting for React Native. What is wrong is an amount of money, and one of the two ways does not show on the screen.
+
+## Decision
+
+- A local Expo module, `apps/mobile/modules/typed-keys`, replaces one method of React Native in the running app, from its start on: `_textOf:equals:` of `RCTTextInputComponentView`, which says whether the two texts are the same. While a field is being edited and both have the same characters, the answer is yes, so nothing is written. React Native itself compares only the characters while the user dictates, types Korean, or has text that an input method is still composing. In every other case React Native's own method answers.
+- The module replaces the method only when the class, the method with the types it has now, and the variable that holds the field are all there. Otherwise it changes nothing, and the app goes on as React Native has it.
+- The module says whether it replaced the method, and `apps/mobile/src/ui/typed-keys.ts` is the only file that asks. `needsTypedKeysKept` in a flow's seed (ADR-0018) stops the app at its start when it did not. The flow `typed-text` has it, so the flows after a merge fail when the method is gone.
+- This goes past ADR-0059, whose modules do one thing that the system offers. Replacing a method of a library in the running app is the exception that this ADR allows for this one method. Another one needs an ADR of its own.
+- That the method still decides about the write is checked by hand with `apps/mobile/tests/tools/slow-keyboard`, which stops the simulator's keyboard at the first character (SHELL-116.1). `apps/mobile/tests/ui/typed-keys.test.ts` names the version of React Native this was done with, so it fails at the next upgrade until somebody does it again.
+
+## Consequences
+
+- Every text field of the app is covered, and no screen changes. A new field needs nothing.
+- An upgrade of React Native checks three things: whether pull request 59197 or another fix is in it, whether the flow `typed-text` passes, and the hand check. Once a release has the fix, the module, its file in `ui/`, the seed's field, the tool and the test go, and SHELL-115.1 and SHELL-116.1 stay.
+- A control character that is pasted still makes the texts differ (SHELL-76.1), so the field is written, and a key typed at that moment can still be lost. Pull request 59198 of `react/react-native` is about that.
+- Android is as before. Its code replaces the text without waiting for the keyboard, so the same loss is not expected there; it was read, not measured.
