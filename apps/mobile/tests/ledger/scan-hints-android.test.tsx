@@ -1,6 +1,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { StyleSheet } from 'react-native';
+import { screen, within } from '@testing-library/react-native';
 import {
   expectClosed,
   expectOpen,
@@ -38,7 +40,8 @@ import { nativeViews } from '../acceptance/shell-tabs-app';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the hints leave open on Android: Join Group, which is a screen of its
-// own there and no route, and that a button without a hint has nothing over it.
+// own there and no route, that a button without a hint has nothing over it, and what a tooltip stands
+// at, which decides whether a narrow screen has room for it.
 
 let mockOpen: () => Promise<Database>;
 
@@ -152,4 +155,34 @@ test('nothing lies over + and the scan button while they cannot be held', async 
   await setScanning(true);
   await comesToRest();
   expect(tooltips()).toHaveLength(1);
+});
+
+/** The view that the one tooltip stands at: the one that its cover fills. */
+function standsAt() {
+  expect(tooltips()).toHaveLength(1);
+  let cover = tooltips()[0];
+  while (cover.props.pointerEvents !== 'none') cover = cover.parent!;
+  expect(StyleSheet.flatten(cover.props.style)).toEqual(
+    StyleSheet.absoluteFill,
+  );
+  return cover.parent!;
+}
+
+test('the tooltip of the scan button stands at the buttons on the right of the bar up to the last, that of + at + alone', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await comesToRest();
+  expect(hints()).toEqual([PLUS_HINT]);
+  expect(standsAt()).toBe(screen.getByRole('button', { name: 'Add expense' }));
+
+  // At the scan button alone, whose right edge is 64 dp from the screen's, a tooltip of 320 dp would
+  // run off a screen of 360 dp.
+  await openNewExpense();
+  await comesToRest();
+  expect(hints()).toEqual([SCAN_HINT]);
+  const buttons = within(standsAt()).getAllByRole('button');
+  expect(buttons.map(({ props }) => props.accessibilityLabel)).toEqual([
+    'Scan Receipt',
+    'Add',
+  ]);
 });
