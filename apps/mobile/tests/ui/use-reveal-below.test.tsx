@@ -4,14 +4,15 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useRevealBelow } from '../../src/ui/use-reveal-below';
 import { at, eachTest, revealed, setup } from './reveal-below-fixtures';
 
+// A form that is a page, as a link can open it on iOS too: it is measured from the window's top.
 // The keyboard's events differ by platform: use-reveal-below-android.test.tsx, and on iOS, with
-// Liquid Glass, tests/ledger/use-reveal-below-ios.test.tsx.
+// Liquid Glass or in a sheet, tests/ledger/use-reveal-below-ios.test.tsx.
 
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 56,
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+  useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
 jest.mock('../../src/ui/form-presentation', () => ({ liquidGlass: false }));
 

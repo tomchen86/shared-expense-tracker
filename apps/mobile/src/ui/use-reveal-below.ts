@@ -11,10 +11,14 @@ import {
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { liquidGlass } from './form-presentation';
+import { useInSheet } from './in-sheet';
 
 type Measurable = ComponentRef<typeof View> | ComponentRef<typeof ScrollView>;
 
-/** Where a view is in the window, or undefined when it is not on screen. */
+/**
+ * Where a view is in the window, in an iOS sheet from the sheet's top, or undefined when it is not
+ * on screen.
+ */
 const measure = (view: Measurable | null) =>
   new Promise<{ y: number; height: number } | undefined>((resolve) => {
     if (!view) resolve(undefined);
@@ -63,12 +67,19 @@ export function useRevealBelow(
   // Under a transparent title the scroll view starts at the sheet's top, and the system insets
   // the content by the title's height, which is also where its offset starts.
   const titleOverlap = liquidGlass ? headerHeight : 0;
-  const geometry = useRef({
+  // iOS measures a view in a sheet from the sheet's top, but the window's height and the keyboard
+  // count from the window's. Only a sheet at full height, right below the status bar, has to
+  // scroll: a shorter one shows all it holds.
+  const inSheet = useInSheet();
+  const sheetTop = Platform.OS === 'ios' && inSheet ? insets.top : 0;
+  const measures = {
     windowHeight,
     bottom: insets.bottom,
     titleOverlap,
-  });
-  geometry.current = { windowHeight, bottom: insets.bottom, titleOverlap };
+    sheetTop,
+  };
+  const geometry = useRef(measures);
+  geometry.current = measures;
   const offset = useRef<number>(undefined);
   const pending = useRef<Reveal>(undefined);
   // The request being measured, until a drag cancels its move.
@@ -116,12 +127,12 @@ export function useRevealBelow(
     if (measuring.current !== request) return;
     measuring.current = undefined;
     if (!frame || !row || !end) return;
-    const { windowHeight, bottom, titleOverlap } = geometry.current;
+    const { windowHeight, bottom, titleOverlap, sheetTop } = geometry.current;
     const visibleTop = frame.y + titleOverlap;
     const visibleBottom = Math.min(
       frame.y + frame.height,
-      windowHeight - bottom,
-      keyboardTop.current ?? Infinity,
+      windowHeight - bottom - sheetTop,
+      (keyboardTop.current ?? Infinity) - sheetTop,
     );
     const endY = request.edge === 'top' ? end.y : end.y + end.height;
     const by = Math.min(endY - visibleBottom, row.y - visibleTop);
