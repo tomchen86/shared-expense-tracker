@@ -14,6 +14,7 @@ name: '[GROUPS-25.4] [GROUPS-26.2] [GROUPS-29.2] [GROUPS-30.2] [GROUPS-34.4] Rem
 - waitForAnimationToEnd
 # With the keyboard up, the first tap on a member opens their menu, and the field keeps its name.
 - inputText: Dana
+- assertVisible: Dana
 - tapOn: Blake
 - assertVisible: If removed, their historical payments and shares will be retained.
 - tapOn: Remove from Group
