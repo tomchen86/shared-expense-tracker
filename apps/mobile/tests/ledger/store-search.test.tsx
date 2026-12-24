@@ -47,6 +47,7 @@ async function openSheet() {
   const onCancel = jest.fn();
   await render(
     <StoreSheet
+      text=""
       recent={{ stores: [], center: undefined }}
       onPick={onPick}
       onCancel={onCancel}

@@ -14,6 +14,8 @@ import {
   currencyDecimals,
   formatAmount,
   readReceipt,
+  tidyStoreName,
+  type ReceiptLine,
   type ReceiptReading,
 } from '@shared-expense/domain';
 import { useScanSetting } from '../shell';
@@ -22,8 +24,9 @@ import { takeScan, waysToScan } from './chosen-scan';
 import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
 import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
+import { usedStore, type ScannedStore } from './scanned-store';
 import { ITEM_LIMIT } from './split';
-import type { ExpenseFormEditor } from './use-expense-form';
+import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
 import { useHoldHint } from './use-hold-hint';
 
 /**
@@ -89,17 +92,34 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
       scan.signal,
       editor.currency,
     );
+    const receipt =
+      result.outcome === 'text' ? await readPages(result.pages) : undefined;
     await untilInFront(scan.signal);
     if (scan.signal.aborted) return;
     end();
-    if (result.outcome === 'text')
-      take(readReceipt(result.pages, editor.currency), true);
+    if (receipt) take(receipt.reading, true, receipt.scannedStore);
     else if (result.outcome === 'invoice') take(result.reading, false);
     else if (result.outcome === 'notRead') alertNotRead(result.reason);
   }
 
-  function take(reading: ReceiptReading, isReceipt: boolean) {
-    fillIn(latest.current, reading, isReceipt);
+  /** Reads the text of a receipt, and finds what the phone knows of its store. */
+  async function readPages(pages: ReceiptLine[][]) {
+    const reading = readReceipt(pages, editor.currency);
+    const { store: printed } = reading;
+    if (printed === undefined) return { reading };
+    const { recentStores, categoryOfStore } = latest.current;
+    const used = usedStore(recentStores.stores, printed, pages);
+    // Last, for what the user does until the answer is there comes first (LEDGER-664.1).
+    const categoryId = await categoryOfStore(printed);
+    return { reading, scannedStore: { printed, used, categoryId } };
+  }
+
+  function take(
+    reading: ReceiptReading,
+    isReceipt: boolean,
+    scannedStore?: ScannedStore,
+  ) {
+    fillIn(latest.current, reading, isReceipt, scannedStore);
     if (reading.totalMinor !== undefined)
       announce(currentMessage('scan.finished'));
     else
@@ -193,7 +213,7 @@ const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 
 /**
- * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.1, LEDGER-615.1), in the
+ * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.2, LEDGER-615.2), in the
  * place of what an earlier one gave it and the user left alone (LEDGER-581.2, LEDGER-616.1).
  */
 function fillIn(
@@ -202,13 +222,15 @@ function fillIn(
     initial,
     currency,
     change,
+    takeScannedStore,
     takeScannedItems,
   }: ExpenseFormEditor,
   { totalMinor, store, date, items, adjustments }: ReceiptReading,
   isReceipt: boolean,
+  scannedStore: ScannedStore | undefined,
 ) {
   const read = {
-    title: store,
+    title: store === undefined ? undefined : tidyStoreName(store),
     amount:
       totalMinor === undefined ? undefined : formatAmount(totalMinor, currency),
     date: date !== undefined && date <= today() ? date : undefined,
@@ -225,9 +247,10 @@ function fillIn(
       read[field] ?? (givenBy[field] === 'scan' ? initial[field] : undefined);
     if (isFree && value !== undefined) change(field, value, 'scan');
   }
+  takeScannedStore(scannedStore);
   const { givenBy, items: held, discount } = latestForm.current;
   const isEmpty = [
-    discount,
+    hasDiscount(latestForm.current) ? discount : '',
     ...held.flatMap(({ name, amount }) => [name, amount]),
   ].every((text) => !text.trim());
   if (givenBy.items !== 'scan' && !(hasItems && isEmpty)) return;

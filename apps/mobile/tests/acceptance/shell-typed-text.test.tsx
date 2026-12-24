@@ -354,7 +354,7 @@ test('[SHELL-76.1] chooses the store name without the tab and NUL that the Retur
   await openStoreSheet();
   await typeInSearch('Night');
 
-  // On a busy phone a Return comes with text the field has not shown yet (LEDGER-254.1).
+  // On a busy phone a Return comes with text the field has not shown yet (LEDGER-254.2).
   await fireEvent(storeSearchField()!, 'submitEditing', {
     nativeEvent: { text: `Night${TAB} market${NUL}` },
   });

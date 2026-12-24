@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items, whom each item is for and the discount when the split is By item (LEDGER-300.2, LEDGER-301.1, LEDGER-612.1), and, under these two splits, the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, and an item's number ("Item 1") is its place in the list, only shown, not stored; the discount is the money off all the items together (LEDGER-612.1); the assigned amounts are each person's share amount under By amount and each item's amount under By item, where the discount is taken off their sum, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.5, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.2) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.2), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.6), and the stored order once saved (LEDGER-58.1). The phone region's currency comes from the phone's regional settings, independent of the app's language (SHELL-85.2). The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note or split fields (LEDGER-59.5) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.4) and the total above the list (LEDGER-35.7) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.3), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.4). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.7, and for a group's screen's, GROUPS-68.10. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.3). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.2), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.3). A saved filter is a set of conditions the user named and saved (LEDGER-143.6), and the expense list and each group's screen have their own. The phone region's currency format is the currency format for the interface language and phone region (SHELL-84.1). Its date format is defined in LEDGER-30.3. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and permanently deleting removes the expense and its payments and shares from the local data; only personal expenses can be permanently deleted (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.5), which names the member who changed the current unit when the roster says who that is (LEDGER-414.1).
+Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items, whom each item is for and the discount when the split is By item (LEDGER-300.3, LEDGER-301.1, LEDGER-612.2), and, under these two splits, the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, or a row of a personal expense, with a name and an amount (LEDGER-630.1, LEDGER-635.1), and an item's number ("Item 1") is its place in the list, only shown, not stored; the discount is the money off all the items together (LEDGER-612.2); the assigned amounts are each person's share amount under By amount and each item's amount under By item, where the discount is taken off their sum, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.5, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.2) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.2), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.6), and the stored order once saved (LEDGER-58.1). The phone region's currency comes from the phone's regional settings, independent of the app's language (SHELL-85.2). The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note, split fields (LEDGER-59.6) or a personal expense's items (LEDGER-634.1) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.4) and the total above the list (LEDGER-35.7) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.3), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.4). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.7, and for a group's screen's, GROUPS-68.10. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.3). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.2), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.3). A saved filter is a set of conditions the user named and saved (LEDGER-143.6), and the expense list and each group's screen have their own. The phone region's currency format is the currency format for the interface language and phone region (SHELL-84.1). Its date format is defined in LEDGER-30.3. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and permanently deleting removes the expense and its payments, shares and items from the local data; only personal expenses can be permanently deleted (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.5), which names the member who changed the current unit when the roster says who that is (LEDGER-414.1).
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.4), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
@@ -1339,7 +1339,7 @@ WHEN a receipt is to be scanned with the camera and the system's document camera
 
 ### Requirement: LEDGER-551.1 One scan at a time
 
-WHEN another scan is started before the last one has ended, the mobile app SHALL go on with only one of them and say that the other was cancelled, as in LEDGER-547.1. Before something was chosen for the last one, it goes on with that one and opens nothing for the new one. After that it goes on with the new one, whose camera or picker opens once the copies of the last one are gone (LEDGER-552.2), without waiting for its text.
+WHEN another scan is started before the last one has ended, the mobile app SHALL go on with only one of them and say that the other was cancelled, as in LEDGER-547.1. Before something was chosen for the last one, it goes on with that one and opens nothing for the new one. After that it goes on with the new one, whose camera or picker opens once the copies of the last one are gone (LEDGER-552.3), without waiting for its text.
 
 #### Scenario: tapping twice
 
@@ -1351,14 +1351,19 @@ WHEN another scan is started before the last one has ended, the mobile app SHALL
 - **WHEN** a receipt with the pages `Soup 6.50` and `Bread 4.00` is being read, and the user starts another scan and chooses a PDF with the pages `Mug 12.00` and `Total 12.00`
 - **THEN** the first scan was cancelled before the user chooses the PDF, and the second gives `Mug 12.00` and `Total 12.00`
 
-### Requirement: LEDGER-552.2 Nothing of a receipt is sent, kept or logged
+### Requirement: LEDGER-552.3 Nothing of a receipt is sent, kept or logged
 
-The mobile app SHALL read a receipt on the phone and send nothing of it anywhere, write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google and may ask it for updates of their own, which the app cannot turn off. They report the phone's make, model, hardware, system and language; the app's name and version; an identifier of the installation and, for the document camera, one of the phone; what a library did, in which version and with which settings, how long it took, and error codes; and the number, size and format of the pictures and the size of what was read; but no picture and no text of a receipt.
+The mobile app SHALL read a receipt on the phone and send nothing of it anywhere but the scanned store name, to the search of the map and only when the user has chosen "Search Stores…" after the scan gave that name (LEDGER-663.1), write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google and may ask it for updates of their own, which the app cannot turn off. They report the phone's make, model, hardware, system and language; the app's name and version; an identifier of the installation and, for the document camera, one of the phone; what a library did, in which version and with which settings, how long it took, and error codes; and the number, size and format of the pictures and the size of what was read; but no picture and no text of a receipt.
 
 #### Scenario: after a scan
 
 - **WHEN** Taylor's phone, with its expenses and groups, scans a photo of `Soup 6.50`
 - **THEN** the scan gives `Soup 6.50`; the app has sent no request, other than what Google's libraries send on Android; the local data and the temporary files are as before, and no copy of the photo is left
+
+#### Scenario: the search of the map
+
+- **WHEN** on iOS, the deli's receipt (LEDGER-580.2) is scanned on New Expense, on a phone without expenses, or with one at the deli on Quay St (LEDGER-661.1); a minute passes, the Store row is tapped, and another minute passes; and then "Search Stores…" is chosen, and a minute passes
+- **THEN** nothing is searched for before "Search Stores…" is chosen; and then only "Harbour Deli" is, once
 
 #### Scenario: a scan that was not read
 
@@ -1581,7 +1586,7 @@ WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mob
 
 #### Scenario: another app
 
-- **WHEN** while the deli's receipt (LEDGER-580.1) is being read, the user goes to another app and comes back, and then its text is read
+- **WHEN** while the deli's receipt (LEDGER-580.2) is being read, the user goes to another app and comes back, and then its text is read
 - **THEN** the row is there after coming back, and then the form is filled in from the receipt
 
 ### Requirement: LEDGER-587.1 Ending a scan from the form
@@ -1595,7 +1600,7 @@ WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, 
 
 #### Scenario: Stop Reading on a form that is filled in
 
-- **WHEN** the deli's receipt (LEDGER-580.1) has filled in the form, and "Stop Reading" is tapped while the grocer's is being read
+- **WHEN** the deli's receipt (LEDGER-580.2) has filled in the form, and "Stop Reading" is tapped while the grocer's is being read
 - **THEN** the title is still "Harbour Deli", the amount "10.50" and the date `2026-10-14`
 
 #### Scenario: another receipt instead
@@ -1620,7 +1625,7 @@ WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, 
 
 ### Requirement: LEDGER-588.1 A scan that its screen ends
 
-WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.2 says.
+WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.3 says.
 
 #### Scenario: the first of ten pages
 
@@ -1652,9 +1657,9 @@ WHEN the screen that started a scan ends it, the mobile app SHALL open nothing m
 - **WHEN** a scan is ended while its first page is being read, and another is started right away, for which a photo of `Soup 6.50` is chosen
 - **THEN** the first was cancelled, and the other gives `Soup 6.50`
 
-### Requirement: LEDGER-580.1 What a scan fills in
+### Requirement: LEDGER-580.2 What a scan fills in
 
-WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided once the text was read. What the receipt does not say stays as LEDGER-581.2 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
+WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the scanned store name (LEDGER-660.1) as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided when it is filled in. What the receipt does not say stays as LEDGER-581.2 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
 
 The scenarios from here to LEDGER-583.2 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
 
@@ -1686,7 +1691,7 @@ The scenarios from here to LEDGER-583.2 are in USD where they name no other curr
 #### Scenario: as if typed
 
 - **WHEN** after the first launch, a receipt with the store `Netflix` and the total 15.99 is scanned on New Expense, and then Cancel is tapped
-- **THEN** the category button is "Category, Entertainment" (LEDGER-245.1), and "Discard Changes?" shows (LEDGER-24.1)
+- **THEN** the category button is "Category, Entertainment" (LEDGER-245.2), and "Discard Changes?" shows (LEDGER-24.1)
 
 #### Scenario: a group's expense
 
@@ -1695,7 +1700,7 @@ The scenarios from here to LEDGER-583.2 are in USD where they name no other curr
 
 ### Requirement: LEDGER-581.2 Scanning another receipt
 
-WHEN a total, a store, an item, or a date that is not after today was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.1), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened.
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.2), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened.
 
 #### Scenario: a receipt without a store
 
@@ -1705,7 +1710,7 @@ WHEN a total, a store, an item, or a date that is not after today was read on a 
 #### Scenario: the category goes with the store
 
 - **WHEN** a receipt with the store `Netflix` is scanned, and then one without a store
-- **THEN** the category is Entertainment, and then again the one from before the first scan (LEDGER-245.1)
+- **THEN** the category is Entertainment, and then again the one from before the first scan (LEDGER-245.2)
 
 #### Scenario: what the user changed in between
 
@@ -1743,9 +1748,9 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 
 ### Requirement: LEDGER-602.1 What an invoice fills in
 
-WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.1 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.2 leaves it.
+WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.2 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.2 leaves it.
 
-In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.1).
+In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.2).
 
 #### Scenario: an invoice
 
@@ -1772,16 +1777,294 @@ In these scenarios the phone region's currency, and so the form's, is TWD unless
 - **WHEN** the phone region's currency is USD, and the invoice is scanned
 - **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`
 
-### Requirement: LEDGER-615.1 A scan puts the receipt's items on the form
+### Requirement: LEDGER-660.1 The scanned store name
 
-WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none; the items show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt or an invoice (LEDGER-581.2, LEDGER-602.1), the mobile app SHALL take the name to show for the store that was read (CATEGORIES-85.1) as this form's scanned store name, in place of the one before, and have none when no store was read. The title that LEDGER-580.2 fills in, the store of LEDGER-661.1 and the text of LEDGER-663.1 go by it, the last two whatever the title is.
 
-In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's (LEDGER-580.1) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
+In the scenarios from here to LEDGER-666.1, "the deli's receipt" and "the grocer's" (LEDGER-580.2) print `12 Quay St, Northcote VIC 3070` below their store's name, and "a receipt of" another store is the deli's with that store's name in place of `Harbour Deli`. "The deli on Quay St" is the store Harbour Deli with the address "12 Quay St, Northcote VIC 3070, Australia", the short address "12 Quay St, Northcote" and the location latitude -37.770112, longitude 144.998271; "the deli on Mill Rd" is Harbour Deli with the address "8 Mill Rd, Northcote VIC 3070, Australia" and the location latitude -37.765431, longitude 145.001234. "An expense at" a store has that store on its Store row and the title "Lunch".
+
+#### Scenario: a merchant on the list
+
+- **WHEN** on iOS, a receipt of `STARBUCKS NORTHCOTE` is scanned on New Expense, "Search Stores…" is chosen, and 0.35 seconds pass; and Cancel is tapped on the Store sheet, and then Add
+- **THEN** the title is "Starbucks", and so are the text in the Store sheet's field and the only one searched for (LEDGER-663.1); and the expense saved is "Starbucks"
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** a receipt of `HARBOUR DELI` is scanned
+- **THEN** the title is "HARBOUR DELI", and so is the text with which the Store sheet opens (LEDGER-663.1)
+
+### Requirement: LEDGER-661.1 A scan fills in the store used before
+
+WHEN a scan gave a scanned store name (LEDGER-660.1), and the user has chosen neither a store nor "No Store" on this form, the mobile app SHALL, along with what LEDGER-580.2 fills in, put the recent store (LEDGER-253.7) that can be the receipt's on the form when there is exactly one, with its address, short address and location, as if the user had chosen it in the Store menu. A recent store can be the receipt's when its address is the receipt's (LEDGER-662.1), and its store name names the same merchant as the store that was read, or is the same name (LEDGER-521.1) as the scanned store name or as the store's name as the receipt prints it. One of the same name can be it too when it has no address, or when LEDGER-662.1 gives no answer about its address and the store that was read is not of a merchant on the list. Once the address of one is the receipt's, only those whose address is can be. Those of the same name count as one when their addresses are the same letter for letter, or both have none: the first of them in LEDGER-253.7's order. All the recent stores count, not only those that the menu lists. When none or several can be the receipt's, the form has no store, and there is no message about it.
+
+Here and in LEDGER-663.1 and LEDGER-666.1, the user chooses a store in the Store menu or on the Store sheet. The option marked as selected in the menu is no choice, as it leaves the form unchanged (LEDGER-253.7); a store chosen on the Store sheet (LEDGER-254.2) is one, also when it is the store on the form.
+
+#### Scenario: the only one
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned on New Expense, and Add is tapped
+- **THEN** before Add is tapped, the Store row is "Store, Harbour Deli", with "12 Quay St, Northcote VIC 3070, Australia" below it, and there is no message; the store saved has the short address and the location of the deli on Quay St too
+
+#### Scenario: another branch
+
+- **WHEN** the only expense at Harbour Deli is at the deli on Mill Rd, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, None", the title "Harbour Deli", the amount "10.50" and the date `2026-10-14`, and there is no message
+
+#### Scenario: several branches
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at the deli on Mill Rd, and the deli's receipt is scanned; and the same with one that prints no address
+- **THEN** "12 Quay St, Northcote VIC 3070, Australia" is below the Store row; and the Store row is "Store, None"
+
+#### Scenario: a receipt without an address
+
+- **WHEN** the only expense at Harbour Deli is at the deli on Mill Rd, and the deli's receipt is scanned, but prints no address
+- **THEN** "8 Mill Rd, Northcote VIC 3070, Australia" is below the Store row
+
+#### Scenario: a store with only a store name
+
+- **WHEN** on iOS or Android, there are expenses at a store with only the store name "Harbour Deli" and at the deli on Mill Rd, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, Harbour Deli", with no address below it
+
+#### Scenario: the store at the printed address, and one with only a store name
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at a store with only the store name "Harbour Deli", and the deli's receipt is scanned
+- **THEN** "12 Quay St, Northcote VIC 3070, Australia" is below the Store row
+
+#### Scenario: the name
+
+- **WHEN** the only expense with a store is at one with only the store name "HARBOUR DELI", or "Harbour Deli Airport", and the deli's receipt is scanned
+- **THEN** the Store row is "Store, HARBOUR DELI", or "Store, None"
+
+#### Scenario: a merchant
+
+- **WHEN** a receipt of `STARBUCKS NORTHCOTE` is scanned, and the only expense with a store is at one with only the store name "Starbucks", or "Starbucks Northcote"; or at Starbucks Quayside, with the address "12 Quay St, Northcote VIC 3070, Australia", with the address "8 Mill Rd, Northcote VIC 3070, Australia", or with only that store name
+- **THEN** the Store row is "Store, Starbucks", or "Store, Starbucks Northcote"; or it is "Store, Starbucks Quayside" with the first address, and "Store, None" with the second and with only the name
+
+#### Scenario: a merchant's receipt without an address
+
+- **WHEN** the only expense with a store is at Starbucks, with the address "8 Mill Rd, Northcote VIC 3070, Australia", and a receipt of `STARBUCKS NORTHCOTE` is scanned, but prints no address
+- **THEN** the Store row is "Store, None"
+
+#### Scenario: one store in two places of the list
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at one that differs from it only in the location, latitude -37.7702, longitude 144.9984, and the deli's receipt is scanned, and Add is tapped; or at a store with only the store name "Harbour Deli" and, after it, at one with only "HARBOUR DELI", and the deli's receipt is scanned
+- **THEN** the store saved has the location latitude -37.7702, longitude 144.9984; or the Store row is "Store, HARBOUR DELI"
+
+#### Scenario: a store that the menu does not list
+
+- **WHEN** there is an expense at the deli on Quay St, and after it 8 at the stores Shop 1 to Shop 8, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, Harbour Deli"
+
+#### Scenario: what the user chose
+
+- **WHEN** there is an expense at the deli on Quay St, and before the deli's receipt is scanned or while it is being read, "Night market stall" is chosen on the Store sheet, and then nothing, or "No Store"
+- **THEN** the Store row is "Store, Night market stall", or "Store, None"
+
+### Requirement: LEDGER-662.1 Whether an address is the one that a receipt prints
+
+WHEN it is given a receipt's lines of text, page by page (LEDGER-500.1), and a store's address, the domain package SHALL answer that the address is another when the receipt and it have different house numbers, streets or postcodes, and otherwise that it is the receipt's when they have the same house number and street, and nothing in every other case. A house number and its street are a number, with a letter behind it or not, one to four words, and the first of `St`, `Street`, `Rd`, `Road`, `Ave`, `Av`, `Avenue`, `Dr`, `Drive`, `Ln`, `Lane`, `Hwy`, `Highway`, `Blvd`, `Boulevard`, `Pde`, `Parade`, `Tce`, `Terrace`, `Pl`, `Place`, `Ct`, `Court`, `Cres`, `Crescent`, `Cct`, `Circuit`, `Sq`, `Square` and `Way` behind them; an ordinal with its number (`34th`) is a word too. A postcode is the four digits behind an Australian state (`VIC 3070`) or the five behind the two capital letters of one of the United States (`IL 62701`). The receipt has the first house number with a street from its top down, and the postcode on that row or the next one; when it prints no such number, it has the first postcode. An address has the first of each in it. Capitals, punctuation, and whether that last word is written in full make no difference. A unit in front of the house number does not count (`5/12 Quay St`), and a range (`12-14 Quay St`) is the same number as each of its two ends, and as a range that shares one. A number behind `Section`, `Sec`, `Lane` or `Alley` is no house number, and what prints it (`No. 68, Section 5, Xinyi Road`) has no street.
+
+#### Scenario: the receipt's
+
+- **WHEN** a receipt prints, on one row or on two, what is in the first column, and the address is what is in the second
+- **THEN** the answer is that it is the receipt's
+
+| The receipt | The address |
+| --- | --- |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia" |
+| `12 QUAY STREET`, `NORTHCOTE VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St.` | "12 Quay Street, Northcote VIC 3070, Australia" |
+| `45 QUAY ST MARKET SQUARE NORTHCOTE VIC 3070` | "45 Quay St, Northcote VIC 3070, Australia" |
+| `Shop 5, 12 Quay St, Northcote VIC 3070` | "5/12 Quay St, Northcote VIC 3070, Australia" |
+| `12-14 Quay St, Northcote VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia", "14 Quay St, Northcote VIC 3070, Australia", and "12-16 Quay St, Northcote VIC 3070, Australia" |
+| `123 MAIN ST`, `SPRINGFIELD, IL 62701` | "123 Main St, Springfield, IL 62701, United States" |
+| `123 MAIN ST`, `STORE NO 12345` | "123 Main St, Springfield, IL 62701, United States" |
+| `No. 11, Songshou Road, Xinyi District` | "No. 11, Songshou Road, Xinyi District, Taipei City, Taiwan 110" |
+
+#### Scenario: another
+
+- **WHEN** a receipt prints, on one row or on two, what is in the first column, and the address is what is in the second
+- **THEN** the answer is that it is another
+
+| The receipt | The address |
+| --- | --- |
+| `12 Quay St, Northcote VIC 3070` | "14 Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12A Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12 Mill St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay Rd, Northcote VIC 3070, Australia" |
+| `12 ST KILDA RD`, `NORTHCOTE VIC 3070` | "12 St Georges Rd, Northcote VIC 3070, Australia" |
+| `300 W 34TH ST`, `NEW YORK, NY 10001` | "200 W 34th St, New York, NY 10001, United States" |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+| `12 Quay St`, `Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+| `Cnr Quay St & Mill Rd, Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+
+#### Scenario: no answer
+
+- **WHEN** a receipt prints `Cnr Quay St & Mill Rd, Northcote VIC 3070`, or no address, and the address is "12 Quay St, Northcote VIC 3070, Australia"; or it prints `12 Quay St, Northcote VIC 3070`, and the address is "Quayside Centre, Northcote"; or it prints `No. 68, Section 5, Xinyi Road, Xinyi District`, and the address is "No. 133, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"; or `No. 3, Lane 12, Songshan Road`, and it is "No. 8, Lane 12, Songshan Road, Xinyi District, Taipei City, Taiwan 110"
+- **THEN** there is no answer each time
+
+#### Scenario: a head office's address at the foot
+
+- **WHEN** a receipt prints `12 Quay St, Northcote` below its store's name, and `Head office: 1 Harbour Rd, Fernhill NSW 2999` at its foot, and the address is "12 Quay St, Northcote VIC 3070, Australia", or "1 Harbour Rd, Fernhill NSW 2999, Australia"
+- **THEN** it is the receipt's, or another
+
+### Requirement: LEDGER-663.1 Search Stores opens with the scanned store name
+
+WHEN the user chooses "Search Stores…" in the Store menu, the form has a scanned store name (LEDGER-660.1), and the user has chosen neither a store nor "No Store" (LEDGER-661.1) since the scan gave it, the mobile app SHALL open the Store sheet with that name in its field, as if the user had typed it there: what is listed, Done, the return key and the search of the map are as for a text typed (LEDGER-254.2 to LEDGER-257.1, LEDGER-275.1). It does so also when the scan filled in a store (LEDGER-661.1). When Store is closed without choosing a store, what was typed over the name is not kept, and the name is there again the next time. What the user chose before the scan gave the name, while it was reading too, does not count. A Store sheet that is open when a scan ends stays as it is, with its field, what it lists and its search.
+
+#### Scenario: a store not used before
+
+- **WHEN** on iOS there are no expenses, the deli's receipt is scanned, and "Search Stores…" is chosen; 0.35 seconds pass, and the map finds nothing; and Done is tapped, or the return key pressed
+- **THEN** the field has "Harbour Deli" and focus, Done can be tapped, "Harbour Deli" was searched for once, and only "Use “Harbour Deli”" is listed; and then the Store row is "Store, Harbour Deli", with no address below it
+
+#### Scenario: on Android
+
+- **WHEN** on Android there are no expenses, the deli's receipt is scanned, "Search Stores…" is chosen, and 1 second passes
+- **THEN** the field has "Harbour Deli", only "Use “Harbour Deli”" is listed, and no network request is sent
+
+#### Scenario: another branch than the one filled in
+
+- **WHEN** there is an expense at the deli on Quay St, "Coffee" is typed as the title, the deli's receipt is scanned, and "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli", and the first row is "Harbour Deli, 12 Quay St, Northcote VIC 3070, Australia"
+
+#### Scenario: canceled
+
+- **WHEN** the deli's receipt is scanned, "Search Stores…" is chosen, "Elm" is typed over the name, and Cancel is tapped; and "Search Stores…" is chosen again
+- **THEN** the Store row is "Store, None"; and the field has "Harbour Deli"
+
+#### Scenario: after a choice
+
+- **WHEN** there is an expense at the deli on Quay St, and the deli's receipt is scanned; then "No Store" is chosen, or "Night market stall" is typed on the Store sheet and Done tapped; and "Search Stores…" is chosen, and canceled; and then the grocer's receipt is scanned, and "Search Stores…" is chosen
+- **THEN** the field is empty; and then it has "Elm Grocer"
+
+#### Scenario: a choice before the scan gave the name
+
+- **WHEN** there is an expense at the deli on Quay St, and while the deli's receipt is being read, "Night market stall" is chosen on the Store sheet, and then nothing, or "No Store"; and once it was read, "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli" both times
+
+#### Scenario: choosing the store that is on the form
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and the deli on Quay St is chosen in the Store menu, where it is marked as selected, or in the list of the Store sheet; and "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli" after the menu, and is empty after the list
+
+#### Scenario: a Store sheet that is open when the scan ends
+
+- **WHEN** on iOS, there are expenses at the deli on Quay St and, after it, at a store with only the store name "Elm Grocer"; "Search Stores…" is chosen while the deli's receipt is being read, the reading ends, and a minute passes; and Cancel is tapped, and "Search Stores…" chosen again; and the same with the grocer's receipt, after the deli's was scanned
+- **THEN** the field is empty, both stores are listed, and nothing is searched for; and then the field has "Harbour Deli"; and with the grocer's receipt the field has "Harbour Deli", the only text searched for, and then "Elm Grocer"
+
+#### Scenario: another receipt without a store
+
+- **WHEN** the deli's receipt is scanned, then one with the date and the total but no store, or an invoice (LEDGER-602.1), and "Search Stores…" is chosen
+- **THEN** the field is empty
+
+### Requirement: LEDGER-664.1 The category of the scanned store
+
+WHILE New Expense's category still follows the title (LEDGER-245.2, LEDGER-246.1) and the form has a scanned store name (LEDGER-660.1), the mobile app SHALL give the form the category that LEDGER-520.1 to LEDGER-525.1 answer for the store that was read, by its name as the receipt prints it, in the form's space, whatever the title is or becomes. When they answer none, or the stored expenses cannot be read, the title decides it (LEDGER-245.2), and there is no message. After a scan the category comes along with what LEDGER-580.2 fills in; when the form's space changes, they are asked again. The scan has not ended before the answer is there, and what the user does until then comes before what the scan fills in: a title or an amount typed meanwhile stays (LEDGER-580.2), and so does a category chosen meanwhile (LEDGER-246.1); and once "Stop Reading" is tapped, the form is closed or the expense begins to be saved, nothing is filled in (LEDGER-587.1).
+
+In the scenarios here and in LEDGER-665.1, the form opens with Food & Dining.
+
+#### Scenario: the category of the last expense there
+
+- **WHEN** there is a personal expense at a store with only the store name "Harbour Deli", in Shopping, and the deli's receipt is scanned; and then the title is changed to "Netflix"
+- **THEN** the category button is "Category, Shopping" both times
+
+#### Scenario: before the merchant list
+
+- **WHEN** there is a personal expense "Netflix" in Shopping, and a receipt of `Netflix` is scanned
+- **THEN** the category button is "Category, Shopping"
+
+#### Scenario: a merchant's name as the receipt prints it
+
+- **WHEN** there is a personal expense "Starbucks Northcote" in Shopping, without a store, and a receipt of `STARBUCKS NORTHCOTE` is scanned
+- **THEN** the title is "Starbucks", and the category button is "Category, Shopping"
+
+#### Scenario: a title that the user typed
+
+- **WHEN** there are no expenses, "Netflix" is typed as the title, and the deli's receipt is scanned, and then a receipt of `Zara Northcote`
+- **THEN** the category button is "Category, Entertainment", and then "Category, Shopping", with the title "Netflix" both times
+
+#### Scenario: a category that the user chose
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and Travel is chosen before the deli's receipt is scanned, or while the category of its store is being looked up
+- **THEN** the category button is "Category, Travel", the title "Harbour Deli" and the amount "10.50"
+
+#### Scenario: a title and an amount typed meanwhile
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and the title "Lunch" and the amount "12" are typed while the category for the deli's receipt is being looked up
+- **THEN** both stay, with the date `2026-10-14` and "Category, Shopping"
+
+#### Scenario: the space changes
+
+- **WHEN** there is an expense at Harbour Deli in the personal space in Shopping, and one in Brisbane in Travel; the deli's receipt is scanned, the switch is turned on and Brisbane is selected, and then the switch is turned off
+- **THEN** the category button is "Category, Shopping", then "Category, Travel", then "Category, Shopping"
+
+#### Scenario: the space changes while the category is being looked up
+
+- **WHEN** there are expenses at Harbour Deli, a personal one in Shopping and one of Brisbane's in Travel, and Brisbane is selected while the category for the deli's receipt is being looked up in the personal space; or the only one is one of Brisbane's in "Flights", which no other space has, the deli's receipt is scanned, Brisbane is selected, and then Tokyo, before the answer for Brisbane is there
+- **THEN** the category button is "Category, Travel", Brisbane's; or it is "Category, Food & Dining", Tokyo's
+
+#### Scenario: another receipt
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, the deli's receipt is scanned, and then the grocer's, an invoice, or a text of which nothing is read
+- **THEN** the category button is "Category, Food & Dining" after the grocer's and after the invoice, and still "Category, Shopping" after the last
+
+#### Scenario: expenses that cannot be read
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and the deli's receipt is scanned while the stored expenses cannot be read
+- **THEN** the category button is "Category, Food & Dining", the title "Harbour Deli", the amount "10.50" and the date `2026-10-14`, and there is no message
+
+#### Scenario: saved or closed meanwhile
+
+- **WHEN** while the category for the deli's receipt is being looked up, Add is tapped on a form with "Coffee run" and "8.75", or the form is closed with Cancel and New Expense is opened again; or "Stop Reading" is tapped
+- **THEN** the expense saved is "Coffee run", 875 USD, `2026-10-30`, in Food & Dining; or the new form is empty with today's date; or the form is as it was; and there is no message
+
+### Requirement: LEDGER-665.1 Tells the screen reader which category a scan gave
+
+WHEN a scan changes the category on the form to another one (LEDGER-664.1, LEDGER-245.2), the mobile app SHALL ask the screen reader to read LEDGER-247.1's sentence once, for the category the form then has, before "Finished Reading" (LEDGER-580.2). When the category is the one from before the scan, it is not read; nor is it when the form's space changes.
+
+#### Scenario: another category
+
+- **WHEN** there is a personal expense "Netflix" in Shopping, and a receipt of `Netflix` is scanned; and then the deli's
+- **THEN** the screen reader reads "Category set to Shopping" and then "Finished Reading", and nothing about Entertainment; and then "Category set to Food & Dining" and "Finished Reading"
+
+#### Scenario: the same category, and another space
+
+- **WHEN** there are expenses at Harbour Deli, a personal one in Food & Dining and one of Brisbane's in Travel, the deli's receipt is scanned, and Brisbane is selected
+- **THEN** the category button is "Category, Food & Dining" and then "Category, Travel", and the screen reader reads nothing that starts with "Category set to"
+
+### Requirement: LEDGER-666.1 The store of an earlier receipt makes way for another's
+
+WHEN a scan gave something as LEDGER-660.1 says, the mobile app SHALL, before LEDGER-661.1, take off the form the store that an earlier scan put on it, unless the user has chosen a store or "No Store" (LEDGER-661.1) since it was put on.
+
+#### Scenario: another receipt
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and then the grocer's, a receipt without a store, or an invoice (LEDGER-602.1); or there is one at a store with only the store name "Elm Grocer" too, and then the grocer's is scanned
+- **THEN** the Store row is "Store, None", with no address below it; or it is "Store, Elm Grocer"
+
+#### Scenario: a store the user chose since
+
+- **WHEN** there are expenses at the deli on Mill Rd and, after it, at the deli on Quay St, the deli's receipt is scanned, the deli on Mill Rd is chosen in the Store menu, and the grocer's receipt is scanned
+- **THEN** "8 Mill Rd, Northcote VIC 3070, Australia" is still below the Store row, and the title is "Elm Grocer"
+
+#### Scenario: the store on the form chosen again
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, the deli on Quay St is chosen in the Store menu, where it is marked as selected, or in the list of the Store sheet, and the grocer's receipt is scanned
+- **THEN** the Store row is "Store, None" after the menu; and after the list, "12 Quay St, Northcote VIC 3070, Australia" is still below it
+
+#### Scenario: nothing read
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and then a second scan is canceled, or gives a text of which nothing is read
+- **THEN** the Store row is still "Store, Harbour Deli"
+
+### Requirement: LEDGER-615.2 A scan puts the receipt's items on the form
+
+WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.2 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. A discount field that a personal expense's form does not show, because the form has no item (LEDGER-630.1), does not count: the items come in, and the receipt's discount, or none, takes the place of what the field holds. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none. A personal expense's form shows the items at once (LEDGER-630.1); while "Split with others" is on, they show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
+
+In the scenarios from here to LEDGER-638.1, the deli's receipt and the grocer's (LEDGER-580.2) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
 
 #### Scenario: the group chosen after the scan
 
 - **WHEN** on New Expense, the deli's receipt is scanned; then in Brisbane, By item
-- **THEN** after the scan "Split with others" is off, and once Brisbane is selected it is "Split, Equally"; under By item the items are "Soup", "6.50" and "Rye Bread", "4.00", each "For, Everyone", "Discount" is empty, there is no Left over row, and no field has focus
+- **THEN** after the scan "Split with others" is off, and the two items are below "ITEMS" (LEDGER-630.1); once Brisbane is selected it is "Split, Equally", and the form shows no items; under By item the items are "Soup", "6.50" and "Rye Bread", "4.00", each "For, Everyone", "Discount" is empty, there is no Left over row, and no field has focus
 
 #### Scenario: the group chosen before the scan
 
@@ -1808,6 +2091,11 @@ In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's 
 - **WHEN** in Brisbane, By item, an item is added for Casey only and "Wine" is filled in its name; or "0" in its amount; or nothing in it, and "1" in "Discount"; before the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, or while it is being read
 - **THEN** each time there is that one item, as it was, for Casey only, and "Discount" is empty, or "1"; the title is "Harbour Deli" and the amount "4.50"
 
+#### Scenario: a discount that does not show
+
+- **WHEN** in Brisbane, By item, an item is added, "5" is filled in "Discount", the item is removed, and "Split with others" is turned off; then the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned; or the deli's receipt, which has no money off; or the deli's with no items, only `Total` 10.50; and then in Brisbane, By item
+- **THEN** below "ITEMS" are "Soup", "6.50", and "Discount" is "2.00"; or "Soup", "6.50" and "Rye Bread", "4.00", and "Discount" is empty; or there is no "ITEMS"; and under By item the items and the discount are the same, or, after the third receipt, there are no items and "Discount" is "5"
+
 #### Scenario: more than 100 items
 
 - **WHEN** the deli's with 101 items of 1.00, `Bun 1` to `Bun 101`, and `Total` 101.00 is scanned, as several pages; and then in Brisbane, By item
@@ -1830,7 +2118,7 @@ In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's 
 
 ### Requirement: LEDGER-616.1 The items of an earlier receipt make way for another's
 
-WHEN a total, a store, an item, or a date that is not after today was read on a receipt or an invoice (LEDGER-581.2, LEDGER-602.1), the mobile app SHALL, before LEDGER-615.1, take off the form the items and the discount that an earlier scan put on it, unless the user has since added or removed an item, changed the name or the amount of one, chosen whom one is for, or changed the discount, even back to what it was. Turning "Split with others" on or off, another group, other people sharing, another split or another Left over split is none of these.
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt or an invoice (LEDGER-581.2, LEDGER-602.1), the mobile app SHALL, before LEDGER-615.2, take off the form the items and the discount that an earlier scan put on it, unless the user has since added or removed an item, changed the name or the amount of one, chosen whom one is for, or changed the discount, even back to what it was. Turning "Split with others" on or off, another group, other people sharing, another split or another Left over split is none of these.
 
 #### Scenario: another receipt
 
@@ -1851,6 +2139,11 @@ WHEN a total, a store, an item, or a date that is not after today was read on a 
 
 - **WHEN** on New Expense, the deli's receipt is scanned; then in Brisbane, By item; and then the grocer's is scanned; or "Split with others" is turned off before that, and after it in Brisbane, By item
 - **THEN** both times the items are "Olive Oil", "17.00" and "Pears", "6.00"
+
+#### Scenario: not shared
+
+- **WHEN** on New Expense, with "Split with others" off, the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, and then the grocer's; or "Item 1 name" is changed to "Broth" in between
+- **THEN** below "ITEMS" are "Olive Oil", "17.00" and "Pears", "6.00", and "Discount" is empty; or "Broth", "6.50", and "Discount" is "2.00"
 
 #### Scenario: a third receipt
 
@@ -1874,7 +2167,7 @@ WHEN a total, a store, an item, or a date that is not after today was read on a 
 
 ### Requirement: LEDGER-617.1 Says when the items of a receipt do not come to the amount, whichever of its charges are added
 
-WHILE the form's split is By item, at least one item that a scan put on the form is still on it, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in, and the items' amounts, less the discount, do not come to the form's amount whichever of the receipt's charges are added, be it none, some or all of them, the mobile app SHALL show, below the discount's row and in the secondary text color, "There's a <difference> mismatch. Items may be missing or misread." ("有 <difference> 對不上，可能有品項讀漏或讀錯。"), the difference being that of the form's amount and the items' amounts, less the discount and with all the charges added, without a sign, in the form's currency and the phone region's currency format (LEDGER-40.3). While LEDGER-302.2's or LEDGER-614.1's sentence is shown, which says an amount already, it is only "Items may be missing or misread." ("可能有品項讀漏或讀錯。"), below that one. The charges are the adjustments above 0 that were read with these items (LEDGER-515.1); they count as long as one of the items is on the form, whatever the user changes, and those of a later receipt whose items do not come in (LEDGER-615.1) do not count. The items may come to the amount without some of them, because the user can give one of them an item of its own, such as a tip that one person pays, or leave it out of the amount. Of a receipt with more than five charges, only none and all of them are tried: with many, some would come to almost any amount, and hide what was misread. Everything else is what the form holds now, so the sentence follows each change the user makes. It disables nothing and is not stored: it is not on Edit Expense, nor on a form whose items are all the user's.
+WHILE the form's split is By item, at least one item that a scan put on the form is still on it, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in, and the items' amounts, less the discount, do not come to the form's amount whichever of the receipt's charges are added, be it none, some or all of them, the mobile app SHALL show, below the discount's row and in the secondary text color, "There's a <difference> mismatch. Items may be missing or misread." ("有 <difference> 對不上，可能有品項讀漏或讀錯。"), the difference being that of the form's amount and the items' amounts, less the discount and with all the charges added, without a sign, in the form's currency and the phone region's currency format (LEDGER-40.3). While LEDGER-302.3's or LEDGER-614.1's sentence is shown, which says an amount already, it is only "Items may be missing or misread." ("可能有品項讀漏或讀錯。"), below that one. The charges are the adjustments above 0 that were read with these items (LEDGER-515.1); they count as long as one of the items is on the form, whatever the user changes, and those of a later receipt whose items do not come in (LEDGER-615.2) do not count. The items may come to the amount without some of them, because the user can give one of them an item of its own, such as a tip that one person pays, or leave it out of the amount. Of a receipt with more than five charges, only none and all of them are tried: with many, some would come to almost any amount, and hide what was misread. Everything else is what the form holds now, so the sentence follows each change the user makes. It disables nothing and is not stored: it is not on Edit Expense, nor on a form whose items are all the user's.
 
 #### Scenario: an item misread
 
@@ -1948,7 +2241,7 @@ WHILE the form's split is By item, at least one item that a scan put on the form
 
 #### Scenario: more than 100 items
 
-- **WHEN** the deli's with 101 items of 1.00 (LEDGER-615.1) is scanned; and then in Brisbane, By item
+- **WHEN** the deli's with 101 items of 1.00 (LEDGER-615.2) is scanned; and then in Brisbane, By item
 - **THEN** it is "There's a $1.00 mismatch. Items may be missing or misread."
 
 #### Scenario: Edit Expense
@@ -1958,9 +2251,9 @@ WHILE the form's split is By item, at least one item that a scan put on the form
 
 ### Requirement: LEDGER-618.1 Says when an item of a receipt has an amount and no name
 
-WHILE the form's split is By item, an item that a scan of a receipt (LEDGER-500.1) put on the form with an empty name field has no name (LEDGER-300.2) and an amount above 0, and the form shows no sentence of LEDGER-617.1, the mobile app SHALL show, in the place and the color of that sentence, "An item has no name. Amounts may be on the wrong items." ("有品項沒有名稱，金額可能配錯品項。"). Where amounts were read on the lines of other items, the items can still come to the form's amount, so it is shown then too, and whatever the form's amount and the other fields hold. An item that the user added, one whose name was read and that the user cleared, and one of an invoice, whose codes give each amount with its own item (LEDGER-597.2), do not bring it. Like that sentence it disables nothing and is not stored, so it is not on Edit Expense.
+WHILE the form's split is By item, an item that a scan of a receipt (LEDGER-500.1) put on the form with an empty name field has no name (LEDGER-300.3) and an amount above 0, and the form shows no sentence of LEDGER-617.1, the mobile app SHALL show, in the place and the color of that sentence, "An item has no name. Amounts may be on the wrong items." ("有品項沒有名稱，金額可能配錯品項。"). Where amounts were read on the lines of other items, the items can still come to the form's amount, so it is shown then too, and whatever the form's amount and the other fields hold. An item that the user added, one whose name was read and that the user cleared, and one of an invoice, whose codes give each amount with its own item (LEDGER-597.2), do not bring it. Like that sentence it disables nothing and is not stored, so it is not on Edit Expense.
 
-In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row of only the item number `400123` and 4.00, and `Total` 10.50 (LEDGER-615.1).
+In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row of only the item number `400123` and 4.00, and `Total` 10.50 (LEDGER-615.2).
 
 #### Scenario: the items come to the amount
 
@@ -2011,6 +2304,334 @@ In these scenarios "the nameless receipt" is the deli's with `Soup` 6.50, a row 
 
 - **WHEN** the nameless receipt is scanned; then in Brisbane, By item, Add is tapped, and this expense's Edit Expense is opened
 - **THEN** the second item has an empty name and "4.00", and there is no such sentence
+
+### Requirement: LEDGER-630.1 A personal expense's form shows its items
+
+WHILE a personal expense's form, that is New Expense or Edit Expense with "Split with others" off, has an item, the mobile app SHALL show, right below the section of "Split with others", the heading "ITEMS" ("品項") and a section with, for each item in the form's order, its "Remove item <number>", its name field and its amount field (LEDGER-300.3), without a "For" row; below the last item, "Add Item", or LEDGER-303.1's sentence when there are 100; and then the discount's row (LEDGER-612.2). What those requirements say of these fields and buttons under By item, such as their placeholders, the numbers and the focus, holds here too. The items are the ones that a scan put on the form (LEDGER-615.2), that were stored with the expense (LEDGER-636.1), or that were on the form under By item when "Split with others" was turned off (LEDGER-50.6), and one that is not filled in shows as well. With no item on the form there is neither the heading nor the section, so the form of an expense typed by hand has none of this. While "Split with others" is on, the items show only under By item.
+
+In the scenarios from here to LEDGER-638.1, "the voucher receipt" is the deli's with `Soup` 6.50, `Rye Bread` 4.00, `Bakery Deal` -1.00, `Subtotal` 9.50, `Voucher` -2.00, `Sales Tax` 0.75 and `Total` 8.25, which gives the items "Soup", "6.50" and "Rye Bread", "3.00" and the discount "2.00" (LEDGER-615.2); "the voucher expense" is the personal expense Harbour Deli, 825 USD, that tapping Add after scanning it on New Expense saves; and the scans are on New Expense, with "Split with others" off.
+
+#### Scenario: a scanned receipt
+
+- **WHEN** the voucher receipt is scanned
+- **THEN** below "Split with others", which is off, are, in order, "ITEMS", "Remove item 1", "Item 1 name", "Item 1 amount", "Remove item 2", "Item 2 name", "Item 2 amount", "Add Item" and "Discount"; the fields hold "Soup", "6.50", "Rye Bread", "3.00" and "2.00"; there is no "For", and no field has focus
+
+#### Scenario: typed by hand
+
+- **WHEN** on New Expense, "8.75" is filled in the amount and "Coffee run" in the title, and Add is tapped; and then its Edit Expense is opened
+- **THEN** both forms have no "ITEMS", no "Add Item" and no "Discount"
+
+#### Scenario: adding an item
+
+- **WHEN** the deli's receipt is scanned, and "Add Item" is tapped; then "Split with others" is turned on, and off again
+- **THEN** there is a third item, with empty fields, the placeholders "Item 3" and "0.00", and the focus on "Item 3 name"; at the end there are the same three items, and no field has focus
+
+#### Scenario: with "Split with others" on
+
+- **WHEN** the deli's receipt is scanned; "Split with others" is turned on, Brisbane is selected, and the split is set to By item; and then "Split with others" is turned off
+- **THEN** after the first two of these the form has no items and no "ITEMS"; under By item it has the two items, each once, and no "ITEMS"; and then the two are below "ITEMS"
+
+#### Scenario: turned on and off on Edit Expense
+
+- **WHEN** on the voucher expense's Edit Expense, "Split with others" is turned on, Brisbane is selected, and "Split with others" is turned off
+- **THEN** below "ITEMS" are "Soup", "6.50" and "Rye Bread", "3.00", and "Discount" is "2.00"
+
+#### Scenario: items typed under By item
+
+- **WHEN** in Brisbane, By item, an item is added for Casey only, with the name "Wine" and the amount "30", then another that is not filled in, and "Split with others" is turned off
+- **THEN** below "ITEMS" are "Wine", "30" and an item with empty fields, and there is no "For"
+
+#### Scenario: removing an item
+
+- **WHEN** the voucher receipt is scanned, and "Remove item 1" is tapped
+- **THEN** "Item 1 name" is "Rye Bread" and "Item 1 amount" is "3.00", there is no second item, and "Discount" is still "2.00"
+
+#### Scenario: more than 100 items
+
+- **WHEN** the deli's with 101 items of 1.00 (LEDGER-615.2) is scanned
+- **THEN** there are 100 items, then "An expense can have up to 100 items." and "Discount", and no "Add Item"
+
+#### Scenario: yen
+
+- **WHEN** the phone region's currency is JPY; in Brisbane, By item, an item is added; and "Split with others" is turned off
+- **THEN** the placeholders of "Item 1 amount" and "Discount" are "0"
+
+### Requirement: LEDGER-631.1 What a personal expense's form says of a receipt's items
+
+WHILE a personal expense's form shows items (LEDGER-630.1), the mobile app SHALL show below the discount's row the sentence of LEDGER-617.1 or of LEDGER-618.1 when these requirements would show it under By item. That of LEDGER-617.1 then always gives the difference, also when the items, less the discount, come to more than the form's amount and when the discount is more than the items: the sentences of LEDGER-302.3 and LEDGER-614.1 are for By item only.
+
+#### Scenario: an item misread
+
+- **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 3.00 and `Total` 10.50 is scanned; then "Item 2 amount" is changed to "4"
+- **THEN** below "Discount" is "There's a $1.00 mismatch. Items may be missing or misread."; then there is no such sentence
+
+#### Scenario: scanned under By item
+
+- **WHEN** in Brisbane, By item, the deli's with `Soup` 6.50, `Rye Bread` 3.00 and `Total` 10.50 is scanned; and then "Split with others" is turned off
+- **THEN** below "Discount" is still "There's a $1.00 mismatch. Items may be missing or misread."
+
+#### Scenario: more than the amount
+
+- **WHEN** the deli's with `Soup` 6.50, `Was 5.00 now` 4.00, `Rye Bread` 4.00 and `Total` 10.50 is scanned; then "Remove item 2" is tapped
+- **THEN** below "Discount" is only "There's a $4.00 mismatch. Items may be missing or misread.", and no sentence starts with "The items are"; then there is none
+
+#### Scenario: a discount that is more than the items
+
+- **WHEN** the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, and "Item 1 amount" is changed to "1"
+- **THEN** it is only "There's a $5.50 mismatch. Items may be missing or misread.", and no sentence starts with "The discount is"
+
+#### Scenario: tax that was read
+
+- **WHEN** the voucher receipt is scanned; then the amount is changed to "7.50", and to "8"
+- **THEN** there is no such sentence at first, nor for "7.50"; then it is "There's a $0.25 mismatch. Items may be missing or misread."
+
+#### Scenario: an item with no name
+
+- **WHEN** the nameless receipt (LEDGER-618.1) is scanned; then "Rye Bread" is filled in "Item 2 name"
+- **THEN** it is "An item has no name. Amounts may be on the wrong items."; then there is no such sentence
+
+#### Scenario: items typed under By item
+
+- **WHEN** in Brisbane, By item, with the amount "8.75", an item is added with the amount "1"; or "30"; or "12", and "15" is filled in "Discount"; and "Split with others" is turned off
+- **THEN** each time there is no sentence below "Discount"
+
+### Requirement: LEDGER-632.1 A personal expense is saved whatever its items come to
+
+IF a personal expense's form shows items (LEDGER-630.1), and an item's amount field or the discount field has text that is not an amount filled in (LEDGER-300.3, LEDGER-612.2), THEN the mobile app SHALL disable Add or Save (SHELL-49.1). Nothing else about the items disables it: not items that, less the discount, come to more or less than the form's amount, not a discount that is more than the items, and not an item with no name, because nobody's share depends on them.
+
+#### Scenario: more than the amount
+
+- **WHEN** the deli's with `Soup` 6.50, `Was 5.00 now` 4.00, `Rye Bread` 4.00 and `Total` 10.50 is scanned, and Add is tapped
+- **THEN** the form closes, and Harbour Deli of 1050 USD is saved with the three items
+
+#### Scenario: a discount that is more than the items
+
+- **WHEN** the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, "Item 1 amount" is changed to "1", and Add is tapped
+- **THEN** the form closes, and Harbour Deli of 450 USD is saved with "Soup", 1.00, and the discount 2.00
+
+#### Scenario: a field that holds no amount
+
+- **WHEN** the deli's receipt is scanned, and "12abc", "10.999", "-1", "00" or "10000000000.00" is filled in "Item 2 amount", or in "Discount"; and then this field is cleared
+- **THEN** each time Add is disabled; and then it can be tapped
+
+#### Scenario: the same field under another split
+
+- **WHEN** the deli's receipt is scanned, "12abc" is filled in "Item 2 amount", "Split with others" is turned on, and Brisbane is selected
+- **THEN** it is "Split, Equally", and Add can be tapped (LEDGER-302.3)
+
+### Requirement: LEDGER-633.1 A personal expense has no discount without an item
+
+WHEN the user removes the only item of a personal expense's form, the mobile app SHALL also empty the discount field: the section goes with its sentence, By item later has no discount, and the items of the next scan come in (LEDGER-615.2). A discount that is on the form with no item when "Split with others" is turned off is not emptied: LEDGER-50.6 keeps it for By item, until a scan gives items (LEDGER-615.2), and LEDGER-630.1, LEDGER-632.1, LEDGER-634.1 and LEDGER-635.1 leave it out of the personal expense.
+
+#### Scenario: removing the last item
+
+- **WHEN** the voucher receipt is scanned, "Item 1 amount" is changed to "1", "Remove item 2" is tapped, and then "Remove item 1"; and then in Brisbane, By item
+- **THEN** after the first of the two, "Discount" is still "2.00" below one item, with a sentence below it; after the second there is no "ITEMS", no "Discount" and no sentence; and under By item there are no items and no "Discount"
+
+#### Scenario: another receipt after that
+
+- **WHEN** the voucher receipt is scanned, both items are removed, and the grocer's is scanned
+- **THEN** below "ITEMS" are "Olive Oil", "17.00" and "Pears", "6.00", and "Discount" is empty
+
+#### Scenario: a discount left under By item
+
+- **WHEN** in Brisbane, By item, with the amount "8.75" and the title "Coffee run", "5" or "12abc" is filled in "Discount" with one item on the form, this item is removed, and "Split with others" is turned off; then in Brisbane, By item; or Add is tapped instead
+- **THEN** with the switch off there is no "ITEMS" and no "Discount", and Add can be tapped; under By item "Discount" is "5" or "12abc" again; or Coffee run is saved, and its details screen has no "ITEMS" and no "Discount"
+
+#### Scenario: nothing but such a discount
+
+- **WHEN** on New Expense, in Brisbane, By item, an item is added, "5" is filled in "Discount", the item is removed, "Split with others" is turned off, and Cancel is tapped
+- **THEN** the form closes right away, with no alert
+
+### Requirement: LEDGER-634.1 A personal expense's items are form fields too
+
+The mobile app SHALL count a personal expense's form as having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1) when the items or the discount that saving it would store (LEDGER-635.1) differ from those when the form was opened, or when an item's amount field or the discount field it shows has text that is not an amount filled in, and, while the expense is being saved, make each item's "Remove item", name field and amount field, "Add Item" and the discount field unusable, as the other fields are (LEDGER-25.1). As under By item (LEDGER-59.6), an item with no name whose amount is 0, spaces around a name, and an amount written in another way are no change.
+
+#### Scenario: only the items were read
+
+- **WHEN** a receipt with only the rows `Soup` 6.50, `Rye Bread` 4.00 and `2 Items` is scanned, and, after "Unable to Read Total" (LEDGER-582.1), Cancel is tapped
+- **THEN** the title and the amount are empty, the two items are below "ITEMS", and "Discard Changes?" shows
+
+#### Scenario: one field changed, and changed back
+
+- **WHEN** on the voucher expense's Edit Expense, "Item 1 name" is changed to "Broth", and then to " Soup "; or "Item 1 amount" to "6", and then to "6.5"; or "Discount" to "1" or to empty, and then to "2"
+- **THEN** each time Save can be tapped after the first change, and is disabled after the second
+
+#### Scenario: an item added or removed
+
+- **WHEN** on the voucher expense's Edit Expense, "Add Item" is tapped, and then "Pie" is filled in "Item 3 name"; or "Remove item 2" is tapped; or both items are removed
+- **THEN** Save is still disabled for the item that is not filled in; it can be tapped once that has the name, and after each of the others
+
+#### Scenario: a field that holds no amount
+
+- **WHEN** on the voucher expense's Edit Expense, "12abc" is filled in "Item 1 amount" or in "Discount", and Cancel is tapped
+- **THEN** both times Save is disabled, and "Discard Changes?" shows
+
+#### Scenario: while saving
+
+- **WHEN** the voucher receipt is scanned, Add is tapped, and saving has not finished
+- **THEN** "Remove item 1", "Item 1 name", "Item 1 amount", "Remove item 2", "Item 2 name", "Item 2 amount", "Add Item" and "Discount" cannot be used
+
+### Requirement: LEDGER-635.1 Stores the items of a personal expense
+
+WHEN a personal expense is saved (LEDGER-21.2, LEDGER-22.2), the mobile app SHALL store the form's items and discount with it, in one write with the rest of the expense and in place of those stored before: the items in the form's order, each with its trimmed name, or none, and its amount, except an item with no name whose amount is 0; and the discount, when it is greater than 0 and an item is stored. They are data of the expense and of no split, are not synced, as nothing of a personal expense is, and go when the expense is deleted permanently (LEDGER-80.2, LEDGER-81.3).
+
+#### Scenario: relaunching
+
+- **WHEN** the voucher receipt is scanned, Add is tapped, the app is relaunched, and the Edit Expense of Harbour Deli is opened
+- **THEN** below "ITEMS" are "Soup", "6.50" and "Rye Bread", "3.00", and "Discount" is "2.00"
+
+#### Scenario: what is not filled in
+
+- **WHEN** the deli's receipt is scanned; "Item 1 name" is changed to "  Broth  " and "Item 1 amount" cleared; three spaces are filled in "Item 2 name"; an item is added with only the amount "0", then one with only the name "Pie"; Add is tapped, and the Edit Expense of Harbour Deli is opened
+- **THEN** there are three items: "Broth" with an empty amount, one with an empty name and "4.00", and "Pie" with an empty amount
+
+#### Scenario: a discount and no item that is stored
+
+- **WHEN** the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, "Item 1 name" and "Item 1 amount" are cleared, and Add is tapped
+- **THEN** Harbour Deli of 450 USD is saved, and its details screen has no "ITEMS" and no "Discount"
+
+#### Scenario: a discount of 0
+
+- **WHEN** the voucher receipt is scanned, "0" is filled in "Discount", and Add is tapped
+- **THEN** the form closes, and Harbour Deli's details screen has "Soup", "$6.50", "Rye Bread" and "$3.00", and no "Discount"
+
+#### Scenario: two receipts
+
+- **WHEN** the voucher receipt is scanned, and Add is tapped; the grocer's with `Salt` 1.00, `Rice` 2.00, `Tofu` 3.00, `Milk` 4.00, `Eggs` 5.00, `Corn` 6.00, `Figs` 7.00, `Soap` 8.00, `Kale` 9.00, `Oats` 10.00, `Plum` 11.00, `Beef` 12.00 and `Total` 78.00 is scanned, and Add is tapped; and on Elm Grocer's Edit Expense, "Item 1 name" is changed to "Sea Salt", and Save is tapped; then Bus is typed by hand and saved
+- **THEN** Elm Grocer's Edit Expense had these twelve items in this order, and "Discount" was empty, and its details screen has them with "Sea Salt" first; Harbour Deli still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00" on its details screen, and only these two items on its Edit Expense; Bus's Edit Expense has no "ITEMS"
+
+#### Scenario: changed on Edit Expense
+
+- **WHEN** on the voucher expense's Edit Expense, "Item 2 name" is changed to "Toast", "Remove item 1" is tapped, an item is added with the name "Pie" and the amount "2", "Discount" is cleared, and Save is tapped; and then Edit Expense is opened again, both items are removed, and Save is tapped
+- **THEN** its details screen has "ITEMS", "Toast", "$3.00", "Pie" and "$2.00", and no "Discount"; and then no "ITEMS"
+
+#### Scenario: only the title changed
+
+- **WHEN** on the voucher expense's Edit Expense, the title is changed to "Lunch", and Save is tapped
+- **THEN** Lunch's details screen has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00"
+
+#### Scenario: Recently Edited
+
+- **WHEN** the voucher expense is saved, then the expense Bus, and then on the voucher expense's Edit Expense only "Item 1 name" is changed, to "Broth", and Save is tapped
+- **THEN** in the expense list in the order Recently Edited, Harbour Deli is above Bus
+
+#### Scenario: cannot be saved
+
+- **WHEN** on the voucher expense's Edit Expense, "Item 1 name" is changed to "Broth", "Remove item 2" is tapped, and Save is tapped while the database cannot be written
+- **THEN** after the form is closed with Discard, its details screen still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00"
+
+#### Scenario: cannot be added
+
+- **WHEN** the voucher receipt is scanned, and Add is tapped while the database cannot be written, from the first write on or from a later one; and then Add is tapped when it can be written
+- **THEN** after the first there is no expense, and nothing of the items is stored; then there is one Harbour Deli, with its two items and the discount
+
+#### Scenario: deleted permanently
+
+- **WHEN** the voucher expense is moved to the trash, restored, moved there again, and deleted permanently there
+- **THEN** after it is restored its details screen has the items and the discount as before; in the end the local data has nothing of them
+
+### Requirement: LEDGER-636.1 Edit Expense brings in a personal expense's items
+
+WHEN the Edit Expense of a personal expense is opened, the mobile app SHALL bring in its stored items (LEDGER-635.1) in the stored order, as LEDGER-55.5 does those of By item: each name field holds the stored name, or is empty when there is none, and each amount field, as the discount field, the stored amount turned into text by LEDGER-5.2, or is empty when it is 0 or there is none. They are then items of the expense and no longer of a scan, so there is no sentence below them (LEDGER-631.1).
+
+#### Scenario: a receipt's items
+
+- **WHEN** the voucher expense's Edit Expense is opened
+- **THEN** below "ITEMS" are "Soup", "6.50" and "Rye Bread", "3.00", "Discount" is "2.00", no field has focus, and Save is disabled
+
+#### Scenario: a category added meanwhile
+
+- **WHEN** on the voucher expense's Edit Expense, "Item 1 name" is changed to "Broth", and the category Gym is added with "+ Add New Category" (LEDGER-62.2)
+- **THEN** the form has the category Gym, and "Item 1 name" is still "Broth"
+
+#### Scenario: a mismatch, and an item with no name
+
+- **WHEN** the deli's with `Soup` 6.50, a row of only the item number `400123` and 3.00, and `Total` 10.50 is scanned, Add is tapped, and the Edit Expense of Harbour Deli is opened
+- **THEN** the form had a sentence before Add; now there is none, "Item 2 name" is empty, with the placeholder "Item 2", and "Item 2 amount" is "3.00"
+
+#### Scenario: yen
+
+- **WHEN** the phone region's currency is JPY; in Brisbane, By item, an item is added with the name "Sake" and the amount "300", "100" is filled in "Discount", and "Split with others" is turned off; the amount "200" and the title "Izakaya" are filled in, Add is tapped, and its Edit Expense is opened
+- **THEN** "Item 1 name" is "Sake", "Item 1 amount" is "300" and "Discount" is "100"
+
+### Requirement: LEDGER-637.1 The items of a personal expense that becomes a group expense
+
+WHEN a personal expense is saved as a group expense (LEDGER-57.2), the mobile app SHALL, in the same write, store its items and discount with the split when that is By item (LEDGER-287.5), each item for the people chosen for it, which is every person sharing until the user changes it, and otherwise remove them, so that neither the local data nor the event of a shared ledger (SYNC-22.4) has anything of them; in both cases none is left as a personal expense's. The form does not say that another split drops them. Under By item they are By item's in everything: LEDGER-302.3 and LEDGER-614.1 hold for them too.
+
+#### Scenario: By item
+
+- **WHEN** on the voucher expense's Edit Expense, in Brisbane, By item, and Save is tapped
+- **THEN** the items on the form are "Soup", "6.50" and "Rye Bread", "3.00", each "For, Everyone", "Discount" is "2.00", and it is "Left over $0.75, Shared equally"; its details screen then has, after "HOW IT WAS SPLIT", "Split", "By item", "Soup", "Everyone", "$6.50", "Rye Bread", "Everyone", "$3.00", "Discount", "-$2.00", "Left over $0.75", "Shared equally" and "Group", and no "ITEMS"
+
+#### Scenario: another split
+
+- **WHEN** on the voucher expense's Edit Expense, "Split with others" is turned on, Brisbane is selected, the split is left as Equally, or set to By percentage with "50", "30" and "20", or to By amount, and Save is tapped; then its Edit Expense is opened, and the split is set to By item
+- **THEN** each time its details screen has no "ITEMS", no "Soup" and no "Discount", under By item there are no items and no "Discount", and the local data has nothing of the items
+
+#### Scenario: a shared ledger
+
+- **WHEN** Brisbane is a shared ledger, and on the voucher expense's Edit Expense, "Split with others" is turned on, Brisbane is selected, and Save is tapped; or the split is set to By item first
+- **THEN** one event is written: with Equally, neither it nor the rest of the local data has "Soup" or "Rye Bread" in it; with By item, its money unit has the rows "Soup", 650, and "Rye Bread", 300, and the discount 200
+
+#### Scenario: items that are more than the amount
+
+- **WHEN** the deli's with `Soup` 6.50, `Was 5.00 now` 4.00, `Rye Bread` 4.00 and `Total` 10.50 is scanned, Add is tapped, and on this expense's Edit Expense, in Brisbane, By item
+- **THEN** it is "The items are $4.00 over.", and Save is disabled
+
+#### Scenario: cannot be saved
+
+- **WHEN** on the voucher expense's Edit Expense, "Split with others" is turned on, Brisbane is selected, with the split Equally or By item, and Save is tapped while the database cannot be written
+- **THEN** after the form is closed with Discard, it is still a personal expense, whose details screen has "ITEMS", "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00"
+
+### Requirement: LEDGER-638.1 The details screen lists a personal expense's items
+
+WHEN the details screen of a personal expense that has stored items (LEDGER-635.1) is opened, the mobile app SHALL show, below the category's tag, or below the store when it has one, and above "NOTE" (LEDGER-37.3), the section "ITEMS" ("品項"), with one row for each item, in the stored order: its name, or "Item <number>" when it has none, the number being its place among the stored items, and its amount, which is "$0.00" in USD for an item that was saved without one; and then, when a discount is stored, one row with "Discount" ("折扣") and the discount with a minus sign in front. The amounts use the expense's currency and the phone region's currency format (LEDGER-40.3). A name too long for its line goes on over more lines, and its amount always shows whole. The section has no "Left over" row, and does not say when the items do not come to the amount. The read-only details screen of Trash has it too (LEDGER-78.5). An expense with no stored items has no such section.
+
+#### Scenario: a receipt's items
+
+- **WHEN** the voucher receipt is scanned, "Oat milk" is filled in the note, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** after "Food & Dining" come, in order, "ITEMS", "Soup", "$6.50", "Rye Bread", "$3.00", "Discount", "-$2.00", "NOTE" and "Oat milk", and there is no "Left over $0.75"
+
+#### Scenario: with a store
+
+- **WHEN** the voucher receipt is scanned, the store "Night market stall" is chosen, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** between "Night market stall" and "Soup" is "ITEMS"
+
+#### Scenario: an item with no name, and no discount
+
+- **WHEN** the nameless receipt (LEDGER-618.1) is scanned, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** after "ITEMS" come "Soup", "$6.50", "Item 2" and "$4.00", and there is no "Discount" and no sentence
+
+#### Scenario: an item with no amount
+
+- **WHEN** the deli's receipt is scanned, "Item 2 amount" is cleared, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** after "ITEMS" come "Soup", "$6.50", "Rye Bread" and "$0.00"
+
+#### Scenario: corrected from there
+
+- **WHEN** on the voucher expense's details screen "Edit" is tapped, "Item 1 name" is changed to "Broth", and Save is tapped
+- **THEN** the details screen shows again (LEDGER-38.1), with "Broth", "$6.50" after "ITEMS", and no "Soup"
+
+#### Scenario: a long name
+
+- **WHEN** the deli's receipt is scanned, "Item 1 name" is changed to 200 "a" letters, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** the name shows in full over several lines, with "$6.50" whole on its right
+
+#### Scenario: in the trash
+
+- **WHEN** the voucher expense is moved to the trash, and its card is tapped on Trash
+- **THEN** after "Food & Dining" come "ITEMS", "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00"
+
+#### Scenario: yen
+
+- **WHEN** the details screen of Izakaya (LEDGER-636.1) is opened
+- **THEN** after "ITEMS" come "Sake", "¥300", "Discount" and "-¥100"
+
+#### Scenario: typed by hand
+
+- **WHEN** the details screen of Coffee run, typed by hand, is opened
+- **THEN** there is no "ITEMS"
 
 ### Requirement: LEDGER-603.1 (manual) Scanning a printed e-invoice of Taiwan
 
@@ -2136,7 +2757,7 @@ WHEN the user chooses one of the three on a + button, the mobile app SHALL open 
 
 #### Scenario: a group
 
-- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.1)
+- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.2)
 - **THEN** New Expense has "Group, Brisbane", "Harbour Deli", "10.50" and `2026-10-14`
 
 #### Scenario: a phone without a document camera
@@ -3736,7 +4357,7 @@ IF the form has two or more payers, the form's amount is a valid amount, each pa
 
 ### Requirement: LEDGER-282.3 Choosing the split
 
-WHEN the user taps "Split", the mobile app SHALL open the Split list, listing "Equally", "By percentage", "By amount" and "By item", in that order, with the form's split marked as selected, and none of them marked when the form has no split (LEDGER-55.5); tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the split unchanged. Changing the split does not touch the payers, their amount fields (LEDGER-249.1) or the people sharing, nor the text in each percentage field (LEDGER-283.2), the text in each share amount field (LEDGER-291.1), the items and whom each item is for (LEDGER-300.2, LEDGER-301.1), the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1), or the text in each Left over percentage field (LEDGER-295.1): each split keeps the numbers typed in its own fields. LEDGER-293.3 defines how By amount and By item share the three Left over settings.
+WHEN the user taps "Split", the mobile app SHALL open the Split list, listing "Equally", "By percentage", "By amount" and "By item", in that order, with the form's split marked as selected, and none of them marked when the form has no split (LEDGER-55.5); tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the split unchanged. Changing the split does not touch the payers, their amount fields (LEDGER-249.1) or the people sharing, nor the text in each percentage field (LEDGER-283.2), the text in each share amount field (LEDGER-291.1), the items and whom each item is for (LEDGER-300.3, LEDGER-301.1), the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1), or the text in each Left over percentage field (LEDGER-295.1): each split keeps the numbers typed in its own fields. LEDGER-293.3 defines how By amount and By item share the three Left over settings.
 
 #### Scenario: listing the splits
 
@@ -3824,7 +4445,7 @@ WHILE the form's split is By percentage, the mobile app SHALL put below "Split",
 
 ### Requirement: LEDGER-284.6 Each person sharing's share
 
-The mobile app SHALL calculate each person sharing's share on the form like this: when the split is Equally, the form's amount is split evenly by LEDGER-6.1, in the order of the people sharing; when the split is By percentage, the form's amount is split by each one's percentage (LEDGER-283.2) by LEDGER-280.1, in the order of the people sharing; when the split is By amount, it is their share amount (LEDGER-291.1) plus what they get of the Left over. The Left over is the form's amount minus the sum of the assigned amounts, the assigned amounts being each person's share amount under By amount and each item's amount under By item (LEDGER-300.2), where the discount is taken off their sum (LEDGER-612.1). When By amount's Left over is greater than 0, it is split by the Left over split (LEDGER-293.3): Shared equally splits it evenly by LEDGER-6.1, in the order of the people sharing, among the people sharing the Left over (LEDGER-294.1), and those not sharing it get 0; By percentage splits it by each one's Left over percentage (LEDGER-295.1) by LEDGER-280.1, in the order of the people sharing; In proportion splits it by LEDGER-289.1, in the order of the people sharing, with each one's share amount as their weight, and when everyone's weight is 0, it splits it evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing; when it is 0, what each one gets of the Left over is 0. When the split is By item, the odd units are worked out only once for the items and the Left over together: the form's amount is split among the people sharing in these parts by LEDGER-306.1, in the order of the people sharing. Each item is one part, whose amount is the item's amount, with a weight of 1 for each person it is for (LEDGER-301.1); those it is not for get 0 from it, and from an item whose amount is 0, everyone gets 0. When the Left over is greater than 0, if the Left over split is Shared equally, there is one more part, whose amount is the Left over, with a weight of 1 for each person sharing the Left over; if it is By percentage, there is one more part, whose amount is the Left over, with each one's Left over percentage as the weight; if it is In proportion, there is no such part, and the whole amount is split in the proportions of the exact shares each one gets from the items (the case in LEDGER-306.1 where the parts' amounts add up to less than the amount to split), so the Left over is split in these proportions too. When the discount is greater than 0, the amount is split by LEDGER-610.1 in the place of LEDGER-306.1: the items are the parts, the discount is taken off what each one gets from them in the same proportion, and, if anything is left over, the weights for the rest are those of the Left over's part above, or none when the Left over split is In proportion; when the items' amounts are all 0 and the Left over split is In proportion, the amount is split evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing. When every item is for everyone and the Left over is also split evenly among everyone, By item's shares are the same as Equally's. The shares add up to the form's amount. When the form's amount changes, the text in the percentage fields, the share amount fields, the items and the Left over percentage fields does not change, and the shares are recalculated from the new amount. When the form has no split (LEDGER-55.5), each one's share is this expense's stored share when the form was opened. When the shares worked out as above from the split and numbers Edit Expense brings in (LEDGER-55.5) differ from the shares this expense stores, that is, when the split a shared ledger received cannot give the shares received with it (sync's SYNC-391.2), then for as long as the value of the form's amount, the people sharing and their order, the split, and the numbers saving would store along with the split (LEDGER-287.5) are all the same as those brought in when the form was opened, each one's share is this expense's stored share when the form was opened, and it is what RESULT (LEDGER-286.3) shows and what saving stores (LEDGER-56.8); when one of them differs, the shares are calculated from the form as above, and when they are all changed back to the values brought in, they are the stored shares again. The numbers stored along with the split are the ones LEDGER-59.5 compares, except that the items' names are not looked at. So when such an expense is opened and only the title, the payers or the items' names are changed before saving, its shares do not change: the shares received are recalculated only when the user changes the amount, the people sharing or the split's numbers (ADR-0058). There is only one exception for changing a name: clearing the name of an item whose amount is 0, or naming an item that has no name and an amount of 0, makes saving store one fewer item, or one extra item, so the number of items stored differs from the number brought in, and the shares are calculated from the form as above. The shares cannot be calculated when the form's amount is not a valid amount, when there are no people sharing, or when the split is By percentage and the percentages do not add up to 100 or a percentage field has text that is not a percentage filled in; nor can they when the split is By amount and a share amount field has text that is not an amount filled in or the share amounts add up to more than the form's amount (LEDGER-292.1), when the split is By item and an item's amount field or the discount field has text that is not an amount filled in (LEDGER-613.1), the items' amounts, less the discount, add up to more than the form's amount (LEDGER-302.2) or the discount is more than the items' amounts together (LEDGER-614.1); or when, under these two splits, the Left over is greater than 0, its split is By percentage, and the Left over percentages do not add up to 100 or a Left over percentage field has text that is not a percentage filled in (LEDGER-296.2).
+The mobile app SHALL calculate each person sharing's share on the form like this: when the split is Equally, the form's amount is split evenly by LEDGER-6.1, in the order of the people sharing; when the split is By percentage, the form's amount is split by each one's percentage (LEDGER-283.2) by LEDGER-280.1, in the order of the people sharing; when the split is By amount, it is their share amount (LEDGER-291.1) plus what they get of the Left over. The Left over is the form's amount minus the sum of the assigned amounts, the assigned amounts being each person's share amount under By amount and each item's amount under By item (LEDGER-300.3), where the discount is taken off their sum (LEDGER-612.2). When By amount's Left over is greater than 0, it is split by the Left over split (LEDGER-293.3): Shared equally splits it evenly by LEDGER-6.1, in the order of the people sharing, among the people sharing the Left over (LEDGER-294.1), and those not sharing it get 0; By percentage splits it by each one's Left over percentage (LEDGER-295.1) by LEDGER-280.1, in the order of the people sharing; In proportion splits it by LEDGER-289.1, in the order of the people sharing, with each one's share amount as their weight, and when everyone's weight is 0, it splits it evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing; when it is 0, what each one gets of the Left over is 0. When the split is By item, the odd units are worked out only once for the items and the Left over together: the form's amount is split among the people sharing in these parts by LEDGER-306.1, in the order of the people sharing. Each item is one part, whose amount is the item's amount, with a weight of 1 for each person it is for (LEDGER-301.1); those it is not for get 0 from it, and from an item whose amount is 0, everyone gets 0. When the Left over is greater than 0, if the Left over split is Shared equally, there is one more part, whose amount is the Left over, with a weight of 1 for each person sharing the Left over; if it is By percentage, there is one more part, whose amount is the Left over, with each one's Left over percentage as the weight; if it is In proportion, there is no such part, and the whole amount is split in the proportions of the exact shares each one gets from the items (the case in LEDGER-306.1 where the parts' amounts add up to less than the amount to split), so the Left over is split in these proportions too. When the discount is greater than 0, the amount is split by LEDGER-610.1 in the place of LEDGER-306.1: the items are the parts, the discount is taken off what each one gets from them in the same proportion, and, if anything is left over, the weights for the rest are those of the Left over's part above, or none when the Left over split is In proportion; when the items' amounts are all 0 and the Left over split is In proportion, the amount is split evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing. When every item is for everyone and the Left over is also split evenly among everyone, By item's shares are the same as Equally's. The shares add up to the form's amount. When the form's amount changes, the text in the percentage fields, the share amount fields, the items and the Left over percentage fields does not change, and the shares are recalculated from the new amount. When the form has no split (LEDGER-55.5), each one's share is this expense's stored share when the form was opened. When the shares worked out as above from the split and numbers Edit Expense brings in (LEDGER-55.5) differ from the shares this expense stores, that is, when the split a shared ledger received cannot give the shares received with it (sync's SYNC-391.2), then for as long as the value of the form's amount, the people sharing and their order, the split, and the numbers saving would store along with the split (LEDGER-287.5) are all the same as those brought in when the form was opened, each one's share is this expense's stored share when the form was opened, and it is what RESULT (LEDGER-286.3) shows and what saving stores (LEDGER-56.8); when one of them differs, the shares are calculated from the form as above, and when they are all changed back to the values brought in, they are the stored shares again. The numbers stored along with the split are the ones LEDGER-59.6 compares, except that the items' names are not looked at. So when such an expense is opened and only the title, the payers or the items' names are changed before saving, its shares do not change: the shares received are recalculated only when the user changes the amount, the people sharing or the split's numbers (ADR-0058). There is only one exception for changing a name: clearing the name of an item whose amount is 0, or naming an item that has no name and an amount of 0, makes saving store one fewer item, or one extra item, so the number of items stored differs from the number brought in, and the shares are calculated from the form as above. The shares cannot be calculated when the form's amount is not a valid amount, when there are no people sharing, or when the split is By percentage and the percentages do not add up to 100 or a percentage field has text that is not a percentage filled in; nor can they when the split is By amount and a share amount field has text that is not an amount filled in or the share amounts add up to more than the form's amount (LEDGER-292.1), when the split is By item and an item's amount field or the discount field has text that is not an amount filled in (LEDGER-613.2), the items' amounts, less the discount, add up to more than the form's amount (LEDGER-302.3) or the discount is more than the items' amounts together (LEDGER-614.1); or when, under these two splits, the Left over is greater than 0, its split is By percentage, and the Left over percentages do not add up to 100 or a Left over percentage field has text that is not a percentage filled in (LEDGER-296.2).
 
 #### Scenario: only the discount changed when the split received cannot give the shares received
 
@@ -4263,9 +4884,9 @@ IF the form's split is By amount, the form's amount is a valid amount, each shar
 - **WHEN** the form's currency is JPY, the amount is "1000", "800" is filled in "Taylor (You) amount", and "300" in "Casey amount"
 - **THEN** it is "The split amounts are ¥100 over."
 
-### Requirement: LEDGER-300.2 One item per row under By item
+### Requirement: LEDGER-300.3 One item per row under By item
 
-WHILE the form's split is By item, the mobile app SHALL put below "Split", in the order of the items, for each item: a button with the accessibility label "Remove item <number>"; a text field with the accessibility label "Item <number> name", whose placeholder when it is empty is "Item <number>"; a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Item <number> amount", whose placeholder when it is empty is 0 turned into text in the form's currency by LEDGER-5.2, "0.00" in USD and "0" in JPY; and the "For" row (LEDGER-301.1). The number is the item's place on the form, counting from 1, only shown, not stored. Below the last item is a button with the accessibility label "Add Item", which is right below "Split" when there are no items. WHEN the user taps "Add Item", the mobile app SHALL add an item at the end, with its two fields empty, for every person sharing, and give its name field focus and open the keyboard, so that the name can be typed right away; the other items' fields do not get focus because of this. Only tapping "Add Item" gives an item's field focus: when the items' fields appear for another reason, such as selecting By item again or opening Edit Expense, no field gets focus, and the keyboard does not open because of it; closing an item's Who Shares It? and tapping "Remove item <number>" do not give any field focus either. WHEN the user taps "Remove item <number>", the mobile app SHALL remove that item: the items after it move up, their numbers change with them, and the text in the fields and whom each item is for stay with their own items. An item's name is the name field's text, trimmed, and when it is empty the item has no name; there is no limit on the name's length; whether the amount field's text is an amount filled in follows the rules of the payers' amount fields (LEDGER-249.1), and when it is, the item's amount is that amount; an empty field's item amount is 0. New Expense opens with no items, and so does the Edit Expense of an expense that is not split By item; selecting another group or turning off "Split with others" keeps the items, for every person sharing (LEDGER-50.6). While the split is not By item, the form has no item fields or buttons, and no "Add Item", and the items are kept (LEDGER-282.3). When the form's amount changes, the items do not change: an expense's amount is the money actually paid, and the items do not change it.
+WHILE the form's split is By item, the mobile app SHALL put below "Split", in the order of the items, for each item: a button with the accessibility label "Remove item <number>"; a text field with the accessibility label "Item <number> name", whose placeholder when it is empty is "Item <number>"; a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Item <number> amount", whose placeholder when it is empty is 0 turned into text in the form's currency by LEDGER-5.2, "0.00" in USD and "0" in JPY; and the "For" row (LEDGER-301.1). The number is the item's place on the form, counting from 1, only shown, not stored. Below the last item is a button with the accessibility label "Add Item", which is right below "Split" when there are no items. WHEN the user taps "Add Item", the mobile app SHALL add an item at the end, with its two fields empty, for every person sharing, and give its name field focus and open the keyboard, so that the name can be typed right away; the other items' fields do not get focus because of this. Only tapping "Add Item" gives an item's field focus: when the items' fields appear for another reason, such as selecting By item again or opening Edit Expense, no field gets focus, and the keyboard does not open because of it; closing an item's Who Shares It? and tapping "Remove item <number>" do not give any field focus either. WHEN the user taps "Remove item <number>", the mobile app SHALL remove that item: the items after it move up, their numbers change with them, and the text in the fields and whom each item is for stay with their own items. An item's name is the name field's text, trimmed, and when it is empty the item has no name; there is no limit on the name's length; whether the amount field's text is an amount filled in follows the rules of the payers' amount fields (LEDGER-249.1), and when it is, the item's amount is that amount; an empty field's item amount is 0. New Expense opens with no items, and so does the Edit Expense of an expense that has none stored (LEDGER-287.5, LEDGER-635.1); selecting another group or turning off "Split with others" keeps the items, for every person sharing (LEDGER-50.6). While "Split with others" is on and the split is not By item, the form has no item fields or buttons, and no "Add Item", and the items are kept (LEDGER-282.3); for a personal expense's form, see LEDGER-630.1. When the form's amount changes, the items do not change: an expense's amount is the money actually paid, and the items do not change it.
 
 #### Scenario: By item just selected
 
@@ -4391,9 +5012,9 @@ WHILE the form's split is By item, the mobile app SHALL put below each item's fi
 - **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
 - **THEN** it is "For, Taylor (You)", and the shares are, in order, Taylor "$65.01" and Blake "$35.00"
 
-### Requirement: LEDGER-302.2 Cannot be saved when the items' amounts, less the discount, add up to more than the form's amount
+### Requirement: LEDGER-302.3 Cannot be saved when the items' amounts, less the discount, add up to more than the form's amount
 
-IF the form's split is By item, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in (LEDGER-300.2, LEDGER-612.1), and the items' amounts, less the discount, add up to more than the form's amount, THEN the mobile app SHALL show "The items are <difference> over." below the discount's row, the difference being the sum less the discount and minus the form's amount, in the form's currency and the phone region's currency format (LEDGER-40.3), and disable Add or Save (SHELL-49.1); when they do not add up to more than the form's amount, there is no such sentence. IF the form's split is By item, and an item's amount field has text that is not an amount filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. While the split is not By item, whatever text is kept in the items' amount fields, there is no such sentence, and it does not by itself disable Add or Save.
+IF the form's split is By item, the form's amount is a valid amount, each item's amount field and the discount field is empty or has an amount filled in (LEDGER-300.3, LEDGER-612.2), and the items' amounts, less the discount, add up to more than the form's amount, THEN the mobile app SHALL show "The items are <difference> over." below the discount's row, the difference being the sum less the discount and minus the form's amount, in the form's currency and the phone region's currency format (LEDGER-40.3), and disable Add or Save (SHELL-49.1); when they do not add up to more than the form's amount, there is no such sentence. IF the form's split is By item, and an item's amount field has text that is not an amount filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. While "Split with others" is on and the split is not By item, whatever text is kept in the items' amount fields, there is no such sentence, and it does not by itself disable Add or Save; for a personal expense's form, see LEDGER-632.1.
 
 #### Scenario: over
 
@@ -4464,9 +5085,9 @@ WHILE the form's split is By item and the form has 100 items, the mobile app SHA
 - **WHEN** the phone's first preferred language and region are English (United States), the form's currency is USD, the amount is "100.01", the title is "Dinner", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
 - **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333, the same as Equally splitting 100.01 evenly: the odd units are not worked out for each item (LEDGER-284.6); the details screen lists "Item 1" to "Item 100" and "Left over $0.01"; Edit Expense has 100 items and no "Add Item"
 
-### Requirement: LEDGER-612.1 The discount under By item
+### Requirement: LEDGER-612.2 The discount under By item
 
-WHILE the form's split is By item, and the form has an item or the discount field is not empty, the mobile app SHALL put below "Add Item", or below LEDGER-303.1's sentence when it is shown, a row with the text "Discount" ("折扣") and a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Discount"; a screen reader reads the word only as the field's. The discount is the money off all the items together, typed without a minus sign: the items' own amounts stay as they are, and what each person gets from them is lowered in the same proportion (LEDGER-284.6). The field's placeholder, and when its text is an amount filled in, are those of an item's amount field (LEDGER-300.2); an empty field and 0 are both no discount. At other times the form has no such row.
+WHILE the form's split is By item, and the form has an item or the discount field is not empty, the mobile app SHALL put below "Add Item", or below LEDGER-303.1's sentence when it is shown, a row with the text "Discount" ("折扣") and a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Discount"; a screen reader reads the word only as the field's. The discount is the money off all the items together, typed without a minus sign: the items' own amounts stay as they are, and what each person gets from them is lowered in the same proportion (LEDGER-284.6). The field's placeholder, and when its text is an amount filled in, are those of an item's amount field (LEDGER-300.3); an empty field and 0 are both no discount. At other times the form has no such row, unless it is a personal expense's (LEDGER-630.1).
 
 #### Scenario: with the first item
 
@@ -4503,9 +5124,9 @@ WHILE the form's split is By item, and the form has an item or the discount fiel
 - **WHEN** "5" is filled in "Discount", and the split is set to Equally, By percentage or By amount
 - **THEN** none of the three forms has "Discount"
 
-### Requirement: LEDGER-613.1 The discount is one of the form's split fields
+### Requirement: LEDGER-613.2 The discount is one of the form's split fields
 
-The mobile app SHALL treat the discount field as it treats an item's amount field: its text stays when the split, the people sharing, the items or the form's amount change (LEDGER-282.3, LEDGER-300.2); while the split is By item, a changed discount counts as a change, and one only written in another way does not, while text that is not an amount filled in counts as one (LEDGER-59.5) and disables Add or Save, with no Left over row (LEDGER-302.2, LEDGER-293.3); while the split is another one, whatever the field holds takes nothing off and disables nothing; and the field is disabled when an item's amount field is (LEDGER-59.5, LEDGER-60.6). Edit Expense brings in the stored discount turned into text by LEDGER-5.2, and leaves the field empty when none is stored (LEDGER-55.5).
+The mobile app SHALL treat the discount field as it treats an item's amount field: its text stays when the split, the people sharing, the items or the form's amount change (LEDGER-282.3, LEDGER-300.3), except when a personal expense's last item is removed (LEDGER-633.1); while the split is By item, a changed discount counts as a change, and one only written in another way does not, while text that is not an amount filled in counts as one (LEDGER-59.6) and disables Add or Save, with no Left over row (LEDGER-302.3, LEDGER-293.3); while the split is another one, whatever the field holds takes nothing off and disables nothing; and the field is disabled when an item's amount field is (LEDGER-59.6, LEDGER-60.6). Edit Expense brings in the stored discount turned into text by LEDGER-5.2, and leaves the field empty when none is stored (LEDGER-55.5).
 
 #### Scenario: what leaves it as it is
 
@@ -4534,7 +5155,7 @@ The mobile app SHALL treat the discount field as it treats an item's amount fiel
 
 ### Requirement: LEDGER-614.1 Cannot be saved when the discount is more than the items
 
-IF the form's split is By item, each item's amount field and the discount field is empty or has an amount filled in (LEDGER-300.2, LEDGER-612.1), and the discount is more than the items' amounts together, THEN the mobile app SHALL show "The discount is <difference> more than the items." ("折扣超出品項合計 <difference>。") below the discount's row, the difference being the discount minus the items' amounts, in the form's currency and the phone region's currency format (LEDGER-40.3), and disable Add or Save (SHELL-49.1), whatever the form's amount is. Then the form has neither the Left over row (LEDGER-293.3) nor LEDGER-302.2's sentence.
+IF the form's split is By item, each item's amount field and the discount field is empty or has an amount filled in (LEDGER-300.3, LEDGER-612.2), and the discount is more than the items' amounts together, THEN the mobile app SHALL show "The discount is <difference> more than the items." ("折扣超出品項合計 <difference>。") below the discount's row, the difference being the discount minus the items' amounts, in the form's currency and the phone region's currency format (LEDGER-40.3), and disable Add or Save (SHELL-49.1), whatever the form's amount is. Then the form has neither the Left over row (LEDGER-293.3) nor LEDGER-302.3's sentence.
 
 #### Scenario: more than the items
 
@@ -4563,7 +5184,7 @@ IF the form's split is By item, each item's amount field and the discount field 
 
 ### Requirement: LEDGER-293.3 The Left over row and its split
 
-WHILE the form's split is By amount or By item, there are people sharing, the form's amount is a valid amount, each field of an assigned amount is empty or has an amount filled in, under By item the discount is not more than the items' amounts together (LEDGER-614.1), and the assigned amounts add up to less than the form's amount, the mobile app SHALL put a button with the accessibility label "Left over <Left over amount>, <Left over split>": the fields of the assigned amounts are each share amount field (LEDGER-291.1) under By amount, and each item's amount field (LEDGER-300.2) and the discount field (LEDGER-612.1) under By item; this button is below the last share amount field under By amount, and under By item below the discount's row, or, when there is none, below "Add Item"; the Left over amount is LEDGER-284.6's Left over, in the form's currency and the phone region's currency format (LEDGER-40.3), and is recalculated when the form's amount or a field of an assigned amount changes, or an item is added or removed; the Left over split is "Shared equally", "By percentage" or "In proportion". WHEN the user taps this button, the mobile app SHALL open the Left Over list, listing "Shared equally", "By percentage" and "In proportion", in that order, with the Left over split marked as selected; tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the Left over split unchanged. The Left over split is Shared equally when a group is selected (LEDGER-50.6), and after that it changes only when the user selects one in this list, or when Edit Expense is opened and brings in the stored one (LEDGER-55.5): it is kept while this row is not shown, and changing the split (LEDGER-282.3) does not touch it either. By amount and By item use the same Left over split, the same set of people sharing the Left over (LEDGER-294.1) and the same set of Left over percentages (LEDGER-295.1): when they are changed under one split, they are changed when switching to the other as well. At other times the form has no such row, nor does it when the assigned amounts add up to exactly the form's amount: that is when each person's share is their assigned amount, or the items, less the discount, take exactly the whole amount. This row is a button, and the Left over amount cannot be filled in directly.
+WHILE the form's split is By amount or By item, there are people sharing, the form's amount is a valid amount, each field of an assigned amount is empty or has an amount filled in, under By item the discount is not more than the items' amounts together (LEDGER-614.1), and the assigned amounts add up to less than the form's amount, the mobile app SHALL put a button with the accessibility label "Left over <Left over amount>, <Left over split>": the fields of the assigned amounts are each share amount field (LEDGER-291.1) under By amount, and each item's amount field (LEDGER-300.3) and the discount field (LEDGER-612.2) under By item; this button is below the last share amount field under By amount, and under By item below the discount's row, or, when there is none, below "Add Item"; the Left over amount is LEDGER-284.6's Left over, in the form's currency and the phone region's currency format (LEDGER-40.3), and is recalculated when the form's amount or a field of an assigned amount changes, or an item is added or removed; the Left over split is "Shared equally", "By percentage" or "In proportion". WHEN the user taps this button, the mobile app SHALL open the Left Over list, listing "Shared equally", "By percentage" and "In proportion", in that order, with the Left over split marked as selected; tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the Left over split unchanged. The Left over split is Shared equally when a group is selected (LEDGER-50.6), and after that it changes only when the user selects one in this list, or when Edit Expense is opened and brings in the stored one (LEDGER-55.5): it is kept while this row is not shown, and changing the split (LEDGER-282.3) does not touch it either. By amount and By item use the same Left over split, the same set of people sharing the Left over (LEDGER-294.1) and the same set of Left over percentages (LEDGER-295.1): when they are changed under one split, they are changed when switching to the other as well. At other times the form has no such row, nor does it when the assigned amounts add up to exactly the form's amount: that is when each person's share is their assigned amount, or the items, less the discount, take exactly the whole amount. This row is a button, and the Left over amount cannot be filled in directly.
 
 #### Scenario: By amount just selected
 
@@ -4804,7 +5425,7 @@ IF the Left over row is shown (LEDGER-293.3), the Left over split is By percenta
 
 ### Requirement: LEDGER-286.3 The RESULT section at the bottom of the form
 
-WHILE "Split with others" is on and a group is selected, the amount each payer pays (LEDGER-250.1) can be calculated and the amounts add up to the form's amount, and each person sharing's share (LEDGER-284.6) can be calculated too, the mobile app SHALL show a section titled "RESULT" at the bottom of the form, below "Split" and below the fields and buttons each split has below "Split": the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), the items, "Add Item" and the discount (LEDGER-300.2 to LEDGER-303.1, LEDGER-612.1), and the Left over row with the "Between" or the Left over percentage fields below it (LEDGER-293.3 to LEDGER-296.2): one row for each person sharing, in the order of the people sharing, then, in the order of the payers, one row for each payer who is not sharing and paid an amount other than 0; each row has, in order, their name (written as in LEDGER-48.3, and for a former member the name stored for them), their share (0 for someone not sharing), in the form's currency and the phone region's currency format (LEDGER-40.3), and the result of the amount they paid minus their share, written as Balances writes a net (GROUPS-71.4), with the difference in the same format as the share; for someone who is not a payer, the amount paid is 0. At other times the form has no such section.
+WHILE "Split with others" is on and a group is selected, the amount each payer pays (LEDGER-250.1) can be calculated and the amounts add up to the form's amount, and each person sharing's share (LEDGER-284.6) can be calculated too, the mobile app SHALL show a section titled "RESULT" at the bottom of the form, below "Split" and below the fields and buttons each split has below "Split": the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), the items, "Add Item" and the discount (LEDGER-300.3 to LEDGER-303.1, LEDGER-612.2), and the Left over row with the "Between" or the Left over percentage fields below it (LEDGER-293.3 to LEDGER-296.2): one row for each person sharing, in the order of the people sharing, then, in the order of the payers, one row for each payer who is not sharing and paid an amount other than 0; each row has, in order, their name (written as in LEDGER-48.3, and for a former member the name stored for them), their share (0 for someone not sharing), in the form's currency and the phone region's currency format (LEDGER-40.3), and the result of the amount they paid minus their share, written as Balances writes a net (GROUPS-71.4), with the difference in the same format as the share; for someone who is not a payer, the amount paid is 0. At other times the form has no such section.
 
 #### Scenario: one payer, split evenly
 
@@ -4873,7 +5494,7 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 
 ### Requirement: LEDGER-50.6 Changing the group puts the payer back to you and the people sharing back to everyone, and turning the switch off clears them
 
-WHEN the user selects in Select Group a group other than the one on the form, including when no group was selected before, the mobile app SHALL make the payers only your member in this group, make the people sharing each current member of this group, with the order of the people sharing being Members' order (GROUPS-24.5), put the split back to Equally, discard the text in each percentage field (LEDGER-283.2) and the text in each share amount field (LEDGER-291.1), make each item for every person sharing (LEDGER-301.1), put the Left over split back to Shared equally (LEDGER-293.3), with every person sharing sharing the Left over (LEDGER-294.1), and discard the text in each Left over percentage field (LEDGER-295.1); WHEN the user turns off "Split with others", the mobile app SHALL clear the selected group, the payers and the people sharing, and discard the split, the text in these fields, whom each item is for and the Left over settings as well; neither of the two touches the items' names and amounts (LEDGER-300.2) or the discount (LEDGER-612.1), which are the receipt's and not the group's; when the same group as on the form is selected in Select Group, the payers, their amount fields (LEDGER-249.1), the people sharing and their order, the split, the percentage fields, the share amount fields, the items, the discount and the Left over settings are all unchanged.
+WHEN the user selects in Select Group a group other than the one on the form, including when no group was selected before, the mobile app SHALL make the payers only your member in this group, make the people sharing each current member of this group, with the order of the people sharing being Members' order (GROUPS-24.5), put the split back to Equally, discard the text in each percentage field (LEDGER-283.2) and the text in each share amount field (LEDGER-291.1), make each item for every person sharing (LEDGER-301.1), put the Left over split back to Shared equally (LEDGER-293.3), with every person sharing sharing the Left over (LEDGER-294.1), and discard the text in each Left over percentage field (LEDGER-295.1); WHEN the user turns off "Split with others", the mobile app SHALL clear the selected group, the payers and the people sharing, and discard the split, the text in these fields, whom each item is for and the Left over settings as well; neither of the two touches the items' names and amounts (LEDGER-300.3) or the discount (LEDGER-612.2), which are the receipt's and not the group's; when the same group as on the form is selected in Select Group, the payers, their amount fields (LEDGER-249.1), the people sharing and their order, the split, the percentage fields, the share amount fields, the items, the discount and the Left over settings are all unchanged.
 
 #### Scenario: selecting a group for the first time
 
@@ -4937,7 +5558,7 @@ WHEN the user selects in Select Group a group other than the one on the form, in
 
 ### Requirement: LEDGER-51.2 Changing the category when the form's space changes
 
-WHEN the form's space changes, the mobile app SHALL change the category on the form to the unarchived category in the new space with the same name as it (CATEGORIES-4.1), or to the new space's Uncategorized when the new space has no such category; while the category still follows the title (LEDGER-245.1), what is changed this way is the category for when the title matches no merchant, and the category on the form is then decided again in the new space by LEDGER-245.1.
+WHEN the form's space changes, the mobile app SHALL change the category on the form to the unarchived category in the new space with the same name as it (CATEGORIES-4.1), or to the new space's Uncategorized when the new space has no such category; while the category still follows the title (LEDGER-245.2), what is changed this way is the category for when the title matches no merchant, and the category on the form is then decided again in the new space by LEDGER-245.2.
 
 #### Scenario: the category came from the title, and the new space does not have it
 
@@ -5212,7 +5833,7 @@ WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in thi
 
 ### Requirement: LEDGER-56.8 Tapping Save saves the changes to a group expense
 
-WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL update the title, note, amount, category and date by LEDGER-21.2's rules, keep its ID, currency and group, change the payments to the amount each payer paid and the shares to each person sharing's share (LEDGER-284.6), each written as in LEDGER-54.3, and then close the form. For an expense of a group that is not a shared ledger, when the form has a split, the stored split is replaced with the form's split (LEDGER-287.5), and when the form has no split (LEDGER-55.5), the stored split is unchanged. For an expense that was already a shared ledger's when the form was opened (sync), only the values the form is to save that differ from the values stored when the form was opened are updated, and the others keep their stored values (SYNC-23.5): the amount, payments, shares and split count as one, the money unit; payments are compared without the stored payments whose amount is 0, and splits are compared on what LEDGER-59.5 names, so when only the split or the numbers stored with it changed and every share is unchanged, the money unit also counts as different, and the whole unit is updated together and written into the event (SYNC-23.5). When the money unit is updated, the expense's split is the form's split, and when the form has no split, the expense has no split. When the money unit is not different, the amount, payments, shares and the expense's split all keep the stored ones, and the form's are not saved: when another phone changed the money unit to another value while the form was open, what stays is the unit it changed to and the split that unit gives (LEDGER-288.3); the same holds for an expense with no split (LEDGER-287.5): when the user did not change the money unit, saving does not add a split to it, nor recalculate its shares. When the money unit is updated, the currency is the form's currency (LEDGER-16.1), even when another phone changed the expense's currency while the form was open.
+WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL update the title, note, amount, category and date by LEDGER-21.2's rules, keep its ID, currency and group, change the payments to the amount each payer paid and the shares to each person sharing's share (LEDGER-284.6), each written as in LEDGER-54.3, and then close the form. For an expense of a group that is not a shared ledger, when the form has a split, the stored split is replaced with the form's split (LEDGER-287.5), and when the form has no split (LEDGER-55.5), the stored split is unchanged. For an expense that was already a shared ledger's when the form was opened (sync), only the values the form is to save that differ from the values stored when the form was opened are updated, and the others keep their stored values (SYNC-23.5): the amount, payments, shares and split count as one, the money unit; payments are compared without the stored payments whose amount is 0, and splits are compared on what LEDGER-59.6 names, so when only the split or the numbers stored with it changed and every share is unchanged, the money unit also counts as different, and the whole unit is updated together and written into the event (SYNC-23.5). When the money unit is updated, the expense's split is the form's split, and when the form has no split, the expense has no split. When the money unit is not different, the amount, payments, shares and the expense's split all keep the stored ones, and the form's are not saved: when another phone changed the money unit to another value while the form was open, what stays is the unit it changed to and the split that unit gives (LEDGER-288.3); the same holds for an expense with no split (LEDGER-287.5): when the user did not change the money unit, saving does not add a split to it, nor recalculate its shares. When the money unit is updated, the currency is the form's currency (LEDGER-16.1), even when another phone changed the expense's currency while the form was open.
 
 #### Scenario: only the amount changed
 
@@ -5419,7 +6040,7 @@ The mobile app SHALL keep in the local data the order of the people sharing a gr
 
 ### Requirement: LEDGER-287.5 Stores the split
 
-The mobile app SHALL keep in the local data a group expense's split, storing only the kind selected on the form and the numbers that go with it: when the split is By percentage, with each person sharing's percentage; when the split is By amount, with the amounts of the people sharing whose share amount is greater than 0 (LEDGER-291.1) and the Left over settings; when the split is By item, with the items (LEDGER-300.2), the discount when it is greater than 0 (LEDGER-612.1) and the Left over settings, the items in the form's order, each with its name, its amount and the people it is for (LEDGER-301.1), where an item with no name stores no name, an item for every person sharing stores no people of its own, and an item with no name whose amount is 0 is not stored. The Left over settings are the Left over split (LEDGER-293.3), with, when it is Shared equally, the people sharing the Left over (LEDGER-294.1), no people stored when every person sharing shares it, and, when it is By percentage, each person sharing's Left over percentage (LEDGER-295.1); when, at saving, the assigned amounts add up to the expense's amount and nothing is left over, the Left over split stored is Shared equally, shared by everyone, whatever the form still holds. What is not selected is not stored: an expense saved as Equally keeps no numbers typed in the percentage fields and share amount fields, and no items or discount; one saved as By percentage keeps no share amounts, items, discount or Left over settings; one saved as By amount keeps no By percentage percentages, no items and no discount; one saved as By item keeps no By percentage percentages and no share amounts; nor are the people and percentages of the Left over splits not selected kept; for a person sharing whose share amount is 0, "0" filled in is the same as left empty, and neither stores an amount. After the app is relaunched, Edit Expense (LEDGER-55.5) and the details screen (LEDGER-66.7) follow the stored split. A group expense with no stored split has the split Equally when its stored shares are the result of splitting its amount evenly by LEDGER-6.1 in the order of the people sharing; when they are not, it has no split: the details screen does not say how it was split (LEDGER-66.7), and Edit Expense follows LEDGER-55.5. For a group that is not a shared ledger, the split is stored only on this phone. A shared ledger expense's split is synced to the other members (sync): when this phone saves, it writes the split, with its percentages, share amounts, items, discount and Left over settings, into the event's money unit (SYNC-22.4, SYNC-23.5, SYNC-435.2), and it also records it when the group becomes a shared ledger (SYNC-436.1), with Equally not written; on every phone, the expense's split is the one its money unit gives (SYNC-391.2), so the other members' phones show the same split and the same numbers on Edit Expense and the details screen, and the other members can go on changing it; when the money unit received carries no split, whether its shares are the result of an even split decides it, as above.
+The mobile app SHALL keep in the local data a group expense's split, storing only the kind selected on the form and the numbers that go with it: when the split is By percentage, with each person sharing's percentage; when the split is By amount, with the amounts of the people sharing whose share amount is greater than 0 (LEDGER-291.1) and the Left over settings; when the split is By item, with the items (LEDGER-300.3), the discount when it is greater than 0 (LEDGER-612.2) and the Left over settings, the items in the form's order, each with its name, its amount and the people it is for (LEDGER-301.1), where an item with no name stores no name, an item for every person sharing stores no people of its own, and an item with no name whose amount is 0 is not stored. The Left over settings are the Left over split (LEDGER-293.3), with, when it is Shared equally, the people sharing the Left over (LEDGER-294.1), no people stored when every person sharing shares it, and, when it is By percentage, each person sharing's Left over percentage (LEDGER-295.1); when, at saving, the assigned amounts add up to the expense's amount and nothing is left over, the Left over split stored is Shared equally, shared by everyone, whatever the form still holds. What is not selected is not stored: an expense saved as Equally keeps no numbers typed in the percentage fields and share amount fields, and no items or discount; one saved as By percentage keeps no share amounts, items, discount or Left over settings; one saved as By amount keeps no By percentage percentages, no items and no discount; one saved as By item keeps no By percentage percentages and no share amounts; nor are the people and percentages of the Left over splits not selected kept; for a person sharing whose share amount is 0, "0" filled in is the same as left empty, and neither stores an amount. After the app is relaunched, Edit Expense (LEDGER-55.5) and the details screen (LEDGER-66.7) follow the stored split. A group expense with no stored split has the split Equally when its stored shares are the result of splitting its amount evenly by LEDGER-6.1 in the order of the people sharing; when they are not, it has no split: the details screen does not say how it was split (LEDGER-66.7), and Edit Expense follows LEDGER-55.5. For a group that is not a shared ledger, the split is stored only on this phone. A shared ledger expense's split is synced to the other members (sync): when this phone saves, it writes the split, with its percentages, share amounts, items, discount and Left over settings, into the event's money unit (SYNC-22.4, SYNC-23.5, SYNC-435.2), and it also records it when the group becomes a shared ledger (SYNC-436.1), with Equally not written; on every phone, the expense's split is the one its money unit gives (SYNC-391.2), so the other members' phones show the same split and the same numbers on Edit Expense and the details screen, and the other members can go on changing it; when the money unit received carries no split, whether its shares are the result of an even split decides it, as above.
 
 #### Scenario: relaunching
 
@@ -5430,6 +6051,11 @@ The mobile app SHALL keep in the local data a group expense's split, storing onl
 
 - **WHEN** on New Expense, the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, in that order, the split is set to By percentage, "70" and "30" are filled in, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** the shares are, in order, Taylor 5001, Casey 5000; it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
+
+#### Scenario: a scanned receipt, saved as Equally
+
+- **WHEN** on New Expense, the voucher receipt (LEDGER-630.1) is scanned, "Split with others" is turned on, Brisbane is selected, the split is left as Equally, and Add is tapped
+- **THEN** the local data has nothing of the items or the discount
 
 #### Scenario: shared ledger
 
@@ -5595,9 +6221,9 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 - **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), carrying a split with the way Equally
 - **THEN** the details screen has no "HOW IT WAS SPLIT", Edit Expense is "Split, not selected", and the shares in RESULT are still "$70.01" and "$30.00"
 
-### Requirement: LEDGER-59.5 The split fields are form fields too
+### Requirement: LEDGER-59.6 The split fields are form fields too
 
-The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.2), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when the split is not By item, items left are not counted, and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
+The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.3), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when "Split with others" is on and the split is not By item, items left are not counted (for a personal expense's form, see LEDGER-634.1), and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
 
 #### Scenario: only the switch turned on
 
@@ -5746,7 +6372,7 @@ The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) 
 
 ### Requirement: LEDGER-60.6 The amount and split cannot be changed when there is a former member
 
-WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a former member, the mobile app SHALL disable the amount field, "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields (LEDGER-283.2), the share amount fields (LEDGER-291.1), each item's "Remove item", name field, amount field and "For" (LEDGER-300.2, LEDGER-301.1), "Add Item", the Left over row (LEDGER-293.3), "Between" (LEDGER-294.1) and the Left over percentage fields (LEDGER-295.1), show "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." below the amount field, and, when Save is tapped, leave the payments, the shares and the stored split all unchanged; the title, category, date and note can be changed as usual. Whether they are disabled is decided when the form is opened, and does not change while the form is open: an event applied while the form is open (sync's SYNC-36.4) that brings a former member into this expense's payments or shares, or removes a member on the form from the group (LEDGER-412.1), disables none of these fields and does not show this sentence, also after the form rereads the local data, for example after the category list opened from the form is closed; tapping Save does what it does without this event (LEDGER-56.8, sync's SYNC-23.5). A form disabled when it was opened is still disabled after the event, also after the form rereads the local data, and tapping Save still leaves the payments, the shares and the stored split unchanged. When the payers or people sharing include an ID that is not a member's, LEDGER-411.1 applies.
+WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a former member, the mobile app SHALL disable the amount field, "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields (LEDGER-283.2), the share amount fields (LEDGER-291.1), each item's "Remove item", name field, amount field and "For" (LEDGER-300.3, LEDGER-301.1), "Add Item", the Left over row (LEDGER-293.3), "Between" (LEDGER-294.1) and the Left over percentage fields (LEDGER-295.1), show "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." below the amount field, and, when Save is tapped, leave the payments, the shares and the stored split all unchanged; the title, category, date and note can be changed as usual. Whether they are disabled is decided when the form is opened, and does not change while the form is open: an event applied while the form is open (sync's SYNC-36.4) that brings a former member into this expense's payments or shares, or removes a member on the form from the group (LEDGER-412.1), disables none of these fields and does not show this sentence, also after the form rereads the local data, for example after the category list opened from the form is closed; tapping Save does what it does without this event (LEDGER-56.8, sync's SYNC-23.5). A form disabled when it was opened is still disabled after the event, also after the form rereads the local data, and tapping Save still leaves the payments, the shares and the stored split unchanged. When the payers or people sharing include an ID that is not a member's, LEDGER-411.1 applies.
 
 #### Scenario: a person sharing removed
 
@@ -8487,7 +9113,7 @@ WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the S
 
 ### Requirement: LEDGER-400.2 (manual) After a group is selected, payers are added or the split changes, the form moves down and reveals the rows and fields added below
 
-WHEN the user makes a choice in a list of New Expense or Edit Expense that adds rows or fields to the form below that list's row, the mobile app SHALL, after the list closes, move the form down, bringing the added part into the visible area. These choices, each one's row and the added part are: selecting a group in Select Group while the form has no group yet, where the row is "Group" and the added part is the three rows below it, "Paid by", "Split between" and "Split" (LEDGER-47.5); Who Paid? closing with more payers' amount fields (LEDGER-249.1) than when it opened, that is, the payers going from one or fewer to two or more, or there being two or more to begin with and more at closing than at opening, where the row is "Paid by" and the added part is every field and sentence below it and above "Split between"; changing the split to By percentage, By amount or By item in the Split list, where the row is "Split" and the added part is every field, button and sentence below it and above the RESULT section (LEDGER-286.3), that is, the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), or the items, "Add Item" and the discount (LEDGER-300.2, LEDGER-612.1), and, for By amount and By item, the Left over row and the "Between" or the Left over percentage fields below it (LEDGER-293.3 to LEDGER-296.2); changing to a split other than In proportion in the Left Over list, where the row is the Left over row and the added part is the "Between" or the Left over percentage fields below it. On iOS, when the sheet is not yet at the full available height, it first grows with the content as SHELL-66.3 says; when it still cannot hold the content once at the full available height, or on Android, the form scrolls up. When the form scrolls up, it scrolls until the bottom of the added part is exactly at the bottom of the visible area, and no further; but the row always stays in the visible area: the form scrolls at most until the row is below the header, at the top of the visible area, and when the added part is taller than that, the user scrolls to the part below that does not fit. When the added part is already visible in full, the form does not move. When the user drags the form after the list closes and before the form starts moving, the form does not move by itself this time: it follows the finger and stops where the user dragged it, and the user scrolls to the part of the added part that is still not visible. The visible area does not include the keyboard: when the keyboard is open, it is the part above the keyboard. On iOS, when the field being typed in is still on the form after the list closes, the cursor and the keyboard stay (LEDGER-100.3), and the form moves down all the same, even when that field scrolls out of the visible area because of it; when the field being typed in is no longer on the form when the list closes (that payer was removed in Who Paid?, or the split changed), the keyboard is dismissed (LEDGER-100.3, LEDGER-297.1), and the form moves by the visible area after the keyboard is dismissed; on Android, when the keyboard is not open after the list closes, the form moves by the visible area without the keyboard. Selecting the group already selected in Select Group or changing to another group (the three rows are already on the form, and changing the group only leaves fewer fields below them, LEDGER-50.6), Who Paid? closing with no more payers' amount fields than when it opened (a payer removed, one selected and then removed, or the payers going from none to one), changing to Equally in the Split list, changing to In proportion in the Left Over list (no field is added below the Left over row), selecting the split already selected in the Split list or the Left Over list, closing a list without selecting, and Split Between, Shared Between, Who Shares It?, "Add Item" and "Remove item" all follow LEDGER-87.7, not this requirement; turning on "Split with others" adds only the "Group" row, and does not follow this requirement either; on Android, selecting a group in the Select Group that opens with the switch (LEDGER-46.2) is the first choice above, and follows this requirement. This requirement is about where the visible area is on the actual screen, so it is checked by hand.
+WHEN the user makes a choice in a list of New Expense or Edit Expense that adds rows or fields to the form below that list's row, the mobile app SHALL, after the list closes, move the form down, bringing the added part into the visible area. These choices, each one's row and the added part are: selecting a group in Select Group while the form has no group yet, where the row is "Group" and the added part is the three rows below it, "Paid by", "Split between" and "Split" (LEDGER-47.5); Who Paid? closing with more payers' amount fields (LEDGER-249.1) than when it opened, that is, the payers going from one or fewer to two or more, or there being two or more to begin with and more at closing than at opening, where the row is "Paid by" and the added part is every field and sentence below it and above "Split between"; changing the split to By percentage, By amount or By item in the Split list, where the row is "Split" and the added part is every field, button and sentence below it and above the RESULT section (LEDGER-286.3), that is, the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), or the items, "Add Item" and the discount (LEDGER-300.3, LEDGER-612.2), and, for By amount and By item, the Left over row and the "Between" or the Left over percentage fields below it (LEDGER-293.3 to LEDGER-296.2); changing to a split other than In proportion in the Left Over list, where the row is the Left over row and the added part is the "Between" or the Left over percentage fields below it. On iOS, when the sheet is not yet at the full available height, it first grows with the content as SHELL-66.3 says; when it still cannot hold the content once at the full available height, or on Android, the form scrolls up. When the form scrolls up, it scrolls until the bottom of the added part is exactly at the bottom of the visible area, and no further; but the row always stays in the visible area: the form scrolls at most until the row is below the header, at the top of the visible area, and when the added part is taller than that, the user scrolls to the part below that does not fit. When the added part is already visible in full, the form does not move. When the user drags the form after the list closes and before the form starts moving, the form does not move by itself this time: it follows the finger and stops where the user dragged it, and the user scrolls to the part of the added part that is still not visible. The visible area does not include the keyboard: when the keyboard is open, it is the part above the keyboard. On iOS, when the field being typed in is still on the form after the list closes, the cursor and the keyboard stay (LEDGER-100.3), and the form moves down all the same, even when that field scrolls out of the visible area because of it; when the field being typed in is no longer on the form when the list closes (that payer was removed in Who Paid?, or the split changed), the keyboard is dismissed (LEDGER-100.3, LEDGER-297.1), and the form moves by the visible area after the keyboard is dismissed; on Android, when the keyboard is not open after the list closes, the form moves by the visible area without the keyboard. Selecting the group already selected in Select Group or changing to another group (the three rows are already on the form, and changing the group only leaves fewer fields below them, LEDGER-50.6), Who Paid? closing with no more payers' amount fields than when it opened (a payer removed, one selected and then removed, or the payers going from none to one), changing to Equally in the Split list, changing to In proportion in the Left Over list (no field is added below the Left over row), selecting the split already selected in the Split list or the Left Over list, closing a list without selecting, and Split Between, Shared Between, Who Shares It?, "Add Item" and "Remove item" all follow LEDGER-87.7, not this requirement; turning on "Split with others" adds only the "Group" row, and does not follow this requirement either; on Android, selecting a group in the Select Group that opens with the switch (LEDGER-46.2) is the first choice above, and follows this requirement. This requirement is about where the visible area is on the actual screen, so it is checked by hand.
 
 #### Scenario: By percentage selected
 
@@ -8708,7 +9334,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 ### Requirement: LEDGER-297.1 (e2e) On iOS, the Left Over list and Shared Between are system menus too
 
-WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.3) and Shared Between (LEDGER-294.1), like the form's other lists (LEDGER-100.3), system menus that pop up from their row on the form, the row's accessibility label being "<label>, <value>", where the labels are "Left over <Left over amount>" and "Between", and tapping a disabled row (LEDGER-59.5, LEDGER-60.6) opens no menu. The Left Over list is single-choice and closes when an option is tapped; Shared Between does not close when an option is tapped; tapping outside the menu in the sheet only closes the list. When one of these two lists is opened while a field is being typed in, the cursor is still in that field after the list closes; when that field is a Left over percentage field (LEDGER-295.1) and is no longer on the form when the list closes, no field is being typed in after it closes. When a share amount field (LEDGER-291.1) or a Left over percentage field being typed in is no longer on the form because that person sharing was removed in Split Between or the split was changed in the Split list, no field is being typed in after the list closes either (for the manual check, see LEDGER-87.7).
+WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.3) and Shared Between (LEDGER-294.1), like the form's other lists (LEDGER-100.3), system menus that pop up from their row on the form, the row's accessibility label being "<label>, <value>", where the labels are "Left over <Left over amount>" and "Between", and tapping a disabled row (LEDGER-59.6, LEDGER-60.6) opens no menu. The Left Over list is single-choice and closes when an option is tapped; Shared Between does not close when an option is tapped; tapping outside the menu in the sheet only closes the list. When one of these two lists is opened while a field is being typed in, the cursor is still in that field after the list closes; when that field is a Left over percentage field (LEDGER-295.1) and is no longer on the form when the list closes, no field is being typed in after it closes. When a share amount field (LEDGER-291.1) or a Left over percentage field being typed in is no longer on the form because that person sharing was removed in Split Between or the split was changed in the Split list, no field is being typed in after the list closes either (for the manual check, see LEDGER-87.7).
 
 #### Scenario: the Left Over list is single-choice
 
@@ -8727,7 +9353,7 @@ WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.3) and Share
 
 ### Requirement: LEDGER-304.1 (e2e) On iOS, Who Shares It? is a system menu too
 
-WHERE iOS, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), like the form's other lists (LEDGER-100.3), a system menu that pops up from that item's "For" row on the form, the row's accessibility label being "For, <value>", and tapping a disabled row (LEDGER-59.5, LEDGER-60.6) opens no menu; it does not close when an option is tapped, and tapping outside the menu in the sheet only closes the list. When it is opened while a field is being typed in, the cursor is still in that field after it closes. The accessibility labels of the item's fields, of "Remove item <number>" and of "Add Item" are as LEDGER-300.2 gives them; after the item being typed in is removed with "Remove item", no field is being typed in (for the manual check, see LEDGER-87.7).
+WHERE iOS, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), like the form's other lists (LEDGER-100.3), a system menu that pops up from that item's "For" row on the form, the row's accessibility label being "For, <value>", and tapping a disabled row (LEDGER-59.6, LEDGER-60.6) opens no menu; it does not close when an option is tapped, and tapping outside the menu in the sheet only closes the list. When it is opened while a field is being typed in, the cursor is still in that field after it closes. The accessibility labels of the item's fields, of "Remove item <number>" and of "Add Item" are as LEDGER-300.3 gives them; after the item being typed in is removed with "Remove item", no field is being typed in (for the manual check, see LEDGER-87.7).
 
 #### Scenario: Who Shares It? is multiple-choice
 
@@ -8809,7 +9435,7 @@ WHERE Android, the mobile app SHALL make the Left Over list (LEDGER-293.3) and S
 
 ### Requirement: LEDGER-305.1 On Android, Who Shares It? is a sheet too
 
-WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1) a sheet that opens and covers the form as in LEDGER-101.3, titled "Who Shares It?", with "Done" in the header; pressing the back button also closes the list, and the choices already tapped are all kept. The item's fields and buttons (LEDGER-300.2) have the same accessibility labels on Android.
+WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1) a sheet that opens and covers the form as in LEDGER-101.3, titled "Who Shares It?", with "Done" in the header; pressing the back button also closes the list, and the choices already tapped are all kept. The item's fields and buttons (LEDGER-300.3) have the same accessibility labels on Android.
 
 #### Scenario: Who Shares It?
 
@@ -12237,9 +12863,9 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 - **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, dated today and shared by Taylor, is added in Brisbane with no network, and the app is relaunched
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has the clock
 
-### Requirement: LEDGER-245.1 New Expense's category follows the title
+### Requirement: LEDGER-245.2 New Expense's category follows the title
 
-WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
 #### Scenario: matching a merchant
 
@@ -12352,7 +12978,7 @@ WHEN the user chooses a category on New Expense's category list other than the o
 
 ### Requirement: LEDGER-247.1 Tells the screen reader when the category changes with the title
 
-WHEN the category on the form changes to another category because the title changed (LEDGER-245.1), the mobile app SHALL ask the screen reader to read "Category set to <category name>", the same when it changes back to the category for when the title matches no merchant; when the title changes and the category does not, nothing is read.
+WHEN the category on the form changes to another category because the title changed (LEDGER-245.2), the mobile app SHALL ask the screen reader to read "Category set to <category name>", the same when it changes back to the category for when the title matches no merchant; when the title changes and the category does not, nothing is read.
 
 #### Scenario: a category comes from the title
 
@@ -12770,7 +13396,7 @@ IF options of the Store menu with the same store name, letter for letter, would 
 
 ### Requirement: LEDGER-482.1 A short address shows only in the Store menu
 
-The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.1, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
+The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
 
 #### Scenario: the form and the Store sheet
 
@@ -12782,9 +13408,9 @@ The mobile app SHALL show a store's short address nowhere but in the Store menu 
 - **WHEN** the details screen of "Coffee", whose store is Starbucks on Xinyi Road, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the short address "No. 68 Xinyi Rd Sec 5, Xinyi District" and the location latitude 25.032726, longitude 121.568524, is opened, on iOS and on Android
 - **THEN** the store card shows "Starbucks" and "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and "No. 68 Xinyi Rd Sec 5, Xinyi District" does not show; on iOS, the store map is read as "Map of Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"
 
-### Requirement: LEDGER-254.1 Finding a store with Search Stores
+### Requirement: LEDGER-254.2 Finding a store with Search Stores
 
-WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.7) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
+WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens, unless LEDGER-663.1 says otherwise, and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.7) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
 
 #### Scenario: opening Store
 
@@ -12828,7 +13454,7 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 ### Requirement: LEDGER-255.2 While text is typed, lists the matching recent stores, the map search results and the text typed
 
-WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.7 among all the recent stores, not only among those LEDGER-254.1 lists (for the ones a sync changes while Store is open, see LEDGER-590.1); the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
+WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.7 among all the recent stores, not only among those LEDGER-254.2 lists (for the ones a sync changes while Store is open, see LEDGER-590.1); the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.2); tapping a matching recent store works as LEDGER-254.2 says. After any of these is chosen, Store closes and goes back to the form.
 
 #### Scenario: typing text
 
@@ -12888,7 +13514,7 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 #### Scenario: clearing the text
 
 - **WHEN** there is an expense at Starbucks; after "star" is typed and the map finds Starbucks Taipei 101, the field is cleared, or only spaces are left
-- **THEN** it goes back to LEDGER-254.1's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
+- **THEN** it goes back to LEDGER-254.2's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
 
 ### Requirement: LEDGER-483.1 A map result's short address
 
@@ -13018,7 +13644,7 @@ IF the map search fails, no network included, THEN the mobile app SHALL show no 
 
 ### Requirement: LEDGER-420.1 (manual) On iOS, the Store sheet opens at the full available height and keeps it
 
-WHERE iOS, WHEN the Store sheet (LEDGER-254.1) opens, the mobile app SHALL open it at the full available height, without first being shorter, as the Location search of iOS Calendar does, and keep it at that height until it closes: the sheet's height does not change when recent stores, map results and "Use “<text>”" are listed or removed (LEDGER-255.2, LEDGER-256.2, LEDGER-257.1), when the text is cleared, or whether or not the keyboard shows. The rows that do not fit above the keyboard are reached by scrolling the list, and the header, with "Cancel" and "Done", does not scroll away.
+WHERE iOS, WHEN the Store sheet (LEDGER-254.2) opens, the mobile app SHALL open it at the full available height, without first being shorter, as the Location search of iOS Calendar does, and keep it at that height until it closes: the sheet's height does not change when recent stores, map results and "Use “<text>”" are listed or removed (LEDGER-255.2, LEDGER-256.2, LEDGER-257.1), when the text is cleared, or whether or not the keyboard shows. The rows that do not fit above the keyboard are reached by scrolling the list, and the header, with "Cancel" and "Done", does not scroll away.
 
 #### Scenario: opening with nothing to list
 
@@ -13065,7 +13691,7 @@ WHEN the user chooses "No Store" in the Store menu, the mobile app SHALL remove 
 
 ### Requirement: LEDGER-260.1 Choosing a store does not change the title or the category
 
-WHEN the user chooses a store or removes the store, the mobile app SHALL leave the title and the category on the form unchanged; the store and the title are two separate fields, and New Expense's category still follows the title (LEDGER-245.1), not the store name, after a store is chosen too.
+WHEN the user chooses a store or removes the store, the mobile app SHALL leave the title and the category on the form unchanged; the store and the title are two separate fields, and New Expense's category still follows the title (LEDGER-245.2), not the store name, after a store is chosen too.
 
 #### Scenario: an empty title
 
@@ -13080,7 +13706,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 #### Scenario: choosing a store before typing the title
 
 - **WHEN** "Night market stall", with only a store name, is chosen first on New Expense, and then the title "Netflix" is typed
-- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1): "Category, Entertainment"
+- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.2): "Category, Entertainment"
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
@@ -13142,7 +13768,7 @@ The mobile app SHALL count two stores that differ only in the short address, one
 
 ### Requirement: LEDGER-590.1 The stores an open Store menu or Store sheet lists stay as they are
 
-WHILE the Store menu (LEDGER-253.7, LEDGER-274.6) or the Store sheet (LEDGER-254.1) is open, the mobile app SHALL leave it open, with the stores it listed when it opened, whatever a sync changes in the stored expenses meanwhile (sync's SYNC-390.4): none is added or taken out, each stays in its place, and its row shows the same. Choosing a row chooses the store it was for when the menu or the sheet opened, with the address, short address and location it had then, also when no stored expense has that store any more; the row marked as selected leaves the store on the form as it is (LEDGER-486.1). On the Store sheet, the recent stores that match a text typed (LEDGER-255.2) are found among all the recent stores as they were when it opened; only the center of a search of the map follows the sync: it is the one LEDGER-256.2 gives at the moment the search is sent. This lasts only until the user closes it: the next time either opens, however it was closed, it lists the recent stores as they are then.
+WHILE the Store menu (LEDGER-253.7, LEDGER-274.6) or the Store sheet (LEDGER-254.2) is open, the mobile app SHALL leave it open, with the stores it listed when it opened, whatever a sync changes in the stored expenses meanwhile (sync's SYNC-390.4): none is added or taken out, each stays in its place, and its row shows the same. Choosing a row chooses the store it was for when the menu or the sheet opened, with the address, short address and location it had then, also when no stored expense has that store any more; the row marked as selected leaves the store on the form as it is (LEDGER-486.1). On the Store sheet, the recent stores that match a text typed (LEDGER-255.2) are found among all the recent stores as they were when it opened; only the center of a search of the map follows the sync: it is the one LEDGER-256.2 gives at the moment the search is sent. This lasts only until the user closes it: the next time either opens, however it was closed, it lists the recent stores as they are then.
 
 In the scenarios here and in LEDGER-591.1, the name is "Taylor", the form's currency is USD, and the shared ledger Brisbane has Taylor, Casey and Blake, "Dinner" with the store Starbucks Taipei 101 (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), and "Snack", edited after it, with the store Night market stall (only a store name). Another phone's events, each stamped after the ones named before it, are: Lunch's, which adds "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961); Taxi's, which adds "Taxi" with the store Corner Deli (only a store name); and the address event, which changes only Dinner's store, to Starbucks Taipei 101 with the address "No. 45, City Hall Road, Xinyi District, Taipei City, Taiwan 110" and the same location.
 
@@ -13206,7 +13832,7 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 ### Requirement: LEDGER-485.1 A store's short address is kept with it
 
-WHEN a store is chosen on the form, or saved with an expense, the mobile app SHALL keep its short address with it, on iOS and Android alike: a recent store chosen in the Store menu or the Store sheet (LEDGER-253.7, LEDGER-254.1) comes with the one it is listed with; the expense stores it, still there after the app relaunches, and a save that does not change the store leaves it unchanged (LEDGER-262.2). Nothing is left of the short address of a store that is replaced or removed: a store that has none is chosen and saved with none. LEDGER-486.1 makes two exceptions: choosing the option marked as selected in the Store menu leaves the short address on the form as it is; and when the store chosen on Edit Expense is the same store as the one the expense had, also when that one was taken off first, a save leaves the short address the expense had.
+WHEN a store is chosen on the form, or saved with an expense, the mobile app SHALL keep its short address with it, on iOS and Android alike: a recent store chosen in the Store menu or the Store sheet (LEDGER-253.7, LEDGER-254.2) comes with the one it is listed with; the expense stores it, still there after the app relaunches, and a save that does not change the store leaves it unchanged (LEDGER-262.2). Nothing is left of the short address of a store that is replaced or removed: a store that has none is chosen and saved with none. LEDGER-486.1 makes two exceptions: choosing the option marked as selected in the Store menu leaves the short address on the form as it is; and when the store chosen on Edit Expense is the same store as the one the expense had, also when that one was taken off first, a save leaves the short address the expense had.
 
 #### Scenario: after a relaunch
 
@@ -13657,7 +14283,7 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 
 ### Requirement: LEDGER-274.6 On Android, the Store menu is a sheet
 
-WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.7; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.7 says that the option shows a text under the name, that text in gray below the name, not beside it, on at most two lines, cut at its end with "…" when it does not fit in two; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <text>" when it shows a text, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.7 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (as when the Store sheet opens, LEDGER-254.1), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.7; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.7 says that the option shows a text under the name, that text in gray below the name, not beside it, on at most two lines, cut at its end with "…" when it does not fit in two; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <text>" when it shows a text, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.2); tapping a store or "No Store" changes the store on the form as LEDGER-253.7 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.2). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (as when the Store sheet opens, LEDGER-254.2), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
 #### Scenario: opening
 
@@ -13711,7 +14337,7 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 ### Requirement: LEDGER-275.1 Does not search the map on Android
 
-WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-254.1) has no map search results, and when the field's text, trimmed, is not empty, it lists only the matching recent stores and "Use “<text>”", by LEDGER-255.2's rules and order, and choosing one is also as in LEDGER-254.1 and LEDGER-255.2; so a store chosen on Android has only a store name, with no address or location, unless the one chosen is a recent store with an address or a location. The text typed does not leave this phone: the mobile app SHALL NOT send any network request for it.
+WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-254.2) has no map search results, and when the field's text, trimmed, is not empty, it lists only the matching recent stores and "Use “<text>”", by LEDGER-255.2's rules and order, and choosing one is also as in LEDGER-254.2 and LEDGER-255.2; so a store chosen on Android has only a store name, with no address or location, unless the one chosen is a recent store with an address or a location. The text typed does not leave this phone: the mobile app SHALL NOT send any network request for it.
 
 #### Scenario: typing text
 

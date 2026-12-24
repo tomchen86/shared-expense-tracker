@@ -28,7 +28,7 @@ import {
 // call, with the system's camera, pickers and text recognition stood in for. Every receipt is
 // made up. "Cancelled" and "not read" are never expected alone: the same test, or its table,
 // has a receipt that differs in one thing and gives its text. No test may leave a word in the log
-// (LEDGER-552.2).
+// (LEDGER-552.3).
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
@@ -1119,7 +1119,7 @@ describe('one scan at a time', () => {
     expectText(await second, [[lineOf('Mug 12.00')]]);
   }
 
-  test('[LEDGER-552.2] ends the scan that is being read when another starts, and opens the picker of the other, only once the copies are gone', async () => {
+  test('[LEDGER-552.3] ends the scan that is being read when another starts, and opens the picker of the other, only once the copies are gone', async () => {
     const step = hold('recognize 0');
     const first = scan([page('Soup 6.50')]);
     await reaches('recognize 0');
@@ -1127,7 +1127,7 @@ describe('one scan at a time', () => {
     step();
   });
 
-  test('[LEDGER-552.2] does the same when the first has been read and its copies are being deleted', async () => {
+  test('[LEDGER-552.3] does the same when the first has been read and its copies are being deleted', async () => {
     const { scanned, gone } = await untilTheDeletion(
       [page('Soup 6.50')],
       'photos',
@@ -1135,7 +1135,7 @@ describe('one scan at a time', () => {
     await takeThePlaceOf(scanned, gone);
   });
 
-  test('[LEDGER-552.2] goes on with the other scan also when the copies of the first cannot be deleted', async () => {
+  test('[LEDGER-552.3] goes on with the other scan also when the copies of the first cannot be deleted', async () => {
     const step = hold('recognize 0');
     const first = scan([page('Soup 6.50')]);
     await reaches('recognize 0');
@@ -1178,7 +1178,7 @@ describe('one scan at a time', () => {
 });
 
 describe('what is left of a scan', () => {
-  test('[LEDGER-552.2] keeps the copies until the last page is read, and none once the text is there', async () => {
+  test('[LEDGER-552.3] keeps the copies until the last page is read, and none once the text is there', async () => {
     const lastPage = hold('recognize 1');
     userChooses([page('Soup 6.50'), page('Bread 4.00')]);
     const scanned = scanReceipt('camera');
@@ -1207,7 +1207,7 @@ describe('what is left of a scan', () => {
       SOURCES.map((source) => [source, when, ...rest] as const),
     ),
   )(
-    '[LEDGER-552.2] keeps no copy of a receipt from %s when %s',
+    '[LEDGER-552.3] keeps no copy of a receipt from %s when %s',
     async (source, _, pages, failing, outcome) => {
       if (failing) failAt(failing);
       expect((await scan(pages, source)).outcome).toBe(outcome);
@@ -1216,7 +1216,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(endings)(
-    '[LEDGER-552.2] says how the scan ended only once the copies are gone, when %s',
+    '[LEDGER-552.3] says how the scan ended only once the copies are gone, when %s',
     async (_, pages, failing, outcome) => {
       const { scanned, gone } = await untilTheDeletion(pages, 'files', failing);
       expect(await soon(scanned, 50)).toBe('nothing yet');
@@ -1227,7 +1227,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(endings)(
-    '[LEDGER-552.2] ends in the same way when the copies cannot be deleted, when %s',
+    '[LEDGER-552.3] ends in the same way when the copies cannot be deleted, when %s',
     async (_, pages, failing, outcome) => {
       if (failing) failAt(failing);
       failAt('give back');
@@ -1236,7 +1236,7 @@ describe('what is left of a scan', () => {
   );
 
   test.each(['choose', 'open 0', 'recognize 0', 'give back'])(
-    '[LEDGER-552.2] writes nothing to the log, and says nothing, of an error of %s that quotes the receipt',
+    '[LEDGER-552.3] writes nothing to the log, and says nothing, of an error of %s that quotes the receipt',
     async (step) => {
       failAt(step, 'Could not read Soup 6.50.pdf');
       const result = await scan([page('Soup 6.50')], 'files');

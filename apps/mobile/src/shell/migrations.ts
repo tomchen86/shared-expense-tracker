@@ -15,6 +15,7 @@ import {
   expenseMigrations,
   expenseStoreMigration,
   expenseTrashMigration,
+  personalExpenseItemsMigration,
   repaymentMigration,
   repaymentSyncMigration,
   seenDeletionsMigration,
@@ -78,6 +79,7 @@ export const appMigrations: readonly string[] = [
   `ALTER TABLE local_identity
     ADD COLUMN scansReceipts INTEGER NOT NULL DEFAULT 0
     CHECK (scansReceipts IN (0, 1))`,
+  personalExpenseItemsMigration,
   `
   ALTER TABLE local_identity ADD COLUMN addHintShown INTEGER NOT NULL DEFAULT 0
     CHECK (addHintShown IN (0, 1));

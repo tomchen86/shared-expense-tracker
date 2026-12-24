@@ -188,9 +188,9 @@ const BROKEN_RULES = `
             SELECT participant FROM expense_left_over_people
             WHERE expenseId = split.expenseId AND percentage IS NOT NULL)))
   UNION ALL
-  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.3): no amounts
+  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.4): no amounts
   -- of By amount; no more than 100 items, which come to no more than the expense's amount, less
-  -- a discount no larger than they are (BACKUP-110.1); an item's people in the split and not all
+  -- a discount no larger than they are (BACKUP-110.2); an item's people in the split and not all
   -- of it. Its Left over setting is By amount's, checked above. Items go with a split By item
   -- only. The tables check each amount, the discount's way, and one row for a person in an item;
   -- readExportFile checks the names, trimmed as the form trims.
@@ -211,6 +211,17 @@ const BROKEN_RULES = `
             = (SELECT COUNT(*) FROM expense_shares WHERE expenseId = split.expenseId)))
       OR split.way = 'amount' AND EXISTS (
         SELECT 1 FROM expense_split_items WHERE expenseId = split.expenseId)
+  UNION ALL
+  -- What a personal expense keeps of its receipt, and no other expense (BACKUP-113.1): no more
+  -- than 100 items, and a discount only with an item. What they come to is not looked at. The
+  -- tables check each amount, and readExportFile the names, as a split's.
+  SELECT 1 FROM personal_expense_items AS item JOIN expenses ON expenses.id = item.expenseId
+    GROUP BY expenses.id
+    HAVING COUNT(*) > 100
+      OR expenses.spaceId <> (SELECT personalSpaceId FROM local_identity)
+  UNION ALL
+  SELECT 1 FROM personal_expense_discounts
+    WHERE expenseId NOT IN (SELECT expenseId FROM personal_expense_items)
   UNION ALL
   -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
   -- may name anyone, by an ID that OWN_IDS checks (BACKUP-31.1, BACKUP-45.2). Its table
@@ -444,6 +455,8 @@ const TYPED_TEXTS = `
   SELECT hex(storeShortAddress) FROM expenses
   UNION ALL
   SELECT hex(name) FROM expense_split_items
+  UNION ALL
+  SELECT hex(name) FROM personal_expense_items
   UNION ALL
   SELECT hex(name) FROM categories
   UNION ALL
@@ -836,9 +849,11 @@ export async function readExportFile(
 
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
-    // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.3).
+    // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.4,
+    // BACKUP-113.1).
     const names = await file.all<{ name: string }>(
-      'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
+      `SELECT name FROM expense_split_items WHERE name IS NOT NULL
+       UNION ALL SELECT name FROM personal_expense_items WHERE name IS NOT NULL`,
     );
     check(names.every(({ name }) => name.trim() !== ''));
     const reserved = await readCategoryIdentities(file);

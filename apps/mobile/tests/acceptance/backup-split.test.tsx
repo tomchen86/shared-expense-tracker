@@ -677,7 +677,7 @@ test('[BACKUP-13.4] [LEDGER-287.5] keeps how an expense split By item was split,
   ]);
 });
 
-test('[BACKUP-44.3] imports an expense split By item with an item for a former member', async () => {
+test('[BACKUP-44.4] imports an expense split By item with an item for a former member', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -700,7 +700,7 @@ test('[BACKUP-44.3] imports an expense split By item with an item for a former m
   expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([3834, 2333, 3834]);
 });
 
-test('[BACKUP-44.3] imports an expense split By item with 100 items', async () => {
+test('[BACKUP-44.4] imports an expense split By item with 100 items', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -742,7 +742,7 @@ const LESS_20: Partial<GroupExpenseInput> = {
 const DISCOUNT_OF = (value: number) =>
   `UPDATE expense_splits_by_amount SET discountMinor = ${value} WHERE expenseId = ${LUNCH}`;
 
-test("[BACKUP-44.3] imports items that come to the expense's amount once the discount is taken off", async () => {
+test("[BACKUP-44.4] imports items that come to the expense's amount once the discount is taken off", async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -756,7 +756,7 @@ test("[BACKUP-44.3] imports items that come to the expense's amount once the dis
   expect(dataIn(phone.database)).toEqual(data);
 });
 
-test('[BACKUP-110.1] [BACKUP-44.3] imports a discount that is more than the amount and not more than the items', async () => {
+test('[BACKUP-110.2] [BACKUP-44.4] imports a discount that is more than the amount and not more than the items', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -778,7 +778,7 @@ test('[BACKUP-110.1] [BACKUP-44.3] imports a discount that is more than the amou
   expect(dataIn(phone.database)).toEqual(data);
 });
 
-test('[BACKUP-13.4] [BACKUP-110.1] [LEDGER-287.5] keeps the discount of a split By item through an export and an import on a new phone', async () => {
+test('[BACKUP-13.4] [BACKUP-110.2] [LEDGER-287.5] keeps the discount of a split By item through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -821,7 +821,7 @@ test.each<[string, string, () => Promise<void>]>([
     () => chooseWay('By amount'),
   ],
 ])(
-  '[BACKUP-110.1] [BACKUP-13.4] [LEDGER-287.5] imports an expense that was saved with %s, which has no discount',
+  '[BACKUP-110.2] [BACKUP-13.4] [LEDGER-287.5] imports an expense that was saved with %s, which has no discount',
   async (_what, discount, change) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -857,7 +857,7 @@ const LARGEST_WITH = (discount: number) =>
    UPDATE expense_split_items SET amountMinor = 999999999999 WHERE expenseId = ${LUNCH};
    ${DISCOUNT_OF(discount)}`;
 
-test('[BACKUP-110.1] imports the largest discount', async () => {
+test('[BACKUP-110.2] imports the largest discount', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -891,7 +891,7 @@ test.each<[string, string]>([
      UPDATE expense_splits_by_amount SET way = 'amount' WHERE expenseId = ${LUNCH}`,
   ],
 ])(
-  '[BACKUP-110.1] writes nothing and says the file cannot be used for a discount that is %s',
+  '[BACKUP-110.2] writes nothing and says the file cannot be used for a discount that is %s',
   async (_what, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -972,7 +972,7 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     [3834, 3834, 2333],
     `UPDATE expense_split_items SET name = '' WHERE expenseId = ${LUNCH}`,
   ],
-  // A name is empty once the form's trim leaves nothing of it (LEDGER-300.2).
+  // A name is empty once the form's trim leaves nothing of it (LEDGER-300.3).
   ...(
     [
       ['spaces', "'   '"],
@@ -1057,7 +1057,7 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
        VALUES (${LUNCH}, ${MEMBER('Blake')}, NULL)`,
   ],
 ])(
-  '[BACKUP-44.3] writes nothing and says the file cannot be used for an expense split By item with %s',
+  '[BACKUP-44.4] writes nothing and says the file cannot be used for an expense split By item with %s',
   async (_what, input, shares, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -1118,14 +1118,14 @@ function tablesNamingOutsiders(data: ReturnType<typeof dataIn>, lunch: string) {
  * Files where a share was taken out of, or put into, an expense split By item, as
  * NEVER_KEPT has them for By amount, and what the details of the imported Lunch say where
  * the file breaks no rule. Where the edited file still holds a row that names Lunch, or one
- * of its items, and someone who is no longer in its split, it breaks BACKUP-44.3 and must be
+ * of its items, and someone who is no longer in its split, it breaks BACKUP-44.4 and must be
  * refused: an import that drops that row instead does not pass. Where the change took such
  * rows along with the share, the file breaks no rule about who is outside the split, and is
  * either refused for what it lacks or imported as the last element says. Where the last
- * element is null, the file breaks another rule of BACKUP-44.3 and must be refused: an
+ * element is null, the file breaks another rule of BACKUP-44.4 and must be refused: an
  * import does not pass. The item is for
  * Casey alone, so once Casey is out it names nobody left in the split, and no rule about an
- * item stored as for everyone (BACKUP-44.3) refuses the file in Casey's place. Taylor is in
+ * item stored as for everyone (BACKUP-44.4) refuses the file in Casey's place. Taylor is in
  * every split, so Lunch stays on the Expenses list (LEDGER-64.5).
  */
 const NEVER_KEPT_BY_ITEM: [
@@ -1179,7 +1179,7 @@ const NEVER_KEPT_BY_ITEM: [
 ];
 
 test.each(NEVER_KEPT_BY_ITEM)(
-  '[BACKUP-44.3] never keeps %s for an expense split By item: the file is refused where it still holds it, or imported without it',
+  '[BACKUP-44.4] never keeps %s for an expense split By item: the file is refused where it still holds it, or imported without it',
   async (_what, input, shares, sql, kept) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -1216,7 +1216,7 @@ test.each(NEVER_KEPT_BY_ITEM)(
   },
 );
 
-test('[BACKUP-44.3] imports an expense split By item whose shares are not what its way gives, and keeps both', async () => {
+test('[BACKUP-44.4] imports an expense split By item whose shares are not what its way gives, and keeps both', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);

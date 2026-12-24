@@ -14,7 +14,10 @@ import {
   useLocalIdentity,
   type LocalIdentity,
 } from '../../src/shell';
-import { expenseIndexMigration } from '../../src/ledger/migrations';
+import {
+  expenseIndexMigration,
+  personalExpenseItemsMigration,
+} from '../../src/ledger/migrations';
 import { applySeed, type Seed } from '../../src/shell/e2e-seed';
 import { useAppearanceOption } from '../../src/shell/local-data-gate';
 import {
@@ -952,6 +955,14 @@ export function fromBeforeCategoryIcons(file: string): Promise<string> {
   const icons = appMigrations.findIndex((sql) => /\bicon\b/.test(sql));
   return fromBefore(file, icons === -1 ? appMigrations.length : icons);
 }
+
+/**
+ * `file` as the version of the app before a personal expense could have items (LEDGER-635.1)
+ * would have exported it: the migrations before the one that makes their tables, whatever
+ * comes after it.
+ */
+export const fromBeforePersonalItems = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.indexOf(personalExpenseItemsMigration));
 
 /**
  * `file` as the version of the app that had the scan setting (SHELL-111.1) and no hints yet

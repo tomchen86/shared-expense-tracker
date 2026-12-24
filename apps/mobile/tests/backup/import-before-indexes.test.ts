@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from '../../src/backup/export';
 import { importData, readExportFile } from '../../src/backup/import';
-import { listCategories } from '../../src/categories/repository';
-import { listExpenses, saveExpense } from '../../src/ledger/expenses';
+import { listExpenses } from '../../src/ledger/expenses';
 import { expenseIndexMigration } from '../../src/ledger/migrations';
 import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
 import {
+  createUuid,
   initializeDatabase,
   type Database,
   type SqlExecutor,
@@ -68,14 +68,18 @@ test('upgrades an export file from before the indexes of expenses, gives it them
         return you;
       },
     );
-    const [category] = await listCategories(file, identity.personalSpaceId);
-    await saveExpense(file, identity, {
-      title: 'Lunch',
-      amountMinor: 1250,
-      currency: 'USD',
-      date: '2026-11-18',
-      categoryId: category.id,
-    });
+    // Written here: today's save writes tables that came later.
+    await file.run(
+      `INSERT INTO expenses (id, title, amountMinor, currency, date, categoryId, categoryName, categoryColor, spaceId)
+       SELECT ?, 'Lunch', 1250, 'USD', '2026-11-18', id, name, color, spaceId FROM categories WHERE isUncategorized = 1`,
+      [await createUuid(file)],
+    );
+    for (const table of ['expense_payments', 'expense_shares'])
+      await file.run(
+        `INSERT INTO ${table} (expenseId, participant, amountMinor, position)
+         SELECT id, ?, amountMinor, 0 FROM expenses`,
+        [identity.personalParticipantId],
+      );
     await file.exec(
       `${CREATE_EXPORT_TABLE}; INSERT INTO ${EXPORT_TABLE} VALUES (0)`,
     );

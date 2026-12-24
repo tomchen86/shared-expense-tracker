@@ -1172,7 +1172,7 @@ const typeTitle = (title: string) => fireEvent.changeText(titleField(), title);
 const categoryAnnouncements = () =>
   announcements().filter((message) => message.startsWith('Category set to'));
 
-test('[LEDGER-245.1] sets the category of the merchant the title names, and saves the expense under it', async () => {
+test('[LEDGER-245.2] sets the category of the merchant the title names, and saves the expense under it', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -1187,7 +1187,7 @@ test('[LEDGER-245.1] sets the category of the merchant the title names, and save
   );
 });
 
-test('[LEDGER-245.1] decides the category again at every letter typed', async () => {
+test('[LEDGER-245.2] decides the category again at every letter typed', async () => {
   await startExpenses();
   await openNewExpense();
   const typed: [string, string][] = [
@@ -1210,7 +1210,7 @@ test('[LEDGER-245.1] decides the category again at every letter typed', async ()
 });
 
 test.each([['Lunch'], ['']])(
-  '[LEDGER-245.1] goes back to the category the form opened with once the title is changed to "%s"',
+  '[LEDGER-245.2] goes back to the category the form opened with once the title is changed to "%s"',
   async (title) => {
     await startExpenses();
     await openNewExpense();
@@ -1223,7 +1223,7 @@ test.each([['Lunch'], ['']])(
   },
 );
 
-test('[LEDGER-245.1] goes back to the first category as it is named now, not to Uncategorized', async () => {
+test('[LEDGER-245.2] goes back to the first category as it is named now, not to Uncategorized', async () => {
   await startExpenses();
   await editCategory('Food & Dining', 'Meals');
   await openNewExpense();
@@ -1235,7 +1235,7 @@ test('[LEDGER-245.1] goes back to the first category as it is named now, not to 
   expect(formCategory()).toBe('Meals');
 });
 
-test('[LEDGER-245.1] keeps the category when the title names no merchant', async () => {
+test('[LEDGER-245.2] keeps the category when the title names no merchant', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -1244,7 +1244,7 @@ test('[LEDGER-245.1] keeps the category when the title names no merchant', async
   expect(formCategory()).toBe('Food & Dining');
 });
 
-test("[LEDGER-245.1] sets no category once the merchant's default category is renamed", async () => {
+test("[LEDGER-245.2] sets no category once the merchant's default category is renamed", async () => {
   await startExpenses();
   await editCategory('Entertainment', 'Fun');
   await openNewExpense();
@@ -1254,7 +1254,7 @@ test("[LEDGER-245.1] sets no category once the merchant's default category is re
   expect(formCategory()).toBe('Food & Dining');
 });
 
-test("[LEDGER-245.1] sets no category once the merchant's default category is archived", async () => {
+test("[LEDGER-245.2] sets no category once the merchant's default category is archived", async () => {
   await startExpenses();
   await addExpense({ category: 'Entertainment' });
   await archiveCategory('Entertainment');
@@ -1265,7 +1265,7 @@ test("[LEDGER-245.1] sets no category once the merchant's default category is ar
   expect(formCategory()).toBe('Food & Dining');
 });
 
-test("[LEDGER-245.1] sets no category once the merchant's default category is deleted", async () => {
+test("[LEDGER-245.2] sets no category once the merchant's default category is deleted", async () => {
   await startExpenses();
   await deleteCategory('Entertainment');
   await openNewExpense();
@@ -1275,7 +1275,7 @@ test("[LEDGER-245.1] sets no category once the merchant's default category is de
   expect(formCategory()).toBe('Food & Dining');
 });
 
-test("[LEDGER-245.1] finds the merchant's category whatever the case of its name", async () => {
+test("[LEDGER-245.2] finds the merchant's category whatever the case of its name", async () => {
   await startExpenses();
   await editCategory('Entertainment', 'ENTERTAINMENT');
   await openNewExpense();
@@ -1285,7 +1285,7 @@ test("[LEDGER-245.1] finds the merchant's category whatever the case of its name
   expect(formCategory()).toBe('ENTERTAINMENT');
 });
 
-test('[LEDGER-245.1] sets a category added later under the name of a default category that was deleted', async () => {
+test('[LEDGER-245.2] sets a category added later under the name of a default category that was deleted', async () => {
   await startExpenses();
   await deleteCategory('Entertainment');
   await addCategory('Entertainment');
@@ -1296,7 +1296,7 @@ test('[LEDGER-245.1] sets a category added later under the name of a default cat
   expect(formCategory()).toBe('Entertainment');
 });
 
-test('[LEDGER-245.1] leaves the category of Edit Expense alone when its title names a merchant', async () => {
+test('[LEDGER-245.2] leaves the category of Edit Expense alone when its title names a merchant', async () => {
   await startExpenses();
   await addExpense();
   const { id } = await onlyExpense();
