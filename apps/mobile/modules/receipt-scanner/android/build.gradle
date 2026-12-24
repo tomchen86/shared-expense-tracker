@@ -17,6 +17,8 @@ dependencies {
   // ADR-0085
   implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
   implementation 'com.google.mlkit:text-recognition:16.0.1'
+  // ADR-0089
+  implementation 'com.google.mlkit:barcode-scanning:17.3.0'
   // What asks for the system's photo picker
   implementation 'androidx.activity:activity:1.11.0'
 }

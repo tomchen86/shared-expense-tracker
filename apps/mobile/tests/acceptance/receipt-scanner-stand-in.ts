@@ -1,3 +1,4 @@
+import { TextDecoder } from 'node:util';
 import type {
   DocumentCamera,
   OpenedPage,
@@ -21,7 +22,11 @@ import type {
 // without saying so, that is small against the length of the part, sooner when it does not read
 // upright, and all of that in one look at the whole page; a line that the edge of a part cuts
 // comes back wrong, or not at all when little of it is left, and one near an edge may read a
-// little differently. A step can be slow, be held until the test lets it go on, or fail.
+// little differently. Of QR codes it gives the bytes (measured with Core Image on macOS 27.3 and
+// with ML Kit on Android 17): in no order, one that the edge of a part cuts not at all, some only
+// in one look at the whole page and some only in a part, and never a code read wrong. It holds one
+// open page at a time, as both modules do. A step can be slow, be held until the test lets it go
+// on, or fail.
 // Every step the app takes is in `scanner.calls`, in order.
 //
 // The phone is an iPhone until a test makes it an Android (`onAndroid`), whose document camera is
@@ -36,8 +41,20 @@ export interface StandInPage {
   ownText?: ScannedLine[];
   /** What is printed on it: what the system recognizes. */
   print?: ScannedLine[];
+  /** The QR codes on it. */
+  codes?: StandInCode[];
   /** How many milliseconds the system takes to recognize a part of it. */
   takes?: number;
+}
+
+/** A QR code on a page. */
+export interface StandInCode {
+  /** What is in it. */
+  bytes: Uint8Array;
+  /** Where it is, as a part of the page: in its middle unless given. */
+  place?: PagePart;
+  /** The one look that finds it, at the whole page or in a part. Unless given, both do. */
+  foundIn?: 'whole' | 'part';
 }
 
 interface Gate {
@@ -50,7 +67,8 @@ let choices: (StandInPage[] | null)[] = [];
 let held: StandInPage[] | undefined;
 /** Copies from before what was chosen last. */
 let leftBehind = false;
-let opened = new Set<StandInPage>();
+/** The page that was opened last, and its number. */
+let opened: { number: number; page: StandInPage } | undefined;
 let gates: Gate[] = [];
 const letGo: (() => void)[] = [];
 /** The number of steps until one fails, the deletion not counted. */
@@ -71,7 +89,7 @@ export function resetScanner() {
   choices = [];
   held = undefined;
   leftBehind = false;
-  opened = new Set();
+  opened = undefined;
   gates = [];
   untilFailure = 0;
   scanner.camera = true;
@@ -200,11 +218,58 @@ export async function chooseReceipt(
 
 export async function openPage(page: number): Promise<OpenedPage> {
   const wanted = held?.[page];
+  // Before the next one is loaded.
+  opened = undefined;
   await take(`open ${page}`);
   if (!wanted || held?.[page] !== wanted)
     throw new Error('There is no such page');
-  opened.add(wanted);
+  opened = { number: page, page: wanted };
   return { ...sizeOf(wanted), ownText: wanted.ownText ?? [] };
+}
+
+/** The page of this number, if it is the one that is open. */
+function openPageOf(page: number) {
+  const wanted = held?.[page];
+  // Two pages may be the same photo, chosen twice.
+  return opened?.number === page && opened.page === wanted ? wanted : undefined;
+}
+
+const MIDDLE: PagePart = { x: 0.4, y: 0.4, width: 0.2, height: 0.16 };
+
+export async function findCodes(
+  page: number,
+  part: PagePart,
+): Promise<Uint8Array[]> {
+  const wanted = openPageOf(page);
+  await take(`codes ${page}`);
+  if (!wanted) throw new Error('The page is not open');
+  const { width, height } = sizeOf(wanted);
+  const isPage = part.width > 1 - NEARLY && part.height > 1 - NEARLY;
+  // A part longer than LEDGER-545.1 allows shows no more than one look at the whole page.
+  const look =
+    !isPage && part.height * height < 0.7 * width + NEARLY ? 'part' : 'whole';
+  const isWhole = ({ x, y, width: across, height: up }: PagePart) =>
+    x > part.x - NEARLY &&
+    y > part.y - NEARLY &&
+    x + across < part.x + part.width + NEARLY &&
+    y + up < part.y + part.height + NEARLY;
+  return (wanted.codes ?? [])
+    .filter(
+      ({ place = MIDDLE, foundIn = look }) =>
+        foundIn === look && isWhole(place),
+    )
+    .map(({ bytes }) => Uint8Array.from(bytes))
+    .reverse();
+}
+
+const big5 = new TextDecoder('big5', { fatal: true });
+
+export function textOfBig5(bytes: Uint8Array): string | null {
+  try {
+    return big5.decode(bytes);
+  } catch {
+    return null;
+  }
 }
 
 /** What the system may add to a line that it reads whole, near the edge of a part. */
@@ -218,11 +283,10 @@ export async function recognizeText(
   turns: QuarterTurns,
   languages: readonly string[],
 ): Promise<ScannedLine[]> {
-  const wanted = held?.[page];
+  const wanted = openPageOf(page);
   scanner.languages.push(languages);
   await take(`recognize ${page}`);
-  if (!wanted) throw new Error('There is no such page');
-  if (!opened.has(wanted)) throw new Error('The page is not open');
+  if (!wanted) throw new Error('The page is not open');
   // A recognition that has started goes on with its picture, also when that is given back.
   if (wanted.takes)
     await new Promise((resolve) => setTimeout(resolve, wanted.takes));

@@ -18,6 +18,7 @@ import android.os.ParcelFileDescriptor
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresApi
 import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognizer
 import java.io.Closeable
@@ -39,15 +40,7 @@ internal class ReceiptPage(
     val page = RectF(0f, 0f, picture.width.toFloat(), picture.height.toFloat())
     turn.mapRect(page)
     turn.postTranslate(-page.left, -page.top)
-    // The part in whole pixels, from the top left of the page so turned.
-    val cut = Rect(
-      (part.x * page.width()).toInt(),
-      ((1 - part.y - part.height) * page.height()).toInt(),
-      ceil((part.x + part.width) * page.width()).toInt(),
-      ceil((1 - part.y) * page.height()).toInt()
-    )
-    // A rounding error can put it outside the page.
-    if (!cut.intersect(0, 0, page.width().roundToInt(), page.height().roundToInt())) throw IOException()
+    val cut = part.within(page.width().roundToInt(), page.height().roundToInt())
     // The same part of the picture as it lies.
     val source = RectF(cut)
     Matrix().also { turn.invert(it) }.mapRect(source)
@@ -70,6 +63,31 @@ internal class ReceiptPage(
       if (shown !== picture) shown.recycle()
     }
   }
+
+  /** What is in each QR code in a part of the page. ML Kit finds them whichever way they are turned. */
+  fun codes(part: PagePart, scanner: BarcodeScanner): List<ByteArray> {
+    val cut = part.within(picture.width, picture.height)
+    val shown = Bitmap.createBitmap(picture, cut.left, cut.top, cut.width(), cut.height())
+    try {
+      return Tasks.await(scanner.process(InputImage.fromBitmap(shown, 0)))
+        .map { it.rawBytes ?: throw IOException() }
+    } finally {
+      if (shown !== picture) shown.recycle()
+    }
+  }
+}
+
+/** The part in whole pixels, from the top left of a page of this size. */
+private fun PagePart.within(pageWidth: Int, pageHeight: Int): Rect {
+  val cut = Rect(
+    (x * pageWidth).toInt(),
+    ((1 - y - height) * pageHeight).toInt(),
+    ceil((x + width) * pageWidth).toInt(),
+    ceil((1 - y) * pageHeight).toInt()
+  )
+  // A rounding error can put it outside the page.
+  if (!cut.intersect(0, 0, pageWidth, pageHeight)) throw IOException()
+  return cut
 }
 
 /** A line as `ScannedLine` in receipt-scanner.ts has it, its corners clockwise from the top left. */

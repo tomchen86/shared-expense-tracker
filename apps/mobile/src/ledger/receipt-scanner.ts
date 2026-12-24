@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 /**
- * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.2 to
+ * What the system offers for scanning a receipt. What the app makes of it, LEDGER-541.3 to
  * LEDGER-562.1, is in scan-receipt. This is the only file that names the app's own module,
  * modules/receipt-scanner (ADR-0059, ADR-0084, ADR-0085), and the acceptance tests stand in for
  * it (receipt-scanner-stand-in). Where the module is not built in, as in Jest, every step rejects.
@@ -63,6 +63,8 @@ const builtIn = requireOptionalNativeModule<{
     turns: QuarterTurns,
     languages: readonly string[],
   ): Promise<ScannedLine[]>;
+  findCodes(page: number, part: PagePart): Promise<Uint8Array[]>;
+  textOfBig5(bytes: Uint8Array): string | null;
   giveBack(): Promise<void>;
 }>('ReceiptScanner');
 
@@ -121,7 +123,7 @@ export const askForCamera = async (): Promise<boolean> =>
 
 /**
  * Opens the system's camera or picker. Resolves as soon as the user has chosen, before anything
- * is loaded, with the number of pages, in the order of LEDGER-541.2: each page scanned, each photo,
+ * is loaded, with the number of pages, in the order of LEDGER-541.3: each page scanned, each photo,
  * each page of a PDF, or 1 for a file with a picture. Resolves with null when the user closes it,
  * in any way, a swipe included, without choosing, and when it went without an answer, as on Android
  * when the user goes to the home screen and comes back by the app's icon. The photo picker, and a
@@ -145,7 +147,8 @@ export const chooseReceipt = async (
  * Loads a page of what was chosen last, the first being 0: turned as the photo's or the PDF
  * page's own mark says, and cut to what a PDF shows of it. Of a photo or a file with several
  * pictures, it loads the one that the file names as its main one, which need not be the first.
- * Rejects when the page cannot be loaded, and for a photo that is such a TIFF.
+ * The page that is still open is given again, not loaded a second time. Rejects when the page cannot
+ * be loaded, and for a photo that is such a TIFF.
  */
 export const openPage = async (page: number): Promise<OpenedPage> =>
   native().open(page);
@@ -163,6 +166,29 @@ export const recognizeText = async (
   turns: QuarterTurns,
   languages: readonly string[],
 ): Promise<ScannedLine[]> => native().recognize(page, part, turns, languages);
+
+/**
+ * The QR codes that the system finds in a part of an opened page, in no order: of each the bytes
+ * that are in it, exactly, as a text in Big5 or one cut in the middle of a character needs them.
+ * They are found whichever way they are turned, the page is not turned for them, and the part
+ * counts on the page as it lies. A code that the part's edge cuts, or that is too small or too
+ * blurred, is left out without a word; some are found only on the whole page, and some only in a
+ * part. Rejects when the system cannot look, which is not the same as finding none, and when it
+ * finds a code whose bytes cannot be had: left out without a word, that could be a second invoice's
+ * (LEDGER-601.1).
+ */
+export const findCodes = async (
+  page: number,
+  part: PagePart,
+): Promise<Uint8Array[]> => native().findCodes(page, part);
+
+/**
+ * The text that these bytes are in Big5, which both systems know and the app's JavaScript does
+ * not. Null when they are no text in it. Not a step of a scan: it answers at once, and needs no
+ * page.
+ */
+export const textOfBig5 = (bytes: Uint8Array): string | null =>
+  native().textOfBig5(bytes);
 
 /**
  * Deletes every copy the module holds when this is called, in memory and in files, those that an

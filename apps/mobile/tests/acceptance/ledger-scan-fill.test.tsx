@@ -13,6 +13,7 @@ import {
   press,
   resetPhone,
   setAppLanguage,
+  setRegionCurrency,
   startExpenses,
   storedExpenses,
   watchAlerts,
@@ -52,13 +53,15 @@ import {
   userChooses,
 } from './receipt-scanner-stand-in';
 import { allowWrites, settle } from './shell-appearance-app';
+import { invoiceCodes } from './taiwan-invoice-codes';
 
 // What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.1), and what stays
 // when the reading is stopped (LEDGER-587.1): the text of made-up receipts
-// goes through the app's own scan and the domain package's readReceipt.
+// goes through the app's own scan and the domain package's readReceipt. So do the codes of made-up
+// Taiwan e-invoices (LEDGER-602.1), through its readInvoice.
 //
 // Runs on iOS. Each test starts the app on a phone database file of its own, in Taipei on
-// 2026-10-30, in a region whose currency is USD.
+// 2026-10-30, in a region whose currency is USD unless the test sets another.
 
 let mockOpen: () => Promise<Database>;
 
@@ -434,3 +437,119 @@ test.each([
     expect(saidFinished()).toBe(1);
   },
 );
+
+// A Taiwan e-invoice
+
+/** An invoice with the deli's receipt printed around its codes: another total and another date. */
+const INVOICE = { ...DELI, codes: invoiceCodes({ date: '1151016' }) };
+const INVOICE_FILLED = { title: '', amount: '336.00', date: '2026-10-16' };
+
+async function openFormIn(currency: string) {
+  setRegionCurrency(currency);
+  await openForm();
+}
+
+test('[LEDGER-602.1] fills in the total and the date of an invoice, and leaves the title to the user', async () => {
+  await openFormIn('TWD');
+
+  await doScan([INVOICE]);
+
+  expect(formShows()).toEqual(INVOICE_FILLED);
+  expect(alerts.shown()).toEqual([]);
+  expect(saidFinished()).toBe(1);
+  expect(await storedExpenses()).toEqual([]);
+
+  await fillForm({ title: 'Breakfast' });
+  await press('Add');
+  await expectFormClosed();
+  expect(await storedExpenses()).toEqual([
+    expect.objectContaining({
+      title: 'Breakfast',
+      amountMinor: 33600,
+      currency: 'TWD',
+      date: '2026-10-16',
+    }),
+  ]);
+});
+
+test('[LEDGER-602.1] leaves the date at today for an invoice of tomorrow', async () => {
+  await openFormIn('TWD');
+
+  await doScan([{ ...DELI, codes: invoiceCodes({ date: '1151031' }) }]);
+
+  expect(formShows()).toEqual({ ...INVOICE_FILLED, date: '2026-10-30' });
+});
+
+test('[LEDGER-602.1] keeps nothing of the receipt that was scanned before an invoice', async () => {
+  await openFormIn('TWD');
+  await doScan([DELI]);
+  expect(formShows()).toEqual(DELI_FILLED);
+
+  await doScan([INVOICE]);
+
+  expect(formShows()).toEqual(INVOICE_FILLED);
+});
+
+test('[LEDGER-602.1] keeps what was typed before an invoice is scanned', async () => {
+  await openFormIn('TWD');
+  await fillForm({ title: 'Lunch', amount: '12' });
+
+  await doScan([INVOICE]);
+
+  expect(formShows()).toEqual({
+    title: 'Lunch',
+    amount: '12',
+    date: '2026-10-16',
+  });
+});
+
+test('[LEDGER-602.1] keeps the date that was chosen before an invoice is scanned', async () => {
+  await openFormIn('TWD');
+  await chooseDate('2026-10-28');
+
+  await doScan([INVOICE]);
+
+  expect(formShows()).toEqual({ ...INVOICE_FILLED, date: '2026-10-28' });
+});
+
+test('[LEDGER-602.1] changes nothing for two invoices in one photo, and says that no total was read', async () => {
+  await openFormIn('TWD');
+  await doScan([INVOICE]);
+  expect(formShows()).toEqual(INVOICE_FILLED);
+
+  const two = [
+    { number: 'ZZ10203041', total: '0000010E', date: '1151020' },
+    { number: 'ZZ10203042', total: '0000015E', date: '1151021' },
+  ];
+  await doScan([{ ...DELI, codes: two.flatMap(invoiceCodes) }]);
+
+  expect(formShows()).toEqual(INVOICE_FILLED);
+  expect(alerts.shown()).toEqual([
+    [
+      'Unable to Read Total',
+      'No total in TWD could be read from the receipt. Check the amount.',
+    ],
+  ]);
+  // Once, for the invoice.
+  expect(saidFinished()).toBe(1);
+});
+
+test('[LEDGER-583.2] says nothing about an invoice, and that a photo without one and without text could not be read', async () => {
+  await openFormIn('TWD');
+  await doScan([{ codes: INVOICE.codes }]);
+  expect(formShows()).toEqual(INVOICE_FILLED);
+  expect(alerts.shown()).toEqual([]);
+
+  await doScan([{ codes: INVOICE.codes.slice(1) }]);
+
+  expect(formShows()).toEqual(INVOICE_FILLED);
+  expect(alerts.shown()).toEqual([
+    ['Unable to Read Receipt', 'Try again, or enter the details yourself.'],
+  ]);
+});
+
+test('[LEDGER-602.1] fills in what the text says when the form is in another currency', async () => {
+  await openFormIn('USD');
+  await doScan([INVOICE]);
+  expect(formShows()).toEqual(DELI_FILLED);
+});

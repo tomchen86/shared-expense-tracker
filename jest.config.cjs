@@ -43,10 +43,14 @@ module.exports = {
     './packages/domain/src/ledger/receipt-total.ts': { branches: 99.17 },
     './packages/domain/src/ledger/receipt-ways.ts': { branches: 88.88 },
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
+    // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.2).
+    './packages/domain/src/ledger/invoice.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
     './packages/domain/src/sync/text.ts': { branches: 100 },
+    // The import decodes every text of an export file, one cut short among them (BACKUP-63.1).
+    './packages/domain/src/sync/utf8.ts': { branches: 100 },
     // Checks imported amounts and keeps the latest sync stamp across an import.
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/categories/display.ts': { branches: 91.66 },
@@ -147,8 +151,6 @@ module.exports = {
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
-    // The import decodes every text of an export file, one cut short among them (BACKUP-63.1).
-    './apps/mobile/src/sync/utf8.ts': { branches: 100 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
     // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.3,
