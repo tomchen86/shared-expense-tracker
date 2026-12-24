@@ -327,17 +327,19 @@ test('gives a second receipt its own category when the first one’s is still lo
   await openNewExpenseAtRest();
   await doScan([DELI]);
 
-  const lookUps = holdStoreLookups();
+  const first = holdStoreLookups();
   await chooseGroup('Brisbane');
   await settle();
-  expect(lookUps.held()).toBe(1);
+  expect(first.held()).toBe(1);
+  const second = holdStoreLookups();
   userChooses([GROCER]);
   await scanButton().tap();
   await settle();
   await settle();
-  expect(lookUps.held()).toBe(2);
-  await lookUps.release();
+  expect(second.held()).toBe(1);
+  await second.release();
   await scanEnds();
+  await first.release();
   await settle();
 
   expect(formShows()).toEqual(GROCER_FILLED);
