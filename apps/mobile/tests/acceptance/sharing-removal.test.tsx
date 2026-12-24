@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { ActionSheetIOS } from 'react-native';
+import { ActionSheetIOS, Alert } from 'react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import {
+  addMember,
   alertsShown,
   expectClosed,
   expectMembers,
@@ -12,6 +13,7 @@ import {
   membersButton,
   membersShown,
   pressAlertButton,
+  removeMember,
   tapMember,
   textsOn,
 } from './group-details-app';
@@ -31,14 +33,18 @@ import {
   secureStoreEntries,
 } from './sharing-app';
 import {
+  APPROVE,
   CODE_A,
   D,
+  DECLINE,
   E,
   EVAN_USER,
   NEW_MEMBER,
   OFFLINE,
   WENT_WRONG,
+  approvals,
   asks,
+  rejections,
   startDecisionApi,
   startWithInvite,
   syncs,
@@ -638,6 +644,74 @@ describe('GROUPS-133.2', () => {
     await expectMembers([EVAN_ROW, ...WITH_DANA]);
     expect(menusOf('Evan')).toBe(0);
     // The control: the tap that opened nothing does not keep the next one from it.
+    expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
+  });
+
+  /** Leaves Brisbane, which the API will refuse, and holds its answer: Members is locked. */
+  async function leaveWaits() {
+    await askToLeave();
+    const from = mark();
+    apiAnswersRemoval('leave', 500, {});
+    holdRemovals('leave');
+    await pressAlertButton(LEAVE);
+    await waitFor(() => expect(leaves(from)).toHaveLength(1));
+    return { from, alertsBefore: alertsShown().length };
+  }
+
+  const answersTo = (from: number) => [...approvals(from), ...rejections(from)];
+
+  /** The leave fails, and nothing but that is said; the request is as it was. */
+  async function leaveFails(alertsBefore: number) {
+    await releaseRemovals();
+    await waitFor(() =>
+      expect(alertsShown().slice(alertsBefore)).toEqual([
+        [UNABLE_TO_LEAVE, WENT_WRONG],
+      ]),
+    );
+    await settle();
+    expect(membersShown()).toContain(EVAN_ROW);
+  }
+
+  // The app asks whether to leave once it has read the amounts. A request's menu can open
+  // before that, and is then still open under the question.
+  test.each([APPROVE, DECLINE])(
+    '[GROUPS-133.2] does not answer a request when %s is chosen, while Members is locked, in a menu that was open before, and answers it after the lock',
+    async (choice) => {
+      await inMembersWithDanaAndARequest();
+      const menu = await tapMember(EVAN_ROW);
+      const { from, alertsBefore } = await leaveWaits();
+
+      await menu!.choose(choice);
+      await settle();
+
+      expect(answersTo(from)).toEqual([]);
+      await leaveFails(alertsBefore);
+      expect(answersTo(from)).toEqual([]);
+      const again = await tapMember(EVAN_ROW);
+      expect(again).toMatchObject({ title: 'Evan' });
+      await again!.choose(choice);
+      await waitFor(() => expect(answersTo(from)).toHaveLength(1));
+    },
+  );
+
+  test('[GROUPS-133.2] [SHARING-288.1] does not approve a request when Add Back is pressed, while Members is locked, in an alert that was open before', async () => {
+    await inMembersWithDanaAndARequest();
+    await addMember('Evan');
+    await removeMember('Evan');
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    await (await tapMember(EVAN_ROW))!.choose(APPROVE);
+    expect(alertsShown().at(-1)![0]).toBe('Add Evan Back?');
+    const addBack = jest
+      .mocked(Alert.alert)
+      .mock.lastCall![2]!.find(({ text }) => text === 'Add Back')!;
+    const { from, alertsBefore } = await leaveWaits();
+
+    await act(async () => addBack.onPress!());
+    await settle();
+
+    expect(answersTo(from)).toEqual([]);
+    await leaveFails(alertsBefore);
+    expect(answersTo(from)).toEqual([]);
     expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
   });
 });
