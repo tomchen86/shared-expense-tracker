@@ -437,7 +437,8 @@ function SplitSection({
                 onLayout={reveal.onLayout}
                 onTouchStart={() => {
                   cursor.opening();
-                  // A close iOS did not report leaves no count for this opening.
+                  // Nothing may have told of the last closing, as a screen reader's. Its count is
+                  // not this touch's, which on iOS ends as a closing does even if it opens nothing.
                   payerFieldsAtOpen.current = undefined;
                 }}
               >

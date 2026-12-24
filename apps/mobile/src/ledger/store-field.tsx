@@ -86,10 +86,11 @@ export function StoreField({
   const t = useMessages();
 
   const colors = useThemeColors();
-  // The recent stores the open menu lists, whatever a sync brings meanwhile. iOS does not say
-  // that a press outside the menu closed it: there they stay until the next touch on the row.
+  // The recent stores the open menu lists, whatever a sync brings meanwhile.
   const [held, setHeld] = useState<Store[]>();
   const release = () => setHeld(undefined);
+  // What the menu listed as it closed: iOS may tell of the choice that closed it only after that.
+  const closedWith = useRef<Store[]>([]);
   const recent = (held ?? stores).slice(0, 8);
   const listed = [
     ...(store && !recent.some((item) => sameStore(item, store)) ? [store] : []),
@@ -112,7 +113,10 @@ export function StoreField({
         ]}
         selected={store ? [optionId(store)] : []}
         onOpen={() => setHeld(stores)}
-        onClose={release}
+        onClose={() => {
+          closedWith.current = listed;
+          release();
+        }}
         onSelect={(id) => {
           release();
           // The marked option is the store on the form, which stays as it is: the menu may
@@ -121,8 +125,10 @@ export function StoreField({
           // An option that is not listed any more, as one a screen reader presses while a sync
           // takes it out, chooses nothing.
           if (id === NONE) chooseStore(undefined);
-          for (const item of listed)
-            if (optionId(item) === id) chooseStore(item);
+          const chosen = [...listed, ...closedWith.current].find(
+            (item) => optionId(item) === id,
+          );
+          if (chosen) chooseStore(chosen);
         }}
         action={{
           label: t('ledger.searchStores'),
