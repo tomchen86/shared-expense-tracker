@@ -429,9 +429,17 @@ export const loseAnswerOn = (method: Method, path: string) => {
   world().rules.push({ method, act: { kind: 'lose-answer' }, path });
 };
 
-/** Once the API has answered the next such request, `hook` runs before the phone gets the answer. */
-export const whenAnswered = (method: Method, hook: () => Promise<void>) =>
-  rule(method, { kind: 'then', hook });
+/**
+ * Once the API has answered the next such request, whose path starts with `path` if one is
+ * given, `hook` runs before the phone gets the answer.
+ */
+export const whenAnswered = (
+  method: Method,
+  hook: () => Promise<void>,
+  path?: string,
+) => {
+  world().rules.push({ method, act: { kind: 'then', hook }, path });
+};
 
 /** Every request the phones have handed to `fetch`, in order. */
 export const sent = () => world().log.slice();

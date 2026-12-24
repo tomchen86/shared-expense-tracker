@@ -4977,7 +4977,7 @@ IF asking for the result is refused, with the reason already a member, THEN the 
 
 ### Requirement: SHARING-519.1 Does not join a group once the data its request was in has been replaced
 
-WHEN a move (SHARING-352.4) or an import (backup's BACKUP-13.4) replaces the data after this phone has asked for the result of a request (SHARING-210.2) and before it has joined by that request (SHARING-219.2), the mobile app SHALL join only if, when the transaction that imports the snapshot begins, the data has that request, under the same invite and from the same device identity, and has under the group ID no group but the copy that request records (SHARING-226.4). So it joins after importing an export file made on this phone after it sent the request. Otherwise it SHALL write nothing of that group, and delete what joining stored in the secure store (SHARING-217.2), except for the group keys when the data now has that group as a shared ledger, whose keys they are: what the user agreed to have replaced is the copy the request records (SHARING-289.6), and not one that came with the data later. When the data no longer has that request, joining ends in the same way if it is not done for another reason, such as no response to a download: there is no request left to try again by.
+WHEN a move (SHARING-352.4) or an import (backup's BACKUP-13.4) replaces the data after this phone has asked for the result of a request (SHARING-210.2) and before it has joined by that request (SHARING-219.2), the mobile app SHALL join only if, when the transaction that imports the snapshot begins, the data has that request, under the same invite and from the same device identity, and has under the group ID no group but the copy that request records (SHARING-226.4). So it joins after importing an export file made on this phone after it sent the request. Otherwise it SHALL write nothing of that group, and delete what joining stored in the secure store (SHARING-217.2), except for the group keys when the data now has that group as a shared ledger, whose keys they are: what the user agreed to have replaced is the copy the request records (SHARING-289.6), and not one that came with the data later. When the data no longer has that request, joining ends in the same way if it is not done for another reason, such as no response to a download: there is no request left to try again by. When the data still has it, and the group there is not the copy it records, joining is not done, with the reason that something went wrong, as SHARING-217.2 says of such a group.
 
 #### Scenario: a move brings a read-only copy
 
@@ -4991,8 +4991,8 @@ WHEN a move (SHARING-352.4) or an import (backup's BACKUP-13.4) replaces the dat
 
 #### Scenario: the data moved in has nothing of the group
 
-- **WHEN** the new phone has asked to join Tokyo, which Dana's phone is not in; Taylor's phone approves the request, and while the new phone downloads the snapshot, its data is replaced with Dana's
-- **THEN** the new phone has no group Tokyo, and no group key of it, and is not a member phone of it
+- **WHEN** the new phone has asked to join Tokyo, which Dana's phone is not in, and Taylor's phone approves the request; the new phone's data is replaced with Dana's while it downloads the snapshot, or before the answer that it is approved reaches it, which it does once the move is done
+- **THEN** in each case, the new phone has no group Tokyo, and no group key of it, and is not a member phone of it
 
 #### Scenario: the group is moved in as a shared ledger
 
@@ -5009,6 +5009,11 @@ WHEN a move (SHARING-352.4) or an import (backup's BACKUP-13.4) replaces the dat
 - **WHEN** the phone has a read-only copy of Brisbane whose expense Snack was never sent; it asks to join Brisbane, which will replace that copy, and exports its data; Taylor's phone approves the request, and while the phone downloads the snapshot, that export file is imported
 - **THEN** the phone has fully joined: Brisbane is a shared ledger, without Snack, and the local data has no request
 
+#### Scenario: an export file with a copy that the request does not record
+
+- **WHEN** the phone has a read-only copy of Brisbane whose expense Snack was never sent, and none of whose members is on the card of Brisbane's invite, so the request it sends to join Brisbane records no copy (SHARING-226.4); it exports its data, and the copy is deleted; Taylor's phone approves the request, and while the phone downloads the snapshot, that export file is imported
+- **THEN** Brisbane is a read-only copy with Snack and its one event waiting to upload, the secure store has no group key of Brisbane, and joining is not done, with the reason that something went wrong; the local data still has the request
+
 #### Scenario: another phone's export file, with a request under the same invite
 
 - **WHEN** Casey's phone has asked to join Brisbane, and exports its data; the phone has asked to join Brisbane under the same invite, and Taylor's phone approves this phone's request; while the phone downloads the snapshot, Casey's export file is imported on it
@@ -5021,7 +5026,7 @@ WHEN a move (SHARING-352.4) or an import (backup's BACKUP-13.4) replaces the dat
 
 ### Requirement: SHARING-520.1 Says that this phone has not joined a group because its data was replaced
 
-WHEN this phone has been approved to join a group, and does not join it because the data was replaced (SHARING-519.1), the mobile app SHALL show an alert with the title "Unable to Join Group", the message "The data on this phone was replaced before it finished joining <name>. To join, open the invite link again, or ask a member for a new one.", in which <name> is the group name of that request, and the button "OK". It shows after the app goes back to how it is after loading (SHARING-354.2, backup's BACKUP-14.1), or when joining ends, if that is later. No alert shows when this phone now has that group as a shared ledger.
+WHEN this phone has been approved to join a group, and does not join it because the data was replaced and no longer has its request (SHARING-519.1), the mobile app SHALL show an alert with the title "Unable to Join Group", the message "The data on this phone was replaced before it finished joining <name>. To join, open the invite link again, or ask a member for a new one.", in which <name> is the group name of that request, and the button "OK". It shows after the app goes back to how it is after loading (SHARING-354.2, backup's BACKUP-14.1), or when joining ends, if that is later. No alert shows when this phone now has that group as a shared ledger.
 
 #### Scenario: a move, and joining ends before the finish request is answered
 
@@ -5030,8 +5035,8 @@ WHEN this phone has been approved to join a group, and does not join it because 
 
 #### Scenario: a move, and joining ends later
 
-- **WHEN** the new phone has asked to join Brisbane, which a member approves; the phone downloads the snapshot; "Replace" is tapped, the move is done, and the snapshot arrives only once the app is back to how it is after loading
-- **THEN** "Unable to Join Group" shows once the snapshot has arrived, with the message "The data on this phone was replaced before it finished joining Brisbane. To join, open the invite link again, or ask a member for a new one."
+- **WHEN** the new phone has asked to join Brisbane, which a member approves; "Replace" is tapped, and the move is done, while the phone has no answer yet that it is approved, or whether there is a snapshot, or with the snapshot; that answer arrives only once the app is back to how it is after loading
+- **THEN** in each case, "Unable to Join Group" shows once it has arrived, with the message "The data on this phone was replaced before it finished joining Brisbane. To join, open the invite link again, or ask a member for a new one."; the Groups root screen has no "Open Brisbane", and no request card
 
 #### Scenario: an import
 
@@ -5040,8 +5045,13 @@ WHEN this phone has been approved to join a group, and does not join it because 
 
 #### Scenario: the group is there
 
-- **WHEN** Dana's phone is in Brisbane; the new phone has asked to join Brisbane, which a member approves; while the new phone downloads the snapshot, its data is replaced with Dana's, and the move is done
-- **THEN** no alert shows
+- **WHEN** Dana's phone is in Brisbane; the new phone has asked to join Brisbane, which a member approves; while the new phone downloads the snapshot, its data is replaced with Dana's, and the move is done; or, on another phone, the user exports the data after asking to join Brisbane, which a member approves, and imports that export file while the phone downloads the snapshot
+- **THEN** in each case, Brisbane is a shared ledger on the phone, and no alert shows
+
+#### Scenario: the request is still there
+
+- **WHEN** the phone has asked to join Brisbane, and exports its data; the user then creates the group Paris, which is not a shared ledger, exports the data again, and imports the first export file; a member approves the request, and the response's `groupId` is Paris's group ID (SHARING-217.2); while the phone downloads the snapshot, the second export file is imported
+- **THEN** no alert shows; Paris is as it was, and the secure store has no group key of it; the Groups root screen has the button "Open request to join Brisbane"
 
 ### Requirement: SHARING-225.1 Join Group shows a request by its state
 

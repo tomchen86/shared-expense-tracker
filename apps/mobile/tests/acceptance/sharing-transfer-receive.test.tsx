@@ -116,6 +116,7 @@ import {
   joined as joinedAs,
   openLink,
   pressInJoin,
+  requestCard,
   send as sendRequest,
   typeName,
 } from './sharing-join-app';
@@ -3451,36 +3452,26 @@ describe('SHARING-520.1', () => {
     'Unable to Join Group',
     'The data on this phone was replaced before it finished joining Brisbane. To join, open the invite link again, or ask a member for a new one.',
   ];
-  const asksForSnapshot = ({
-    method,
-    path: asked,
-  }: {
-    method: string;
-    path: string;
-  }) => method === 'GET' && /^\/groups\/[^/]+\/snapshot$/.test(asked);
-  const downloadsSnapshot = ({
-    method,
-    path: asked,
-  }: {
-    method: string;
-    path: string;
-  }) => method === 'GET' && /^\/groups\/[^/]+\/snapshots\//.test(asked);
+  const gets = (paths: RegExp) => (request: { method: string; path: string }) =>
+    request.method === 'GET' && paths.test(request.path);
+  const asksForResult = gets(/^\/invites\/[^/?]+\/request$/);
+  const asksForSnapshot = gets(/^\/groups\/[^/]+\/snapshot$/);
+  const downloadsSnapshot = gets(/^\/groups\/[^/]+\/snapshots\//);
 
   /**
-   * A member approves the phone's request and its room says so. The phone starts to join,
-   * and gets no answer about the snapshot until the function this resolves with is called,
-   * which resolves once joining has ended.
+   * A member approves the phone's request and its room says so. The phone asks what became
+   * of it, and joins, but gets no answer to the requests `held` picks until the function
+   * this resolves with is called, which gives joining the time to end.
    */
-  async function startsToJoin(groupId = INVITED_ID) {
-    const answered = keepAnswersBack(asksForSnapshot);
+  async function startsToJoin(held = downloadsSnapshot, groupId = INVITED_ID) {
+    const from = received().length;
+    const answered = keepAnswersBack(held);
     memberApproves({ groupId });
     await roomTells(CODE_A, REQUESTS);
-    await until(() => received().some(asksForSnapshot), 'the question');
+    await until(() => received().slice(from).some(held), 'the request');
     return async () => {
       await answered();
-      await until(() => received().some(downloadsSnapshot), 'the download');
-      await settle();
-      await settle();
+      for (let turns = 0; turns < 4; turns += 1) await settle();
     };
   }
 
@@ -3506,26 +3497,33 @@ describe('SHARING-520.1', () => {
     expect(alertsShown()).toHaveLength(before + 1);
     await finishAnswered();
     expect(await alertNumber(before + 2)).toEqual(NOT_JOINED);
-    expect(lastAlertButtons()).toEqual([['OK', undefined]]);
+    expect(lastAlertButtons().map(([text]) => text)).toEqual(['OK']);
     expect(selectedTab()).toBe('Expenses');
     expect(heldOn(phone).groups).toEqual(['Osaka']);
     await expectNothingOfBrisbane(phone);
   });
 
-  test('[SHARING-520.1] says so once joining has ended, when the app is back after a move by then', async () => {
-    const { dana, phone } = await asksThenShowsQr();
-    const before = alertsShown().length;
-    await danaSendsData(dana);
-    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
-    const snapshotComes = await startsToJoin();
-    await replace();
-    expect(alertsShown()).toHaveLength(before + 1);
+  test.each([
+    ['that it is approved', asksForResult],
+    ['whether there is a snapshot', asksForSnapshot],
+    ['with the snapshot', downloadsSnapshot],
+  ])(
+    '[SHARING-520.1] says so once joining has ended, when the app is back after a move before the answer %s arrives',
+    async (_, held) => {
+      const { dana, phone } = await asksThenShowsQr();
+      const before = alertsShown().length;
+      await danaSendsData(dana);
+      expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+      const answerComes = await startsToJoin(held);
+      await replace();
+      expect(alertsShown()).toHaveLength(before + 1);
 
-    await snapshotComes();
+      await answerComes();
 
-    expect(await alertNumber(before + 2)).toEqual(NOT_JOINED);
-    await expectNothingOfBrisbane(phone);
-  });
+      expect(await alertNumber(before + 2)).toEqual(NOT_JOINED);
+      await expectNothingOfBrisbane(phone);
+    },
+  );
 
   test('[SHARING-520.1] says so after an import', async () => {
     roomsAre('open');
@@ -3561,7 +3559,7 @@ describe('SHARING-520.1', () => {
     await showMove();
     await toConfirmation(dana);
     const before = alertsShown().length;
-    const snapshotComes = await startsToJoin(brisbane);
+    const snapshotComes = await startsToJoin(downloadsSnapshot, brisbane);
     await replace();
 
     await snapshotComes();
@@ -3570,6 +3568,60 @@ describe('SHARING-520.1', () => {
     expect(heldOn(phone).groups).toEqual(['Brisbane']);
     expect(await copyOn(phone, brisbane)).toBeUndefined();
     expect(keyEntry(brisbane)).toBe(hex(dana.keys[brisbane]));
+  });
+
+  test('[SHARING-520.1] says nothing when the export file has the request, and the phone joins by it', async () => {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await tapTab('Settings');
+    const exported = await exportData();
+    const snapshotComes = await startsToJoin();
+    await importFile(exported.copy);
+    const before = alertsShown().length;
+
+    await snapshotComes();
+
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    expect(alertsShown()).toHaveLength(before);
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+  });
+
+  test('[SHARING-520.1] [SHARING-519.1] says nothing, and leaves the group there, when the export file has the request and a group that the request does not record', async () => {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await tapTab('Settings');
+    const withoutParis = await exportData();
+    await writeData(phone, { groups: [{ name: 'Paris' }] });
+    const withParis = await exportData();
+    const [paris] = await onPhone(phone, listGroups, true);
+    await importFile(withoutParis.copy);
+    expect(heldOn(phone).groups).toEqual([]);
+    // The phone connects for the request once the app opens again (SYNC-370.2).
+    await syncs();
+    const snapshotComes = await startsToJoin(downloadsSnapshot, paris.id);
+    await tapTab('Settings');
+    await importFile(withParis.copy);
+    const before = alertsShown().length;
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before);
+    expect(await onPhone(phone, listGroups, true)).toEqual([paris]);
+    expect(keyEntry(paris.id)).toBeUndefined();
+    await tapTab('Groups');
+    expect(requestCard('Brisbane')).toBeDefined();
   });
 });
 
