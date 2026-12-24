@@ -18,7 +18,12 @@ name: '[SHELL-115.1] Shows each field as it was typed from the first key on, and
 - inputText: Lunch
 - assertVisible:
     text: Lunch
-- tapOn: Expense note
+# The keyboard's top crosses the middle of the note, where a press lands: a press on the form's
+# margin closes it first. The empty note's name ends with its placeholder.
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- tapOn: Expense note.*
 - inputText: Table 5
 - assertVisible:
     text: Table 5
