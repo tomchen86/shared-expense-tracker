@@ -1507,7 +1507,7 @@ test('[LEDGER-287.5] keeps none of the amounts typed for an expense saved as Equ
 
 // What counts as a change
 
-test('[LEDGER-59.5] counts a changed amount of a person as a change, and not once it is changed back', async () => {
+test('[LEDGER-59.6] counts a changed amount of a person as a change, and not once it is changed back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner();
   await openEditExpense(dinner.id);
@@ -1520,7 +1520,7 @@ test('[LEDGER-59.5] counts a changed amount of a person as a change, and not onc
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts no change when an amount is only written another way, or 0 is typed in an empty field', async () => {
+test('[LEDGER-59.6] counts no change when an amount is only written another way, or 0 is typed in an empty field', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner();
   await openEditExpense(dinner.id);
@@ -1533,7 +1533,7 @@ test('[LEDGER-59.5] counts no change when an amount is only written another way,
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-59.5] counts the people in the split chosen again in another order as no change', async () => {
+test('[LEDGER-59.6] counts the people in the split chosen again in another order as no change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner({
     amount: '60.00',
@@ -1548,7 +1548,7 @@ test('[LEDGER-59.5] counts the people in the split chosen again in another order
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts another way to split what is left over, or other people sharing it, as a change', async () => {
+test('[LEDGER-59.6] counts another way to split what is left over, or other people sharing it, as a change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner();
   await openEditExpense(dinner.id);
@@ -1564,7 +1564,7 @@ test('[LEDGER-59.5] counts another way to split what is left over, or other peop
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts what a way not chosen for what is left over still holds as no change', async () => {
+test('[LEDGER-59.6] counts what a way not chosen for what is left over still holds as no change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner();
   await openEditExpense(dinner.id);
@@ -1577,7 +1577,7 @@ test('[LEDGER-59.5] counts what a way not chosen for what is left over still hol
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts text that is no amount in an amount field as a change, with Save disabled', async () => {
+test('[LEDGER-59.6] counts text that is no amount in an amount field as a change, with Save disabled', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner();
   await openEditExpense(dinner.id);
@@ -1590,7 +1590,7 @@ test('[LEDGER-59.5] counts text that is no amount in an amount field as a change
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test('[LEDGER-59.5] locks the amount fields, the Left over row and Between while the expense is saved', async () => {
+test('[LEDGER-59.6] locks the amount fields, the Left over row and Between while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
@@ -1612,7 +1612,7 @@ test('[LEDGER-59.5] locks the amount fields, the Left over row and Between while
   await expectFormClosed();
 });
 
-test('[LEDGER-59.5] locks the fields for the percentages of what is left over while the expense is saved', async () => {
+test('[LEDGER-59.6] locks the fields for the percentages of what is left over while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({

@@ -228,12 +228,14 @@ const POINT_AT_AN_EXPENSE = [
   'expense_left_over_people',
   'expense_split_items',
   'expense_split_item_people',
+  'personal_expense_items',
+  'personal_expense_discounts',
 ];
 
 /**
  * Gives the expense titled `title` the own ID `value`, an SQL value, and points at that ID
- * every row that pointed at the expense: its payments and shares, how it is split, when it
- * was last edited, whether its deletion was seen and this phone's own change of its money.
+ * every row that pointed at the expense: its payments and shares, how it is split, a personal
+ * expense's items and discount, when it was last edited, whether its deletion was seen and this phone's own change of its money.
  */
 const expenseId = (title: string, value: string) => {
   const old = `(SELECT id FROM expenses WHERE title = '${title}')`;
@@ -1119,6 +1121,13 @@ function declaredColumns() {
   }
 }
 
+/** Gives the personal expense Coffee run an item and a discount (LEDGER-635.1). */
+const COFFEE_RUN_WITH_ITEMS = `
+  INSERT INTO personal_expense_items (expenseId, position, name, amountMinor)
+    SELECT id, 1, 'Latte', 975 FROM expenses WHERE title = 'Coffee run';
+  INSERT INTO personal_expense_discounts (expenseId, discountMinor)
+    SELECT id, 100 FROM expenses WHERE title = 'Coffee run'`;
+
 /**
  * The file each table has rows in, and the SQL that gives it rows first, if any. The app's
  * other tables have no rows in these files: device_identity, expense_list_orders,
@@ -1165,6 +1174,16 @@ const WITH_ROWS: Record<string, [string, () => Promise<string>, string]> = {
     sharedExport,
     dinnerInProportionWith(TAYLOR),
   ],
+  ...Object.fromEntries(
+    ['personal_expense_discounts', 'personal_expense_items'].map((table) => [
+      table,
+      [
+        "Taylor's file, with an item and a discount of Coffee run",
+        taylorsExport,
+        COFFEE_RUN_WITH_ITEMS,
+      ],
+    ]),
+  ),
   sync_own_money: [
     'the shared file, with an own money change of Dinner',
     sharedExport,

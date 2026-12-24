@@ -79,9 +79,10 @@ import {
 import { allowWrites, settle } from './shell-appearance-app';
 import { bytesOf, invoiceCodes } from './taiwan-invoice-codes';
 
-// The items of a scanned receipt on the form (LEDGER-615.1 to LEDGER-618.1, issue 493): what a
+// The items of a scanned receipt on the form (LEDGER-615.2 to LEDGER-618.1, issue 493): what a
 // scan puts under By item, what makes way for another receipt, and what the form says when the
-// items do not come to the amount, or one of them has no name. Runs as ledger-scan-fill.test.tsx does: the text of made-up
+// items do not come to the amount, or one of them has no name. A personal expense's items
+// are in ledger-personal-items.test.tsx. Runs as ledger-scan-fill.test.tsx does: the text of made-up
 // receipts goes through the app's own scan and the domain package's readReceipt, on iOS, on a phone
 // database file of its own, in Taipei on 2026-10-30, in a region whose currency is USD unless the
 // test sets another. The discount's own rules are in ledger-group-expense-discount.test.tsx.
@@ -300,17 +301,19 @@ async function scanAround(
 const across = <T extends readonly unknown[]>(cases: readonly T[]) =>
   WHEN.flatMap((when) => cases.map((each) => [when, ...each] as const));
 
-// LEDGER-615.1: what a scan puts there
+// LEDGER-615.2: what a scan puts there
 
-test('[LEDGER-615.1] [LEDGER-50.6] leaves the split alone, and has the items under By item once a group is chosen after the scan', async () => {
+test('[LEDGER-615.2] [LEDGER-50.6] leaves the split alone, and has the items at once while the expense is not shared, and under By item once a group is chosen after the scan', async () => {
   await openForm();
 
   await doScan([DELI]);
 
   expect(formShows()).toEqual(DELI_FILLED);
   expect(isSplitOn()).toBe(false);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
   await chooseGroup('Brisbane');
   expect(rowValue('Split')).toBe('Equally');
+  expect(itemCount()).toBe(0);
   await chooseWay('By item');
   expect(itemTexts()).toEqual(DELI_ITEMS);
   expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
@@ -320,7 +323,7 @@ test('[LEDGER-615.1] [LEDGER-50.6] leaves the split alone, and has the items und
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-615.1] leaves the split of a group Equally, with the items for when the user chooses By item', async () => {
+test('[LEDGER-615.2] leaves the split of a group Equally, with the items for when the user chooses By item', async () => {
   await openForm();
   await chooseGroup('Brisbane');
 
@@ -343,7 +346,7 @@ test.each<[string, () => Promise<void>]>([
     },
   ],
 ])(
-  '[LEDGER-615.1] fills in the items on a form that is By item already, with %s',
+  '[LEDGER-615.2] fills in the items on a form that is By item already, with %s',
   async (_, prepare) => {
     await openByItem();
     await prepare();
@@ -357,7 +360,7 @@ test.each<[string, () => Promise<void>]>([
   },
 );
 
-test('[LEDGER-615.1] [LEDGER-617.1] takes the money off everything as the discount, and leaves the tax in what is left over, with nothing said', async () => {
+test('[LEDGER-615.2] [LEDGER-617.1] takes the money off everything as the discount, and leaves the tax in what is left over, with nothing said', async () => {
   await scanThenByItem(VOUCHER_AND_TAX);
 
   expect(itemTexts()).toEqual([
@@ -369,7 +372,7 @@ test('[LEDGER-615.1] [LEDGER-617.1] takes the money off everything as the discou
   expect(itemSentenceTexts()).toEqual([]);
 });
 
-test('[LEDGER-615.1] adds up all the money off everything in one discount', async () => {
+test('[LEDGER-615.2] adds up all the money off everything in one discount', async () => {
   await scanThenByItem(
     deli(
       '6.55',
@@ -390,7 +393,7 @@ test('[LEDGER-615.1] adds up all the money off everything in one discount', asyn
   expect(itemSentenceTexts()).toEqual([]);
 });
 
-test('[LEDGER-615.1] leaves an amount or a name empty that was not read', async () => {
+test('[LEDGER-615.2] leaves an amount or a name empty that was not read', async () => {
   await scanThenByItem(deli('14.50', SOUP, ['400123', '4.00'], ['Rye Bread']));
 
   expect(itemTexts()).toEqual([
@@ -409,7 +412,7 @@ test.each(
     ['only a discount', {}, '1', ['', '']],
   ] as const),
 )(
-  '[LEDGER-615.1] keeps the items, whom they are for and the discount whole that the user typed %s: %s',
+  '[LEDGER-615.2] keeps the items, whom they are for and the discount whole that the user typed %s: %s',
   async (when, _, item, discount, texts) => {
     await openByItem();
 
@@ -426,7 +429,7 @@ test.each(
 );
 
 test(
-  '[LEDGER-615.1] [LEDGER-303.1] [LEDGER-612.1] [LEDGER-617.1] takes the first 100 of 101 items, and says by how much they are off below the discount',
+  '[LEDGER-615.2] [LEDGER-303.1] [LEDGER-612.2] [LEDGER-617.1] takes the first 100 of 101 items, and says by how much they are off below the discount',
   async () => {
     const rows: Row[] = [
       ['Harbour Deli'],
@@ -462,7 +465,7 @@ test(
   LONG,
 );
 
-test('[LEDGER-615.1] [LEDGER-602.1] fills in the items of an invoice', async () => {
+test('[LEDGER-615.2] [LEDGER-602.1] fills in the items of an invoice', async () => {
   setRegionCurrency('TWD');
   await scanThenByItem(INVOICE);
 
@@ -472,7 +475,7 @@ test('[LEDGER-615.1] [LEDGER-602.1] fills in the items of an invoice', async () 
   expect(leftOver()).toBeUndefined();
 });
 
-test('[LEDGER-615.1] [LEDGER-616.1] fills in no discount of an invoice that has money off and no item', async () => {
+test('[LEDGER-615.2] [LEDGER-616.1] fills in no discount of an invoice that has money off and no item', async () => {
   setRegionCurrency('TWD');
   await openByItem();
   await doScan([SOUP_WITH_VOUCHER]);
@@ -486,7 +489,7 @@ test('[LEDGER-615.1] [LEDGER-616.1] fills in no discount of an invoice that has 
   expect(itemSentenceTexts()).toEqual([]);
 });
 
-test('[LEDGER-615.1] [LEDGER-610.1] [LEDGER-66.7] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
+test('[LEDGER-615.2] [LEDGER-610.1] [LEDGER-66.7] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
   await scanThenByItem(VOUCHER_AND_TAX);
   expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
   const ids = await memberIds(file, 'Brisbane');
@@ -927,7 +930,7 @@ test('[LEDGER-617.1] [LEDGER-616.1] counts the tax of the first receipt, and not
   expect(itemSentenceTexts()).toEqual([mismatch('$12.25')]);
 });
 
-test('[LEDGER-617.1] [LEDGER-302.2] says only that items may be missing or misread below the sentence that they are over', async () => {
+test('[LEDGER-617.1] [LEDGER-302.3] says only that items may be missing or misread below the sentence that they are over', async () => {
   const { secondary, error } = await textColors();
   await scanThenByItem(
     deli('10.50', SOUP, ['Was 5.00 now', '4.00'], RYE_BREAD),
@@ -1058,7 +1061,7 @@ async function scanNameless(total = '10.50') {
   expect(itemTexts()).toEqual(NAMELESS_ITEMS);
 }
 
-test('[LEDGER-618.1] says below the discount, in the secondary color, that an item has no name, though the items come to the amount, stops nothing, and says it only under By item', async () => {
+test('[LEDGER-618.1] says below the discount, in the secondary color, that an item has no name, though the items come to the amount, stops nothing, and says nothing of it once the split is Equally', async () => {
   const { secondary } = await textColors();
   await scanNameless();
 
@@ -1217,7 +1220,7 @@ test('[LEDGER-618.1] says nothing on Edit Expense', async () => {
 // The words in Traditional Chinese
 
 // The helpers of the form and the details go by their English names, so these read the screen.
-test('[LEDGER-612.1] [LEDGER-614.1] [LEDGER-617.1] says in Traditional Chinese what the discount is, that it is more than the items and that the items are off', async () => {
+test('[LEDGER-612.2] [LEDGER-614.1] [LEDGER-617.1] says in Traditional Chinese what the discount is, that it is more than the items and that the items are off', async () => {
   await scanThenByItem(MISREAD);
   await fillDiscount('0.50');
 

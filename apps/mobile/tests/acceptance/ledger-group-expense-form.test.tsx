@@ -2117,7 +2117,7 @@ test('[LEDGER-58.1] keeps the order of the split after a restart, for the stored
 
 // The split's fields are form fields
 
-test('[LEDGER-59.5] asks before discarding when only the switch was turned on', async () => {
+test('[LEDGER-59.6] asks before discarding when only the switch was turned on', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await setSplit(true);
@@ -2129,7 +2129,7 @@ test('[LEDGER-59.5] asks before discarding when only the switch was turned on', 
   expect(formTitle()).toBe('New Expense');
 });
 
-test('[LEDGER-59.5] closes without asking when the switch was turned on and off again', async () => {
+test('[LEDGER-59.6] closes without asking when the switch was turned on and off again', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -2141,7 +2141,7 @@ test('[LEDGER-59.5] closes without asking when the switch was turned on and off 
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-59.5] enables Save when only the payer changes, and disables it once the payer is changed back', async () => {
+test('[LEDGER-59.6] enables Save when only the payer changes, and disables it once the payer is changed back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2153,7 +2153,7 @@ test('[LEDGER-59.5] enables Save when only the payer changes, and disables it on
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] enables Save when only a payer is added, and disables it once they are taken out again', async () => {
+test('[LEDGER-59.6] enables Save when only a payer is added, and disables it once they are taken out again', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2166,7 +2166,7 @@ test('[LEDGER-59.5] enables Save when only a payer is added, and disables it onc
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] enables Save, and asks before discarding, when only what the payers pay changes', async () => {
+test('[LEDGER-59.6] enables Save, and asks before discarding, when only what the payers pay changes', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
@@ -2178,7 +2178,7 @@ test('[LEDGER-59.5] enables Save, and asks before discarding, when only what the
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.5] disables Save again once the payers pay what they paid, however it is typed', async () => {
+test('[LEDGER-59.6] disables Save again once the payers pay what they paid, however it is typed', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
@@ -2192,7 +2192,7 @@ test('[LEDGER-59.5] disables Save again once the payers pay what they paid, howe
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] keeps Save disabled when the amount typed for a payer is what they paid anyway', async () => {
+test('[LEDGER-59.6] keeps Save disabled when the amount typed for a payer is what they paid anyway', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2203,7 +2203,7 @@ test('[LEDGER-59.5] keeps Save disabled when the amount typed for a payer is wha
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] keeps Save disabled when the payers change places and each still pays the same', async () => {
+test('[LEDGER-59.6] keeps Save disabled when the payers change places and each still pays the same', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -2224,7 +2224,7 @@ test('[LEDGER-59.5] keeps Save disabled when the payers change places and each s
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] enables Save when the payers change places and the uneven cent goes to the other', async () => {
+test('[LEDGER-59.6] enables Save when the payers change places and the uneven cent goes to the other', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2236,7 +2236,7 @@ test('[LEDGER-59.5] enables Save when the payers change places and the uneven ce
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-59.5] counts text that is no amount in a payer field as a change, so Cancel asks before discarding', async () => {
+test('[LEDGER-59.6] counts text that is no amount in a payer field as a change, so Cancel asks before discarding', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2248,7 +2248,7 @@ test('[LEDGER-59.5] counts text that is no amount in a payer field as a change, 
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.5] enables Save, and asks before discarding, when only the people in the split change', async () => {
+test('[LEDGER-59.6] enables Save, and asks before discarding, when only the people in the split change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2261,7 +2261,7 @@ test('[LEDGER-59.5] enables Save, and asks before discarding, when only the peop
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test('[LEDGER-59.5] keeps Save disabled when the people in the split change places and each share stays the same', async () => {
+test('[LEDGER-59.6] keeps Save disabled when the people in the split change places and each share stays the same', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -2282,7 +2282,7 @@ test('[LEDGER-59.5] keeps Save disabled when the people in the split change plac
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] enables Save when the people in the split change places and the uneven cent goes to another', async () => {
+test('[LEDGER-59.6] enables Save when the people in the split change places and the uneven cent goes to another', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2300,7 +2300,7 @@ test('[LEDGER-59.5] enables Save when the people in the split change places and 
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-59.5] locks the switch, the rows under it and the payer fields while the expense is saved', async () => {
+test('[LEDGER-59.6] locks the switch, the rows under it and the payer fields while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({

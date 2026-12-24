@@ -25,7 +25,7 @@ import type { ReceiptSource } from './receipt-scanner';
 import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
 import { usedStore, type ScannedStore } from './scanned-store';
 import { ITEM_LIMIT } from './split';
-import type { ExpenseFormEditor } from './use-expense-form';
+import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
@@ -200,7 +200,7 @@ const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 
 /**
- * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.2, LEDGER-615.1), in the
+ * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.2, LEDGER-615.2), in the
  * place of what an earlier one gave it and the user left alone (LEDGER-581.2, LEDGER-616.1).
  */
 function fillIn(
@@ -237,7 +237,7 @@ function fillIn(
   takeScannedStore(scannedStore);
   const { givenBy, items: held, discount } = latestForm.current;
   const isEmpty = [
-    discount,
+    hasDiscount(latestForm.current) ? discount : '',
     ...held.flatMap(({ name, amount }) => [name, amount]),
   ].every((text) => !text.trim());
   if (givenBy.items !== 'scan' && !(hasItems && isEmpty)) return;

@@ -187,7 +187,7 @@ const canSave = () => !formButton('Save').disabled;
 
 // The row
 
-test('[LEDGER-612.1] shows Discount under Add Item once there is an item, empty and hinting 0.00, above what is left over, and no field takes focus for it', async () => {
+test('[LEDGER-612.2] shows Discount under Add Item once there is an item, empty and hinting 0.00, above what is left over, and no field takes focus for it', async () => {
   await newByItem();
   expect(discountField()).toBeNull();
 
@@ -209,7 +209,7 @@ test('[LEDGER-612.1] shows Discount under Add Item once there is an item, empty 
 });
 
 test.each(['20', '２０', '20,00'])(
-  '[LEDGER-612.1] [LEDGER-293.3] takes %p off the items together: what is left over grows by it, and the items stay as they are',
+  '[LEDGER-612.2] [LEDGER-293.3] takes %p off the items together: what is left over grows by it, and the items stay as they are',
   async (typed) => {
     await newByItem(WINE, STEAK);
     expect(leftOver()).toBe('Left over $5.01, Shared equally');
@@ -227,7 +227,7 @@ test.each(['20', '２０', '20,00'])(
 );
 
 test.each(['', '0', '0.00'])(
-  '[LEDGER-612.1] [LEDGER-284.6] has no discount while the field holds %p: the shares are those of the items alone',
+  '[LEDGER-612.2] [LEDGER-284.6] has no discount while the field holds %p: the shares are those of the items alone',
   async (typed) => {
     await newByItem(WINE, STEAK);
     await fillDiscount('20');
@@ -240,7 +240,7 @@ test.each(['', '0', '0.00'])(
   },
 );
 
-test('[LEDGER-612.1] keeps the row while it holds something after the last item is removed, and drops it once it is cleared', async () => {
+test('[LEDGER-612.2] keeps the row while it holds something after the last item is removed, and drops it once it is cleared', async () => {
   await newByItem({ amount: '30' });
   await fillDiscount('5');
 
@@ -251,14 +251,14 @@ test('[LEDGER-612.1] keeps the row while it holds something after the last item 
   expect(discountField()).toBeNull();
 });
 
-test('[LEDGER-612.1] hints 0 in a currency without decimals', async () => {
+test('[LEDGER-612.2] hints 0 in a currency without decimals', async () => {
   await newYenByItem('1000', {});
 
   expect(shownField()).toHaveProp('placeholder', '0');
 });
 
 test.each(['Equally', 'By percentage', 'By amount'] as const)(
-  '[LEDGER-612.1] shows no Discount while the split is %s, and what it held once it is By item again',
+  '[LEDGER-612.2] shows no Discount while the split is %s, and what it held once it is By item again',
   async (way) => {
     await newByItem({ amount: '30' });
     await fillDiscount('5');
@@ -349,7 +349,7 @@ test('[LEDGER-284.6] takes a discount off in a currency without decimals', async
 
 // Items that are over the amount, and a discount that is over the items
 
-test('[LEDGER-302.2] counts the discount when it says by how much the items are over, and lets Add be tapped once they come to the amount', async () => {
+test('[LEDGER-302.3] counts the discount when it says by how much the items are over, and lets Add be tapped once they come to the amount', async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
   expect(itemSentenceTexts()).toEqual(['The items are $9.99 over.']);
 
@@ -402,7 +402,7 @@ test('[LEDGER-614.1] says it whatever the amount is, and says nothing of items t
   ]);
 });
 
-test('[LEDGER-614.1] [LEDGER-302.2] takes a discount of more than the amount, as long as it is not more than the items', async () => {
+test('[LEDGER-614.1] [LEDGER-302.3] takes a discount of more than the amount, as long as it is not more than the items', async () => {
   await newByItem({ amount: '95' });
   await fillForm({ amount: '35' });
   expect(canAdd()).toBe(false);
@@ -447,7 +447,7 @@ test('[LEDGER-614.1] says it in yen on Edit Expense, and disables Save', async (
 
 // One of the form's split fields
 
-test('[LEDGER-613.1] leaves what is typed in it when the split, the people sharing, the amount or the items change', async () => {
+test('[LEDGER-613.2] leaves what is typed in it when the split, the people sharing, the amount or the items change', async () => {
   await newByItem({ amount: '30' });
   await fillDiscount('5');
 
@@ -472,7 +472,7 @@ async function editWithTenOff() {
   expect(canSave()).toBe(false);
 }
 
-test('[LEDGER-613.1] counts another discount, and an empty one, as a change, and one only written in another way as none', async () => {
+test('[LEDGER-613.2] counts another discount, and an empty one, as a change, and one only written in another way as none', async () => {
   await editWithTenOff();
 
   await fillDiscount('9');
@@ -487,7 +487,7 @@ test('[LEDGER-613.1] counts another discount, and an empty one, as a change, and
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-613.1] counts text that is no amount in it as a change, with Save disabled', async () => {
+test('[LEDGER-613.2] counts text that is no amount in it as a change, with Save disabled', async () => {
   await editWithTenOff();
 
   await fillDiscount('12abc');
@@ -499,7 +499,7 @@ test('[LEDGER-613.1] counts text that is no amount in it as a change, with Save 
 });
 
 test.each(['12abc', '10.999', '-1', '00', '.0', '10000000000.00'])(
-  '[LEDGER-613.1] disables Add without a sentence or a Left over row while it holds %p',
+  '[LEDGER-613.2] disables Add without a sentence or a Left over row while it holds %p',
   async (typed) => {
     await newByItem({ amount: '40' });
     await fillDiscount('4');
@@ -519,7 +519,7 @@ test.each([
   ['a discount of more than the items', '50', false],
   ['text that is no amount', '12abc', false],
 ])(
-  '[LEDGER-613.1] [LEDGER-614.1] [LEDGER-293.3] lets %s in it count for nothing under another split',
+  '[LEDGER-613.2] [LEDGER-614.1] [LEDGER-293.3] lets %s in it count for nothing under another split',
   async (_, typed, byItem) => {
     await newByItem({ amount: '40' });
     await fillDiscount(typed);
@@ -538,7 +538,7 @@ test.each([
   },
 );
 
-test('[LEDGER-613.1] [LEDGER-59.5] locks it while the expense is saved', async () => {
+test('[LEDGER-613.2] [LEDGER-59.6] locks it while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense(DINNER);
@@ -553,7 +553,7 @@ test('[LEDGER-613.1] [LEDGER-59.5] locks it while the expense is saved', async (
   await expectFormClosed();
 });
 
-test('[LEDGER-613.1] [LEDGER-60.6] locks it, with what is stored, when someone in the split was removed, and keeps the discount and the shares', async () => {
+test('[LEDGER-613.2] [LEDGER-60.6] locks it, with what is stored, when someone in the split was removed, and keeps the discount and the shares', async () => {
   const { dinner } = await addDinner();
   expect(amountsOf(dinner)).toEqual(DISCOUNTED);
   await removeFromGroup('Brisbane', 'Blake');

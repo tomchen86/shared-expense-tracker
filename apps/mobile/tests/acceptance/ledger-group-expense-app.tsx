@@ -811,8 +811,8 @@ export async function fillLeftOverPercentages(...entries: [string, string][]) {
   }
 }
 
-// By item: a row of fields and a For row for each item (LEDGER-300.2, LEDGER-301.1), Add
-// Item, and the sentences about the items (LEDGER-302.2, LEDGER-303.1). Items are counted
+// By item: a row of fields and a For row for each item (LEDGER-300.3, LEDGER-301.1), Add
+// Item, and the sentences about the items (LEDGER-302.3, LEDGER-303.1). Items are counted
 // from 1, as the form numbers them.
 
 export const ITEM_LIMIT = 'An expense can have up to 100 items.';
@@ -886,8 +886,8 @@ export const itemsNoticeText = () => {
   return notice === null ? undefined : textOf(notice);
 };
 
-// The discount under By item (LEDGER-612.1), and what the form says below it: the items or the
-// discount are over (LEDGER-302.2, LEDGER-614.1), or a receipt's items do not come to the
+// The discount under By item (LEDGER-612.2), and what the form says below it: the items or the
+// discount are over (LEDGER-302.3, LEDGER-614.1), or a receipt's items do not come to the
 // amount (LEDGER-617.1).
 
 /** The form's Discount field, or null when it shows none. */

@@ -196,7 +196,7 @@ export const expenseAmountSplitMigration = `
  * it has no amounts there. Its items, in the form's order from 1, each with a name or none
  * and an amount, and the people of an item that is not for everyone in the split. The rules
  * the import checks beyond these (no more than 100 items, no empty name, people in the
- * split) are BACKUP-44.3's. Without rowids, as the tables before. The discount on all the
+ * split) are BACKUP-44.4's. Without rowids, as the tables before. The discount on all the
  * items is null when there is none (ADR-0090).
  */
 export const expenseItemSplitMigration = `
@@ -218,6 +218,26 @@ export const expenseItemSplitMigration = `
     participant TEXT NOT NULL,
     PRIMARY KEY (expenseId, position, participant),
     FOREIGN KEY (expenseId, position) REFERENCES expense_split_items(expenseId, position) ON DELETE CASCADE
+  ) WITHOUT ROWID;
+`;
+
+/**
+ * The items of a personal expense (LEDGER-635.1), which has no split for them to go with
+ * (ADR-0091): in the form's order from 1, each with a name or none and an amount; and the
+ * discount on all of them, with no row when there is none. The rules the import checks beyond
+ * these are BACKUP-113.1's. Without rowids, as the tables before.
+ */
+export const personalExpenseItemsMigration = `
+  CREATE TABLE personal_expense_items (
+    expenseId TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (typeof(position) = 'integer' AND position > 0),
+    name TEXT CHECK (name IS NULL OR typeof(name) = 'text'),
+    amountMinor INTEGER NOT NULL CHECK (typeof(amountMinor) = 'integer' AND amountMinor BETWEEN 0 AND 999999999999),
+    PRIMARY KEY (expenseId, position)
+  ) WITHOUT ROWID;
+  CREATE TABLE personal_expense_discounts (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    discountMinor INTEGER NOT NULL CHECK (typeof(discountMinor) = 'integer' AND discountMinor BETWEEN 1 AND 999999999999)
   ) WITHOUT ROWID;
 `;
 
