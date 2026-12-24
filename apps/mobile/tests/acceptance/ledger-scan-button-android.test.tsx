@@ -241,7 +241,7 @@ test.each([
     "This phone can't scan with the camera. Choose a photo or a file instead.",
   ],
 ])(
-  '[LEDGER-583.1] offers a photo and a file at every tap where the document camera %s',
+  '[LEDGER-583.2] offers a photo and a file at every tap where the document camera %s',
   async (_, documentCamera, message) => {
     onAndroid(documentCamera);
     await openForm();

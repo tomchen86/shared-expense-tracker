@@ -1,7 +1,7 @@
 import { categoryLabels, displayName } from '../categories/display';
 import type { Translate, LabelKey } from '../ui/i18n';
 import { useMessages } from '../ui/i18n/provider';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useRoute } from 'expo-router/react-navigation';
 import { cleanSyncText } from '@shared-expense/domain';
 import { CategoryForm } from '../categories/category-form';
 import { isReadOnlyGroup } from '../groups';
@@ -23,6 +24,7 @@ import { useThemeColors } from '../ui/theme';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 import { useRevealBelow } from '../ui/use-reveal-below';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
+import { claimScan } from './chosen-scan';
 import { StoreField, StoreSheet } from './store-field';
 import {
   useExpenseForm,
@@ -46,6 +48,9 @@ import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const { key } = useRoute();
+  // Now, not when the scan can start: this form may close before that.
+  useEffect(() => claimScan(key), [key]);
   return <ExpenseFormScreen initialGroupId={groupId} />;
 }
 

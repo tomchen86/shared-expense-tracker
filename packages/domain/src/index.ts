@@ -4,6 +4,7 @@ export * from './ledger/percentage';
 export * from './ledger/proportion';
 export * from './ledger/parts';
 export * from './ledger/receipt';
+export * from './ledger/invoice';
 export * from './ledger/format-currency';
 export * from './insights/insights';
 export * from './categories/categories';
@@ -55,4 +56,5 @@ export {
 } from './sync/sync';
 export * from './sync/snapshot';
 export * from './sync/text';
+export * from './sync/utf8';
 export * from './sync/duplicates';

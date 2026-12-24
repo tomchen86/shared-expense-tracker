@@ -8,7 +8,7 @@ tags:
 #
 # Only a device tells a tap from a long press, and shows the menu that iOS draws. The flow ends where
 # the scan with the camera begins. On such an emulator, which cannot download Google's scanner, that
-# is a message of LEDGER-583.1. On a simulator it is any of the three that LEDGER-585.1 names.
+# is a message of LEDGER-583.2. On a simulator it is any of the three that LEDGER-585.1 names.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
