@@ -7,9 +7,15 @@ import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
 import { initializeDatabase, type Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+import * as typedKeys from '../../src/ui/typed-keys';
 
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ currencyCode: 'AUD' }],
+}));
+
+jest.mock('../../src/ui/typed-keys', () => ({
+  __esModule: true,
+  typedKeysAreKept: false,
 }));
 
 let database: Database;
@@ -154,4 +160,22 @@ test('fails on a name the seed does not define, or a field it does not have', as
       expenses: [{ title: 'Dinner', amount: '12', paid_by: 'Casey' }],
     } as unknown as Seed),
   ).rejects.toThrow("The seed's expenses have no field paid_by");
+});
+
+test('fails where a flow needs typed keys kept and the app does not keep them', async () => {
+  const identity = await initializeDatabase(
+    database,
+    appMigrations,
+    false,
+    ensureLocalIdentity,
+  );
+
+  await expect(
+    applySeed(database, identity, { name: 'Taylor', needsTypedKeysKept: true }),
+  ).rejects.toThrow('The app does not keep typed keys (ADR-0093)');
+
+  jest.replaceProperty(typedKeys, 'typedKeysAreKept', true);
+  await expect(
+    applySeed(database, identity, { name: 'Taylor', needsTypedKeysKept: true }),
+  ).resolves.toMatchObject({ name: 'Taylor' });
 });
