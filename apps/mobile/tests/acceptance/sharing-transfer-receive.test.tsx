@@ -102,12 +102,15 @@ import {
 } from './sharing-invite-app';
 import { forgetLinks } from './sharing-invite-link-app';
 import {
+  BRISBANE_CARD,
   BRISBANE_ID as INVITED_ID,
   BRISBANE_LINK,
   CODE_A,
+  S,
   WAITING as WAITING_FOR_APPROVAL,
   brisbaneInvites,
   brisbaneInvitesWithTwoPhones,
+  invites,
   isCancelling,
   joinLines,
   joined as joinedAs,
@@ -3408,6 +3411,133 @@ describe('SHARING-517.1 and 518.1', () => {
       expect(theConnection().state).toBe('closed by the app');
     },
   );
+});
+
+describe('SHARING-520.1', () => {
+  const NOT_JOINED = [
+    'Unable to Join Group',
+    'The data on this phone was replaced before it finished joining Brisbane. To join, open the invite link again, or ask a member for a new one.',
+  ];
+  const asksForSnapshot = ({
+    method,
+    path: asked,
+  }: {
+    method: string;
+    path: string;
+  }) => method === 'GET' && /^\/groups\/[^/]+\/snapshot$/.test(asked);
+  const downloadsSnapshot = ({
+    method,
+    path: asked,
+  }: {
+    method: string;
+    path: string;
+  }) => method === 'GET' && /^\/groups\/[^/]+\/snapshots\//.test(asked);
+
+  /**
+   * A member approves the phone's request and its room says so. The phone starts to join,
+   * and gets no answer about the snapshot until the function this resolves with is called,
+   * which resolves once joining has ended.
+   */
+  async function startsToJoin(groupId = INVITED_ID) {
+    const answered = keepAnswersBack(asksForSnapshot);
+    memberApproves({ groupId });
+    await roomTells(CODE_A, REQUESTS);
+    await until(() => received().some(asksForSnapshot), 'the question');
+    return async () => {
+      await answered();
+      await until(() => received().some(downloadsSnapshot), 'the download');
+      await settle();
+      await settle();
+    };
+  }
+
+  /** Neither the group nor a request for it is on the Groups root screen. */
+  async function expectNothingOfBrisbane(phone: Phone) {
+    expect(heldOn(phone).groups).not.toContain('Brisbane');
+    await tapTab('Groups');
+    expect(screen.queryByText('Brisbane')).toBeNull();
+  }
+
+  test('[SHARING-520.1] says that the phone has not joined once the app is back after a move, when joining ended before the finish request was answered', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    const snapshotComes = await startsToJoin();
+    const finishAnswered = keepAnswersBack(isFinish);
+    await pressAlertButton('Replace');
+    await until(() => finishes().length > 0, 'the request that finishes');
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before + 1);
+    await finishAnswered();
+    expect(await alertNumber(before + 2)).toEqual(NOT_JOINED);
+    expect(lastAlertButtons()).toEqual([['OK', undefined]]);
+    expect(selectedTab()).toBe('Expenses');
+    expect(heldOn(phone).groups).toEqual(['Osaka']);
+    await expectNothingOfBrisbane(phone);
+  });
+
+  test('[SHARING-520.1] says so once joining has ended, when the app is back after a move by then', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    const snapshotComes = await startsToJoin();
+    await replace();
+    expect(alertsShown()).toHaveLength(before + 1);
+
+    await snapshotComes();
+
+    expect(await alertNumber(before + 2)).toEqual(NOT_JOINED);
+    await expectNothingOfBrisbane(phone);
+  });
+
+  test('[SHARING-520.1] says so after an import', async () => {
+    roomsAre('open');
+    const { phone } = await startNewPhone({ name: 'Sam' });
+    const exported = await exportData();
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    const snapshotComes = await startsToJoin();
+    await tapTab('Settings');
+    await importFile(exported.copy);
+    const before = alertsShown().length;
+
+    await snapshotComes();
+
+    expect(await alertNumber(before + 1)).toEqual(NOT_JOINED);
+    await expectNothingOfBrisbane(phone);
+  });
+
+  test('[SHARING-520.1] says nothing when the move has brought the group as a shared ledger', async () => {
+    roomsAre('open');
+    const { dana, brisbane, phone } = await ready();
+    startInviteApi();
+    invites(CODE_A, S, BRISBANE_CARD, brisbane);
+    await openLink(BRISBANE_LINK);
+    await typeName('Sam');
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await showMove();
+    await toConfirmation(dana);
+    const before = alertsShown().length;
+    const snapshotComes = await startsToJoin(brisbane);
+    await replace();
+
+    await snapshotComes();
+
+    expect(alertsShown()).toHaveLength(before);
+    expect(heldOn(phone).groups).toEqual(['Brisbane']);
+    expect(await copyOn(phone, brisbane)).toBeUndefined();
+    expect(keyEntry(brisbane)).toBe(hex(dana.keys[brisbane]));
+  });
 });
 
 describe('SHARING-210.2', () => {
