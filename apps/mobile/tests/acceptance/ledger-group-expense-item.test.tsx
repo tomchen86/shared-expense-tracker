@@ -323,7 +323,7 @@ test('[LEDGER-282.3] keeps the items and who shares each when the way is changed
   expect(itemsFor()).toEqual(['Taylor (You) and Casey']);
 });
 
-test('[LEDGER-282.3] [LEDGER-293.2] keeps one way to split what is left over for By amount and By item', async () => {
+test('[LEDGER-282.3] [LEDGER-293.3] keeps one way to split what is left over for By amount and By item', async () => {
   await newByItem({ name: 'Wine', amount: '30', for: [YOU, 'Casey'] });
 
   await chooseLeftOver('In proportion');
@@ -333,7 +333,7 @@ test('[LEDGER-282.3] [LEDGER-293.2] keeps one way to split what is left over for
   expect(leftOver()).toBe('Left over $100.01, In proportion');
 });
 
-test('[LEDGER-282.3] [LEDGER-293.2] [LEDGER-294.1] [LEDGER-295.1] keeps one set of people sharing what is left over, and one set of its percentages, for By amount and By item', async () => {
+test('[LEDGER-282.3] [LEDGER-293.3] [LEDGER-294.1] [LEDGER-295.1] keeps one set of people sharing what is left over, and one set of its percentages, for By amount and By item', async () => {
   await newByItem({ amount: '30' });
 
   await pressLeftOverSharers(YOU);
@@ -353,7 +353,7 @@ test('[LEDGER-282.3] [LEDGER-293.2] [LEDGER-294.1] [LEDGER-295.1] keeps one set 
 
 // The items
 
-test('[LEDGER-300.1] shows no item, only Add Item under Split, right after By item is chosen', async () => {
+test('[LEDGER-300.2] shows no item, only Add Item under Split, right after By item is chosen', async () => {
   await newDinner();
 
   await chooseWay('By item');
@@ -364,7 +364,7 @@ test('[LEDGER-300.1] shows no item, only Add Item under Split, right after By it
   expect(inTreeOrder(splitRow('Split'), shownButton('Add Item'))).toBe(true);
 });
 
-test('[LEDGER-300.1] adds an item with Remove item 1, an empty name hinting Item 1, an empty amount hinting 0.00 and For, Everyone, above Add Item', async () => {
+test('[LEDGER-300.2] adds an item with Remove item 1, an empty name hinting Item 1, an empty amount hinting 0.00 and For, Everyone, above Add Item', async () => {
   await newByItem();
 
   await addItem();
@@ -388,7 +388,7 @@ test('[LEDGER-300.1] adds an item with Remove item 1, an empty name hinting Item
   ).toBe(true);
 });
 
-test('[LEDGER-300.1] adds a second empty item for everyone under the first, which keeps what it holds', async () => {
+test('[LEDGER-300.2] adds a second empty item for everyone under the first, which keeps what it holds', async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await addItem();
@@ -412,7 +412,7 @@ test('[LEDGER-300.1] adds a second empty item for everyone under the first, whic
   ).toBe(true);
 });
 
-test('[LEDGER-300.1] focuses the name field of each item Add Item adds, and not its amount field', async () => {
+test('[LEDGER-300.2] focuses the name field of each item Add Item adds, and not its amount field', async () => {
   await newByItem();
 
   await addItem();
@@ -424,7 +424,7 @@ test('[LEDGER-300.1] focuses the name field of each item Add Item adds, and not 
   expect(itemAmountField(2).props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-300.1] focuses no item field when By item is chosen again after Add Item', async () => {
+test('[LEDGER-300.2] focuses no item field when By item is chosen again after Add Item', async () => {
   await newByItem();
   await addItem();
   await chooseWay('Equally');
@@ -436,7 +436,7 @@ test('[LEDGER-300.1] focuses no item field when By item is chosen again after Ad
   expect(itemAmountField(1).props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-300.1] focuses none of the stored items when Edit Expense opens', async () => {
+test('[LEDGER-300.2] focuses none of the stored items when Edit Expense opens', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner();
 
@@ -449,7 +449,7 @@ test('[LEDGER-300.1] focuses none of the stored items when Edit Expense opens', 
   }
 });
 
-test('[LEDGER-300.1] removes the item pressed: those after it move up with what they hold and who shares them, under new numbers', async () => {
+test('[LEDGER-300.2] removes the item pressed: those after it move up with what they hold and who shares them, under new numbers', async () => {
   await newByItem(
     { name: 'Wine', amount: '30' },
     { amount: '5' },
@@ -466,7 +466,7 @@ test('[LEDGER-300.1] removes the item pressed: those after it move up with what 
   expect(removeButtons()).toEqual(['Remove item 1', 'Remove item 2']);
 });
 
-test('[LEDGER-300.1] leaves only Add Item when the only item is removed', async () => {
+test('[LEDGER-300.2] leaves only Add Item when the only item is removed', async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await removeItem(1);
@@ -478,7 +478,7 @@ test('[LEDGER-300.1] leaves only Add Item when the only item is removed', async 
 });
 
 test.each(['Equally', 'By percentage', 'By amount'] as const)(
-  '[LEDGER-300.1] shows no item field, Remove item, For or Add Item while the way is %s',
+  '[LEDGER-300.2] shows no item field, Remove item, For or Add Item while the way is %s',
   async (way) => {
     await newByItem({ name: 'Wine', amount: '30' });
 
@@ -491,7 +491,7 @@ test.each(['Equally', 'By percentage', 'By amount'] as const)(
   },
 );
 
-test('[LEDGER-300.1] [LEDGER-66.6] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
+test('[LEDGER-300.2] [LEDGER-66.7] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
   await startWithGroups(BRISBANE);
   await addItemDinner({
     items: [
@@ -516,14 +516,14 @@ test('[LEDGER-300.1] [LEDGER-66.6] stores the name of an item without the spaces
   ]);
 });
 
-test("[LEDGER-300.1] reads full-width digits and a comma in an item's amount field", async () => {
+test("[LEDGER-300.2] reads full-width digits and a comma in an item's amount field", async () => {
   await newByItem({ amount: '２０,５' });
 
   expect(leftOver()).toBe('Left over $79.51, Shared equally');
 });
 
 test.each(['0', '0.0', '0.00', '０'])(
-  "[LEDGER-300.1] takes %p in an item's amount field for 0",
+  "[LEDGER-300.2] takes %p in an item's amount field for 0",
   async (typed) => {
     await newByItem({ amount: typed });
 
@@ -533,7 +533,7 @@ test.each(['0', '0.0', '0.00', '０'])(
   },
 );
 
-test("[LEDGER-300.1] keeps the items as they are when the form's amount changes, and the amount as typed", async () => {
+test("[LEDGER-300.2] keeps the items as they are when the form's amount changes, and the amount as typed", async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await fillForm({ amount: '90' });
@@ -542,7 +542,7 @@ test("[LEDGER-300.1] keeps the items as they are when the form's amount changes,
   expect(formAmountField()).toHaveProp('value', '90');
 });
 
-test("[LEDGER-300.1] hints 0 in an item's amount field of a currency without decimals", async () => {
+test("[LEDGER-300.2] hints 0 in an item's amount field of a currency without decimals", async () => {
   await newYenByItem('1000', EVERYONE);
 
   await addItem();
@@ -714,7 +714,7 @@ test('[LEDGER-301.1] takes a person taken out of the split out of the items whil
 
 // Items that add up to more than the form's amount
 
-test('[LEDGER-302.1] says by how much the items are over under Add Item, shows no Left over row, and disables Add', async () => {
+test('[LEDGER-302.2] says by how much the items are over under Add Item, shows no Left over row, and disables Add', async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   expect(itemsNoticeText()).toBe('The items are $9.99 over.');
@@ -723,7 +723,7 @@ test('[LEDGER-302.1] says by how much the items are over under Add Item, shows n
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test("[LEDGER-302.1] says nothing and enables Add once the items add up to the form's amount, with no Left over row", async () => {
+test("[LEDGER-302.2] says nothing and enables Add once the items add up to the form's amount, with no Left over row", async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   await fillItem(1, { amount: '70.01' });
@@ -733,7 +733,7 @@ test("[LEDGER-302.1] says nothing and enables Add once the items add up to the f
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-302.1] says nothing once an item is removed and the rest are under the amount', async () => {
+test('[LEDGER-302.2] says nothing once an item is removed and the rest are under the amount', async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   await removeItem(2);
@@ -743,7 +743,7 @@ test('[LEDGER-302.1] says nothing once an item is removed and the rest are under
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test("[LEDGER-302.1] keeps the items and the amount typed, and says the items are over, when the form's amount is lowered under them", async () => {
+test("[LEDGER-302.2] keeps the items and the amount typed, and says the items are over, when the form's amount is lowered under them", async () => {
   await newByItem({ amount: '70.01' }, { amount: '30' });
 
   await fillForm({ amount: '90' });
@@ -767,7 +767,7 @@ test.each([
   '0.000',
   '10000000000.00',
 ])(
-  "[LEDGER-302.1] disables Add without the sentence or a Left over row while an item's amount field holds %p",
+  "[LEDGER-302.2] disables Add without the sentence or a Left over row while an item's amount field holds %p",
   async (typed) => {
     await newByItem({ amount: '40' }, {});
     expect(formButton('Add').disabled).toBe(false);
@@ -781,7 +781,7 @@ test.each([
 );
 
 test.each(['', '0', '12abc'])(
-  "[LEDGER-302.1] says nothing about items that are over while the form's amount is %p",
+  "[LEDGER-302.2] says nothing about items that are over while the form's amount is %p",
   async (amount) => {
     await newByItem({ amount: '80' }, { amount: '30' });
     expect(itemsNoticeText()).toBe('The items are $9.99 over.');
@@ -794,7 +794,7 @@ test.each(['', '0', '12abc'])(
   },
 );
 
-test('[LEDGER-302.1] lets what the items hold stop nothing once the way is Equally', async () => {
+test('[LEDGER-302.2] lets what the items hold stop nothing once the way is Equally', async () => {
   await newByItem({ amount: '80' }, { amount: '12abc' });
   expect(formButton('Add').disabled).toBe(true);
 
@@ -804,7 +804,7 @@ test('[LEDGER-302.1] lets what the items hold stop nothing once the way is Equal
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-302.1] disables Save in Edit Expense while the items are over', async () => {
+test('[LEDGER-302.2] disables Save in Edit Expense while the items are over', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ items: ALL_OF_IT });
   await openEditExpense(dinner.id);
@@ -815,7 +815,7 @@ test('[LEDGER-302.1] disables Save in Edit Expense while the items are over', as
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test("[LEDGER-302.1] writes by how much the items are over in the form's currency", async () => {
+test("[LEDGER-302.2] writes by how much the items are over in the form's currency", async () => {
   await newYenByItem('1000', EVERYONE, { amount: '800' }, { amount: '300' });
 
   expect(itemsNoticeText()).toBe('The items are ¥100 over.');
@@ -824,7 +824,7 @@ test("[LEDGER-302.1] writes by how much the items are over in the form's currenc
 // At most 100 items
 
 test(
-  '[LEDGER-303.1] [LEDGER-302.1] [LEDGER-293.2] shows Add Item up to 99 items; at 100 shows the sentence under the last item in its place, with the Left over row or the sentence about items that are over under it; and shows Add Item again once an item is removed',
+  '[LEDGER-303.1] [LEDGER-302.2] [LEDGER-293.3] shows Add Item up to 99 items; at 100 shows the sentence under the last item in its place, with the Left over row or the sentence about items that are over under it; and shows Add Item again once an item is removed',
   async () => {
     await newByItem();
     for (let item = 1; item <= 99; item += 1) await addItem();
@@ -854,7 +854,7 @@ test(
 );
 
 test(
-  '[LEDGER-303.1] [LEDGER-284.5] [LEDGER-66.6] stores 100 items for everyone with the shares Equally gives, all of them on the details and in Edit Expense, which shows no Add Item',
+  '[LEDGER-303.1] [LEDGER-284.6] [LEDGER-66.7] stores 100 items for everyone with the shares Equally gives, all of them on the details and in Edit Expense, which shows no Add Item',
   async () => {
     await startWithGroups(BRISBANE);
     const ids = await memberIds(file, 'Brisbane');
@@ -894,7 +894,7 @@ test(
 
 // The Left over row
 
-test('[LEDGER-293.2] [LEDGER-294.1] shows Left over with the whole amount, Shared equally, under Add Item, and Between, Everyone under it, while By item has no item', async () => {
+test('[LEDGER-293.3] [LEDGER-294.1] shows Left over with the whole amount, Shared equally, under Add Item, and Between, Everyone under it, while By item has no item', async () => {
   await newByItem();
 
   expect(leftOver()).toBe('Left over $100.01, Shared equally');
@@ -908,7 +908,7 @@ test('[LEDGER-293.2] [LEDGER-294.1] shows Left over with the whole amount, Share
   ).toBe(true);
 });
 
-test('[LEDGER-293.2] works out what is left over again as items are added, filled and removed, and hides the row while the items fill the amount', async () => {
+test('[LEDGER-293.3] works out what is left over again as items are added, filled and removed, and hides the row while the items fill the amount', async () => {
   await newByItem({ amount: '30' });
   expect(leftOver()).toBe('Left over $70.01, Shared equally');
 
@@ -919,7 +919,7 @@ test('[LEDGER-293.2] works out what is left over again as items are added, fille
   expect(leftOver()).toBe('Left over $70.01, Shared equally');
 });
 
-test("[LEDGER-293.2] [LEDGER-295.1] lists the three ways for what By item leaves over, and puts each person's field under the row once By percentage is chosen", async () => {
+test("[LEDGER-293.3] [LEDGER-295.1] lists the three ways for what By item leaves over, and puts each person's field under the row once By percentage is chosen", async () => {
   await newByItem({ amount: '30' });
   await openRow('Left over');
   expect(listOptions('Left Over')).toEqual([
@@ -968,7 +968,7 @@ test('[LEDGER-296.2] lets the percentages of what By item leaves over stop nothi
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-293.2] keeps the items, for everyone, with no Left over row and Add disabled, while nobody is in the split', async () => {
+test('[LEDGER-293.3] keeps the items, for everyone, with no Left over row and Add disabled, while nobody is in the split', async () => {
   await newByItem({ amount: '30' });
 
   await pressSharers(...EVERYONE);
@@ -981,7 +981,7 @@ test('[LEDGER-293.2] keeps the items, for everyone, with no Left over row and Ad
 
 // The shares
 
-test('[LEDGER-284.5] splits an item equally between the people it is for, and what is left over between everyone, rounding once: the odd cents to the largest fractions', async () => {
+test('[LEDGER-284.6] splits an item equally between the people it is for, and what is left over between everyone, rounding once: the odd cents to the largest fractions', async () => {
   await newByItem({ amount: '30.01', for: [YOU, 'Casey'] });
 
   expect(leftOver()).toBe('Left over $70.00, Shared equally');
@@ -996,14 +996,14 @@ const newItemForBlakeAndYou = () =>
     for: ['Blake', YOU],
   });
 
-test("[LEDGER-284.5] gives the odd cent of an item to the first of its people in the split's order, not the first of the group, and 0 to a person it is not for", async () => {
+test("[LEDGER-284.6] gives the odd cent of an item to the first of its people in the split's order, not the first of the group, and 0 to a person it is not for", async () => {
   await newItemForBlakeAndYou();
 
   expect(leftOver()).toBeUndefined();
   expect(resultShares()).toEqual(['$50.01', '$50.00', '$0.00']);
 });
 
-test("[LEDGER-284.5] gives the odd cent of an item by the split's order whatever the order its people were pressed in", async () => {
+test("[LEDGER-284.6] gives the odd cent of an item by the split's order whatever the order its people were pressed in", async () => {
   await newItemForBlakeAndYou();
 
   await pressItemPeople(1, 'Blake', 'Blake');
@@ -1012,7 +1012,7 @@ test("[LEDGER-284.5] gives the odd cent of an item by the split's order whatever
   expect(resultShares()).toEqual(['$50.01', '$50.00', '$0.00']);
 });
 
-test('[LEDGER-284.5] rounds once across the items, not each item on its own, as Equally does when every item is for everyone', async () => {
+test('[LEDGER-284.6] rounds once across the items, not each item on its own, as Equally does when every item is for everyone', async () => {
   await newDinner(YOU, 'Casey');
   await fillForm({ amount: '0.03' });
   await chooseWay('By item');
@@ -1028,7 +1028,7 @@ test('[LEDGER-284.5] rounds once across the items, not each item on its own, as 
   expect(resultShares()).toEqual(['$0.02', '$0.01']);
 });
 
-test('[LEDGER-284.5] splits what is left over in proportion to what each person gets from the items, the odd cent to the largest remainder, and nothing to a person no item is for', async () => {
+test('[LEDGER-284.6] splits what is left over in proportion to what each person gets from the items, the odd cent to the largest remainder, and nothing to a person no item is for', async () => {
   await newByItem(...WINE_AND_STEAK);
 
   await chooseLeftOver('In proportion');
@@ -1038,7 +1038,7 @@ test('[LEDGER-284.5] splits what is left over in proportion to what each person 
   expect(resultShares()).toEqual(['$71.44', '$28.57', '$0.00']);
 });
 
-test("[LEDGER-284.5] gives the odd unit of what is left over in proportion to the first in the split when two people get the same from the items, whatever the items' order", async () => {
+test("[LEDGER-284.6] gives the odd unit of what is left over in proportion to the first in the split when two people get the same from the items, whatever the items' order", async () => {
   await newYenByItem(
     '201',
     ['Casey', YOU],
@@ -1052,7 +1052,7 @@ test("[LEDGER-284.5] gives the odd unit of what is left over in proportion to th
   expect(resultShares()).toEqual(['¥101', '¥100']);
 });
 
-test('[LEDGER-284.5] splits what is left over equally when In proportion is chosen with no item, or with items whose amounts are all 0', async () => {
+test('[LEDGER-284.6] splits what is left over equally when In proportion is chosen with no item, or with items whose amounts are all 0', async () => {
   await newByItem();
   await chooseLeftOver('In proportion');
   expect(leftOver()).toBe('Left over $100.01, In proportion');
@@ -1064,7 +1064,7 @@ test('[LEDGER-284.5] splits what is left over equally when In proportion is chos
   expect(resultShares()).toEqual(['$33.34', '$33.34', '$33.33']);
 });
 
-test('[LEDGER-284.5] splits what is left over In proportion with no item between everyone in the split, not those kept for Shared equally', async () => {
+test('[LEDGER-284.6] splits what is left over In proportion with no item between everyone in the split, not those kept for Shared equally', async () => {
   await newByItem();
   await pressLeftOverSharers(YOU);
   expect(resultShares()).toEqual(['$0.00', '$50.01', '$50.00']);
@@ -1074,7 +1074,7 @@ test('[LEDGER-284.5] splits what is left over In proportion with no item between
   expect(resultShares()).toEqual(['$33.34', '$33.34', '$33.33']);
 });
 
-test('[LEDGER-284.5] [LEDGER-294.1] shares what By item leaves over only between the people chosen for it', async () => {
+test('[LEDGER-284.6] [LEDGER-294.1] shares what By item leaves over only between the people chosen for it', async () => {
   await newByItem({ amount: '20', for: [YOU] });
 
   await pressLeftOverSharers(YOU);
@@ -1082,7 +1082,7 @@ test('[LEDGER-284.5] [LEDGER-294.1] shares what By item leaves over only between
   expect(resultShares()).toEqual(['$20.00', '$40.01', '$40.00']);
 });
 
-test('[LEDGER-284.5] [LEDGER-295.1] splits what By item leaves over by percentage, the odd cent to the largest remainder', async () => {
+test('[LEDGER-284.6] [LEDGER-295.1] splits what By item leaves over by percentage, the odd cent to the largest remainder', async () => {
   await newByItemBetween([YOU, 'Casey'], { amount: '98.90', for: [YOU] });
 
   await chooseLeftOver('By percentage');
@@ -1091,7 +1091,7 @@ test('[LEDGER-284.5] [LEDGER-295.1] splits what By item leaves over by percentag
   expect(resultShares()).toEqual(['$99.51', '$0.50']);
 });
 
-test('[LEDGER-284.5] [LEDGER-295.1] rounds once across the items and what is left over By percentage, not each on its own', async () => {
+test('[LEDGER-284.6] [LEDGER-295.1] rounds once across the items and what is left over By percentage, not each on its own', async () => {
   await newByItemBetween([YOU, 'Casey'], { amount: '0.01' });
   await fillForm({ amount: '0.02' });
 
@@ -1102,14 +1102,14 @@ test('[LEDGER-284.5] [LEDGER-295.1] rounds once across the items and what is lef
   expect(resultShares()).toEqual(['$0.01', '$0.01']);
 });
 
-test("[LEDGER-284.5] gives each person just what they get from the items when the items add up to the form's amount", async () => {
+test("[LEDGER-284.6] gives each person just what they get from the items when the items add up to the form's amount", async () => {
   await newByItem({ amount: '70.01' }, { amount: '30', for: ['Casey'] });
 
   expect(leftOver()).toBeUndefined();
   expect(resultShares()).toEqual(['$23.34', '$53.34', '$23.33']);
 });
 
-test("[LEDGER-284.5] works the shares out again from the form's new amount, with the items as they are", async () => {
+test("[LEDGER-284.6] works the shares out again from the form's new amount, with the items as they are", async () => {
   await newByItem(...WINE_AND_STEAK);
   await chooseLeftOver('In proportion');
 
@@ -1124,7 +1124,7 @@ test("[LEDGER-284.5] works the shares out again from the form's new amount, with
   expect(resultShares()).toEqual(['$64.29', '$25.71', '$0.00']);
 });
 
-test('[LEDGER-284.5] splits an amount of a currency without decimals By item', async () => {
+test('[LEDGER-284.6] splits an amount of a currency without decimals By item', async () => {
   await newYenByItem('1000', EVERYONE, { amount: '301', for: [YOU, 'Casey'] });
 
   expect(leftOver()).toBe('Left over ¥699, Shared equally');
@@ -1183,18 +1183,20 @@ async function newWineForCasey() {
   await addItems(EVERYONE, { name: 'Wine', amount: '30', for: ['Casey'] });
 }
 
-test('[LEDGER-50.5] goes back to Equally, with no item, when another group is chosen', async () => {
+test('[LEDGER-50.6] [LEDGER-300.2] goes back to Equally, and keeps the items for everyone in the split, when another group is chosen', async () => {
   await newWineForCasey();
 
   await chooseGroup('Tokyo');
 
   expect(rowValue('Split')).toBe('Equally');
   await chooseWay('By item');
-  expect(itemCount()).toBe(0);
-  expect(leftOver()).toBe('Left over $100.01, Shared equally');
+  expect(itemTexts()).toEqual([['Wine', '30']]);
+  expect(itemsFor()).toEqual(['Everyone']);
+  expect(await itemPeople(1)).toEqual([YOU, 'Casey']);
+  expect(leftOver()).toBe('Left over $70.01, Shared equally');
 });
 
-test('[LEDGER-50.5] keeps By item, the items and who shares each when the same group is chosen again', async () => {
+test('[LEDGER-50.6] keeps By item, the items and who shares each when the same group is chosen again', async () => {
   await newWineForCasey();
 
   await chooseGroup('Brisbane');
@@ -1204,15 +1206,17 @@ test('[LEDGER-50.5] keeps By item, the items and who shares each when the same g
   expect(itemsFor()).toEqual(['Casey']);
 });
 
-test('[LEDGER-50.5] drops the items when the switch is turned off', async () => {
+test('[LEDGER-50.6] [LEDGER-300.2] keeps the items, for everyone in the split, when the switch is turned off and on', async () => {
   await newWineForCasey();
 
   await setSplit(false);
   await setSplit(true);
   await chooseGroup('Brisbane');
+  expect(rowValue('Split')).toBe('Equally');
   await chooseWay('By item');
 
-  expect(itemCount()).toBe(0);
+  expect(itemTexts()).toEqual([['Wine', '30']]);
+  expect(itemsFor()).toEqual(['Everyone']);
 });
 
 // Add
@@ -1329,7 +1333,7 @@ test('[LEDGER-55.5] opens an expense whose items left nothing over with no Left 
 
 // Save
 
-test('[LEDGER-56.8] [LEDGER-287.4] changes an expense split evenly to By item', async () => {
+test('[LEDGER-56.8] [LEDGER-287.5] changes an expense split evenly to By item', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
@@ -1388,7 +1392,7 @@ test('[LEDGER-56.8] works the shares of an expense split By item out again when 
 
 // What the phone keeps of the way
 
-test('[LEDGER-287.4] keeps the items, who shares each and the way left over is split when the app starts again', async () => {
+test('[LEDGER-287.5] keeps the items, who shares each and the way left over is split when the app starts again', async () => {
   const app = await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ leftOver: 'In proportion' });
 
@@ -1398,7 +1402,7 @@ test('[LEDGER-287.4] keeps the items, who shares each and the way left over is s
   expectWineAndAnother();
 });
 
-test('[LEDGER-287.4] keeps no item that has neither a name nor an amount', async () => {
+test('[LEDGER-287.5] keeps no item that has neither a name nor an amount', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ items: [{}, { amount: '20' }, {}] });
 
@@ -1407,7 +1411,7 @@ test('[LEDGER-287.4] keeps no item that has neither a name nor an amount', async
   expect(itemTexts()).toEqual([['', '20.00']]);
 });
 
-test('[LEDGER-287.4] keeps an item that has a name and no amount, and none that has an amount of 0 and no name', async () => {
+test('[LEDGER-287.5] keeps an item that has a name and no amount, and none that has an amount of 0 and no name', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({
     items: [{ name: 'Bread' }, { amount: '0' }],
@@ -1418,7 +1422,7 @@ test('[LEDGER-287.4] keeps an item that has a name and no amount, and none that 
   expect(itemTexts()).toEqual([['Bread', '']]);
 });
 
-test('[LEDGER-287.4] keeps none of the items of an expense saved as Equally', async () => {
+test('[LEDGER-287.5] keeps none of the items of an expense saved as Equally', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
@@ -1439,7 +1443,7 @@ test('[LEDGER-287.4] keeps none of the items of an expense saved as Equally', as
   expect(itemCount()).toBe(0);
 });
 
-test('[LEDGER-287.4] keeps nothing of how left over was to be split when the items leave nothing over', async () => {
+test('[LEDGER-287.5] keeps nothing of how left over was to be split when the items leave nothing over', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({

@@ -35,7 +35,7 @@ export interface ExpenseView extends Expense {
   held?: SyncSplit;
   /** The member whose phone wrote the money such an expense holds now, if its group has one (LEDGER-414.1). */
   changedBy?: GroupMember;
-  /** The way the expense has, on the screens that read it: the details (LEDGER-66.6). */
+  /** The way the expense has, on the screens that read it: the details (LEDGER-66.7). */
   split?: ExpenseSplit;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
   duplicateOf?: string;

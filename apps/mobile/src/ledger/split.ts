@@ -2,6 +2,7 @@ import type { LabelKey } from '../ui/i18n';
 import {
   sameSyncUnitValue,
   splitByPercentage,
+  splitDiscountedParts,
   splitEvenly,
   splitInParts,
   splitInProportion,
@@ -24,7 +25,7 @@ export const WAY_NAMES: Record<SplitWay, LabelKey> = {
   item: 'ledger.itemSplit',
 };
 
-/** The ways to split what the amounts of a split By amount or the items leave, in the Left Over list's order (LEDGER-293.2). */
+/** The ways to split what the amounts of a split By amount or the items leave, in the Left Over list's order (LEDGER-293.3). */
 export type LeftOverWay = 'equally' | 'percentage' | 'proportion';
 
 export const LEFT_OVER_NAMES: Record<LeftOverWay, LabelKey> = {
@@ -34,7 +35,7 @@ export const LEFT_OVER_NAMES: Record<LeftOverWay, LabelKey> = {
 };
 
 /**
- * The Left over setting (LEDGER-287.4): how what the amounts or the items leave is split.
+ * The Left over setting (LEDGER-287.5): how what the amounts or the items leave is split.
  * Shared equally, `between` holds the sharers who share it, and is absent when every sharer
  * does; By percentage, `percentages` holds each sharer's, in the shares' order.
  */
@@ -44,25 +45,27 @@ export interface LeftOverSplit {
   percentages?: number[];
 }
 
-/** What goes with a split By amount (LEDGER-287.4): each sharer's amount, in the shares' order, 0 for none. */
+/** What goes with a split By amount (LEDGER-287.5): each sharer's amount, in the shares' order, 0 for none. */
 export interface AmountSplit extends LeftOverSplit {
   amounts: number[];
 }
 
-/** An item of a split By item (LEDGER-287.4): its name, if any, its amount, and its people unless it is for everyone. */
+/** An item of a split By item (LEDGER-287.5): its name, if any, its amount, and its people unless it is for everyone. */
 export interface SplitItem {
   name?: string;
   amountMinor: number;
   people?: string[];
 }
 
-/** What goes with a split By item (LEDGER-287.4): the items, in the form's order. */
+/** What goes with a split By item (LEDGER-287.5): the items, in the form's order. */
 export interface ItemSplit extends LeftOverSplit {
   items: SplitItem[];
+  /** The discount on all the items, over 0; left out when there is none (LEDGER-612.1). */
+  discountMinor?: number;
 }
 
 /**
- * The way a group's expense has (LEDGER-287.4). By percentage, `percentages` holds one for
+ * The way a group's expense has (LEDGER-287.5). By percentage, `percentages` holds one for
  * each share, in the shares' order; otherwise it is empty. By amount, `byAmount` holds what
  * goes with it, and By item, `byItem`.
  */
@@ -77,7 +80,7 @@ export interface ExpenseSplit {
  * A way to split an amount: evenly between `participants`, by a percentage for each of them,
  * by an amount for each of them or by items, with a way for the rest. With `keptShares`, the
  * shares are those, which the expense was stored with: a form keeps them while its way and
- * its numbers are the ones it opened with and do not give them (LEDGER-284.5).
+ * its numbers are the ones it opened with and do not give them (LEDGER-284.6).
  */
 export interface WayBy {
   participants: string[];
@@ -108,7 +111,7 @@ const isAmount = (amount: number) =>
   Number.isSafeInteger(amount) && amount >= 0;
 
 /**
- * Each person's share of a split By amount (LEDGER-284.5): their own amount, and their part
+ * Each person's share of a split By amount (LEDGER-284.6): their own amount, and their part
  * of what the amounts leave. Undefined when the amounts come to more than `amountMinor`, or
  * the way to split the rest gives no shares.
  */
@@ -161,52 +164,58 @@ function amountShares(
 }
 
 /**
- * Each person's share of a split By item (LEDGER-284.5): the items and what they leave, rounded
+ * Each person's share of a split By item (LEDGER-284.6): the items and what they leave, rounded
  * once across all of them. Each item is a part for its people; what is left is one more
  * part, Shared equally or By percentage, and In proportion is none, so the whole amount
- * scales to the items, or splits evenly between everyone when they come to 0. Undefined when
- * the items come to more than `amountMinor`, or the percentages do not add up to 100.
+ * scales to the items, or splits evenly between everyone when they come to 0. A discount
+ * comes off the items' parts alone. Undefined when the items, less the discount, come to more
+ * than `amountMinor`, the discount to more than the items, or the percentages do not add up
+ * to 100.
  */
 function itemShares(
   amountMinor: number,
   participants: string[],
-  { items, leftOver, between, percentages }: ItemSplit,
+  { items, discountMinor = 0, leftOver, between, percentages }: ItemSplit,
 ): Share<string>[] | undefined {
   const typed = items.reduce((sum, item) => sum + item.amountMinor, 0);
-  const rest = amountMinor - typed;
+  const rest = amountMinor - typed + discountMinor;
   const even = (people: string[]) =>
     people.map((participant) => ({ participant, weight: 1 }));
   const parts: PartOf<string>[] = items.map((item) => ({
     amountMinor: item.amountMinor,
     weights: even(item.people ?? participants),
   }));
+  let restWeights: PartOf<string>['weights'] | undefined;
   if (rest > 0 && leftOver === 'equally')
-    parts.push({
-      amountMinor: rest,
-      weights: even(
-        between
-          ? participants.filter((id) => between.includes(id))
-          : participants,
-      ),
-    });
+    restWeights = even(
+      between
+        ? participants.filter((id) => between.includes(id))
+        : participants,
+    );
   if (rest > 0 && leftOver === 'percentage') {
     if (percentages!.reduce((sum, part) => sum + part, 0) !== 100)
       return undefined;
-    parts.push({
-      amountMinor: rest,
-      weights: participants.map((participant, index) => ({
-        participant,
-        weight: percentages![index],
-      })),
-    });
+    restWeights = participants.map((participant, index) => ({
+      participant,
+      weight: percentages![index],
+    }));
   }
+  if (discountMinor > 0)
+    return splitDiscountedParts(
+      amountMinor,
+      participants,
+      parts,
+      discountMinor,
+      restWeights,
+    );
+  if (restWeights) parts.push({ amountMinor: rest, weights: restWeights });
   return typed === 0 && leftOver === 'proportion'
     ? splitEvenly(amountMinor, participants)
     : splitInParts(amountMinor, participants, parts);
 }
 
 /**
- * Each person's share of `amountMinor` (LEDGER-284.5), or undefined when `by` gives none:
+ * Each person's share of `amountMinor` (LEDGER-284.6), or undefined when `by` gives none:
  * nobody to split between, percentages that do not add up to 100, amounts or items that
  * come to more than it, or kept shares that do not add up to the amount.
  */
@@ -261,6 +270,7 @@ export const SPLIT_COLUMNS = `
     WHERE expenseId = e.id) AS splitPercentages,
   (SELECT leftOver FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitLeftOver,
   (SELECT way FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitByAmountWay,
+  (SELECT discountMinor FROM expense_splits_by_amount WHERE expenseId = e.id) AS splitDiscount,
   (SELECT json_group_array(json_object('name', item.name, 'amountMinor', item.amountMinor,
       'people', json((SELECT json_group_array(participant) FROM expense_split_item_people
         WHERE expenseId = item.expenseId AND position = item.position))))
@@ -278,6 +288,7 @@ export interface SplitColumns {
   splitPercentages: string;
   splitLeftOver: LeftOverWay | null;
   splitByAmountWay: 'amount' | 'item' | null;
+  splitDiscount: number | null;
   splitItems: string;
   splitAmounts: string;
   splitLeftOverPeople: string;
@@ -295,7 +306,7 @@ const byParticipant = <V>(json: string) =>
   new Map(Object.entries(JSON.parse(json) as Record<string, V>));
 
 /**
- * A Left over setting with only what its way uses (LEDGER-287.4, BACKUP-35.2): shared
+ * A Left over setting with only what its way uses (LEDGER-287.5, BACKUP-35.2): shared
  * equally, the people who share it unless everyone does; by percentage, each sharer's.
  */
 const leftOverSetting = (
@@ -309,7 +320,7 @@ const leftOverSetting = (
 });
 
 /**
- * The way an expense has (LEDGER-287.4). Outside a shared ledger, the one the phone stores
+ * The way an expense has (LEDGER-287.5). Outside a shared ledger, the one the phone stores
  * for it. In a shared ledger, the one its record's money gives (SYNC-391.2), unless the
  * stored way was never sent (SYNC-490.1): written as another split than that money carries.
  * A stored way written as the same split is not shown as stored, which an edited export can
@@ -356,7 +367,7 @@ function isUnsent(
   );
 }
 
-/** The way the phone stores for an expense, if any (LEDGER-287.4), whatever its record's money carries. */
+/** The way the phone stores for an expense, if any (LEDGER-287.5), whatever its record's money carries. */
 export function storedSplit(
   expense: { amountMinor: number; shares: Share<string>[] },
   stored: SplitColumns,
@@ -387,6 +398,9 @@ export function storedSplit(
               people: sharers.filter((id) => those.includes(id)),
             }),
           })),
+          ...(stored.splitDiscount !== null && {
+            discountMinor: stored.splitDiscount,
+          }),
         },
       };
     }
@@ -424,8 +438,8 @@ const REST_WAYS = {
 } as const;
 
 /**
- * The split a money unit carries for a way of splitting `amountMinor` (SYNC-435.1): none
- * for Equally. Written as a save stores the way (LEDGER-287.4): no amount of 0, no item
+ * The split a money unit carries for a way of splitting `amountMinor` (SYNC-435.2): none
+ * for Equally. Written as a save stores the way (LEDGER-287.5): no amount of 0, no item
  * with no name and an amount of 0, each name without the blanks around it, and what is left
  * over shared equally by everyone when nothing is.
  */
@@ -463,12 +477,16 @@ export function syncSplit(
     : byItem!.items
         .map((item) => ({
           amountMinor: item.amountMinor,
-          // An item for everyone stores no people (LEDGER-287.4), and names no one.
+          // An item for everyone stores no people (LEDGER-287.5), and names no one.
           participants: participants.filter((id) => item.people?.includes(id)),
           name: item.name?.trim() || null,
         }))
         .filter((row) => row.name !== null || row.amountMinor !== 0);
-  const left = rows.reduce((rest, row) => rest - row.amountMinor, amountMinor);
+  const discount = byItem?.discountMinor;
+  const left = rows.reduce(
+    (rest, row) => rest - row.amountMinor,
+    amountMinor + (discount ?? 0),
+  );
   const between = participants.filter((id) => kept.between?.includes(id));
   return {
     way: byAmount ? 'amount' : 'item',
@@ -484,6 +502,7 @@ export function syncSplit(
             : between.length > 0 && between.length < participants.length
               ? { kind: 'equally', participants: between }
               : EVERYONE,
+    ...(discount !== undefined && { discountMinor: discount }),
   };
 }
 
@@ -500,7 +519,7 @@ export const wayBy = (
 
 /**
  * The way the money of a shared ledger's expense gives it, when the split it carries is one
- * this app writes (SYNC-435.1): `syncSplit` read backwards. Undefined for money with no
+ * this app writes (SYNC-435.2): `syncSplit` read backwards. Undefined for money with no
  * split or with any other split, the format's own Equally included.
  */
 export function wayOfMoney({
@@ -515,9 +534,9 @@ export function wayOfMoney({
     split.participants.some((id, index) => id !== shares[index].participant)
   )
     return undefined;
-  const { participants, rows } = split;
+  const { participants, rows, discountMinor } = split;
   // The rest, whatever its kind: the people it names, and its percentages in the order of
-  // the split's people, which is the format's (SYNC-381.1).
+  // the split's people, which is the format's (SYNC-381.2).
   const rest: {
     kind: SyncSplitRest['kind'];
     participants?: string[];
@@ -528,7 +547,10 @@ export function wayOfMoney({
   );
   if (split.way === 'percentage') return { way: 'percentage', percentages };
   const between = rest.participants ?? [];
-  const left = rows.reduce((sum, row) => sum - row.amountMinor, amountMinor);
+  const left = rows.reduce(
+    (sum, row) => sum - row.amountMinor,
+    amountMinor + (discountMinor ?? 0),
+  );
   if (
     (left === 0 && !(rest.kind === 'equally' && between.length === 0)) ||
     (split.way === 'item' && rows.length > ITEM_LIMIT) ||
@@ -563,6 +585,7 @@ export function wayOfMoney({
         amountMinor: row.amountMinor,
         ...(row.participants.length > 0 && { people: row.participants }),
       })),
+      ...(discountMinor !== undefined && { discountMinor }),
     },
   };
 }
@@ -576,7 +599,7 @@ export async function deleteSplit(transaction: SqlExecutor, id: string) {
   );
 }
 
-/** Stores `by` as the way of the expense `id`, in place of the one it had (LEDGER-287.4). */
+/** Stores `by` as the way of the expense `id`, in place of the one it had (LEDGER-287.5). */
 export async function writeSplit(
   transaction: SqlExecutor,
   id: string,
@@ -608,10 +631,15 @@ export async function writeSplit(
   }
   const kept = (byAmount ?? byItem)!;
   await transaction.run(
-    'INSERT INTO expense_splits_by_amount (expenseId, leftOver, way) VALUES (?, ?, ?)',
-    [id, kept.leftOver, byItem ? 'item' : 'amount'],
+    'INSERT INTO expense_splits_by_amount (expenseId, leftOver, way, discountMinor) VALUES (?, ?, ?, ?)',
+    [
+      id,
+      kept.leftOver,
+      byItem ? 'item' : 'amount',
+      byItem?.discountMinor ?? null,
+    ],
   );
-  // An amount of 0 is not kept: typed or not, it is the same (LEDGER-287.4).
+  // An amount of 0 is not kept: typed or not, it is the same (LEDGER-287.5).
   if (byAmount)
     await rows(
       'expense_split_amounts',
