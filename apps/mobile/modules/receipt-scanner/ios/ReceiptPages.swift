@@ -1,3 +1,4 @@
+import CoreImage
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
@@ -46,6 +47,25 @@ struct ReceiptPage {
       }
     }
   }
+
+  /// What is in each QR code in a part of the page. Core Image finds them whichever way they are
+  /// turned, and counts from the bottom left too.
+  func codes(in part: CGRect) throws -> [Data] {
+    let place = CGRect(
+      x: part.minX * size.width, y: part.minY * size.height,
+      width: part.width * size.width, height: part.height * size.height)
+    guard
+      let detector = CIDetector(
+        ofType: CIDetectorTypeQRCode, context: nil,
+        options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+    else { throw ReceiptError.notRecognized }
+    return try detector.features(in: CIImage(cgImage: picture).oriented(mark).cropped(to: place)).map {
+      guard let bytes = try? ($0 as? CIQRCodeFeature)?.symbolDescriptor?.bytes() else {
+        throw ReceiptError.notRecognized
+      }
+      return bytes
+    }
+  }
 }
 
 extension CGImagePropertyOrientation {
@@ -86,7 +106,7 @@ private func scannedLine(
   ]
 }
 
-/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.2).
+/// The picture in a photo or a file: the one that the file names as its main one (LEDGER-548.3).
 /// Nil when it cannot be opened: it is no picture, it is damaged, or it is a TIFF of several pages.
 func mainPicture(of file: Data) -> ReceiptPage? {
   guard

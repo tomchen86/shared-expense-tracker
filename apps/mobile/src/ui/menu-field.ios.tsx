@@ -4,6 +4,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import type { ComponentProps } from 'react';
 import { useAssets } from 'expo-asset';
 import { SymbolView } from 'expo-symbols';
 import {
@@ -122,9 +123,40 @@ export function MenuField({
 }
 
 /**
- * An invisible system menu that lies over what React Native draws under it and takes the presses
- * on it. `accessibilityLabel` is what a screen reader reads for it.
+ * A system menu that no one sees until it is open: it lies over what React Native draws under it
+ * and takes the presses on it.
  */
+export function InvisibleMenu({
+  modifiers = [],
+  ...menu
+}: Omit<ComponentProps<typeof Menu>, 'label'>) {
+  return (
+    <Host ignoreSafeArea="all" style={StyleSheet.absoluteFill}>
+      <Menu
+        {...menu}
+        modifiers={[
+          buttonStyle('plain'),
+          menuIndicator('hidden'),
+          ...modifiers,
+        ]}
+        label={
+          <Rectangle
+            modifiers={[
+              // eslint-disable-next-line no-restricted-syntax -- a hit area no one sees (ADR-0054).
+              foregroundStyle('rgba(127,127,127,0.002)'),
+              frame({
+                maxWidth: Number.MAX_SAFE_INTEGER,
+                maxHeight: Number.MAX_SAFE_INTEGER,
+              }),
+            ]}
+          />
+        }
+      />
+    </Host>
+  );
+}
+
+/** The menu of a field's options. `accessibilityLabel` is what a screen reader reads for it. */
 export function MenuOverlay({
   accessibilityLabel: name,
   label,
@@ -198,47 +230,31 @@ export function MenuOverlay({
     </Picker>
   );
   return (
-    <Host ignoreSafeArea="all" style={StyleSheet.absoluteFill}>
-      <Menu
-        modifiers={[
-          buttonStyle('plain'),
-          menuIndicator('hidden'),
-          menuActionDismissBehavior(multiple ? 'disabled' : 'automatic'),
-          ...(fixedOrder ? [menuOrder('fixed')] : []),
-          disabledModifier(disabled),
-          accessibilityLabel(name),
-        ]}
-        label={
-          <Rectangle
-            modifiers={[
-              // eslint-disable-next-line no-restricted-syntax -- a hit area no one sees (ADR-0054).
-              foregroundStyle('rgba(127,127,127,0.002)'),
-              frame({
-                maxWidth: Number.MAX_SAFE_INTEGER,
-                maxHeight: Number.MAX_SAFE_INTEGER,
-              }),
-            ]}
-          />
-        }
-      >
-        {multiple ? (
-          title ? (
-            <Section title={title}>{toggles}</Section>
-          ) : (
-            toggles
-          )
-        ) : options.length === 0 && empty ? (
-          <Button label={empty} modifiers={[disabledModifier(true)]} />
-        ) : title || detailed ? (
-          // An inline picker draws the divider between it and what follows; toggles draw none
-          // unless a section holds them.
-          <Section title={title}>{picker}</Section>
+    <InvisibleMenu
+      modifiers={[
+        menuActionDismissBehavior(multiple ? 'disabled' : 'automatic'),
+        ...(fixedOrder ? [menuOrder('fixed')] : []),
+        disabledModifier(disabled),
+        accessibilityLabel(name),
+      ]}
+    >
+      {multiple ? (
+        title ? (
+          <Section title={title}>{toggles}</Section>
         ) : (
-          picker
-        )}
-        {action && <Button label={action.label} onPress={action.onPress} />}
-      </Menu>
-    </Host>
+          toggles
+        )
+      ) : options.length === 0 && empty ? (
+        <Button label={empty} modifiers={[disabledModifier(true)]} />
+      ) : title || detailed ? (
+        // An inline picker draws the divider between it and what follows; toggles draw none
+        // unless a section holds them.
+        <Section title={title}>{picker}</Section>
+      ) : (
+        picker
+      )}
+      {action && <Button label={action.label} onPress={action.onPress} />}
+    </InvisibleMenu>
   );
 }
 

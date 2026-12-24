@@ -22,6 +22,7 @@ import {
 } from './shell-tabs-app';
 import { router } from 'expo-router';
 import { settle, testDatabase } from './shell-appearance-app';
+import { tapAddButton } from './swift-menu-app';
 import { listCategories } from '../../src/categories';
 import { listExpenses, type Expense } from '../../src/ledger';
 import { useLocalIdentity, type LocalIdentity } from '../../src/shell';
@@ -555,7 +556,7 @@ export const addExpenseButton = () =>
   within(tab('Expenses')).getByRole('button', { name: 'Add expense' });
 
 export async function openNewExpense() {
-  await fireEvent.press(addExpenseButton());
+  await tapAddButton(addExpenseButton());
   await expectForm('New Expense');
 }
 

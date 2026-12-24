@@ -10,10 +10,13 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
 - tapOn: Manage Categories
 - assertVisible: CATEGORIES
 - waitForAnimationToEnd
+# The swipes that open a row are slow: a quick one can fall into one stall of a slow runner and is
+# then lost.
 - swipe:
     from:
       text: Other
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Remove
 - assertVisible: Delete Category\?
@@ -32,6 +35,7 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
     from:
       text: Travel
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Remove
 - assertVisible: Archive “Travel”\?
@@ -45,6 +49,7 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
     from:
       text: Restore Travel
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Delete
 - assertVisible: Delete Category\?

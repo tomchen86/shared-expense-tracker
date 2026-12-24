@@ -11,10 +11,13 @@ tags:
     text: Delete
     enabled: true
 # A little to the left: Delete shows, and nothing is deleted or applied, which would close Filters.
+# The swipes are slow: a quick one can fall into one stall of a slow runner and is then lost. On an
+# Android emulator, a stall that lasts until a swipe's time is over also loses the rest of its path.
 - swipe:
     from:
       text: Apply saved filter 1 or more.*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible:
     text: Delete
@@ -27,6 +30,7 @@ tags:
     from:
       text: Apply saved filter 1 or more.*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
     text: Delete
@@ -34,9 +38,7 @@ tags:
 - assertVisible: Apply saved filter 1 or more.*
 - assertVisible: Done
 # Up from the row scrolls Filters. iOS keeps some offscreen nodes, so a heading that has gone is one
-# no longer below the fixed bar, as in category-row-closes.yaml. This swipe and the one all the way
-# left below go slowly: when a busy Android emulator stands still until a swipe's time is over, the
-# rest of its path is lost, and a longer duration leaves room for that.
+# no longer below the fixed bar, as in category-row-closes.yaml.
 - swipe:
     from:
       text: Apply saved filter 1 or more.*
@@ -83,6 +85,7 @@ tags:
       text: Apply saved filter .*
       index: 0
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn:
     text: Delete
