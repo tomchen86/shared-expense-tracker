@@ -24,8 +24,14 @@ import {
 } from '../ui/i18n/provider';
 import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
+import type { PersonalItems } from './personal-items';
 import { DuplicateBlock, ReviewBlock } from './review-block';
-import { LEFT_OVER_NAMES, WAY_NAMES, type ExpenseSplit } from './split';
+import {
+  LEFT_OVER_NAMES,
+  WAY_NAMES,
+  type ExpenseSplit,
+  type SplitItem,
+} from './split';
 import { StoreCard } from './store-field';
 import {
   expenseCategory,
@@ -374,6 +380,26 @@ export function ExpenseScreen({
                 )}
               </GroupedSection>
             )}
+            {!!expense.personalItems?.items.length && (
+              <>
+                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                  {t('ledger.itemsHeading')}
+                </Text>
+                <GroupedSection>
+                  {itemRows(t, expense.personalItems, (amountMinor) =>
+                    formatCurrency(amountMinor, expense.currency, locale),
+                  ).map(([name, amount], index) => (
+                    // Not a DetailRow: here the name gives way, and the amount shows whole.
+                    <View key={index} style={styles.row}>
+                      <Text style={{ flexShrink: 1, color: colors.text }}>
+                        {name}
+                      </Text>
+                      <Text style={{ color: colors.textMuted }}>{amount}</Text>
+                    </View>
+                  ))}
+                </GroupedSection>
+              </>
+            )}
             {expense.note && (
               <>
                 <Text style={[styles.heading, { color: colors.textMuted }]}>
@@ -415,6 +441,28 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
 }
 
 /**
+ * A row for each item, with its name, or Item and its number when it has none, and its amount, then
+ * one for the discount on all of them. Under each item of a split, `people` says who shares it.
+ */
+function itemRows(
+  t: Translate,
+  { items, discountMinor }: PersonalItems,
+  money: (amountMinor: number) => string,
+  people?: (item: SplitItem) => string,
+): [string, string, string?][] {
+  return [
+    ...items.map((item, index): [string, string, string?] => [
+      item.name ?? t('ledger.item', { number: index + 1 }),
+      money(item.amountMinor),
+      people?.(item),
+    ]),
+    ...(discountMinor
+      ? [[t('ledger.discount'), `-${money(discountMinor)}`] as [string, string]]
+      : []),
+  ];
+}
+
+/**
  * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.7):
  * each stored amount, or each stored item with who shares it and the discount on all of them,
  * then, while they leave some of the expense's amount, what is left over with its way and the
@@ -436,26 +484,20 @@ function amountRows(
           ? [[name(id), money(byAmount.amounts[index])] as [string, string]]
           : [],
       )
-    : byItem!.items.map((item, index) => [
-        item.name ?? t('ledger.item', { number: index + 1 }),
-        money(item.amountMinor),
-        item.people
-          ? item.people.map(name).join(t('common.listSeparator'))
+    : itemRows(t, byItem!, money, ({ people }) =>
+        people
+          ? people.map(name).join(t('common.listSeparator'))
           : t('ledger.everyone'),
-      ]);
-  const discountMinor = byItem?.discountMinor ?? 0;
+      );
   const left =
     expense.amountMinor +
-    discountMinor -
+    (byItem?.discountMinor ?? 0) -
     (byAmount?.amounts ?? byItem!.items.map((item) => item.amountMinor)).reduce(
       (sum, amount) => sum + amount,
       0,
     );
   return [
     ...rows,
-    ...(discountMinor > 0
-      ? [[t('ledger.discount'), `-${money(discountMinor)}`] as [string, string]]
-      : []),
     ...(left > 0
       ? [
           [
