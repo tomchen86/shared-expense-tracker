@@ -2381,7 +2381,7 @@ WHEN the user chooses one of the three on a + button, the mobile app SHALL open 
 #### Scenario: a phone without a document camera
 
 - **WHEN** "Scan Receipt" is chosen on + on an Android phone that has no scanner
-- **THEN** over the empty form the alert "Unable to Scan" shows (LEDGER-583.1), and its "Choose Photo" opens the photo picker
+- **THEN** over the empty form the alert "Unable to Scan" shows (LEDGER-583.2), and its "Choose Photo" opens the photo picker
 
 #### Scenario: Try Again
 

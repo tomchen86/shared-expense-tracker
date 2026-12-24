@@ -387,7 +387,7 @@ test.each([
   },
 );
 
-test('[LEDGER-642.1] [LEDGER-583.1] says over the empty form that the phone has no scanner, and gets to a photo from there', async () => {
+test('[LEDGER-642.1] [LEDGER-583.2] says over the empty form that the phone has no scanner, and gets to a photo from there', async () => {
   onAndroid('none');
   await startScanning();
 
