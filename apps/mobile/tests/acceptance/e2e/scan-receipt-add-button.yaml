@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-645.1] Holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
+name: '[LEDGER-645.1] [LEDGER-674.1] Sees the hint of + once, holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
 tags:
   - android
 ---
@@ -26,6 +26,8 @@ tags:
 - tapOn: Scan Receipts
 - tapOn: Expenses
 - waitForAnimationToEnd
+# + says once that it can be held, and the first long press beside the hint already counts.
+- assertVisible: Touch and hold to scan a receipt.
 # Held, + offers the three ways, and opens nothing.
 - longPressOn: Add expense
 - waitForAnimationToEnd
@@ -38,21 +40,48 @@ tags:
     commands:
       - tapOn: Cancel
       - waitForAnimationToEnd
+# As in common/press-outside.yaml, but the press does not run once more when only the hint is left:
+# a second one would close a hint that wrongly stayed.
 - runFlow:
     when:
       platform: iOS
-    file: common/press-outside.yaml
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn:
+                point: 3%,50%
+            - waitForAnimationToEnd
+            - assertNotVisible: Choose Photo
+- assertNotVisible: Touch and hold to scan a receipt.
 - assertVisible: Add expense
 - assertNotVisible: Choose Photo
 - assertNotVisible: Expense title
 # Tapped, it opens the form at once, with none of the three over it.
 - tapOn: Add expense
 - waitForAnimationToEnd
+# The form's scan button has a hint of its own, closed here with its own button. While it shows on
+# iOS, Maestro finds nothing but the hint and the scan button, and a press on Cancel only closes it.
+- assertVisible: Touch and hold to choose a photo or a file.
+- assertNotVisible: Choose Photo
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: OK
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Close
+- waitForAnimationToEnd
+- assertNotVisible: Touch and hold to choose a photo or a file.
 - assertVisible: Expense title
 - assertNotVisible: Choose Photo
 - tapOn: Cancel
 - waitForAnimationToEnd
 - assertNotVisible: Expense title
+- assertNotVisible: Touch and hold to scan a receipt.
 # The way chosen starts by itself once the form is there. The texts are those of
 # scan-receipt-button.yaml, which says where each one comes from.
 - longPressOn: Add expense

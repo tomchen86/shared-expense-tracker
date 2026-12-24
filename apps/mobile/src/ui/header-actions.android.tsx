@@ -10,6 +10,7 @@ import {
 import { Stack } from 'expo-router';
 import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
+import { HintTooltip } from './button-hint.android';
 import { screenReaderActions, type HeldAction } from './held-actions';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
@@ -101,6 +102,9 @@ export function HeaderActions({
             : undefined,
           headerRight: () => (
             <View style={styles.row}>
+              {/* At the whole row and not in its button: the tooltip's right edge is then the last
+                  button's, and it fits a narrow phone. First, so it lies under the buttons. */}
+              {scan?.hint && <HintTooltip hint={scan.hint} />}
               {edit && (
                 <ActionButton {...edit} icon="edit" color={colors.accent} />
               )}

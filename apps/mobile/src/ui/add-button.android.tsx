@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AddButtonProps } from './add-button';
+import { HintTooltip } from './button-hint.android';
 import { screenReaderActions } from './held-actions';
 import { ListDialog } from './list-dialog.android';
 import { useThemeColors } from './theme';
 import { fontSizes, circle } from './sizes';
 
-export function AddButton({ label, onPress, held }: AddButtonProps) {
+export function AddButton({ label, onPress, held, hint }: AddButtonProps) {
   const t = useMessages();
   const name = label ?? t('ledger.add');
   const [listOpen, setListOpen] = useState(false);
@@ -44,6 +45,7 @@ export function AddButton({ label, onPress, held }: AddButtonProps) {
         >
           +
         </Text>
+        {hint && <HintTooltip hint={hint} />}
       </Pressable>
       {held && listOpen && (
         <ListDialog

@@ -8,7 +8,7 @@ import { nameOf } from './ledger-expense-app';
 import { actionLabels } from './ledger-trash-app';
 import { holdDown, liftFinger } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
-import type { nativeViews } from './shell-tabs-app';
+import { isInHint, type nativeViews } from './shell-tabs-app';
 import {
   entriesFromTheButton,
   floatingBox,
@@ -94,6 +94,8 @@ export function elementsAt(button: HostView) {
   const menus = swiftMenus(box);
   const found: (string | undefined)[] = [];
   const look = (view: HostView) => {
+    // A hint is no part of the button it stands beside.
+    if (isInHint(view)) return;
     const { props } = view;
     if (
       props.accessibilityElementsHidden === true ||

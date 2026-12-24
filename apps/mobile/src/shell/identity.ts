@@ -77,6 +77,28 @@ export async function saveLocalScanSetting(
   );
 }
 
+/** A hint that a button can be held: + (LEDGER-670.1), or New Expense's scan button (LEDGER-671.1). */
+export type HoldHint = 'add' | 'scan';
+
+/** Which of the hints have shown (LEDGER-672.1). */
+export async function readLocalHintsShown(
+  executor: SqlExecutor,
+): Promise<Record<HoldHint, boolean>> {
+  const [row] = await executor.all<Record<`${HoldHint}HintShown`, number>>(
+    'SELECT addHintShown, scanHintShown FROM local_identity WHERE singleton = 1',
+  );
+  return { add: row?.addHintShown === 1, scan: row?.scanHintShown === 1 };
+}
+
+export async function saveLocalHintShown(
+  database: SqlExecutor,
+  hint: HoldHint,
+): Promise<void> {
+  await database.run(
+    `UPDATE local_identity SET ${hint}HintShown = 1 WHERE singleton = 1`,
+  );
+}
+
 export async function ensureLocalIdentity(
   transaction: SqlExecutor,
 ): Promise<LocalIdentity> {
