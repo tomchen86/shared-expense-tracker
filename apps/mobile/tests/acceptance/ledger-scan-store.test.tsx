@@ -50,6 +50,7 @@ import {
   openStoreSheet,
   pressDone,
   pressReturn,
+  pressStoreChoice,
   removeStore,
   resetMap,
   storeChoices,
@@ -149,13 +150,49 @@ const invoice = (): StandInPage => ({
   codes: invoiceCodes({ date: '1151016' }),
 });
 
+/** What was searched for on the map, and the text in the Store sheet's field. */
+const searched = () => mapSearches().map(({ text }) => text);
+const searchText = () => String(storeSearchField()!.props.value);
+
+/** Scans a receipt of one page, and does something while it is being read. */
+async function scanWhileReading(
+  scanned: StandInPage,
+  meanwhile: () => Promise<void>,
+) {
+  userChooses([scanned]);
+  const reading = hold('recognize 0');
+  await scanButton().tap();
+  expect(showsReading()).toBe(true);
+  await meanwhile();
+  reading();
+  await scanEnds();
+}
+
+/** Chooses the option of the Store menu that is marked as selected. */
+async function chooseMarkedOption() {
+  const marked = storeMenuRows().findIndex(([, , isSelected]) => isSelected);
+  expect(marked).toBeGreaterThanOrEqual(0);
+  await chooseStoreOption(marked);
+}
+/** Chooses the deli on Quay St in the list of the Store sheet. */
+async function chooseDeliOnSheet() {
+  await openStoreSheet();
+  await pressStoreChoice(`Harbour Deli, ${QUAY_ST.address}`);
+}
+
 // The scanned store name
 
-test('[LEDGER-660.1] names a merchant on the list as the list does, in the title too', async () => {
+test('[LEDGER-660.1] names a merchant on the list as the list does, in the title and in the search', async () => {
   await openFormAfter();
 
   await doScan([receiptOf('STARBUCKS NORTHCOTE')]);
   expect(formShows()).toEqual({ ...DELI_FILLED, title: 'Starbucks' });
+
+  await openStoreSheet();
+  await wait(350);
+  expect(searchText()).toBe('Starbucks');
+  expect(searched()).toEqual(['Starbucks']);
+  await cancelStoreSheet();
 
   await press('Add');
   await expectFormClosed();
@@ -171,7 +208,7 @@ test('[LEDGER-660.1] names another store as the receipt prints it', async () => 
   expect(formShows().title).toBe('HARBOUR DELI');
 
   await openStoreSheet();
-  expect(storeSearchField()!.props.value).toBe('HARBOUR DELI');
+  expect(searchText()).toBe('HARBOUR DELI');
 });
 
 // The store used before
@@ -208,6 +245,12 @@ test.each<Case>([
   [
     'the branch whose address is printed',
     [QUAY_ST, MILL_RD],
+    DELI,
+    DELI_ON_QUAY_ST,
+  ],
+  [
+    'the branch whose address is printed, not one without an address',
+    [QUAY_ST, named('Harbour Deli')],
     DELI,
     DELI_ON_QUAY_ST,
   ],
@@ -281,6 +324,11 @@ test.each<[what: string, stores: Store[], receipt: StandInPage]>([
     DELI,
   ],
   [
+    'a merchant’s only branch for a receipt without an address',
+    [{ ...MILL_RD, name: 'Starbucks' }],
+    receiptOf('STARBUCKS NORTHCOTE', null),
+  ],
+  [
     'a merchant under another name at another address',
     [{ ...QUAYSIDE, address: MILL_RD.address }],
     STARBUCKS,
@@ -336,13 +384,9 @@ test.each(
     await openFormAfter(QUAY_ST);
 
     if (when === 'before the scan') await choose();
-    userChooses([DELI]);
-    const reading = hold('recognize 0');
-    await scanButton().tap();
-    expect(showsReading()).toBe(true);
-    if (when !== 'before the scan') await choose();
-    reading();
-    await scanEnds();
+    await scanWhileReading(DELI, async () => {
+      if (when !== 'before the scan') await choose();
+    });
 
     expect(storeShown()).toEqual(shown);
     expect(formShows()).toEqual(DELI_FILLED);
@@ -357,9 +401,6 @@ test.each(
 );
 
 // Search Stores…
-
-const searched = () => mapSearches().map(({ text }) => text);
-const searchText = () => String(storeSearchField()!.props.value);
 
 test.each([
   ['Done', pressDone],
@@ -427,6 +468,77 @@ test.each([
     await doScan([GROCER]);
     await openStoreSheet();
     expect(searchText()).toBe('Elm Grocer');
+  },
+);
+
+test.each([
+  ['a store', false],
+  ['No Store', true],
+])(
+  '[LEDGER-663.1] opens the search with the name when the user chose %s before the scan gave it',
+  async (_, isRemoved) => {
+    await openFormAfter(QUAY_ST);
+
+    await scanWhileReading(DELI, async () => {
+      await chooseStore(NIGHT_MARKET);
+      if (isRemoved) await removeStore();
+    });
+
+    await openStoreSheet();
+    expect(searchText()).toBe('Harbour Deli');
+  },
+);
+
+test.each([
+  ['with the name', 'marked in the menu', chooseMarkedOption, 'Harbour Deli'],
+  ['empty', 'in the list of the sheet', chooseDeliOnSheet, ''],
+])(
+  '[LEDGER-663.1] opens the search %s once the user chose the form’s store %s',
+  async (_, __, choose, text) => {
+    await openFormAfter(QUAY_ST);
+    await doScan([DELI]);
+
+    await choose();
+    expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
+
+    await openStoreSheet();
+    expect(searchText()).toBe(text);
+  },
+);
+
+test.each([
+  ['that is empty', [], DELI, '', [], 'Harbour Deli'],
+  [
+    'with the first receipt’s name',
+    [DELI],
+    GROCER,
+    'Harbour Deli',
+    ['Harbour Deli'],
+    'Elm Grocer',
+  ],
+])(
+  '[LEDGER-663.1] [LEDGER-552.3] leaves an open search %s as it is when a scan ends',
+  async (_, before, scanned, text, sent, next) => {
+    await openFormAfter(QUAY_ST, named('Elm Grocer'));
+    for (const page of before) await doScan([page]);
+
+    let listed: string[] = [];
+    await scanWhileReading(scanned, async () => {
+      await openStoreSheet();
+      await wait(350);
+      expect(searchText()).toBe(text);
+      listed = storeChoices();
+      expect(listed).toContain(`Harbour Deli, ${QUAY_ST.address}`);
+    });
+    await wait(60_000);
+
+    expect(searchText()).toBe(text);
+    expect(storeChoices()).toEqual(listed);
+    expect(searched()).toEqual(sent);
+
+    await cancelStoreSheet();
+    await openStoreSheet();
+    expect(searchText()).toBe(next);
   },
 );
 
@@ -511,6 +623,30 @@ test('[LEDGER-666.1] keeps the store that the user chose after the first receipt
   expect(storeShown()).toEqual(['Harbour Deli', MILL_RD.address]);
   expect(formShows().title).toBe('Elm Grocer');
 });
+
+test.each([
+  ['takes', 'marked in the menu', chooseMarkedOption, 'off', NONE],
+  [
+    'keeps',
+    'in the list of the sheet',
+    chooseDeliOnSheet,
+    'on',
+    DELI_ON_QUAY_ST,
+  ],
+])(
+  '[LEDGER-666.1] %s the first receipt’s store, which the user chose again %s, %s the form',
+  async (_, __, choose, ___, shown) => {
+    await openFormAfter(QUAY_ST);
+    await doScan([DELI]);
+    await choose();
+    expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
+
+    await doScan([GROCER]);
+
+    expect(formShows().title).toBe('Elm Grocer');
+    expect(storeShown()).toEqual(shown);
+  },
+);
 
 test.each([
   ['is canceled', null],

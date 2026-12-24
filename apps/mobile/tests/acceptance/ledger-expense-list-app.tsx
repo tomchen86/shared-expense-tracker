@@ -132,6 +132,9 @@ export function holdReadsInTurn() {
  * category of a scanned store is found (LEDGER-664.1). The reads of the recent stores and of the
  * expenses, which have a store's address too, run as usual. `held()` counts those still held, and
  * `release` lets them go on in the order they started, and all later ones run as usual.
+ *
+ * It knows the look-up by the columns in its SQL: one that reads `storeAddress` too is not held,
+ * and the pattern here then has to change with it.
  */
 export function holdStoreLookups() {
   const held: (() => void)[] = [];

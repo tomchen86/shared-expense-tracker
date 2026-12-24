@@ -53,6 +53,10 @@ test.each([
     '14 Quay St, Northcote VIC 3070, Australia',
   ],
   [
+    ['12-14 Quay St, Northcote VIC 3070'],
+    '12-16 Quay St, Northcote VIC 3070, Australia',
+  ],
+  [
     ['123 MAIN ST', 'SPRINGFIELD, IL 62701'],
     '123 Main St, Springfield, IL 62701, United States',
   ],
@@ -73,6 +77,16 @@ test.each([
   ['its letter', [PRINTED], '12A Quay St, Northcote VIC 3070, Australia'],
   ['the street', [PRINTED], '12 Mill St, Northcote VIC 3070, Australia'],
   ['its last word', [PRINTED], '12 Quay Rd, Northcote VIC 3070, Australia'],
+  [
+    'a street that begins with a word for one',
+    ['12 ST KILDA RD', 'NORTHCOTE VIC 3070'],
+    '12 St Georges Rd, Northcote VIC 3070, Australia',
+  ],
+  [
+    'the number on a street with a number of its own',
+    ['300 W 34TH ST', 'NEW YORK, NY 10001'],
+    '200 W 34th St, New York, NY 10001, United States',
+  ],
   ['the postcode', [PRINTED], FERNHILL],
   [
     'the postcode on the next row',

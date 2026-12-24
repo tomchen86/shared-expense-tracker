@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { ActionSheetIOS } from 'react-native';
 import type { Database } from '../../src/storage';
 import {
+  categoryNamed,
   expectFormClosed,
   fillForm,
   formCategory,
@@ -40,6 +41,7 @@ import {
   scanButton,
   scanEnds,
   setScanning,
+  stopReading,
 } from './ledger-scan-app';
 import {
   groupHasCategory,
@@ -182,6 +184,15 @@ test('[LEDGER-664.1] takes the category of the last expense before that of the m
   expect(formCategory()).toBe('Shopping');
 });
 
+test('[LEDGER-664.1] looks a merchant up by the name that the receipt prints, not by that of the list', async () => {
+  await openFormAfter({ title: 'Starbucks Northcote', category: 'Shopping' });
+
+  await doScan([receiptOf('STARBUCKS NORTHCOTE')]);
+
+  expect(formShows().title).toBe('Starbucks');
+  expect(formCategory()).toBe('Shopping');
+});
+
 test('[LEDGER-664.1] takes the category of the typed title only for a store that has none', async () => {
   await openFormAfter();
   await fillForm({ title: 'Netflix' });
@@ -223,6 +234,22 @@ test('[LEDGER-664.1] keeps the category that the user chose while the store’s 
   expect(formCategory()).toBe('Travel');
 });
 
+test('[LEDGER-664.1] keeps the title and the amount that the user typed while the category was looked up', async () => {
+  await openFormAfter(AT_THE_DELI);
+  const lookUp = await scanUntilLookUp(DELI);
+
+  await fillForm({ title: 'Lunch', amount: '12' });
+  await lookUp.answer();
+  await scanEnds();
+
+  expect(formShows()).toEqual({
+    title: 'Lunch',
+    amount: '12',
+    date: DELI_FILLED.date,
+  });
+  expect(formCategory()).toBe('Shopping');
+});
+
 test('[LEDGER-664.1] takes the store’s category in the space that the form changes to', async () => {
   await openFormWithGroups([
     { ...AT_THE_DELI, category: 'Travel', group: 'Brisbane' },
@@ -241,14 +268,17 @@ test('[LEDGER-664.1] takes the store’s category in the space that the form cha
 });
 
 test('[LEDGER-664.1] takes the category of the space chosen while the store’s was looked up in another', async () => {
-  await openFormWithGroups([AT_THE_DELI]);
+  await openFormWithGroups([
+    { ...AT_THE_DELI, category: 'Travel', group: 'Brisbane' },
+    AT_THE_DELI,
+  ]);
   const lookUp = await scanUntilLookUp(DELI);
 
   await chooseGroup('Brisbane');
   await lookUp.answer();
   await scanEnds();
   expect(formShows()).toEqual(DELI_FILLED);
-  expect(formCategory()).toBe('Shopping');
+  expect(formCategory()).toBe('Travel');
 
   await press('Add');
   await expectFormClosed();
@@ -257,7 +287,7 @@ test('[LEDGER-664.1] takes the category of the space chosen while the store’s 
     expect.objectContaining({
       title: 'Harbour Deli',
       spaceId: id,
-      category: await categoryIn(file, id, 'Shopping'),
+      category: await categoryIn(file, id, 'Travel'),
     }),
   );
 });
@@ -336,6 +366,7 @@ test('[LEDGER-664.1] saves the expense as it was when Add is tapped while the ca
       amountMinor: 875,
       currency: 'USD',
       date: '2026-10-30',
+      category: await categoryNamed('Food & Dining'),
     }),
   );
   expect(alerts.shown()).toEqual([]);
@@ -348,6 +379,18 @@ test('[LEDGER-664.1] fills in nothing on the next form when the first is closed 
   await press('Cancel');
   await expectFormClosed();
   await openNewExpenseAtRest();
+  await lookUp.answer();
+
+  expect(formShows()).toEqual(EMPTY);
+  expect(formCategory()).toBe('Food & Dining');
+  expect(alerts.shown()).toEqual([]);
+});
+
+test('[LEDGER-664.1] fills in nothing when Stop Reading is tapped while the category is looked up', async () => {
+  await openFormAfter(AT_THE_DELI);
+  const lookUp = await scanUntilLookUp(DELI);
+
+  await stopReading();
   await lookUp.answer();
 
   expect(formShows()).toEqual(EMPTY);
