@@ -495,9 +495,9 @@ export async function expectListClosed(title: ListTitle) {
 }
 
 /**
- * Closes the list. On iOS the form hears nothing when its menu closes, so this does
- * nothing there; on Android it presses the list's Cancel or Done, as its navigation
- * bar or as a button.
+ * Closes the list. On iOS this does nothing, and tells the form nothing of its menu's
+ * closing; on Android it presses the list's Cancel or Done, as its navigation bar or as
+ * a button.
  */
 export async function closeList(title: ListTitle) {
   if (listsAreMenus()) return;
