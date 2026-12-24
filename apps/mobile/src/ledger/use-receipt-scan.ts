@@ -180,7 +180,7 @@ const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 
 /**
- * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.1, LEDGER-615.1), in the
+ * Puts what was read of a receipt, or of an invoice, on the form (LEDGER-580.1, LEDGER-615.2), in the
  * place of what an earlier one gave it and the user left alone (LEDGER-581.2, LEDGER-616.1).
  */
 function fillIn(

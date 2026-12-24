@@ -198,7 +198,7 @@ const skipsAmong = (participants: string[], skips: string[]) =>
 
 /**
  * What a save keeps with a split By amount or By item, as text to compare, whatever the
- * split's order (LEDGER-59.5).
+ * split's order (LEDGER-59.6).
  */
 const keptText = (participants: string[], kept: AmountSplit | ItemSplit) =>
   JSON.stringify([
@@ -223,7 +223,7 @@ const keptText = (participants: string[], kept: AmountSplit | ItemSplit) =>
       : [],
   ]);
 
-/** An item on the form (LEDGER-300.2): the text of its fields, and its people, none while it is for everyone (LEDGER-301.1). */
+/** An item on the form (LEDGER-300.3): the text of its fields, and its people, none while it is for everyone (LEDGER-301.1). */
 export interface ItemDraft {
   /** Which item it is, kept while the items before it are removed. */
   key: number;
@@ -375,10 +375,10 @@ export function useExpenseForm({
             : [],
         ),
       ),
-      // By item: each item's fields and people (LEDGER-300.2, LEDGER-301.1), an amount of 0
+      // By item: each item's fields and people (LEDGER-300.3, LEDGER-301.1), an amount of 0
       // with an empty field; the item Add Item added last, whose name field takes focus as it
       // appears, until another way is chosen; and the text of the discount's field, empty for
-      // none (LEDGER-613.1).
+      // none (LEDGER-613.2).
       items: (opensWith?.items ?? []).map((item, index): ItemDraft => ({
         key: index,
         name: item.name ?? '',
@@ -590,7 +590,7 @@ export function useExpenseForm({
   /**
    * What LEDGER-284.6 compares with what the form opened with, as text: the amount, the
    * sharers in their order, the way, and the numbers a save keeps with that way
-   * (LEDGER-287.5), as LEDGER-59.5 compares them. Each item a save keeps counts with its
+   * (LEDGER-287.5), as LEDGER-59.6 compares them. Each item a save keeps counts with its
    * amount and its people, not its name; what a save does not keep does not count.
    */
   function numbersOf(draft: Draft) {
@@ -757,7 +757,7 @@ export function useExpenseForm({
       draft.payers.some(
         (payer) => !initial.payers.some((first) => first.id === payer.id),
       ) ||
-      // Who pays how much, however it is typed (LEDGER-59.5).
+      // Who pays how much, however it is typed (LEDGER-59.6).
       holdsNoAmount(draft.payers, initial.currency) ||
       !!payments?.some(
         ({ participant, amountMinor: paid }) =>
@@ -770,7 +770,7 @@ export function useExpenseForm({
       // A personal expense's items as a save stores them (LEDGER-634.1).
       JSON.stringify(personalItems) !== openedItems ||
       // The way, each sharer's percentage however it is typed, what a save keeps with a
-      // split By amount or By item, and what each sharer's share comes to (LEDGER-59.5).
+      // split By amount or By item, and what each sharer's share comes to (LEDGER-59.6).
       // Text left in the fields of another way does not count.
       way !== openedSplit.way ||
       (way === 'amount' &&
@@ -930,7 +930,7 @@ export function useExpenseForm({
     hint: formatAmount(0, initial.currency),
   }));
   // By how much the amounts, or the items less the discount, come to more than the form's amount
-  // (LEDGER-292.1, LEDGER-302.2), or the discount to more than the items (LEDGER-614.1).
+  // (LEDGER-292.1, LEDGER-302.3), or the discount to more than the items (LEDGER-614.1).
   const over =
     left! < 0 ? formatCurrency(-left!, initial.currency, locale) : undefined;
   const amountNotice: TotalNotice | undefined =
@@ -1269,7 +1269,7 @@ export function useExpenseForm({
     });
   }
 
-  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.2). */
+  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.3). */
   function chooseWay(chosen: SplitWay) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({
@@ -1320,7 +1320,7 @@ export function useExpenseForm({
   const nextKey = (items: ItemDraft[]) =>
     Math.max(-1, ...items.map((item) => item.key)) + 1;
 
-  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.2). */
+  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.3). */
   const addItem = () =>
     editItems(({ items }) => {
       if (items.length >= ITEM_LIMIT) return {};
@@ -1356,7 +1356,7 @@ export function useExpenseForm({
 
   /**
    * Puts what a scan gave in the place of the form's items, their discount and the charges that go
-   * with them, each item for everyone (LEDGER-615.1).
+   * with them, each item for everyone (LEDGER-615.2).
    */
   const takeScannedItems = ({
     items,

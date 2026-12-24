@@ -188,9 +188,9 @@ const BROKEN_RULES = `
             SELECT participant FROM expense_left_over_people
             WHERE expenseId = split.expenseId AND percentage IS NOT NULL)))
   UNION ALL
-  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.3): no amounts
+  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.4): no amounts
   -- of By amount; no more than 100 items, which come to no more than the expense's amount, less
-  -- a discount no larger than they are (BACKUP-110.1); an item's people in the split and not all
+  -- a discount no larger than they are (BACKUP-110.2); an item's people in the split and not all
   -- of it. Its Left over setting is By amount's, checked above. Items go with a split By item
   -- only. The tables check each amount, the discount's way, and one row for a person in an item;
   -- readExportFile checks the names, trimmed as the form trims.

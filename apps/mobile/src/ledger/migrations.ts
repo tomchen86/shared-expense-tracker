@@ -196,7 +196,7 @@ export const expenseAmountSplitMigration = `
  * it has no amounts there. Its items, in the form's order from 1, each with a name or none
  * and an amount, and the people of an item that is not for everyone in the split. The rules
  * the import checks beyond these (no more than 100 items, no empty name, people in the
- * split) are BACKUP-44.3's. Without rowids, as the tables before. The discount on all the
+ * split) are BACKUP-44.4's. Without rowids, as the tables before. The discount on all the
  * items is null when there is none (ADR-0090).
  */
 export const expenseItemSplitMigration = `
