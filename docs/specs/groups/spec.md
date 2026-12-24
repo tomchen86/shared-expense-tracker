@@ -2055,7 +2055,7 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 #### Scenario: dragging right from the revealed Archive
 
-- **WHEN** a card reveals "Archive", and the user drags from "Archive" about 90 pt right and lifts the finger
+- **WHEN** a card reveals "Archive", and the user drags from "Archive" about 80 pt right and lifts the finger
 - **THEN** "Archive" closes, it was not tapped, and the group has not been archived
 
 #### Scenario: scrolling the list from another card
@@ -2065,7 +2065,7 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 #### Scenario: Android
 
-- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and each time after one card is swiped left to reveal "Archive", the user drags from this card about 120 dp right and about 80 dp down; about 300 dp right and about 220 dp up; about 120 dp right and about 390 dp up; from "Archive" about 90 dp right; and from another card about 390 dp up
+- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and each time after one card is swiped left to reveal "Archive", the user drags from this card about 120 dp right and about 80 dp down; about 300 dp right and about 220 dp up; about 120 dp right and about 390 dp up; from "Archive" about 70 dp right; and from another card about 390 dp up
 - **THEN** "Archive" closes after each drag, and after the first it is also disabled; in the second the list does not scroll and this card is still where it was, and in the third and the fifth the list scrolls; "Archive" is not tapped, the group's screen does not open, and the group has not been archived
 
 ### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left

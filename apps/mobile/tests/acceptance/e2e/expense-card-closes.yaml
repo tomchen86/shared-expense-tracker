@@ -102,7 +102,7 @@ tags:
     enabled: true
 # To the right from the open button itself closes the card without pressing the button.
 - swipe:
-    start: 76%, 50%
+    start: 79%, 50%
     end: 99%, 50%
     duration: 1500
 - waitForAnimationToEnd
