@@ -9272,7 +9272,7 @@ WHILE an expense card reveals "Delete", WHEN the user drags right from this card
 #### Scenario: Android
 
 - **WHEN** on an Android phone with a screen of 360×640 dp, the expense list has enough cards to scroll, and a card is swiped left to reveal "Delete" before each of these drags, after each of which the finger is lifted: from this card, about 115 dp horizontally right; about 110 dp right and 60 dp down; about 270 dp right and 160 dp up; about 110 dp right and 20 dp down; slowly, about 20 dp right; from "Delete", about 80 dp right; from this card, about 110 dp right and 290 dp up; about 290 dp up; and from another card, about 290 dp up
-- **THEN** after the slow drag, the card springs back, and "Delete" is still revealed; after each of the others, "Delete" closes, it was not tapped, and no expense has been moved to the trash; the list scrolls in the last three drags only
+- **THEN** after the slow drag, the card springs back, and "Delete" is still revealed; after each of the others, "Delete" closes, it was not tapped, the details screen does not open, and no expense has been moved to the trash; the list scrolls in the last three drags only
 
 ### Requirement: LEDGER-89.2 (e2e) The list does not scroll while an expense card is dragged left
 
@@ -9310,7 +9310,7 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 #### Scenario: the split is a single choice
 
 - **WHEN** on iOS, the name is "Taylor", and after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
-- **THEN** the menu lists "Equally", "By percentage" and "By amount", closes once one is chosen, and the row is "Split, By percentage", with "Taylor (You) percentage" below it
+- **THEN** the menu lists "Equally", "By percentage", "By amount" and "By item", closes once one is chosen, and the row is "Split, By percentage", with "Taylor (You) percentage" below it
 
 #### Scenario: the payers are multiple-choice too
 
