@@ -12,8 +12,8 @@ export const modifierNames = ({ props }: HostView) =>
   ((props.modifiers ?? []) as { $type: string }[]).map(({ $type }) => $type);
 
 /**
- * The system menu inside `root` starts to close, or a touch on it ends without opening it, as a
- * drag's does: iOS says the same of both, and only to a menu that asks.
+ * The system menu inside `root` starts to close, or a touch on it ends without opening it, of
+ * which iOS is expected to say the same. It says so only to a menu that asks.
  */
 export async function menuCloses(root: HostView) {
   const [menu] = swiftMenus(root);

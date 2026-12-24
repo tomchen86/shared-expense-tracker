@@ -373,7 +373,8 @@ function SplitSection({
   const sectionEnd = useRef<ComponentRef<typeof View>>(null);
   // How many payer amount fields the form had when Who Paid? opened, and has now: the form moves
   // when the list closes with more (LEDGER-400.2). Only the list changes the payers while it is
-  // open, so the count before its first press is the count it opened with.
+  // open, so the count before its first press is the count it opened with. A press counts at
+  // once: on a busy phone the closing can come before the render that shows its field.
   const payerFieldsAtOpen = useRef<number>(undefined);
   const payerFields = useRef(0);
   payerFields.current = payerFieldCount(payers.length);
@@ -437,8 +438,8 @@ function SplitSection({
                 onLayout={reveal.onLayout}
                 onTouchStart={() => {
                   cursor.opening();
-                  // Nothing may have told of the last closing, as a screen reader's. Its count is
-                  // not this touch's, which on iOS ends as a closing does even if it opens nothing.
+                  // A closing that nothing told of, as a screen reader's may be, leaves its count
+                  // behind. A touch that opens nothing may end like a closing and must not use it.
                   payerFieldsAtOpen.current = undefined;
                 }}
               >
@@ -464,7 +465,7 @@ function SplitSection({
                   onSelect={(id) => {
                     cursor.pressing();
                     payerFieldsAtOpen.current ??= payerFields.current;
-                    togglePayer(id);
+                    payerFields.current = payerFieldCount(togglePayer(id));
                   }}
                   onClose={() => {
                     const opened = payerFieldsAtOpen.current;

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import {
   menuField,
   openNewExpense,
@@ -95,21 +95,11 @@ test('a menu that nobody listens to keeps the plain style alone', async () => {
   expect(names).not.toContain('onMenuClose');
 });
 
-test('an option taken out of the open menu is no closing', async () => {
-  const onClose = jest.fn();
-  const { rerender } = await render(menu({ multiple: true, onClose }));
+test('no option tells that it goes, as one does that is taken out of the open menu', async () => {
+  await render(menu({ multiple: true, onClose: () => {} }));
+
   const [, blake] = swiftViews('isOn', screen.container);
-  const listens = modifierNames(blake).includes('onDisappear');
-  const { onGlobalEvent } = blake.props;
-
-  await rerender(
-    menu({ multiple: true, onClose, options: OPTIONS.slice(0, 1) }),
-  );
-  expect(swiftViews('isOn', screen.container)).toHaveLength(1);
-  // SwiftUI tells a view that has gone, if the app asked it to.
-  if (listens) onGlobalEvent({ nativeEvent: { onDisappear: {} } });
-
-  expect(onClose).not.toHaveBeenCalled();
+  expect(modifierNames(blake)).not.toContain('onDisappear');
 });
 
 /** New Expense in Brisbane, paid by the user alone, with no move asked for yet. */
@@ -147,6 +137,21 @@ test('the form moves down as Who Paid? closes with more payers’ fields than it
   expect(mockReveal).toHaveBeenCalledTimes(1);
 });
 
+test('the form moves down too when a busy phone hears of the choice and the closing at once', async () => {
+  await openForm();
+  await touch(menuField('Paid by').view);
+
+  const { options, onSelect, onClose } = menuField('Paid by').props;
+  const casey = options.find(({ name }) => name === 'Casey')!;
+  await act(async () => {
+    onSelect(casey.id);
+    onClose?.();
+  });
+
+  expect(paidFields()).toHaveLength(2);
+  expect(mockReveal).toHaveBeenCalledTimes(1);
+});
+
 test('the form stays where it is as Who Paid? closes with no more fields, and as a touch on Paid by ends without opening it', async () => {
   await openForm();
   // One who is chosen and taken out again.
@@ -157,7 +162,7 @@ test('the form stays where it is as Who Paid? closes with no more fields, and as
   await openWhoPaid('Casey');
   await whoPaidCloses();
   mockReveal.mockClear();
-  // Nothing pressed, which is also all the app hears of a drag that starts on the row.
+  // Nothing pressed.
   await openWhoPaid();
   await whoPaidCloses();
   expect(mockReveal).not.toHaveBeenCalled();

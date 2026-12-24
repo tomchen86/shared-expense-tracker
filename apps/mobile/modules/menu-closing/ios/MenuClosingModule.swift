@@ -23,7 +23,7 @@ public class MenuClosingModule: Module {
 /// The menu's button counts as pressed from the touch that opens the menu until the menu starts to
 /// close, also while options are pressed in a menu that stays open. SwiftUI has no other sign of
 /// it: `onDisappear` never comes, neither from the options nor from the menu. Measured on iOS 26.5
-/// and 27.2. A touch that ends without opening the menu, as a drag does, ends the press too.
+/// and 27.2. A touch that ends without opening the menu should end the press too: not measured.
 private struct OnMenuClose: ViewModifier {
   let closed: () -> Void
 

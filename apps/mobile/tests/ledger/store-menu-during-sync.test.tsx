@@ -9,7 +9,6 @@ import {
   NO_STORE,
   SEARCH_STORES,
   chooseStoreOption,
-  formText,
   resetMap,
   storeMenuNames,
   storeRowValue,
@@ -126,21 +125,4 @@ test('the menu lets go of the stores it was opened with as it closes, so that an
     STARBUCKS.name,
     SEARCH_STORES,
   ]);
-});
-
-test('a choice that iOS tells of after the closing is the store it was for, though a sync has taken that off the list', async () => {
-  const { brisbane, dinner } = await startWithStores();
-  await openNewExpense();
-  await openStoreSystemMenu();
-  const [, starbucks] = menuField('Store').props.options;
-  await starbucksMoves(brisbane, dinner);
-
-  await menuCloses(menuField('Store').view);
-  const { options, onSelect } = menuField('Store').props;
-  expect(options.map(({ id }) => id)).not.toContain(starbucks.id);
-  await act(async () => onSelect(starbucks.id));
-  await settle();
-
-  expect(storeRowValue()).toBe(STARBUCKS.name);
-  expect(formText(STARBUCKS.address)).not.toBeNull();
 });

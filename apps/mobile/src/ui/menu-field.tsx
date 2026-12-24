@@ -49,8 +49,8 @@ export interface MenuFieldProps {
   onOpen?: () => void;
   /**
    * Called once the list of a standard row closes: the sheet on Android, and on iOS the menu, as
-   * it starts to close, whatever closes it. iOS calls it too as a touch on the row ends without
-   * opening the menu, as a drag's does. Whether it does so for a screen reader is not known.
+   * it starts to close, whatever closes it. iOS may call it too as a touch on the row ends
+   * without opening the menu. Whether it does so for a screen reader is not known.
    */
   onClose?: () => void;
 }
