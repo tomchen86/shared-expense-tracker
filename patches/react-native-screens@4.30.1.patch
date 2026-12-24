@@ -125,6 +125,86 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..359d75c76fbf51f13501350bf633b3d2
      NSDictionary *style = badgeObj[@"style"];
      if (style) {
        id colorObj = style[@"color"];
+diff --git a/ios/RNSScreenStack.mm b/ios/RNSScreenStack.mm
+index 5da11964f5932cb44e1131c44a2480803c0a62b5..fe171daf2e1783874d485353e757ba0bc485db9a 100644
+--- a/ios/RNSScreenStack.mm
++++ b/ios/RNSScreenStack.mm
+@@ -36,6 +36,7 @@ @interface RNSScreenStackView () <UINavigationControllerDelegate,
+ @property (nonatomic) NSMutableArray<UIViewController *> *presentedModals;
+ @property (nonatomic) BOOL updatingModals;
+ @property (nonatomic) BOOL scheduleModalsUpdate;
++@property (nonatomic) NSUInteger waitsToPresent;
+ 
+ @end
+ 
+@@ -548,6 +549,52 @@ - (void)setModalViewControllers:(NSArray<UIViewController *> *)controllers
+       return;
+     }
+ 
++    // A sheet below, often of another stack, can be on its way out: it is being dismissed, or React has removed it and
++    // its own stack dismisses it in a block queued behind this one. A sheet presented on it now would not show, or
++    // would go with it, so start again from React's children once it has gone, see
++    // https://github.com/software-mansion/react-native-screens/issues/1299
++    BOOL isSheetLeaving = NO;
++    id<UIViewControllerTransitionCoordinator> transition = nil;
++    for (UIViewController *vc = changeRootController; vc != nil; vc = vc.presentingViewController) {
++      if (vc.beingDismissed ||
++          ([vc isKindOfClass:[RNSScreen class]] && ((RNSScreen *)vc).screenView.reactSuperview == nil)) {
++        isSheetLeaving = YES;
++        transition = transition ?: vc.transitionCoordinator;
++      }
++    }
++    // The limit is for a sheet that never goes: without a transition to wait for, it is reached after two seconds.
++    if (isSheetLeaving && weakSelf.waitsToPresent < 20) {
++      const NSUInteger wait = ++weakSelf.waitsToPresent;
++      void (^startAgain)(void) = ^{
++        if (weakSelf.waitsToPresent != wait) {
++          // `presentationControllerDidDismiss` let another update in, which has presented or waits itself.
++          return;
++        }
++        if (((RNSScreen *)controllers.lastObject).screenView.reactSuperview == nil) {
++          // React has removed the new sheet as well, so its transition ends here.
++          afterTransitions();
++          return;
++        }
++        weakSelf.updatingModals = NO;
++        [weakSelf updateContainer];
++      };
++      const BOOL isWaiting =
++          [transition animateAlongsideTransition:nil
++                                      completion:^(id<UIViewControllerTransitionCoordinatorContext> _) {
++                                        dispatch_async(dispatch_get_main_queue(), startAgain);
++                                      }];
++      if (!isWaiting) {
++        dispatch_after(
++            dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), startAgain);
++      }
++      return;
++    }
++    weakSelf.waitsToPresent = 0;
++    if (changeRootController.beingDismissed) {
++      afterTransitions();
++      return;
++    }
++
+     UIViewController *previous = changeRootController;
+ 
+     for (NSUInteger i = changeRootIndex; i < controllers.count; i++) {
+@@ -561,14 +608,6 @@ - (void)setModalViewControllers:(NSArray<UIViewController *> *)controllers
+       BOOL shouldAnimate = lastModal && [next isKindOfClass:[RNSScreen class]] &&
+           ((RNSScreen *)next).screenView.stackAnimation != RNSScreenStackAnimationNone;
+ 
+-      // if you want to present another modal quick enough after dismissing the previous one,
+-      // it will result in wrong changeRootController, see repro in
+-      // https://github.com/software-mansion/react-native-screens/issues/1299 We call `updateContainer` again in
+-      // `presentationControllerDidDismiss` to cover this case and present new controller
+-      if (previous.beingDismissed) {
+-        return;
+-      }
+-
+       [previous presentViewController:next
+                              animated:shouldAnimate
+                            completion:^{
 diff --git a/ios/RNSSearchBar.mm b/ios/RNSSearchBar.mm
 index 2345734e9142c5f2ace02ba4f1e6463e53783e29..617414e19915c88c819b7765b780f5e09c64a094 100644
 --- a/ios/RNSSearchBar.mm
