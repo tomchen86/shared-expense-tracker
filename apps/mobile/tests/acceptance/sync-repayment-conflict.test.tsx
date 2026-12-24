@@ -754,7 +754,7 @@ test("[GROUPS-197.1] counts the repayments to review in a button under your net 
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
 });
 
-test('[GROUPS-197.1] [SYNC-424.2] shows no button, no mark and no block for a repayment that needed review once the ledger is a read-only copy', async () => {
+test('[GROUPS-197.1] [GROUPS-155.6] [SYNC-424.2] shows no button, no mark and no block for a repayment that needed review once the ledger is a read-only copy', async () => {
   const { brisbane } = await overriddenRepayment();
   await expectRepaymentsToReview('Brisbane', [ROW]);
   await goBackFrom('Brisbane');
