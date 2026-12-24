@@ -438,8 +438,9 @@ export async function syncs() {
  */
 export async function startWithInvite(
   groups: Record<string, readonly string[]> = { Brisbane: ['Casey', 'Blake'] },
+  shared: readonly string[] = ['Brisbane'],
 ) {
-  const app = await startSynced(groups);
+  const app = await startSynced(groups, shared);
   const brisbane = await groupId('Brisbane');
   otherPhoneUploads(brisbane, inviteEvent());
   await syncs();
