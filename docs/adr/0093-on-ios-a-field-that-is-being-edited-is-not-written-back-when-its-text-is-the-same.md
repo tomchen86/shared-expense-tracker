@@ -21,7 +21,7 @@ Other ways considered:
 
 ## Decision
 
-- A local Expo module, `apps/mobile/modules/typed-keys`, replaces one method of React Native in the running app, from its start on: `_textOf:equals:` of `RCTTextInputComponentView`, which says whether the two texts are the same. While a field is being edited and both have the same characters, the answer is yes, so nothing is written. React Native itself compares only the characters while the user dictates, types Korean, or has text that an input method is still composing. In every other case React Native's own method answers.
+- A local Expo module, `apps/mobile/modules/typed-keys`, replaces one method of React Native in the running app, from its start on: `_textOf:equals:` of `RCTTextInputComponentView`, which says whether the two texts are the same. While a field is being edited and both have the same characters, the answer is yes, so nothing is written. React Native itself compares only the characters while the user dictates, types Korean, or has text that an input method is still composing, in a password, and in a text in which iOS has replaced a font, as it does for an emoji. In every other case React Native's own method answers.
 - The module replaces the method only when the class, the method with the types it has now, and the variable that holds the field are all there. Otherwise it changes nothing, and the app goes on as React Native has it.
 - The module says whether it replaced the method, and `apps/mobile/src/ui/typed-keys.ts` is the only file that asks. `needsTypedKeysKept` in a flow's seed (ADR-0018) stops the app at its start when it did not. The flow `typed-text` has it, so the flows after a merge fail when the method is gone.
 - This goes past ADR-0059, whose modules do one thing that the system offers. Replacing a method of a library in the running app is the exception that this ADR allows for this one method. Another one needs an ADR of its own.
@@ -29,7 +29,7 @@ Other ways considered:
 
 ## Consequences
 
-- Every text field of the app is covered, and no screen changes. A new field needs nothing.
-- An upgrade of React Native checks three things: whether pull request 59197 or another fix is in it, whether the flow `typed-text` passes, and the hand check. Once a release has the fix, the module, its file in `ui/`, the seed's field, the tool and the test go, and SHELL-115.1 and SHELL-116.1 stay.
-- A control character that is pasted still makes the texts differ (SHELL-76.1), so the field is written, and a key typed at that moment can still be lost. Pull request 59198 of `react/react-native` is about that.
+- Every `TextInput` of React Native in the app is covered, 18 of them now, and no screen changes. A new one needs nothing. The text fields that iOS itself draws do not go through this code and were not measured: Min and Max of the Amount capsule, the search field in the header, and the name asked for when a filter is saved.
+- An upgrade of React Native checks three things: whether pull request 59197 or another fix is in it, whether the flow `typed-text` passes, and the hand check. Once a release has the fix, the module, its file in `ui/`, the seed's field and the test of the version go. SHELL-115.1, SHELL-116.1 and the tool stay, and the tool shows that the release keeps the keys by itself.
+- Where the app itself changes the text of a field that is being edited, the texts differ, so the field is written, and a key typed at that moment can still be lost. That is so when a pasted control character is removed (SHELL-76.1), and when the name field of Members is emptied for the next name after Return. Pull request 59198 of `react/react-native` is about that.
 - Android is as before. Its code replaces the text without waiting for the keyboard, so the same loss is not expected there; it was read, not measured.

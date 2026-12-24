@@ -20,6 +20,7 @@ __attribute__((constructor)) static void holdTheKeyboard(void) {
     method_setImplementation(method, imp_implementationWithBlock(^(id self, NSString *text, NSRange range) {
       id<UIKeyInput> field = object_getIvar(self, input);
       if (text.length && !field.hasText) {
+        fprintf(stderr, "The keyboard stands still\n");
         kill(keyboard, SIGSTOP);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, hold), dispatch_get_global_queue(0, 0), ^{
           kill(keyboard, SIGCONT);

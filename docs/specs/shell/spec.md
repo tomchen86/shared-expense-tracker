@@ -1413,30 +1413,30 @@ WHEN the user types or pastes text in a text field that is saved as a name, titl
 
 ### Requirement: SHELL-115.1 (e2e) What is typed in a field is what it shows and what is saved
 
-WHEN the user types in a text field on iOS, the mobile app SHALL keep every character in the order it was typed, from the first one into an empty field on. What the field shows, what the form uses to decide and what is saved are all that same text. What another requirement removes from a field's text (SHELL-76.1) is still removed.
+WHEN the user types in a text field on iOS, the mobile app SHALL keep every character in the order it was typed, from the first one into an empty field on. What the field shows, what the form uses to decide and what is saved are all that same text. Each field's own rules still apply, such as what SHELL-76.1 removes, the 50 characters of categories' CATEGORIES-10.1, what is typed while a name is being saved (groups' GROUPS-44.2), and the spaces trimmed when a text is saved (ledger's LEDGER-21.2). The text fields that iOS itself draws are not under this requirement: Min and Max of the Amount capsule (ledger's LEDGER-135.1), the search field in the header (SHELL-73.2), and the name asked for when a filter is saved (ledger's LEDGER-429.1).
 
 #### Scenario: a new expense
 
 - **WHEN** on New Expense, `12.34` is typed into the empty amount, `Lunch` into the empty "Expense title" and `Table 5` into the empty "Expense note", and Add is tapped
-- **THEN** before Add is tapped, the fields show "12.34", "Lunch" and "Table 5"; the list then has Lunch with $12.34
+- **THEN** before Add is tapped, the fields show "12.34", "Lunch" and "Table 5"; afterwards the list has Lunch with $12.34, and that expense, once opened, shows the note "Table 5"
 
 ### Requirement: SHELL-116.1 (manual) Nothing typed is lost while the keyboard is slow
 
-WHILE the phone's keyboard is slow to answer, as when it has just started, the mobile app SHALL keep what the user types in a text field on iOS as SHELL-115.1 says. That includes a character that is deleted, and text that an input method composes before the user chooses its characters.
+WHILE the phone's keyboard is slow to answer, as when it has just started, the mobile app SHALL keep what the user types in a text field on iOS as SHELL-115.1 says. Deleting counts as typing, and so does text that an input method composes before the user chooses its characters.
 
 #### Scenario: an amount
 
-- **WHEN** the keyboard stands still for one second from the first character on, and in that second `12.34` is typed into the empty amount of New Expense
+- **WHEN** `12.34` is typed into the empty amount of New Expense, and the keyboard stands still from the first character until all of it is typed
 - **THEN** the amount is "12.34", and after Add is tapped the saved expense's amount is $12.34
 
 #### Scenario: a digit taken back
 
-- **WHEN** the keyboard stands still in the same way, `34` is typed into the empty amount of New Expense, and the last digit is deleted at once
+- **WHEN** `34` is typed into the empty amount of New Expense and the last digit is deleted, and the keyboard stands still from the first digit until then
 - **THEN** the amount is "3", and after Add is tapped the saved expense's amount is $3.00
 
 #### Scenario: a Chinese title
 
-- **WHEN** the keyboard stands still in the same way, and `ㄨㄢˇㄘㄢ` is typed into the empty "Expense title" with the Zhuyin keyboard, and 晚餐 is chosen
+- **WHEN** `ㄨㄢˇㄘㄢ` is typed into the empty "Expense title" with the Zhuyin keyboard, which stands still from the first symbol until all of it is typed, and 晚餐 is chosen
 - **THEN** the title is "晚餐", with nothing before or after it, and the saved expense's title is "晚餐"
 
 ### Requirement: SHELL-77.2 Choosing the interface language

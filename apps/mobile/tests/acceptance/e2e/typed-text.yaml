@@ -28,3 +28,6 @@ name: '[SHELL-115.1] Shows each field as it was typed from the first key on, and
 - waitForAnimationToEnd
 - assertNotVisible: New Expense
 - assertVisible: .*Lunch.*12\.34.*
+- tapOn: .*Lunch.*12\.34.*
+- waitForAnimationToEnd
+- assertVisible: .*Table 5.*
