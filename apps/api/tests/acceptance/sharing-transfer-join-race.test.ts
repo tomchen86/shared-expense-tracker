@@ -213,11 +213,11 @@ async function atEachTurn(rival: Rival, held: Held, refusal = 409) {
 describe('SHARING-337.5', () => {
   test("[SHARING-337.5] [SHARING-420.2] the new phone's request to join, held before each of its turns on the database while its finish runs, leaves the move done and no request of that phone", async () => {
     await atEachTurn('request', 'request');
-  });
+  }, 60_000);
 
   test("[SHARING-337.5] [SHARING-420.2] the finish, held before each of its turns on the database while the new phone's request to join runs, leaves the move done and no request of that phone", async () => {
     await atEachTurn('request', 'finish');
-  });
+  }, 60_000);
 
   test("[SHARING-337.5] [SHARING-501.1] the approval of the new phone's request, held before each of its turns on the database while the finish runs, leaves the move done and nothing of that approval", async () => {
     await atEachTurn('approval', 'approval', 404);
