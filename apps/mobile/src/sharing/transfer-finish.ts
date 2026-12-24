@@ -14,6 +14,7 @@ import type { Database } from '../storage';
 import { notifyApplied } from '../sync/apply';
 import { deleteGroupKeys, makeReadOnlyCopy } from '../sync/read-only-copy';
 import { storeConfirmation } from '../sync/records';
+import { recheckUnsentStamps } from '../sync/stamps';
 import {
   GIVE_UP_AFTER_MS,
   encryptEvents,
@@ -126,24 +127,43 @@ async function finishOnce(
     return 'lapsed';
   }
   if (identity?.status !== 'ready') return 'failed';
-  const groups: FinishTransferRequest['groups'] = [];
-  for (const { groupId, epoch, id, content } of ledgers) {
+  const { deviceId } = identity;
+  const keys = new Map<string, Uint8Array>();
+  for (const { groupId, epoch } of ledgers) {
     const key = await readGroupKey(groupId, epoch);
     if (!key) return 'failed';
-    groups.push({
-      groupId,
-      events: encryptEvents(groupId, identity.deviceId, epoch, key, [
-        { id, content },
-      ]),
-    });
+    keys.set(groupId, key);
   }
-  const body: FinishTransferRequest = { groups };
+  /** The body, with the events as they are once their stamps are checked at `nowMs` (SHARING-504.1). */
+  const bodyAsOf = async (nowMs: number) => {
+    const moved = await database.transaction(async (tx) => {
+      const changed = await recheckUnsentStamps(tx, nowMs);
+      for (const ledger of ledgers) {
+        const [event] = await tx.all<{ content: string }>(
+          'SELECT content FROM sync_outbox WHERE id = ?',
+          [ledger.id],
+        );
+        ledger.content = event.content;
+      }
+      return changed;
+    });
+    for (const groupId of moved) notifyApplied(database, groupId);
+    const request: FinishTransferRequest = {
+      groups: ledgers.map(({ groupId, epoch, id, content }) => ({
+        groupId,
+        events: encryptEvents(groupId, deviceId, epoch, keys.get(groupId)!, [
+          { id, content },
+        ]),
+      })),
+    };
+    return JSON.stringify(request);
+  };
   const answer = await sendApiRequest(database, {
     apiUrl,
     method: 'POST',
     path: transferFinishPath(ledgers[0].transferId),
-    body: JSON.stringify(body),
-    deviceId: identity.deviceId,
+    bodyAsOf,
+    deviceId,
     giveUpAfterMs: GIVE_UP_AFTER_MS,
   });
   if (answer.outcome === 'no-answer') return 'no-answer';

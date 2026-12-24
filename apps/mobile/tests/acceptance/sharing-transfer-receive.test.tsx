@@ -74,6 +74,7 @@ import {
   failSecureStoreWritesExcept,
   goOffline,
   goOnline,
+  holdSecureStoreWrites,
   mistakes,
   nextFourBytesAre,
   received,
@@ -1274,7 +1275,7 @@ describe('SHARING-349.3', () => {
     });
   });
 
-  test('[SHARING-349.3] [SHARING-352.2] asks to replace for an export file of an older version, and moves it upgraded', async () => {
+  test('[SHARING-349.3] [SHARING-352.3] asks to replace for an export file of an older version, and moves it upgraded', async () => {
     const { dana, brisbane, phone } = await ready({
       change: async ({ file }) => ({
         file: new Uint8Array(
@@ -1395,7 +1396,7 @@ describe('SHARING-351.2', () => {
   });
 });
 
-describe('SHARING-352.2', () => {
+describe('SHARING-352.3', () => {
   test('[BACKUP-79.2] a manual Shopping remains literal next to a translated Travel after moving', async () => {
     const { dana, brisbane } = await ready({
       then: async (database, { groups }) => {
@@ -1455,7 +1456,7 @@ describe('SHARING-352.2', () => {
     await inEnglish();
   });
 
-  test('[SHARING-352.2] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
+  test('[SHARING-352.3] replaces all the data with the old phone’s, keeps its own device identity, and holds the ledger as its own, with the transfer ID, while the transfer waits to finish', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
     });
@@ -1486,7 +1487,7 @@ describe('SHARING-352.2', () => {
     await release();
   });
 
-  test('[SHARING-352.2] has the group key in the secure store before it writes the local data', async () => {
+  test('[SHARING-352.3] has the group key in the secure store before it writes the local data', async () => {
     const { dana, brisbane, phone } = await ready();
     await toConfirmation(dana);
     const alerts = alertsShown().length;
@@ -1506,7 +1507,7 @@ describe('SHARING-352.2', () => {
     expect(dataIn(phone.database)).toEqual(before);
   });
 
-  test('[SHARING-352.2] says the data could not be moved, changes nothing and tells the old phone to stop, when the secure store takes nothing', async () => {
+  test('[SHARING-352.3] says the data could not be moved, changes nothing and tells the old phone to stop, when the secure store takes nothing', async () => {
     const { dana, phone } = await ready(undefined, { expenses: [TEA] });
     await toConfirmation(dana);
     const before = alertsShown().length;
@@ -1526,7 +1527,7 @@ describe('SHARING-352.2', () => {
     expect(typesSent().at(-1)).toBe('stop');
   });
 
-  test('[SHARING-352.2] removes the key it stored when the second key cannot be stored, and changes nothing', async () => {
+  test('[SHARING-352.3] removes the key it stored when the second key cannot be stored, and changes nothing', async () => {
     const { dana, brisbane, phone } = await ready({
       change: ({ keys }) => ({
         keys: [
@@ -1558,7 +1559,7 @@ describe('SHARING-352.2', () => {
     expect(finishes()).toEqual([]);
   });
 
-  test('[SHARING-352.2] leaves the local data as it was, and no key in the secure store, when the replacement fails at its third statement', async () => {
+  test('[SHARING-352.3] leaves the local data as it was, and no key in the secure store, when the replacement fails at its third statement', async () => {
     const { dana, brisbane, phone } = await ready(undefined, {
       expenses: [TEA],
     });
@@ -1578,7 +1579,7 @@ describe('SHARING-352.2', () => {
     expect(finishes()).toEqual([]);
   });
 
-  test('[SHARING-352.2] keeps a read-only copy of the old phone a copy for its reason, and brings none of its join requests', async () => {
+  test('[SHARING-352.3] keeps a read-only copy of the old phone a copy for its reason, and brings none of its join requests', async () => {
     const { dana, phone } = await ready({
       shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
       then: async (database, { groups }) => {
@@ -3238,6 +3239,47 @@ describe('SHARING-394.1', () => {
     expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
     expect(finishes()).toEqual([]);
     expect(typesSent().at(-1)).toBe('stop');
+  });
+
+  test('[SHARING-503.1] replaces nothing, and says to leave first, when the phone joins a shared ledger after Replace is pressed, while the group keys are being saved', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    // The join has saved its keys and waits for Brisbane's snapshot.
+    const isSnapshot = ({
+      method,
+      path: asked,
+    }: {
+      method: string;
+      path: string;
+    }) =>
+      method === 'GET' && asked.startsWith(`/groups/${INVITED_ID}/snapshot`);
+    const snapshotComes = keepAnswersBack(isSnapshot);
+    memberApproves();
+    await roomTells(CODE_A, REQUESTS);
+    await until(() => received().some(isSnapshot), 'the snapshot’s request');
+    const keysAreSaved = holdSecureStoreWrites();
+    await pressAlertButton('Replace');
+    expect(alertsShown()).toHaveLength(before + 1);
+
+    await snapshotComes();
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
+    keysAreSaved();
+
+    expect(await alertNumber(before + 2)).toEqual([
+      LEAVE_FIRST,
+      leaveFirst('Brisbane'),
+    ]);
+    await settle();
+    expect(heldOn(phone)).toEqual({ expenses: [], groups: ['Brisbane'] });
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+    expect(keyEntry(INVITED_ID)).toBeDefined();
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+    expect(theConnection().state).toBe('closed by the app');
+    expect(temporaryFiles(phone)).toEqual([]);
   });
 
   test('[SHARING-394.1] names every shared ledger the phone is in, in the order they were made on it, when it is in more than one', async () => {

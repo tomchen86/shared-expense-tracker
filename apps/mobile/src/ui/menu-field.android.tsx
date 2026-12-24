@@ -49,6 +49,7 @@ function SheetField({
   action,
   openOnMount = false,
   onSelect,
+  onOpen,
   onClose,
 }: MenuFieldProps) {
   const t = useMessages();
@@ -70,7 +71,10 @@ function SheetField({
         accessibilityLabel={label + t('common.speechSeparator') + value}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setOpen(true);
+          onOpen?.();
+        }}
         style={
           trigger ? undefined : [styles.row, fontScale > 1.3 && styles.stacked]
         }
