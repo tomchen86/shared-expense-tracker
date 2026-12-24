@@ -1,5 +1,5 @@
 import { ActionSheetIOS, Alert, type AlertOptions } from 'react-native';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
   chooseFile,
@@ -19,6 +19,7 @@ import {
   T,
   apiAnswersNext,
   apiRefusesNext,
+  failSecureStoreWrites,
   mistakes,
   received,
   removeWorld,
@@ -95,7 +96,8 @@ import { startEventApi } from '../acceptance/sync-screens-app';
 // How the screens of the new phone meet a request to join that is under way when all its
 // data is replaced, beyond the acceptance tests of docs/specs/sharing/spec.md: how long a
 // move waits, what Join Group may still do while the move goes on, and what it shows of a
-// join that an import did not end; also when the alert about a join shows on Android. The phone and the API are those of
+// join that an import did not end; also when the alert about a join shows on Android, and
+// what the cards on Groups show of what no screen has started. The phone and the API are those of
 // sharing-transfer-receive.test.tsx.
 
 /** What an import's last statement, which takes the file off the app's connection, waits for. */
@@ -608,4 +610,39 @@ test('a phone whose move is refused in the background says so once the user is b
   expect((await alertNumber(before + 1))[0]).toBe(
     "Shared Groups Weren't Moved",
   );
+});
+
+test('the card of a takeover goes from an open Groups when the move cancels it, though the move then replaces nothing', async () => {
+  const { before } = await asksWhetherToReplace(async () => {
+    await send();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  });
+  await tapTab('Groups');
+  expect(requestCard('Brisbane')).toBeDefined();
+  failSecureStoreWrites();
+
+  await pressAlertButton('Replace');
+
+  expect((await alertNumber(before + 1))[0]).toBe('Unable to Move Data');
+  expect(cancellations()).toHaveLength(1);
+  await waitFor(() => expect(requestCard('Brisbane')).toBeUndefined());
+});
+
+test('the card of a request goes from an open Groups when a join that an import did not end has ended', async () => {
+  const { phone } = await asksToJoin();
+  const exported = await exportData();
+  const snapshotComes = await startsToJoin();
+  await importFile(exported.copy);
+  await tapTab('Groups');
+  expect(requestCard('Brisbane')).toBeDefined();
+
+  await snapshotComes();
+
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Brisbane']));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'Open Brisbane' }),
+    ).not.toBeNull(),
+  );
+  await waitFor(() => expect(requestCard('Brisbane')).toBeUndefined());
 });

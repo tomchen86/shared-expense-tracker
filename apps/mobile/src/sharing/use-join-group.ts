@@ -14,6 +14,7 @@ import {
 import { Alert, AppState } from 'react-native';
 import { useLocalDatabase, useLocalIdentity, useStartedOn } from '../shell';
 import { localDataReplacements } from '../sync/replacements';
+import { listenForDoorbell } from './doorbell-signal';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
 import { askJoinResult, type JoinResult } from './join-decisions';
@@ -231,6 +232,10 @@ export function useJoinGroup() {
     },
     [db, followed, cards, close, pageFor],
   );
+
+  // The cards on Groups are read again also after what this screen has not started: a move
+  // cancels requests, and a join can go on from before an import (GROUPS-108.2).
+  useEffect(() => listenForDoorbell(db, changed), [db]);
 
   // A question the doorbell asks shows here as this screen's own do (SHARING-393.2).
   useEffect(() => askWith(db, (code) => askAbout(code)), [db, askAbout]);
